@@ -82,7 +82,7 @@ PyObject *BPY_task_material_values(const BPYTaskMaterialRoot &root,
   }
   NativeAdmissionStatus status = NativeAdmissionStatus::Conflict;
   bool valid = false, failed = false, cancelled = false, timed_out = false,
-       pinned = false;
+       pinned = false, journal_admitted = true;
   Py_BEGIN_ALLOW_THREADS try {
     auto &registry = BKE_mixar_task_access_registry();
     while (true) {
@@ -111,8 +111,10 @@ PyObject *BPY_task_material_values(const BPYTaskMaterialRoot &root,
                                : &material->metallic;
             const size_t count = property == Property::Color ? 4 : 1;
             if (value) {
-              TaskChangeScope::record(root.handle, ShadingChange);
-              std::memcpy(field, values.data(), count * sizeof(float));
+              journal_admitted = TaskChangeScope::try_record(root.handle, ShadingChange);
+              if (journal_admitted) {
+                std::memcpy(field, values.data(), count * sizeof(float));
+              }
             } else {
               std::memcpy(values.data(), field, count * sizeof(float));
             }
@@ -157,6 +159,11 @@ PyObject *BPY_task_material_values(const BPYTaskMaterialRoot &root,
   if (!valid) {
     PyErr_SetString(PyExc_RuntimeError,
                     "Material writes require a local ordinary Material");
+    return nullptr;
+  }
+  if (!journal_admitted) {
+    PyErr_SetString(PyExc_RuntimeError,
+                    "Task change journal cannot admit this material write");
     return nullptr;
   }
   if (value) {

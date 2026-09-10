@@ -14,6 +14,7 @@ struct MixarMeshMutationResult {
   bool valid_mesh;
   int vertices;
   bool size_match = true;
+  bool journal_admitted = true;
 };
 
 /** Owned metadata only: no scene pointers survive the native read scope. */
@@ -29,7 +30,9 @@ BKE_mixar_task_mesh_info(blender::mixar::parallel::NativeHandle handle,
  * return without mutation or retained ownership. Caller owns the surrounding
  * execution epoch; ordinary native writers/evaluation must be excluded until
  * their access paths participate. Depsgraph notification belongs to dispatch,
- * after this operation releases its lease and lifetime pin. */
+ * after this operation releases its lease and lifetime pin. An installed task
+ * journal must admit the owner before mutation. Without a task journal, the
+ * native caller remains responsible for publishing changes explicitly. */
 MixarMeshMutationResult
 BKE_mixar_task_mesh_translate(blender::mixar::parallel::NativeHandle handle,
                               uint64_t epoch,

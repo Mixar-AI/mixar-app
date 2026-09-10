@@ -35,6 +35,11 @@ inline bool BPY_task_mesh_result(const MixarMeshMutationResult &result) {
                  int64_t(result.vertices) * 3LL);
     return false;
   }
+  if (!result.journal_admitted) {
+    PyErr_SetString(PyExc_RuntimeError,
+                    "Task change journal cannot admit this mesh write");
+    return false;
+  }
   return true;
 }
 

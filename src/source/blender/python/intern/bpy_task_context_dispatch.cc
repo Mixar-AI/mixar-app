@@ -37,7 +37,12 @@ BPY_task_context_dispatch(BPYTaskMainDispatcher &dispatcher, uint64_t epoch,
           return BPY_task_context_call(snapshot, [&] {
             // Only actions that actually enter Main are marked. Queued
             // withdrawal has no effect. Conservatively include partial errors.
-            if (journal) { journal->record(owner, changes); }
+            if (journal && owner && changes != blender::mixar::parallel::NoChange &&
+                !journal->try_record(owner, changes)) {
+              PyErr_SetString(PyExc_RuntimeError,
+                              "Task change journal cannot admit this Main action");
+              return static_cast<PyObject *>(nullptr);
+            }
             return action();
           });
         },

@@ -15,6 +15,13 @@
 #include "DNA_mesh_types.h"
 
 namespace {
+bool admit_change(blender::mixar::parallel::NativeHandle handle) {
+  using namespace blender::mixar::parallel;
+  // Standalone native callers own publication. A task journal must never be
+  // bypassed, including after an earlier legacy record overflowed it.
+  return !TaskChangeScope::current() ||
+         TaskChangeScope::try_record(handle, GeometryChange);
+}
 bool supported(const ID *id) {
   if (!id || GS(id->name) != ID_ME) {
     return false;
@@ -61,7 +68,9 @@ MixarMeshMutationResult BKE_mixar_task_mesh_translate(
    * operation's loop runs on its calling thread; no internal worker pool can
    * masquerade as overlap between independent task operations in diagnostics.
    */
-  TaskChangeScope::record(handle, GeometryChange);
+  if (!admit_change(handle)) {
+    return {access.status(), true, mesh->verts_num, true, false};
+  }
   for (blender::float3 &position : mesh->vert_positions_for_write()) {
     position += translation;
   }
@@ -112,7 +121,9 @@ MixarMeshMutationResult BKE_mixar_task_mesh_positions_set(
     return {access.status(), true, mesh->verts_num, false};
   }
   if (!source.is_empty()) {
-    TaskChangeScope::record(handle, GeometryChange);
+    if (!admit_change(handle)) {
+      return {access.status(), true, mesh->verts_num, true, false};
+    }
     std::memcpy(mesh->vert_positions_for_write().data(), source.data(),
                 source.size_in_bytes());
     mesh->tag_positions_changed();
@@ -136,7 +147,9 @@ MixarMeshMutationResult BKE_mixar_task_mesh_transform(
   Mesh *mesh = reinterpret_cast<Mesh *>(id);
   // Match bke::mesh_transform, excluding shape keys as required by supported().
   // Native position work stays on this script's thread, including in probes.
-  TaskChangeScope::record(handle, GeometryChange);
+  if (!admit_change(handle)) {
+    return {access.status(), true, mesh->verts_num, true, false};
+  }
   blender::math::transform_points(matrix, mesh->vert_positions_for_write(),
                                   false);
   // The position mutation is complete. Invalidate caches before any later
@@ -183,7 +196,9 @@ MixarMeshMutationResult BKE_mixar_task_mesh_vertex(
   }
   if (write && snapshot_match) {
     auto *mutable_mesh = const_cast<Mesh *>(mesh);
-    TaskChangeScope::record(handle, GeometryChange);
+    if (!admit_change(handle)) {
+      return {access.status(), true, mesh->verts_num, true, false};
+    }
     blender::float3 &position = mutable_mesh->vert_positions_for_write()[index];
     for (int i = 0; i < 3; ++i) {
       if (component == -1 || component == i) {

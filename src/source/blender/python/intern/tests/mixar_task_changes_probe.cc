@@ -3,6 +3,7 @@
 #include "mixar_task_changes_probe.hh"
 #include "../bpy_rna.hh"
 #include "../bpy_task_changes.hh"
+#include "BLI_mixar_task_changes.hh"
 #include "BKE_mixar_task_lifetime.hh"
 #include "BKE_mixar_task_mesh.hh"
 #include "DEG_depsgraph.hh"
@@ -109,6 +110,23 @@ bool unpublished_control(PyObject *globals, uint64_t epoch) {
       PyList_GET_ITEM(PyDict_GetItemString(globals, "created_meshes"), 0));
   ID *id = mesh->ptr->owner_id;
   auto handle = BKE_mixar_task_publish(*id);
+  // Translation has no public task Python method; exercise its refusal here.
+  {
+    using namespace blender::mixar::parallel;
+    TaskChangeJournal full;
+    TaskChangeScope scope(full);
+    for (uint64_t i = 0; i < 256; ++i) {
+      full.record({std::numeric_limits<uint64_t>::max() - i}, GeometryChange);
+    }
+    const auto refused = BKE_mixar_task_mesh_translate(handle, epoch, {99, 0, 0});
+    if (refused.journal_admitted || !refused.valid_mesh || full.snapshot().overflow ||
+        !execute(globals, "assert created_meshes[0].vertices[0].co.x == 0")) {
+      if (!PyErr_Occurred()) {
+        PyErr_SetString(PyExc_AssertionError, "Full journal admitted native translation");
+      }
+      return false;
+    }
+  }
   const auto changed = BKE_mixar_task_mesh_translate(handle, epoch, {2, 0, 0});
   if (!changed.valid_mesh) {
     PyErr_SetString(PyExc_AssertionError, "Control native write failed");
@@ -192,6 +210,130 @@ assert all(isinstance(row['error'], InterruptedError) and row['affected_ids'] ==
   }
   return valid;
 }
+
+// Trusted diagnostic binding only; not installed on the public bpy module.
+// The nested journal remains alive through synchronous Main dispatch return.
+PyObject *bounded_call(PyObject *, PyObject *args) {
+  using namespace blender::mixar::parallel;
+  PyObject *callable;
+  int poisoned;
+  if (!PyArg_ParseTuple(args, "Op", &callable, &poisoned)) { return nullptr; }
+  TaskChangeJournal journal;
+  for (uint64_t i = 0; i < (poisoned ? 257 : 256); ++i) {
+    journal.record({std::numeric_limits<uint64_t>::max() - i}, GeometryChange);
+  }
+  const auto before = journal.snapshot();
+  TaskChangeScope scope(journal);
+  PyObject *result = PyObject_CallNoArgs(callable);
+  const auto after = journal.snapshot();
+  if (after.revision != before.revision || after.size != before.size ||
+      after.overflow != before.overflow) {
+    Py_XDECREF(result);
+    PyErr_SetString(PyExc_AssertionError, "Refused write changed the saturated journal");
+    return nullptr;
+  }
+  return result;
+}
+PyMethodDef bounded_method = {"bounded_call", bounded_call, METH_VARARGS, nullptr};
+
+bool bounded_writes(PyObject *globals, const BPYTaskScript &prototype) {
+  if (!execute(globals, R"PY(
+created_materials = []
+for i in range(10):
+    mat = bpy.data.materials.new('__mixar_bounded_'+str(i))
+    created_materials.append(mat)
+    mat.use_fake_user = True
+    mat.use_nodes = True
+    mat.node_tree.nodes.new('ShaderNodeRGB').name = 'BoundedRGB'
+    mat.node_tree.nodes.new('ShaderNodeValue').name = 'BoundedValue'
+)PY")) { return false; }
+  PyObject *method = PyCFunction_New(&bounded_method, nullptr);
+  if (!method) { return false; }
+  PyObject *meshes = PyDict_GetItemString(globals, "created_meshes");
+  PyObject *objects = PyDict_GetItemString(globals, "created_objects");
+  std::vector<BPYTaskScript> scripts(10, prototype);
+  std::vector<PyObject *> owned;
+  bool valid = true;
+  for (int i = 0; i < 10; ++i) {
+    auto &script = scripts[i];
+    script.mesh = PyList_GET_ITEM(meshes, i);
+    script.active_object = PyList_GET_ITEM(objects, i);
+    script.collection = PyObject_GetAttrString(script.mesh, "vertices");
+    owned.push_back(script.collection);
+    script.bindings = Py_BuildValue("{s:O,s:O,s:i,s:O}", "mesh", script.mesh,
+        "obj", script.active_object, "index", i, "bounded_call", method);
+    owned.push_back(script.bindings);
+    if (!script.collection || !script.bindings) { valid = false; break; }
+    script.handle = BKE_mixar_task_publish(
+        *reinterpret_cast<BPy_StructRNA *>(script.mesh)->ptr->owner_id);
+    script.allow_creation = true;
+    script.checkpoint = {};
+    script.selection = nullptr;
+    script.additional_roots.clear();
+    script.filename = "<mixar-bounded-writes-" + std::to_string(i) + ">";
+    script.source = R"PY(
+import bpy
+from mathutils import Matrix
+from array import array
+mat = bpy.data.materials.get('__mixar_bounded_'+str(index))
+nodes = mat.node_tree.nodes
+rgb = nodes['BoundedRGB'].outputs[0]
+value = nodes['BoundedValue'].outputs[0]
+count = len(mesh.vertices)
+def snapshot():
+    coordinates = array('f', [0]) * (3*count)
+    mesh.vertices.foreach_get('co', coordinates)
+    return (tuple(coordinates), tuple(obj.location), mat.diffuse_color,
+            mat.roughness, mat.metallic, rgb.default_value, value.default_value,
+            len(nodes), len(mesh.vertices))
+before = snapshot()
+writes = [
+    lambda: mesh.transform(Matrix.Translation((99, 0, 0))),
+    lambda: setattr(obj, 'location', (99, 0, 0)),
+    lambda: mesh.vertices.add(1),
+    lambda: setattr(mat, 'diffuse_color', (1, 0, 0, 1)),
+    lambda: setattr(mat, 'roughness', 0.125),
+    lambda: setattr(mat, 'metallic', 0.75),
+    lambda: setattr(rgb, 'default_value', (1, 0, 0, 1)),
+    lambda: setattr(value, 'default_value', 99),
+    lambda: nodes.new('ShaderNodeValue'),
+]
+if count:
+    writes.extend([
+        lambda: mesh.vertices.foreach_set('co', array('f', [99]) * (3*count)),
+        lambda: setattr(mesh.vertices[0], 'co', (99, 0, 0)),
+        lambda: setattr(mesh.vertices[0].co, 'x', 99),
+    ])
+else:
+    writes.append(lambda: mesh.from_pydata([(99, 0, 0)], [], []))
+for poisoned in (False, True):
+    assert bounded_call(snapshot, poisoned) == before
+    for write in writes:
+        try:
+            bounded_call(write, poisoned)
+        except RuntimeError as error:
+            assert 'journal' in str(error), str(error)
+        else:
+            raise AssertionError('Untracked mutation accepted')
+        assert snapshot() == before
+assert snapshot() == before
+__result__ = len(writes) * 2
+)PY";
+  }
+  PyObject *batch = valid ? BPY_task_scripts_run(scripts, {nullptr, Clock::now() + 20s}) : nullptr;
+  valid = batch && PyDict_SetItemString(globals, "bounded_batch", batch) == 0 &&
+          execute(globals, R"PY(
+for i, row in enumerate(bounded_batch['tasks']):
+    if row['error'] is not None:
+        raise row['error']
+    assert row['result'] == (20 if i == 8 else 24)
+    assert row['affected_ids'] == () and row['publication_error'] is None
+)PY");
+  Py_XDECREF(batch);
+  for (PyObject *value : owned) { Py_XDECREF(value); }
+  Py_DECREF(method);
+  return valid;
+}
 } // namespace
 bool BPY_task_changes_probe(const BPYTaskScript &prototype) {
   PyObject *globals = PyDict_New();
@@ -202,6 +344,7 @@ bool BPY_task_changes_probe(const BPYTaskScript &prototype) {
   try {
     valid = execute(globals, setup) &&
             unpublished_control(globals, prototype.epoch) &&
+            bounded_writes(globals, prototype) &&
             run(globals, prototype);
   } catch (const std::bad_alloc &) {
     PyErr_NoMemory();
@@ -212,6 +355,8 @@ for obj in globals().get('created_objects', []):
     bpy.data.objects.remove(obj, do_unlink=True)
 for mesh in globals().get('created_meshes', []):
     bpy.data.meshes.remove(mesh)
+for mat in globals().get('created_materials', []):
+    bpy.data.materials.remove(mat)
 )PY");
   if (error) {
     PyErr_SetRaisedException(error);
