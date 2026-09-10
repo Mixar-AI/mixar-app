@@ -428,13 +428,13 @@ PARALLEL_SOURCE_MAX_AST_NODES = 100000
 # Every allowed attribute still crosses the native task guards at runtime.
 PARALLEL_SOURCE_READ_ATTRIBUTES = frozenset('''name context data ops mesh scene object active_object
 selected_objects selected_editable_objects mode collection objects meshes new link
-materials diffuse_color roughness metallic
+materials diffuse_color roughness metallic node_tree use_nodes nodes links inputs outputs default_value label operation remove clear
 primitive_cube_add primitive_plane_add vertices index co add foreach_get foreach_set
 from_pydata transform location scale rotation_euler rotation_mode x y z order
 copy Identity Translation Rotation Scale Diagonal Matrix sin cos tan sqrt pi
 floor ceil fabs radians degrees thread_time append extend items keys values get
 '''.split())
-PARALLEL_SOURCE_WRITE_ATTRIBUTES = frozenset('location scale rotation_euler rotation_mode x y z order co diffuse_color roughness metallic'.split())
+PARALLEL_SOURCE_WRITE_ATTRIBUTES = frozenset('location scale rotation_euler rotation_mode x y z order co diffuse_color roughness metallic use_nodes default_value name label operation'.split())
 PARALLEL_SOURCE_BUILTIN_NAMES = '''abs all any bool dict enumerate float int len list max min
 range round set str sum tuple zip iter next print Exception ValueError TypeError RuntimeError
 AssertionError ZeroDivisionError TimeoutError InterruptedError ReferenceError BlockingIOError IndexError'''.split()

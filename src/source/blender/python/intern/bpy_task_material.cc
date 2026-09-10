@@ -30,6 +30,7 @@ BPYTaskMaterialRoot::~BPYTaskMaterialRoot() {
 BPYTaskMaterials::~BPYTaskMaterials() {
   BLI_assert(BLI_thread_is_main());
   PyObject *error = PyErr_GetRaisedException();
+  nodes.reset();
   roots.clear();
   Py_XDECREF(collection);
   Py_XDECREF(create);
@@ -39,6 +40,7 @@ BPYTaskMaterials::~BPYTaskMaterials() {
 bool BPYTaskMaterials::prepare(PyObject *data) {
   BLI_assert(BLI_thread_is_main());
   roots.reserve(128);
+  nodes = std::make_unique<BPYTaskNodes>();
   collection = PyObject_GetAttrString(data, "materials");
   create = collection ? PyObject_GetAttrString(collection, "new") : nullptr;
   get = create ? PyObject_GetAttrString(collection, "get") : nullptr;

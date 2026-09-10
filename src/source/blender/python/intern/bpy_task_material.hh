@@ -2,6 +2,7 @@
  * SPDX-License-Identifier: GPL-2.0-or-later */
 #pragma once
 #include "bpy_task_mesh_transfer.hh"
+#include "bpy_task_node.hh"
 #include <memory>
 #include <vector>
 
@@ -17,6 +18,7 @@ struct BPYTaskMaterialRoot {
 struct BPYTaskMaterials {
   PyObject *collection = nullptr, *create = nullptr, *get = nullptr;
   std::vector<std::unique_ptr<BPYTaskMaterialRoot>> roots;
+  std::unique_ptr<BPYTaskNodes> nodes;
   ~BPYTaskMaterials();
   bool prepare(PyObject *data);
   PyObject *bind(PyObject *value, PyObject *mesh = nullptr);
@@ -32,6 +34,8 @@ public:
   BPYTaskConflictWait waiting;
   std::array<const BPYTaskMaterialRoot *, 128> adopted{};
   size_t count = 0;
+  std::array<const BPYTaskNodeRoot *, 512> node_adopted{};
+  size_t node_count = 0;
   BPYTaskMaterialScope(BPYTaskCreation &, BPYTaskMainDispatcher &,
                        BPYTaskConflictWait);
   ~BPYTaskMaterialScope();

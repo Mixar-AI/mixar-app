@@ -118,6 +118,10 @@ PyObject *BPY_task_material_getattro(PyObject *self, PyObject *pyname) {
         return Py_NewRef(root->append);
       }
     } else {
+      if (std::strcmp(name, "node_tree") == 0) { return BPY_task_node_tree(*root); }
+      if (std::strcmp(name, "use_nodes") == 0) {
+        return dispatch(root->handle, [self] { return PyObject_GetAttrString(self, "use_nodes"); }, {self});
+      }
       if (std::strcmp(name, "name") == 0) {
         return dispatch(root->handle,
                         [self] { return PyObject_GetAttrString(self, "name"); },
@@ -143,6 +147,16 @@ int BPY_task_material_setattro(PyObject *self, PyObject *pyname,
     PyErr_SetString(PyExc_RuntimeError,
                     "Material assignment requires an admitted Material");
     return -1;
+  }
+  if (std::strcmp(name, "use_nodes") == 0) {
+    if (!PyBool_Check(value)) { PyErr_SetString(PyExc_TypeError, "use_nodes requires bool"); return -1; }
+    PyObject *result = dispatch(root->handle, [self, value] {
+      if (PyObject_SetAttrString(self, "use_nodes", value) < 0) { return static_cast<PyObject *>(nullptr); }
+      return Py_NewRef(Py_None);
+    }, {self, value});
+    if (!result) { return -1; }
+    Py_DECREF(result);
+    return 0;
   }
   PyObject *result = BPY_task_material_values(
       *root, name, value, scope.creation.epoch, scope.waiting);
