@@ -76,6 +76,7 @@ def test_fixed_python_overlap_and_shared_scene_persistence(app, tmp_path):
         assert "MIXAR_ISOLATED_PARALLEL_DIAGNOSTIC_PASSED" in result.stdout
         assert "MIXAR_SOURCE_HOST_PROBE_PASSED" in result.stdout
         assert "MIXAR_CANCELLATION_ADMISSION_PROBE_PASSED" in result.stdout
+        assert "MIXAR_INTERNAL_CALLBACK_STOP_PROBE_PASSED" in result.stdout
         assert "MIXAR_RNA_LINK_ALIASES_INVALIDATED" in result.stdout
         assert "MIXAR_RNA_CONSTRUCTOR_ALIASES_INVALIDATED" in result.stdout
         receipt = json.loads((output / "result.json").read_text())

@@ -2,6 +2,8 @@
  * SPDX-License-Identifier: GPL-2.0-or-later */
 #include "bpy_task_execution.hh"
 #include "BKE_mixar_task_lifetime.hh"
+#include <frameobject.h>
+#include <vector>
 
 namespace {
 thread_local BPYTaskExecutionScope *current = nullptr;
@@ -9,13 +11,34 @@ thread_local BPYTaskExecutionScope *current = nullptr;
 
 BPYTaskExecutionScope::BPYTaskExecutionScope(
     const std::atomic<bool> *cancelled,
-    std::chrono::steady_clock::time_point deadline)
-    : cancelled_(cancelled), deadline_(deadline) {}
+    std::chrono::steady_clock::time_point deadline, PyObject *code)
+    : cancelled_(cancelled), deadline_(deadline), code_(code) {}
 
 bool BPYTaskExecutionScope::enter() {
   if (entered_ || BKE_mixar_task_lifetime_domain().current_thread_pinned()) {
     PyErr_SetString(PyExc_RuntimeError,
                     "Execution checks require an unpinned attached worker");
+    return false;
+  }
+  if (!code_ || !PyCode_Check(code_)) {
+    PyErr_SetString(PyExc_TypeError, "Execution checks require compiled source");
+    return false;
+  }
+  try {
+    std::vector<PyCodeObject *> pending{reinterpret_cast<PyCodeObject *>(code_)};
+    while (!pending.empty()) {
+      auto *code = pending.back();
+      pending.pop_back();
+      if (!source_codes_.insert(code).second) { continue; }
+      // Compiled constants own every nested function/lambda/comprehension code
+      // through task evaluation. Identity cannot be forged with a filename.
+      for (Py_ssize_t i = 0; i < PyTuple_GET_SIZE(code->co_consts); ++i) {
+        PyObject *item = PyTuple_GET_ITEM(code->co_consts, i);
+        if (PyCode_Check(item)) { pending.push_back(reinterpret_cast<PyCodeObject *>(item)); }
+      }
+    }
+  } catch (const std::bad_alloc &) {
+    PyErr_NoMemory();
     return false;
   }
   PyThreadState *state = PyThreadState_Get();
@@ -62,7 +85,7 @@ int BPYTaskExecutionScope::check(bool force) {
   return 0;
 }
 
-int BPYTaskExecutionScope::trace(PyObject *, PyFrameObject *, int event,
+int BPYTaskExecutionScope::trace(PyObject *, PyFrameObject *frame, int event,
                                  PyObject *) {
   if (!current) {
     PyErr_SetString(PyExc_RuntimeError, "Execution scope is unavailable");
@@ -75,6 +98,14 @@ int BPYTaskExecutionScope::trace(PyObject *, PyFrameObject *, int event,
   // finish still check scripts which execute no lines. Arbitrary finalizers
   // remain outside the public source contract.
   if (event != PyTrace_LINE) { return 0; }
+  PyCodeObject *code = PyFrame_GetCode(frame);
+  const bool submitted = current->source_codes_.find(code) != current->source_codes_.end();
+  Py_DECREF(code);
+  // Internal weakref/finalizer callbacks can swallow any injected exception,
+  // including a LINE exception. Never deliver a stop into those code objects.
+  // A returning helper reaches the next submitted line or the finish check;
+  // a blocking native/helper call still needs its own cancellation protocol.
+  if (!submitted) { return 0; }
   // No Python allocation or native lock on the successful fast path.
   ++current->events_;
   return current->check(false);

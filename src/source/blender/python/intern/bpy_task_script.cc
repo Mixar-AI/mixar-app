@@ -118,7 +118,7 @@ void evaluate(Prepared &task, BPYTaskMainDispatcher &dispatcher,
     BPYTaskCreationScope creation(
         task.creation.get(), dispatcher,
         {true, policy.deadline, cancelled, &task.conflicts}, task.checkpoint);
-    BPYTaskExecutionScope execution(cancelled, policy.deadline);
+    BPYTaskExecutionScope execution(cancelled, policy.deadline, task.code);
     PyObject *evaluated = nullptr;
     if (execution.enter()) {
       task.execution_started = true;
