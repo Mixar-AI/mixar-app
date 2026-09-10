@@ -66,11 +66,14 @@ struct BPYTaskMainDispatcher::State {
   // Main-only ownership. Do not place a Python callback/destructor under the
   // queue mutex, or let a reentrant poll reuse a running action's barrier.
   AccessBarrier draining;
-  explicit State(size_t capacity) : capacity(capacity) {}
+  std::function<bool()> before_action;
+  State(size_t capacity, std::function<bool()> before_action)
+      : capacity(capacity), before_action(std::move(before_action)) {}
 };
 
-BPYTaskMainDispatcher::BPYTaskMainDispatcher(size_t capacity)
-    : state_(std::make_shared<State>(capacity)) {}
+BPYTaskMainDispatcher::BPYTaskMainDispatcher(size_t capacity,
+                                           std::function<bool()> before_action)
+    : state_(std::make_shared<State>(capacity, std::move(before_action))) {}
 BPYTaskMainDispatcher::~BPYTaskMainDispatcher() { close(); }
 
 PyObject *BPYTaskMainDispatcher::invoke(
@@ -196,14 +199,27 @@ bool BPYTaskMainDispatcher::poll() {
     PyErr_SetString(PyExc_ReferenceError,
                     "Main dispatch owner or scene epoch expired");
   } else {
-    {
-      std::lock_guard lock(state_->mutex);
-      ++state_->executed;
-    }
     try {
       // The local barrier is ready and remains alive through this callback.
       BPYTaskMainAccessScope access;
-      result = request->action();
+      const bool published = !state_->before_action || state_->before_action();
+      if (!published || PyErr_Occurred()) {
+        if (!PyErr_Occurred()) {
+          PyErr_SetString(PyExc_RuntimeError,
+                          "Main dispatch publication failed before action");
+        }
+      } else if (registry.snapshot().epoch != request->epoch ||
+                 !registry.contains_handle(request->owner)) {
+        // Publication can run native callbacks. Revalidate after it as well.
+        PyErr_SetString(PyExc_ReferenceError,
+                        "Main dispatch owner expired during publication");
+      } else {
+        {
+          std::lock_guard lock(state_->mutex);
+          ++state_->executed;
+        }
+        result = request->action();
+      }
     } catch (...) {
       PyErr_SetString(PyExc_RuntimeError, "Main dispatch action failed");
     }

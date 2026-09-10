@@ -28,7 +28,11 @@ public:
     uint64_t withdrawn;
     bool closed;
   };
-  explicit BPYTaskMainDispatcher(size_t capacity = 64);
+  /** Main-only publication hook, run after draining native leases and before
+   * each admitted action. False prevents the action and propagates its error.
+   * The hook's captures must outlive this dispatcher and all pending requests. */
+  explicit BPYTaskMainDispatcher(size_t capacity = 64,
+                                 std::function<bool()> before_action = {});
   ~BPYTaskMainDispatcher();
   BPYTaskMainDispatcher(const BPYTaskMainDispatcher &) = delete;
   BPYTaskMainDispatcher &operator=(const BPYTaskMainDispatcher &) = delete;

@@ -178,6 +178,22 @@ struct BPYTaskScriptSession::State {
     Py_XDECREF(error);
   }
 
+  bool publish_pending() {
+    BLI_assert(BLI_thread_is_main() && BPY_task_main_access_active());
+    // A granted frame or dispatcher barrier excludes every native worker.
+    // No journal lock crosses RNA/DEG calls. Share the cursor so a later frame
+    // does not publish the same revision again, and never acknowledge failures.
+    for (const auto &task : tasks) {
+      if (!BPY_task_changes_publish_frame(task->changes, task->roots,
+                                          task->creation.get(),
+                                          task->frame_publication_revision) ||
+          (task->creation && !task->creation->publish(true))) {
+        return false;
+      }
+    }
+    return true;
+  }
+
   void worker(size_t i) {
     auto &task = *tasks[i];
     task.thread = std::this_thread::get_id();
@@ -268,7 +284,8 @@ BPYTaskScriptSession::start(const std::vector<BPYTaskScript> &scripts,
       }
       state.tasks.push_back(std::move(task));
     }
-    state.dispatcher = std::make_unique<BPYTaskMainDispatcher>();
+    state.dispatcher = std::make_unique<BPYTaskMainDispatcher>(
+        64, [&state] { return state.publish_pending(); });
     if (!state.undo.begin()) {
       return nullptr;
     }
@@ -327,17 +344,7 @@ bool BPYTaskScriptSession::publish_frame() {
                     "Frame publication requires a running Main frame");
     return false;
   }
-  // Roots and creation ledgers are Main-owned. Worker records are copied under
-  // their journal mutex; no metadata lock crosses Python or depsgraph calls.
-  for (const auto &task : state_->tasks) {
-    if (!BPY_task_changes_publish_frame(task->changes, task->roots,
-                                        task->creation.get(),
-                                        task->frame_publication_revision) ||
-        (task->creation && !task->creation->publish(true))) {
-      return false;
-    }
-  }
-  return true;
+  return state_->publish_pending();
 }
 
 void BPYTaskScriptSession::cancel() {
