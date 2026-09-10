@@ -9,6 +9,7 @@
 #include "BLI_mixar_task_changes.hh"
 #include "DNA_material_types.h"
 #include "DNA_node_types.h"
+#include "RNA_types.hh"
 #include <algorithm>
 #include <array>
 #include <cmath>
@@ -33,19 +34,24 @@ bool number(PyObject *value, float &out) {
   out = float(input);
   return true;
 }
-bool inputs(PyObject *value, int count, std::array<float, 4> &values) {
-  if (count == 1) { return number(value, values[0]); }
+bool inputs(PyObject *value, const BPYTaskNodeRoot &root, std::array<float, 4> &values) {
+  const int count = root.numeric_components;
+  if (count == 1) {
+    if (!number(value, values[0])) { return false; }
+    if (root.numeric_subtype == PROP_UNSIGNED) { values[0] = std::max(0.0f, values[0]); }
+    return true;
+  }
   if (!PyTuple_CheckExact(value) && !PyList_CheckExact(value)) {
-    PyErr_SetString(PyExc_TypeError, "Socket color requires an exact list or tuple");
+    PyErr_SetString(PyExc_TypeError, "Socket array requires an exact list or tuple");
     return false;
   }
   PyObject *copy = PySequence_Tuple(value);
   if (!copy) { return false; }
-  bool valid = PyTuple_GET_SIZE(copy) == 4;
-  if (!valid) { PyErr_SetString(PyExc_ValueError, "Socket color requires four values"); }
-  for (int i = 0; valid && i < 4; ++i) {
+  bool valid = PyTuple_GET_SIZE(copy) == count;
+  if (!valid) { PyErr_Format(PyExc_ValueError, "Socket array requires %d values", count); }
+  for (int i = 0; valid && i < count; ++i) {
     valid = number(PyTuple_GET_ITEM(copy, i), values[i]);
-    values[i] = std::max(0.0f, values[i]); // RNA PROP_COLOR hard minimum.
+    if (root.numeric_type == SOCK_RGBA) { values[i] = std::max(0.0f, values[i]); }
   }
   Py_DECREF(copy);
   return valid;
@@ -54,43 +60,54 @@ bool current(const BPYTaskNodeRoot &root, NodeElementKind kind) {
   return root.address && BKE_mixar_node_elements().resolve_owned(
       root.token, root.owner->handle.resource, kind) == root.address;
 }
-float *field(const BPYTaskNodeRoot &root, const Material &material, Failure &failure) {
+struct Field {
+  float *data = nullptr, *soft_min = nullptr, *soft_max = nullptr;
+};
+Field field(const BPYTaskNodeRoot &root, const Material &material, Failure &failure) {
   // Immutable records can be inspected off Main. Native pointers cannot be
   // dereferenced until their token, owner tree and current membership agree.
-  const auto *outputs = root.parent;
-  const auto *node_root = outputs ? outputs->parent : nullptr;
+  const auto *collection = root.parent;
+  const auto *node_root = collection ? collection->parent : nullptr;
   const auto *nodes = node_root ? node_root->parent : nullptr;
   const auto *tree_root = nodes ? nodes->parent : nullptr;
   failure = Failure::Stale;
-  if (!outputs || outputs->view != BPYTaskNodeView::Outputs || !node_root ||
-      node_root->view != BPYTaskNodeView::Node || !tree_root ||
+  if (!collection || (collection->view != BPYTaskNodeView::Outputs &&
+                     collection->view != BPYTaskNodeView::Inputs) || !node_root ||
+      node_root->view != BPYTaskNodeView::Node || !nodes || nodes->view != BPYTaskNodeView::Nodes || !tree_root ||
       tree_root->view != BPYTaskNodeView::Tree || !current(*tree_root, NodeElementKind::Tree) ||
       material.nodetree != tree_root->address || !current(*node_root, NodeElementKind::Node) ||
-      !current(root, NodeElementKind::Socket)) { return nullptr; }
+      !current(root, NodeElementKind::Socket)) { return {}; }
   auto *tree = material.nodetree;
-  if (BLI_findindex(&tree->nodes, node_root->address) < 0) { return nullptr; }
+  if (BLI_findindex(&tree->nodes, node_root->address) < 0) { return {}; }
   auto *node = static_cast<bNode *>(node_root->address);
-  if (BLI_findindex(&node->outputs, root.address) < 0) { return nullptr; }
+  const auto *sockets = collection->view == BPYTaskNodeView::Inputs ? &node->inputs : &node->outputs;
+  if (BLI_findindex(sockets, root.address) < 0) { return {}; }
   auto *socket = static_cast<bNodeSocket *>(root.address);
   if (node->typeinfo != root.numeric_node_type || socket->typeinfo != root.numeric_socket_type ||
       !socket->typeinfo || !socket->default_value ||
-      socket->type != (root.numeric_components == 1 ? SOCK_FLOAT : SOCK_RGBA)) { return nullptr; }
+      socket->type != root.numeric_type || socket->typeinfo->type != root.numeric_type ||
+      socket->typeinfo->subtype != root.numeric_subtype) { return {}; }
   failure = Failure::Unsupported;
-  if (socket->typeinfo->ext_socket.data || socket->typeinfo->ext_socket.call) { return nullptr; }
+  if (socket->typeinfo->ext_socket.data || socket->typeinfo->ext_socket.call) { return {}; }
   LISTBASE_FOREACH (const bNode *, item, &tree->nodes) {
     if (!item->typeinfo || item->typeinfo->rna_ext.data || item->typeinfo->rna_ext.call ||
         item->typeinfo->initfunc_api || item->typeinfo->freefunc_api || item->typeinfo->copyfunc_api) {
-      return nullptr;
+      return {};
     }
   }
-  if (root.numeric_components == 1) {
+  if (root.numeric_type == SOCK_FLOAT) {
     auto *value = static_cast<bNodeSocketValueFloat *>(socket->default_value);
-    if (socket->typeinfo->subtype != 0 || value->max < value->min) { return nullptr; }
     failure = Failure::None;
-    return &value->value;
+    return {&value->value, &value->min, &value->max};
+  }
+  if (root.numeric_type == SOCK_VECTOR) {
+    auto *value = static_cast<bNodeSocketValueVector *>(socket->default_value);
+    if (value->dimensions != root.numeric_components) { failure = Failure::Stale; return {}; }
+    failure = Failure::None;
+    return {value->value, &value->min, &value->max};
   }
   failure = Failure::None;
-  return static_cast<bNodeSocketValueRGBA *>(socket->default_value)->value;
+  return {static_cast<bNodeSocketValueRGBA *>(socket->default_value)->value};
 }
 struct WriterLease {
   BPYTaskNodeValueActivity *activity;
@@ -110,7 +127,7 @@ PyObject *BPY_task_node_values(const BPYTaskNodeRoot &root, PyObject *value) {
   const auto epoch = scope.creation.epoch;
   auto &activity = *scope.creation.materials->nodes->activity;
   std::array<float, 4> values{};
-  if (value && !inputs(value, root.numeric_components, values)) { return nullptr; }
+  if (value && !inputs(value, root, values)) { return nullptr; }
   NativeAdmissionStatus status = NativeAdmissionStatus::Conflict;
   Failure failure = Failure::None;
   bool cancelled = false, timed_out = false, pinned = false, failed = false;
@@ -132,18 +149,23 @@ PyObject *BPY_task_node_values(const BPYTaskNodeRoot &root, PyObject *value) {
           failure = Failure::Stale;
           if (id && GS(id->name) == ID_MA) {
             if (value && (id->lib || id->override_library)) { failure = Failure::Protected; }
-            else if (float *storage = field(root, *reinterpret_cast<const Material *>(id), failure)) {
+            else if (const Field storage = field(root, *reinterpret_cast<const Material *>(id), failure); storage.data) {
               const size_t bytes = size_t(root.numeric_components) * sizeof(float);
               if (value) {
                 if (!TaskChangeScope::try_record(root.owner->handle, ShadingChange | NodeValueChange)) {
                   failure = Failure::Untracked;
                 } else {
-                  std::memcpy(storage, values.data(), bytes);
+                  // RNA's dynamic range callback repairs inverted soft bounds
+                  // on assignment. It does not clamp to those UI bounds.
+                  if (storage.soft_max && *storage.soft_max < *storage.soft_min) {
+                    *storage.soft_max = *storage.soft_min;
+                  }
+                  std::memcpy(storage.data, values.data(), bytes);
                   root.numeric_dirty.store(true);
                   ++activity.writes;
                 }
               } else {
-                std::memcpy(values.data(), storage, bytes);
+                std::memcpy(values.data(), storage.data, bytes);
                 ++activity.reads;
               }
             }
@@ -179,8 +201,15 @@ PyObject *BPY_task_node_values(const BPYTaskNodeRoot &root, PyObject *value) {
     return nullptr;
   }
   if (value) { Py_RETURN_NONE; }
-  return root.numeric_components == 1 ? PyFloat_FromDouble(values[0]) :
-      Py_BuildValue("(dddd)", double(values[0]), double(values[1]), double(values[2]), double(values[3]));
+  if (root.numeric_components == 1) { return PyFloat_FromDouble(values[0]); }
+  PyObject *result = PyTuple_New(root.numeric_components);
+  if (!result) { return nullptr; }
+  for (int i = 0; i < root.numeric_components; ++i) {
+    PyObject *item = PyFloat_FromDouble(values[i]);
+    if (!item) { Py_DECREF(result); return nullptr; }
+    PyTuple_SET_ITEM(result, i, item);
+  }
+  return result;
 }
 
 bool BPYTaskNodeValueActivity::append_result(PyObject *result) const {

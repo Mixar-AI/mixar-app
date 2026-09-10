@@ -14,7 +14,8 @@ def load(name,path):
     return module
 
 
-def test_warm_native_socket_shaders(tmp_path,monkeypatch):
+@pytest.mark.parametrize('inputs', [False, True], ids=['outputs','inputs'])
+def test_warm_native_socket_shaders(tmp_path,monkeypatch,inputs):
     bundle=os.environ.get('MIXAR_TEST_PARALLEL_GUI_APP')
     harness=os.environ.get('MIXAR_TEST_QA_HARNESS')
     port=os.environ.get('MIXAR_TEST_QA_PORT')
@@ -32,7 +33,7 @@ def test_warm_native_socket_shaders(tmp_path,monkeypatch):
     try:
         qa=lib.QA(port)
         qa.wait("any(a.type=='VIEW_3D' for a in drv.main_window().screen.areas)",timeout=45)
-        scenario.run(qa,tmp_path/'gui')
+        scenario.run(qa,tmp_path/'gui',inputs=inputs)
     finally:
         log=(Path(record['out'])/'app.log').read_text(errors='replace')
         (tmp_path/'app.log').write_text(log)

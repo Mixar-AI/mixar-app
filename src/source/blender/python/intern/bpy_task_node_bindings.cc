@@ -129,17 +129,27 @@ PyObject *BPYTaskNodes::bind(PyObject *value, BPYTaskNodeView view,
   root->rna_type = refined;
   if (!root->valid()) { return nullptr; }
   if (view == BPYTaskNodeView::Socket && parent &&
-      parent->view == BPYTaskNodeView::Outputs) {
+      (parent->view == BPYTaskNodeView::Inputs || parent->view == BPYTaskNodeView::Outputs)) {
     const auto *node = static_cast<const bNode *>(parent->address);
     const auto *socket = static_cast<const bNodeSocket *>(address);
-    const char *identifier = RNA_struct_identifier(refined);
-    if ((std::strcmp(node->idname, "ShaderNodeValue") == 0 &&
-         std::strcmp(identifier, "NodeSocketFloat") == 0 && socket->type == SOCK_FLOAT) ||
-        (std::strcmp(node->idname, "ShaderNodeRGB") == 0 &&
-         std::strcmp(identifier, "NodeSocketColor") == 0 && socket->type == SOCK_RGBA)) {
-      root->numeric_components = socket->type == SOCK_FLOAT ? 1 : 4;
-      root->numeric_socket_type = socket->typeinfo;
-      root->numeric_node_type = node->typeinfo;
+    const auto *typeinfo = socket->typeinfo;
+    if (typeinfo && socket->default_value && !typeinfo->ext_socket.data &&
+        !typeinfo->ext_socket.call && blender::bke::node_is_static_socket_type(*typeinfo) &&
+        (socket->type == SOCK_FLOAT || socket->type == SOCK_RGBA || socket->type == SOCK_VECTOR)) {
+      std::optional<int> dimensions;
+      if (socket->type == SOCK_VECTOR) {
+        dimensions = static_cast<const bNodeSocketValueVector *>(socket->default_value)->dimensions;
+      }
+      if (!dimensions || (*dimensions >= 2 && *dimensions <= 4)) {
+        const auto builtin = blender::bke::node_static_socket_type(socket->type, typeinfo->subtype, dimensions);
+        if (builtin && *builtin == RNA_struct_identifier(refined)) {
+          root->numeric_components = dimensions.value_or(socket->type == SOCK_FLOAT ? 1 : 4);
+          root->numeric_type = socket->type;
+          root->numeric_subtype = typeinfo->subtype;
+          root->numeric_socket_type = typeinfo;
+          root->numeric_node_type = node->typeinfo;
+        }
+      }
     }
   }
   auto *record = root.get();

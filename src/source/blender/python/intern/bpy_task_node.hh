@@ -25,6 +25,7 @@ struct BPYTaskNodeRoot {
   StructRNA *rna_type = nullptr;
   const char *method = nullptr;
   int numeric_components = 0;
+  int numeric_type = 0, numeric_subtype = 0;
   const void *numeric_socket_type = nullptr, *numeric_node_type = nullptr;
   mutable std::atomic<bool> numeric_dirty{false};
   ~BPYTaskNodeRoot();
