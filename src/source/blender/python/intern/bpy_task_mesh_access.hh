@@ -64,8 +64,7 @@ bool BPY_task_mesh_detached(BPYTaskNativeCheckpoint checkpoint,
       const uint64_t token = waiting.enabled ? registry.change_token() : 0;
       result = operation();
       if (!waiting.enabled ||
-          result.admission !=
-              blender::mixar::parallel::NativeAdmissionStatus::Conflict) {
+          !blender::mixar::parallel::native_admission_is_transient(result.admission)) {
         break;
       }
       if (waiting.conflicts) {

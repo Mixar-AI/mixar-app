@@ -150,7 +150,7 @@ PyObject *BPY_task_node_values(const BPYTaskNodeRoot &root, PyObject *value) {
           }
         }
       } // Release native ownership before waiting or reattaching Python.
-      if (!waiting.enabled || status != NativeAdmissionStatus::Conflict) { break; }
+      if (!waiting.enabled || !native_admission_is_transient(status)) { break; }
       if (waiting.conflicts) { ++*waiting.conflicts; }
       if (registry.wait_for_change(changed, std::min(waiting.deadline,
               std::chrono::steady_clock::now() + std::chrono::milliseconds(10))) == NativeWaitStatus::PinnedCaller) {

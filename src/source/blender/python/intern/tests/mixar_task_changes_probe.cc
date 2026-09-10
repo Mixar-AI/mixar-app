@@ -1,6 +1,7 @@
 /* SPDX-FileCopyrightText: 2026 Adeveda Enterprises Private Limited
  * SPDX-License-Identifier: GPL-2.0-or-later */
 #include "mixar_task_changes_probe.hh"
+#include "mixar_task_retirement_wait_probe.hh"
 #include "../bpy_rna.hh"
 #include "../bpy_task_changes.hh"
 #include "BLI_mixar_task_changes.hh"
@@ -330,6 +331,7 @@ for i, row in enumerate(bounded_batch['tasks']):
     assert row['affected_ids'] == () and row['publication_error'] is None
 )PY");
   Py_XDECREF(batch);
+  valid = valid && BPY_task_retirement_wait_probe(scripts[0]);
   for (PyObject *value : owned) { Py_XDECREF(value); }
   Py_DECREF(method);
   return valid;

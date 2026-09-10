@@ -122,7 +122,7 @@ PyObject *BPY_task_material_values(const BPYTaskMaterialRoot &root,
         }
       } // Native lease and lifetime pin leave before waiting or Python
         // reattach.
-      if (!waiting.enabled || status != NativeAdmissionStatus::Conflict) {
+      if (!waiting.enabled || !native_admission_is_transient(status)) {
         break;
       }
       if (waiting.conflicts) {

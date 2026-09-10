@@ -1,0 +1,15 @@
+# SPDX-FileCopyrightText: 2026 Adeveda Enterprises Private Limited
+# SPDX-License-Identifier: GPL-2.0-or-later
+
+--- a/source/blender/python/intern/CMakeLists.txt
++++ b/source/blender/python/intern/CMakeLists.txt
+@@ -178,7 +178,8 @@
+     bpy_task_material_dispatch.cc bpy_task_material_values.cc
+     bpy_task_node.hh bpy_task_node_internal.hh bpy_task_node_bindings.cc
+     bpy_task_node_scope.cc bpy_task_node_access.cc bpy_task_node_collection.cc
+-    bpy_task_node_values.cc bpy_task_node_values_publish.cc)
++    bpy_task_node_values.cc bpy_task_node_values_publish.cc
++    tests/mixar_task_retirement_wait_probe.cc tests/mixar_task_retirement_wait_probe.hh)
+   add_definitions(-DMIXAR_PARALLEL_PYTHON_ABI)
+ endif()
+ 

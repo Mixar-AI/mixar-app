@@ -27,6 +27,14 @@ enum class NativeAdmissionStatus {
 
 enum class NativeWaitStatus { Changed, TimedOut, PinnedCaller };
 
+/** Both refusals happen before pointer exposure or mutation. Retirement is
+ * domain-wide and can concern an unrelated ID; revalidate the handle on retry.
+ * Stale handles/epochs and closed registries are terminal. */
+inline bool native_admission_is_transient(NativeAdmissionStatus status) {
+  return status == NativeAdmissionStatus::Conflict ||
+         status == NativeAdmissionStatus::Retiring;
+}
+
 class NativeAccess;
 
 /**
