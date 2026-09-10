@@ -1,0 +1,9 @@
+# Test-host dependencies. Install in a separate venv, not embedded Blender Python.
+pytest>=8,<10
+websocket-client>=1.9
+Pillow>=10
+requests>=2.32
+keyring>=24
+httpx>=0.27
+mistune>=3
+truststore>=0.10
