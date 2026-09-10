@@ -20,6 +20,7 @@ import pytest
     ("mixar_native_wait_test.cc",),
     ("mixar_task_changes_test.cc",),
     ("mixar_node_lifetime_test.cc",),
+    ("mixar_node_bindings_test.cc",),
     ("mixar_batch_admission_test.cc",),
 ])
 def test_native_access_coordinator(tmp_path, sources):

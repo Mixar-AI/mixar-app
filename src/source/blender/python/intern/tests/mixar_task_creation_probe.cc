@@ -6,6 +6,7 @@
 #include "../bpy_rna.hh"
 #include "RNA_prototypes.hh"
 #include "BLI_threads.h"
+#include "BLI_mixar_node_bindings.hh"
 #include <chrono>
 #include <condition_variable>
 #include <mutex>
@@ -41,14 +42,36 @@ link = tree.links.new(socket, other.inputs[0])
   auto *id = static_cast<ID *>(ok ? pointer("mat", &RNA_Material) : nullptr);
   auto owner = id ? BKE_mixar_task_publish(*id) : NativeHandle{};
   NodeElementToken tree_token, node_token, socket_token, link_token;
+  auto live_bindings = std::make_unique<NodeTreeBindings>(registry);
   if (ok && owner) {
-    tree_token = registry.publish_owned(pointer("tree", &RNA_NodeTree), owner.resource, NodeElementKind::Tree);
+    tree_token = live_bindings->bind_owned(pointer("tree", &RNA_NodeTree), owner.resource);
     node_token = registry.publish_owned(pointer("node", &RNA_Node), owner.resource, NodeElementKind::Node, tree_token);
     socket_token = registry.publish_owned(pointer("socket", &RNA_NodeSocket), owner.resource, NodeElementKind::Socket, node_token);
     link_token = registry.publish_owned(pointer("link", &RNA_NodeLink), owner.resource, NodeElementKind::Link, tree_token);
     ok = tree_token && node_token && socket_token && link_token;
   }
   else { ok = false; }
+  if (ok) {
+    // Both task owners refer to one real embedded tree. Draining either task
+    // alone must preserve its peer; draining both reclaims all child metadata.
+    {
+      NodeTreeBindings peer(registry);
+      ok = peer.bind_owned(pointer("tree", &RNA_NodeTree), owner.resource).value == tree_token.value;
+      live_bindings.reset();
+      ok = ok && registry.resolve_owned(socket_token, owner.resource, NodeElementKind::Socket);
+    }
+    ok = ok && !registry.resolve_owned(tree_token, owner.resource, NodeElementKind::Tree) &&
+         !registry.resolve_owned(node_token, owner.resource, NodeElementKind::Node) &&
+         !registry.resolve_owned(socket_token, owner.resource, NodeElementKind::Socket) &&
+         !registry.resolve_owned(link_token, owner.resource, NodeElementKind::Link);
+    const auto old_tree = tree_token;
+    live_bindings = std::make_unique<NodeTreeBindings>(registry);
+    tree_token = live_bindings->bind_owned(pointer("tree", &RNA_NodeTree), owner.resource);
+    node_token = registry.publish_owned(pointer("node", &RNA_Node), owner.resource, NodeElementKind::Node, tree_token);
+    socket_token = registry.publish_owned(pointer("socket", &RNA_NodeSocket), owner.resource, NodeElementKind::Socket, node_token);
+    link_token = registry.publish_owned(pointer("link", &RNA_NodeLink), owner.resource, NodeElementKind::Link, tree_token);
+    ok = ok && tree_token.value != old_tree.value && node_token && socket_token && link_token;
+  }
   if (ok) {
     ok = execute("tree.links.remove(link)") &&
          !registry.resolve_owned(link_token, owner.resource, NodeElementKind::Link);

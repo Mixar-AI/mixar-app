@@ -26,6 +26,7 @@ class NodeElementRegistry {
     void *pointer;
     uint64_t owner, parent;
     NodeElementKind kind;
+    size_t bindings = 0;
   };
   std::mutex mutex_;
   std::map<uint64_t, Entry> entries_;
@@ -112,6 +113,35 @@ public:
                    found->second.kind == kind
                ? found->second.pointer
                : nullptr;
+  }
+  /** A tree binding retains metadata, never native storage. Native deletion
+   * still invalidates every token immediately. Hold one reference per task
+   * until that task has joined and all borrowed records have been destroyed.
+   * Publication alone borrows metadata; retain before exposing it to a task.
+   */
+  bool retain_tree_owned(NodeElementToken token, uint64_t owner) {
+    std::lock_guard lock(mutex_);
+    auto found = entries_.find(token.value);
+    if (found == entries_.end() || found->second.owner != owner ||
+        found->second.kind != NodeElementKind::Tree ||
+        found->second.bindings == std::numeric_limits<size_t>::max()) {
+      return false;
+    }
+    ++found->second.bindings;
+    return true;
+  }
+  void release_tree(NodeElementToken token, uint64_t owner) {
+    std::lock_guard lock(mutex_);
+    auto found = entries_.find(token.value);
+    if (found == entries_.end() || found->second.owner != owner ||
+        found->second.kind != NodeElementKind::Tree ||
+        found->second.bindings == 0) {
+      return;
+    }
+    if (--found->second.bindings == 0) {
+      erase_tree(token.value);
+      count_.store(entries_.size(), std::memory_order_release);
+    }
   }
   void retire(void *pointer) {
     // Unpublished/evaluated node destruction normally pays no mutex cost.
