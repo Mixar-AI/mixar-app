@@ -50,8 +50,9 @@ int BPYTaskExecutionScope::check(bool force) {
     }
   }
   if (stop_ != Stop::None) {
-    // Raise once from tracing so Python finally/except blocks can unwind.
-    // finish() retains the stop even if a cooperative script catches it.
+    // CPython removes a failing trace. Public source admission therefore
+    // rejects stop-catching handlers and permits only bounded finally cleanup.
+    // Trusted internal diagnostics may still exercise the cooperative scope.
     if (PyThreadState_Get()->c_tracefunc == trace) {
       PyEval_SetTrace(nullptr, nullptr);
     }
@@ -67,12 +68,24 @@ int BPYTaskExecutionScope::trace(PyObject *, PyFrameObject *, int event,
     PyErr_SetString(PyExc_RuntimeError, "Execution scope is unavailable");
     return -1;
   }
+  // Generator finalization emits CALL/EXCEPTION/RETURN events and CPython
+  // ignores errors raised while closing it. Raising there would remove our
+  // trace without unwinding the script. Admitted generators have no finally
+  // bodies (Yield is not admitted); check executable lines instead. Entry and
+  // finish still check scripts which execute no lines. Arbitrary finalizers
+  // remain outside the public source contract.
+  if (event != PyTrace_LINE) { return 0; }
   // No Python allocation or native lock on the successful fast path.
   ++current->events_;
-  return current->check(event == PyTrace_CALL);
+  return current->check(false);
 }
 
 bool BPYTaskExecutionScope::finish() {
+  if (stop_ != Stop::None) {
+    // Cleanup errors cannot replace the attributed cancellation/deadline.
+    raise_stop();
+    return false;
+  }
   if (PyErr_Occurred()) {
     return false;
   }

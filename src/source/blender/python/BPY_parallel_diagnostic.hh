@@ -10,6 +10,8 @@ bool BPY_parallel_diagnostic_no_gil();
 /** Explicit experimental normal-GUI runtime, separate from isolated
  * diagnostics. */
 bool BPY_parallel_gui_no_gil();
+/** Opted-in runtime with the GIL retained, for matched lifecycle controls. */
+bool BPY_parallel_gui_gil_control();
 const char *BPY_parallel_diagnostic_output();
 const char *BPY_parallel_source_input();
 int BPY_parallel_diagnostic_run(bContext *C);

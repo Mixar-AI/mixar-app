@@ -54,6 +54,15 @@ def _error_text(error):
         return f'<message unavailable: {type(formatting_error).__name__}>'
 
 
+def _error_info(error):
+    if error is None:
+        return None
+    info = {'type': type(error).__name__, 'message': _error_text(error)}
+    if type(error).__name__ == 'SourceAdmissionError':
+        info.update(code=error.code, filename=error.filename, line=error.line)
+    return info
+
+
 def _require_main():
     if threading.current_thread() is not threading.main_thread():
         raise RuntimeError('Source controller requires Main')

@@ -424,6 +424,11 @@ PARALLEL_SOURCE_MAX_RESULT_ITEMS = 100000
 PARALLEL_SOURCE_MAX_SOURCE_BYTES = 1024 * 1024
 PARALLEL_SOURCE_MAX_BATCH_BYTES = 4 * 1024 * 1024
 PARALLEL_SOURCE_MAX_AST_NODES = 100000
+PARALLEL_SOURCE_MAX_CLEANUP_STATEMENTS = 128
+PARALLEL_SOURCE_MAX_CLEANUP_TEXT = 1024
+# Exact, non-stop exception classes. Their names cannot be rebound by a source.
+PARALLEL_SOURCE_CATCH_NAMES = frozenset('''ValueError TypeError RuntimeError AssertionError
+ZeroDivisionError ReferenceError BlockingIOError IndexError'''.split())
 
 # Every allowed attribute still crosses the native task guards at runtime.
 PARALLEL_SOURCE_READ_ATTRIBUTES = frozenset('''name context data ops mesh scene object active_object

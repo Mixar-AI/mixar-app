@@ -200,6 +200,12 @@ __result__ = {'name': obj.name, 'index': INDEX}
              'original_main_exception_preserved': True,
              'successful_scene': str(saved), 'partial_scenes': partial_paths}
 
+    cancel_spec = importlib.util.spec_from_file_location('_mixar_cancellation_probe',
+        Path(__file__).with_name('parallel_cancellation_probe.py'))
+    cancel_probe = importlib.util.module_from_spec(cancel_spec)
+    cancel_spec.loader.exec_module(cancel_probe)
+    proof['cancellation_admission'] = cancel_probe.run(core, output)
+
     # Shutdown is a real process-exit test. With a 300-second deadline and a
     # never-ending program, successful prompt exit requires native exit drain.
     records = core._policy().prepare_batch([
@@ -209,6 +215,8 @@ __result__ = {'name': obj.name, 'index': INDEX}
     scene = bpy.context.scene
     control('start', abandoned, records, scene, 300)
     assert not control('poll', abandoned)
+    control('cancel', abandoned)
+    proof['cancel_followed_by_exit'] = True
     proof['unfinished_host_left_for_exit'] = True
     (output/'proof.json').write_text(json.dumps(proof, indent=2)+'\n')
     print('MIXAR_SOURCE_HOST_PROBE_PASSED')

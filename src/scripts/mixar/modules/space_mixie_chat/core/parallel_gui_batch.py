@@ -13,7 +13,7 @@ import sys
 import threading
 
 from . import parallel_source_policy as policy
-from .parallel_source_batch import _plain, _error_text, _unique_keys
+from .parallel_source_batch import _plain, _error_text, _error_info, _unique_keys
 from .parallel_source_scene import bind_current
 
 
@@ -62,10 +62,11 @@ def cancel(handle):
 
 
 def _prepare(payload):
-    import bpy
+    import bpy, _bpy
     _main()
-    if bpy.app.background or sys._is_gil_enabled():
-        raise RuntimeError('Live batches require the opted-in no-GIL GUI runtime')
+    expected_gil = getattr(_bpy, '_mixar_parallel_gui_gil_control', False)
+    if bpy.app.background or sys._is_gil_enabled() != expected_gil:
+        raise RuntimeError('Live batch GIL state does not match the opted-in runtime')
     manifest = json.loads(payload, object_pairs_hook=_unique_keys,
                           parse_constant=lambda value: (_ for _ in ()).throw(ValueError(value)))
     if type(manifest) is not dict or set(manifest) - {'scripts', 'timeout_seconds'}:
@@ -78,15 +79,16 @@ def _prepare(payload):
     prepared = policy.prepare_batch(manifest.get('scripts'), capabilities=False)
     scene = bind_current(prepared)
     policy.initialize_capabilities(prepared)
-    if sys._is_gil_enabled():
-        raise RuntimeError('A dependency enabled the GIL during preparation')
+    if sys._is_gil_enabled() != expected_gil:
+        raise RuntimeError('A dependency changed the GIL during preparation')
     return prepared, scene, seconds
 
 
 def _complete(batch, error):
+    import _bpy
     _main()
     def describe(value):
-        return None if value is None else {'type': type(value).__name__, 'message': _error_text(value)}
+        return _error_info(value)
     if batch is None:
         return json.dumps({'ok': False, 'error': describe(error)}, allow_nan=False)
     rows = []
@@ -110,6 +112,6 @@ def _complete(batch, error):
         gil_enabled=sys._is_gil_enabled(), error=describe(error),
         launch_error=describe(batch['launch_error']), undo_error=describe(batch['undo_error']))
     receipt['ok'] = (error is None and batch['launch_error'] is None and batch['undo_error'] is None
-        and batch['undo_recorded'] and not receipt['gil_enabled']
+        and batch['undo_recorded'] and receipt['gil_enabled'] == getattr(_bpy, '_mixar_parallel_gui_gil_control', False)
         and all(row['status'] == 'success' and not row['serialization_error'] for row in rows))
     return json.dumps(receipt, allow_nan=False)

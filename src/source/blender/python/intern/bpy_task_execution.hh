@@ -8,7 +8,8 @@
 /** Cooperative Python execution checks on the current attached worker only.
  * No pins/leases may be held across Python evaluation. Native blocking calls
  * still need their own cancellation protocol. This is not a sandbox or a hard
- * timeout: a script can catch exceptions or replace tracing.
+ * timeout. Public source admission must reject stop-catching control flow and
+ * unbounded finally blocks; this scope alone cannot constrain arbitrary Python.
  */
 class BPYTaskExecutionScope {
   const std::atomic<bool> *cancelled_;
@@ -28,11 +29,11 @@ public:
                         std::chrono::steady_clock::time_point deadline);
   ~BPYTaskExecutionScope();
   bool enter();
-  /** Check again after evaluation, including when the script caught a stop.
-   * Keeps an existing exception; a caught stop cannot become a successful
-   * result.
+  /** Check again after evaluation. A latched stop retains cancellation/deadline
+   * attribution over cleanup errors; unrelated script errors remain unchanged.
    */
   bool finish();
+  /** Executable line events checked; finalizer call/return events are excluded. */
   uint64_t events() const { return events_; }
   BPYTaskExecutionScope(const BPYTaskExecutionScope &) = delete;
   BPYTaskExecutionScope &operator=(const BPYTaskExecutionScope &) = delete;

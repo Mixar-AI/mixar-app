@@ -53,7 +53,7 @@ struct Entry {
     }
   }
 };
-void failure(Job &job) {
+void failure(Job &job, PyObject *completion = nullptr) {
   job.state = "failed";
   job.error = "GUI source operation failed";
   Owned error(PyErr_GetRaisedException());
@@ -67,6 +67,17 @@ void failure(Job &job) {
       }
     }
     PyErr_Clear();
+    if (completion) {
+      // Pre-launch admission failures use the same structured receipt as
+      // completed batches. Preserve the original error for the owning loop.
+      Owned output(PyObject_CallFunctionObjArgs(completion, Py_None, error.get(), nullptr));
+      if (output && PyUnicode_CheckExact(output.get())) {
+        Py_ssize_t size;
+        const char *text = PyUnicode_AsUTF8AndSize(output.get(), &size);
+        if (text && size <= max_receipt) { job.receipt.assign(text, size); }
+      }
+      PyErr_Clear();
+    }
     PyErr_SetRaisedException(error.release());
   }
 }
@@ -152,7 +163,7 @@ struct Request : BPYTaskWindowRequest {
     if (!prepared || PyErr_Occurred() ||
         !BPY_task_sources_prepare(prepared.get(), scripts, policy) ||
         !owner->start(scripts, policy)) {
-      failure(*job);
+      failure(*job, completion.get());
       return false;
     }
     auto state = job;

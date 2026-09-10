@@ -25,8 +25,21 @@ def app(tmp_path):
                        MIXAR_OPERATION_HISTORY_DIR=str(tmp_path / "history"))
 
     def run(name, arguments, expected_code=0):
-        result = subprocess.run([str(executable), *arguments], env=environment,
-                                capture_output=True, text=True, timeout=90)
+        command = [str(executable), *arguments]
+        with subprocess.Popen(command, env=environment, stdout=subprocess.PIPE,
+                              stderr=subprocess.PIPE, text=True) as process:
+            (tmp_path / f"{name}-ownership.json").write_text(json.dumps(
+                {'pid': process.pid, 'command': command}, indent=2))
+            try:
+                stdout, stderr = process.communicate(timeout=90)
+            except subprocess.TimeoutExpired:
+                process.kill()
+                stdout, stderr = process.communicate(timeout=10)
+                (tmp_path / f"{name}.log").write_text(stdout + stderr)
+                (tmp_path / f"{name}-WATCHDOG_FAILED.json").write_text(json.dumps(
+                    {'pid': process.pid, 'watchdog_termination': True}))
+                pytest.fail('Owned app exceeded watchdog; termination is failed cancellation')
+            result = subprocess.CompletedProcess(command, process.returncode, stdout, stderr)
         (tmp_path / f"{name}.log").write_text(result.stdout + result.stderr)
         assert result.returncode == expected_code, result.stdout + result.stderr
         return result
@@ -62,6 +75,7 @@ def test_fixed_python_overlap_and_shared_scene_persistence(app, tmp_path):
         result = app(mode, [*PREFIX, mode, str(output)])
         assert "MIXAR_ISOLATED_PARALLEL_DIAGNOSTIC_PASSED" in result.stdout
         assert "MIXAR_SOURCE_HOST_PROBE_PASSED" in result.stdout
+        assert "MIXAR_CANCELLATION_ADMISSION_PROBE_PASSED" in result.stdout
         assert "MIXAR_RNA_LINK_ALIASES_INVALIDATED" in result.stdout
         assert "MIXAR_RNA_CONSTRUCTOR_ALIASES_INVALIDATED" in result.stdout
         receipt = json.loads((output / "result.json").read_text())
@@ -72,6 +86,13 @@ def test_fixed_python_overlap_and_shared_scene_persistence(app, tmp_path):
             'single_persistence', 'constructor_failure_released_host',
             'original_main_exception_preserved', 'unfinished_host_left_for_exit'))
         assert host['cancel_partial_objects'] == host['exception_partial_objects'] == 10
+        assert host['cancel_followed_by_exit']
+        cancellation = host['cancellation_admission']
+        assert cancellation['normal_cleanup_verified']
+        assert len(cancellation['rejections']) == 14 and cancellation['subsequent_batch_success']
+        assert len(cancellation['runs']) == 2
+        assert all(row['cleanup_verified'] and row['ownership_released'] and
+                   row['join_seconds_from_request'] < 6 for row in cancellation['runs'])
         main = host['main_access']
         assert main['reentrant_host_and_batch_start_rejected'] == ['host', 'batch']
         assert main['guarded_main_entries'] == 24 and main['dispatch_edits_preserved'] == 10

@@ -17,6 +17,7 @@ DiagnosticMode mode = DiagnosticMode::Disabled;
 std::string output;
 std::string input;
 bool gui_no_gil = false;
+bool gui_gil_control = false;
 
 constexpr const char *launch_program = R"PY(
 import bpy, _bpy, importlib.util, json, sys
@@ -198,6 +199,16 @@ bool BPY_parallel_diagnostic_configure(int argc, const char **argv) {
     return false;
   }
   gui_no_gil = gui && std::strcmp(gui, "1") == 0;
+  const char *control = std::getenv("MIXAR_PARALLEL_GUI_GIL_CONTROL");
+  if (control && *control && std::strcmp(control, "0") && std::strcmp(control, "1")) {
+    std::fputs("MIXAR_PARALLEL_GUI_GIL_CONTROL must be 0 or 1\n", stderr);
+    return false;
+  }
+  gui_gil_control = control && std::strcmp(control, "1") == 0;
+  if (gui_gil_control && !gui_no_gil) {
+    std::fputs("GIL control requires the opted-in parallel GUI runtime\n", stderr);
+    return false;
+  }
   mode = blender::mixar::parallel::diagnostic_mode(argc, argv);
   if (mode == DiagnosticMode::Invalid) {
     std::fputs("Invalid isolated parallel diagnostic arguments; no user "
@@ -225,6 +236,9 @@ bool BPY_parallel_diagnostic_no_gil() {
 }
 bool BPY_parallel_gui_no_gil() {
   return mode == DiagnosticMode::Disabled && !G.background && gui_no_gil;
+}
+bool BPY_parallel_gui_gil_control() {
+  return BPY_parallel_gui_no_gil() && gui_gil_control;
 }
 const char *BPY_parallel_diagnostic_output() { return output.c_str(); }
 const char *BPY_parallel_source_input() { return input.c_str(); }

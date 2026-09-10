@@ -24,6 +24,57 @@ ALLOWED_NODES = _constants.PARALLEL_SOURCE_ALLOWED_NODES
 IMPORTS = _constants.PARALLEL_SOURCE_IMPORTS
 MAX_INPUT_BYTES = _constants.PARALLEL_SOURCE_MAX_INPUT_BYTES
 MAX_RESULT_ITEMS = _constants.PARALLEL_SOURCE_MAX_RESULT_ITEMS
+CATCH_NAMES = _constants.PARALLEL_SOURCE_CATCH_NAMES
+RESERVED_BINDINGS = CATCH_NAMES | {'print'}
+
+
+class SourceAdmissionError(ValueError):
+    """Structured pre-launch refusal; no task in the batch has started."""
+    code = 'unsupported_cancellation_control'
+
+    def __init__(self, filename, node, reason):
+        self.filename = filename
+        self.line = getattr(node, 'lineno', 0)
+        super().__init__(f'{filename}:{self.line}: {reason}')
+
+
+def _binding(name, node, filename):
+    _identifier(name)
+    if name in RESERVED_BINDINGS:
+        raise SourceAdmissionError(filename, node, f'Cannot rebind cancellation-policy name {name!r}')
+
+
+def _cancellation_control(tree, filename):
+    """After a trace stop, only a statically bounded unwind may execute.
+
+    Stop-catching handlers and dynamic exception expressions are rejected.
+    Finally permits literal local stores, pass and bounded literal output to
+    the owned sink. No calls into user functions/bpy, loops, return, or raises.
+    Native calls before a stop remain cooperative, with no hard timeout claim.
+    """
+    cleanup_count = 0
+    for node in ast.walk(tree):
+        if isinstance(node, ast.ExceptHandler):
+            types = node.type.elts if isinstance(node.type, ast.Tuple) else [node.type]
+            if not types or any(not isinstance(t, ast.Name) or t.id not in CATCH_NAMES for t in types):
+                raise SourceAdmissionError(filename, node, 'Handler can intercept a stop or uses a dynamic exception type')
+        if not isinstance(node, ast.Try):
+            continue
+        for statement in node.finalbody:
+            cleanup_count += 1
+            allowed = isinstance(statement, ast.Pass)
+            if isinstance(statement, ast.Assign):
+                allowed = (all(isinstance(t, ast.Name) for t in statement.targets)
+                           and isinstance(statement.value, ast.Constant))
+            if isinstance(statement, ast.Expr) and isinstance(statement.value, ast.Call):
+                call = statement.value
+                allowed = (isinstance(call.func, ast.Name) and call.func.id == 'print'
+                           and not call.keywords and len(call.args) == 1
+                           and isinstance(call.args[0], ast.Constant)
+                           and type(call.args[0].value) is str
+                           and len(call.args[0].value.encode()) <= _constants.PARALLEL_SOURCE_MAX_CLEANUP_TEXT)
+            if not allowed or cleanup_count > _constants.PARALLEL_SOURCE_MAX_CLEANUP_STATEMENTS:
+                raise SourceAdmissionError(filename, statement, 'Finally cleanup must be bounded literal stores, pass or literal print')
 
 
 def _identifier(name):
@@ -48,8 +99,10 @@ def validate_source(source, filename):
             raise ValueError(f'{filename}:{getattr(node, "lineno", 0)}: {kind} is not admitted')
         if isinstance(node, ast.Name):
             _identifier(node.id)
+            if isinstance(node.ctx, ast.Store):
+                _binding(node.id, node, filename)
         elif isinstance(node, (ast.FunctionDef, ast.arg)):
-            _identifier(node.name if isinstance(node, ast.FunctionDef) else node.arg)
+            _binding(node.name if isinstance(node, ast.FunctionDef) else node.arg, node, filename)
             if isinstance(node, ast.FunctionDef) and (node.decorator_list or node.returns or getattr(node, "type_params", ())):
                 raise ValueError('Decorators, return annotations and type parameters are not admitted')
             if isinstance(node, ast.arg) and node.annotation:
@@ -67,11 +120,12 @@ def validate_source(source, filename):
             elif any(a.name not in IMPORTS for a in node.names):
                 raise ValueError('Unadmitted module import')
             for alias in node.names:
-                _identifier(alias.asname or alias.name)
+                _binding(alias.asname or alias.name, node, filename)
         elif isinstance(node, ast.ExceptHandler) and node.name:
-            _identifier(node.name)
+            _binding(node.name, node, filename)
         elif isinstance(node, ast.keyword) and node.arg:
             _identifier(node.arg)
+    _cancellation_control(tree, filename)
     # Fail the whole batch on semantic compile errors (e.g. break outside loop).
     compile(tree, filename, 'exec')
 

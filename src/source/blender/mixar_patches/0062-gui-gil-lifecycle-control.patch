@@ -1,0 +1,25 @@
+# SPDX-FileCopyrightText: 2026 Adeveda Enterprises Private Limited
+# SPDX-License-Identifier: GPL-2.0-or-later
+
+--- a/source/blender/python/intern/bpy_interface.cc
++++ b/source/blender/python/intern/bpy_interface.cc
+@@ -564,7 +564,8 @@
+      * access from the existing connection/timer threads. */
+ #  ifdef MIXAR_PARALLEL_PYTHON_ABI
+     /* Only the fixed, isolated diagnostic may use the audited no-GIL slice. */
+-    config.enable_gil = (BPY_parallel_diagnostic_no_gil() || BPY_parallel_gui_no_gil()) ? 0 : 1;
++    config.enable_gil = (BPY_parallel_diagnostic_no_gil() ||
++                        (BPY_parallel_gui_no_gil() && !BPY_parallel_gui_gil_control())) ? 0 : 1;
+ #  else
+     config.enable_gil = 1;
+ #  endif
+--- a/source/blender/python/intern/bpy.cc
++++ b/source/blender/python/intern/bpy.cc
+@@ -835,6 +835,7 @@
+ #ifdef MIXAR_PARALLEL_PYTHON_ABI
+   PyModule_AddObject(mod, "_mixar_parallel_diagnostic", PyBool_FromLong(BPY_parallel_diagnostic_active()));
+   PyModule_AddObject(mod, "_mixar_parallel_gui_no_gil", PyBool_FromLong(BPY_parallel_gui_no_gil()));
++  PyModule_AddObject(mod, "_mixar_parallel_gui_gil_control", PyBool_FromLong(BPY_parallel_gui_gil_control()));
+   PyModule_AddObject(mod, "_mixar_parallel_diagnostic_no_gil", PyBool_FromLong(BPY_parallel_diagnostic_no_gil()));
+   PyModule_AddStringConstant(mod, "_mixar_parallel_diagnostic_output", BPY_parallel_diagnostic_output());
+   PyModule_AddStringConstant(mod, "_mixar_parallel_source_input", BPY_parallel_source_input());

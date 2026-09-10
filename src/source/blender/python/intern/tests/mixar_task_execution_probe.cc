@@ -1,6 +1,7 @@
 /* SPDX-FileCopyrightText: 2026 Adeveda Enterprises Private Limited
  * SPDX-License-Identifier: GPL-2.0-or-later */
 #include "mixar_task_execution_probe.hh"
+#include <thread>
 
 namespace {
 using Clock = std::chrono::steady_clock;
@@ -91,6 +92,66 @@ bool cancellation_check(const BPYTaskScript &prototype, PyObject *bindings,
   Py_DECREF(batch);
   return valid;
 }
+
+struct FinalizerStop {
+  std::atomic<bool> cancelled = false;
+  Clock::time_point deadline;
+  bool explicit_cancel = false;
+  bool armed = false;
+};
+PyObject *arm_finalizer_stop(PyObject *self, PyObject *) {
+  auto *stop = static_cast<FinalizerStop *>(PyCapsule_GetPointer(self, "finalizer-stop"));
+  if (!stop) { return nullptr; }
+  stop->armed = true;
+  if (stop->explicit_cancel) { stop->cancelled.store(true); }
+  else {
+    Py_BEGIN_ALLOW_THREADS
+    std::this_thread::sleep_until(stop->deadline + 1ms);
+    Py_END_ALLOW_THREADS
+  }
+  Py_RETURN_NONE;
+}
+bool generator_finalization_checks(const BPYTaskScript &prototype) {
+  // The stop becomes pending inside a C call on the same source line as the
+  // last generator reference release. A stop raised in its close CALL event
+  // is ignored by CPython. The bounded loop detects lost tracing without
+  // deliberately hanging the owned app on the pre-fix implementation.
+  static PyMethodDef method = {"arm_stop", arm_finalizer_stop, METH_NOARGS, nullptr};
+  for (const bool explicit_cancel : {false, true}) {
+    FinalizerStop stop;
+    stop.explicit_cancel = explicit_cancel;
+    stop.deadline = Clock::now() + (explicit_cancel ? 3s : 100ms);
+    PyObject *capsule = PyCapsule_New(&stop, "finalizer-stop", nullptr);
+    PyObject *arm = capsule ? PyCFunction_New(&method, capsule) : nullptr;
+    PyObject *sentinel = Py_BuildValue("[i,i]", 0, 0);
+    PyObject *bindings = arm && sentinel ?
+        Py_BuildValue("{s:O,s:O}", "arm_stop", arm, "sentinel", sentinel) : nullptr;
+    BPYTaskScript script = prototype;
+    script.bindings = bindings;
+    script.checkpoint = {};
+    script.filename = "<mixar-generator-finalization-stop>";
+    script.source = "sentinel[0] = 0\n"
+                    "generator = (value for value in range(2))\n"
+                    "next(generator); arm_stop(); generator = None\n"
+                    "for value in range(1000):\n    sentinel[0] += 1\n";
+    BPYTaskScriptPolicy policy{&stop.cancelled, stop.deadline};
+    const auto started = Clock::now();
+    PyObject *batch = bindings ? BPY_task_scripts_run({script}, policy) : nullptr;
+    const bool passed = batch && stop.armed && Clock::now() - started < 3s &&
+        outcome(batch, 0, explicit_cancel ? PyExc_InterruptedError : PyExc_TimeoutError) &&
+        PyLong_AsLong(PyList_GET_ITEM(sentinel, 0)) < (explicit_cancel ? 1 : 1000);
+    if (!passed && !PyErr_Occurred()) {
+      PyErr_Format(PyExc_AssertionError, "Generator close lost execution checks: %R", batch);
+    }
+    Py_XDECREF(batch);
+    Py_XDECREF(bindings);
+    Py_XDECREF(sentinel);
+    Py_XDECREF(arm);
+    Py_XDECREF(capsule);
+    if (!passed) { return false; }
+  }
+  return true;
+}
 } // namespace
 
 bool BPY_task_execution_probe(const BPYTaskScript &prototype) {
@@ -108,6 +169,7 @@ bool BPY_task_execution_probe(const BPYTaskScript &prototype) {
   const bool passed = bindings &&
                       deadline_checks(prototype, bindings, sentinel) &&
                       cancellation_check(prototype, bindings, sentinel) &&
+                      generator_finalization_checks(prototype) &&
                       main->c_tracefunc == original_trace &&
                       main->c_traceobj == original_object;
   Py_XDECREF(bindings);
