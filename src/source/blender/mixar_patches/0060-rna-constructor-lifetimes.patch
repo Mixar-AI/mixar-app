@@ -1,0 +1,57 @@
+# SPDX-FileCopyrightText: 2026 Adeveda Enterprises Private Limited
+# SPDX-License-Identifier: GPL-2.0-or-later
+
+--- a/source/blender/python/intern/bpy_rna.cc
++++ b/source/blender/python/intern/bpy_rna.cc
+@@ -7357,6 +7357,7 @@
+ 
+ static PyObject *pyrna_struct_new(PyTypeObject *type, PyObject *args, PyObject * /*kwds*/)
+ {
++  PYRNA_TASK_CHECK(nullptr);
+   if (PyTuple_GET_SIZE(args) != 1) {
+     PyErr_Format(PyExc_TypeError, "bpy_struct.__new__(struct): expected a single argument");
+     return nullptr;
+@@ -7402,6 +7403,7 @@
+ 
+ static int pyrna_struct_init(PyObject *self, PyObject *args, PyObject * /*kwds*/)
+ {
++  PYRNA_TASK_CHECK(-1);
+   BPy_StructRNA *self_struct = reinterpret_cast<BPy_StructRNA *>(self);
+ 
+   size_t args_num = PyTuple_GET_SIZE(args);
+@@ -7446,8 +7448,35 @@
+     return -1;
+   }
+ 
++#ifdef MIXAR_PARALLEL_PYTHON_ABI
++  if (!ptr->type) {
++    PyErr_SetString(PyExc_ReferenceError, "Cannot construct an RNA wrapper from an invalid pointer");
++    return -1;
++  }
++  // Identity is immutable after initialization: an old owner's retirement must
++  // never invalidate a wrapper repointed to another owner. Repeated init of the
++  // same pointer is idempotent, including subclass super().__init__ calls.
++  if (self_struct->ptr.has_value()) {
++    const auto &existing = *self_struct->ptr;
++    if (existing.owner_id == ptr->owner_id && existing.type == ptr->type &&
++        existing.data == ptr->data) {
++      return 0;
++    }
++    PyErr_SetString(PyExc_TypeError, "Cannot change an initialized RNA wrapper's identity");
++    return -1;
++  }
++#endif
+   self_struct->ptr.reset();
+   self_struct->ptr = *ptr;
++#ifdef MIXAR_PARALLEL_PYTHON_ABI
++  // Internal capsule factories register after initialization. Direct casts have
++  // no factory epilogue, so retain their owner registration before publishing.
++  if (!PyCapsule_CheckExact(arg_1) && ptr->owner_id &&
++      !BPY_rna_track_owner(ptr->owner_id, reinterpret_cast<BPy_DummyPointerRNA *>(self))) {
++    self_struct->ptr->invalidate();
++    return -1;
++  }
++#endif
+ 
+   return 0;
+ }

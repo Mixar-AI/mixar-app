@@ -43,9 +43,19 @@ link = tree.links.new(socket, other.inputs[0])
 alias = tree.links[0]
 assert alias is not link
 assert alias.as_pointer() == link.as_pointer()
+cast = bpy.types.bpy_struct(link)
+assert cast is not link and cast.as_pointer() == link.as_pointer()
+bpy.types.bpy_struct.__init__(cast, link)
 keep = tree.links.new(socket, other.inputs[1])
 keep_alias = tree.links[1]
 assert keep_alias is not keep and keep_alias.as_pointer() == keep.as_pointer()
+try:
+    bpy.types.bpy_struct.__init__(cast, keep)
+except TypeError:
+    pass
+else:
+    raise AssertionError('Existing wrapper identity changed')
+assert cast.as_pointer() == link.as_pointer()
 )PY");
   auto *id = static_cast<ID *>(ok ? pointer("mat", &RNA_Material) : nullptr);
   auto owner = id ? BKE_mixar_task_publish(*id) : NativeHandle{};
@@ -92,17 +102,24 @@ assert keep_alias is not keep and keep_alias.as_pointer() == keep.as_pointer()
       blender::bke::node_remove_link(tree, *link);
       ok = !registry.resolve_owned(link_token, owner.resource, NodeElementKind::Link) &&
            execute(R"PY(
-for stale in (link, alias):
+for stale in (link, alias, cast):
     try:
         stale.is_valid
     except ReferenceError:
         pass
     else:
         raise AssertionError('Retired link alias remained usable')
+try:
+    bpy.types.bpy_struct(alias)
+except ReferenceError:
+    pass
+else:
+    raise AssertionError('Invalid RNA pointer accepted by constructor')
 assert keep.to_socket == other.inputs[1]
 assert keep_alias.to_socket == other.inputs[1]
 assert len(tree.links) == 1
 print('MIXAR_RNA_LINK_ALIASES_INVALIDATED')
+print('MIXAR_RNA_CONSTRUCTOR_ALIASES_INVALIDATED')
 )PY");
     }
   }
