@@ -2,6 +2,12 @@
  * SPDX-License-Identifier: GPL-2.0-or-later */
 #include "bpy_task_node_internal.hh"
 #include "bpy_task_creation.hh"
+#include "BKE_node.hh"
+#include "BLI_assert.h"
+#include "BLI_threads.h"
+#include "DNA_node_types.h"
+#include "RNA_access.hh"
+#include "RNA_prototypes.hh"
 #include <cstring>
 #include <cmath>
 
@@ -68,18 +74,25 @@ bool property(BPYTaskNodeView view, const char *name) {
   return view == BPYTaskNodeView::Socket && std::strcmp(name, "default_value") == 0;
 }
 }
+bool BPY_task_node_type_admitted(const blender::bke::bNodeType *type) {
+  BLI_assert(BLI_thread_is_main());
+  // Class names are not authority: a Python extension can derive from ShaderNode.
+  // Match both registry identities and exclude every registered API callback.
+  // Native poll/init/update/link callbacks execute only inside the Main barrier.
+  return type && !type->rna_ext.data && !type->rna_ext.call && !type->rna_ext.free &&
+      !type->initfunc_api && !type->freefunc_api && !type->copyfunc_api &&
+      type->type_legacy != NODE_CUSTOM && type->type_legacy != NODE_CUSTOM_GROUP &&
+      type->rna_ext.srna && RNA_struct_is_a(type->rna_ext.srna, &RNA_ShaderNode) &&
+      RNA_struct_blender_type_get(type->rna_ext.srna) == type &&
+      blender::bke::node_type_find(type->idname) == type;
+}
 bool BPY_task_node_builtin(const BPYTaskNodeRoot &root) {
   if (!root.valid()) { return false; }
-  PyObject *name = PyObject_GetAttrString(root.value, "bl_idname");
-  if (!name) { return false; }
-  bool ok = false;
-  for (const char *allowed : {"ShaderNodeValue", "ShaderNodeRGB", "ShaderNodeMath",
-                              "ShaderNodeEmission", "ShaderNodeBsdfPrincipled", "ShaderNodeOutputMaterial"}) {
-    if (PyUnicode_CompareWithASCIIString(name, allowed) == 0) { ok = true; break; }
+  if (BPY_task_node_type_admitted(static_cast<const bNode *>(root.address)->typeinfo)) {
+    return true;
   }
-  Py_DECREF(name);
-  if (!ok) { denied(); }
-  return ok;
+  denied();
+  return false;
 }
 PyObject *BPY_task_node_tree(const BPYTaskMaterialRoot &owner) {
   auto &state = *BPY_task_material_scope()->creation.materials->nodes;

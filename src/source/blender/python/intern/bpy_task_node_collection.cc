@@ -83,15 +83,8 @@ PyObject *BPY_task_node_call(PyObject *self, PyObject *const *args, size_t nargs
     else if (count == 0 && keywords == 1 &&
              PyUnicode_CompareWithASCIIString(PyTuple_GET_ITEM(names, 0), "type") == 0) { argument = args[0]; }
     else { return bad_arguments(); }
-    if (!PyUnicode_CheckExact(argument)) { return bad_arguments(); }
-    bool admitted = false;
-    for (const char *name : {"ShaderNodeValue", "ShaderNodeRGB", "ShaderNodeMath",
-                            "ShaderNodeEmission", "ShaderNodeBsdfPrincipled", "ShaderNodeOutputMaterial"}) {
-      admitted |= PyUnicode_CompareWithASCIIString(argument, name) == 0;
-    }
-    if (!admitted) {
-      PyErr_SetString(PyExc_RuntimeError, "Node type is outside the admitted task contract");
-      return nullptr;
+    if (!PyUnicode_CheckExact(argument) || PyUnicode_GetLength(argument) > 1024) {
+      return bad_arguments();
     }
   }
   else if (create && root->view == BPYTaskNodeView::Links) {
@@ -133,10 +126,11 @@ PyObject *BPY_task_node_call(PyObject *self, PyObject *const *args, size_t nargs
     if (create && root->view == BPYTaskNodeView::Nodes) {
       const char *type = PyUnicode_AsUTF8(PyTuple_GET_ITEM(arguments, 0));
       if (!type) { return static_cast<PyObject *>(nullptr); }
-      auto *native = blender::bke::node_type_find(type);
-      if (!native || native->rna_ext.data || native->rna_ext.call || native->initfunc_api ||
-          native->freefunc_api || native->copyfunc_api) {
-        PyErr_SetString(PyExc_RuntimeError, "Requested node type must be native and registered");
+      // RNA resolves aliases before poll/init. Validate the exact same target,
+      // on Main, before calling RNA or any node callback.
+      auto *native = blender::bke::node_type_find(blender::bke::node_type_find_alias(type));
+      if (!BPY_task_node_type_admitted(native)) {
+        PyErr_SetString(PyExc_RuntimeError, "Requested node type must be a registered native ShaderNode");
         return static_cast<PyObject *>(nullptr);
       }
     }
