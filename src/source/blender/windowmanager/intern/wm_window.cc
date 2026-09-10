@@ -67,6 +67,9 @@
 #include "wm_files.hh"
 #include "wm_window.hh"
 #include "wm_window_private.hh"
+#ifdef MIXAR_PARALLEL_PYTHON_ABI
+#  include "BPY_task_lifecycle.hh"
+#endif
 #ifdef WITH_XR_OPENXR
 #  include "wm_xr.hh"
 #endif
@@ -438,11 +441,43 @@ static wmWindow *wm_quit_target_window(wmWindowManager *wm, wmWindow *win)
   return win;
 }
 
+#ifdef MIXAR_PARALLEL_PYTHON_ABI
+static void wm_resume_confirmed_quit(bContext *C);
+
+static void wm_resume_quit_prompt(bContext *C)
+{
+  /* The original window may have changed. No window/context pointer is retained
+   * across the worker drain. Quit is global; choose its dialog host now. */
+  wmWindowManager *wm = CTX_wm_manager(C);
+  wmWindow *win = CTX_wm_window(C);
+  if (wm && (!win || BLI_findindex(&wm->windows, win) == -1)) {
+    win = static_cast<wmWindow *>(wm->windows.first);
+  }
+  if (!wm || !win) {
+    WM_exit_request(C, EXIT_SUCCESS);
+    return;
+  }
+  wm_quit_with_optional_confirmation_prompt(C, win);
+}
+#endif
+
 static void wm_save_file_on_quit_dialog_callback(bContext *C, void * /*user_data*/)
 {
+#ifdef MIXAR_PARALLEL_PYTHON_ABI
+  if (BPY_task_defer_continuation(wm_resume_confirmed_quit)) {
+    return;
+  }
+#endif
   wm_close_agent_bubble_windows(C, CTX_wm_manager(C), CTX_wm_window(C));
   wm_exit_schedule_delayed(C);
 }
+
+#ifdef MIXAR_PARALLEL_PYTHON_ABI
+static void wm_resume_confirmed_quit(bContext *C)
+{
+  wm_save_file_on_quit_dialog_callback(C, nullptr);
+}
+#endif
 
 /**
  * Call the confirm dialog on quitting. It's displayed in the context window so
@@ -457,6 +492,12 @@ static void wm_confirm_quit(bContext *C)
 
 void wm_quit_with_optional_confirmation_prompt(bContext *C, wmWindow *win)
 {
+#ifdef MIXAR_PARALLEL_PYTHON_ABI
+  /* Capture before context/window access, popup creation or bubble teardown. */
+  if (BPY_task_defer_continuation(wm_resume_quit_prompt)) {
+    return;
+  }
+#endif
   wmWindowManager *wm = CTX_wm_manager(C);
   wmWindow *win_ctx = CTX_wm_window(C);
 

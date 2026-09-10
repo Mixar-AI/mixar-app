@@ -1,0 +1,33 @@
+# SPDX-FileCopyrightText: 2026 Adeveda Enterprises Private Limited
+# SPDX-License-Identifier: GPL-2.0-or-later
+
+--- a/source/blender/python/intern/bpy.cc
++++ b/source/blender/python/intern/bpy.cc
+@@ -659,6 +659,7 @@
+ #ifdef MIXAR_PARALLEL_PYTHON_ABI
+ #  include "../BPY_parallel_diagnostic.hh"
+ #  include "bpy_task_source.hh"
++#  include "bpy_task_gui_source.hh"
+ PyObject *bpy_mixar_task_lifetime_probe(PyObject *, PyObject *);
+ PyObject *bpy_mixar_task_context(PyObject *, PyObject *);
+ PyObject *bpy_mixar_task_mesh_probe(PyObject *, PyObject *);
+@@ -688,6 +689,7 @@
+     {"_mixar_task_operator_probe", bpy_mixar_task_operator_probe, METH_O, nullptr},
+     {"_mixar_task_sources_run", bpy_mixar_task_sources_run, METH_VARARGS, nullptr},
+     {"_mixar_task_source_control", bpy_mixar_task_source_control, METH_VARARGS, nullptr},
++    {"_mixar_task_gui_control", bpy_mixar_task_gui_control, METH_VARARGS, nullptr},
+     {"_mixar_task_launch_probe", bpy_mixar_task_launch_probe, METH_O, nullptr},
+     {"_mixar_task_undo_probe", bpy_mixar_task_undo_probe, METH_NOARGS, nullptr},
+     {"_mixar_task_undo_transition_probe", bpy_mixar_task_undo_transition_probe, METH_NOARGS, nullptr},
+--- a/source/blender/python/intern/CMakeLists.txt
++++ b/source/blender/python/intern/CMakeLists.txt
+@@ -172,7 +172,8 @@
+     tests/mixar_task_undo_metadata_probe.cc
+     tests/mixar_task_frame_publication_probe.cc
+     tests/mixar_task_window_start_probe.cc
+-    bpy_task_handlers.cc bpy_task_handlers.hh)
++    bpy_task_handlers.cc bpy_task_handlers.hh
++    bpy_task_gui_source.cc bpy_task_gui_source.hh)
+   add_definitions(-DMIXAR_PARALLEL_PYTHON_ABI)
+ endif()
+ 

@@ -1,0 +1,34 @@
+# SPDX-FileCopyrightText: 2026 Adeveda Enterprises Private Limited
+# SPDX-License-Identifier: GPL-2.0-or-later
+
+--- a/source/blender/python/intern/bpy_rna.cc
++++ b/source/blender/python/intern/bpy_rna.cc
+@@ -4592,6 +4592,9 @@
+ static PyObject *pyrna_struct_getattro(BPy_StructRNA *self, PyObject *pyname)
+ {
+ #ifdef MIXAR_PARALLEL_PYTHON_ABI
++  if (BPY_task_context_active() && self == bpy_context_module) {
++    return BPY_task_context_getattro(self, pyname);
++  }
+   if (BPY_task_mesh_transfer_active()) {
+     return BPY_task_mesh_struct_getattro(self, pyname);
+   }
+@@ -4600,18 +4603,6 @@
+   PyObject *ret;
+   PropertyRNA *prop;
+   FunctionRNA *func;
+-
+-#ifdef MIXAR_PARALLEL_PYTHON_ABI
+-  if (BPY_task_context_active() && self == bpy_context_module) {
+-    if (!BPY_task_context_attribute_allowed(name)) {
+-      return nullptr;
+-    }
+-    self = BPY_task_context_resolve(self);
+-    if (!self) {
+-      return nullptr;
+-    }
+-  }
+-#endif
+ 
+   /* Allow `__class__` so `isinstance(ob, cls)` can be used without raising an exception. */
+   PYRNA_STRUCT_CHECK_OBJ_UNLESS(self, name && STREQ(name, "__class__"));

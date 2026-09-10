@@ -16,8 +16,7 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 source "$SCRIPT_DIR/settings.sh"
 
-# Environment-specific build directory (e.g., build/Prod, build/Dev)
-BUILD_ENV_DIR="${BUILD_DIR}/${MIXAR_ENV}"
+# settings.sh selects the environment AND ABI variant's build directory.
 
 # Parse --yes flag for non-interactive mode
 AUTO_CONFIRM=false

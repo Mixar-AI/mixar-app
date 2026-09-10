@@ -476,6 +476,7 @@ class ConnectionManager:
         # connection — the backend then times out on every tool call.
         from .main_thread_executor import resume as resume_executor
         resume_executor()
+        from .parallel_rpc import create_parallel_rpc
         client = create_jsonrpc_client(
             host=base_url,
             connection_id=session.instance_id,
@@ -493,6 +494,7 @@ class ConnectionManager:
             on_sandbox_control=on_sandbox_control,
             on_llm_request=on_llm_request,
             on_addon_project_request=on_addon_project_request,
+            parallel_rpc=create_parallel_rpc(),
         )
 
         # Connect

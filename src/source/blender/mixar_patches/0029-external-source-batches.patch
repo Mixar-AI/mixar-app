@@ -1,0 +1,40 @@
+# SPDX-FileCopyrightText: 2026 Adeveda Enterprises Private Limited
+# SPDX-License-Identifier: GPL-2.0-or-later
+
+--- a/source/blender/python/intern/bpy.cc
++++ b/source/blender/python/intern/bpy.cc
+@@ -666,6 +666,7 @@
+ PyObject *bpy_mixar_task_creation_probe(PyObject *, PyObject *);
+ PyObject *bpy_mixar_task_operator_call(PyObject *, PyObject *);
+ PyObject *bpy_mixar_task_operator_probe(PyObject *, PyObject *);
++PyObject *bpy_mixar_task_sources_run(PyObject *, PyObject *);
+ #endif
+ 
+ static PyMethodDef bpy_methods[] = {
+@@ -675,6 +676,7 @@
+     {"_mixar_task_mesh_probe", bpy_mixar_task_mesh_probe, METH_VARARGS, nullptr},
+     {"_mixar_python_mesh_transfer_probe", bpy_mixar_python_mesh_transfer_probe, METH_O, nullptr},
+     {"_mixar_task_operator_probe", bpy_mixar_task_operator_probe, METH_O, nullptr},
++    {"_mixar_task_sources_run", bpy_mixar_task_sources_run, METH_VARARGS, nullptr},
+     {"_mixar_task_operator_call", bpy_mixar_task_operator_call, METH_VARARGS, nullptr},
+     {"_mixar_task_creation_probe", bpy_mixar_task_creation_probe, METH_O, nullptr},
+     {"_mixar_task_mesh_from_pydata", bpy_mixar_task_mesh_from_pydata, METH_VARARGS, nullptr},
+@@ -812,6 +814,7 @@
+   PyModule_AddObject(mod, "_mixar_parallel_diagnostic", PyBool_FromLong(BPY_parallel_diagnostic_active()));
+   PyModule_AddObject(mod, "_mixar_parallel_diagnostic_no_gil", PyBool_FromLong(BPY_parallel_diagnostic_no_gil()));
+   PyModule_AddStringConstant(mod, "_mixar_parallel_diagnostic_output", BPY_parallel_diagnostic_output());
++  PyModule_AddStringConstant(mod, "_mixar_parallel_source_input", BPY_parallel_source_input());
+ #endif
+ 
+   /* Register methods and property get/set for RNA types. */
+--- a/source/blender/python/intern/CMakeLists.txt
++++ b/source/blender/python/intern/CMakeLists.txt
+@@ -144,7 +144,7 @@
+        tests/mixar_task_creation_probe.cc tests/mixar_task_creation_probe.hh
+        bpy_task_changes.cc bpy_task_changes.hh
+        tests/mixar_task_changes_probe.cc tests/mixar_task_changes_probe.hh
+-       bpy_task_operator.cc bpy_task_primitive.cc
++       bpy_task_operator.cc bpy_task_primitive.cc bpy_task_source.cc
+        tests/mixar_task_operator_probe.cc tests/mixar_task_operator_probe.hh)
+   add_definitions(-DMIXAR_PARALLEL_PYTHON_ABI)
+ endif()

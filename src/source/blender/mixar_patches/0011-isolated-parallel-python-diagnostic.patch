@@ -1,0 +1,89 @@
+# SPDX-FileCopyrightText: 2026 Adeveda Enterprises Private Limited
+# SPDX-License-Identifier: GPL-2.0-or-later
+
+--- a/source/blender/python/intern/CMakeLists.txt
++++ b/source/blender/python/intern/CMakeLists.txt
+@@ -119,7 +119,8 @@
+   list(APPEND SRC tests/mixar_task_lifetime_probe.cc tests/mixar_task_mesh_probe.cc
+        bpy_task_context.cc bpy_task_context.hh
+        bpy_task_mesh_transfer.cc bpy_task_mesh_transfer.hh
+-       tests/mixar_python_mesh_transfer_probe.cc)
++       tests/mixar_python_mesh_transfer_probe.cc
++       bpy_parallel_diagnostic.cc ../BPY_parallel_diagnostic.hh)
+   add_definitions(-DMIXAR_PARALLEL_PYTHON_ABI)
+ endif()
+ 
+--- a/source/blender/python/intern/bpy_interface.cc
++++ b/source/blender/python/intern/bpy_interface.cc
+@@ -43,6 +43,7 @@
+ 
+ #ifdef MIXAR_PARALLEL_PYTHON_ABI
+ #  include "bpy_task_context.hh"
++#  include "../BPY_parallel_diagnostic.hh"
+ #endif
+ 
+ #include "bpy_app_translations.hh"
+@@ -561,7 +562,12 @@
+      * audit. Keep this intermediate build serialized until the concurrent
+      * runtime replaces this gate. A new ABI alone must not enable unsafe bpy
+      * access from the existing connection/timer threads. */
++#  ifdef MIXAR_PARALLEL_PYTHON_ABI
++    /* Only the fixed, isolated diagnostic may use the audited no-GIL slice. */
++    config.enable_gil = BPY_parallel_diagnostic_no_gil() ? 0 : 1;
++#  else
+     config.enable_gil = 1;
++#  endif
+ #endif
+     /* Initialize Python (also acquires lock). */
+     status = Py_InitializeFromConfig(&config);
+--- a/source/blender/python/intern/bpy.cc
++++ b/source/blender/python/intern/bpy.cc
+@@ -657,6 +657,7 @@
+ #endif
+ 
+ #ifdef MIXAR_PARALLEL_PYTHON_ABI
++#  include "../BPY_parallel_diagnostic.hh"
+ PyObject *bpy_mixar_task_lifetime_probe(PyObject *, PyObject *);
+ PyObject *bpy_mixar_task_context(PyObject *, PyObject *);
+ PyObject *bpy_mixar_task_mesh_probe(PyObject *, PyObject *);
+@@ -799,6 +800,11 @@
+   PointerRNA ctx_ptr = RNA_pointer_create_discrete(nullptr, &RNA_Context, C);
+   bpy_context_module = (BPy_StructRNA *)pyrna_struct_CreatePyObject(&ctx_ptr);
+   PyModule_AddObject(mod, "context", (PyObject *)bpy_context_module);
++#ifdef MIXAR_PARALLEL_PYTHON_ABI
++  PyModule_AddObject(mod, "_mixar_parallel_diagnostic", PyBool_FromLong(BPY_parallel_diagnostic_active()));
++  PyModule_AddObject(mod, "_mixar_parallel_diagnostic_no_gil", PyBool_FromLong(BPY_parallel_diagnostic_no_gil()));
++  PyModule_AddStringConstant(mod, "_mixar_parallel_diagnostic_output", BPY_parallel_diagnostic_output());
++#endif
+ 
+   /* Register methods and property get/set for RNA types. */
+   BPY_rna_types_extend_capi();
+--- a/scripts/modules/bpy/utils/__init__.py
++++ b/scripts/modules/bpy/utils/__init__.py
+@@ -65,6 +65,7 @@
+     system_resource,
+ )
+ 
++import _bpy as _bpy_native
+ import bpy as _bpy
+ import os as _os
+ import sys as _sys
+@@ -241,6 +242,9 @@
+     :arg extensions: Loads additional scripts (add-ons & app-templates).
+     :type extensions: bool
+     """
++    # The fixed native diagnostic admits no startup modules or add-ons.
++    if getattr(_bpy_native, "_mixar_parallel_diagnostic", False):
++        return
+     use_time = use_class_register_check = _bpy.app.debug_python
+     use_user = not _is_factory_startup
+ 
+@@ -384,6 +388,8 @@
+        called before loading.
+     :type reload_scripts: bool
+     """
++    if getattr(_bpy_native, "_mixar_parallel_diagnostic", False):
++        return
+     # load template (if set)
+     if any(_bpy.utils.app_template_paths()):
+         import bl_app_template_utils

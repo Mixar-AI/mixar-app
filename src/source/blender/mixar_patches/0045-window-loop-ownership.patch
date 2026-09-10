@@ -1,0 +1,109 @@
+# SPDX-FileCopyrightText: 2026 Adeveda Enterprises Private Limited
+# SPDX-License-Identifier: GPL-2.0-or-later
+
+--- a/source/blender/python/intern/CMakeLists.txt
++++ b/source/blender/python/intern/CMakeLists.txt
+@@ -165,7 +165,9 @@
+        bpy_task_scheduler.cc bpy_task_scheduler.hh
+        tests/mixar_task_scheduler_probe.cc tests/mixar_task_scheduler_probe.hh
+        bpy_task_lifecycle.cc bpy_task_lifecycle.hh ../BPY_task_lifecycle.hh
+-       tests/mixar_task_lifecycle_probe.cc tests/mixar_task_lifecycle_probe.hh)
++       tests/mixar_task_lifecycle_probe.cc tests/mixar_task_lifecycle_probe.hh
++       bpy_task_window_loop.cc bpy_task_window_loop.hh ../BPY_task_window_loop.hh
++       tests/mixar_task_window_loop_probe.cc tests/mixar_task_window_loop_probe.hh)
+   add_definitions(-DMIXAR_PARALLEL_PYTHON_ABI)
+ endif()
+ 
+--- a/source/blender/windowmanager/intern/wm.cc
++++ b/source/blender/windowmanager/intern/wm.cc
+@@ -22,6 +22,7 @@
+ #include "BLI_ghash.h"
+ #include "BLI_listbase.h"
+ #include "BLI_string_utf8.h"
++#include "BLI_time.h"
+ #include "BLI_utildefines.h"
+ 
+ #include "BLT_translation.hh"
+@@ -55,6 +56,9 @@
+ #ifdef WITH_PYTHON
+ #  include "BPY_extern.hh"
+ #  include "BPY_extern_run.hh"
++#  ifdef MIXAR_PARALLEL_PYTHON_ABI
++#    include "BPY_task_window_loop.hh"
++#  endif
+ #endif
+ 
+ #include "BLO_read_write.hh"
+@@ -582,22 +586,37 @@
+ 
+ void WM_main(bContext *C)
+ {
+-  /* Single refresh before handling events.
+-   * This ensures we don't run operators before the depsgraph has been evaluated. */
+-  wm_event_do_refresh_wm_and_depsgraph(C);
++  bool refresh_needed = true;
++  auto frame = [&] {
++    /* Initial evaluation belongs to the same ownership phase as events/draw. */
++    if (refresh_needed) {
++      wm_event_do_refresh_wm_and_depsgraph(C);
++      refresh_needed = false;
++    }
++    wm_window_events_process(C);
++    wm_event_do_handlers(C);
++    wm_event_do_notifiers(C);
++    wm_draw_update(C);
++  };
+ 
+   while (true) {
+-
+-    /* Get events from ghost, handle window events, add to window queues. */
+-    wm_window_events_process(C);
+-
+-    /* Per window, all events to the window, screen, area and region handlers. */
+-    wm_event_do_handlers(C);
+-
+-    /* Events have left notes about changes, we handle and cache it. */
+-    wm_event_do_notifiers(C);
+-
+-    /* Execute cached changes draw. */
+-    wm_draw_update(C);
+-  }
+-}
++#ifdef MIXAR_PARALLEL_PYTHON_ABI
++    const auto step = BPY_task_window_loop_step(C, frame);
++    if (step.exit_code) {
++      /* Python/context cleanup and host release already finished. */
++      WM_exit(C, *step.exit_code);
++    }
++    if (step.completed && step.failed) {
++      BKE_report(CTX_wm_reports(C), RPT_ERROR, "Parallel script work stopped with an error");
++    }
++    if (step.handled) {
++      /* Give native workers an opportunity between exclusive Main frames. */
++      if (!step.completed) {
++        BLI_time_sleep_ms(1);
++      }
++      continue;
++    }
++#endif
++    frame();
++  }
++}
+--- a/source/blender/windowmanager/intern/wm_init_exit.cc
++++ b/source/blender/windowmanager/intern/wm_init_exit.cc
+@@ -68,6 +68,7 @@
+ #  ifdef MIXAR_PARALLEL_PYTHON_ABI
+ #    include "BPY_parallel_diagnostic.hh"
+ #    include "BPY_task_lifecycle.hh"
++#    include "BPY_task_window_loop.hh"
+ #  endif
+ #endif
+ 
+@@ -461,6 +462,7 @@
+ {
+ #ifdef MIXAR_PARALLEL_PYTHON_ABI
+   /* Drain source workers before handlers, undo context or Main are freed. */
++  BPY_task_window_loop_shutdown(C);
+   BPY_parallel_source_cleanup(C);
+ #endif
+   using namespace blender;

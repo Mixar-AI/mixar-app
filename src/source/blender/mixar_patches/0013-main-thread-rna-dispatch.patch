@@ -1,0 +1,31 @@
+# SPDX-FileCopyrightText: 2026 Adeveda Enterprises Private Limited
+# SPDX-License-Identifier: GPL-2.0-or-later
+
+--- a/source/blender/python/intern/CMakeLists.txt
++++ b/source/blender/python/intern/CMakeLists.txt
+@@ -120,7 +120,10 @@
+        bpy_task_context.cc bpy_task_context.hh
+        bpy_task_mesh_transfer.cc bpy_task_mesh_transfer.hh
+        tests/mixar_python_mesh_transfer_probe.cc
+-       bpy_parallel_diagnostic.cc ../BPY_parallel_diagnostic.hh)
++       bpy_parallel_diagnostic.cc ../BPY_parallel_diagnostic.hh
++       bpy_task_main_dispatch.cc bpy_task_main_dispatch.hh
++       tests/mixar_task_main_dispatch_probe.cc tests/mixar_task_main_dispatch_probe.hh
++       tests/mixar_python_mesh_transfer_program.hh)
+   add_definitions(-DMIXAR_PARALLEL_PYTHON_ABI)
+ endif()
+ 
+--- a/source/blender/python/intern/bpy_rna.cc
++++ b/source/blender/python/intern/bpy_rna.cc
+@@ -6741,6 +6741,11 @@
+                                        size_t nargsf,
+                                        PyObject *kwnames)
+ {
++#ifdef MIXAR_PARALLEL_PYTHON_ABI
++  if (BPY_task_mesh_transfer_active()) {
++    return BPY_task_mesh_function_call(callable, args, nargsf, kwnames);
++  }
++#endif
+   /* NOTE: both BPy_StructRNA and BPy_PropertyRNA can be used here. */
+   BPy_FunctionRNA *self = reinterpret_cast<BPy_FunctionRNA *>(callable);
+   PointerRNA *self_ptr = &self->ptr.value();

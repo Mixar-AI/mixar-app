@@ -47,7 +47,7 @@ def _ui_update_timer():
         context = bpy.context
         # Only update if we have a valid context
         wm = getattr(context, 'window_manager', None)
-        if context and context.scene and wm:
+        if context and context.scene and wm and getattr(context, 'view_layer', None) is not None:
             # Check if mixar_ui exists
             if hasattr(wm, 'mixar_ui'):
                 mixar_ui = wm.mixar_ui

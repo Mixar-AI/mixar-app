@@ -1,0 +1,75 @@
+# SPDX-FileCopyrightText: 2026 Adeveda Enterprises Private Limited
+# SPDX-License-Identifier: GPL-2.0-or-later
+
+--- a/source/blender/python/intern/CMakeLists.txt
++++ b/source/blender/python/intern/CMakeLists.txt
+@@ -131,7 +131,8 @@
+        bpy_task_context_dispatch.cc bpy_task_context_dispatch.hh
+        tests/mixar_task_context_dispatch_probe.cc
+        tests/mixar_task_context_dispatch_probe.hh
+-       bpy_task_object.cc bpy_task_object.hh)
++       bpy_task_object.cc bpy_task_object.hh
++       bpy_task_vector.cc bpy_task_vector.hh)
+   add_definitions(-DMIXAR_PARALLEL_PYTHON_ABI)
+ endif()
+ 
+--- a/source/blender/python/mathutils/CMakeLists.txt
++++ b/source/blender/python/mathutils/CMakeLists.txt
+@@ -1,6 +1,10 @@
+ # SPDX-FileCopyrightText: 2023 Blender Authors
+ #
+ # SPDX-License-Identifier: GPL-2.0-or-later
++
++if(MIXAR_PARALLEL_PYTHON_ABI)
++  add_definitions(-DMIXAR_PARALLEL_PYTHON_ABI)
++endif()
+ 
+ set(INC
+   .
+--- a/source/blender/python/mathutils/mathutils.hh
++++ b/source/blender/python/mathutils/mathutils.hh
+@@ -159,10 +159,16 @@
+        (_BaseMathObject_RaiseFrozenExc((BaseMathObject *)_self), -1) : \
+        (BaseMath_ReadIndexCallback(_self, _index)))
+ 
++#ifdef MIXAR_PARALLEL_PYTHON_ABI
++[[nodiscard]] int _BaseMathObject_PrepareForWrite(BaseMathObject *self);
++#define BaseMath_Prepare_ForWrite(_self) \
++  _BaseMathObject_PrepareForWrite(reinterpret_cast<BaseMathObject *>(_self))
++#else
+ #define BaseMath_Prepare_ForWrite(_self) \
+   (UNLIKELY((_self)->flag & BASE_MATH_FLAG_IS_FROZEN) ? \
+        (_BaseMathObject_RaiseFrozenExc((BaseMathObject *)_self), -1) : \
+        0)
++#endif
+ 
+ #define BaseMathObject_Prepare_ForHash(_self) \
+   (UNLIKELY(((_self)->flag & BASE_MATH_FLAG_IS_FROZEN) == 0) ? \
+--- a/source/blender/python/mathutils/mathutils.cc
++++ b/source/blender/python/mathutils/mathutils.cc
+@@ -545,6 +545,25 @@
+   return -1;
+ }
+ 
++#ifdef MIXAR_PARALLEL_PYTHON_ABI
++int _BaseMathObject_PrepareForWrite(BaseMathObject *self)
++{
++  if (self->flag & BASE_MATH_FLAG_IS_FROZEN) {
++    _BaseMathObject_RaiseFrozenExc(self);
++    return -1;
++  }
++  /* Owner/thread validation must precede local buffer writes, not merely the
++   * write callback that follows them. This also protects escaped task views. */
++  if (BaseMath_CheckCallback(self) == -1) {
++    if (!PyErr_Occurred()) {
++      PyErr_SetString(PyExc_ReferenceError, "Mathutils owner is outside its valid scope");
++    }
++    return -1;
++  }
++  return 0;
++}
++#endif
++
+ int _BaseMathObject_ReadCallback(BaseMathObject *self)
+ {
+   /* NOTE: use macros to check for nullptr. */

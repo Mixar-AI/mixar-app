@@ -1,0 +1,17 @@
+# SPDX-FileCopyrightText: 2026 Adeveda Enterprises Private Limited
+# SPDX-License-Identifier: GPL-2.0-or-later
+
+--- a/source/blender/windowmanager/intern/wm.cc
++++ b/source/blender/windowmanager/intern/wm.cc
+@@ -606,6 +606,11 @@
+       /* Python/context cleanup and host release already finished. */
+       WM_exit(C, *step.exit_code);
+     }
++    if (step.continuation) {
++      /* Resolve fresh UI state only after worker/reference/host cleanup. */
++      step.continuation(C);
++      continue;
++    }
+     if (step.completed && step.failed) {
+       BKE_report(CTX_wm_reports(C), RPT_ERROR, "Parallel script work stopped with an error");
+     }

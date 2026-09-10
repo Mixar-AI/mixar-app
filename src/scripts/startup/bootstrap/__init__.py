@@ -517,6 +517,9 @@ def register():
                 e, exc_info=True,
             )
 
+        from mixar.modules.common.utils.main_thread_callbacks import start as start_main_callbacks
+        start_main_callbacks()
+
         # 1. Load and register bootstrap modules first (synchronous, only ~5 files)
         _load_bootstrap_modules()
 
@@ -576,6 +579,9 @@ def unregister():
     logger.debug("Unregistering Mixar modular system")
 
     try:
+        from mixar.modules.common.utils.main_thread_callbacks import stop as stop_main_callbacks
+        stop_main_callbacks()
+
         # 0a. Cancel deferred UI loading timer if still running
         if not _ui_loading_complete:
             try:

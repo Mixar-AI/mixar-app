@@ -1,0 +1,55 @@
+# SPDX-FileCopyrightText: 2026 Adeveda Enterprises Private Limited
+# SPDX-License-Identifier: GPL-2.0-or-later
+
+--- a/source/blender/python/intern/CMakeLists.txt
++++ b/source/blender/python/intern/CMakeLists.txt
+@@ -123,7 +123,8 @@
+        bpy_parallel_diagnostic.cc ../BPY_parallel_diagnostic.hh
+        bpy_task_main_dispatch.cc bpy_task_main_dispatch.hh
+        tests/mixar_task_main_dispatch_probe.cc tests/mixar_task_main_dispatch_probe.hh
+-       tests/mixar_python_mesh_transfer_program.hh)
++       tests/mixar_python_mesh_transfer_program.hh
++       bpy_task_mesh_topology.cc)
+   add_definitions(-DMIXAR_PARALLEL_PYTHON_ABI)
+ endif()
+ 
+--- a/source/blender/python/intern/bpy.cc
++++ b/source/blender/python/intern/bpy.cc
+@@ -662,6 +662,7 @@
+ PyObject *bpy_mixar_task_context(PyObject *, PyObject *);
+ PyObject *bpy_mixar_task_mesh_probe(PyObject *, PyObject *);
+ PyObject *bpy_mixar_python_mesh_transfer_probe(PyObject *, PyObject *);
++PyObject *bpy_mixar_task_mesh_from_pydata(PyObject *, PyObject *);
+ #endif
+ 
+ static PyMethodDef bpy_methods[] = {
+@@ -670,6 +671,7 @@
+     {"_mixar_task_context", bpy_mixar_task_context, METH_VARARGS, nullptr},
+     {"_mixar_task_mesh_probe", bpy_mixar_task_mesh_probe, METH_VARARGS, nullptr},
+     {"_mixar_python_mesh_transfer_probe", bpy_mixar_python_mesh_transfer_probe, METH_O, nullptr},
++    {"_mixar_task_mesh_from_pydata", bpy_mixar_task_mesh_from_pydata, METH_VARARGS, nullptr},
+ #endif
+     {"script_paths", (PyCFunction)bpy_script_paths, METH_NOARGS, bpy_script_paths_doc},
+     {"blend_paths",
+--- a/scripts/modules/_bpy_types.py
++++ b/scripts/modules/_bpy_types.py
+@@ -6,6 +6,7 @@
+ # must use a `_` prefix to prevent attempts to have their `bl_rna` initialized.
+ 
+ from _bpy import types as _types
++import _bpy as _bpy_native
+ 
+ _StructRNA = _types.bpy_struct
+ _StructMetaPropGroup = _types.bpy_struct_meta_idprop
+@@ -711,6 +712,11 @@
+            If the data used for mesh creation isn't known to be valid,
+            run :class:`Mesh.validate` after this function.
+         """
++        # Native methods are registered after this module is first imported.
++        parallel_hook = getattr(_bpy_native, "_mixar_task_mesh_from_pydata", None)
++        if parallel_hook is not None and parallel_hook(self, vertices, edges, faces, shade_flat):
++            return
++
+         from itertools import chain, islice, accumulate
+ 
+         face_lengths = tuple(map(len, faces))

@@ -1,0 +1,99 @@
+# SPDX-FileCopyrightText: 2026 Adeveda Enterprises Private Limited
+# SPDX-License-Identifier: GPL-2.0-or-later
+
+--- a/source/blender/blenkernel/CMakeLists.txt
++++ b/source/blender/blenkernel/CMakeLists.txt
+@@ -183,6 +183,7 @@
+   intern/linestyle.cc
+   intern/main.cc
+   intern/mixar_task_lifetime.cc
++  intern/mixar_task_admission.cc
+   intern/mixar_task_mesh.cc
+   intern/main_idmap.cc
+   intern/main_invariants.cc
+@@ -447,6 +448,7 @@
+   BKE_linestyle.h
+   BKE_main.hh
+   BKE_mixar_task_lifetime.hh
++  BKE_mixar_task_admission.hh
+   BKE_mixar_task_mesh.hh
+   BKE_main_idmap.hh
+   BKE_main_invariants.hh
+--- a/source/blender/windowmanager/intern/wm_jobs.cc
++++ b/source/blender/windowmanager/intern/wm_jobs.cc
+@@ -26,6 +26,9 @@
+ #endif
+ 
+ #include "BKE_global.hh"
++#ifdef MIXAR_PARALLEL_PYTHON_ABI
++#  include "BKE_mixar_task_admission.hh"
++#endif
+ #include "BKE_report.hh"
+ 
+ #include "SEQ_prefetch.hh"
+@@ -219,6 +222,10 @@
+ 
+   if (wm_job == nullptr) {
+     wm_job = MEM_callocN<wmJob>("new job");
++#ifdef MIXAR_PARALLEL_PYTHON_ABI
++    /* Keep pending data, worker execution and every cleanup callback admitted. */
++    BKE_mixar_task_admission().reserve_job();
++#endif
+ 
+     BLI_addtail(&wm->runtime->jobs, wm_job);
+     wm_job->win = win;
+@@ -490,6 +497,13 @@
+                                                                   wm_job->time_step;
+ 
+       wm_jobs_test_suspend_stop(wm, wm_job);
++#ifdef MIXAR_PARALLEL_PYTHON_ABI
++      /* The reservation prevents another host from overtaking this queued job.
++       * Do not block Main: it may need to finish the current script host. */
++      if (!BKE_mixar_task_admission().jobs_may_start()) {
++        wm_job->suspended = true;
++      }
++#endif
+ 
+       if (wm_job->suspended == false) {
+         /* Copy to ensure proper free in end. */
+@@ -563,6 +577,10 @@
+   MEM_freeN(wm_job);
+ 
+   wm_jobs_update_qos(wm);
++#ifdef MIXAR_PARALLEL_PYTHON_ABI
++  /* Worker join, end/completion and both custom-data frees are finished. */
++  BKE_mixar_task_admission().release_job();
++#endif
+ }
+ 
+ /* Stop job, end thread, free data completely. */
+--- a/source/blender/python/intern/CMakeLists.txt
++++ b/source/blender/python/intern/CMakeLists.txt
+@@ -156,7 +156,8 @@
+        bpy_task_script_internal.hh bpy_task_script_outcome.cc
+        tests/mixar_task_session_probe.cc tests/mixar_task_session_probe.hh
+        bpy_task_source.hh bpy_task_source_host.cc
+-       bpy_task_main_access.cc)
++       bpy_task_main_access.cc
++       tests/mixar_task_jobs_probe.cc)
+   add_definitions(-DMIXAR_PARALLEL_PYTHON_ABI)
+ endif()
+ 
+--- a/source/blender/python/intern/bpy.cc
++++ b/source/blender/python/intern/bpy.cc
+@@ -670,6 +670,7 @@
+ PyObject *bpy_mixar_task_sources_run(PyObject *, PyObject *);
+ PyObject *bpy_mixar_task_source_session(PyObject *, PyObject *);
+ PyObject *bpy_mixar_task_undo_probe(PyObject *, PyObject *);
++PyObject *bpy_mixar_task_jobs_probe(PyObject *, PyObject *);
+ PyObject *bpy_mixar_task_launch_probe(PyObject *, PyObject *);
+ #endif
+ 
+@@ -684,6 +685,7 @@
+     {"_mixar_task_source_control", bpy_mixar_task_source_control, METH_VARARGS, nullptr},
+     {"_mixar_task_launch_probe", bpy_mixar_task_launch_probe, METH_O, nullptr},
+     {"_mixar_task_undo_probe", bpy_mixar_task_undo_probe, METH_NOARGS, nullptr},
++    {"_mixar_task_jobs_probe", bpy_mixar_task_jobs_probe, METH_O, nullptr},
+     {"_mixar_task_source_session", bpy_mixar_task_source_session, METH_O, nullptr},
+     {"_mixar_task_operator_call", bpy_mixar_task_operator_call, METH_VARARGS, nullptr},
+     {"_mixar_task_creation_probe", bpy_mixar_task_creation_probe, METH_O, nullptr},

@@ -1,0 +1,283 @@
+# SPDX-FileCopyrightText: 2026 Adeveda Enterprises Private Limited
+# SPDX-License-Identifier: GPL-2.0-or-later
+
+--- a/source/blender/python/intern/CMakeLists.txt
++++ b/source/blender/python/intern/CMakeLists.txt
+@@ -116,7 +116,7 @@
+ )
+ 
+ if(MIXAR_PARALLEL_PYTHON_ABI)
+-  list(APPEND SRC tests/mixar_task_lifetime_probe.cc)
++  list(APPEND SRC tests/mixar_task_lifetime_probe.cc bpy_task_context.cc bpy_task_context.hh)
+   add_definitions(-DMIXAR_PARALLEL_PYTHON_ABI)
+ endif()
+ 
+--- a/source/blender/python/intern/bpy.cc
++++ b/source/blender/python/intern/bpy.cc
+@@ -658,11 +658,13 @@
+ 
+ #ifdef MIXAR_PARALLEL_PYTHON_ABI
+ PyObject *bpy_mixar_task_lifetime_probe(PyObject *, PyObject *);
++PyObject *bpy_mixar_task_context(PyObject *, PyObject *);
+ #endif
+ 
+ static PyMethodDef bpy_methods[] = {
+ #ifdef MIXAR_PARALLEL_PYTHON_ABI
+     {"_mixar_task_lifetime_probe", bpy_mixar_task_lifetime_probe, METH_O, nullptr},
++    {"_mixar_task_context", bpy_mixar_task_context, METH_VARARGS, nullptr},
+ #endif
+     {"script_paths", (PyCFunction)bpy_script_paths, METH_NOARGS, bpy_script_paths_doc},
+     {"blend_paths",
+--- a/source/blender/python/intern/bpy_interface.cc
++++ b/source/blender/python/intern/bpy_interface.cc
+@@ -40,6 +40,10 @@
+ #include "bpy_path.hh"
+ #include "bpy_props.hh"
+ #include "bpy_rna.hh"
++
++#ifdef MIXAR_PARALLEL_PYTHON_ABI
++#  include "bpy_task_context.hh"
++#endif
+ 
+ #include "bpy_app_translations.hh"
+ 
+@@ -81,7 +85,11 @@
+ 
+ /* In case a Python script triggers another Python call,
+  * stop #bpy_context_clear from invalidating. */
++#ifdef MIXAR_PARALLEL_PYTHON_ABI
++static thread_local int py_call_level = 0;
++#else
+ static int py_call_level = 0;
++#endif
+ 
+ /* Set by command line arguments before Python starts. */
+ static bool py_use_system_env = false;
+@@ -101,6 +109,11 @@
+ 
+ void BPY_context_update(bContext *C)
+ {
++#ifdef MIXAR_PARALLEL_PYTHON_ABI
++  if (BPY_task_context_active()) {
++    return;
++  }
++#endif
+   /* Don't do this from a non-main (e.g. render) thread, it can cause a race
+    * condition on `C->data.recursion`. Ideal solution would be to disable
+    * context entirely from non-main threads, but that's more complicated. */
+@@ -144,10 +157,6 @@
+ {
+   py_call_level--;
+ 
+-  if (gilstate) {
+-    PyGILState_Release(*gilstate);
+-  }
+-
+   if (py_call_level < 0) {
+     fprintf(stderr, "ERROR: Python context internal state bug. this should not happen!\n");
+   }
+@@ -164,6 +173,10 @@
+     bpy_timer_run_tot += BLI_time_now_seconds() - bpy_timer_run;
+     bpy_timer_count++;
+ #endif
++  }
++  /* Clear native context state while Python is still attached. */
++  if (gilstate) {
++    PyGILState_Release(*gilstate);
+   }
+ }
+ 
+@@ -261,11 +274,21 @@
+ 
+ bContext *BPY_context_get()
+ {
++#ifdef MIXAR_PARALLEL_PYTHON_ABI
++  if (BPY_task_context_active()) {
++    return BPY_task_context_get();
++  }
++#endif
+   return static_cast<bContext *>(bpy_context_module->ptr->data);
+ }
+ 
+ void BPY_context_set(bContext *C)
+ {
++#ifdef MIXAR_PARALLEL_PYTHON_ABI
++  if (BPY_task_context_active()) {
++    return;
++  }
++#endif
+   bpy_context_module->ptr->data = (void *)C;
+ }
+ 
+--- a/source/blender/python/intern/bpy_rna.cc
++++ b/source/blender/python/intern/bpy_rna.cc
+@@ -37,6 +37,11 @@
+ #include "bpy_intern_string.hh"
+ #include "bpy_props.hh"
+ #include "bpy_rna.hh"
++
++#ifdef MIXAR_PARALLEL_PYTHON_ABI
++#  include "bpy_task_context.hh"
++#  include "BLI_threads.h"
++#endif
+ #include "bpy_rna_anim.hh"
+ #include "bpy_rna_callback.hh"
+ 
+@@ -237,6 +242,18 @@
+ 
+ #endif /* USE_PYRNA_INVALIDATE_WEAKREF */
+ 
++#ifdef MIXAR_PARALLEL_PYTHON_ABI
++bool BPY_rna_track_owner(ID *owner, BPy_DummyPointerRNA *wrapper)
++{
++#  ifdef USE_PYRNA_INVALIDATE_WEAKREF
++  return id_weakref_pool.add(owner, reinterpret_cast<PyObject *>(wrapper));
++#  else
++  PyErr_SetString(PyExc_RuntimeError, "Task context requires RNA weakref invalidation");
++  return false;
++#  endif
++}
++#endif
++
+ struct BPy_NamePropAsPyObject_Cache {
+   PyObject *(*nameprop_as_py_object_fn)(const char *, Py_ssize_t);
+   PropertyRNA *nameprop;
+@@ -298,7 +315,11 @@
+ }
+ 
+ #ifdef USE_PEDANTIC_WRITE
++#ifdef MIXAR_PARALLEL_PYTHON_ABI
++static thread_local bool rna_disallow_writes = false;
++#else
+ static bool rna_disallow_writes = false;
++#endif
+ 
+ static bool rna_id_write_error(PointerRNA *ptr, PyObject *key)
+ {
+@@ -353,11 +374,27 @@
+ 
+ void pyrna_context_init(bContext *C)
+ {
++#ifdef MIXAR_PARALLEL_PYTHON_ABI
++  /* Never store a worker TLS address in the shared main context. */
++  if ((!BLI_thread_is_main() && !BPY_task_context_active()) ||
++      (BPY_task_context_active() && C != BPY_task_context_get()))
++  {
++    return;
++  }
++#endif
+   CTX_rna_disallow_write_set_p(C, &rna_disallow_writes);
+ }
+ 
+ void pyrna_context_clear(bContext *C)
+ {
++#ifdef MIXAR_PARALLEL_PYTHON_ABI
++  /* The task scope owns its flag until exit, including across nested callbacks.
++   * Legacy workers must not clear the shared main context's flag. */
++  if (!BLI_thread_is_main() || BPY_task_context_active())
++  {
++    return;
++  }
++#endif
+   CTX_rna_disallow_write_set_p(C, nullptr);
+ }
+ #else  /* USE_PEDANTIC_WRITE */
+@@ -4546,6 +4583,18 @@
+   PyObject *ret;
+   PropertyRNA *prop;
+   FunctionRNA *func;
++
++#ifdef MIXAR_PARALLEL_PYTHON_ABI
++  if (BPY_task_context_active() && self == bpy_context_module) {
++    if (!BPY_task_context_attribute_allowed(name)) {
++      return nullptr;
++    }
++    self = BPY_task_context_resolve(self);
++    if (!self) {
++      return nullptr;
++    }
++  }
++#endif
+ 
+   /* Allow `__class__` so `isinstance(ob, cls)` can be used without raising an exception. */
+   PYRNA_STRUCT_CHECK_OBJ_UNLESS(self, name && STREQ(name, "__class__"));
+@@ -8897,6 +8946,16 @@
+ const PointerRNA *pyrna_struct_as_ptr(PyObject *py_obj, const StructRNA *srna)
+ {
+   BPy_StructRNA *bpy_srna = (BPy_StructRNA *)py_obj;
++  /* Validate before accessing the type: invalidation clears PointerRNA. */
++  if (BPy_StructRNA_Check(py_obj)) {
++#ifdef MIXAR_PARALLEL_PYTHON_ABI
++    bpy_srna = BPY_task_context_resolve(bpy_srna);
++    if (!bpy_srna) {
++      return nullptr;
++    }
++#endif
++    PYRNA_STRUCT_CHECK_OBJ(bpy_srna);
++  }
+   if (!BPy_StructRNA_Check(py_obj) || !RNA_struct_is_a(bpy_srna->ptr->type, srna)) {
+     PyErr_Format(PyExc_TypeError,
+                  "Expected a \"bpy.types.%.200s\" not a \"%.200s\"",
+--- a/source/blender/python/intern/bpy_rna.hh
++++ b/source/blender/python/intern/bpy_rna.hh
+@@ -306,3 +306,8 @@
+ extern PyMethodDef meth_bpy_owner_id_get;
+ 
+ extern BPy_StructRNA *bpy_context_module;
++
++#ifdef MIXAR_PARALLEL_PYTHON_ABI
++/** Track an additional lifetime owner without changing RNA owner semantics. */
++bool BPY_rna_track_owner(ID *owner, BPy_DummyPointerRNA *wrapper);
++#endif
+--- a/source/blender/python/intern/bpy_rna_context.cc
++++ b/source/blender/python/intern/bpy_rna_context.cc
+@@ -30,6 +30,10 @@
+ #include "RNA_prototypes.hh"
+ 
+ #include "bpy_rna.hh"
++
++#ifdef MIXAR_PARALLEL_PYTHON_ABI
++#  include "bpy_task_context.hh"
++#endif
+ 
+ /* -------------------------------------------------------------------- */
+ /** \name Private Utility Functions
+@@ -298,6 +302,12 @@
+ 
+ static PyObject *bpy_rna_context_temp_override_enter(BPyContextTempOverride *self)
+ {
++#ifdef MIXAR_PARALLEL_PYTHON_ABI
++  if (BPY_task_context_active()) {
++    PyErr_SetString(PyExc_RuntimeError, "temp_override is not admitted inside task contexts");
++    return nullptr;
++  }
++#endif
+   bContext *C = self->context;
+   Main *bmain = CTX_data_main(C);
+ 
+@@ -372,6 +382,12 @@
+ static PyObject *bpy_rna_context_temp_override_exit(BPyContextTempOverride *self,
+                                                     PyObject * /*args*/)
+ {
++#ifdef MIXAR_PARALLEL_PYTHON_ABI
++  if (BPY_task_context_active()) {
++    PyErr_SetString(PyExc_RuntimeError, "temp_override is not admitted inside task contexts");
++    return nullptr;
++  }
++#endif
+   bContext *C = self->context;
+ 
+   Main *bmain = CTX_data_main(C);
+@@ -702,6 +718,12 @@
+     "   :rtype: ContextTempOverride\n");
+ static PyObject *bpy_context_temp_override(PyObject *self, PyObject *args, PyObject *kwds)
+ {
++#ifdef MIXAR_PARALLEL_PYTHON_ABI
++  if (BPY_task_context_active()) {
++    PyErr_SetString(PyExc_RuntimeError, "temp_override is not admitted inside task contexts");
++    return nullptr;
++  }
++#endif
+   const PointerRNA *context_ptr = pyrna_struct_as_ptr(self, &RNA_Context);
+   if (context_ptr == nullptr) {
+     return nullptr;

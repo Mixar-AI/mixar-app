@@ -1,0 +1,918 @@
+# SPDX-FileCopyrightText: 2026 Adeveda Enterprises Private Limited
+# SPDX-License-Identifier: GPL-2.0-or-later
+
+--- a/source/blender/python/mathutils/mathutils_Matrix.cc
++++ b/source/blender/python/mathutils/mathutils_Matrix.cc
+@@ -11,6 +11,9 @@
+ #include <Python.h>
+ 
+ #include "mathutils.hh"
++#ifdef MIXAR_PARALLEL_PYTHON_ABI
++#  include "mathutils_task_matrix.hh"
++#endif
+ 
+ #include "BLI_math_matrix.h"
+ #include "BLI_math_rotation.h"
+@@ -320,6 +323,11 @@
+ static int mathutils_matrix_row_check(BaseMathObject *bmo)
+ {
+   MatrixObject *self = (MatrixObject *)bmo->cb_user;
++#ifdef MIXAR_PARALLEL_PYTHON_ABI
++  if (Mathutils_task_matrix_owned(reinterpret_cast<BaseMathObject *>(self))) {
++    return Mathutils_task_matrix_valid(reinterpret_cast<BaseMathObject *>(self)) ? 0 : -1;
++  }
++#endif
+   return BaseMath_ReadCallback(self);
+ }
+ 
+@@ -358,8 +366,7 @@
+     MATRIX_ITEM(self, row, col) = bmo->data[col];
+   }
+ 
+-  (void)BaseMath_WriteCallback(self);
+-  return 0;
++  return BaseMath_WriteCallback(self);
+ }
+ 
+ static int mathutils_matrix_row_get_index(BaseMathObject *bmo, int row, int col)
+@@ -390,8 +397,7 @@
+ 
+   MATRIX_ITEM(self, row, col) = bmo->data[col];
+ 
+-  (void)BaseMath_WriteCallback(self);
+-  return 0;
++  return BaseMath_WriteCallback(self);
+ }
+ 
+ Mathutils_Callback mathutils_matrix_row_cb = {
+@@ -414,6 +420,11 @@
+ static int mathutils_matrix_col_check(BaseMathObject *bmo)
+ {
+   MatrixObject *self = (MatrixObject *)bmo->cb_user;
++#ifdef MIXAR_PARALLEL_PYTHON_ABI
++  if (Mathutils_task_matrix_owned(reinterpret_cast<BaseMathObject *>(self))) {
++    return Mathutils_task_matrix_valid(reinterpret_cast<BaseMathObject *>(self)) ? 0 : -1;
++  }
++#endif
+   return BaseMath_ReadCallback(self);
+ }
+ 
+@@ -460,8 +471,7 @@
+     MATRIX_ITEM(self, row, col) = bmo->data[row];
+   }
+ 
+-  (void)BaseMath_WriteCallback(self);
+-  return 0;
++  return BaseMath_WriteCallback(self);
+ }
+ 
+ static int mathutils_matrix_col_get_index(BaseMathObject *bmo, int col, int row)
+@@ -492,8 +502,7 @@
+ 
+   MATRIX_ITEM(self, row, col) = bmo->data[row];
+ 
+-  (void)BaseMath_WriteCallback(self);
+-  return 0;
++  return BaseMath_WriteCallback(self);
+ }
+ 
+ Mathutils_Callback mathutils_matrix_col_cb = {
+@@ -518,6 +527,11 @@
+ static int mathutils_matrix_translation_check(BaseMathObject *bmo)
+ {
+   MatrixObject *self = (MatrixObject *)bmo->cb_user;
++#ifdef MIXAR_PARALLEL_PYTHON_ABI
++  if (Mathutils_task_matrix_owned(reinterpret_cast<BaseMathObject *>(self))) {
++    return Mathutils_task_matrix_valid(reinterpret_cast<BaseMathObject *>(self)) ? 0 : -1;
++  }
++#endif
+   return BaseMath_ReadCallback(self);
+ }
+ 
+@@ -550,8 +564,7 @@
+     MATRIX_ITEM(self, row, col) = bmo->data[row];
+   }
+ 
+-  (void)BaseMath_WriteCallback(self);
+-  return 0;
++  return BaseMath_WriteCallback(self);
+ }
+ 
+ static int mathutils_matrix_translation_get_index(BaseMathObject *bmo, int col, int row)
+@@ -576,8 +589,7 @@
+ 
+   MATRIX_ITEM(self, row, col) = bmo->data[row];
+ 
+-  (void)BaseMath_WriteCallback(self);
+-  return 0;
++  return BaseMath_WriteCallback(self);
+ }
+ 
+ Mathutils_Callback mathutils_matrix_translation_cb = {
+@@ -1698,7 +1710,9 @@
+     }
+   }
+ 
+-  (void)BaseMath_WriteCallback(self);
++  if (BaseMath_WriteCallback(self) == -1) {
++    return nullptr;
++  }
+   Py_RETURN_NONE;
+ }
+ 
+@@ -1765,7 +1779,9 @@
+     return nullptr;
+   }
+ 
+-  (void)BaseMath_WriteCallback(self);
++  if (BaseMath_WriteCallback(self) == -1) {
++    return nullptr;
++  }
+   Py_RETURN_NONE;
+ }
+ 
+@@ -1793,7 +1809,9 @@
+ 
+   matrix_invert_safe_internal(self, self->matrix);
+ 
+-  (void)BaseMath_WriteCallback(self);
++  if (BaseMath_WriteCallback(self) == -1) {
++    return nullptr;
++  }
+   Py_RETURN_NONE;
+ }
+ 
+@@ -1866,7 +1884,9 @@
+     return nullptr;
+   }
+ 
+-  (void)BaseMath_WriteCallback(self);
++  if (BaseMath_WriteCallback(self) == -1) {
++    return nullptr;
++  }
+   Py_RETURN_NONE;
+ }
+ 
+@@ -1920,7 +1940,9 @@
+ 
+   copy_m3_m3((float (*)[3])(self->matrix), rmat);
+ 
+-  (void)BaseMath_WriteCallback(self);
++  if (BaseMath_WriteCallback(self) == -1) {
++    return nullptr;
++  }
+   Py_RETURN_NONE;
+ }
+ 
+@@ -2100,7 +2122,9 @@
+     transpose_m4((float (*)[4])self->matrix);
+   }
+ 
+-  (void)BaseMath_WriteCallback(self);
++  if (BaseMath_WriteCallback(self) == -1) {
++    return nullptr;
++  }
+   Py_RETURN_NONE;
+ }
+ 
+@@ -2157,7 +2181,9 @@
+                     "can only use a 3x3 or 4x4 matrix");
+   }
+ 
+-  (void)BaseMath_WriteCallback(self);
++  if (BaseMath_WriteCallback(self) == -1) {
++    return nullptr;
++  }
+   Py_RETURN_NONE;
+ }
+ 
+@@ -2548,7 +2574,7 @@
+  */
+ static PyObject *Matrix_item_row(MatrixObject *self, Py_ssize_t row)
+ {
+-  if (BaseMath_ReadCallback_ForWrite(self) == -1) {
++  if (BaseMath_ReadCallback(self) == -1) {
+     return nullptr;
+   }
+ 
+@@ -2567,7 +2593,7 @@
+  */
+ static PyObject *Matrix_item_col(MatrixObject *self, Py_ssize_t col)
+ {
+-  if (BaseMath_ReadCallback_ForWrite(self) == -1) {
++  if (BaseMath_ReadCallback(self) == -1) {
+     return nullptr;
+   }
+ 
+@@ -2606,8 +2632,7 @@
+     MATRIX_ITEM(self, row, col) = vec[col];
+   }
+ 
+-  (void)BaseMath_WriteCallback(self);
+-  return 0;
++  return BaseMath_WriteCallback(self);
+ }
+ 
+ /** Sequence accessor (set): `object.col[i] = x`. */
+@@ -2635,8 +2660,7 @@
+     MATRIX_ITEM(self, row, col) = vec[row];
+   }
+ 
+-  (void)BaseMath_WriteCallback(self);
+-  return 0;
++  return BaseMath_WriteCallback(self);
+ }
+ 
+ /** Sequence slice accessor (get): `x = object[i:j]`. */
+@@ -2722,8 +2746,7 @@
+   /* Parsed well - now set in matrix. */
+   memcpy(self->matrix, mat, self->col_num * self->row_num * sizeof(float));
+ 
+-  (void)BaseMath_WriteCallback(self);
+-  return 0;
++  return BaseMath_WriteCallback(self);
+ }
+ 
+ /** Sequence generic subscript (get): `x = object[...]`. */
+@@ -2942,7 +2965,7 @@
+ 
+   if (MatrixObject_Check(m1)) {
+     mat1 = (MatrixObject *)m1;
+-    if (BaseMath_ReadCallback(mat1) == -1) {
++    if (BaseMath_ReadCallback_ForWrite(mat1) == -1) {
+       return nullptr;
+     }
+   }
+@@ -2977,7 +3000,9 @@
+     return nullptr;
+   }
+ 
+-  (void)BaseMath_WriteCallback(mat1);
++  if (BaseMath_WriteCallback(mat1) == -1) {
++    return nullptr;
++  }
+   Py_INCREF(m1);
+   return m1;
+ }
+@@ -3065,7 +3090,7 @@
+ 
+   if (MatrixObject_Check(m1)) {
+     mat1 = (MatrixObject *)m1;
+-    if (BaseMath_ReadCallback(mat1) == -1) {
++    if (BaseMath_ReadCallback_ForWrite(mat1) == -1) {
+       return nullptr;
+     }
+   }
+@@ -3112,7 +3137,9 @@
+     return nullptr;
+   }
+ 
+-  (void)BaseMath_WriteCallback(mat1);
++  if (BaseMath_WriteCallback(mat1) == -1) {
++    return nullptr;
++  }
+   Py_INCREF(m1);
+   return m1;
+ }
+@@ -3236,7 +3263,9 @@
+ 
+   copy_v3_v3(((float (*)[4])self->matrix)[3], tvec);
+ 
+-  (void)BaseMath_WriteCallback(self);
++  if (BaseMath_WriteCallback(self) == -1) {
++    return nullptr;
++  }
+ 
+   return 0;
+ }
+@@ -3661,6 +3690,9 @@
+       memset(self->matrix, 0, col_num * row_num * sizeof(float));
+     }
+     self->flag = BASE_MATH_FLAG_DEFAULT;
++#ifdef MIXAR_PARALLEL_PYTHON_ABI
++    Mathutils_task_matrix_attach(reinterpret_cast<BaseMathObject *>(self));
++#endif
+   }
+   else {
+     PyMem_Free(mat_alloc);
+@@ -3705,11 +3737,13 @@
+   MatrixObject *self = (MatrixObject *)Matrix_CreatePyObject(nullptr, col_num, row_num, nullptr);
+   if (self) {
+     Py_INCREF(cb_user);
++    Py_XDECREF(self->cb_user);
+     self->cb_user = cb_user;
+     self->cb_type = cb_type;
+     self->cb_subtype = cb_subtype;
+-    BLI_assert(!PyObject_GC_IsTracked((PyObject *)self));
+-    PyObject_GC_Track(self);
++    if (!PyObject_GC_IsTracked((PyObject *)self)) {
++      PyObject_GC_Track(self);
++    }
+   }
+   return (PyObject *)self;
+ }
+@@ -3723,6 +3757,9 @@
+   self = (MatrixObject *)Matrix_CreatePyObject_wrap(mat, col_num, row_num, base_type);
+   if (self) {
+     self->flag &= ~BASE_MATH_FLAG_IS_WRAP;
++#ifdef MIXAR_PARALLEL_PYTHON_ABI
++    Mathutils_task_matrix_attach(reinterpret_cast<BaseMathObject *>(self));
++#endif
+   }
+ 
+   return (PyObject *)self;
+--- a/source/blender/python/mathutils/mathutils_Vector.cc
++++ b/source/blender/python/mathutils/mathutils_Vector.cc
+@@ -3640,6 +3640,10 @@
+     self->cb_user = cb_user;
+     self->cb_type = cb_type;
+     self->cb_subtype = cb_subtype;
++    if (MatrixObject_Check(cb_user) &&
++        (reinterpret_cast<BaseMathObject *>(cb_user)->flag & BASE_MATH_FLAG_TASK_OWNED)) {
++      self->flag |= BASE_MATH_FLAG_TASK_OWNED;
++    }
+     BLI_assert(!PyObject_GC_IsTracked((PyObject *)self));
+     PyObject_GC_Track(self);
+   }
+--- a/source/blender/python/mathutils/mathutils.cc
++++ b/source/blender/python/mathutils/mathutils.cc
+@@ -9,6 +9,9 @@
+ #include <Python.h>
+ 
+ #include "mathutils.hh"
++#ifdef MIXAR_PARALLEL_PYTHON_ABI
++#  include "mathutils_task_matrix.hh"
++#endif
+ 
+ #include "BLI_math_matrix.h"
+ #include "BLI_math_rotation.h"
+@@ -645,6 +648,11 @@
+                  error_prefix);
+     return -1;
+   }
++#ifdef MIXAR_PARALLEL_PYTHON_ABI
++  if (Mathutils_task_matrix_owned(self)) {
++    return Mathutils_task_matrix_require(self);
++  }
++#endif
+   if (UNLIKELY(self->cb_user)) {
+     PyErr_Format(PyExc_ValueError, "%s: cannot resize owned data", error_prefix);
+     return -1;
+@@ -719,7 +727,14 @@
+     "   :return: An instance of this object.\n";
+ PyObject *BaseMathObject_freeze(BaseMathObject *self)
+ {
+-  if ((self->flag & BASE_MATH_FLAG_IS_WRAP) || (self->cb_user != nullptr)) {
++  bool local_matrix = false;
++#ifdef MIXAR_PARALLEL_PYTHON_ABI
++  local_matrix = Mathutils_task_matrix_owned(self);
++  if (local_matrix && Mathutils_task_matrix_require(self) < 0) {
++    return nullptr;
++  }
++#endif
++  if ((self->flag & BASE_MATH_FLAG_IS_WRAP) || (self->cb_user && !local_matrix)) {
+     PyErr_SetString(PyExc_TypeError, "Cannot freeze wrapped/owned data");
+     return nullptr;
+   }
+--- a/source/blender/python/mathutils/CMakeLists.txt
++++ b/source/blender/python/mathutils/CMakeLists.txt
+@@ -40,6 +40,10 @@
+   mathutils_noise.hh
+ )
+ 
++if(MIXAR_PARALLEL_PYTHON_ABI)
++  list(APPEND SRC mathutils_task_matrix.cc mathutils_task_matrix.hh)
++endif()
++
+ set(LIB
+   PRIVATE bf::blenkernel
+   PRIVATE bf::blenlib
+--- a/source/blender/python/mathutils/mathutils.hh
++++ b/source/blender/python/mathutils/mathutils.hh
+@@ -138,17 +138,23 @@
+ void _BaseMathObject_RaiseFrozenExc(const BaseMathObject *self);
+ void _BaseMathObject_RaiseNotFrozenExc(const BaseMathObject *self);
+ 
++[[nodiscard]] int _BaseMathObject_MissingTaskOwner();
+ /* since this is called so often avoid where possible */
+ #define BaseMath_CheckCallback(_self) \
+-  (((_self)->cb_user ? _BaseMathObject_CheckCallback((BaseMathObject *)_self) : 0))
++  (((_self)->cb_user ? _BaseMathObject_CheckCallback((BaseMathObject *)_self) : \
++    (((_self)->flag & BASE_MATH_FLAG_TASK_OWNED) ? -1 : 0)))
+ #define BaseMath_ReadCallback(_self) \
+-  (((_self)->cb_user ? _BaseMathObject_ReadCallback((BaseMathObject *)_self) : 0))
++  (((_self)->cb_user ? _BaseMathObject_ReadCallback((BaseMathObject *)_self) : \
++    (((_self)->flag & BASE_MATH_FLAG_TASK_OWNED) ? _BaseMathObject_MissingTaskOwner() : 0)))
+ #define BaseMath_WriteCallback(_self) \
+-  (((_self)->cb_user ? _BaseMathObject_WriteCallback((BaseMathObject *)_self) : 0))
++  (((_self)->cb_user ? _BaseMathObject_WriteCallback((BaseMathObject *)_self) : \
++    (((_self)->flag & BASE_MATH_FLAG_TASK_OWNED) ? _BaseMathObject_MissingTaskOwner() : 0)))
+ #define BaseMath_ReadIndexCallback(_self, _index) \
+-  (((_self)->cb_user ? _BaseMathObject_ReadIndexCallback((BaseMathObject *)_self, _index) : 0))
++  (((_self)->cb_user ? _BaseMathObject_ReadIndexCallback((BaseMathObject *)_self, _index) : \
++    (((_self)->flag & BASE_MATH_FLAG_TASK_OWNED) ? _BaseMathObject_MissingTaskOwner() : 0)))
+ #define BaseMath_WriteIndexCallback(_self, _index) \
+-  (((_self)->cb_user ? _BaseMathObject_WriteIndexCallback((BaseMathObject *)_self, _index) : 0))
++  (((_self)->cb_user ? _BaseMathObject_WriteIndexCallback((BaseMathObject *)_self, _index) : \
++    (((_self)->flag & BASE_MATH_FLAG_TASK_OWNED) ? _BaseMathObject_MissingTaskOwner() : 0)))
+ 
+ /* support BASE_MATH_FLAG_IS_FROZEN */
+ #define BaseMath_ReadCallback_ForWrite(_self) \
+--- a/source/blender/python/mathutils/mathutils.cc
++++ b/source/blender/python/mathutils/mathutils.cc
+@@ -565,6 +565,12 @@
+ }
+ #endif
+ 
++int _BaseMathObject_MissingTaskOwner()
++{
++  PyErr_SetString(PyExc_ReferenceError, "Task-owned mathutils value has lost its owner");
++  return -1;
++}
++
+ int _BaseMathObject_ReadCallback(BaseMathObject *self)
+ {
+   /* NOTE: use macros to check for nullptr. */
+@@ -634,6 +640,9 @@
+ 
+ int _BaseMathObject_ResizeOkOrRaiseExc(BaseMathObject *self, const char *error_prefix)
+ {
++  if ((self->flag & BASE_MATH_FLAG_TASK_OWNED) && !self->cb_user) {
++    return _BaseMathObject_MissingTaskOwner();
++  }
+   if (UNLIKELY(self->flag & BASE_MATH_FLAG_IS_FROZEN)) {
+     PyErr_Format(PyExc_ValueError, "%s: cannot resize frozen data", error_prefix);
+     return -1;
+@@ -727,6 +736,10 @@
+     "   :return: An instance of this object.\n";
+ PyObject *BaseMathObject_freeze(BaseMathObject *self)
+ {
++  if ((self->flag & BASE_MATH_FLAG_TASK_OWNED) && !self->cb_user) {
++    (void)_BaseMathObject_MissingTaskOwner();
++    return nullptr;
++  }
+   bool local_matrix = false;
+ #ifdef MIXAR_PARALLEL_PYTHON_ABI
+   local_matrix = Mathutils_task_matrix_owned(self);
+--- a/source/blender/python/mathutils/mathutils_Matrix.cc
++++ b/source/blender/python/mathutils/mathutils_Matrix.cc
+@@ -324,7 +324,7 @@
+ {
+   MatrixObject *self = (MatrixObject *)bmo->cb_user;
+ #ifdef MIXAR_PARALLEL_PYTHON_ABI
+-  if (Mathutils_task_matrix_owned(reinterpret_cast<BaseMathObject *>(self))) {
++  if (self->flag & BASE_MATH_FLAG_TASK_OWNED) {
+     return Mathutils_task_matrix_valid(reinterpret_cast<BaseMathObject *>(self)) ? 0 : -1;
+   }
+ #endif
+@@ -421,7 +421,7 @@
+ {
+   MatrixObject *self = (MatrixObject *)bmo->cb_user;
+ #ifdef MIXAR_PARALLEL_PYTHON_ABI
+-  if (Mathutils_task_matrix_owned(reinterpret_cast<BaseMathObject *>(self))) {
++  if (self->flag & BASE_MATH_FLAG_TASK_OWNED) {
+     return Mathutils_task_matrix_valid(reinterpret_cast<BaseMathObject *>(self)) ? 0 : -1;
+   }
+ #endif
+@@ -528,7 +528,7 @@
+ {
+   MatrixObject *self = (MatrixObject *)bmo->cb_user;
+ #ifdef MIXAR_PARALLEL_PYTHON_ABI
+-  if (Mathutils_task_matrix_owned(reinterpret_cast<BaseMathObject *>(self))) {
++  if (self->flag & BASE_MATH_FLAG_TASK_OWNED) {
+     return Mathutils_task_matrix_valid(reinterpret_cast<BaseMathObject *>(self)) ? 0 : -1;
+   }
+ #endif
+@@ -2610,6 +2610,10 @@
+ /** Sequence accessor (set): `object[i] = x`. */
+ static int Matrix_ass_item_row(MatrixObject *self, Py_ssize_t row, PyObject *value)
+ {
++  if (value == nullptr) {
++    PyErr_SetString(PyExc_TypeError, "Matrix components cannot be deleted");
++    return -1;
++  }
+   int col;
+   float vec[MATRIX_MAX_DIM];
+   if (BaseMath_ReadCallback_ForWrite(self) == -1) {
+@@ -2638,6 +2642,10 @@
+ /** Sequence accessor (set): `object.col[i] = x`. */
+ static int Matrix_ass_item_col(MatrixObject *self, int col, PyObject *value)
+ {
++  if (value == nullptr) {
++    PyErr_SetString(PyExc_TypeError, "Matrix components cannot be deleted");
++    return -1;
++  }
+   int row;
+   float vec[MATRIX_MAX_DIM];
+   if (BaseMath_ReadCallback_ForWrite(self) == -1) {
+@@ -2692,6 +2700,10 @@
+ /** Sequence slice accessor (set): `object[i:j] = x`. */
+ static int Matrix_ass_slice(MatrixObject *self, int begin, int end, PyObject *value)
+ {
++  if (value == nullptr) {
++    PyErr_SetString(PyExc_TypeError, "Matrix components cannot be deleted");
++    return -1;
++  }
+   PyObject *value_fast;
+ 
+   if (BaseMath_ReadCallback_ForWrite(self) == -1) {
+@@ -3243,6 +3255,10 @@
+ 
+ static int Matrix_translation_set(MatrixObject *self, PyObject *value, void * /*closure*/)
+ {
++  if (value == nullptr) {
++    PyErr_SetString(PyExc_TypeError, "Matrix components cannot be deleted");
++    return -1;
++  }
+   float tvec[3];
+ 
+   if (BaseMath_ReadCallback_ForWrite(self) == -1) {
+--- a/source/blender/python/mathutils/mathutils_Matrix.cc
++++ b/source/blender/python/mathutils/mathutils_Matrix.cc
+@@ -3280,7 +3280,7 @@
+   copy_v3_v3(((float (*)[4])self->matrix)[3], tvec);
+ 
+   if (BaseMath_WriteCallback(self) == -1) {
+-    return nullptr;
++    return -1;
+   }
+ 
+   return 0;
+--- a/source/blender/python/mathutils/mathutils.cc
++++ b/source/blender/python/mathutils/mathutils.cc
+@@ -672,7 +672,7 @@
+ int _BaseMathObject_RaiseBufferViewExc(BaseMathObject *self, Py_buffer *view, int flags)
+ {
+   if (self->flag & BASE_MATH_FLAG_TASK_OWNED) {
+-    PyErr_SetString(PyExc_BufferError, "Task-owned views cannot export raw buffers; copy first");
++    PyErr_SetString(PyExc_BufferError, "Task-owned views cannot export raw buffers; export numeric values instead");
+     return -1;
+   }
+   if (UNLIKELY(view == nullptr)) {
+--- a/source/blender/python/mathutils/mathutils.hh
++++ b/source/blender/python/mathutils/mathutils.hh
+@@ -139,33 +139,47 @@
+ void _BaseMathObject_RaiseNotFrozenExc(const BaseMathObject *self);
+ 
+ [[nodiscard]] int _BaseMathObject_MissingTaskOwner();
++#ifdef MIXAR_PARALLEL_PYTHON_ABI
++[[nodiscard]] int Mathutils_task_matrix_guard(BaseMathObject *self, bool predicate);
++#  define BaseMath_TaskMatrixGuard(_self, _predicate) \
++    Mathutils_task_matrix_guard(reinterpret_cast<BaseMathObject *>(_self), _predicate)
++#else
++#  define BaseMath_TaskMatrixGuard(_self, _predicate) 0
++#endif
+ /* since this is called so often avoid where possible */
+ #define BaseMath_CheckCallback(_self) \
++  (BaseMath_TaskMatrixGuard(_self, true) < 0 ? -1 : \
+   (((_self)->cb_user ? _BaseMathObject_CheckCallback((BaseMathObject *)_self) : \
+-    (((_self)->flag & BASE_MATH_FLAG_TASK_OWNED) ? -1 : 0)))
++    (((_self)->flag & BASE_MATH_FLAG_TASK_OWNED) ? -1 : 0))))
+ #define BaseMath_ReadCallback(_self) \
++  (BaseMath_TaskMatrixGuard(_self, false) < 0 ? -1 : \
+   (((_self)->cb_user ? _BaseMathObject_ReadCallback((BaseMathObject *)_self) : \
+-    (((_self)->flag & BASE_MATH_FLAG_TASK_OWNED) ? _BaseMathObject_MissingTaskOwner() : 0)))
++    (((_self)->flag & BASE_MATH_FLAG_TASK_OWNED) ? _BaseMathObject_MissingTaskOwner() : 0))))
+ #define BaseMath_WriteCallback(_self) \
++  (BaseMath_TaskMatrixGuard(_self, false) < 0 ? -1 : \
+   (((_self)->cb_user ? _BaseMathObject_WriteCallback((BaseMathObject *)_self) : \
+-    (((_self)->flag & BASE_MATH_FLAG_TASK_OWNED) ? _BaseMathObject_MissingTaskOwner() : 0)))
++    (((_self)->flag & BASE_MATH_FLAG_TASK_OWNED) ? _BaseMathObject_MissingTaskOwner() : 0))))
+ #define BaseMath_ReadIndexCallback(_self, _index) \
++  (BaseMath_TaskMatrixGuard(_self, false) < 0 ? -1 : \
+   (((_self)->cb_user ? _BaseMathObject_ReadIndexCallback((BaseMathObject *)_self, _index) : \
+-    (((_self)->flag & BASE_MATH_FLAG_TASK_OWNED) ? _BaseMathObject_MissingTaskOwner() : 0)))
++    (((_self)->flag & BASE_MATH_FLAG_TASK_OWNED) ? _BaseMathObject_MissingTaskOwner() : 0))))
+ #define BaseMath_WriteIndexCallback(_self, _index) \
++  (BaseMath_TaskMatrixGuard(_self, false) < 0 ? -1 : \
+   (((_self)->cb_user ? _BaseMathObject_WriteIndexCallback((BaseMathObject *)_self, _index) : \
+-    (((_self)->flag & BASE_MATH_FLAG_TASK_OWNED) ? _BaseMathObject_MissingTaskOwner() : 0)))
++    (((_self)->flag & BASE_MATH_FLAG_TASK_OWNED) ? _BaseMathObject_MissingTaskOwner() : 0))))
+ 
+ /* support BASE_MATH_FLAG_IS_FROZEN */
+ #define BaseMath_ReadCallback_ForWrite(_self) \
++  (BaseMath_TaskMatrixGuard(_self, false) < 0 ? -1 : \
+   (UNLIKELY((_self)->flag & BASE_MATH_FLAG_IS_FROZEN) ? \
+        (_BaseMathObject_RaiseFrozenExc((BaseMathObject *)_self), -1) : \
+-       (BaseMath_ReadCallback(_self)))
++       (BaseMath_ReadCallback(_self))))
+ 
+ #define BaseMath_ReadIndexCallback_ForWrite(_self, _index) \
++  (BaseMath_TaskMatrixGuard(_self, false) < 0 ? -1 : \
+   (UNLIKELY((_self)->flag & BASE_MATH_FLAG_IS_FROZEN) ? \
+        (_BaseMathObject_RaiseFrozenExc((BaseMathObject *)_self), -1) : \
+-       (BaseMath_ReadIndexCallback(_self, _index)))
++       (BaseMath_ReadIndexCallback(_self, _index))))
+ 
+ #ifdef MIXAR_PARALLEL_PYTHON_ABI
+ [[nodiscard]] int _BaseMathObject_PrepareForWrite(BaseMathObject *self);
+--- a/source/blender/python/mathutils/mathutils.cc
++++ b/source/blender/python/mathutils/mathutils.cc
+@@ -549,6 +549,9 @@
+ #ifdef MIXAR_PARALLEL_PYTHON_ABI
+ int _BaseMathObject_PrepareForWrite(BaseMathObject *self)
+ {
++  if (BaseMath_TaskMatrixGuard(self, false) < 0) {
++    return -1;
++  }
+   if (self->flag & BASE_MATH_FLAG_IS_FROZEN) {
+     _BaseMathObject_RaiseFrozenExc(self);
+     return -1;
+@@ -640,6 +643,9 @@
+ 
+ int _BaseMathObject_ResizeOkOrRaiseExc(BaseMathObject *self, const char *error_prefix)
+ {
++  if (BaseMath_TaskMatrixGuard(self, false) < 0) {
++    return -1;
++  }
+   if ((self->flag & BASE_MATH_FLAG_TASK_OWNED) && !self->cb_user) {
+     return _BaseMathObject_MissingTaskOwner();
+   }
+@@ -671,6 +677,9 @@
+ 
+ int _BaseMathObject_RaiseBufferViewExc(BaseMathObject *self, Py_buffer *view, int flags)
+ {
++  if (BaseMath_TaskMatrixGuard(self, false) < 0) {
++    return -1;
++  }
+   if (self->flag & BASE_MATH_FLAG_TASK_OWNED) {
+     PyErr_SetString(PyExc_BufferError, "Task-owned views cannot export raw buffers; export numeric values instead");
+     return -1;
+@@ -736,6 +745,9 @@
+     "   :return: An instance of this object.\n";
+ PyObject *BaseMathObject_freeze(BaseMathObject *self)
+ {
++  if (BaseMath_TaskMatrixGuard(self, false) < 0) {
++    return nullptr;
++  }
+   if ((self->flag & BASE_MATH_FLAG_TASK_OWNED) && !self->cb_user) {
+     (void)_BaseMathObject_MissingTaskOwner();
+     return nullptr;
+--- a/source/blender/python/mathutils/mathutils_Matrix.cc
++++ b/source/blender/python/mathutils/mathutils_Matrix.cc
+@@ -323,8 +323,11 @@
+ static int mathutils_matrix_row_check(BaseMathObject *bmo)
+ {
+   MatrixObject *self = (MatrixObject *)bmo->cb_user;
++  if (BaseMath_TaskMatrixGuard(self, true) < 0) {
++    return -1;
++  }
+ #ifdef MIXAR_PARALLEL_PYTHON_ABI
+-  if (self->flag & BASE_MATH_FLAG_TASK_OWNED) {
++  if (Mathutils_task_matrix_owned(reinterpret_cast<BaseMathObject *>(self))) {
+     return Mathutils_task_matrix_valid(reinterpret_cast<BaseMathObject *>(self)) ? 0 : -1;
+   }
+ #endif
+@@ -420,8 +423,11 @@
+ static int mathutils_matrix_col_check(BaseMathObject *bmo)
+ {
+   MatrixObject *self = (MatrixObject *)bmo->cb_user;
++  if (BaseMath_TaskMatrixGuard(self, true) < 0) {
++    return -1;
++  }
+ #ifdef MIXAR_PARALLEL_PYTHON_ABI
+-  if (self->flag & BASE_MATH_FLAG_TASK_OWNED) {
++  if (Mathutils_task_matrix_owned(reinterpret_cast<BaseMathObject *>(self))) {
+     return Mathutils_task_matrix_valid(reinterpret_cast<BaseMathObject *>(self)) ? 0 : -1;
+   }
+ #endif
+@@ -527,8 +533,11 @@
+ static int mathutils_matrix_translation_check(BaseMathObject *bmo)
+ {
+   MatrixObject *self = (MatrixObject *)bmo->cb_user;
++  if (BaseMath_TaskMatrixGuard(self, true) < 0) {
++    return -1;
++  }
+ #ifdef MIXAR_PARALLEL_PYTHON_ABI
+-  if (self->flag & BASE_MATH_FLAG_TASK_OWNED) {
++  if (Mathutils_task_matrix_owned(reinterpret_cast<BaseMathObject *>(self))) {
+     return Mathutils_task_matrix_valid(reinterpret_cast<BaseMathObject *>(self)) ? 0 : -1;
+   }
+ #endif
+@@ -1428,15 +1437,16 @@
+     return nullptr;
+   }
+ 
+-  self->matrix = static_cast<float *>(
++  float *resized = static_cast<float *>(
+       PyMem_Realloc(self->matrix, (sizeof(float) * (MATRIX_MAX_DIM * MATRIX_MAX_DIM))));
+-  if (self->matrix == nullptr) {
++  if (resized == nullptr) {
+     PyErr_SetString(PyExc_MemoryError,
+                     "Matrix.resize_4x4(): "
+                     "problem allocating pointer space");
+     return nullptr;
+   }
+ 
++  self->matrix = resized;
+   unit_m4(mat);
+ 
+   for (col = 0; col < self->col_num; col++) {
+@@ -3769,6 +3779,9 @@
+                                       const ushort row_num,
+                                       PyTypeObject *base_type)
+ {
++  if (!mat) {
++    return PyErr_NoMemory();
++  }
+   MatrixObject *self;
+   self = (MatrixObject *)Matrix_CreatePyObject_wrap(mat, col_num, row_num, base_type);
+   if (self) {
+@@ -3778,6 +3791,9 @@
+ #endif
+   }
+ 
++  if (!self) {
++    PyMem_Free(mat);
++  }
+   return (PyObject *)self;
+ }
+ 
+--- a/source/blender/python/mathutils/mathutils_Matrix.cc
++++ b/source/blender/python/mathutils/mathutils_Matrix.cc
+@@ -2575,6 +2575,9 @@
+ /** Sequence length: `len(object)`. */
+ static Py_ssize_t Matrix_len(MatrixObject *self)
+ {
++  if (BaseMath_TaskMatrixGuard(self, false) < 0) {
++    return -1;
++  }
+   return self->row_num;
+ }
+ 
+@@ -2697,11 +2700,17 @@
+   begin = std::min(begin, end);
+ 
+   tuple = PyTuple_New(end - begin);
++  if (!tuple) {
++    return nullptr;
++  }
+   for (count = begin; count < end; count++) {
+-    PyTuple_SET_ITEM(tuple,
+-                     count - begin,
+-                     Vector_CreatePyObject_cb(
+-                         (PyObject *)self, self->col_num, mathutils_matrix_row_cb_index, count));
++    PyObject *item = Vector_CreatePyObject_cb(
++        (PyObject *)self, self->col_num, mathutils_matrix_row_cb_index, count);
++    if (!item) {
++      Py_DECREF(tuple);
++      return nullptr;
++    }
++    PyTuple_SET_ITEM(tuple, count - begin, item);
+   }
+ 
+   return tuple;
+@@ -2774,6 +2783,9 @@
+ /** Sequence generic subscript (get): `x = object[...]`. */
+ static PyObject *Matrix_subscript(MatrixObject *self, PyObject *item)
+ {
++  if (BaseMath_TaskMatrixGuard(self, false) < 0) {
++    return nullptr;
++  }
+   if (PyIndex_Check(item)) {
+     Py_ssize_t i;
+     i = PyNumber_AsSsize_t(item, PyExc_IndexError);
+@@ -2811,6 +2823,9 @@
+ /** Sequence generic subscript (set): `object[...] = x`. */
+ static int Matrix_ass_subscript(MatrixObject *self, PyObject *item, PyObject *value)
+ {
++  if (BaseMath_TaskMatrixGuard(self, false) < 0) {
++    return -1;
++  }
+   if (PyIndex_Check(item)) {
+     Py_ssize_t i = PyNumber_AsSsize_t(item, PyExc_IndexError);
+     if (i == -1 && PyErr_Occurred()) {
+@@ -3304,6 +3319,9 @@
+     ":type: Matrix Access\n");
+ static PyObject *Matrix_row_get(MatrixObject *self, void * /*closure*/)
+ {
++  if (BaseMath_TaskMatrixGuard(self, false) < 0) {
++    return nullptr;
++  }
+   return MatrixAccess_CreatePyObject(self, MAT_ACCESS_ROW);
+ }
+ 
+@@ -3315,6 +3333,9 @@
+     ":type: Matrix Access\n");
+ static PyObject *Matrix_col_get(MatrixObject *self, void * /*closure*/)
+ {
++  if (BaseMath_TaskMatrixGuard(self, false) < 0) {
++    return nullptr;
++  }
+   return MatrixAccess_CreatePyObject(self, MAT_ACCESS_COL);
+ }
+ 
+@@ -3925,11 +3946,25 @@
+ 
+ static Py_ssize_t MatrixAccess_len(MatrixAccessObject *self)
+ {
++  if (!self->matrix_user) {
++    PyErr_SetString(PyExc_ReferenceError, "Matrix accessor has lost its owner");
++    return -1;
++  }
++  if (BaseMath_TaskMatrixGuard(self->matrix_user, false) < 0) {
++    return -1;
++  }
+   return (self->type == MAT_ACCESS_ROW) ? self->matrix_user->row_num : self->matrix_user->col_num;
+ }
+ 
+ static PyObject *MatrixAccess_slice(MatrixAccessObject *self, Py_ssize_t begin, Py_ssize_t end)
+ {
++  if (!self->matrix_user) {
++    PyErr_SetString(PyExc_ReferenceError, "Matrix accessor has lost its owner");
++    return nullptr;
++  }
++  if (BaseMath_TaskMatrixGuard(self->matrix_user, false) < 0) {
++    return nullptr;
++  }
+   PyObject *tuple;
+   Py_ssize_t count;
+ 
+@@ -3955,8 +3990,16 @@
+   begin = std::min(begin, end);
+ 
+   tuple = PyTuple_New(end - begin);
++  if (!tuple) {
++    return nullptr;
++  }
+   for (count = begin; count < end; count++) {
+-    PyTuple_SET_ITEM(tuple, count - begin, Matrix_item_new(matrix_user, count));
++    PyObject *item = Matrix_item_new(matrix_user, count);
++    if (!item) {
++      Py_DECREF(tuple);
++      return nullptr;
++    }
++    PyTuple_SET_ITEM(tuple, count - begin, item);
+   }
+ 
+   return tuple;
+@@ -3964,6 +4007,13 @@
+ 
+ static PyObject *MatrixAccess_subscript(MatrixAccessObject *self, PyObject *item)
+ {
++  if (!self->matrix_user) {
++    PyErr_SetString(PyExc_ReferenceError, "Matrix accessor has lost its owner");
++    return nullptr;
++  }
++  if (BaseMath_TaskMatrixGuard(self->matrix_user, false) < 0) {
++    return nullptr;
++  }
+   MatrixObject *matrix_user = self->matrix_user;
+ 
+   if (PyIndex_Check(item)) {
+@@ -4010,6 +4060,13 @@
+ 
+ static int MatrixAccess_ass_subscript(MatrixAccessObject *self, PyObject *item, PyObject *value)
+ {
++  if (!self->matrix_user) {
++    PyErr_SetString(PyExc_ReferenceError, "Matrix accessor has lost its owner");
++    return -1;
++  }
++  if (BaseMath_TaskMatrixGuard(self->matrix_user, false) < 0) {
++    return -1;
++  }
+   MatrixObject *matrix_user = self->matrix_user;
+ 
+   if (PyIndex_Check(item)) {
+@@ -4129,6 +4186,9 @@
+   MatrixAccessObject *matrix_access = (MatrixAccessObject *)PyObject_GC_New(MatrixObject,
+                                                                             &matrix_access_Type);
+ 
++  if (!matrix_access) {
++    return nullptr;
++  }
+   matrix_access->matrix_user = matrix;
+   Py_INCREF(matrix);
+ 
+--- a/source/blender/python/mathutils/mathutils.cc
++++ b/source/blender/python/mathutils/mathutils.cc
+@@ -711,6 +711,9 @@
+ char BaseMathObject_owner_doc[] = "The item this is wrapping or None  (read-only).";
+ PyObject *BaseMathObject_owner_get(BaseMathObject *self, void * /*closure*/)
+ {
++  if (BaseMath_TaskMatrixGuard(self, false) < 0) {
++    return nullptr;
++  }
+   PyObject *ret = self->cb_user ? self->cb_user : Py_None;
+   return Py_NewRef(ret);
+ }
+@@ -719,6 +722,9 @@
+     "True when this object wraps external data (read-only).\n\n:type: bool";
+ PyObject *BaseMathObject_is_wrapped_get(BaseMathObject *self, void * /*closure*/)
+ {
++  if (BaseMath_TaskMatrixGuard(self, false) < 0) {
++    return nullptr;
++  }
+   return PyBool_FromLong((self->flag & BASE_MATH_FLAG_IS_WRAP) != 0);
+ }
+ 
+@@ -726,6 +732,9 @@
+     "True when this object has been frozen (read-only).\n\n:type: bool";
+ PyObject *BaseMathObject_is_frozen_get(BaseMathObject *self, void * /*closure*/)
+ {
++  if (BaseMath_TaskMatrixGuard(self, false) < 0) {
++    return nullptr;
++  }
+   return PyBool_FromLong((self->flag & BASE_MATH_FLAG_IS_FROZEN) != 0);
+ }
+ 

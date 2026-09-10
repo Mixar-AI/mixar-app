@@ -123,7 +123,8 @@ def _schedule_apply(snapshot: state.UsageSnapshot) -> None:
         return None
 
     try:
-        bpy.app.timers.register(_run, first_interval=0.0)
+        from mixar.modules.common.utils.main_thread_callbacks import submit
+        submit(_run)
     except Exception as exc:  # noqa: BLE001 — shutdown race
         logger.debug("usage meter: apply scheduling failed: %s", exc)
 

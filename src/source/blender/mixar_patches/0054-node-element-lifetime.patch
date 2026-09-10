@@ -1,0 +1,45 @@
+# SPDX-FileCopyrightText: 2026 Adeveda Enterprises Private Limited
+# SPDX-License-Identifier: GPL-2.0-or-later
+
+--- a/source/blender/blenkernel/intern/node.cc
++++ b/source/blender/blenkernel/intern/node.cc
+@@ -64,6 +64,7 @@
+ #include "BKE_lib_query.hh"
+ #include "BKE_main.hh"
+ #include "BKE_node.hh"
++#include "BKE_mixar_node_lifetime.hh"
+ #include "BKE_node_enum.hh"
+ #include "BKE_node_legacy_types.hh"
+ #include "BKE_node_runtime.hh"
+@@ -252,6 +253,7 @@
+ 
+ static void ntree_free_data(ID *id)
+ {
++  BKE_mixar_node_element_retire(id);
+   bNodeTree *ntree = reinterpret_cast<bNodeTree *>(id);
+ 
+   /* XXX hack! node trees should not store execution graphs at all.
+@@ -3218,6 +3220,7 @@
+ 
+ static void node_socket_free(bNodeSocket *sock, const bool do_id_user)
+ {
++  BKE_mixar_node_element_retire(sock);
+   if (sock->prop) {
+     IDP_FreePropertyContent_ex(sock->prop, do_id_user);
+     MEM_freeN(sock->prop);
+@@ -3848,6 +3851,7 @@
+ 
+ void node_remove_link(bNodeTree *ntree, bNodeLink &link)
+ {
++  BKE_mixar_node_element_retire(&link);
+   /* Can be called for links outside a node tree (e.g. clipboard). */
+   if (ntree) {
+     BLI_remlink(&ntree->links, &link);
+@@ -4303,6 +4307,7 @@
+ 
+ void node_free_node(bNodeTree *ntree, bNode &node)
+ {
++  BKE_mixar_node_element_retire(&node);
+   /* since it is called while free database, node->id is undefined */
+ 
+   /* can be called for nodes outside a node tree (e.g. clipboard) */

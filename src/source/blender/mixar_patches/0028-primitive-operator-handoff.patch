@@ -1,0 +1,99 @@
+# SPDX-FileCopyrightText: 2026 Adeveda Enterprises Private Limited
+# SPDX-License-Identifier: GPL-2.0-or-later
+
+--- a/source/blender/python/intern/bpy_operator.cc
++++ b/source/blender/python/intern/bpy_operator.cc
+@@ -64,6 +64,7 @@
+ 
+ static PyObject *pyop_poll(PyObject * /*self*/, PyObject *args)
+ {
++  PYRNA_TASK_CHECK(nullptr);
+   wmOperatorType *ot;
+   const char *opname;
+   const char *context_str = nullptr;
+@@ -130,6 +131,7 @@
+ 
+ static PyObject *pyop_call(PyObject * /*self*/, PyObject *args)
+ {
++  PYRNA_TASK_CHECK(nullptr);
+   wmOperatorType *ot;
+   int error_val = 0;
+   PointerRNA ptr;
+@@ -307,6 +309,7 @@
+ 
+ static PyObject *pyop_as_string(PyObject * /*self*/, PyObject *args)
+ {
++  PYRNA_TASK_CHECK(nullptr);
+   wmOperatorType *ot;
+ 
+   const char *opname;
+@@ -385,6 +388,7 @@
+ 
+ static PyObject *pyop_dir(PyObject * /*self*/)
+ {
++  PYRNA_TASK_CHECK(nullptr);
+   const blender::Span<wmOperatorType *> types = WM_operatortypes_registered_get();
+   PyObject *list = PyList_New(types.size());
+ 
+@@ -399,6 +403,7 @@
+ 
+ static PyObject *pyop_getrna_type(PyObject * /*self*/, PyObject *value)
+ {
++  PYRNA_TASK_CHECK(nullptr);
+   wmOperatorType *ot;
+   if ((ot = ot_lookup_from_py_string(value, "get_rna_type")) == nullptr) {
+     return nullptr;
+@@ -411,6 +416,7 @@
+ 
+ static PyObject *pyop_get_bl_options(PyObject * /*self*/, PyObject *value)
+ {
++  PYRNA_TASK_CHECK(nullptr);
+   wmOperatorType *ot;
+   if ((ot = ot_lookup_from_py_string(value, "get_bl_options")) == nullptr) {
+     return nullptr;
+--- a/source/blender/python/intern/bpy.cc
++++ b/source/blender/python/intern/bpy.cc
+@@ -664,6 +664,8 @@
+ PyObject *bpy_mixar_python_mesh_transfer_probe(PyObject *, PyObject *);
+ PyObject *bpy_mixar_task_mesh_from_pydata(PyObject *, PyObject *);
+ PyObject *bpy_mixar_task_creation_probe(PyObject *, PyObject *);
++PyObject *bpy_mixar_task_operator_call(PyObject *, PyObject *);
++PyObject *bpy_mixar_task_operator_probe(PyObject *, PyObject *);
+ #endif
+ 
+ static PyMethodDef bpy_methods[] = {
+@@ -672,6 +674,8 @@
+     {"_mixar_task_context", bpy_mixar_task_context, METH_VARARGS, nullptr},
+     {"_mixar_task_mesh_probe", bpy_mixar_task_mesh_probe, METH_VARARGS, nullptr},
+     {"_mixar_python_mesh_transfer_probe", bpy_mixar_python_mesh_transfer_probe, METH_O, nullptr},
++    {"_mixar_task_operator_probe", bpy_mixar_task_operator_probe, METH_O, nullptr},
++    {"_mixar_task_operator_call", bpy_mixar_task_operator_call, METH_VARARGS, nullptr},
+     {"_mixar_task_creation_probe", bpy_mixar_task_creation_probe, METH_O, nullptr},
+     {"_mixar_task_mesh_from_pydata", bpy_mixar_task_mesh_from_pydata, METH_VARARGS, nullptr},
+ #endif
+--- a/scripts/modules/bpy/ops.py
++++ b/scripts/modules/bpy/ops.py
+@@ -91,6 +91,10 @@
+ 
+     def __call__(self, *args, **kw):
+         import bpy
++        from _bpy import _mixar_task_operator_call
++        task_result = _mixar_task_operator_call(self.idname_py(), args, kw)
++        if task_result is not None:
++            return task_result
+         context = bpy.context
+ 
+         # Get the operator from blender
+--- a/source/blender/python/intern/CMakeLists.txt
++++ b/source/blender/python/intern/CMakeLists.txt
+@@ -143,7 +143,9 @@
+        bpy_task_creation.cc bpy_task_creation.hh bpy_task_creation_scope.cc
+        tests/mixar_task_creation_probe.cc tests/mixar_task_creation_probe.hh
+        bpy_task_changes.cc bpy_task_changes.hh
+-       tests/mixar_task_changes_probe.cc tests/mixar_task_changes_probe.hh)
++       tests/mixar_task_changes_probe.cc tests/mixar_task_changes_probe.hh
++       bpy_task_operator.cc bpy_task_primitive.cc
++       tests/mixar_task_operator_probe.cc tests/mixar_task_operator_probe.hh)
+   add_definitions(-DMIXAR_PARALLEL_PYTHON_ABI)
+ endif()
+ 

@@ -1,0 +1,37 @@
+# SPDX-FileCopyrightText: 2026 Adeveda Enterprises Private Limited
+# SPDX-License-Identifier: GPL-2.0-or-later
+
+--- a/source/blender/python/intern/bpy_rna.cc
++++ b/source/blender/python/intern/bpy_rna.cc
+@@ -40,6 +40,7 @@
+ 
+ #ifdef MIXAR_PARALLEL_PYTHON_ABI
+ #  include "bpy_task_context.hh"
++#  include "bpy_task_mesh_transfer.hh"
+ #  include "BLI_threads.h"
+ #endif
+ #include "bpy_rna_anim.hh"
+@@ -5996,6 +5997,11 @@
+     "   This is a function to give fast access to attributes within a collection.\n");
+ static PyObject *pyrna_prop_collection_foreach_get(BPy_PropertyRNA *self, PyObject *args)
+ {
++#ifdef MIXAR_PARALLEL_PYTHON_ABI
++  if (BPY_task_mesh_transfer_active()) {
++    return BPY_task_mesh_collection_transfer(self, args, false);
++  }
++#endif
+   PYRNA_PROP_CHECK_OBJ(self);
+ 
+   return foreach_getset(self, args, 0);
+@@ -6009,6 +6015,11 @@
+     "   This is a function to give fast access to attributes within a collection.\n");
+ static PyObject *pyrna_prop_collection_foreach_set(BPy_PropertyRNA *self, PyObject *args)
+ {
++#ifdef MIXAR_PARALLEL_PYTHON_ABI
++  if (BPY_task_mesh_transfer_active()) {
++    return BPY_task_mesh_collection_transfer(self, args, true);
++  }
++#endif
+   PYRNA_PROP_CHECK_OBJ(self);
+ 
+   return foreach_getset(self, args, 1);

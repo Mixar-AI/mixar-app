@@ -16,8 +16,36 @@ source "$SCRIPT_DIR/settings.sh"
 # Blender always builds in Release mode for optimal performance
 BLENDER_BUILD_ENV="Release"
 
-# Define build directory for this environment
-BUILD_ENV_DIR="${BUILD_DIR}/${MIXAR_ENV}"
+# settings.sh selects the environment AND ABI variant's build directory.
+CONFIGURE_ONLY=false
+REQUESTED_TARGET=""
+while [[ $# -gt 0 ]]; do
+    case "$1" in
+        --configure-only) CONFIGURE_ONLY=true; shift ;;
+        --target)
+            [[ -z "$REQUESTED_TARGET" ]] || {
+                echo "Only one --target may be requested per build" >&2; exit 2;
+            }
+            [[ $# -ge 2 && -n "$2" && "$2" != -* ]] || {
+                echo "--target requires a CMake target name" >&2; exit 2;
+            }
+            REQUESTED_TARGET="$2"; shift 2 ;;
+        *) echo "Unknown build argument: $1" >&2; exit 2 ;;
+    esac
+done
+if [[ "$CONFIGURE_ONLY" == true && -n "$REQUESTED_TARGET" ]]; then
+    echo "Use either --configure-only or --target" >&2
+    exit 2
+fi
+
+CMAKE_VARIANT_ARGS=(-C "$CMAKE_DIR/mixar_overrides.cmake")
+if [[ "$MIXAR_BUILD_VARIANT" == "parallel-python" ]]; then
+    if [[ ! -x "${MIXAR_PARALLEL_PYTHON:-}" ]]; then
+        echo "Set MIXAR_PARALLEL_PYTHON to a free-threaded Python executable" >&2
+        exit 2
+    fi
+    CMAKE_VARIANT_ARGS+=(-C "$CMAKE_DIR/parallel_python.cmake")
+fi
 
 # Overlay Mixar sources onto source
 echo "Overlaying Mixar sources onto source..."
@@ -25,6 +53,18 @@ echo "Overlaying Mixar sources onto source..."
 
 # Configure build directory
 mkdir -p "${BUILD_ENV_DIR}"
+
+if [[ "$MIXAR_BUILD_VARIANT" == "parallel-python" ]]; then
+    # NumPy headers are needed before configuring Audaspace/Mantaflow. Keep
+    # this build dependency outside both the supplied runtime and cp311 libs.
+    NUMPY_BUILD_DIR="$BUILD_ENV_DIR/python-build-deps"
+    if ! "$MIXAR_PARALLEL_PYTHON" -I -c \
+        'import sys; sys.path.insert(0, sys.argv[1]); import numpy; assert numpy.__version__ == "2.5.3"' \
+        "$NUMPY_BUILD_DIR" >/dev/null 2>&1; then
+        "$MIXAR_PARALLEL_PYTHON" -m pip install --no-user --no-deps \
+            --only-binary=:all: --upgrade --target "$NUMPY_BUILD_DIR" numpy==2.5.3
+    fi
+fi
 
 # Generate environment configuration header
 echo "Generating environment configuration for: $MIXAR_ENV"
@@ -112,15 +152,24 @@ fi
 
 # Configure with CMake (all platform logic handled in settings.sh)
 echo "Configuring Mixar build - Blender: $BLENDER_BUILD_ENV, Mixar Environment: $MIXAR_ENV for $PLATFORM..."
-cmake -C "$CMAKE_DIR/mixar_overrides.cmake" \
+cmake "${CMAKE_VARIANT_ARGS[@]}" \
     $CMAKE_GENERATOR_ARGS \
     -S "$SOURCE_DIR" \
     -B "$BUILD_ENV_DIR" \
     -DCMAKE_EXPORT_COMPILE_COMMANDS=ON
 
+if [[ "$CONFIGURE_ONLY" == true ]]; then
+    echo "Configured: $BUILD_ENV_DIR"
+    exit 0
+fi
+
 # Build (all platform-specific args handled in settings.sh)
 echo "Building Blender in $BLENDER_BUILD_ENV mode for Mixar environment: $MIXAR_ENV"
 echo "Using $BUILD_CORES cores for parallel build"
+if [[ -n "$REQUESTED_TARGET" ]]; then
+    cmake --build "$BUILD_ENV_DIR" $BUILD_ARGS --target "$REQUESTED_TARGET"
+    exit 0
+fi
 cmake --build "$BUILD_ENV_DIR" $BUILD_ARGS
 cmake --build "$BUILD_ENV_DIR" --target install --config "$BLENDER_BUILD_ENV"
 
@@ -145,9 +194,17 @@ python3 "$ROOT_DIR/scripts/generate_config.py" --output "$BUNDLE_CONFIG_DIR/mixa
 echo "Installing Python packages for Mixar..."
 PY_BASE="$RESOURCE_BASE"
 
+PYTHON_ABI_FLAGS=""
+if [[ "$MIXAR_BUILD_VARIANT" == "parallel-python" ]]; then
+    # Use the probed ABI, never the default 3.11 shell setting or system pip.
+    PYTHON_VERSION="$("$MIXAR_PARALLEL_PYTHON" -I -c 'import sys; print("%d.%d" % sys.version_info[:2])')"
+    PYTHON_ABI_FLAGS="t"
+fi
+
 # Try common python binary names inside Blender's embedded Python
 PYTHON_BIN=""
 for candidate in \
+    "$PY_BASE/$BLENDER_VERSION/python/bin/python${PYTHON_VERSION}${PYTHON_ABI_FLAGS}" \
     "$PY_BASE/$BLENDER_VERSION/python/bin/python${PYTHON_VERSION}" \
     "$PY_BASE/$BLENDER_VERSION/python/bin/python3" \
     "$PY_BASE/$BLENDER_VERSION/python/bin/python"; do
@@ -157,8 +214,11 @@ for candidate in \
     fi
 done
 
-SITE_PACKAGES="$PY_BASE/$BLENDER_VERSION/python/lib/python${PYTHON_VERSION}/site-packages"
+SITE_PACKAGES="$PY_BASE/$BLENDER_VERSION/python/lib/python${PYTHON_VERSION}${PYTHON_ABI_FLAGS}/site-packages"
 REQUIREMENTS_FILE="$(dirname "$SCRIPT_DIR")/python_requirements.txt"
+if [[ "$MIXAR_BUILD_VARIANT" == "parallel-python" ]]; then
+    REQUIREMENTS_FILE="$(dirname "$SCRIPT_DIR")/python_requirements_parallel.txt"
+fi
 
 if [[ -n "$PYTHON_BIN" ]]; then
     echo "Found Python binary: $PYTHON_BIN"
@@ -171,7 +231,13 @@ if [[ -n "$PYTHON_BIN" ]]; then
         # Force pip to install to the embedded Python's site-packages
         # Use --no-user to prevent installation to user site-packages
         # Use --target to specify the exact location
-        if "$PYTHON_BIN" -m pip install --no-user --target "$SITE_PACKAGES" -r "$REQUIREMENTS_FILE"; then
+        PIP_INSTALL_ARGS=(--no-user --target "$SITE_PACKAGES" -r "$REQUIREMENTS_FILE")
+        if [[ "$MIXAR_BUILD_VARIANT" == "parallel-python" ]]; then
+            # A copied runtime may already contain another NumPy version.
+            # Replace it so runtime code matches the headers used to compile.
+            PIP_INSTALL_ARGS+=(--upgrade)
+        fi
+        if "$PYTHON_BIN" -m pip install "${PIP_INSTALL_ARGS[@]}"; then
             echo "Successfully installed Python packages to embedded Python site-packages"
             # truststore is what lets the app trust corporate root CAs; a
             # silent fallback to certifi would only surface at a customer.
@@ -179,6 +245,12 @@ if [[ -n "$PYTHON_BIN" ]]; then
                 echo "Error: truststore installed but not importable from the embedded Python"
                 exit 1
             fi
+            if [[ "$MIXAR_BUILD_VARIANT" == "parallel-python" ]]; then
+                "$PYTHON_BIN" -I -c 'import numpy; assert numpy.__version__ == "2.5.3"'
+            fi
+        elif [[ "$MIXAR_BUILD_VARIANT" == "parallel-python" ]]; then
+            echo "Free-threaded embedded pip failed; system pip has the wrong ABI" >&2
+            exit 1
         elif command -v pip3 >/dev/null 2>&1; then
             echo "Embedded pip failed, trying system pip with --target..."
             if pip3 install --target "$SITE_PACKAGES" -r "$REQUIREMENTS_FILE"; then
@@ -194,6 +266,10 @@ if [[ -n "$PYTHON_BIN" ]]; then
         exit 1
     fi
 else
+    if [[ "$MIXAR_BUILD_VARIANT" == "parallel-python" ]]; then
+        echo "Free-threaded Python was not installed in the application bundle" >&2
+        exit 1
+    fi
     echo "Warning: Python binary not found under: $PY_BASE/$BLENDER_VERSION/python/bin"
 fi
 

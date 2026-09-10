@@ -1,0 +1,124 @@
+# SPDX-FileCopyrightText: 2026 Adeveda Enterprises Private Limited
+# SPDX-License-Identifier: GPL-2.0-or-later
+
+--- a/source/blender/sequencer/intern/prefetch.cc
++++ b/source/blender/sequencer/intern/prefetch.cc
+@@ -31,6 +31,9 @@
+ #include "BKE_global.hh"
+ #include "BKE_layer.hh"
+ #include "BKE_main.hh"
++#ifdef MIXAR_PARALLEL_PYTHON_ABI
++#  include "BKE_mixar_task_admission.hh"
++#endif
+ 
+ #include "DEG_depsgraph.hh"
+ #include "DEG_depsgraph_build.hh"
+@@ -52,6 +55,10 @@
+ namespace blender::seq {
+ 
+ struct PrefetchJob {
++#ifdef MIXAR_PARALLEL_PYTHON_ABI
++  /* Declared first, destroyed last, after the thread and retained data. */
++  BKE_MixarTaskJobScope admission;
++#endif
+   PrefetchJob *next = nullptr;
+   PrefetchJob *prev = nullptr;
+ 
+@@ -582,6 +589,10 @@
+       return nullptr;
+     }
+     pfjob = MEM_new<PrefetchJob>("PrefetchJob");
++#ifdef MIXAR_PARALLEL_PYTHON_ABI
++    /* The caller already owns a temporary reservation across setup. */
++    BLI_assert(bool(pfjob->admission));
++#endif
+     context->scene->ed->prefetch_job = pfjob;
+ 
+     BLI_threadpool_init(&pfjob->threads, seq_prefetch_frames, 1);
+@@ -592,6 +603,11 @@
+     pfjob->scene = context->scene;
+     seq_prefetch_init_depsgraph(pfjob);
+   }
++#ifdef MIXAR_PARALLEL_PYTHON_ABI
++  /* running=false precedes the old worker's final access. Join before rebuilding
++   * evaluated data or resetting run state, not only before the next insert. */
++  BLI_threadpool_remove(&pfjob->threads, pfjob);
++#endif
+   pfjob->bmain = context->bmain;
+ 
+   Scene *scene = pfjob->scene; /* For the start/end frame macros. */
+@@ -610,7 +626,9 @@
+   seq_prefetch_update_context(context);
+   seq_prefetch_update_active_seqbase(pfjob);
+ 
++#ifndef MIXAR_PARALLEL_PYTHON_ABI
+   BLI_threadpool_remove(&pfjob->threads, pfjob);
++#endif
+   BLI_threadpool_insert(&pfjob->threads, pfjob);
+ 
+   return pfjob;
+@@ -618,6 +636,14 @@
+ 
+ void seq_prefetch_start(const RenderData *context, float timeline_frame)
+ {
++#ifdef MIXAR_PARALLEL_PYTHON_ABI
++  /* Reject before dereferencing original scene data. Rendering can retry after
++   * the script host closes. Retained jobs separately own their whole lifetime. */
++  BKE_MixarTaskJobScope admission;
++  if (!admission) {
++    return;
++  }
++#endif
+   Scene *scene = context->scene;
+   Editing *ed = scene->ed;
+   bool has_strips = bool(ed->current_strips()->first);
+--- a/source/blender/python/intern/CMakeLists.txt
++++ b/source/blender/python/intern/CMakeLists.txt
+@@ -116,6 +116,7 @@
+ )
+ 
+ if(MIXAR_PARALLEL_PYTHON_ABI)
++  list(APPEND INC ../../sequencer)
+   list(APPEND SRC tests/mixar_task_lifetime_probe.cc tests/mixar_task_mesh_probe.cc
+        bpy_task_context.cc bpy_task_context.hh
+        bpy_task_mesh_transfer.cc bpy_task_mesh_transfer.hh
+@@ -157,7 +158,7 @@
+        tests/mixar_task_session_probe.cc tests/mixar_task_session_probe.hh
+        bpy_task_source.hh bpy_task_source_host.cc
+        bpy_task_main_access.cc
+-       tests/mixar_task_jobs_probe.cc)
++       tests/mixar_task_jobs_probe.cc tests/mixar_task_prefetch_probe.cc)
+   add_definitions(-DMIXAR_PARALLEL_PYTHON_ABI)
+ endif()
+ 
+--- a/source/blender/python/intern/bpy.cc
++++ b/source/blender/python/intern/bpy.cc
+@@ -671,6 +671,7 @@
+ PyObject *bpy_mixar_task_source_session(PyObject *, PyObject *);
+ PyObject *bpy_mixar_task_undo_probe(PyObject *, PyObject *);
+ PyObject *bpy_mixar_task_jobs_probe(PyObject *, PyObject *);
++PyObject *bpy_mixar_task_prefetch_probe(PyObject *, PyObject *);
+ PyObject *bpy_mixar_task_launch_probe(PyObject *, PyObject *);
+ #endif
+ 
+@@ -686,6 +687,7 @@
+     {"_mixar_task_launch_probe", bpy_mixar_task_launch_probe, METH_O, nullptr},
+     {"_mixar_task_undo_probe", bpy_mixar_task_undo_probe, METH_NOARGS, nullptr},
+     {"_mixar_task_jobs_probe", bpy_mixar_task_jobs_probe, METH_O, nullptr},
++    {"_mixar_task_prefetch_probe", bpy_mixar_task_prefetch_probe, METH_NOARGS, nullptr},
+     {"_mixar_task_source_session", bpy_mixar_task_source_session, METH_O, nullptr},
+     {"_mixar_task_operator_call", bpy_mixar_task_operator_call, METH_VARARGS, nullptr},
+     {"_mixar_task_creation_probe", bpy_mixar_task_creation_probe, METH_O, nullptr},
+--- a/source/blender/sequencer/CMakeLists.txt
++++ b/source/blender/sequencer/CMakeLists.txt
+@@ -108,6 +108,10 @@
+   intern/utils.hh
+ )
+ 
++if(MIXAR_PARALLEL_PYTHON_ABI)
++  add_definitions(-DMIXAR_PARALLEL_PYTHON_ABI)
++endif()
++
+ set(LIB
+   PRIVATE bf::blenfont
+   PRIVATE bf::blenkernel

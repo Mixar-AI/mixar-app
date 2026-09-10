@@ -1,0 +1,205 @@
+# SPDX-FileCopyrightText: 2026 Adeveda Enterprises Private Limited
+# SPDX-License-Identifier: GPL-2.0-or-later
+
+--- a/source/blender/windowmanager/intern/wm.cc
++++ b/source/blender/windowmanager/intern/wm.cc
+@@ -606,6 +606,12 @@
+       /* Python/context cleanup and host release already finished. */
+       WM_exit(C, *step.exit_code);
+     }
++    if (step.action) {
++      if (!step.action->execute(C)) {
++        BKE_report(CTX_wm_reports(C), RPT_ERROR, "Deferred scene action could not be completed");
++      }
++      continue;
++    }
+     if (step.continuation) {
+       /* Resolve fresh UI state only after worker/reference/host cleanup. */
+       step.continuation(C);
+--- a/source/blender/editors/undo/CMakeLists.txt
++++ b/source/blender/editors/undo/CMakeLists.txt
+@@ -31,4 +31,9 @@
+   PRIVATE bf::windowmanager
+ )
+ 
++if(MIXAR_PARALLEL_PYTHON_ABI)
++  list(APPEND SRC mixar_task_undo_request.cc mixar_task_undo_request.hh)
++  add_definitions(-DMIXAR_PARALLEL_PYTHON_ABI)
++endif()
++
+ blender_add_lib(bf_editor_undo "${SRC}" "${INC}" "${INC_SYS}" "${LIB}")
+--- a/source/blender/editors/undo/ed_undo.cc
++++ b/source/blender/editors/undo/ed_undo.cc
+@@ -39,6 +39,11 @@
+ #include "ED_screen.hh"
+ #include "ED_sculpt.hh"
+ #include "ED_undo.hh"
++#ifdef MIXAR_PARALLEL_PYTHON_ABI
++#  include "mixar_task_undo_request.hh"
++#  include "../../python/BPY_task_lifecycle.hh"
++#  include "BKE_mixar_task_admission.hh"
++#endif
+ 
+ #include "WM_api.hh"
+ #include "WM_toolsystem.hh"
+@@ -239,6 +244,9 @@
+                                                enum eUndoStepDir step,
+                                                ReportList *reports)
+ {
++#ifdef MIXAR_PARALLEL_PYTHON_ABI
++  if (!ED_mixar_task_undo_direction_allowed()) { return OPERATOR_CANCELLED; }
++#endif
+   BLI_assert(ELEM(step, STEP_UNDO, STEP_REDO));
+ 
+   CLOG_INFO(&LOG, "Step direction=%s", (step == STEP_UNDO) ? "STEP_UNDO" : "STEP_REDO");
+@@ -246,6 +254,12 @@
+   wmWindowManager *wm = CTX_wm_manager(C);
+ 
+   ed_undo_step_pre(C, wm, step, reports);
++#ifdef MIXAR_PARALLEL_PYTHON_ABI
++  if (BKE_mixar_task_admission().transition_active()) {
++    WM_jobs_kill_all(wm);
++    if (BKE_mixar_task_admission().reserved_jobs() != 0) { return OPERATOR_CANCELLED; }
++  }
++#endif
+ 
+   if (step == STEP_UNDO) {
+     BKE_undosys_step_undo(wm->runtime->undo_stack, C);
+@@ -266,6 +280,9 @@
+  */
+ static int ed_undo_step_by_name(bContext *C, const char *undo_name, ReportList *reports)
+ {
++#ifdef MIXAR_PARALLEL_PYTHON_ABI
++  if (BPY_task_transition_blocked()) { return OPERATOR_CANCELLED; }
++#endif
+   BLI_assert(undo_name != nullptr);
+ 
+   wmWindowManager *wm = CTX_wm_manager(C);
+@@ -310,6 +327,9 @@
+  */
+ static int ed_undo_step_by_index(bContext *C, const int undo_index, ReportList *reports)
+ {
++#ifdef MIXAR_PARALLEL_PYTHON_ABI
++  if (BPY_task_transition_blocked()) { return OPERATOR_CANCELLED; }
++#endif
+   BLI_assert(undo_index >= 0);
+ 
+   wmWindowManager *wm = CTX_wm_manager(C);
+@@ -467,6 +487,16 @@
+ 
+ static wmOperatorStatus ed_undo_exec(bContext *C, wmOperator *op)
+ {
++#ifdef MIXAR_PARALLEL_PYTHON_ABI
++  const auto request = ED_mixar_task_undo_request(C, false, true);
++  if (request != MixarUndoRequest::Inactive) {
++    BKE_report(op->reports,
++               request == MixarUndoRequest::Deferred ? RPT_INFO : RPT_WARNING,
++               request == MixarUndoRequest::Deferred ? "Undo/redo queued after parallel scripts stop" :
++                                                       "Undo/redo is unavailable at this transition");
++    return OPERATOR_CANCELLED; /* Intent queued; no undo has executed yet. */
++  }
++#endif
+   /* "last operator" should disappear, later we can tie this with undo stack nicer */
+   WM_operator_stack_clear(CTX_wm_manager(C));
+   wmOperatorStatus ret = ed_undo_step_direction(C, STEP_UNDO, op->reports);
+@@ -495,6 +525,16 @@
+ 
+ static wmOperatorStatus ed_redo_exec(bContext *C, wmOperator *op)
+ {
++#ifdef MIXAR_PARALLEL_PYTHON_ABI
++  const auto request = ED_mixar_task_undo_request(C, true, true);
++  if (request != MixarUndoRequest::Inactive) {
++    BKE_report(op->reports,
++               request == MixarUndoRequest::Deferred ? RPT_INFO : RPT_WARNING,
++               request == MixarUndoRequest::Deferred ? "Undo/redo queued after parallel scripts stop" :
++                                                       "Undo/redo is unavailable at this transition");
++    return OPERATOR_CANCELLED; /* Intent queued; no undo has executed yet. */
++  }
++#endif
+   wmOperatorStatus ret = ed_undo_step_direction(C, STEP_REDO, op->reports);
+   if (ret & OPERATOR_FINISHED) {
+     ed_undo_refresh_for_op(C);
+@@ -630,6 +670,9 @@
+ 
+ bool ED_undo_operator_repeat(bContext *C, wmOperator *op)
+ {
++#ifdef MIXAR_PARALLEL_PYTHON_ABI
++  if (BPY_task_transition_blocked()) { return false; }
++#endif
+   bool success = false;
+ 
+   if (op) {
+--- a/source/blender/windowmanager/gizmo/intern/wm_gizmo_group.cc
++++ b/source/blender/windowmanager/gizmo/intern/wm_gizmo_group.cc
+@@ -35,6 +35,9 @@
+ 
+ #include "ED_screen.hh"
+ #include "ED_undo.hh"
++#ifdef MIXAR_PARALLEL_PYTHON_ABI
++#  include "BPY_task_lifecycle.hh"
++#endif
+ 
+ /* Own includes. */
+ #include "wm_gizmo_intern.hh"
+@@ -421,6 +424,9 @@
+ 
+     /* Undo/Redo. */
+     if (gzop->is_redo) {
++#ifdef MIXAR_PARALLEL_PYTHON_ABI
++      if (BPY_task_transition_blocked()) { return false; }
++#endif
+       wmWindowManager *wm = CTX_wm_manager(C);
+       wmOperator *op = WM_operator_last_redo(C);
+ 
+--- a/source/blender/windowmanager/intern/wm_operators.cc
++++ b/source/blender/windowmanager/intern/wm_operators.cc
+@@ -86,6 +86,9 @@
+ #include "ED_numinput.hh"
+ #include "ED_screen.hh"
+ #include "ED_undo.hh"
++#ifdef MIXAR_PARALLEL_PYTHON_ABI
++#  include "BPY_task_lifecycle.hh"
++#endif
+ #include "ED_view3d.hh"
+ 
+ #include "DEG_depsgraph_query.hh"
+@@ -3758,6 +3761,9 @@
+ 
+ static wmOperatorStatus redraw_timer_exec(bContext *C, wmOperator *op)
+ {
++#ifdef MIXAR_PARALLEL_PYTHON_ABI
++  if (BPY_task_transition_blocked()) { return OPERATOR_CANCELLED; }
++#endif
+   Scene *scene = CTX_data_scene(C);
+   wmWindow *win = CTX_wm_window(C);
+   ScrArea *area = CTX_wm_area(C);
+--- a/source/blender/python/intern/CMakeLists.txt
++++ b/source/blender/python/intern/CMakeLists.txt
+@@ -167,7 +167,8 @@
+        bpy_task_lifecycle.cc bpy_task_lifecycle.hh ../BPY_task_lifecycle.hh
+        tests/mixar_task_lifecycle_probe.cc tests/mixar_task_lifecycle_probe.hh
+        bpy_task_window_loop.cc bpy_task_window_loop.hh ../BPY_task_window_loop.hh
+-       tests/mixar_task_window_loop_probe.cc tests/mixar_task_window_loop_probe.hh)
++       tests/mixar_task_window_loop_probe.cc tests/mixar_task_window_loop_probe.hh
++       tests/mixar_task_undo_transition_probe.cc)
+   add_definitions(-DMIXAR_PARALLEL_PYTHON_ABI)
+ endif()
+ 
+--- a/source/blender/python/intern/bpy.cc
++++ b/source/blender/python/intern/bpy.cc
+@@ -670,6 +670,7 @@
+ PyObject *bpy_mixar_task_sources_run(PyObject *, PyObject *);
+ PyObject *bpy_mixar_task_source_session(PyObject *, PyObject *);
+ PyObject *bpy_mixar_task_undo_probe(PyObject *, PyObject *);
++PyObject *bpy_mixar_task_undo_transition_probe(PyObject *, PyObject *);
+ PyObject *bpy_mixar_task_jobs_probe(PyObject *, PyObject *);
+ PyObject *bpy_mixar_task_prefetch_probe(PyObject *, PyObject *);
+ PyObject *bpy_mixar_task_frame_call(PyObject *, PyObject *);
+@@ -687,6 +688,7 @@
+     {"_mixar_task_source_control", bpy_mixar_task_source_control, METH_VARARGS, nullptr},
+     {"_mixar_task_launch_probe", bpy_mixar_task_launch_probe, METH_O, nullptr},
+     {"_mixar_task_undo_probe", bpy_mixar_task_undo_probe, METH_NOARGS, nullptr},
++    {"_mixar_task_undo_transition_probe", bpy_mixar_task_undo_transition_probe, METH_NOARGS, nullptr},
+     {"_mixar_task_jobs_probe", bpy_mixar_task_jobs_probe, METH_O, nullptr},
+     {"_mixar_task_prefetch_probe", bpy_mixar_task_prefetch_probe, METH_NOARGS, nullptr},
+     {"_mixar_task_frame_call", bpy_mixar_task_frame_call, METH_O, nullptr},

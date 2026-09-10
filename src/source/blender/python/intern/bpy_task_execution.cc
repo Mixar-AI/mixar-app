@@ -1,0 +1,93 @@
+/* SPDX-FileCopyrightText: 2026 Adeveda Enterprises Private Limited
+ * SPDX-License-Identifier: GPL-2.0-or-later */
+#include "bpy_task_execution.hh"
+#include "BKE_mixar_task_lifetime.hh"
+
+namespace {
+thread_local BPYTaskExecutionScope *current = nullptr;
+}
+
+BPYTaskExecutionScope::BPYTaskExecutionScope(
+    const std::atomic<bool> *cancelled,
+    std::chrono::steady_clock::time_point deadline)
+    : cancelled_(cancelled), deadline_(deadline) {}
+
+bool BPYTaskExecutionScope::enter() {
+  if (entered_ || BKE_mixar_task_lifetime_domain().current_thread_pinned()) {
+    PyErr_SetString(PyExc_RuntimeError,
+                    "Execution checks require an unpinned attached worker");
+    return false;
+  }
+  PyThreadState *state = PyThreadState_Get();
+  previous_trace_ = state->c_tracefunc;
+  previous_object_ = Py_XNewRef(state->c_traceobj);
+  previous_scope_ = current;
+  current = this;
+  entered_ = true;
+  PyEval_SetTrace(trace, Py_None);
+  if (state->c_tracefunc != trace || state->c_traceobj != Py_None) {
+    PyErr_SetString(PyExc_RuntimeError, "Could not install execution checks");
+    return false;
+  }
+  return check(true) == 0;
+}
+
+void BPYTaskExecutionScope::raise_stop() {
+  PyErr_SetString(stop_ == Stop::Cancelled ? PyExc_InterruptedError
+                                           : PyExc_TimeoutError,
+                  stop_ == Stop::Cancelled
+                      ? "Script cancelled during Python execution"
+                      : "Script deadline expired during Python execution");
+}
+
+int BPYTaskExecutionScope::check(bool force) {
+  if (stop_ == Stop::None) {
+    if (cancelled_ && cancelled_->load(std::memory_order_relaxed)) {
+      stop_ = Stop::Cancelled;
+    } else if ((force || events_ % 64 == 0) &&
+               std::chrono::steady_clock::now() >= deadline_) {
+      stop_ = Stop::Deadline;
+    }
+  }
+  if (stop_ != Stop::None) {
+    // Raise once from tracing so Python finally/except blocks can unwind.
+    // finish() retains the stop even if a cooperative script catches it.
+    if (PyThreadState_Get()->c_tracefunc == trace) {
+      PyEval_SetTrace(nullptr, nullptr);
+    }
+    raise_stop();
+    return -1;
+  }
+  return 0;
+}
+
+int BPYTaskExecutionScope::trace(PyObject *, PyFrameObject *, int event,
+                                 PyObject *) {
+  if (!current) {
+    PyErr_SetString(PyExc_RuntimeError, "Execution scope is unavailable");
+    return -1;
+  }
+  // No Python allocation or native lock on the successful fast path.
+  ++current->events_;
+  return current->check(event == PyTrace_CALL);
+}
+
+bool BPYTaskExecutionScope::finish() {
+  if (PyErr_Occurred()) {
+    return false;
+  }
+  return check(true) == 0;
+}
+
+BPYTaskExecutionScope::~BPYTaskExecutionScope() {
+  if (!entered_) {
+    return;
+  }
+  // Restoration happens before context/mesh teardown and preserves the actual
+  // script error. No process-wide sys/threading trace function is installed.
+  PyObject *error = PyErr_GetRaisedException();
+  PyEval_SetTrace(previous_trace_, previous_object_);
+  current = previous_scope_;
+  Py_XDECREF(previous_object_);
+  PyErr_SetRaisedException(error);
+}

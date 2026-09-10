@@ -16,6 +16,7 @@ from bpy.app.handlers import persistent
 from bpy.types import Operator
 
 from mixar.config.logging_config import get_logger
+from mixar.modules.common.utils.main_thread_callbacks import submit as _post_main
 
 from ....auth.core.auth import (
     clear_credentials,
@@ -223,7 +224,7 @@ def _clear_byok_state_on_logout(wm):
 def _schedule_apply_login(user_info: dict, refreshed: bool) -> None:
     """Schedule main-thread bpy property updates after successful auth.
 
-    Called from a daemon thread — uses bpy.app.timers (thread-safe) to
+    Called from a daemon thread — uses the Main callback handoff to
     write bpy properties back on the main thread.
     """
     def _apply() -> None:
@@ -252,7 +253,7 @@ def _schedule_apply_login(user_info: dict, refreshed: bool) -> None:
             _auth_check_started = False
         return None  # Don't repeat
 
-    bpy.app.timers.register(_apply, first_interval=0.0)
+    _post_main(_apply)
 
 
 def _auth_check_background() -> None:
@@ -329,7 +330,7 @@ def _auth_check_background() -> None:
                 wm.mixie_chat_login_error = ""
         return None
 
-    bpy.app.timers.register(_mark_expired, first_interval=0.0)
+    _post_main(_mark_expired)
 
     # Run SSO on this same background thread (it blocks waiting for browser)
     try:
@@ -387,7 +388,7 @@ def _auth_check_background() -> None:
             _auth_check_started = False
         return None
 
-    bpy.app.timers.register(_apply_sso_result, first_interval=0.0)
+    _post_main(_apply_sso_result)
 
 
 _auth_check_started = False
@@ -554,7 +555,7 @@ class MIXIE_CHAT_OT_login(Operator):
                     logger.error("SSO result apply failed: %s", e)
                 return None  # Don't repeat
 
-            bpy.app.timers.register(_apply_result, first_interval=0.0)
+            _post_main(_apply_result)
 
         sso_thread = threading.Thread(
             target=_sso_thread, daemon=True, name="MixarSSOLogin"
@@ -670,7 +671,7 @@ class MIXIE_CHAT_OT_refresh_credits(Operator):
                         logger.warning("[RefreshCredits] Failed to apply: %s", e)
                     return None
 
-                bpy.app.timers.register(_apply, first_interval=0.0)
+                _post_main(_apply)
             else:
                 logger.warning("[RefreshCredits] Failed to fetch: %s", user_info)
 

@@ -416,3 +416,42 @@ STREAMING_BATCH_LIMIT = 8
 # Prefix for temporary placeholder bubble IDs (optimistic UI loading indicator).
 # Used in chat_ops.py (creation) and slot_processor.py (cleanup).
 TEMP_PLACEHOLDER_PREFIX = "temp_placeholder_"
+
+
+# Isolated external source admission (no runtime module dependencies).
+PARALLEL_SOURCE_MAX_INPUT_BYTES = 5 * 1024 * 1024
+PARALLEL_SOURCE_MAX_RESULT_ITEMS = 100000
+PARALLEL_SOURCE_MAX_SOURCE_BYTES = 1024 * 1024
+PARALLEL_SOURCE_MAX_BATCH_BYTES = 4 * 1024 * 1024
+PARALLEL_SOURCE_MAX_AST_NODES = 100000
+
+# Every allowed attribute still crosses the native task guards at runtime.
+PARALLEL_SOURCE_READ_ATTRIBUTES = frozenset('''name context data ops mesh scene object active_object
+selected_objects selected_editable_objects mode collection objects meshes new link
+materials diffuse_color roughness metallic
+primitive_cube_add primitive_plane_add vertices index co add foreach_get foreach_set
+from_pydata transform location scale rotation_euler rotation_mode x y z order
+copy Identity Translation Rotation Scale Diagonal Matrix sin cos tan sqrt pi
+floor ceil fabs radians degrees thread_time append extend items keys values get
+'''.split())
+PARALLEL_SOURCE_WRITE_ATTRIBUTES = frozenset('location scale rotation_euler rotation_mode x y z order co diffuse_color roughness metallic'.split())
+PARALLEL_SOURCE_BUILTIN_NAMES = '''abs all any bool dict enumerate float int len list max min
+range round set str sum tuple zip iter next print Exception ValueError TypeError RuntimeError
+AssertionError ZeroDivisionError TimeoutError InterruptedError ReferenceError BlockingIOError IndexError'''.split()
+PARALLEL_SOURCE_ALLOWED_NODES = frozenset('''Module Import ImportFrom alias Expr Constant Name Load Store
+Assign AugAssign Attribute Subscript Slice List Tuple Dict Set BinOp UnaryOp
+BoolOp Compare IfExp Call keyword If For While Break Continue Pass Assert Raise
+Try ExceptHandler FunctionDef arguments arg Return Lambda ListComp SetComp DictComp
+GeneratorExp comprehension Add Sub Mult Div FloorDiv Mod Pow MatMult LShift RShift
+BitOr BitXor BitAnd Invert Not UAdd USub And Or Eq NotEq Lt LtE Gt GtE Is IsNot In
+NotIn JoinedStr FormattedValue'''.split())
+PARALLEL_SOURCE_IMPORTS = {'bpy': frozenset(), 'mathutils': frozenset({'Matrix'}),
+           'math': frozenset('sin cos tan sqrt pi floor ceil fabs radians degrees'.split()),
+           'time': frozenset({'thread_time'})}
+
+# Explicit multi-script RPC protocol; only advertised by the experimental GUI.
+PARALLEL_RPC_CAPABILITY = 'parallel_bpy_v1'
+PARALLEL_RPC_PREFIX = 'blender.parallel.'
+PARALLEL_RPC_MAX_PENDING = 32
+PARALLEL_RPC_MAX_PENDING_BYTES = 16 * 1024 * 1024
+PARALLEL_RPC_MAX_KEYS = 256

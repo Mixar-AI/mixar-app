@@ -23,6 +23,7 @@ from ..constants import (
     DISCONNECT_REASON_AUTH_FAILED,
     JSONRPCErrorCode,
     JSONRPCMethod,
+    PARALLEL_RPC_PREFIX,
     WS_CLOSE_AUTH_FAILED,
     WS_LIVENESS_PROBE_GRACE,
     WS_LIVENESS_TIMEOUT,
@@ -87,6 +88,7 @@ class JSONRPCWebSocketClient:
         role: Optional[str] = None,
         parent_instance_id: Optional[str] = None,
         device_id: Optional[str] = None,
+        parallel_rpc=None,
     ):
         self._host = host
         self._connection_id = connection_id
@@ -94,6 +96,9 @@ class JSONRPCWebSocketClient:
         self._blender_version = blender_version
         self._addon_version = addon_version
         self._device_id = device_id
+        self._parallel_rpc = parallel_rpc
+        if parallel_rpc is not None:
+            parallel_rpc.client = self
         self._reconnect_delay = reconnect_delay
         self._max_reconnect_delay = max_reconnect_delay
         self._ping_interval = ping_interval
@@ -202,6 +207,8 @@ class JSONRPCWebSocketClient:
     def disconnect(self) -> None:
         """Close connection and stop background thread."""
         self._running.clear()
+        if getattr(self, '_parallel_rpc', None) is not None:
+            self._parallel_rpc.close()
 
         if self._ws:
             try:
@@ -426,6 +433,9 @@ class JSONRPCWebSocketClient:
             ],
         }
         # Anti-abuse device signal (one trial per machine); best-effort
+        if getattr(self, '_parallel_rpc', None) is not None:
+            from ..constants import PARALLEL_RPC_CAPABILITY
+            params['capabilities'].append(PARALLEL_RPC_CAPABILITY)
         if self._device_id:
             params["device_id"] = self._device_id
         # A headless sandbox identifies itself so the backend can route a
@@ -642,6 +652,14 @@ class JSONRPCWebSocketClient:
 
         if method == JSONRPCMethod.BLENDER_EXECUTE_SCRIPT:
             self._handle_execute_script(params, request_id)
+
+        elif isinstance(method, str) and method.startswith(PARALLEL_RPC_PREFIX):
+            if getattr(self, '_parallel_rpc', None) is None:
+                result = {'success': False, 'error': {'code': 'capability_unavailable', 'message': 'Parallel bpy is unavailable'}}
+            else:
+                result = self._parallel_rpc.queue(method, params, request_id)
+            if request_id is not None and result is not None:
+                self.queue_response(request_id, result)
 
         elif method == JSONRPCMethod.BLENDER_LIVENESS:
             self._handle_liveness(request_id)

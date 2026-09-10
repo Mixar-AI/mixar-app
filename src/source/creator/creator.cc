@@ -75,6 +75,10 @@
 
 #include "WM_api.hh"
 
+#ifdef MIXAR_PARALLEL_PYTHON_ABI
+#  include "BPY_parallel_diagnostic.hh"
+#endif
+
 #include "RNA_define.hh"
 
 #ifdef WITH_OPENGL_BACKEND
@@ -365,6 +369,15 @@ int main(int argc,
 #  endif /* USE_WIN32_UNICODE_ARGS */
 #endif   /* WIN32 */
 
+#ifdef MIXAR_PARALLEL_PYTHON_ABI
+  if (!BPY_parallel_diagnostic_configure(argc, argv)) {
+    /* Only argv exists: no context or subsystems have been initialized yet. */
+    app_init_data.early_exit = nullptr;
+    BKE_blender_atexit();
+    return 2;
+  }
+#endif
+
   /* Skip startup auth dialog in background/headless mode (no display).
    * NOTE: Must be after Win32 unicode argv creation above. */
   {
@@ -627,6 +640,11 @@ int main(int argc,
 
 #ifndef WITH_PYTHON_MODULE
   if (G.background) {
+#ifdef MIXAR_PARALLEL_PYTHON_ABI
+    if (BPY_parallel_diagnostic_active()) {
+      WM_exit(C, BPY_parallel_diagnostic_run(C));
+    }
+#endif
     int exit_code;
     if (app_state.main_arg_deferred != nullptr) {
       exit_code = main_arg_deferred_handle();

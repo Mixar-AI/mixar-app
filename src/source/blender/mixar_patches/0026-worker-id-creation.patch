@@ -1,0 +1,74 @@
+# SPDX-FileCopyrightText: 2026 Adeveda Enterprises Private Limited
+# SPDX-License-Identifier: GPL-2.0-or-later
+
+--- a/source/blender/python/intern/bpy_rna.cc
++++ b/source/blender/python/intern/bpy_rna.cc
+@@ -42,6 +42,7 @@
+ #  include "bpy_task_context.hh"
+ #  include "bpy_task_mesh_transfer.hh"
+ #  include "bpy_task_object.hh"
++#  include "bpy_task_creation.hh"
+ #  include "BLI_threads.h"
+ #endif
+ #include "bpy_rna_anim.hh"
+@@ -4603,6 +4604,9 @@
+ static PyObject *pyrna_struct_getattro(BPy_StructRNA *self, PyObject *pyname)
+ {
+ #ifdef MIXAR_PARALLEL_PYTHON_ABI
++  if (BPY_task_creation_matches(reinterpret_cast<PyObject *>(self))) {
++    return BPY_task_creation_getattro(reinterpret_cast<PyObject *>(self), pyname);
++  }
+   if (BPY_task_context_active() && self == bpy_context_module) {
+     return BPY_task_context_getattro(self, pyname);
+   }
+@@ -5018,6 +5022,9 @@
+ static PyObject *pyrna_prop_collection_getattro(BPy_PropertyRNA *self, PyObject *pyname)
+ {
+ #ifdef MIXAR_PARALLEL_PYTHON_ABI
++  if (BPY_task_creation_matches(reinterpret_cast<PyObject *>(self))) {
++    return BPY_task_creation_getattro(reinterpret_cast<PyObject *>(self), pyname);
++  }
+   if (BPY_task_mesh_transfer_active()) {
+     return BPY_task_mesh_collection_getattro(self, pyname);
+   }
+@@ -6752,6 +6759,9 @@
+                                        PyObject *kwnames)
+ {
+ #ifdef MIXAR_PARALLEL_PYTHON_ABI
++  if (BPY_task_creation_callable(callable)) {
++    return BPY_task_creation_call(callable, args, nargsf, kwnames);
++  }
+   if (BPY_task_mesh_transfer_active()) {
+     return BPY_task_mesh_function_call(callable, args, nargsf, kwnames);
+   }
+--- a/source/blender/python/intern/CMakeLists.txt
++++ b/source/blender/python/intern/CMakeLists.txt
+@@ -139,7 +139,9 @@
+        bpy_task_roots.cc bpy_task_roots.hh
+        tests/mixar_task_roots_probe.cc tests/mixar_task_roots_probe.hh
+        bpy_task_admission.cc bpy_task_admission.hh
+-       tests/mixar_task_scene_only_probe.cc tests/mixar_task_scene_only_probe.hh)
++       tests/mixar_task_scene_only_probe.cc tests/mixar_task_scene_only_probe.hh
++       bpy_task_creation.cc bpy_task_creation.hh bpy_task_creation_scope.cc
++       tests/mixar_task_creation_probe.cc tests/mixar_task_creation_probe.hh)
+   add_definitions(-DMIXAR_PARALLEL_PYTHON_ABI)
+ endif()
+ 
+--- a/source/blender/python/intern/bpy.cc
++++ b/source/blender/python/intern/bpy.cc
+@@ -663,6 +663,7 @@
+ PyObject *bpy_mixar_task_mesh_probe(PyObject *, PyObject *);
+ PyObject *bpy_mixar_python_mesh_transfer_probe(PyObject *, PyObject *);
+ PyObject *bpy_mixar_task_mesh_from_pydata(PyObject *, PyObject *);
++PyObject *bpy_mixar_task_creation_probe(PyObject *, PyObject *);
+ #endif
+ 
+ static PyMethodDef bpy_methods[] = {
+@@ -671,6 +672,7 @@
+     {"_mixar_task_context", bpy_mixar_task_context, METH_VARARGS, nullptr},
+     {"_mixar_task_mesh_probe", bpy_mixar_task_mesh_probe, METH_VARARGS, nullptr},
+     {"_mixar_python_mesh_transfer_probe", bpy_mixar_python_mesh_transfer_probe, METH_O, nullptr},
++    {"_mixar_task_creation_probe", bpy_mixar_task_creation_probe, METH_O, nullptr},
+     {"_mixar_task_mesh_from_pydata", bpy_mixar_task_mesh_from_pydata, METH_VARARGS, nullptr},
+ #endif
+     {"script_paths", (PyCFunction)bpy_script_paths, METH_NOARGS, bpy_script_paths_doc},

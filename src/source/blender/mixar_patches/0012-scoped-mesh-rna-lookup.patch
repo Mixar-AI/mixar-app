@@ -1,0 +1,93 @@
+# SPDX-FileCopyrightText: 2026 Adeveda Enterprises Private Limited
+# SPDX-License-Identifier: GPL-2.0-or-later
+
+--- a/source/blender/python/intern/bpy_rna.cc
++++ b/source/blender/python/intern/bpy_rna.cc
+@@ -2211,6 +2211,11 @@
+ 
+ static Py_ssize_t pyrna_prop_collection_length(BPy_PropertyRNA *self)
+ {
++#ifdef MIXAR_PARALLEL_PYTHON_ABI
++  if (BPY_task_mesh_transfer_active()) {
++    return BPY_task_mesh_collection_length(self);
++  }
++#endif
+   PYRNA_PROP_CHECK_INT(self);
+ 
+   return RNA_property_collection_length(&self->ptr.value(), self->prop);
+@@ -2227,6 +2232,12 @@
+ 
+ static int pyrna_prop_collection_bool(BPy_PropertyRNA *self)
+ {
++#ifdef MIXAR_PARALLEL_PYTHON_ABI
++  if (BPY_task_mesh_transfer_active()) {
++    const Py_ssize_t length = BPY_task_mesh_collection_length(self);
++    return length < 0 ? -1 : length != 0;
++  }
++#endif
+   PYRNA_PROP_CHECK_INT(self);
+ 
+   return !RNA_property_collection_is_empty(&self->ptr.value(), self->prop);
+@@ -4580,6 +4591,11 @@
+ /* ---------------getattr-------------------------------------------- */
+ static PyObject *pyrna_struct_getattro(BPy_StructRNA *self, PyObject *pyname)
+ {
++#ifdef MIXAR_PARALLEL_PYTHON_ABI
++  if (BPY_task_mesh_transfer_active()) {
++    return BPY_task_mesh_struct_getattro(self, pyname);
++  }
++#endif
+   const char *name = PyUnicode_AsUTF8(pyname);
+   PyObject *ret;
+   PropertyRNA *prop;
+@@ -4822,6 +4838,12 @@
+ 
+ static int pyrna_struct_meta_idprop_setattro(PyObject *cls, PyObject *attr, PyObject *value)
+ {
++#ifdef MIXAR_PARALLEL_PYTHON_ABI
++  if (BPY_task_mesh_transfer_active()) {
++    PyErr_SetString(PyExc_RuntimeError, "RNA attribute assignment is not admitted in this task scope");
++    return -1;
++  }
++#endif
+   StructRNA *srna = srna_from_self(cls, "StructRNA.__setattr__");
+   const bool is_deferred_prop = (value && BPy_PropDeferred_CheckTypeExact(value));
+   const char *attr_str = PyUnicode_AsUTF8(attr);
+@@ -4886,6 +4908,12 @@
+ 
+ static int pyrna_struct_setattro(BPy_StructRNA *self, PyObject *pyname, PyObject *value)
+ {
++#ifdef MIXAR_PARALLEL_PYTHON_ABI
++  if (BPY_task_mesh_transfer_active()) {
++    PyErr_SetString(PyExc_RuntimeError, "RNA attribute assignment is not admitted in this task scope");
++    return -1;
++  }
++#endif
+   const char *name = PyUnicode_AsUTF8(pyname);
+   PropertyRNA *prop = nullptr;
+ 
+@@ -4981,6 +5009,11 @@
+ 
+ static PyObject *pyrna_prop_collection_getattro(BPy_PropertyRNA *self, PyObject *pyname)
+ {
++#ifdef MIXAR_PARALLEL_PYTHON_ABI
++  if (BPY_task_mesh_transfer_active()) {
++    return BPY_task_mesh_collection_getattro(self, pyname);
++  }
++#endif
+   const char *name = PyUnicode_AsUTF8(pyname);
+ 
+   if (name == nullptr) {
+@@ -5058,6 +5091,12 @@
+ /* --------------- setattr------------------------------------------- */
+ static int pyrna_prop_collection_setattro(BPy_PropertyRNA *self, PyObject *pyname, PyObject *value)
+ {
++#ifdef MIXAR_PARALLEL_PYTHON_ABI
++  if (BPY_task_mesh_transfer_active()) {
++    PyErr_SetString(PyExc_RuntimeError, "RNA attribute assignment is not admitted in this task scope");
++    return -1;
++  }
++#endif
+   const char *name = PyUnicode_AsUTF8(pyname);
+   PropertyRNA *prop;
+   PointerRNA r_ptr;

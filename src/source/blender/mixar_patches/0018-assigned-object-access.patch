@@ -1,0 +1,61 @@
+# SPDX-FileCopyrightText: 2026 Adeveda Enterprises Private Limited
+# SPDX-License-Identifier: GPL-2.0-or-later
+
+--- a/source/blender/python/intern/CMakeLists.txt
++++ b/source/blender/python/intern/CMakeLists.txt
+@@ -130,7 +130,8 @@
+        tests/mixar_task_script_probe.cc tests/mixar_task_script_probe.hh
+        bpy_task_context_dispatch.cc bpy_task_context_dispatch.hh
+        tests/mixar_task_context_dispatch_probe.cc
+-       tests/mixar_task_context_dispatch_probe.hh)
++       tests/mixar_task_context_dispatch_probe.hh
++       bpy_task_object.cc bpy_task_object.hh)
+   add_definitions(-DMIXAR_PARALLEL_PYTHON_ABI)
+ endif()
+ 
+--- a/source/blender/python/intern/bpy_rna.cc
++++ b/source/blender/python/intern/bpy_rna.cc
+@@ -41,6 +41,7 @@
+ #ifdef MIXAR_PARALLEL_PYTHON_ABI
+ #  include "bpy_task_context.hh"
+ #  include "bpy_task_mesh_transfer.hh"
++#  include "bpy_task_object.hh"
+ #  include "BLI_threads.h"
+ #endif
+ #include "bpy_rna_anim.hh"
+@@ -4595,6 +4596,9 @@
+   if (BPY_task_context_active() && self == bpy_context_module) {
+     return BPY_task_context_getattro(self, pyname);
+   }
++  if (BPY_task_object_matches(reinterpret_cast<PyObject *>(self))) {
++    return BPY_task_object_getattro(reinterpret_cast<PyObject *>(self), pyname);
++  }
+   if (BPY_task_mesh_transfer_active()) {
+     return BPY_task_mesh_struct_getattro(self, pyname);
+   }
+@@ -4900,6 +4904,9 @@
+ static int pyrna_struct_setattro(BPy_StructRNA *self, PyObject *pyname, PyObject *value)
+ {
+ #ifdef MIXAR_PARALLEL_PYTHON_ABI
++  if (BPY_task_object_matches(reinterpret_cast<PyObject *>(self))) {
++    return BPY_task_object_setattro(reinterpret_cast<PyObject *>(self), pyname, value);
++  }
+   if (BPY_task_mesh_transfer_active()) {
+     PyErr_SetString(PyExc_RuntimeError, "RNA attribute assignment is not admitted in this task scope");
+     return -1;
+@@ -8619,6 +8626,15 @@
+ void BPY_rna_init()
+ {
+ #ifdef USE_MATHUTILS /* Register mathutils callbacks, ok to run more than once. */
++#  ifdef MIXAR_PARALLEL_PYTHON_ABI
++  /* RNA can create mathutils values before startup scripts import the module.
++   * Ready its native types on Main before any worker or RNA vector exists. */
++  PyObject *mathutils = PyImport_ImportModule("mathutils");
++  if (!mathutils) {
++    return;
++  }
++  Py_DECREF(mathutils);
++#  endif
+   mathutils_rna_array_cb_index = Mathutils_RegisterCallback(&mathutils_rna_array_cb);
+   mathutils_rna_matrix_cb_index = Mathutils_RegisterCallback(&mathutils_rna_matrix_cb);
+ #endif

@@ -1,0 +1,173 @@
+# SPDX-FileCopyrightText: 2026 Adeveda Enterprises Private Limited
+# SPDX-License-Identifier: GPL-2.0-or-later
+
+--- a/source/blender/python/intern/bpy_interface.cc
++++ b/source/blender/python/intern/bpy_interface.cc
+@@ -564,7 +564,7 @@
+      * access from the existing connection/timer threads. */
+ #  ifdef MIXAR_PARALLEL_PYTHON_ABI
+     /* Only the fixed, isolated diagnostic may use the audited no-GIL slice. */
+-    config.enable_gil = BPY_parallel_diagnostic_no_gil() ? 0 : 1;
++    config.enable_gil = (BPY_parallel_diagnostic_no_gil() || BPY_parallel_gui_no_gil()) ? 0 : 1;
+ #  else
+     config.enable_gil = 1;
+ #  endif
+--- a/source/blender/python/intern/bpy.cc
++++ b/source/blender/python/intern/bpy.cc
+@@ -832,6 +832,7 @@
+   PyModule_AddObject(mod, "context", (PyObject *)bpy_context_module);
+ #ifdef MIXAR_PARALLEL_PYTHON_ABI
+   PyModule_AddObject(mod, "_mixar_parallel_diagnostic", PyBool_FromLong(BPY_parallel_diagnostic_active()));
++  PyModule_AddObject(mod, "_mixar_parallel_gui_no_gil", PyBool_FromLong(BPY_parallel_gui_no_gil()));
+   PyModule_AddObject(mod, "_mixar_parallel_diagnostic_no_gil", PyBool_FromLong(BPY_parallel_diagnostic_no_gil()));
+   PyModule_AddStringConstant(mod, "_mixar_parallel_diagnostic_output", BPY_parallel_diagnostic_output());
+   PyModule_AddStringConstant(mod, "_mixar_parallel_source_input", BPY_parallel_source_input());
+--- a/source/blender/python/intern/CMakeLists.txt
++++ b/source/blender/python/intern/CMakeLists.txt
+@@ -171,7 +171,8 @@
+        tests/mixar_task_undo_transition_probe.cc
+     tests/mixar_task_undo_metadata_probe.cc
+     tests/mixar_task_frame_publication_probe.cc
+-    tests/mixar_task_window_start_probe.cc)
++    tests/mixar_task_window_start_probe.cc
++    bpy_task_handlers.cc bpy_task_handlers.hh)
+   add_definitions(-DMIXAR_PARALLEL_PYTHON_ABI)
+ endif()
+ 
+--- a/source/blender/python/intern/bpy_app_timers.cc
++++ b/source/blender/python/intern/bpy_app_timers.cc
+@@ -13,6 +13,9 @@
+ #include <algorithm>
+ 
+ #include "bpy_app_timers.hh"
++#ifdef MIXAR_PARALLEL_PYTHON_ABI
++#  include "bpy_task_admission.hh"
++#endif
+ 
+ #include "../generic/python_compat.hh" /* IWYU pragma: keep. */
+ 
+@@ -84,6 +87,9 @@
+     "   :type persistent: bool\n");
+ static PyObject *bpy_app_timers_register(PyObject * /*self*/, PyObject *args, PyObject *kw)
+ {
++#ifdef MIXAR_PARALLEL_PYTHON_ABI
++  BPY_TASK_LEGACY_CHECK(nullptr);
++#endif
+   PyObject *function;
+   double first_interval = 0;
+   int persistent = false;
+@@ -127,6 +133,9 @@
+     "   :type function: Callable[[], float | None]\n");
+ static PyObject *bpy_app_timers_unregister(PyObject * /*self*/, PyObject *function)
+ {
++#ifdef MIXAR_PARALLEL_PYTHON_ABI
++  BPY_TASK_LEGACY_CHECK(nullptr);
++#endif
+   if (!BLI_timer_unregister(intptr_t(function))) {
+     PyErr_SetString(PyExc_ValueError, "function is not registered");
+     return nullptr;
+@@ -147,6 +156,9 @@
+     "   :rtype: bool\n");
+ static PyObject *bpy_app_timers_is_registered(PyObject * /*self*/, PyObject *function)
+ {
++#ifdef MIXAR_PARALLEL_PYTHON_ABI
++  BPY_TASK_LEGACY_CHECK(nullptr);
++#endif
+   const bool ret = BLI_timer_is_registered(intptr_t(function));
+   return PyBool_FromLong(ret);
+ }
+--- a/source/blender/python/intern/bpy_app_handlers.cc
++++ b/source/blender/python/intern/bpy_app_handlers.cc
+@@ -20,6 +20,9 @@
+ #include "RNA_access.hh"
+ 
+ #include "bpy_app_handlers.hh"
++#ifdef MIXAR_PARALLEL_PYTHON_ABI
++#  include "bpy_task_handlers.hh"
++#endif
+ #include "bpy_rna.hh"
+ 
+ #include "BPY_extern.hh"
+@@ -161,6 +164,13 @@
+   }
+ 
+   if (PyFunction_Check(value)) {
++#ifdef MIXAR_PARALLEL_PYTHON_ABI
++    PyObject *dict = PyObject_GetAttrString(value, "__dict__");
++    if (!dict) { return nullptr; }
++    const int result = PyDict_SetItemString(dict, PERMINENT_CB_ID, Py_None);
++    Py_DECREF(dict);
++    return result == 0 ? Py_NewRef(value) : nullptr;
++#else
+     PyObject **dict_ptr = _PyObject_GetDictPtr(value);
+     if (dict_ptr == nullptr) {
+       PyErr_SetString(PyExc_ValueError,
+@@ -178,6 +188,7 @@
+ 
+     Py_INCREF(value);
+     return value;
++#endif
+   }
+ 
+   PyErr_SetString(PyExc_ValueError, "bpy.app.handlers.persistent expected a function");
+@@ -314,6 +325,16 @@
+ void BPY_app_handlers_reset(const bool do_all)
+ {
+   PyGILState_STATE gilstate = PyGILState_Ensure();
++#ifdef MIXAR_PARALLEL_PYTHON_ABI
++  for (int pos = 0; pos < BKE_CB_EVT_TOT; ++pos) {
++    if (BPY_task_handlers_reset(py_cb_array[pos], do_all, PERMINENT_CB_ID) < 0) {
++      PyObject *error = PyErr_GetRaisedException();
++      PyErr_DisplayException(error);
++      Py_XDECREF(error);
++      break;
++    }
++  }
++#else
+   int pos = 0;
+ 
+   if (do_all) {
+@@ -358,6 +379,7 @@
+     Py_DECREF(perm_id_str);
+   }
+ 
++#endif
+   PyGILState_Release(gilstate);
+ }
+ 
+@@ -380,6 +402,9 @@
+                               void *arg)
+ {
+   PyObject *cb_list = py_cb_array[POINTER_AS_INT(arg)];
++#ifdef MIXAR_PARALLEL_PYTHON_ABI
++  BPY_task_handlers_call(cb_list, pointers, pointers_num, app_cb_info_fields[POINTER_AS_INT(arg)].name);
++#else
+   if (PyList_GET_SIZE(cb_list) > 0) {
+     const PyGILState_STATE gilstate = PyGILState_Ensure();
+ 
+@@ -436,4 +461,5 @@
+ 
+     PyGILState_Release(gilstate);
+   }
+-}
++#endif
++}
+--- a/source/blender/python/intern/bpy_app_handlers.cc
++++ b/source/blender/python/intern/bpy_app_handlers.cc
+@@ -383,6 +383,7 @@
+   PyGILState_Release(gilstate);
+ }
+ 
++#ifndef MIXAR_PARALLEL_PYTHON_ABI
+ static PyObject *choose_arguments(PyObject *func, PyObject *args_all, PyObject *args_single)
+ {
+   if (!PyFunction_Check(func)) {
+@@ -394,6 +395,8 @@
+   }
+   return args_all;
+ }
++
++#endif
+ 
+ /* the actual callback - not necessarily called from py */
+ void bpy_app_generic_callback(Main * /*main*/,

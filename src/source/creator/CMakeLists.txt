@@ -462,7 +462,7 @@ if(UNIX AND NOT APPLE)
       set(TARGETDIR_TEXT "share/doc/mixar")
     endif()
   endif()
-  set(TARGETDIR_SITE_PACKAGES "${TARGETDIR_VER}/python/lib/python${PYTHON_VERSION}/site-packages")
+  set(TARGETDIR_SITE_PACKAGES "${TARGETDIR_VER}/python/lib/python${PYTHON_VERSION}${PYTHON_ABI_FLAGS}/site-packages")
 elseif(WIN32)
   if(WITH_PYTHON_MODULE)
     set(TARGETDIR_BPY ${CMAKE_INSTALL_PREFIX_WITH_CONFIG}/bpy)
@@ -495,7 +495,7 @@ elseif(APPLE)
     set(TARGETDIR_LIB "Mixar.app/Contents/Resources/lib")
     set(TARGETDIR_TEXT "Mixar.app/Contents/Resources/text")
   endif()
-  set(TARGETDIR_SITE_PACKAGES "${TARGETDIR_VER}/python/lib/python${PYTHON_VERSION}/site-packages")
+  set(TARGETDIR_SITE_PACKAGES "${TARGETDIR_VER}/python/lib/python${PYTHON_VERSION}${PYTHON_ABI_FLAGS}/site-packages")
   # Skip re-linking on CPACK / install.
   set_target_properties(mixar PROPERTIES BUILD_WITH_INSTALL_RPATH true)
   if(WITH_BLENDER_THUMBNAILER)
@@ -506,6 +506,11 @@ endif()
 
 # -----------------------------------------------------------------------------
 # Install Targets (Generic, All Platforms)
+
+if(MIXAR_PARALLEL_PYTHON_ABI)
+  add_definitions(-DMIXAR_PARALLEL_PYTHON_ABI)
+  include(${CMAKE_CURRENT_SOURCE_DIR}/parallel_python_install.cmake)
+endif()
 
 if(WITH_PYTHON)
   # install(CODE "message(\"copying blender scripts...\")")
@@ -886,7 +891,7 @@ file(REMOVE ${CMAKE_BINARY_DIR}/bin/lib/libglapi.so.0.0.0)\n
     endif()
   endif()
 
-  if(WITH_PYTHON AND WITH_PYTHON_INSTALL)
+  if(WITH_PYTHON AND WITH_PYTHON_INSTALL AND NOT MIXAR_PARALLEL_PYTHON_ABI)
     # Install executable
     install(
       PROGRAMS ${PYTHON_EXECUTABLE}
@@ -1797,7 +1802,8 @@ elseif(APPLE)
   endif()
 
   # Python.
-  if(WITH_PYTHON AND NOT WITH_PYTHON_MODULE AND NOT WITH_PYTHON_FRAMEWORK)
+  if(WITH_PYTHON AND NOT WITH_PYTHON_MODULE AND NOT WITH_PYTHON_FRAMEWORK AND
+     NOT MIXAR_PARALLEL_PYTHON_ABI)
     # Copy the python libraries into the install directory.
     install_dir(
       ${PYTHON_LIBPATH}/python${PYTHON_VERSION}

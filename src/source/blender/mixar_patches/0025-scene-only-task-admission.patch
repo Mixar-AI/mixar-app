@@ -1,0 +1,181 @@
+# SPDX-FileCopyrightText: 2026 Adeveda Enterprises Private Limited
+# SPDX-License-Identifier: GPL-2.0-or-later
+
+--- a/source/blender/python/intern/bpy_rna.hh
++++ b/source/blender/python/intern/bpy_rna.hh
+@@ -75,29 +75,43 @@
+ #define BPy_PropertyRNA_Check(v) (PyObject_TypeCheck(v, &pyrna_prop_Type))
+ #define BPy_PropertyRNA_CheckExact(v) (Py_TYPE(v) == &pyrna_prop_Type)
+ 
++#ifdef MIXAR_PARALLEL_PYTHON_ABI
++int BPY_task_rna_legacy_check();
++#  define PYRNA_TASK_CHECK(result) \
++    if (BPY_task_rna_legacy_check() < 0) { return result; } \
++    (void)0
++#else
++#  define PYRNA_TASK_CHECK(result) (void)0
++#endif
++
+ #define PYRNA_STRUCT_CHECK_OBJ(obj) \
++  PYRNA_TASK_CHECK(NULL); \
+   if (UNLIKELY(pyrna_struct_validity_check(obj) == -1)) { \
+     return NULL; \
+   } \
+   (void)0
+ #define PYRNA_STRUCT_CHECK_INT(obj) \
++  PYRNA_TASK_CHECK(-1); \
+   if (UNLIKELY(pyrna_struct_validity_check(obj) == -1)) { \
+     return -1; \
+   } \
+   (void)0
+ 
+ #define PYRNA_PROP_CHECK_OBJ(obj) \
++  PYRNA_TASK_CHECK(NULL); \
+   if (UNLIKELY(pyrna_prop_validity_check(obj) == -1)) { \
+     return NULL; \
+   } \
+   (void)0
+ #define PYRNA_PROP_CHECK_INT(obj) \
++  PYRNA_TASK_CHECK(-1); \
+   if (UNLIKELY(pyrna_prop_validity_check(obj) == -1)) { \
+     return -1; \
+   } \
+   (void)0
+ 
+ #define PYRNA_STRUCT_CHECK_OBJ_UNLESS(obj, unless) \
++  PYRNA_TASK_CHECK(NULL); \
+   { \
+     const BPy_StructRNA *_obj = obj; \
+     if (UNLIKELY(pyrna_struct_validity_check_only(_obj) == -1) && !(unless)) { \
+--- a/source/blender/python/intern/bpy_rna.cc
++++ b/source/blender/python/intern/bpy_rna.cc
+@@ -861,6 +861,7 @@
+ 
+ static PyObject *pyrna_struct_richcmp(PyObject *a, PyObject *b, int op)
+ {
++  PYRNA_TASK_CHECK(nullptr);
+   PyObject *res;
+   int ok = -1; /* Zero is true. */
+ 
+@@ -892,6 +893,7 @@
+ 
+ static PyObject *pyrna_prop_richcmp(PyObject *a, PyObject *b, int op)
+ {
++  PYRNA_TASK_CHECK(nullptr);
+   PyObject *res;
+   int ok = -1; /* Zero is true. */
+ 
+@@ -924,6 +926,7 @@
+ /*----------------------repr--------------------------------------------*/
+ static PyObject *pyrna_struct_str(BPy_StructRNA *self)
+ {
++  PYRNA_TASK_CHECK(nullptr);
+   PyObject *ret;
+   const char *name;
+   const char *extra_info = "";
+@@ -960,6 +963,7 @@
+ 
+ static PyObject *pyrna_struct_repr(BPy_StructRNA *self)
+ {
++  PYRNA_TASK_CHECK(nullptr);
+   ID *id = self->ptr->owner_id;
+   PyObject *tmp_str;
+   PyObject *ret;
+@@ -1017,6 +1021,7 @@
+ 
+ static PyObject *pyrna_prop_str(BPy_PropertyRNA *self)
+ {
++  PYRNA_TASK_CHECK(nullptr);
+   PyObject *ret;
+   PointerRNA ptr;
+   const char *name;
+@@ -1086,6 +1091,7 @@
+ 
+ static PyObject *pyrna_prop_repr_ex(BPy_PropertyRNA *self, const int index_dim, const int index)
+ {
++  PYRNA_TASK_CHECK(nullptr);
+   ID *id = self->ptr->owner_id;
+   PyObject *tmp_str;
+   PyObject *ret;
+@@ -1137,11 +1143,13 @@
+ 
+ static PyObject *pyrna_prop_array_repr(BPy_PropertyArrayRNA *self)
+ {
++  PYRNA_TASK_CHECK(nullptr);
+   return pyrna_prop_repr_ex((BPy_PropertyRNA *)self, self->arraydim, self->arrayoffset);
+ }
+ 
+ static PyObject *pyrna_func_repr(BPy_FunctionRNA *self)
+ {
++  PYRNA_TASK_CHECK(nullptr);
+   return PyUnicode_FromFormat("<%.200s %.200s.%.200s()>",
+                               Py_TYPE(self)->tp_name,
+                               RNA_struct_identifier(self->ptr->type),
+@@ -1150,12 +1158,14 @@
+ 
+ static Py_hash_t pyrna_struct_hash(BPy_StructRNA *self)
+ {
++  PYRNA_TASK_CHECK(-1);
+   return Py_HashPointer(self->ptr->data);
+ }
+ 
+ /* From Python's meth_hash v3.1.2. */
+ static long pyrna_prop_hash(BPy_PropertyRNA *self)
+ {
++  PYRNA_TASK_CHECK(-1);
+   long x, y;
+   if (self->ptr->data == nullptr) {
+     x = 0;
+@@ -5513,6 +5523,7 @@
+     "      pass blender data to their own C/Python modules.\n");
+ static PyObject *pyrna_struct_as_pointer(BPy_StructRNA *self)
+ {
++  PYRNA_TASK_CHECK(nullptr);
+   return PyLong_FromVoidPtr(self->ptr->data);
+ }
+ 
+@@ -6272,6 +6283,7 @@
+ #ifndef USE_PYRNA_ITER
+ static PyObject *pyrna_prop_collection_iter(PyObject *self)
+ {
++  PYRNA_TASK_CHECK(nullptr);
+   BPy_PropertyRNA *self_property = reinterpret_cast<BPy_PropertyRNA *>(self);
+ 
+   /* Try get values from a collection. */
+@@ -7900,6 +7912,7 @@
+ 
+ static int pyrna_prop_collection_iter_init(PyObject *self, PyObject *args, PyObject * /*kwds*/)
+ {
++  PYRNA_TASK_CHECK(-1);
+   BPy_PropertyCollectionIterRNA *self_prop_iter =
+       reinterpret_cast<BPy_PropertyCollectionIterRNA *>(self);
+ 
+@@ -7995,6 +8008,7 @@
+ 
+ static PyObject *pyrna_prop_collection_iter(PyObject *self)
+ {
++  PYRNA_TASK_CHECK(nullptr);
+   BPy_PropertyRNA *self_property = reinterpret_cast<BPy_PropertyRNA *>(self);
+   return pyrna_prop_collection_iter_CreatePyObject(&self_property->ptr.value(),
+                                                    self_property->prop);
+@@ -8002,6 +8016,7 @@
+ 
+ static PyObject *pyrna_prop_collection_iter_next(PyObject *self)
+ {
++  PYRNA_TASK_CHECK(nullptr);
+   BPy_PropertyCollectionIterRNA *self_property = reinterpret_cast<BPy_PropertyCollectionIterRNA *>(
+       self);
+   if (self_property->iter->valid == false) {
+--- a/source/blender/python/intern/CMakeLists.txt
++++ b/source/blender/python/intern/CMakeLists.txt
+@@ -137,7 +137,9 @@
+        bpy_task_execution.cc bpy_task_execution.hh
+        tests/mixar_task_execution_probe.cc tests/mixar_task_execution_probe.hh
+        bpy_task_roots.cc bpy_task_roots.hh
+-       tests/mixar_task_roots_probe.cc tests/mixar_task_roots_probe.hh)
++       tests/mixar_task_roots_probe.cc tests/mixar_task_roots_probe.hh
++       bpy_task_admission.cc bpy_task_admission.hh
++       tests/mixar_task_scene_only_probe.cc tests/mixar_task_scene_only_probe.hh)
+   add_definitions(-DMIXAR_PARALLEL_PYTHON_ABI)
+ endif()
+ 

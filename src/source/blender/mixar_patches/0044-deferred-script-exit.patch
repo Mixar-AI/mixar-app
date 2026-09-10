@@ -1,0 +1,78 @@
+# SPDX-FileCopyrightText: 2026 Adeveda Enterprises Private Limited
+# SPDX-License-Identifier: GPL-2.0-or-later
+
+--- a/source/blender/python/intern/CMakeLists.txt
++++ b/source/blender/python/intern/CMakeLists.txt
+@@ -163,7 +163,9 @@
+        tests/mixar_task_main_frame_probe.cc tests/mixar_task_main_frame_probe.hh
+        tests/mixar_task_frame_callback_probe.cc
+        bpy_task_scheduler.cc bpy_task_scheduler.hh
+-       tests/mixar_task_scheduler_probe.cc tests/mixar_task_scheduler_probe.hh)
++       tests/mixar_task_scheduler_probe.cc tests/mixar_task_scheduler_probe.hh
++       bpy_task_lifecycle.cc bpy_task_lifecycle.hh ../BPY_task_lifecycle.hh
++       tests/mixar_task_lifecycle_probe.cc tests/mixar_task_lifecycle_probe.hh)
+   add_definitions(-DMIXAR_PARALLEL_PYTHON_ABI)
+ endif()
+ 
+--- a/source/blender/windowmanager/intern/wm_init_exit.cc
++++ b/source/blender/windowmanager/intern/wm_init_exit.cc
+@@ -67,6 +67,7 @@
+ #  include "BPY_extern_run.hh"
+ #  ifdef MIXAR_PARALLEL_PYTHON_ABI
+ #    include "BPY_parallel_diagnostic.hh"
++#    include "BPY_task_lifecycle.hh"
+ #  endif
+ #endif
+ 
+@@ -429,7 +430,7 @@
+ 
+ static int wm_exit_handler(bContext *C, const wmEvent *event, void *userdata)
+ {
+-  WM_exit(C, EXIT_SUCCESS);
++  WM_exit_request(C, EXIT_SUCCESS);
+ 
+   UNUSED_VARS(event, userdata);
+   return WM_UI_HANDLER_BREAK;
+@@ -437,6 +438,11 @@
+ 
+ void wm_exit_schedule_delayed(const bContext *C)
+ {
++#ifdef MIXAR_PARALLEL_PYTHON_ABI
++  if (BPY_task_defer_exit(EXIT_SUCCESS)) {
++    return;
++  }
++#endif
+   /* What we do here is a little bit hacky, but quite simple and doesn't require bigger
+    * changes: Add a handler wrapping WM_exit() to cause a delayed call of it. */
+ 
+@@ -695,6 +701,17 @@
+   CLG_exit();
+ }
+ 
++void WM_exit_request(bContext *C, const int exit_code)
++{
++#ifdef MIXAR_PARALLEL_PYTHON_ABI
++  /* This entry may return. Keep WM_exit's noreturn contract unchanged. */
++  if (BPY_task_defer_exit(exit_code)) {
++    return;
++  }
++#endif
++  WM_exit(C, exit_code);
++}
++
+ void WM_exit(bContext *C, const int exit_code)
+ {
+   const bool do_user_exit_actions = G.background ? false : (exit_code == EXIT_SUCCESS);
+--- a/source/blender/windowmanager/WM_api.hh
++++ b/source/blender/windowmanager/WM_api.hh
+@@ -142,6 +142,10 @@
+  * argument set to false.
+  */
+ void WM_exit(bContext *C, int exit_code) ATTR_NORETURN;
++
++/** UI request: may return after deferring to an active script lifecycle.
++ * Use WM_exit only after that owner has drained and released scene access. */
++void WM_exit_request(bContext *C, int exit_code);
+ 
+ void WM_main(bContext *C) ATTR_NORETURN;
+ 

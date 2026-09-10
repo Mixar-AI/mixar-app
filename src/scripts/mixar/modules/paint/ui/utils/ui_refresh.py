@@ -12,9 +12,16 @@ import bpy
 from typing import Optional
 
 
-def get_active_mixar_node():
+def get_active_mixar_node(context=None):
     """Get the active Mixar paint node (group node with mp tree)"""
-    obj = bpy.context.active_object
+    context = bpy.context if context is None else context
+    try:
+        obj = context.active_object
+    except AttributeError:
+        # Timers and custom editor contexts can lack the editor's context key.
+        # Resolve the same view layer's active object without borrowing an area.
+        layer = getattr(context, 'view_layer', None)
+        obj = layer.objects.active if layer is not None else None
     if not obj or not obj.active_material:
         return None
 
@@ -129,7 +136,7 @@ def simple_update_mixar_tree_ui(context=None, node=None, tree=None, mp=None):
 
     # Get node/tree/mp if not provided
     if node is None:
-        node = get_active_mixar_node()
+        node = get_active_mixar_node(context)
         if not node:
             mixar_ui.ui_layers.clear()
             return

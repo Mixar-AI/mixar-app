@@ -1,0 +1,51 @@
+# SPDX-FileCopyrightText: 2026 Adeveda Enterprises Private Limited
+# SPDX-License-Identifier: GPL-2.0-or-later
+
+--- a/source/blender/python/intern/bpy.cc
++++ b/source/blender/python/intern/bpy.cc
+@@ -668,6 +668,7 @@
+ PyObject *bpy_mixar_task_operator_probe(PyObject *, PyObject *);
+ PyObject *bpy_mixar_task_sources_run(PyObject *, PyObject *);
+ PyObject *bpy_mixar_task_source_session(PyObject *, PyObject *);
++PyObject *bpy_mixar_task_undo_probe(PyObject *, PyObject *);
+ #endif
+ 
+ static PyMethodDef bpy_methods[] = {
+@@ -678,6 +679,7 @@
+     {"_mixar_python_mesh_transfer_probe", bpy_mixar_python_mesh_transfer_probe, METH_O, nullptr},
+     {"_mixar_task_operator_probe", bpy_mixar_task_operator_probe, METH_O, nullptr},
+     {"_mixar_task_sources_run", bpy_mixar_task_sources_run, METH_VARARGS, nullptr},
++    {"_mixar_task_undo_probe", bpy_mixar_task_undo_probe, METH_NOARGS, nullptr},
+     {"_mixar_task_source_session", bpy_mixar_task_source_session, METH_O, nullptr},
+     {"_mixar_task_operator_call", bpy_mixar_task_operator_call, METH_VARARGS, nullptr},
+     {"_mixar_task_creation_probe", bpy_mixar_task_creation_probe, METH_O, nullptr},
+--- a/source/blender/python/intern/CMakeLists.txt
++++ b/source/blender/python/intern/CMakeLists.txt
+@@ -148,7 +148,8 @@
+        tests/mixar_task_operator_probe.cc tests/mixar_task_operator_probe.hh
+        tests/mixar_task_batch_probe.cc tests/mixar_task_batch_probe.hh
+        bpy_task_vertex.cc bpy_task_vertex.hh bpy_task_mesh_access.hh
+-       tests/mixar_task_vertex_probe.cc tests/mixar_task_vertex_probe.hh)
++       tests/mixar_task_vertex_probe.cc tests/mixar_task_vertex_probe.hh
++       bpy_task_undo.cc bpy_task_undo.hh tests/mixar_task_undo_probe.cc)
+   add_definitions(-DMIXAR_PARALLEL_PYTHON_ABI)
+ endif()
+ 
+--- a/source/blender/blenkernel/intern/blender_undo.cc
++++ b/source/blender/blenkernel/intern/blender_undo.cc
+@@ -33,6 +33,7 @@
+ #include "BKE_global.hh"
+ #include "BKE_main.hh"
+ #include "BKE_undo_system.hh"
++#include "BKE_mixar_task_lifetime.hh"
+ 
+ #include "BLO_readfile.hh"
+ #include "BLO_undofile.hh"
+@@ -51,6 +52,7 @@
+                              const bool use_old_bmain_data,
+                              bContext *C)
+ {
++  MixarTaskSceneReplacementScope replacement;
+   Main *bmain = CTX_data_main(C);
+   char mainstr[sizeof(bmain->filepath)];
+   int success = 0, fileflags;

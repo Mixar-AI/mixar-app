@@ -493,8 +493,8 @@ def run_on_main_thread(fn: Callable[[], None]) -> None:
     """Schedule a callable to run once on Blender's main thread.
 
     Thread-safe: can be called from any thread (including the SSE handler).
-    bpy.app.timers.register is one of the few Blender APIs safe to invoke
-    from a background thread — the callback fires on the main thread.
+    The no-GIL GUI uses the bootstrap-owned Main callback pump. Producers
+    never register native timers in that mode.
 
     Args:
         fn: Zero-argument callable to execute on the main thread.
@@ -510,7 +510,8 @@ def run_on_main_thread(fn: Callable[[], None]) -> None:
             logger.warning(f"run_on_main_thread: callback raised: {e}")
         return None  # Return None to prevent rescheduling
     try:
-        bpy.app.timers.register(_wrapper, first_interval=0.0)
+        from mixar.modules.common.utils.main_thread_callbacks import submit
+        submit(_wrapper)
     except Exception as e:
         logger.warning(f"run_on_main_thread: failed to register timer: {e}")
 

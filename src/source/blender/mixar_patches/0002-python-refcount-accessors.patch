@@ -1,0 +1,23 @@
+# SPDX-FileCopyrightText: 2026 Adeveda Enterprises Private Limited
+# SPDX-License-Identifier: GPL-2.0-or-later
+
+--- a/source/blender/python/generic/py_capi_utils.cc
++++ b/source/blender/python/generic/py_capi_utils.cc
+@@ -579,7 +579,7 @@
+     const PyTypeObject *type = Py_TYPE(var);
+     fprintf(stderr,
+             " ref:%d, ptr:%p, type: %s\n",
+-            int(var->ob_refcnt),
++            int(Py_REFCNT(var)),
+             (void *)var,
+             type ? type->tp_name : null_str);
+   }
+@@ -603,7 +603,7 @@
+     BLI_snprintf_utf8(result,
+                       result_maxncpy,
+                       " ref=%d, ptr=%p, type=%s, value=%.200s",
+-                      int(var->ob_refcnt),
++                      int(Py_REFCNT(var)),
+                       (void *)var,
+                       type ? type->tp_name : null_str,
+                       var_str ? PyUnicode_AsUTF8(var_str) : "<error>");

@@ -1,0 +1,171 @@
+# SPDX-FileCopyrightText: 2026 Adeveda Enterprises Private Limited
+# SPDX-License-Identifier: GPL-2.0-or-later
+
+--- a/source/blender/python/bmesh/bmesh_py_api.cc
++++ b/source/blender/python/bmesh/bmesh_py_api.cc
+@@ -9,6 +9,8 @@
+  */
+ 
+ #include <Python.h>
++
++#include "../intern/bpy_task_admission.hh"
+ 
+ #include "bmesh.hh"
+ 
+@@ -75,6 +77,7 @@
+     "   :rtype: :class:`bmesh.types.BMesh`\n");
+ static PyObject *bpy_bm_from_edit_mesh(PyObject * /*self*/, PyObject *value)
+ {
++  BPY_TASK_LEGACY_CHECK(nullptr);
+   BMesh *bm;
+   Mesh *mesh = static_cast<Mesh *>(PyC_RNA_AsPointer(value, "Mesh"));
+ 
+@@ -110,6 +113,7 @@
+     "   :type destructive: bool\n");
+ static PyObject *bpy_bm_update_edit_mesh(PyObject * /*self*/, PyObject *args, PyObject *kw)
+ {
++  BPY_TASK_LEGACY_CHECK(nullptr);
+   static const char *kwlist[] = {"mesh", "loop_triangles", "destructive", nullptr};
+   PyObject *py_me;
+   Mesh *mesh;
+--- a/source/blender/python/bmesh/bmesh_py_types.cc
++++ b/source/blender/python/bmesh/bmesh_py_types.cc
+@@ -31,6 +31,8 @@
+ #include "bmesh.hh"
+ 
+ #include <Python.h>
++
++#include "../intern/bpy_task_admission.hh"
+ 
+ #include "../generic/python_compat.hh" /* IWYU pragma: keep. */
+ 
+@@ -1287,6 +1289,7 @@
+     "   :type mesh: :class:`bpy.types.Mesh`\n");
+ static PyObject *bpy_bmesh_to_mesh(BPy_BMesh *self, PyObject *args)
+ {
++  BPY_TASK_LEGACY_CHECK(nullptr);
+   PyObject *py_mesh;
+   Mesh *mesh;
+ 
+@@ -1348,6 +1351,7 @@
+     "   :type vertex_normals: bool\n");
+ static PyObject *bpy_bmesh_from_object(BPy_BMesh *self, PyObject *args, PyObject *kw)
+ {
++  BPY_TASK_LEGACY_CHECK(nullptr);
+   static const char *kwlist[] = {
+       "object", "depsgraph", "cage", "face_normals", "vertex_normals", nullptr};
+   PyObject *py_object;
+@@ -1460,6 +1464,7 @@
+     "mesh won't be added.\n");
+ static PyObject *bpy_bmesh_from_mesh(BPy_BMesh *self, PyObject *args, PyObject *kw)
+ {
++  BPY_TASK_LEGACY_CHECK(nullptr);
+   static const char *kwlist[] = {
+       "mesh", "face_normals", "vertex_normals", "use_shape_key", "shape_key_index", nullptr};
+   PyObject *py_mesh;
+--- a/source/blender/python/mathutils/mathutils_bvhtree.cc
++++ b/source/blender/python/mathutils/mathutils_bvhtree.cc
+@@ -10,6 +10,8 @@
+  */
+ 
+ #include <Python.h>
++
++#include "../intern/bpy_task_admission.hh"
+ 
+ #include "MEM_guardedalloc.h"
+ 
+@@ -1141,6 +1143,7 @@
+     "   :type cage: bool\n" PYBVH_FROM_GENERIC_EPSILON_DOC);
+ static PyObject *C_BVHTree_FromObject(PyObject * /*cls*/, PyObject *args, PyObject *kwargs)
+ {
++  BPY_TASK_LEGACY_CHECK(nullptr);
+   /* NOTE: options here match #bpy_bmesh_from_object. */
+   const char *keywords[] = {"object", "depsgraph", "deform", "cage", "epsilon", nullptr};
+ 
+--- a/source/blender/python/gpu/gpu_py_texture.cc
++++ b/source/blender/python/gpu/gpu_py_texture.cc
+@@ -12,6 +12,8 @@
+  */
+ 
+ #include <Python.h>
++
++#include "../intern/bpy_task_admission.hh"
+ 
+ #include "BLI_math_base.h"
+ #include "BLI_string_utf8.h"
+@@ -699,6 +701,7 @@
+     "   :rtype: :class:`gpu.types.GPUTexture`\n");
+ static PyObject *pygpu_texture_from_image(PyObject * /*self*/, PyObject *arg)
+ {
++  BPY_TASK_LEGACY_CHECK(nullptr);
+   Image *ima = static_cast<Image *>(PyC_RNA_AsPointer(arg, "Image"));
+   if (ima == nullptr) {
+     return nullptr;
+--- a/source/blender/python/gpu/gpu_py_offscreen.cc
++++ b/source/blender/python/gpu/gpu_py_offscreen.cc
+@@ -13,6 +13,8 @@
+  */
+ 
+ #include <Python.h>
++
++#include "../intern/bpy_task_admission.hh"
+ 
+ #include "BLI_string_utf8.h"
+ 
+@@ -391,6 +393,7 @@
+     "   :type draw_background: bool\n");
+ static PyObject *pygpu_offscreen_draw_view3d(BPyGPUOffScreen *self, PyObject *args, PyObject *kwds)
+ {
++  BPY_TASK_LEGACY_CHECK(nullptr);
+   MatrixObject *py_mat_view, *py_mat_projection;
+   PyObject *py_scene, *py_view_layer, *py_region, *py_view3d;
+ 
+--- a/source/blender/python/bmesh/CMakeLists.txt
++++ b/source/blender/python/bmesh/CMakeLists.txt
+@@ -53,4 +53,8 @@
+   add_definitions(-DWITH_GMP)
+ endif()
+ 
++if(MIXAR_PARALLEL_PYTHON_ABI)
++  add_definitions(-DMIXAR_PARALLEL_PYTHON_ABI)
++endif()
++
+ blender_add_lib(bf_python_bmesh "${SRC}" "${INC}" "${INC_SYS}" "${LIB}")
+--- a/source/blender/python/gpu/CMakeLists.txt
++++ b/source/blender/python/gpu/CMakeLists.txt
+@@ -74,4 +74,8 @@
+   )
+ endif()
+ 
++if(MIXAR_PARALLEL_PYTHON_ABI)
++  add_definitions(-DMIXAR_PARALLEL_PYTHON_ABI)
++endif()
++
+ blender_add_lib(bf_python_gpu "${SRC}" "${INC}" "${INC_SYS}" "${LIB}")
+--- a/source/blender/python/intern/bpy_rna.hh
++++ b/source/blender/python/intern/bpy_rna.hh
+@@ -77,13 +77,7 @@
+ 
+ #ifdef MIXAR_PARALLEL_PYTHON_ABI
+ #  include "bpy_task_admission.hh"
+-#  define PYRNA_TASK_JOIN_INNER(a, b) a##b
+-#  define PYRNA_TASK_JOIN(a, b) PYRNA_TASK_JOIN_INNER(a, b)
+-#  define PYRNA_TASK_CHECK(result) \
+-    BPYTaskLegacyScope PYRNA_TASK_JOIN(legacy_scope_, __LINE__); \
+-    if (!PYRNA_TASK_JOIN(legacy_scope_, __LINE__).enter() || \
+-        BPY_task_rna_legacy_check() < 0) { return result; } \
+-    (void)0
++#  define PYRNA_TASK_CHECK(result) BPY_TASK_LEGACY_CHECK(result)
+ #else
+ #  define PYRNA_TASK_CHECK(result) (void)0
+ #endif
+--- a/source/blender/python/intern/bpy_rna.cc
++++ b/source/blender/python/intern/bpy_rna.cc
+@@ -9032,6 +9032,7 @@
+ 
+ const PointerRNA *pyrna_struct_as_ptr(PyObject *py_obj, const StructRNA *srna)
+ {
++  PYRNA_TASK_CHECK(nullptr);
+   BPy_StructRNA *bpy_srna = (BPy_StructRNA *)py_obj;
+   /* Validate before accessing the type: invalidation clears PointerRNA. */
+   if (BPy_StructRNA_Check(py_obj)) {

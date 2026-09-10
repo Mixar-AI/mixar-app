@@ -1,0 +1,60 @@
+# SPDX-FileCopyrightText: 2026 Adeveda Enterprises Private Limited
+# SPDX-License-Identifier: GPL-2.0-or-later
+
+--- a/source/blender/editors/undo/ed_undo.cc
++++ b/source/blender/editors/undo/ed_undo.cc
+@@ -90,18 +90,42 @@
+ 
+ void ED_undo_group_begin(bContext *C)
+ {
++#ifdef MIXAR_PARALLEL_PYTHON_ABI
++  /* Only a granted Main frame may checkpoint while worker writes are drained.
++   * Reject before accessing C, including callbacks during undo decode. */
++  if (!BPY_task_transition_capture_allowed() ||
++      BKE_mixar_task_admission().transition_active()) {
++    return;
++  }
++#endif
+   wmWindowManager *wm = CTX_wm_manager(C);
+   BKE_undosys_stack_group_begin(wm->runtime->undo_stack);
+ }
+ 
+ void ED_undo_group_end(bContext *C)
+ {
++#ifdef MIXAR_PARALLEL_PYTHON_ABI
++  /* Only a granted Main frame may checkpoint while worker writes are drained.
++   * Reject before accessing C, including callbacks during undo decode. */
++  if (!BPY_task_transition_capture_allowed() ||
++      BKE_mixar_task_admission().transition_active()) {
++    return;
++  }
++#endif
+   wmWindowManager *wm = CTX_wm_manager(C);
+   BKE_undosys_stack_group_end(wm->runtime->undo_stack);
+ }
+ 
+ void ED_undo_push(bContext *C, const char *str)
+ {
++#ifdef MIXAR_PARALLEL_PYTHON_ABI
++  /* Only a granted Main frame may checkpoint while worker writes are drained.
++   * Reject before accessing C, including callbacks during undo decode. */
++  if (!BPY_task_transition_capture_allowed() ||
++      BKE_mixar_task_admission().transition_active()) {
++    return;
++  }
++#endif
+   CLOG_INFO(&LOG, "Push '%s'", str);
+   WM_file_tag_modified();
+ 
+--- a/source/blender/python/intern/CMakeLists.txt
++++ b/source/blender/python/intern/CMakeLists.txt
+@@ -168,7 +168,8 @@
+        tests/mixar_task_lifecycle_probe.cc tests/mixar_task_lifecycle_probe.hh
+        bpy_task_window_loop.cc bpy_task_window_loop.hh ../BPY_task_window_loop.hh
+        tests/mixar_task_window_loop_probe.cc tests/mixar_task_window_loop_probe.hh
+-       tests/mixar_task_undo_transition_probe.cc)
++       tests/mixar_task_undo_transition_probe.cc
++    tests/mixar_task_undo_metadata_probe.cc)
+   add_definitions(-DMIXAR_PARALLEL_PYTHON_ABI)
+ endif()
+ 

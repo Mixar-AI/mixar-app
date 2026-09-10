@@ -1,0 +1,105 @@
+# SPDX-FileCopyrightText: 2026 Adeveda Enterprises Private Limited
+# SPDX-License-Identifier: GPL-2.0-or-later
+
+--- a/source/blender/blenkernel/intern/lib_id_delete.cc
++++ b/source/blender/blenkernel/intern/lib_id_delete.cc
+@@ -31,6 +31,7 @@
+ #include "BKE_lib_remap.hh"
+ #include "BKE_library.hh"
+ #include "BKE_main.hh"
++#include "BKE_mixar_task_lifetime.hh"
+ #include "BKE_main_namemap.hh"
+ 
+ #include "BLO_readfile.hh"
+@@ -47,6 +48,7 @@
+ 
+ void BKE_libblock_free_data(ID *id, const bool do_id_user)
+ {
++  MixarTaskRetirementScope retirement;
+   if (id->properties) {
+     IDP_FreePropertyContent_ex(id->properties, do_id_user);
+     MEM_freeN(id->properties);
+@@ -78,6 +80,7 @@
+ 
+ void BKE_libblock_free_datablock(ID *id, const int /*flag*/)
+ {
++  MixarTaskRetirementScope retirement;
+   const IDTypeInfo *idtype_info = BKE_idtype_get_info_from_id(id);
+ 
+   if (idtype_info != nullptr) {
+@@ -92,6 +95,7 @@
+ 
+ void BKE_libblock_free_runtime_data(ID *id)
+ {
++  MixarTaskRetirementScope retirement;
+   if (id->runtime) {
+     /* During "normal" file loading this data is released when versioning ends. Some versioning
+      * code also deletes IDs, though. For example, in the startup blend file, brushes that were
+@@ -196,6 +200,7 @@
+ 
+ void BKE_id_free_ex(Main *bmain, void *idv, const int flag_orig, const bool use_flag_from_idtag)
+ {
++  MixarTaskRetirementScope retirement;
+   /* ViewLayer resync needs to be delayed during Scene freeing, since internal relationships
+    * between the Scene's master collection and its view_layers become invalid
+    * (due to remapping). */
+@@ -227,6 +232,7 @@
+ 
+ void BKE_id_free_us(Main *bmain, void *idv) /* test users */
+ {
++  MixarTaskRetirementScope retirement;
+   ID *id = static_cast<ID *>(idv);
+ 
+   id_us_min(id);
+@@ -260,6 +266,7 @@
+                         blender::Set<ID *> &ids_to_delete,
+                         const int extra_remapping_flags)
+ {
++  MixarTaskRetirementScope retirement;
+   bool has_deleted_library = false;
+ 
+   /* Used by batch tagged deletion, when we call BKE_id_free then, id is no more in Main database,
+@@ -421,6 +428,7 @@
+ 
+ void BKE_libblock_free_data_py(ID *id)
+ {
++  MixarTaskRetirementScope retirement;
+ #ifdef WITH_PYTHON
+ #  ifdef WITH_PYTHON_SAFETY
+   BPY_id_release(id);
+--- a/source/blender/blenkernel/intern/main.cc
++++ b/source/blender/blenkernel/intern/main.cc
+@@ -34,6 +34,7 @@
+ #include "BKE_lib_remap.hh"
+ #include "BKE_library.hh"
+ #include "BKE_main.hh"
++#include "BKE_mixar_task_lifetime.hh"
+ #include "BKE_main_idmap.hh"
+ #include "BKE_main_namemap.hh"
+ #include "BKE_report.hh"
+@@ -95,6 +96,7 @@
+ 
+ void BKE_main_clear(Main &bmain)
+ {
++  MixarTaskRetirementScope retirement;
+   /* Also call when reading a file, erase all, etc */
+ 
+   /* Since we are removing whole main, no need to bother 'properly' (and slowly) removing each ID
+--- a/source/blender/blenkernel/CMakeLists.txt
++++ b/source/blender/blenkernel/CMakeLists.txt
+@@ -182,6 +182,7 @@
+   intern/lightprobe.cc
+   intern/linestyle.cc
+   intern/main.cc
++  intern/mixar_task_lifetime.cc
+   intern/main_idmap.cc
+   intern/main_invariants.cc
+   intern/main_namemap.cc
+@@ -444,6 +445,7 @@
+   BKE_lightprobe.h
+   BKE_linestyle.h
+   BKE_main.hh
++  BKE_mixar_task_lifetime.hh
+   BKE_main_idmap.hh
+   BKE_main_invariants.hh
+   BKE_main_namemap.hh

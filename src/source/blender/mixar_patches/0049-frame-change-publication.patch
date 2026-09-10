@@ -1,0 +1,33 @@
+# SPDX-FileCopyrightText: 2026 Adeveda Enterprises Private Limited
+# SPDX-License-Identifier: GPL-2.0-or-later
+
+--- a/source/blender/python/intern/CMakeLists.txt
++++ b/source/blender/python/intern/CMakeLists.txt
+@@ -169,7 +169,8 @@
+        bpy_task_window_loop.cc bpy_task_window_loop.hh ../BPY_task_window_loop.hh
+        tests/mixar_task_window_loop_probe.cc tests/mixar_task_window_loop_probe.hh
+        tests/mixar_task_undo_transition_probe.cc
+-    tests/mixar_task_undo_metadata_probe.cc)
++    tests/mixar_task_undo_metadata_probe.cc
++    tests/mixar_task_frame_publication_probe.cc)
+   add_definitions(-DMIXAR_PARALLEL_PYTHON_ABI)
+ endif()
+ 
+--- a/source/blender/python/intern/bpy.cc
++++ b/source/blender/python/intern/bpy.cc
+@@ -671,6 +671,7 @@
+ PyObject *bpy_mixar_task_source_session(PyObject *, PyObject *);
+ PyObject *bpy_mixar_task_undo_probe(PyObject *, PyObject *);
+ PyObject *bpy_mixar_task_undo_transition_probe(PyObject *, PyObject *);
++PyObject *bpy_mixar_task_frame_publication_probe(PyObject *, PyObject *);
+ PyObject *bpy_mixar_task_jobs_probe(PyObject *, PyObject *);
+ PyObject *bpy_mixar_task_prefetch_probe(PyObject *, PyObject *);
+ PyObject *bpy_mixar_task_frame_call(PyObject *, PyObject *);
+@@ -689,6 +690,7 @@
+     {"_mixar_task_launch_probe", bpy_mixar_task_launch_probe, METH_O, nullptr},
+     {"_mixar_task_undo_probe", bpy_mixar_task_undo_probe, METH_NOARGS, nullptr},
+     {"_mixar_task_undo_transition_probe", bpy_mixar_task_undo_transition_probe, METH_NOARGS, nullptr},
++    {"_mixar_task_frame_publication_probe", bpy_mixar_task_frame_publication_probe, METH_NOARGS, nullptr},
+     {"_mixar_task_jobs_probe", bpy_mixar_task_jobs_probe, METH_O, nullptr},
+     {"_mixar_task_prefetch_probe", bpy_mixar_task_prefetch_probe, METH_NOARGS, nullptr},
+     {"_mixar_task_frame_call", bpy_mixar_task_frame_call, METH_O, nullptr},

@@ -1,0 +1,34 @@
+# SPDX-FileCopyrightText: 2026 Adeveda Enterprises Private Limited
+# SPDX-License-Identifier: GPL-2.0-or-later
+
+--- a/source/blender/python/intern/CMakeLists.txt
++++ b/source/blender/python/intern/CMakeLists.txt
+@@ -117,7 +117,9 @@
+ 
+ if(MIXAR_PARALLEL_PYTHON_ABI)
+   list(APPEND SRC tests/mixar_task_lifetime_probe.cc tests/mixar_task_mesh_probe.cc
+-       bpy_task_context.cc bpy_task_context.hh)
++       bpy_task_context.cc bpy_task_context.hh
++       bpy_task_mesh_transfer.cc bpy_task_mesh_transfer.hh
++       tests/mixar_python_mesh_transfer_probe.cc)
+   add_definitions(-DMIXAR_PARALLEL_PYTHON_ABI)
+ endif()
+ 
+--- a/source/blender/python/intern/bpy.cc
++++ b/source/blender/python/intern/bpy.cc
+@@ -660,6 +660,7 @@
+ PyObject *bpy_mixar_task_lifetime_probe(PyObject *, PyObject *);
+ PyObject *bpy_mixar_task_context(PyObject *, PyObject *);
+ PyObject *bpy_mixar_task_mesh_probe(PyObject *, PyObject *);
++PyObject *bpy_mixar_python_mesh_transfer_probe(PyObject *, PyObject *);
+ #endif
+ 
+ static PyMethodDef bpy_methods[] = {
+@@ -667,6 +668,7 @@
+     {"_mixar_task_lifetime_probe", bpy_mixar_task_lifetime_probe, METH_O, nullptr},
+     {"_mixar_task_context", bpy_mixar_task_context, METH_VARARGS, nullptr},
+     {"_mixar_task_mesh_probe", bpy_mixar_task_mesh_probe, METH_VARARGS, nullptr},
++    {"_mixar_python_mesh_transfer_probe", bpy_mixar_python_mesh_transfer_probe, METH_O, nullptr},
+ #endif
+     {"script_paths", (PyCFunction)bpy_script_paths, METH_NOARGS, bpy_script_paths_doc},
+     {"blend_paths",

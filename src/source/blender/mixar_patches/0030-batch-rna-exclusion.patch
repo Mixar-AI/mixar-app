@@ -1,0 +1,51 @@
+# SPDX-FileCopyrightText: 2026 Adeveda Enterprises Private Limited
+# SPDX-License-Identifier: GPL-2.0-or-later
+
+--- a/source/blender/python/intern/bpy_rna.hh
++++ b/source/blender/python/intern/bpy_rna.hh
+@@ -76,9 +76,13 @@
+ #define BPy_PropertyRNA_CheckExact(v) (Py_TYPE(v) == &pyrna_prop_Type)
+ 
+ #ifdef MIXAR_PARALLEL_PYTHON_ABI
+-int BPY_task_rna_legacy_check();
++#  include "bpy_task_admission.hh"
++#  define PYRNA_TASK_JOIN_INNER(a, b) a##b
++#  define PYRNA_TASK_JOIN(a, b) PYRNA_TASK_JOIN_INNER(a, b)
+ #  define PYRNA_TASK_CHECK(result) \
+-    if (BPY_task_rna_legacy_check() < 0) { return result; } \
++    BPYTaskLegacyScope PYRNA_TASK_JOIN(legacy_scope_, __LINE__); \
++    if (!PYRNA_TASK_JOIN(legacy_scope_, __LINE__).enter() || \
++        BPY_task_rna_legacy_check() < 0) { return result; } \
+     (void)0
+ #else
+ #  define PYRNA_TASK_CHECK(result) (void)0
+--- a/source/blender/python/intern/CMakeLists.txt
++++ b/source/blender/python/intern/CMakeLists.txt
+@@ -145,7 +145,8 @@
+        bpy_task_changes.cc bpy_task_changes.hh
+        tests/mixar_task_changes_probe.cc tests/mixar_task_changes_probe.hh
+        bpy_task_operator.cc bpy_task_primitive.cc bpy_task_source.cc
+-       tests/mixar_task_operator_probe.cc tests/mixar_task_operator_probe.hh)
++       tests/mixar_task_operator_probe.cc tests/mixar_task_operator_probe.hh
++       tests/mixar_task_batch_probe.cc tests/mixar_task_batch_probe.hh)
+   add_definitions(-DMIXAR_PARALLEL_PYTHON_ABI)
+ endif()
+ 
+--- a/source/blender/python/mathutils/mathutils.cc
++++ b/source/blender/python/mathutils/mathutils.cc
+@@ -741,7 +741,15 @@
+ char BaseMathObject_is_valid_doc[] = "True when the owner of this data is valid.\n\n:type: bool";
+ PyObject *BaseMathObject_is_valid_get(BaseMathObject *self, void * /*closure*/)
+ {
++#ifdef MIXAR_PARALLEL_PYTHON_ABI
++  const bool valid = BaseMath_CheckCallback(self) == 0;
++  if (PyErr_Occurred()) {
++    return nullptr;
++  }
++  return PyBool_FromLong(valid);
++#else
+   return PyBool_FromLong(BaseMath_CheckCallback(self) == 0);
++#endif
+ }
+ 
+ char BaseMathObject_freeze_doc[] =

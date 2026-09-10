@@ -1,0 +1,19 @@
+# SPDX-FileCopyrightText: 2026 Adeveda Enterprises Private Limited
+# SPDX-License-Identifier: GPL-2.0-or-later
+
+--- a/source/blender/python/intern/bpy_interface.cc
++++ b/source/blender/python/intern/bpy_interface.cc
+@@ -533,6 +533,13 @@
+       }
+     }
+ 
++#ifdef Py_GIL_DISABLED
++    /* MIXAR: the free-threaded ABI migration precedes the RNA/data lifetime
++     * audit. Keep this intermediate build serialized until the concurrent
++     * runtime replaces this gate. A new ABI alone must not enable unsafe bpy
++     * access from the existing connection/timer threads. */
++    config.enable_gil = 1;
++#endif
+     /* Initialize Python (also acquires lock). */
+     status = Py_InitializeFromConfig(&config);
+     PyConfig_Clear(&config);

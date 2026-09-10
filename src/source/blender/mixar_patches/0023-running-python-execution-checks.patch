@@ -1,0 +1,16 @@
+# SPDX-FileCopyrightText: 2026 Adeveda Enterprises Private Limited
+# SPDX-License-Identifier: GPL-2.0-or-later
+
+--- a/source/blender/python/intern/CMakeLists.txt
++++ b/source/blender/python/intern/CMakeLists.txt
+@@ -133,7 +133,9 @@
+        tests/mixar_task_context_dispatch_probe.hh
+        bpy_task_object.cc bpy_task_object.hh
+        bpy_task_vector.cc bpy_task_vector.hh
+-       bpy_task_mesh_transform.cc)
++       bpy_task_mesh_transform.cc
++       bpy_task_execution.cc bpy_task_execution.hh
++       tests/mixar_task_execution_probe.cc tests/mixar_task_execution_probe.hh)
+   add_definitions(-DMIXAR_PARALLEL_PYTHON_ABI)
+ endif()
+ 

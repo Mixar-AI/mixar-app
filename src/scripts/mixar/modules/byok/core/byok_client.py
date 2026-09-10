@@ -97,8 +97,8 @@ def _translate_exception(exc: Exception) -> tuple[bool, Optional[Any], Optional[
 # ---------------------------------------------------------------------------
 
 def _schedule_on_main(callback: Callable[..., None], *args) -> None:
-    """Invoke `callback(*args)` on the Blender main thread via a zero-delay timer."""
-    import bpy
+    """Invoke `callback(*args)` through the shared Main callback handoff."""
+    from mixar.modules.common.utils.main_thread_callbacks import submit
 
     def _run():
         try:
@@ -107,7 +107,7 @@ def _schedule_on_main(callback: Callable[..., None], *args) -> None:
             logger.warning("BYOK main-thread callback failed: %s", e, exc_info=True)
         return None  # Don't repeat
 
-    bpy.app.timers.register(_run, first_interval=0.0)
+    submit(_run)
 
 
 # ---------------------------------------------------------------------------

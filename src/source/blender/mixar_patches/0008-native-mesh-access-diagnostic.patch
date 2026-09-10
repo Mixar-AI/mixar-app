@@ -1,0 +1,50 @@
+# SPDX-FileCopyrightText: 2026 Adeveda Enterprises Private Limited
+# SPDX-License-Identifier: GPL-2.0-or-later
+
+--- a/source/blender/blenkernel/CMakeLists.txt
++++ b/source/blender/blenkernel/CMakeLists.txt
+@@ -183,6 +183,7 @@
+   intern/linestyle.cc
+   intern/main.cc
+   intern/mixar_task_lifetime.cc
++  intern/mixar_task_mesh.cc
+   intern/main_idmap.cc
+   intern/main_invariants.cc
+   intern/main_namemap.cc
+@@ -446,6 +447,7 @@
+   BKE_linestyle.h
+   BKE_main.hh
+   BKE_mixar_task_lifetime.hh
++  BKE_mixar_task_mesh.hh
+   BKE_main_idmap.hh
+   BKE_main_invariants.hh
+   BKE_main_namemap.hh
+--- a/source/blender/python/intern/CMakeLists.txt
++++ b/source/blender/python/intern/CMakeLists.txt
+@@ -116,7 +116,8 @@
+ )
+ 
+ if(MIXAR_PARALLEL_PYTHON_ABI)
+-  list(APPEND SRC tests/mixar_task_lifetime_probe.cc bpy_task_context.cc bpy_task_context.hh)
++  list(APPEND SRC tests/mixar_task_lifetime_probe.cc tests/mixar_task_mesh_probe.cc
++       bpy_task_context.cc bpy_task_context.hh)
+   add_definitions(-DMIXAR_PARALLEL_PYTHON_ABI)
+ endif()
+ 
+--- a/source/blender/python/intern/bpy.cc
++++ b/source/blender/python/intern/bpy.cc
+@@ -659,12 +659,14 @@
+ #ifdef MIXAR_PARALLEL_PYTHON_ABI
+ PyObject *bpy_mixar_task_lifetime_probe(PyObject *, PyObject *);
+ PyObject *bpy_mixar_task_context(PyObject *, PyObject *);
++PyObject *bpy_mixar_task_mesh_probe(PyObject *, PyObject *);
+ #endif
+ 
+ static PyMethodDef bpy_methods[] = {
+ #ifdef MIXAR_PARALLEL_PYTHON_ABI
+     {"_mixar_task_lifetime_probe", bpy_mixar_task_lifetime_probe, METH_O, nullptr},
+     {"_mixar_task_context", bpy_mixar_task_context, METH_VARARGS, nullptr},
++    {"_mixar_task_mesh_probe", bpy_mixar_task_mesh_probe, METH_VARARGS, nullptr},
+ #endif
+     {"script_paths", (PyCFunction)bpy_script_paths, METH_NOARGS, bpy_script_paths_doc},
+     {"blend_paths",

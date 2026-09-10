@@ -62,6 +62,23 @@ export SOURCE_DIR="${ROOT_DIR}/source"
 export SRC_DIR="${ROOT_DIR}/src"
 export CMAKE_DIR="${ROOT_DIR}/cmake"
 
+# The experimental ABI migration gets its own generated source/cache/app. Never
+# reuse the regular build's Python headers, libraries or installed packages.
+export MIXAR_BUILD_VARIANT="${MIXAR_BUILD_VARIANT:-default}"
+case "$MIXAR_BUILD_VARIANT" in
+    default)
+        export BUILD_ENV_DIR="${BUILD_DIR}/${MIXAR_ENV}"
+        ;;
+    parallel-python)
+        export SOURCE_DIR="${BUILD_DIR}/parallel-python-source"
+        export BUILD_ENV_DIR="${BUILD_DIR}/${MIXAR_ENV}-parallel-python"
+        ;;
+    *)
+        echo "Unsupported MIXAR_BUILD_VARIANT: $MIXAR_BUILD_VARIANT" >&2
+        return 1
+        ;;
+esac
+
 # Upstream Blender tree (multi-GB, gitignored — populated once per machine).
 # Linked git worktrees don't carry ignored files, so a worktree checkout has
 # no upstream/ of its own. Resolution order:
