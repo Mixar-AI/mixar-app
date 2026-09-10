@@ -26,6 +26,15 @@ def build_fixture(tmp_path):
     environment = dict(os.environ)
     environment.pop("MIXAR_BUILD_VARIANT", None)
     environment.pop("MIXAR_PARALLEL_PYTHON", None)
+    environment.pop("MIXAR_PARALLEL_BUILD_SLOT", None)
+    # These path/admission tests need no real CPU inventory or platform probe.
+    # Keep macOS sandbox restrictions out of the fixture's unrelated setup.
+    binaries = tmp_path / "fixture-bin"
+    binaries.mkdir()
+    sysctl = binaries / "sysctl"
+    sysctl.write_text('#!/bin/sh\n[ "$*" = "-n hw.ncpu" ] || exit 1\nprintf "4\\n"\n')
+    sysctl.chmod(0o755)
+    environment["PATH"] = str(binaries) + os.pathsep + environment.get("PATH", "")
     return tmp_path, scripts, environment
 
 
@@ -56,6 +65,37 @@ def test_parallel_build_paths_are_separate(build_fixture):
         str(root / "build/parallel-python-source"), str(root / "build/Dev-parallel-python"),
     ]
     assert not (root / "source").exists()
+
+
+@pytest.mark.parametrize("slot", ["development", "node-bindings", "a" * 48])
+def test_named_parallel_slot_isolates_source_cache_and_app(build_fixture, slot):
+    root, _, environment = build_fixture
+    environment["MIXAR_PARALLEL_BUILD_SLOT"] = slot
+    result = _settings(build_fixture, "parallel-python")
+    assert result.returncode == 0, result.stderr
+    assert result.stdout.splitlines() == [
+        str(root / f"build/parallel-python-source-{slot}"),
+        str(root / f"build/Dev-parallel-python-{slot}"),
+    ]
+    assert not (root / "build/Dev-parallel-python").exists()
+
+
+@pytest.mark.parametrize("slot", ["../Dev", "/tmp/out", "x/y", "-dev", "Dev", "x y", "a" * 49])
+def test_named_slot_rejects_unsafe_or_ambiguous_paths(build_fixture, slot):
+    root, _, environment = build_fixture
+    environment["MIXAR_PARALLEL_BUILD_SLOT"] = slot
+    result = _settings(build_fixture, "parallel-python")
+    assert result.returncode != 0
+    assert "MIXAR_PARALLEL_BUILD_SLOT requires" in result.stderr
+    assert not (root / "build").exists()
+
+
+def test_named_slot_cannot_silently_select_default_build(build_fixture):
+    _, _, environment = build_fixture
+    environment["MIXAR_PARALLEL_BUILD_SLOT"] = "development"
+    result = _settings(build_fixture, "default")
+    assert result.returncode != 0
+    assert "MIXAR_PARALLEL_BUILD_SLOT requires" in result.stderr
 
 
 @pytest.mark.parametrize("variant", ["../Dev", "/tmp/source", "parallel-python/../../source"])

@@ -65,13 +65,23 @@ export CMAKE_DIR="${ROOT_DIR}/cmake"
 # The experimental ABI migration gets its own generated source/cache/app. Never
 # reuse the regular build's Python headers, libraries or installed packages.
 export MIXAR_BUILD_VARIANT="${MIXAR_BUILD_VARIANT:-default}"
+export MIXAR_PARALLEL_BUILD_SLOT="${MIXAR_PARALLEL_BUILD_SLOT:-}"
+_mixar_parallel_slot_suffix=""
+if [[ -n "$MIXAR_PARALLEL_BUILD_SLOT" ]]; then
+    if [[ "$MIXAR_BUILD_VARIANT" != "parallel-python" ||
+          ! "$MIXAR_PARALLEL_BUILD_SLOT" =~ ^[a-z0-9][a-z0-9-]{0,47}$ ]]; then
+        echo "MIXAR_PARALLEL_BUILD_SLOT requires parallel-python and 1-48 lowercase letters, digits or hyphens, starting with a letter or digit" >&2
+        return 1
+    fi
+    _mixar_parallel_slot_suffix="-${MIXAR_PARALLEL_BUILD_SLOT}"
+fi
 case "$MIXAR_BUILD_VARIANT" in
     default)
         export BUILD_ENV_DIR="${BUILD_DIR}/${MIXAR_ENV}"
         ;;
     parallel-python)
-        export SOURCE_DIR="${BUILD_DIR}/parallel-python-source"
-        export BUILD_ENV_DIR="${BUILD_DIR}/${MIXAR_ENV}-parallel-python"
+        export SOURCE_DIR="${BUILD_DIR}/parallel-python-source${_mixar_parallel_slot_suffix}"
+        export BUILD_ENV_DIR="${BUILD_DIR}/${MIXAR_ENV}-parallel-python${_mixar_parallel_slot_suffix}"
         ;;
     *)
         echo "Unsupported MIXAR_BUILD_VARIANT: $MIXAR_BUILD_VARIANT" >&2
