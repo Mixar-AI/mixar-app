@@ -5,6 +5,7 @@
 #include "bpy_rna.hh"
 #include "BKE_mixar_node_lifetime.hh"
 #include "BKE_mixar_task_lifetime.hh"
+#include "BKE_node.hh"
 #include "BLI_listbase.h"
 #include "BLI_assert.h"
 #include "BLI_threads.h"
@@ -127,6 +128,20 @@ PyObject *BPYTaskNodes::bind(PyObject *value, BPYTaskNodeView view,
   root->method = method;
   root->rna_type = refined;
   if (!root->valid()) { return nullptr; }
+  if (view == BPYTaskNodeView::Socket && parent &&
+      parent->view == BPYTaskNodeView::Outputs) {
+    const auto *node = static_cast<const bNode *>(parent->address);
+    const auto *socket = static_cast<const bNodeSocket *>(address);
+    const char *identifier = RNA_struct_identifier(refined);
+    if ((std::strcmp(node->idname, "ShaderNodeValue") == 0 &&
+         std::strcmp(identifier, "NodeSocketFloat") == 0 && socket->type == SOCK_FLOAT) ||
+        (std::strcmp(node->idname, "ShaderNodeRGB") == 0 &&
+         std::strcmp(identifier, "NodeSocketColor") == 0 && socket->type == SOCK_RGBA)) {
+      root->numeric_components = socket->type == SOCK_FLOAT ? 1 : 4;
+      root->numeric_socket_type = socket->typeinfo;
+      root->numeric_node_type = node->typeinfo;
+    }
+  }
   auto *record = root.get();
   roots.push_back(std::move(root));
   return PyCapsule_New(record, "mixar.task.node_root", nullptr);

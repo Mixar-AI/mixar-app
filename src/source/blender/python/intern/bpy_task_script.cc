@@ -161,6 +161,8 @@ struct BPYTaskScriptSession::State {
   std::vector<std::unique_ptr<BPYTaskPreparedScript>> tasks;
   std::vector<std::thread> threads;
   std::unique_ptr<BPYTaskMainDispatcher> dispatcher;
+  std::shared_ptr<BPYTaskNodeValueActivity> node_activity =
+      std::make_shared<BPYTaskNodeValueActivity>();
   BPYTaskScriptPolicy policy;
   BPYTaskUndo undo;
   std::atomic<int> active = 0;
@@ -281,6 +283,9 @@ BPYTaskScriptSession::start(const std::vector<BPYTaskScript> &scripts,
       auto task = std::make_unique<BPYTaskPreparedScript>();
       if (!prepare(script, *task)) {
         return nullptr;
+      }
+      if (task->creation) {
+        task->creation->materials->nodes->activity = state.node_activity;
       }
       state.tasks.push_back(std::move(task));
     }
@@ -421,6 +426,9 @@ PyObject *BPYTaskScriptSession::finish() {
       state.result = BPY_task_scripts_collect(
           state.tasks, wall, state.dispatcher->snapshot().executed,
           state.undo.recorded(), undo_error, launch_error);
+      if (state.result && !state.node_activity->append_result(state.result)) {
+        Py_CLEAR(state.result);
+      }
     } catch (const std::bad_alloc &) {
       PyErr_NoMemory();
     }

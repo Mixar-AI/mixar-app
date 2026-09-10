@@ -77,4 +77,20 @@ int main() {
   bounded.record({1}, TransformChange);
   assert(bounded.snapshot().entries[0].flags ==
          (GeometryChange | TransformChange));
+  assert(!bounded.try_record({1}, NodeValueChange));
+  assert(!TaskChangeScope::try_record({1}, NodeValueChange));
+  TaskChangeJournal checked;
+  {
+    TaskChangeScope scope(checked);
+    for (uint64_t i = 1; i <= 256; ++i) {
+      assert(TaskChangeScope::try_record({i}, ShadingChange | NodeValueChange));
+    }
+    assert(!TaskChangeScope::try_record({257}, NodeValueChange));
+    state = checked.snapshot();
+    assert(state.size == 256 && state.revision == 256 && !state.overflow);
+    assert(TaskChangeScope::try_record({1}, GeometryChange));
+    state = checked.snapshot();
+    assert(state.size == 256 && state.revision == 257 && !state.overflow);
+    assert(state.entries[0].flags == (GeometryChange | ShadingChange | NodeValueChange));
+  }
 }

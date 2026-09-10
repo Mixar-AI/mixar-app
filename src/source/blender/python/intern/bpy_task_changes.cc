@@ -55,6 +55,16 @@ bool tag(const TaskChangeJournal::Snapshot &snapshot,
       continue;
     }
     owners[i] = value;
+    if (entry.flags & NodeValueChange) {
+      if (!creation || !creation->materials ||
+          !BPY_task_node_values_publish(*creation->materials->nodes, entry.handle.resource) ||
+          !BKE_mixar_task_access_registry().contains_handle(entry.handle) ||
+          !(ptr = pyrna_struct_as_ptr(value, &RNA_ID))) {
+        invalid = true;
+        PyErr_Clear();
+        continue;
+      }
+    }
     int flags = 0;
     if (entry.flags & GeometryChange) {
       flags |= ID_RECALC_GEOMETRY;

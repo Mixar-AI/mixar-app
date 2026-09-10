@@ -93,6 +93,9 @@ PyObject *BPY_task_node_getattro(PyObject *self, PyObject *pyname) {
   auto &state = *BPY_task_material_scope()->creation.materials->nodes;
   const char *name = PyUnicode_AsUTF8(pyname);
   if (!name) { return nullptr; }
+  if (root->numeric_components && std::strcmp(name, "default_value") == 0) {
+    return BPY_task_node_values(*root, nullptr);
+  }
   return BPY_task_node_dispatch(*root->owner, [root, name, &state] {
     if (!root->valid()) { return static_cast<PyObject *>(nullptr); }
     if (const char *call = method(root->view, name)) {
@@ -123,6 +126,12 @@ int BPY_task_node_setattro(PyObject *self, PyObject *pyname, PyObject *value) {
   const char *name = PyUnicode_AsUTF8(pyname);
   if (!name) { return -1; }
   if (!value || !property(root->view, name)) { denied(); return -1; }
+  if (root->numeric_components && std::strcmp(name, "default_value") == 0) {
+    PyObject *result = BPY_task_node_values(*root, value);
+    if (!result) { return -1; }
+    Py_DECREF(result);
+    return 0;
+  }
   PyObject *copy = input_snapshot(value);
   if (!copy) { return -1; }
   PyObject *result = BPY_task_node_dispatch(*root->owner, [root, name, copy] {

@@ -3,11 +3,17 @@
 #pragma once
 #include <Python.h>
 #include "BLI_mixar_node_bindings.hh"
+#include <atomic>
 #include <memory>
 #include <vector>
 
 struct BPYTaskMaterialRoot;
 struct StructRNA;
+struct BPYTaskNodeValueActivity {
+  std::atomic<uint64_t> reads{0}, writes{0};
+  std::atomic<unsigned> writers{0}, peak_writers{0};
+  bool append_result(PyObject *result) const;
+};
 enum class BPYTaskNodeView { Tree, Nodes, Node, Inputs, Outputs, Socket, Links, Link, Method };
 struct BPYTaskNodeRoot {
   PyObject *value = nullptr;
@@ -18,6 +24,9 @@ struct BPYTaskNodeRoot {
   void *address = nullptr;
   StructRNA *rna_type = nullptr;
   const char *method = nullptr;
+  int numeric_components = 0;
+  const void *numeric_socket_type = nullptr, *numeric_node_type = nullptr;
+  mutable std::atomic<bool> numeric_dirty{false};
   ~BPYTaskNodeRoot();
   /** Main only, inside a drained dispatcher barrier. Validate before RNA. */
   bool valid() const;
@@ -27,6 +36,8 @@ struct BPYTaskNodes {
   // Declared before roots so their Python references drain before tree release.
   blender::mixar::parallel::NodeTreeBindings bindings;
   std::vector<std::unique_ptr<BPYTaskNodeRoot>> roots;
+  std::shared_ptr<BPYTaskNodeValueActivity> activity =
+      std::make_shared<BPYTaskNodeValueActivity>();
   BPYTaskNodes();
   ~BPYTaskNodes();
   PyObject *bind(PyObject *, BPYTaskNodeView, const BPYTaskMaterialRoot &,
@@ -41,3 +52,5 @@ PyObject *BPY_task_node_item(PyObject *, PyObject *);
 Py_ssize_t BPY_task_node_length(PyObject *);
 PyObject *BPY_task_node_get(PyObject *, PyObject *);
 PyObject *BPY_task_node_call(PyObject *, PyObject *const *, size_t, PyObject *);
+PyObject *BPY_task_node_values(const BPYTaskNodeRoot &, PyObject *value);
+bool BPY_task_node_values_publish(BPYTaskNodes &, uint64_t owner);

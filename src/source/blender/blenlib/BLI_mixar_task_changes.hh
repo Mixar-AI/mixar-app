@@ -13,7 +13,8 @@ enum ChangeKind : unsigned {
   GeometryChange = 1,
   TransformChange = 2,
   RelationsChange = 4,
-  ShadingChange = 8
+  ShadingChange = 8,
+  NodeValueChange = 16
 };
 
 /** Native metadata only. Recording allocates nothing and holds no Python
@@ -37,12 +38,7 @@ private:
   std::mutex mutex_;
   Snapshot state_;
 
-public:
-  void record(NativeHandle handle, unsigned flags) {
-    if (!handle || flags == NoChange) {
-      return;
-    }
-    std::lock_guard lock(mutex_);
+  void record_locked(NativeHandle handle, unsigned flags) {
     if (state_.revision == std::numeric_limits<uint64_t>::max()) {
       state_.overflow = true;
       return;
@@ -60,6 +56,30 @@ public:
       return;
     }
     state_.entries[state_.size++] = {handle, flags, state_.revision};
+  }
+
+public:
+  void record(NativeHandle handle, unsigned flags) {
+    if (!handle || flags == NoChange) { return; }
+    std::lock_guard lock(mutex_);
+    record_locked(handle, flags);
+  }
+  /** Admission before mutation. A refused new owner does not poison an
+   * otherwise complete journal, since the caller must leave storage untouched.
+   * Legacy overflow or revision exhaustion makes further admission unsafe. */
+  bool try_record(NativeHandle handle, unsigned flags) {
+    if (!handle || flags == NoChange) { return false; }
+    std::lock_guard lock(mutex_);
+    if (state_.overflow || state_.revision == std::numeric_limits<uint64_t>::max()) {
+      return false;
+    }
+    bool known = false;
+    for (size_t i = 0; i < state_.size; ++i) {
+      known |= state_.entries[i].handle.resource == handle.resource;
+    }
+    if (!known && state_.size == state_.entries.size()) { return false; }
+    record_locked(handle, flags);
+    return true;
   }
   // Non-destructive cursor: an acknowledgment never erases a later record.
   // Zero returns the complete attribution journal used at finalization.
@@ -100,6 +120,9 @@ public:
     if (current_) {
       current_->record(handle, flags);
     }
+  }
+  static bool try_record(NativeHandle handle, unsigned flags) {
+    return current_ && current_->try_record(handle, flags);
   }
 };
 } // namespace blender::mixar::parallel

@@ -210,6 +210,7 @@ def _save_batch(batch, output, expected_gil, source_blend, selection_preserved, 
                'undo_error': None if batch['undo_error'] is None else _error_text(batch['undo_error']),
                'worker_wall_seconds': batch['worker_wall_seconds'],
                'main_dispatch_executed': batch['main_dispatch_executed'],
+               'native_node_values': batch.get('native_node_values'),
                'mesh_objects': sum(obj.type == 'MESH' for obj in bpy.context.scene.objects)}
     (output / 'result.json').write_text(json.dumps(receipt, indent=2, allow_nan=False) + '\n')
     print('MIXAR_PARALLEL_SOURCES_FINISHED', output)
