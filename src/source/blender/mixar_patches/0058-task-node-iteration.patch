@@ -1,0 +1,25 @@
+# SPDX-FileCopyrightText: 2026 Adeveda Enterprises Private Limited
+# SPDX-License-Identifier: GPL-2.0-or-later
+
+--- a/source/blender/python/intern/bpy_rna.cc
++++ b/source/blender/python/intern/bpy_rna.cc
+@@ -6347,6 +6347,9 @@
+ static PyObject *pyrna_prop_collection_iter(PyObject *self)
+ {
+ #ifdef MIXAR_PARALLEL_PYTHON_ABI
++  if (BPY_task_node_matches(self)) {
++    return BPY_task_node_iter(self);
++  }
+   if (BPY_task_mesh_transfer_active()) {
+     return BPY_task_mesh_collection_iter(reinterpret_cast<BPy_PropertyRNA *>(self));
+   }
+@@ -8086,6 +8089,9 @@
+ static PyObject *pyrna_prop_collection_iter(PyObject *self)
+ {
+ #ifdef MIXAR_PARALLEL_PYTHON_ABI
++  if (BPY_task_node_matches(self)) {
++    return BPY_task_node_iter(self);
++  }
+   if (BPY_task_mesh_transfer_active()) {
+     return BPY_task_mesh_collection_iter(reinterpret_cast<BPy_PropertyRNA *>(self));
+   }

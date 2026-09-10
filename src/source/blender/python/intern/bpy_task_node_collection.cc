@@ -52,6 +52,72 @@ Py_ssize_t BPY_task_node_length(PyObject *self) {
   Py_DECREF(result);
   return size;
 }
+PyObject *BPY_task_node_iter(PyObject *self) {
+  const auto *root = BPY_task_node_find(self);
+  if (!root || !collection(root->view)) { return bad_arguments(); }
+  auto &state = *BPY_task_material_scope()->creation.materials->nodes;
+  PyObject *snapshot = BPY_task_node_dispatch(*root->owner, [root, &state] {
+    if (!root->valid()) { return static_cast<PyObject *>(nullptr); }
+    const Py_ssize_t count = PyObject_Length(root->value);
+    if (count < 0) { return static_cast<PyObject *>(nullptr); }
+    if (count > 512) {
+      PyErr_SetString(PyExc_RuntimeError, "Task node snapshot exceeds the binding limit");
+      return static_cast<PyObject *>(nullptr);
+    }
+    PyObject *items = PyTuple_New(count);
+    if (!items) { return static_cast<PyObject *>(nullptr); }
+    // The native RNA cursor is created, consumed and destroyed on Main in one
+    // drained action. It never survives a worker yield or a peer's graph edit.
+    PyObject *iterator = PyObject_GetIter(root->value);
+    if (!iterator) { Py_DECREF(items); return static_cast<PyObject *>(nullptr); }
+    bool ok = true;
+    for (Py_ssize_t i = 0; i < count; ++i) {
+      PyObject *value = PyIter_Next(iterator);
+      if (!value) {
+        if (!PyErr_Occurred()) {
+          PyErr_SetString(PyExc_ReferenceError, "Node collection changed during snapshot");
+        }
+        ok = false;
+        break;
+      }
+      PyObject *bound = BPY_task_node_bind_result(state, value, item_view(root->view),
+                                                *root->owner, root);
+      if (!bound) { ok = false; break; }
+      PyTuple_SET_ITEM(items, i, bound);
+    }
+    if (ok) {
+      PyObject *extra = PyIter_Next(iterator);
+      if (extra) {
+        Py_DECREF(extra);
+        PyErr_SetString(PyExc_ReferenceError, "Node collection changed during snapshot");
+        ok = false;
+      }
+      if (PyErr_Occurred()) { ok = false; }
+    }
+    PyObject *error = PyErr_GetRaisedException();
+    Py_DECREF(iterator);
+    if (!ok) { Py_CLEAR(items); }
+    PyErr_SetRaisedException(error);
+    return items;
+  }, {self});
+  if (!snapshot) { return nullptr; }
+  const Py_ssize_t count = PyTuple_GET_SIZE(snapshot);
+  PyObject *items = PyTuple_New(count);
+  if (items) {
+    for (Py_ssize_t i = 0; i < count; ++i) {
+      PyObject *value = BPY_task_node_adopt(Py_NewRef(PyTuple_GET_ITEM(snapshot, i)));
+      if (!value) { Py_CLEAR(items); break; }
+      PyTuple_SET_ITEM(items, i, value);
+    }
+  }
+  PyObject *error = PyErr_GetRaisedException();
+  Py_DECREF(snapshot);
+  PyErr_SetRaisedException(error);
+  if (!items) { return nullptr; }
+  PyObject *iterator = PyObject_GetIter(items);
+  Py_DECREF(items);
+  return iterator;
+}
 PyObject *BPY_task_node_get(PyObject *self, PyObject *args) {
   const auto *root = BPY_task_node_find(self);
   if (!root || !collection(root->view) || PyTuple_GET_SIZE(args) != 1) { return bad_arguments(); }

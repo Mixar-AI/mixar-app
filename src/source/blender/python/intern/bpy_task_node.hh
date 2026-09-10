@@ -51,6 +51,7 @@ PyObject *BPY_task_node_getattro(PyObject *, PyObject *);
 int BPY_task_node_setattro(PyObject *, PyObject *, PyObject *);
 PyObject *BPY_task_node_item(PyObject *, PyObject *);
 Py_ssize_t BPY_task_node_length(PyObject *);
+PyObject *BPY_task_node_iter(PyObject *);
 PyObject *BPY_task_node_get(PyObject *, PyObject *);
 PyObject *BPY_task_node_call(PyObject *, PyObject *const *, size_t, PyObject *);
 PyObject *BPY_task_node_values(const BPYTaskNodeRoot &, PyObject *value);

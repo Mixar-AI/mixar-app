@@ -19,6 +19,7 @@ PROGRAM = fixture.PROGRAM.replace('rgb.outputs[0].default_value = color',
                                   'rgb.outputs[0].default_value = color\nmat.diffuse_color = color')
 PROGRAM = PROGRAM.replace('for step in range(2000000):\n    checksum = (checksum * 1664525 + 1013904223 + step) & 0xffffffff',
                           'while thread_time()-started < 6:\n    for step in range(10000):\n        checksum = (checksum+step*step) % 1000003')
+PROGRAM = PROGRAM.replace('nodes.clear()', 'for initial_node in nodes:\n    nodes.remove(initial_node)')
 PREFIX = live.PREFIX
 
 
@@ -74,13 +75,13 @@ for i in range(10):
 import bpy
 from time import thread_time
 tree=bpy.data.materials.get('NodeMaterial0').node_tree
-node=tree.nodes['Color']
-socket=node.outputs[0]
+node=next(item for item in tree.nodes if item.name=='Color')
+sockets=iter(node.outputs)
 bpy.ops.mesh.primitive_cube_add()
 started=thread_time()
 while thread_time()-started<3:
     number=1
-socket.default_value=(1,0,0,1)
+next(sockets).default_value=(1,0,0,1)
 '''
         stale = qa.eval(PREFIX+f'result=batch.submit([{{"source": {stale_source!r}}}])')
         qa.wait('len(bpy.context.scene.objects)==12', timeout=20)
@@ -128,6 +129,7 @@ finally:
         qa.eval("group=next(n.node_tree for n in bpy.data.materials['NodeMaterial1'].node_tree.nodes if n.type=='GROUP')\nassert tuple(group.nodes['Color'].outputs[0].default_value)==(2/16,9/16,0.25,1)")
         verdict.update(ok=True, workers=10, cpu_over_wall=ratio, undo_redo=True,
                        reopened=True, stale_socket_rejected=True, moved_node_rejected=True, project=str(path),
+                       snapshot_iteration=True,
                        visual_scope='Viewport display colors; separate Cycles test proves shader output')
         return verdict
     finally:
