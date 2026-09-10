@@ -62,6 +62,7 @@ def test_fixed_python_overlap_and_shared_scene_persistence(app, tmp_path):
         result = app(mode, [*PREFIX, mode, str(output)])
         assert "MIXAR_ISOLATED_PARALLEL_DIAGNOSTIC_PASSED" in result.stdout
         assert "MIXAR_SOURCE_HOST_PROBE_PASSED" in result.stdout
+        assert "MIXAR_RNA_LINK_ALIASES_INVALIDATED" in result.stdout
         receipt = json.loads((output / "result.json").read_text())
         host = json.loads((output / 'source-host/proof.json').read_text())
         assert host['gil_enabled'] is (mode == 'gil')

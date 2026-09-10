@@ -1,0 +1,55 @@
+# SPDX-FileCopyrightText: 2026 Adeveda Enterprises Private Limited
+# SPDX-License-Identifier: GPL-2.0-or-later
+
+--- a/source/blender/python/intern/bpy_rna.cc
++++ b/source/blender/python/intern/bpy_rna.cc
+@@ -253,6 +253,38 @@
+   return id_weakref_pool.add(owner, reinterpret_cast<PyObject *>(wrapper));
+ #  else
+   PyErr_SetString(PyExc_RuntimeError, "Task context requires RNA weakref invalidation");
++  return false;
++#  endif
++}
++
++/** Caller holds Main exclusion and retains owner/storage until this returns.
++ * Only pointer values are compared; retired native data is never dereferenced. */
++bool BPY_rna_invalidate_address(ID *owner, const void *address)
++{
++  if (!BLI_thread_is_main() || BPY_task_context_active() ||
++      BPY_task_unmanaged_blocked()) {
++    PyErr_SetString(PyExc_RuntimeError, "RNA alias invalidation requires Main ownership");
++    return false;
++  }
++  if (!owner || !address) {
++    PyErr_SetString(PyExc_ValueError, "RNA alias invalidation requires an owner and address");
++    return false;
++  }
++#  ifdef USE_PYRNA_INVALIDATE_WEAKREF
++  struct Target {
++    ID *owner;
++    const void *address;
++  } target{owner, address};
++  return id_weakref_pool.visit(owner, [](PyObject *referent, void *userdata) {
++    const auto &target = *static_cast<Target *>(userdata);
++    auto *wrapper = reinterpret_cast<BPy_DummyPointerRNA *>(referent);
++    if (wrapper->ptr->owner_id == target.owner && wrapper->ptr->data == target.address) {
++      pyrna_invalidate(wrapper);
++    }
++    return true;
++  }, &target);
++#  else
++  PyErr_SetString(PyExc_RuntimeError, "RNA alias invalidation requires weakref tracking");
+   return false;
+ #  endif
+ }
+--- a/source/blender/python/intern/bpy_rna.hh
++++ b/source/blender/python/intern/bpy_rna.hh
+@@ -322,4 +322,7 @@
+ #ifdef MIXAR_PARALLEL_PYTHON_ABI
+ /** Track an additional lifetime owner without changing RNA owner semantics. */
+ bool BPY_rna_track_owner(ID *owner, BPy_DummyPointerRNA *wrapper);
+-#endif
++/** Main exclusion required; caller retains native owner/storage through the call.
++ * Invalidates every tracked wrapper at this address without retiring the owner. */
++bool BPY_rna_invalidate_address(ID *owner, const void *address);
++#endif

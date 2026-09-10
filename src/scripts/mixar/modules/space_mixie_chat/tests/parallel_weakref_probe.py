@@ -28,8 +28,101 @@ def collect():
         gc.collect()
 
 
+def visits():
+    selected, untouched = Item(), Item()
+    registry.add(31, selected)
+    registry.add(31, untouched)
+    registry.visit(31, lambda item: setattr(item, 'invalidated', item is selected))
+    assert selected.invalidated and not untouched.invalidated
+    assert registry.count() == 1
+    registry.release(31)
+    assert untouched.invalidated and registry.count() == 0
+
+    # A callback can retire its owner and register a replacement. The old
+    # snapshot cannot visit or remove registrations from the new generation.
+    originals = [Item() for _ in range(30)]
+    for item in originals:
+        registry.add(32, item)
+    replacement = Item()
+    visited = []
+
+    def replace(item):
+        if not visited:
+            registry.release(32)
+            registry.add(32, replacement)
+        visited.append(item)
+
+    registry.visit(32, replace)
+    assert set(visited) == set(originals)
+    assert not replacement.invalidated and registry.count() == 1
+    visited.clear()
+    registry.visit(32, visited.append)
+    assert visited == [replacement]
+    registry.release(32)
+
+    # Additions to the same live entry also require a fresh snapshot.
+    registry.add(33, selected)
+    visited.clear()
+
+    def add_inside(item):
+        visited.append(item)
+        registry.add(33, untouched)
+
+    registry.visit(33, add_inside)
+    assert visited == [selected]
+    visited.clear()
+    registry.visit(33, visited.append)
+    assert set(visited) == {selected, untouched}
+
+    class Expected(Exception):
+        pass
+
+    error = Expected('visitor error must survive cleanup')
+
+    def fail(item):
+        registry.release(33)
+        raise error
+
+    try:
+        registry.visit(33, fail)
+    except Expected as caught:
+        assert caught is error
+    else:
+        raise AssertionError('visitor exception lost')
+    assert registry.count() == 0
+    registry.visit(33, lambda _: (_ for _ in ()).throw(AssertionError('empty visit')))
+
+    # Hold the current referent while another thread drops all objects and
+    # retires the owner. Remaining weakrefs may die before their turn to visit.
+    items = [Item() for _ in range(1000)]
+    weak_items = [weakref.ref(item) for item in items]
+    for item in items:
+        registry.add(34, item)
+    del item
+    entered, retired = threading.Event(), threading.Event()
+    visited.clear()
+
+    def hold(item):
+        entered.set()
+        assert retired.wait(15)
+        assert item.invalidated
+        visited.append(id(item))
+
+    with ThreadPoolExecutor(max_workers=1) as executor:
+        future = executor.submit(registry.visit, 34, hold)
+        assert entered.wait(15)
+        registry.release(34)
+        items.clear()
+        retired.set()
+        future.result()
+    collect()
+    assert visited and all(ref() is None for ref in weak_items)
+    assert registry.count() == 0
+
+
 def main():
     registry.open()
+    visits()
     one, two = Item(), Item()
     registry.add(1, one)
     registry.add(1, two)

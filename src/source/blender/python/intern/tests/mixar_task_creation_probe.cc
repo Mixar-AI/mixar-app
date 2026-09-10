@@ -3,6 +3,7 @@
 #include "mixar_task_creation_probe.hh"
 #include "BKE_mixar_task_lifetime.hh"
 #include "BKE_mixar_node_lifetime.hh"
+#include "BKE_node.hh"
 #include "../bpy_rna.hh"
 #include "RNA_prototypes.hh"
 #include "BLI_threads.h"
@@ -34,10 +35,17 @@ bool node_lifetimes() {
 import bpy
 mat = bpy.data.materials.new('__mixar_node_lifetime')
 tree = mat.node_tree
+tree.links.clear()
 node = tree.nodes.new('ShaderNodeValue')
 socket = node.outputs[0]
 other = tree.nodes.new('ShaderNodeMath')
 link = tree.links.new(socket, other.inputs[0])
+alias = tree.links[0]
+assert alias is not link
+assert alias.as_pointer() == link.as_pointer()
+keep = tree.links.new(socket, other.inputs[1])
+keep_alias = tree.links[1]
+assert keep_alias is not keep and keep_alias.as_pointer() == keep.as_pointer()
 )PY");
   auto *id = static_cast<ID *>(ok ? pointer("mat", &RNA_Material) : nullptr);
   auto owner = id ? BKE_mixar_task_publish(*id) : NativeHandle{};
@@ -73,8 +81,30 @@ link = tree.links.new(socket, other.inputs[0])
     ok = ok && tree_token.value != old_tree.value && node_token && socket_token && link_token;
   }
   if (ok) {
-    ok = execute("tree.links.remove(link)") &&
-         !registry.resolve_owned(link_token, owner.resource, NodeElementKind::Link);
+    // Retain storage until all Main aliases have been invalidated. The worker
+    // tokens alone cannot protect independently created Main RNA wrappers.
+    PyObject *value = PyDict_GetItemString(globals, "link");
+    const PointerRNA *ptr = pyrna_struct_as_ptr(value, &RNA_NodeLink);
+    auto *link = ptr ? ptr->data_as<bNodeLink>() : nullptr;
+    auto *tree = static_cast<bNodeTree *>(pointer("tree", &RNA_NodeTree));
+    ok = link && tree && BPY_rna_invalidate_address(ptr->owner_id, link);
+    if (ok) {
+      blender::bke::node_remove_link(tree, *link);
+      ok = !registry.resolve_owned(link_token, owner.resource, NodeElementKind::Link) &&
+           execute(R"PY(
+for stale in (link, alias):
+    try:
+        stale.is_valid
+    except ReferenceError:
+        pass
+    else:
+        raise AssertionError('Retired link alias remained usable')
+assert keep.to_socket == other.inputs[1]
+assert keep_alias.to_socket == other.inputs[1]
+assert len(tree.links) == 1
+print('MIXAR_RNA_LINK_ALIASES_INVALIDATED')
+)PY");
+    }
   }
   if (ok) {
     ok = execute("tree.nodes.remove(node)\nnode = tree.nodes.new('ShaderNodeValue')") &&

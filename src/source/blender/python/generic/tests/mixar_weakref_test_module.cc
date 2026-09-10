@@ -33,6 +33,23 @@ static PyObject *release(PyObject *, PyObject *owner) {
   Py_RETURN_NONE;
 }
 
+static PyObject *visit(PyObject *, PyObject *args) {
+  PyObject *owner, *callback;
+  if (!PyArg_ParseTuple(args, "OO", &owner, &callback)) {
+    return nullptr;
+  }
+  void *key = PyLong_AsVoidPtr(owner);
+  if (PyErr_Occurred() || !registry.visit(key, [](PyObject *obj, void *data) {
+        PyObject *result = PyObject_CallOneArg(static_cast<PyObject *>(data), obj);
+        if (!result) { return false; }
+        Py_DECREF(result);
+        return true;
+      }, callback)) {
+    return nullptr;
+  }
+  Py_RETURN_NONE;
+}
+
 static PyObject *close_registry(PyObject *, PyObject *) {
   registry.close();
   Py_RETURN_NONE;
@@ -50,6 +67,7 @@ static PyObject *count(PyObject *, PyObject *) {
 static PyMethodDef methods[] = {
     {"add", add, METH_VARARGS, nullptr},
     {"release", release, METH_O, nullptr},
+    {"visit", visit, METH_VARARGS, nullptr},
     {"close", close_registry, METH_NOARGS, nullptr},
     {"open", open_registry, METH_NOARGS, nullptr},
     {"count", count, METH_NOARGS, nullptr},

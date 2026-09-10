@@ -13,6 +13,7 @@
 #include <unordered_map>
 #include <unordered_set>
 #include <utility>
+#include <vector>
 
 /**
  * Owned Python weak references grouped by an opaque native owner.
@@ -31,6 +32,7 @@
 class PyC_WeakRefRegistry {
 public:
   using InvalidateFn = void (*)(PyObject *);
+  using VisitFn = bool (*)(PyObject *, void *);
 
 private:
   struct Entry {
@@ -232,6 +234,59 @@ public:
       state_->entries.erase(found);
     }
     invalidate_batch(refs);
+  }
+
+  /** Visit a snapshot without consuming owner tracking. The callback must not
+   * throw C++ exceptions; false propagates its Python exception. New registrations
+   * are excluded, including replacements at the same owner address. Callers own
+   * native exclusion; this method only protects Python reference ownership. */
+  bool visit(void *owner, VisitFn callback, void *userdata) {
+    std::vector<PyObject *> refs;
+    try {
+      std::lock_guard lock(state_->mutex);
+      const auto found = state_->entries.find(owner);
+      if (found == state_->entries.end()) {
+        return true;
+      }
+      // Allocate before taking references. Incref cannot invoke Python; all
+      // decrefs and callbacks run after releasing the registry mutex.
+      refs.reserve(found->second->refs.size());
+      for (PyObject *ref : found->second->refs) {
+        refs.push_back(Py_NewRef(ref));
+      }
+    } catch (const std::bad_alloc &) {
+      PyErr_NoMemory();
+      return false;
+    }
+    bool ok = true;
+    for (PyObject *ref : refs) {
+      PyObject *referent = nullptr;
+#if PY_VERSION_HEX >= 0x030d0000
+      const int alive = PyWeakref_GetRef(ref, &referent);
+#else
+      referent = PyWeakref_GetObject(ref);
+      const int alive = referent == nullptr ? -1 : referent != Py_None;
+      referent = alive == 1 ? Py_NewRef(referent) : nullptr;
+#endif
+      ok = alive != -1 && (alive == 0 || callback(referent, userdata));
+      if (!ok && !PyErr_Occurred()) {
+        PyErr_SetString(PyExc_RuntimeError, "RNA weak-reference visitor failed");
+      }
+      PyObject *error_type, *error_value, *error_traceback;
+      PyErr_Fetch(&error_type, &error_value, &error_traceback);
+      Py_XDECREF(referent);
+      PyErr_Restore(error_type, error_value, error_traceback);
+      if (!ok) {
+        break;
+      }
+    }
+    PyObject *error_type, *error_value, *error_traceback;
+    PyErr_Fetch(&error_type, &error_value, &error_traceback);
+    for (PyObject *ref : refs) {
+      Py_DECREF(ref);
+    }
+    PyErr_Restore(error_type, error_value, error_traceback);
+    return ok;
   }
 
   /** Drain before interpreter finalization; no destructor may call Python. */
