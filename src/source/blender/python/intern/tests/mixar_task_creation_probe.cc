@@ -58,6 +58,16 @@ else:
 assert cast.as_pointer() == link.as_pointer()
 )PY");
   auto *id = static_cast<ID *>(ok ? pointer("mat", &RNA_Material) : nullptr);
+  if (ok) {
+    // Finalizer reentry during alias cleanup cannot start another native edit.
+    {
+      BPYTaskRNAInvalidationScope invalidating;
+      ok = !execute("bpy.data.materials.new('__mixar_forbidden_invalidation')") &&
+           PyErr_ExceptionMatches(PyExc_RuntimeError);
+      PyErr_Clear();
+    }
+    ok = ok && execute("assert bpy.data.materials.get('__mixar_forbidden_invalidation') is None");
+  }
   auto owner = id ? BKE_mixar_task_publish(*id) : NativeHandle{};
   NodeElementToken tree_token, node_token, socket_token, link_token;
   auto live_bindings = std::make_unique<NodeTreeBindings>(registry);

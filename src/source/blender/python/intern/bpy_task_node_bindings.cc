@@ -39,6 +39,7 @@ BPYTaskNodes::BPYTaskNodes() : bindings(BKE_mixar_node_elements()) { roots.reser
 BPYTaskNodes::~BPYTaskNodes() {
   BLI_assert(BLI_thread_is_main());
   PyObject *error = PyErr_GetRaisedException();
+  if (!BPY_task_node_links_drain(*this)) { PyErr_Clear(); }
   roots.clear();
   PyErr_SetRaisedException(error);
 }

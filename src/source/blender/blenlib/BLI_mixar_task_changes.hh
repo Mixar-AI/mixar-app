@@ -14,7 +14,8 @@ enum ChangeKind : unsigned {
   TransformChange = 2,
   RelationsChange = 4,
   ShadingChange = 8,
-  NodeValueChange = 16
+  NodeValueChange = 16,
+  NodeGraphChange = 32
 };
 
 /** Native metadata only. Recording allocates nothing and holds no Python

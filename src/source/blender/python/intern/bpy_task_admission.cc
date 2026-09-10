@@ -12,8 +12,18 @@
 namespace {
 thread_local BPYTaskAdmissionScope *current = nullptr;
 thread_local unsigned main_legacy_depth = 0;
+thread_local unsigned invalidation_depth = 0;
 
 } // namespace
+BPYTaskRNAInvalidationScope::BPYTaskRNAInvalidationScope() {
+  BLI_assert(BLI_thread_is_main());
+  ++invalidation_depth;
+  ++main_legacy_depth;
+}
+BPYTaskRNAInvalidationScope::~BPYTaskRNAInvalidationScope() {
+  --main_legacy_depth;
+  --invalidation_depth;
+}
 BPYTaskAdmissionScope::BPYTaskAdmissionScope() : previous_(current) {
   BLI_assert(!BLI_thread_is_main());
   current = this;
@@ -112,6 +122,7 @@ bool BPY_task_batch_active() {
   return BKE_mixar_task_admission().batch_active();
 }
 bool BPY_task_unmanaged_blocked() {
+  if (invalidation_depth) { return true; }
   return BLI_thread_is_main()
              ? BKE_mixar_task_admission().batch_active() &&
                    !BPY_task_main_access_active()

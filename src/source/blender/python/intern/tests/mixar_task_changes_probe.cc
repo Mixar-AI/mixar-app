@@ -278,6 +278,8 @@ from mathutils import Matrix
 from array import array
 mat = bpy.data.materials.get('__mixar_bounded_'+str(index))
 nodes = mat.node_tree.nodes
+links = mat.node_tree.links
+edge = links[0]
 rgb = nodes['BoundedRGB'].outputs[0]
 value = nodes['BoundedValue'].outputs[0]
 count = len(mesh.vertices)
@@ -286,7 +288,7 @@ def snapshot():
     mesh.vertices.foreach_get('co', coordinates)
     return (tuple(coordinates), tuple(obj.location), mat.diffuse_color,
             mat.roughness, mat.metallic, rgb.default_value, value.default_value,
-            len(nodes), len(mesh.vertices))
+            len(nodes), len(mesh.vertices), len(links))
 before = snapshot()
 writes = [
     lambda: mesh.transform(Matrix.Translation((99, 0, 0))),
@@ -298,6 +300,8 @@ writes = [
     lambda: setattr(rgb, 'default_value', (1, 0, 0, 1)),
     lambda: setattr(value, 'default_value', 99),
     lambda: nodes.new('ShaderNodeValue'),
+    lambda: links.remove(edge),
+    lambda: links.clear(),
 ]
 if count:
     writes.extend([
@@ -327,7 +331,7 @@ __result__ = len(writes) * 2
 for i, row in enumerate(bounded_batch['tasks']):
     if row['error'] is not None:
         raise row['error']
-    assert row['result'] == (20 if i == 8 else 24)
+    assert row['result'] == (24 if i == 8 else 28)
     assert row['affected_ids'] == () and row['publication_error'] is None
 )PY");
   Py_XDECREF(batch);

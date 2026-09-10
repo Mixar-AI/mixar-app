@@ -182,6 +182,11 @@ struct BPYTaskScriptSession::State {
 
   bool publish_pending() {
     BLI_assert(BLI_thread_is_main() && BPY_task_main_access_active());
+    // Retire every task's aliases before any invariant update or Main action.
+    for (const auto &task : tasks) {
+      if (task->creation && task->creation->materials &&
+          !BPY_task_node_links_drain(*task->creation->materials->nodes)) { return false; }
+    }
     // A granted frame or dispatcher barrier excludes every native worker.
     // No journal lock crosses RNA/DEG calls. Share the cursor so a later frame
     // does not publish the same revision again, and never acknowledge failures.
@@ -402,11 +407,19 @@ PyObject *BPYTaskScriptSession::finish() {
         BPYTaskMainAccessScope finalizing;
     state.dispatcher->close();
     for (const auto &task : state.tasks) {
+      if (task->creation && task->creation->materials &&
+          !BPY_task_node_links_drain(*task->creation->materials->nodes)) {
+        task->publication_error = PyErr_GetRaisedException();
+      }
+    }
+    for (const auto &task : state.tasks) {
       task->output->close();
       task->affected = BPY_task_changes_publish(task->changes, task->roots,
                                                 task->creation.get());
       if (!task->affected) {
-        task->publication_error = PyErr_GetRaisedException();
+        auto *error = PyErr_GetRaisedException();
+        if (!task->publication_error) { task->publication_error = error; }
+        else { Py_XDECREF(error); }
       }
       if (task->creation && !task->creation->publish()) {
         auto *error = PyErr_GetRaisedException();

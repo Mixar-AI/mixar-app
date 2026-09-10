@@ -167,6 +167,9 @@ PyObject *BPY_task_node_call(PyObject *self, PyObject *const *args, size_t nargs
     if (!first || first->view != item_view(root->view)) { return bad_arguments(); }
   }
   else if (!clear || count != 0 || keywords != 0) { return bad_arguments(); }
+  if (root->view == BPYTaskNodeView::Links && (remove || clear)) {
+    return BPY_task_node_links_remove(*root, first);
+  }
   auto &state = *BPY_task_material_scope()->creation.materials->nodes;
   PyObject *arguments = PyTuple_New(argument ? 1 : count);
   if (!arguments) { return nullptr; }

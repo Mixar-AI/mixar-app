@@ -219,5 +219,12 @@ bool BPYTaskNodeValueActivity::append_result(PyObject *result) const {
   if (!value) { return false; }
   const bool valid = PyDict_SetItemString(result, "native_node_values", value) == 0;
   Py_DECREF(value);
-  return valid;
+  if (!valid) { return false; }
+  value = Py_BuildValue("{s:K,s:K,s:K,s:I,s:I}", "calls", (unsigned long long)link_calls.load(),
+      "removed", (unsigned long long)removed_links.load(), "freed", (unsigned long long)freed_links.load(),
+      "peak_writer_leases", peak_link_writers.load(), "remaining_writer_leases", link_writers.load());
+  if (!value) { return false; }
+  const bool links_valid = PyDict_SetItemString(result, "native_node_links", value) == 0;
+  Py_DECREF(value);
+  return links_valid;
 }

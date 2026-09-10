@@ -33,6 +33,16 @@ bool BPY_task_main_access_active(); // Metadata only; does not grant access.
 /** Main metadata: an unclassified RNA continuation has not returned yet. */
 bool BPY_task_main_legacy_active();
 
+/** Main-only reference cleanup. Reentrant finalizers cannot enter RNA or start
+ * a batch while detached native elements await alias invalidation. */
+class BPYTaskRNAInvalidationScope {
+public:
+  BPYTaskRNAInvalidationScope();
+  ~BPYTaskRNAInvalidationScope();
+  BPYTaskRNAInvalidationScope(const BPYTaskRNAInvalidationScope &) = delete;
+  BPYTaskRNAInvalidationScope &operator=(const BPYTaskRNAInvalidationScope &) = delete;
+};
+
 /** Covers unrelated RNA calls at guarded native entry intervals. Main must
  * have a classified access grant while a batch is admitted. */
 class BPYTaskLegacyScope {
