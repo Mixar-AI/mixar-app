@@ -11,7 +11,7 @@ file browser and assigns the material to the selected meshes.
 import os
 
 import bpy
-from bpy.props import BoolProperty, StringProperty
+from bpy.props import BoolProperty, EnumProperty, StringProperty
 from bpy.types import Operator
 from bpy_extras.io_utils import ExportHelper, ImportHelper
 
@@ -140,10 +140,22 @@ class MIXIE_OT_import_axf(Operator, ImportHelper):
 class MIXIE_OT_export_axf(Operator, ExportHelper):
     bl_idname = "mixie.export_axf"
     bl_label = "Export AxF Material"
-    bl_description = "Write the active material's original AxF file back out, byte for byte"
+    bl_description = ("Write the active material's AxF file: the original byte for byte, or with "
+                      "the changes made on its AxF Car Paint node written into it")
 
     filename_ext = ".axf"
     filter_glob: StringProperty(default="*.axf", options={'HIDDEN'})
+    mode: EnumProperty(
+        name="Export",
+        items=(
+            ('ORIGINAL', "Original (As Measured)",
+             "The imported file byte for byte; changes made on the node are not included"),
+            ('EDITED', "With My Edits",
+             "A new AxF with Tint, Flake Strength and Orange Peel written into its data; "
+             "instrument readings and the vendor preview are removed"),
+        ),
+        default='ORIGINAL',
+    )
 
     @classmethod
     def poll(cls, context):
@@ -160,17 +172,76 @@ class MIXIE_OT_export_axf(Operator, ExportHelper):
             return False
         return True
 
+    @staticmethod
+    def _edits(context):
+        from mixar.modules.axf import constants as C
+        from mixar.modules.axf.core.edit_export import material_edits
+
+        return material_edits(context.active_object.active_material, C.NODE_IDNAME)
+
+    def invoke(self, context, event):
+        edits, problems = self._edits(context)
+        self.mode = 'EDITED' if edits and not problems else 'ORIGINAL'
+        return super().invoke(context, event)
+
+    def draw(self, context):
+        from mixar.modules.common.i18n import iface_
+
+        layout = self.layout
+        edits, problems = self._edits(context)
+        if not edits:
+            layout.label(text="The node is as measured: the original file is exported", icon='CHECKMARK')
+            return
+        layout.prop(self, "mode", expand=True)
+        box = layout.box()
+        box.label(text="Changed on the node:")
+        for name, value in edits.items():
+            text = value if isinstance(value, str) else (
+                ", ".join(f"{v:.3f}" for v in value) if isinstance(value, tuple) else f"{value:.3f}")
+            box.label(text=iface_("{name}: {value}").format(name=iface_(name), value=text))
+        for problem in problems:
+            box.label(text=iface_("Cannot be written to AxF: {problem}").format(problem=problem), icon='ERROR')
+        if self.mode == 'ORIGINAL':
+            box.label(text="These changes will not be in the exported file", icon='INFO')
+
     def execute(self, context):
+        from mixar.modules.axf import constants as C
         from mixar.modules.axf.core.blender_import import export_axf
+        from mixar.modules.axf.core.edit_export import export_with_edits
+        from mixar.modules.common.i18n import rpt_
 
         mat = context.active_object.active_material
+        edits, problems = self._edits(context)
+        name = os.path.basename(self.filepath)
+        if self.mode == 'EDITED' and edits:
+            if problems:
+                self.report({'ERROR'}, rpt_("Cannot write these changes to AxF: {problems}").format(
+                    problems="; ".join(problems)))
+                return {'CANCELLED'}
+            try:
+                report = export_with_edits(mat, self.filepath, C.NODE_IDNAME)
+            except Exception as e:  # noqa: BLE001 - surfaced to the user below
+                logger.exception("[AxF] edited export of %s failed", mat.name)
+                self.report({'ERROR'}, rpt_("AxF export failed: {error}").format(error=e))
+                return {'CANCELLED'}
+            logger.info("[AxF] edited export %s: %s", name, report)
+            msg = rpt_("Exported {name} with {edits}").format(name=name, edits=", ".join(report["written"]))
+            if "tint_table" in report:
+                msg += rpt_("; tint: {how}").format(how=report["tint_table"])
+            self.report({'INFO'}, msg)
+            return {'FINISHED'}
         try:
             digest = export_axf(mat, self.filepath)
         except Exception as e:  # noqa: BLE001 - surfaced to the user below
             logger.exception("[AxF] export of %s failed", mat.name)
-            self.report({'ERROR'}, f"AxF export failed: {e}")
+            self.report({'ERROR'}, rpt_("AxF export failed: {error}").format(error=e))
             return {'CANCELLED'}
-        self.report({'INFO'}, f"Exported {os.path.basename(self.filepath)} (sha256 {digest[:12]})")
+        if edits:
+            self.report({'WARNING'}, rpt_(
+                "Exported the original {name}; your changes on the node ({edits}) are not in it").format(
+                name=name, edits=", ".join(edits)))
+        else:
+            self.report({'INFO'}, rpt_("Exported {name} (sha256 {digest})").format(name=name, digest=digest[:12]))
         return {'FINISHED'}
 
 

@@ -14,6 +14,7 @@ things are measured, separately:
 | Claim | How it is checked | Result |
 |---|---|---|
 | The file survives | AxF → `.blend` → File ▸ Export ▸ X-Rite AxF | byte-identical (SHA-256) |
+| Edits on the node, exported | File ▸ Export ▸ X-Rite AxF ▸ With My Edits, re-imported and rendered | Flake Strength and neutral Tint exact; colour Tint on a spectral table within 1 % (p99), else the table is written as RGB (exact, spectral data dropped); Coat Reflection and Coat Roughness cannot be stored in AxF and are refused. The edited file has no instrument readings or vendor preview and is marked as edited |
 | Cycles renders the file's model | per pixel, against an independent float64 implementation of the model, Cycles CPU and GPU (Metal), at 24 light/view geometries per material, plus a white sky | median relative error ≈ 1e-6; p99 ≤ 4.4e-5 at the instrument's geometries |
 | That implementation is X-Rite's model | per pixel, against the preview image X-Rite's own decoder rendered into every file, with no fitted parameter | float precision (median ≈ 1e-7) on every flake-free car paint; 30 of 32 SVBRDF files to float precision, the other two up to two previewer quirks |
 

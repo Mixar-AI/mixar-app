@@ -1598,7 +1598,55 @@ msgstr ""
 msgid "Export AxF Material"
 msgstr ""
 
-msgid "Write the active material's original AxF file back out, byte for byte"
+msgid "Write the active material's AxF file: the original byte for byte, or with the changes made on its AxF Car Paint node written into it"
+msgstr ""
+
+msgid "Export"
+msgstr "Exportar"
+
+msgid "Original (As Measured)"
+msgstr ""
+
+msgid "The imported file byte for byte; changes made on the node are not included"
+msgstr ""
+
+msgid "With My Edits"
+msgstr ""
+
+msgid "A new AxF with Tint, Flake Strength and Orange Peel written into its data; instrument readings and the vendor preview are removed"
+msgstr ""
+
+msgid "The node is as measured: the original file is exported"
+msgstr ""
+
+msgid "Changed on the node:"
+msgstr ""
+
+msgid "{name}: {value}"
+msgstr ""
+
+msgid "Cannot be written to AxF: {problem}"
+msgstr ""
+
+msgid "These changes will not be in the exported file"
+msgstr ""
+
+msgid "Cannot write these changes to AxF: {problems}"
+msgstr ""
+
+msgid "AxF export failed: {error}"
+msgstr ""
+
+msgid "Exported {name} with {edits}"
+msgstr ""
+
+msgid "; tint: {how}"
+msgstr ""
+
+msgid "Exported the original {name}; your changes on the node ({edits}) are not in it"
+msgstr ""
+
+msgid "Exported {name} (sha256 {digest})"
 msgstr ""
 
 msgid "Remove Embedded AxF Originals"
@@ -8077,9 +8125,6 @@ msgstr "Deseleccionar Tudo"
 
 msgid "Frame Selected (Numpad .)"
 msgstr "Enquadrar selecionados (Numpad .)"
-
-msgid "Export"
-msgstr "Exportar"
 
 msgid "Delete"
 msgstr "Apagar"
