@@ -29,6 +29,12 @@ class MIXIE_OT_axf_bake_standard(Operator):
     )
     bl_options = {'REGISTER', 'UNDO'}
 
+    flakes: BoolProperty(
+        name="Flake Maps",
+        description=("Add tiling flake maps (colour, metallic, roughness, normal) read through an "
+                     "\"AxF Flakes\" UV map at the paint's real scale; off: a plain material"),
+        default=True,
+    )
     selected_only: BoolProperty(
         name="Selected Objects",
         description="Change the selected meshes that use this material; off: every mesh in the file",
@@ -64,7 +70,7 @@ class MIXIE_OT_axf_bake_standard(Operator):
             with self._lock:
                 self._result = result
 
-        self._thread = standard_bake.start(job, done)
+        self._thread = standard_bake.start(job, done, flakes=self.flakes)
         wm = context.window_manager
         self._timer = wm.event_timer_add(0.2, window=context.window)
         wm.modal_handler_add(self)
@@ -78,7 +84,7 @@ class MIXIE_OT_axf_bake_standard(Operator):
         mat = _active_material(context)
         job = standard_bake.gather(mat)
         box = {}
-        standard_bake.start(job, lambda r: box.setdefault("r", r)).join()
+        standard_bake.start(job, lambda r: box.setdefault("r", r), flakes=self.flakes).join()
         return self._finish(context, mat, box["r"])
 
     def modal(self, context, event):
@@ -105,6 +111,7 @@ class MIXIE_OT_axf_bake_standard(Operator):
             self._timer = None
 
     def _finish(self, context, mat, result):
+        from mixar.modules.axf import constants as C
         from mixar.modules.axf.core import standard_bake
         from mixar.modules.common.i18n import rpt_
 
@@ -115,9 +122,17 @@ class MIXIE_OT_axf_bake_standard(Operator):
         objects = context.selected_objects if self.selected_only else list(bpy.data.objects)
         if context.active_object is not None and context.active_object not in objects:
             objects = list(objects) + [context.active_object]
+        objects = [o for o in objects if o.type == 'MESH'
+                   and any(s.material is mat for s in o.material_slots)]
+        standard_bake.add_flake_uvs(objects, result)
         changed = standard_bake.swap_material(objects, mat, std)
-        self.report({'INFO'}, rpt_("{name} on {slots} slot(s): {median:.1f} dE00 typical under a sharp light").format(
-            name=std.name, slots=changed, median=result["de_median"]))
+        if result.get("flake_maps"):
+            msg = rpt_("{name} with flake maps on {slots} slot(s): {median:.1f} dE00 typical under a sharp light")
+        elif self.flakes and standard_bake.car_paint_node(mat).get(C.PROP_FLAKE_GRAIN) is None:
+            msg = rpt_("{name} on {slots} slot(s), without flakes: re-import the .axf to bake flake maps")
+        else:
+            msg = rpt_("{name} on {slots} slot(s): {median:.1f} dE00 typical under a sharp light")
+        self.report({'INFO'}, msg.format(name=std.name, slots=changed, median=result["de_median"]))
         return {'FINISHED'}
 
 

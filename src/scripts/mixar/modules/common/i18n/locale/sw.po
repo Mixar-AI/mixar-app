@@ -1673,6 +1673,12 @@ msgstr ""
 msgid "Fit a standard Principled material with a clear coat to this measured car paint and put it on the selected meshes, so glTF, FBX and USD export carry the paint. The AxF material is kept and can be switched back"
 msgstr ""
 
+msgid "Flake Maps"
+msgstr ""
+
+msgid "Add tiling flake maps (colour, metallic, roughness, normal) read through an \"AxF Flakes\" UV map at the paint's real scale; off: a plain material"
+msgstr ""
+
 msgid "Selected Objects"
 msgstr "Vitu Vilivyochaguliwa"
 
@@ -1692,6 +1698,12 @@ msgid "The AxF material was removed while fitting"
 msgstr ""
 
 msgid "Bake to Standard Material failed: {error}"
+msgstr ""
+
+msgid "{name} with flake maps on {slots} slot(s): {median:.1f} dE00 typical under a sharp light"
+msgstr ""
+
+msgid "{name} on {slots} slot(s), without flakes: re-import the .axf to bake flake maps"
 msgstr ""
 
 msgid "{name} on {slots} slot(s): {median:.1f} dE00 typical under a sharp light"
@@ -1775,7 +1787,10 @@ msgstr ""
 msgid "No colour shift with angle"
 msgstr ""
 
-msgid "Flakes folded into the colour"
+msgid "Flake maps: \"AxF Flakes\" UV map"
+msgstr ""
+
+msgid "No flake maps (re-import the .axf to add them)"
 msgstr ""
 
 msgid "Use AxF Material"

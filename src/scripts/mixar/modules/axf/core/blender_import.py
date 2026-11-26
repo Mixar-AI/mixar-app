@@ -25,7 +25,7 @@ import numpy as np
 from mixar.config.logging_config import get_logger
 
 from .. import constants as C
-from . import device_fit, eevee_fit
+from . import device_fit, eevee_fit, flake_maps
 from .cpa2_reader import read_cpa2, sha256_file
 from .payload import (
     build_payload,
@@ -249,6 +249,7 @@ def import_axf(path: str, *, archive_source: bool = True,
         device_future = pool.submit(device_fit.analyse, m, path, fit_to_device)
         sha_future = pool.submit(sha256_file, path)
         fit_future = None if fit_to_device else pool.submit(eevee_fit.fit, m)
+        grain_future = pool.submit(flake_maps.grain_source, m)
         try:
             payload = build_payload(m)
             flakes_img = coat_img = None
@@ -267,6 +268,12 @@ def import_axf(path: str, *, archive_source: bool = True,
                 fit_future = pool.submit(eevee_fit.fit, m)
             table_img = _packed_data_image(f"AxF {base} Table", payload["table_image"], tmp)
             fit_img = _packed_data_image(f"AxF {base} EEVEE Fit", fit_future.result(), tmp)
+            grain = grain_future.result()
+            grain_img = None
+            if grain is not None:   # for Bake to Standard Material's flake maps
+                rows = np.ones((*grain["rel"].shape[:2], 4), np.float32)
+                rows[..., :3] = grain["rel"]
+                grain_img = _packed_data_image(f"AxF {base} Flake Grain", rows, tmp)
             source_sha = sha_future.result()
         except Exception:
             if archive is not None:
@@ -277,6 +284,10 @@ def import_axf(path: str, *, archive_source: bool = True,
                          fit_img=fit_img)
     mat[C.PROP_SOURCE_NAME] = os.path.basename(path)
     mat[C.PROP_SOURCE_SHA256] = source_sha
+    if grain_img is not None:
+        node = next(n for n in mat.node_tree.nodes if n.bl_idname == C.NODE_IDNAME)
+        node[C.PROP_FLAKE_GRAIN] = grain_img
+        node[C.PROP_FLAKE_STATS] = json.dumps(grain["stats"])
     refit = device is not None and device["fit"]["accepted"]
     mat["axf_model"] = json.dumps({
         "representation": "CarPaint2", "kd": m["kd"], "lobes": file_lobes.tolist(),

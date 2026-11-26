@@ -65,3 +65,40 @@ def test_operator_contract():
     assert "threading.Thread" in bake
     # The AxF material taken out of the slots must survive a save.
     assert "use_fake_user = True" in bake
+
+
+def _grain_source(seed=1, size=64):
+    """A zero-mean sparkle image like a CarPaint2 flake bin, over its plain highlight."""
+    rng = np.random.default_rng(seed)
+    rel = rng.normal(-0.05, 0.02, (size, size, 3))
+    bright = rng.random((size, size)) < 0.03
+    rel[bright] = rng.uniform(0.5, 3.0, (int(bright.sum()), 1)) * np.array([0.8, 1.0, 1.0])
+    rel -= rel.mean(axis=(0, 1))
+    stats = {"bin_deg": 6.43, "ior": 1.5, "refractive": True,
+             "bins": [{"theta_h": 3.2, "energy": 0.06, "plain_y": 0.5},
+                      {"theta_h": 9.6, "energy": 0.05, "plain_y": 0.2},
+                      {"theta_h": 16.1, "energy": 0.007, "plain_y": 0.05}]}
+    return {"rel": rel.astype(np.float32), "stats": stats}
+
+
+def test_flake_maps_keep_the_fitted_colour_and_tilt_only_the_twinkles():
+    from mixar.modules.axf.core.flake_maps import maps_from_grain
+
+    fit = {"base_color": [0.4, 0.45, 0.47], "metallic": 0.9, "roughness": 0.5}
+    maps = maps_from_grain(_grain_source(), fit)
+    assert np.allclose(maps["base"].mean(axis=(0, 1)), fit["base_color"], rtol=0.08)
+    assert maps["base"].min() > 0.0                                   # no black texels
+    assert 0.01 < maps["twinkle_share"] < 0.04
+    n = maps["normal"] * 2 - 1
+    assert np.allclose(np.linalg.norm(n, axis=-1), 1.0, atol=1e-5)
+    tilted = n[..., 2] < 0.9999
+    assert 0.005 < tilted.mean() < 0.04 and (maps["roughness"][tilted] < fit["roughness"]).all()
+
+
+def test_import_keeps_the_grain_source_and_the_bake_reads_it():
+    imp = (ROOT / "src/scripts/mixar/modules/axf/core/blender_import.py").read_text(encoding="utf-8")
+    assert "flake_maps.grain_source" in imp and "C.PROP_FLAKE_GRAIN" in imp and "C.PROP_FLAKE_STATS" in imp
+    bake = BAKE.read_text(encoding="utf-8")
+    assert "C.PROP_FLAKE_GRAIN" in bake and "maps_from_grain" in bake and "add_flake_uv" in bake
+    flakes = (ROOT / "src/scripts/mixar/modules/axf/core/standard_flakes.py").read_text(encoding="utf-8")
+    assert 'UV_NAME = "AxF Flakes"' in flakes and '"sRGB" if key == "base" else "Non-Color"' in flakes

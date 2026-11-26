@@ -132,7 +132,14 @@ class MATERIAL_PT_mixar_axf(Panel):
         except (KeyError, TypeError, ValueError):
             pass
         col.label(text="No colour shift with angle")
-        col.label(text="Flakes folded into the colour")
+        try:
+            has_flakes = bool(json.loads(mat.get(PROP_STANDARD_FIT, "{}")).get("flakes"))
+        except (TypeError, ValueError):
+            has_flakes = False
+        if has_flakes:
+            col.label(text="Flake maps: \"AxF Flakes\" UV map", icon='TEXTURE')
+        else:
+            col.label(text="No flake maps (re-import the .axf to add them)")
         layout.operator("mixie.axf_switch_material", text="Use AxF Material", icon='ARROW_LEFTRIGHT')
         return True
 
