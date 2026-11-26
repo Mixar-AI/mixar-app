@@ -69,7 +69,8 @@ class MIXIE_OT_axf_flake_mapping(Operator):
         if su <= 0.0 or sv <= 0.0:
             self.report({'ERROR'}, "The UV map has no area. Unwrap the object first")
             return {'CANCELLED'}
-        flake_mapping.set_mapping(mat, flake_mapping.MAPPING_UV, uv_name=uv_name, metres=(su, sv))
+        flake_mapping.set_mapping(mat, flake_mapping.MAPPING_UV, uv_name=uv_name, metres=(su, sv),
+                                  object_scale=flake_mapping.mean_scale(obj))
         self.report({'INFO'}, rpt_("AxF flakes placed along UV map {uv} ({u:.0f} x {v:.0f} mm per UV unit)")
                     .format(uv=uv_name, u=su * 1000.0, v=sv * 1000.0))
         return {'FINISHED'}

@@ -137,3 +137,17 @@ def test_box_projection_is_one_shared_node_group():
     for needle in ('GROUP_NAME = "AxF Box Projection"', "ShaderNodeGroup", 'OUT_UV = "UV"',
                    'OUT_TANGENT = "Tangent"', "ShaderNodeVectorTransform", "GROUP_VERSION"):
         assert needle in box, needle
+
+
+def test_flakes_keep_their_size_on_scaled_objects():
+    """#2180: both mappings read the object's scale while rendering, so an object scale
+    (applied or not, before or after the mapping) keeps the flakes at their real size."""
+    core = ROOT / "src/scripts/mixar/modules/axf/core"
+    box = (core / "box_projection.py").read_text(encoding="utf-8")
+    assert 'SCALE_GROUP_NAME = "AxF Object Scale"' in box and "GROUP_VERSION = 2" in box
+    # 5.3: input 0 of Vector Transform is a hidden LightIndex socket; link by name.
+    assert 'vt.inputs["Vector"]' in box and "vt.inputs[0]" not in box
+    fm = (core / "flake_mapping.py").read_text(encoding="utf-8")
+    assert "object_scale=mean_scale(obj)" in fm and "object_scale_group()" in fm
+    ops = (ROOT / "src/scripts/mixar/modules/axf/ui/operators/axf_flake_mapping_ops.py").read_text(encoding="utf-8")
+    assert "object_scale=flake_mapping.mean_scale(obj)" in ops

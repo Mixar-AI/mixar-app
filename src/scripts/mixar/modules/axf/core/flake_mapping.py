@@ -26,6 +26,9 @@ PROP_UV_METRES = "axf_uv_metres"
 _UV_NODE = "AxF UV Map"
 _SCALE_NODE = "AxF UV Metres"
 _TANGENT_NODE = "AxF UV Tangent"
+_OBJECT_SCALE_NODE = "AxF Object Scale"
+_RATIO_NODE = "AxF Scale Since Measured"
+_LIVE_NODE = "AxF UV Metres Now"
 
 
 def metres_per_uv(world_tris: np.ndarray, uv_tris: np.ndarray) -> float:
@@ -176,7 +179,7 @@ def auto_uv_mapping(mat, obj, depsgraph) -> tuple[str, tuple[float, float], str]
     su, sv = uv_scale(*tris)
     if su <= 0.0 or sv <= 0.0:
         return REASON_UNEVEN, (0.0, 0.0), uv.name
-    set_mapping(mat, MAPPING_UV, uv_name=uv.name, metres=(su, sv))
+    set_mapping(mat, MAPPING_UV, uv_name=uv.name, metres=(su, sv), object_scale=mean_scale(obj))
     return '', (su, sv), uv.name
 
 
@@ -276,11 +279,22 @@ def _remove_upstream(nt, sockets):
         nt.nodes.remove(seen[ptr])
 
 
-def set_mapping(mat, mapping: str, *, uv_name: str = "", metres=(0.0, 0.0)) -> int:
+def mean_scale(obj) -> float:
+    """Mean of obj's world axis scales: what "AxF Object Scale" reads while rendering."""
+    s = obj.matrix_world.to_scale()
+    return float((abs(s[0]) + abs(s[1]) + abs(s[2])) / 3.0) or 1.0
+
+
+def set_mapping(mat, mapping: str, *, uv_name: str = "", metres=(0.0, 0.0),
+                object_scale: float = 1.0) -> int:
     """Place the flake and coat maps of every car paint node in mat by mapping
-    (MAPPING_BOX or MAPPING_UV; metres = metres per unit U and per unit V). Returns how
-    many nodes were rewired."""
+    (MAPPING_BOX or MAPPING_UV; metres = metres per unit U and per unit V, measured in
+    world space while the object's mean scale was object_scale). The UV graph multiplies
+    by the object's mean scale now / object_scale while rendering, so rescaling the
+    object later keeps the flakes at their real size (exact for uniform rescaling).
+    Returns how many nodes were rewired."""
     from mixar.modules.axf.core.blender_import import _surface_mapping
+    from mixar.modules.axf.core.box_projection import OUT_MEAN, object_scale_group
 
     nt = mat.node_tree
     done = 0
@@ -298,7 +312,17 @@ def set_mapping(mat, mapping: str, *, uv_name: str = "", metres=(0.0, 0.0)) -> i
             scale.inputs[1].default_value = (float(metres[0]), float(metres[1]), 0.0)
             scale.location = (x + 200, y)
             nt.links.new(uvn.outputs[0], scale.inputs[0])
-            coords = scale.outputs[0]
+            osc = nt.nodes.new("ShaderNodeGroup"); osc.node_tree = object_scale_group()
+            osc.name = osc.label = _OBJECT_SCALE_NODE; osc.location = (x, y - 180)
+            ratio = nt.nodes.new("ShaderNodeMath"); ratio.operation = 'DIVIDE'
+            ratio.name = ratio.label = _RATIO_NODE; ratio.location = (x + 200, y - 180)
+            ratio.inputs[1].default_value = max(float(object_scale), 1e-9)
+            nt.links.new(osc.outputs[OUT_MEAN], ratio.inputs[0])
+            live = nt.nodes.new("ShaderNodeVectorMath"); live.operation = 'SCALE'
+            live.name = live.label = _LIVE_NODE; live.location = (x + 400, y)
+            nt.links.new(scale.outputs[0], live.inputs[0])
+            nt.links.new(ratio.outputs[0], live.inputs["Scale"])
+            coords = live.outputs[0]
             tangent = None
             if tangent_in is not None:
                 tn = nt.nodes.new("ShaderNodeTangent"); tn.name = tn.label = _TANGENT_NODE
