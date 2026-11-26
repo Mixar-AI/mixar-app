@@ -1667,6 +1667,45 @@ msgstr "移除"
 msgid "X-Rite AxF Material (.axf)"
 msgstr ""
 
+msgid "Bake to Standard Material"
+msgstr ""
+
+msgid "Fit a standard Principled material with a clear coat to this measured car paint and put it on the selected meshes, so glTF, FBX and USD export carry the paint. The AxF material is kept and can be switched back"
+msgstr ""
+
+msgid "Selected Objects"
+msgstr "選取的物件"
+
+msgid "Change the selected meshes that use this material; off: every mesh in the file"
+msgstr ""
+
+msgid "Cannot bake: {error}"
+msgstr ""
+
+msgid "Fitting a standard material to the measured paint…"
+msgstr ""
+
+msgid "Bake to Standard Material stopped"
+msgstr ""
+
+msgid "The AxF material was removed while fitting"
+msgstr ""
+
+msgid "Bake to Standard Material failed: {error}"
+msgstr ""
+
+msgid "{name} on {slots} slot(s): {median:.1f} dE00 typical under a sharp light"
+msgstr ""
+
+msgid "Switch AxF / Standard"
+msgstr ""
+
+msgid "Swap the measured AxF material and its baked standard material on the selected meshes"
+msgstr ""
+
+msgid "{name} on {slots} slot(s)"
+msgstr ""
+
 msgid "AxF"
 msgstr ""
 
@@ -1713,6 +1752,33 @@ msgid "Use UV Map"
 msgstr ""
 
 msgid "Fitting for EEVEE…"
+msgstr ""
+
+msgid "Standard Material (for Export)"
+msgstr ""
+
+msgid "Use Standard"
+msgstr ""
+
+msgid "Baked from {name}"
+msgstr ""
+
+msgid "Differs by {median:.1f} dE00 typical"
+msgstr ""
+
+msgid "{p90:.1f} at the 90th percentile"
+msgstr ""
+
+msgid "(under one sharp light)"
+msgstr ""
+
+msgid "No colour shift with angle"
+msgstr ""
+
+msgid "Flakes folded into the colour"
+msgstr ""
+
+msgid "Use AxF Material"
 msgstr ""
 
 msgid "Ready for input"
@@ -12402,9 +12468,6 @@ msgstr "大量自有目錄"
 
 msgid "Create a dir for each exported file"
 msgstr "為每個匯出的檔案建立目錄"
-
-msgid "Selected Objects"
-msgstr "選取的物件"
 
 msgid "Export selected and visible objects only"
 msgstr "僅匯出所選且可見的物體"

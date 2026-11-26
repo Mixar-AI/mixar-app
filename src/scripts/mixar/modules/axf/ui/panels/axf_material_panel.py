@@ -3,7 +3,8 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 
 """Material Properties > AxF: where an imported AxF material came from, how its model
-compares with the device readings in its file, and the EEVEE fit."""
+compares with the device readings in its file, the EEVEE fit, and the baked standard
+material other apps can read. A baked standard material shows its own short AxF panel."""
 
 from bpy.types import Panel
 
@@ -12,7 +13,11 @@ def _axf_material(context):
     from mixar.modules.axf import constants as C
 
     mat = getattr(context, "material", None)
-    return mat if mat is not None and mat.get(C.PROP_SOURCE_NAME) is not None else None
+    if mat is None:
+        return None
+    from mixar.modules.axf.core.standard_bake import PROP_STANDARD_OF
+
+    return mat if (mat.get(C.PROP_SOURCE_NAME) is not None or mat.get(PROP_STANDARD_OF)) else None
 
 
 class MATERIAL_PT_mixar_axf(Panel):
@@ -33,6 +38,8 @@ class MATERIAL_PT_mixar_axf(Panel):
 
         layout = self.layout
         mat = _axf_material(context)
+        if self._draw_standard(layout, mat):
+            return
         col = layout.column(align=True)
         col.label(text=iface_("Source: {name}").format(name=mat[C.PROP_SOURCE_NAME]),
                   translate=False, icon='FILE')
@@ -91,6 +98,43 @@ class MATERIAL_PT_mixar_axf(Panel):
                 row.label(text="Fitting for EEVEE…", icon='SORTTIME')
             else:
                 row.operator("mixie.axf_add_eevee_fit", icon='SHADING_RENDERED')
+
+        if nodes:
+            from mixar.modules.axf.core.standard_bake import partner
+
+            box = layout.box()
+            box.label(text="Standard Material (for Export)", icon='EXPORT')
+            row = box.row(align=True)
+            row.operator("mixie.axf_bake_standard", icon='NODE_MATERIAL')
+            if partner(mat) is not None:
+                row.operator("mixie.axf_switch_material", text="Use Standard", icon='ARROW_LEFTRIGHT')
+
+    @staticmethod
+    def _draw_standard(layout, mat) -> bool:
+        """A baked standard material: its fit and the way back. True when drawn."""
+        import json
+
+        from mixar.modules.axf.core.standard_bake import PROP_STANDARD_FIT, PROP_STANDARD_OF
+        from mixar.modules.common.i18n import iface_
+
+        if not mat.get(PROP_STANDARD_OF):
+            return False
+        col = layout.column(align=True)
+        col.label(text=iface_("Baked from {name}").format(name=mat[PROP_STANDARD_OF]),
+                  translate=False, icon='NODE_MATERIAL')
+        try:
+            fit = json.loads(mat.get(PROP_STANDARD_FIT, "{}"))
+            col.label(text=iface_("Differs by {median:.1f} dE00 typical").format(
+                median=fit["de_median"]), translate=False)
+            col.label(text=iface_("{p90:.1f} at the 90th percentile").format(
+                p90=fit["de_p90"]), translate=False)
+            col.label(text="(under one sharp light)")
+        except (KeyError, TypeError, ValueError):
+            pass
+        col.label(text="No colour shift with angle")
+        col.label(text="Flakes folded into the colour")
+        layout.operator("mixie.axf_switch_material", text="Use AxF Material", icon='ARROW_LEFTRIGHT')
+        return True
 
 
 classes = (MATERIAL_PT_mixar_axf,)
