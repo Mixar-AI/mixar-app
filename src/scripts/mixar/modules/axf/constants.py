@@ -30,6 +30,7 @@ PROP_ARCHIVE = "axf_archive"
 # JSON), and which Cook-Torrance lobes the table image carries.
 PROP_DEVICE_CHECK = "axf_device_check"
 PROP_LOBES = "axf_lobes"
+PROP_FLOP = "axf_flop"   # Match Flop Reading: darkening and the readings it moved (JSON)
 LOBES_FILE = "file"
 LOBES_DEVICE_FIT = "device_fit"
 # The packed original .axf: an Image datablock never used for rendering.

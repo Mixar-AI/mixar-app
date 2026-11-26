@@ -68,6 +68,16 @@ class MATERIAL_PT_mixar_axf(Panel):
                     box.label(text=iface_("Rendering the file's lobes: the refit was not used "
                                           "because {reason}").format(reason=reason_text(fit["reason"])),
                               translate=False)
+            flop = check.get("flop", {})
+            if flop.get("applied"):
+                row = next((r for r in flop.get("readings", []) if r["geometry"] == flop.get("flop_geometry")), None)
+                if row is not None:
+                    box.label(text=iface_("Flop matched: {geo} darkened {pct:.0f}%").format(
+                        geo=row["geometry"], pct=flop["flop_darkening"] * 100), translate=False, icon='CHECKMARK')
+                    box.label(text=iface_("{before:.2f} -> {after:.2f} of the device; none below {deg:.0f} deg").format(
+                        before=row["y_ratio_before"], after=row["y_ratio_after"], deg=flop["from_deg"]),
+                        translate=False)
+                    box.label(text="Fitted to one reading: approximate between angles")
             sub = box.column(align=True)
             sub.scale_y = 0.8
             sub.label(text=check["convention"], translate=False)

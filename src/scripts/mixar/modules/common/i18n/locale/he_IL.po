@@ -1547,6 +1547,12 @@ msgstr ""
 msgid "; file lobes kept: {reason}"
 msgstr ""
 
+msgid "; flop darkened {pct:.0f}% ({geo} {before:.2f} -> {after:.2f} of the device)"
+msgstr ""
+
+msgid "; flop already matches the device"
+msgstr ""
+
 msgid "; flakes along UV map {uv} of {obj} ({u:.0f} x {v:.0f} mm per UV unit)"
 msgstr ""
 
@@ -1581,6 +1587,12 @@ msgid "Fit Lobes to Device"
 msgstr ""
 
 msgid "Car paints with device readings in the file: refit the specular lobes to those readings and render the refit when it predicts unseen angles better than the file's own lobes. Off: render the file as stored. Export always writes the original file"
+msgstr ""
+
+msgid "Match Flop Reading"
+msgstr ""
+
+msgid "Car paints with device readings in the file: darken the paint toward the flop (more than 24 degrees from the highlight) so it matches the instrument's flop reading, which the file's model shows too bright on metallics. Readings closer to the highlight are unchanged. Fitted to one reading, so approximate between angles. Export always writes the original file"
 msgstr ""
 
 msgid "Assign to Selected"
@@ -1743,6 +1755,15 @@ msgid "Trade-off: worse at {geos}"
 msgstr ""
 
 msgid "Rendering the file's lobes: the refit was not used because {reason}"
+msgstr ""
+
+msgid "Flop matched: {geo} darkened {pct:.0f}%"
+msgstr ""
+
+msgid "{before:.2f} -> {after:.2f} of the device; none below {deg:.0f} deg"
+msgstr ""
+
+msgid "Fitted to one reading: approximate between angles"
 msgstr ""
 
 msgid "Flake Mapping"

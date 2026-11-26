@@ -231,13 +231,14 @@ def refit(m: dict, d: dict, n_lobes: int = FIT_LOBES) -> dict:
     return out
 
 
-def analyse(m: dict, path: str, fit_to_device: bool) -> dict | None:
-    """The device check (and, when asked, the refit) for an imported car paint, as
-    the JSON-ready summary the material keeps. None when the file has no spectral
-    device readings. Pure: safe on a worker thread."""
+def analyse(m: dict, path: str, fit_to_device: bool, match_flop: bool = False) -> dict | None:
+    """The device check (and, when asked, the refit and the flop match) for an imported
+    car paint, as the JSON-ready summary the material keeps. None when the file has no
+    spectral device readings. Pure: safe on a worker thread."""
     from .device_readings import read_device_readings
 
-    d = dc.prepare(m, read_device_readings(path))
+    readings = read_device_readings(path)
+    d = dc.prepare(m, readings)
     if d is None:
         return None
     file_report = dc.report(d)
@@ -252,4 +253,14 @@ def analyse(m: dict, path: str, fit_to_device: bool) -> dict | None:
             "held_out_angles_mean": res["held_out_angles_mean"],
             "refit": res["refit"], "lobes": np.asarray(res["lobes"]).tolist(),
         })
+    summary["flop"] = {"requested": bool(match_flop), "applied": False}
+    if match_flop:
+        from . import flop_match
+
+        m_render = {**m, "lobes": np.asarray(summary["fit"]["lobes"])} if summary["fit"]["accepted"] else m
+        flop = flop_match.fit(dc.prepare(m_render, readings))
+        summary["flop"].update(flop, requested=True)
+        if flop["applied"]:
+            after = dc.prepare(flop_match.apply_to_table(m_render, flop["darkening"]), readings)
+            summary["flop"]["report"] = dc.report(after)
     return summary

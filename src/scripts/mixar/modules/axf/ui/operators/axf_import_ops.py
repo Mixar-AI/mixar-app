@@ -39,6 +39,15 @@ def _import_message(mat, archive_source: bool) -> str:
                 mean=fit["held_out_mean"], max=fit["held_out_max"])
         else:
             msg += rpt_("; file lobes kept: {reason}").format(reason=reason_text(fit["reason"]))
+    flop = check.get("flop", {})
+    if flop.get("requested"):
+        row = next((r for r in flop.get("readings", []) if r["geometry"] == flop.get("flop_geometry")), None)
+        if flop.get("applied") and row is not None:
+            msg += rpt_("; flop darkened {pct:.0f}% ({geo} {before:.2f} -> {after:.2f} of the device)").format(
+                pct=flop["flop_darkening"] * 100, geo=row["geometry"],
+                before=row["y_ratio_before"], after=row["y_ratio_after"])
+        else:
+            msg += rpt_("; flop already matches the device")
     return msg
 
 
@@ -93,6 +102,17 @@ class MIXIE_OT_import_axf(Operator, ImportHelper):
         ),
         default=False,
     )
+    match_flop: BoolProperty(
+        name="Match Flop Reading",
+        description=(
+            "Car paints with device readings in the file: darken the paint toward the flop "
+            "(more than 24 degrees from the highlight) so it matches the instrument's flop "
+            "reading, which the file's model shows too bright on metallics. Readings closer to "
+            "the highlight are unchanged. Fitted to one reading, so approximate between angles. "
+            "Export always writes the original file"
+        ),
+        default=False,
+    )
     assign: BoolProperty(
         name="Assign to Selected",
         description="Assign the material to the selected meshes",
@@ -115,7 +135,7 @@ class MIXIE_OT_import_axf(Operator, ImportHelper):
 
         try:
             mat = import_axf(self.filepath, archive_source=self.archive_source,
-                             fit_to_device=self.fit_to_device)
+                             fit_to_device=self.fit_to_device, match_flop=self.match_flop)
         except AxfFormatError as e:
             self.report({'ERROR'}, str(e))
             return {'CANCELLED'}

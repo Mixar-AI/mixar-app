@@ -237,3 +237,4 @@ def test_eevee_fit_from_the_table_image_matches_the_import_fit():
 def test_table_pixels_that_are_not_a_table_are_refused():
     with pytest.raises(ValueError):
         model_from_table_pixels(np.zeros((4, 4, 4), np.float32))
+

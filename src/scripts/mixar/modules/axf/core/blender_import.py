@@ -228,12 +228,14 @@ def import_svbrdf(path: str, *, archive_source: bool = True) -> bpy.types.Materi
 
 
 def import_axf(path: str, *, archive_source: bool = True,
-               fit_to_device: bool = False) -> bpy.types.Material:
+               fit_to_device: bool = False, match_flop: bool = False) -> bpy.types.Material:
     """Import an AxF car paint (CarPaint2) or SVBRDF material; other kinds are refused.
 
     Car paints with device readings in the file are compared with them (the material
     keeps the result as PROP_DEVICE_CHECK). fit_to_device: render refit lobes when the
-    refit generalises (core/device_fit.py); the packed original stays the file."""
+    refit generalises (core/device_fit.py); match_flop: darken the colour table toward
+    the flop to the device's flop reading (core/flop_match.py). The packed original stays
+    the file."""
     if representation_class(path) == SVBRDF:
         return import_svbrdf(path, archive_source=archive_source)
     m = read_cpa2(path, load_flakes=True)
@@ -246,9 +248,9 @@ def import_axf(path: str, *, archive_source: bool = True,
     archive = None
     with ThreadPoolExecutor(max_workers=3, thread_name_prefix="axf_fit") as pool, \
             tempfile.TemporaryDirectory(prefix="mixar_axf_") as tmp:
-        device_future = pool.submit(device_fit.analyse, m, path, fit_to_device)
+        device_future = pool.submit(device_fit.analyse, m, path, fit_to_device, match_flop)
         sha_future = pool.submit(sha256_file, path)
-        fit_future = None if fit_to_device else pool.submit(eevee_fit.fit, m)
+        fit_future = None if (fit_to_device or match_flop) else pool.submit(eevee_fit.fit, m)
         grain_future = pool.submit(flake_maps.grain_source, m)
         try:
             payload = build_payload(m)
@@ -263,6 +265,11 @@ def import_axf(path: str, *, archive_source: bool = True,
             if device is not None and device["fit"]["accepted"]:
                 # Only the lobe texels of the table image change; flakes and coat do not.
                 m = {**m, "lobes": np.asarray(device["fit"]["lobes"], np.float64)}
+                payload["table_image"] = build_table_image_like(m, payload)
+            if device is not None and device.get("flop", {}).get("applied"):
+                from . import flop_match
+
+                m = flop_match.apply_to_table(m, device["flop"]["darkening"])
                 payload["table_image"] = build_table_image_like(m, payload)
             if fit_future is None:
                 fit_future = pool.submit(eevee_fit.fit, m)
@@ -297,6 +304,9 @@ def import_axf(path: str, *, archive_source: bool = True,
         "table_space": m["table_space"], "coat_normal_mm": list(m["coat_normal_mm"]),
     })
     mat[C.PROP_LOBES] = C.LOBES_DEVICE_FIT if refit else C.LOBES_FILE
+    if device is not None and device.get("flop", {}).get("applied"):
+        mat[C.PROP_FLOP] = json.dumps({k: device["flop"][k] for k in (
+            "darkening", "flop_geometry", "flop_darkening", "from_deg", "to_deg", "constrained_by", "readings")})
     if device is not None:
         mat[C.PROP_DEVICE_CHECK] = json.dumps(device)
     if archive is not None:
