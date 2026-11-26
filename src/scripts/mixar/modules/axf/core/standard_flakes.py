@@ -124,7 +124,10 @@ def wire(nt, principled, images: dict) -> None:
         tex = nt.nodes.new("ShaderNodeTexImage")
         tex.image = images[key]
         tex.label = f"Flakes: {key}"
-        tex.interpolation = 'Closest'
+        # Linear, not Closest: Closest also turns off filtering and mipmaps, so EEVEE and
+        # game engines would pick one random flake texel per pixel at any normal viewing
+        # distance (glitter noise, a broken highlight) instead of averaging them.
+        tex.interpolation = 'Linear'
         tex.location = (x, y - i * 280)
         nt.links.new(uvn.outputs["UV"], tex.inputs["Vector"])
         if key in sockets:
