@@ -150,7 +150,7 @@ def build_material(axf_mat, fit: dict):
 
 
 def add_flake_uvs(objects, fit: dict) -> int:
-    """Give every mesh in objects the "AxF Flakes" UV map when the fit has flake maps."""
+    """Give every mesh in objects the "AxF_Flakes" UV map when the fit has flake maps."""
     from .standard_flakes import add_flake_uv
 
     if not fit.get("flake_maps"):

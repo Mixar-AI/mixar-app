@@ -2060,7 +2060,7 @@ msgstr ""
 msgid "Flake Maps"
 msgstr ""
 
-msgid "Add tiling flake maps (colour, metallic, roughness, normal) read through an \"AxF Flakes\" UV map at the paint's real scale; off: a plain material"
+msgid "Add tiling flake maps (colour, metallic, roughness, normal) read through an \"AxF_Flakes\" UV map at the paint's real scale; off: a plain material"
 msgstr ""
 
 msgid "Selected Objects"
@@ -2171,7 +2171,7 @@ msgstr ""
 msgid "No colour shift with angle"
 msgstr ""
 
-msgid "Flake maps: \"AxF Flakes\" UV map"
+msgid "Flake maps: \"AxF_Flakes\" UV map"
 msgstr ""
 
 msgid "No flake maps (re-import the .axf to add them)"

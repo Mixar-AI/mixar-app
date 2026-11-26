@@ -137,7 +137,7 @@ class MATERIAL_PT_mixar_axf(Panel):
         except (TypeError, ValueError):
             has_flakes = False
         if has_flakes:
-            col.label(text="Flake maps: \"AxF Flakes\" UV map", icon='TEXTURE')
+            col.label(text="Flake maps: \"AxF_Flakes\" UV map", icon='TEXTURE')
         else:
             col.label(text="No flake maps (re-import the .axf to add them)")
         layout.operator("mixie.axf_switch_material", text="Use AxF Material", icon='ARROW_LEFTRIGHT')

@@ -32,7 +32,7 @@ class MIXIE_OT_axf_bake_standard(Operator):
     flakes: BoolProperty(
         name="Flake Maps",
         description=("Add tiling flake maps (colour, metallic, roughness, normal) read through an "
-                     "\"AxF Flakes\" UV map at the paint's real scale; off: a plain material"),
+                     "\"AxF_Flakes\" UV map at the paint's real scale; off: a plain material"),
         default=True,
     )
     selected_only: BoolProperty(

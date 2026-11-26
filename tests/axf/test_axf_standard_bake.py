@@ -101,4 +101,4 @@ def test_import_keeps_the_grain_source_and_the_bake_reads_it():
     bake = BAKE.read_text(encoding="utf-8")
     assert "C.PROP_FLAKE_GRAIN" in bake and "maps_from_grain" in bake and "add_flake_uv" in bake
     flakes = (ROOT / "src/scripts/mixar/modules/axf/core/standard_flakes.py").read_text(encoding="utf-8")
-    assert 'UV_NAME = "AxF Flakes"' in flakes and '"sRGB" if key == "base" else "Non-Color"' in flakes
+    assert 'UV_NAME = "AxF_Flakes"' in flakes and '"sRGB" if key == "base" else "Non-Color"' in flakes

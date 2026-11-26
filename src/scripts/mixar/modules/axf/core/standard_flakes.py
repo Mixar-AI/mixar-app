@@ -7,7 +7,7 @@
 Worker thread (no bpy): write the four maps over one flake tile as 8-bit PNGs (base
 colour sRGB-encoded, as glTF and most engines expect; metallic, roughness and the
 tangent-space normal as data). Main thread: load and pack them, wire them into the
-Principled BSDF through the "AxF Flakes" UV map, and give each mesh that UV map: a
+Principled BSDF through the "AxF_Flakes" UV map, and give each mesh that UV map: a
 world-space box projection divided by the flake tile size, so the tile repeats at the
 paint's real scale in any app that reads a second UV channel (glTF TEXCOORD_1, FBX
 UV sets, USD primvars). The clear coat keeps its own flat normal.
@@ -19,7 +19,9 @@ import os
 
 import numpy as np
 
-UV_NAME = "AxF Flakes"
+# No space: USD writes the UV set as a primvar with spaces replaced, but Blender's
+# MaterialX export keeps the name as is, so a space left MaterialX textures without UVs.
+UV_NAME = "AxF_Flakes"
 PROP_BAKED_IMAGE = "axf_standard_map"   # on images made by a bake, so a re-bake replaces them
 MAPS = ("base", "metallic", "roughness", "normal")
 
@@ -74,7 +76,7 @@ def remove_old_images(name: str) -> None:
 
 
 def add_flake_uv(obj, tile_m: float) -> bool:
-    """Give obj's mesh the "AxF Flakes" UV map: per face, world-space position on the
+    """Give obj's mesh the "AxF_Flakes" UV map: per face, world-space position on the
     face's dominant axis, in flake tiles. False when obj has no faces."""
     mesh = obj.data
     if obj.type != 'MESH' or not mesh.polygons:
@@ -113,7 +115,7 @@ def add_flake_uv(obj, tile_m: float) -> bool:
 
 
 def wire(nt, principled, images: dict) -> None:
-    """Connect the maps to the Principled BSDF through the "AxF Flakes" UV map."""
+    """Connect the maps to the Principled BSDF through the "AxF_Flakes" UV map."""
     x = principled.location.x - 700
     y = principled.location.y
     uvn = nt.nodes.new("ShaderNodeUVMap")
