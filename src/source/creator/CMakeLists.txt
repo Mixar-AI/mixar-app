@@ -61,18 +61,13 @@ elseif(UNIX)
   list(APPEND LIB ${CURL_LIBRARIES})
   list(APPEND LIB OpenSSL::Crypto)
   list(APPEND INC ${CURL_INCLUDE_DIRS})
-  # libsecret stores the login tokens in the Secret Service (matches Python
-  # keyring). Without it the SSO tokens are never stored and every launch
-  # runs as a guest, so a build without it must not configure.
+  # Detect libsecret for secure credential storage (matches Python keyring)
   pkg_check_modules(LIBSECRET libsecret-1)
-  if(NOT LIBSECRET_FOUND)
-    message(FATAL_ERROR
-      "Mixar authentication requires libsecret development files. "
-      "Install them (Debian/Ubuntu: libsecret-1-dev, Fedora: libsecret-devel) and re-run."
-    )
+  if(LIBSECRET_FOUND)
+    add_definitions(-DHAVE_LIBSECRET)
+    list(APPEND INC ${LIBSECRET_INCLUDE_DIRS})
+    list(APPEND LIB ${LIBSECRET_LIBRARIES})
   endif()
-  list(APPEND INC ${LIBSECRET_INCLUDE_DIRS})
-  list(APPEND LIB ${LIBSECRET_LIBRARIES})
 endif()
 
 if(HAVE_FEENABLEEXCEPT)
@@ -406,7 +401,9 @@ if(WITH_PYTHON_MODULE)
     target_link_libraries(mixar PRIVATE "-framework Security")
   endif()
 
-  if(UNIX AND NOT APPLE)
+  # Link libsecret when available (Linux)
+  if(UNIX AND NOT APPLE AND LIBSECRET_FOUND)
+    target_compile_definitions(mixar PRIVATE HAVE_LIBSECRET)
     target_include_directories(mixar PRIVATE ${LIBSECRET_INCLUDE_DIRS})
     target_link_libraries(mixar PRIVATE ${LIBSECRET_LIBRARIES})
   endif()
@@ -442,7 +439,9 @@ else()
     target_link_libraries(mixar-launcher Pathcch.lib)
   endif()
 
-  if(UNIX AND NOT APPLE)
+  # Link libsecret when available (Linux)
+  if(UNIX AND NOT APPLE AND LIBSECRET_FOUND)
+    target_compile_definitions(mixar PRIVATE HAVE_LIBSECRET)
     target_include_directories(mixar PRIVATE ${LIBSECRET_INCLUDE_DIRS})
     target_link_libraries(mixar PRIVATE ${LIBSECRET_LIBRARIES})
   endif()

@@ -191,8 +191,7 @@ void mixar_glass_draw(const rcti &rect,
  * Windows enables the translucent UI bed here; wm_draw_mixar_glass composites
  * a live, GPU-blurred parent framebuffer beneath it before presenting opaque
  * pixels. Frost therefore does not depend on the driver's DWM alpha handling.
- * Vulkan can composite the wash on its RGBA backbuffer when DWM rejects native alpha.
- * High contrast and disabled desktop composition keep an opaque bed.
+ * Failure, missing framebuffer alpha or high contrast keeps an opaque bed.
  * DwmEnableBlurBehindWindow is an alpha path, not a Windows 10 blur fallback.
  * Keep the rounded HWND region to clip the final GPU composition.
  * Requests are retried after delayed native-view creation.
