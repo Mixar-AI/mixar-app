@@ -58,8 +58,11 @@ void mixar_disable_glass(HWND hwnd)
 
 }  // namespace
 
-bool Mixar_Win32GlassSetEnabled(void *hwnd_handle, const bool enable)
+bool Mixar_Win32GlassSetEnabled(void *hwnd_handle, const bool enable, bool *r_gpu_frost_allowed)
 {
+  if (r_gpu_frost_allowed) {
+    *r_gpu_frost_allowed = false;
+  }
   HWND hwnd = static_cast<HWND>(hwnd_handle);
   if (hwnd == nullptr) {
     return false;
@@ -75,6 +78,9 @@ bool Mixar_Win32GlassSetEnabled(void *hwnd_handle, const bool enable)
     return !enable;
   }
 
+  if (r_gpu_frost_allowed) {
+    *r_gpu_frost_allowed = true;
+  }
   mixar_set_bool_attr(hwnd, kDwmwaUseImmersiveDarkMode, true);
   const MARGINS margins = {-1, -1, -1, -1};
   const HRESULT frame = DwmExtendFrameIntoClientArea(hwnd, &margins);
