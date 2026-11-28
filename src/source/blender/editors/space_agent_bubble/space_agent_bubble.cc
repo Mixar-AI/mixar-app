@@ -302,7 +302,12 @@ static void agent_bubble_island_panel_color(float r_rgba[4])
   r_rgba[0] = surface[0];
   r_rgba[1] = surface[1];
   r_rgba[2] = surface[2];
+#ifdef WIN32
+  /* Opaque fallback, including Windows High Contrast. Canvas alpha would expose the host. */
+  r_rgba[3] = 1.0f;
+#else
   r_rgba[3] = surface[3];
+#endif
 }
 
 /* Agent transcript callbacks live in bf_editor_space_mixie_chat with the

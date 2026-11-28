@@ -1,0 +1,232 @@
+{
+  "base": "4b18d94d6",
+  "app": "Blender 5.3 Mixar Dev build with the changed Windows rendering sources relinked",
+  "gpu": "NVIDIA GeForce RTX 2050",
+  "driver": "592.00",
+  "windows_build": 26200,
+  "capture": "Application framebuffer, before Windows desktop presentation. GDI capture failed and the Windows Graphics Capture service was unavailable.",
+  "fault": "The test-only Windows build returned E_FAIL for DwmExtendFrameIntoClientArea on enable. The production rollback and subsequent drawing ran normally.",
+  "canvas_alpha": 0.25098039215686274,
+  "scenarios": {
+    "Vulkan before": {
+      "default": {
+        "over_white": [
+          221.0,
+          221.0,
+          221.0
+        ],
+        "over_black": [
+          30.0,
+          30.0,
+          30.0
+        ],
+        "opacity": 0.251
+      },
+      "zero-alpha": {
+        "over_white": [
+          221.0,
+          221.0,
+          221.0
+        ],
+        "over_black": [
+          30.0,
+          30.0,
+          30.0
+        ],
+        "opacity": 0.251
+      },
+      "custom": {
+        "over_white": [
+          221.0,
+          221.0,
+          221.0
+        ],
+        "over_black": [
+          30.0,
+          30.0,
+          30.0
+        ],
+        "opacity": 0.251
+      },
+      "opaque": {
+        "over_white": [
+          221.0,
+          221.0,
+          221.0
+        ],
+        "over_black": [
+          30.0,
+          30.0,
+          30.0
+        ],
+        "opacity": 0.251
+      }
+    },
+    "Vulkan fixed": {
+      "default": {
+        "over_white": [
+          57.0,
+          57.0,
+          57.0
+        ],
+        "over_black": [
+          26.0,
+          26.0,
+          26.0
+        ],
+        "opacity": 0.8784
+      },
+      "zero-alpha": {
+        "over_white": [
+          57.0,
+          57.0,
+          57.0
+        ],
+        "over_black": [
+          26.0,
+          26.0,
+          26.0
+        ],
+        "opacity": 0.8784
+      },
+      "custom": {
+        "over_white": [
+          57.0,
+          74.0,
+          42.0
+        ],
+        "over_black": [
+          44.0,
+          61.0,
+          29.0
+        ],
+        "opacity": 0.949
+      },
+      "opaque": {
+        "over_white": [
+          30.0,
+          30.0,
+          30.0
+        ],
+        "over_black": [
+          30.0,
+          30.0,
+          30.0
+        ],
+        "opacity": 1.0
+      }
+    },
+    "OpenGL reference": {
+      "default": {
+        "over_white": [
+          57.0,
+          57.0,
+          57.0
+        ],
+        "over_black": [
+          26.0,
+          26.0,
+          26.0
+        ],
+        "opacity": 0.8784
+      },
+      "zero-alpha": {
+        "over_white": [
+          57.0,
+          57.0,
+          57.0
+        ],
+        "over_black": [
+          26.0,
+          26.0,
+          26.0
+        ],
+        "opacity": 0.8784
+      },
+      "custom": {
+        "over_white": [
+          57.0,
+          74.0,
+          42.0
+        ],
+        "over_black": [
+          44.0,
+          61.0,
+          29.0
+        ],
+        "opacity": 0.949
+      },
+      "opaque": {
+        "over_white": [
+          30.0,
+          30.0,
+          30.0
+        ],
+        "over_black": [
+          30.0,
+          30.0,
+          30.0
+        ],
+        "opacity": 1.0
+      }
+    },
+    "Vulkan normal": {
+      "default": {
+        "over_white": [
+          57.0,
+          57.0,
+          57.0
+        ],
+        "over_black": [
+          26.0,
+          26.0,
+          26.0
+        ],
+        "opacity": 0.8784
+      },
+      "zero-alpha": {
+        "over_white": [
+          57.0,
+          57.0,
+          57.0
+        ],
+        "over_black": [
+          26.0,
+          26.0,
+          26.0
+        ],
+        "opacity": 0.8784
+      },
+      "custom": {
+        "over_white": [
+          57.0,
+          74.0,
+          42.0
+        ],
+        "over_black": [
+          44.0,
+          61.0,
+          29.0
+        ],
+        "opacity": 0.949
+      },
+      "opaque": {
+        "over_white": [
+          30.0,
+          30.0,
+          30.0
+        ],
+        "over_black": [
+          30.0,
+          30.0,
+          30.0
+        ],
+        "opacity": 1.0
+      }
+    }
+  },
+  "high_contrast_test": {
+    "policy": "Simulated Windows High Contrast",
+    "measured_opacity": 1.0
+  }
+}
