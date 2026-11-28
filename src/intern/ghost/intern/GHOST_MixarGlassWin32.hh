@@ -14,6 +14,7 @@
 
 #ifdef _WIN32
 
-bool Mixar_Win32GlassSetEnabled(void *hwnd, bool enable);
+/** A valid window may composite its own GPU frost even when DWM rejects native alpha. */
+bool Mixar_Win32GlassSetEnabled(void *hwnd, bool enable, bool *r_gpu_frost_allowed = nullptr);
 
 #endif

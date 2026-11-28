@@ -3669,12 +3669,14 @@ extern "C" bool Mixar_WindowSetBlurBehind(void *window_handle, bool enable)
      * does), and Blender 5.3 made Vulkan the Windows x64 default, so gating
      * frost on premultiplied composite alpha turned the island and pill
      * opaque. Premultiply only where the surface supports it. */
-    const bool dwm_ok = Mixar_Win32GlassSetEnabled(hwnd, enable);
+    bool gpu_frost_allowed;
+    const bool dwm_ok = Mixar_Win32GlassSetEnabled(hwnd, enable, &gpu_frost_allowed);
     GHOST_ContextVK *vk = static_cast<GHOST_ContextVK *>(context);
     const bool premul = enable && dwm_ok && vk->mixar_supports_non_opaque_composite_alpha();
     /* A failed switch leaves the swapchain opaque, which the frost tolerates. */
     vk->mixar_set_premultiplied_composite_alpha(premul);
-    return dwm_ok;
+    /* The rounded HWND can present our finished GPU composite after DWM rejects alpha. */
+    return dwm_ok || gpu_frost_allowed;
   }
 #endif
   if (enable && !Mixar_WindowHasAlphaChannel(window_handle)) {
