@@ -5,7 +5,9 @@
 """File > Import / Export for X-Rite AxF materials (car paints and SVBRDFs).
 
 Agent-drivable: ``bpy.ops.mixie.import_axf(filepath=...)`` imports without a
-file browser and assigns the material to the selected meshes.
+file browser. The material is only added to the file's materials (it shows in every
+material dropdown and is kept on save); nothing is assigned unless a script passes
+``assign=True``, which assigns it to the selected meshes and places its maps.
 """
 
 import os
@@ -115,10 +117,13 @@ class MIXIE_OT_import_axf(Operator, ImportHelper):
         ),
         default=False,
     )
+    # Import only adds the material; scripts may still assign it in the same call.
     assign: BoolProperty(
         name="Assign to Selected",
-        description="Assign the material to the selected meshes",
-        default=True,
+        description="Assign the material to the selected meshes (scripts only; the import "
+                    "dialog never assigns)",
+        default=False,
+        options={'HIDDEN', 'SKIP_SAVE'},
     )
     flakes_along_uv: BoolProperty(
         name="Real Size Along UV Maps",
@@ -126,9 +131,11 @@ class MIXIE_OT_import_axf(Operator, ImportHelper):
             "Place the flakes, clear coat or texture along each selected mesh's UV map, every "
             "UV island rescaled to the scan's real size (works with CAD models in mm or cm and "
             "with islands at different densities). Meshes without a usable UV map get the box "
-            "projection at real size instead. Off: box projection on every mesh"
+            "projection at real size instead. Off: box projection on every mesh. Only with "
+            "Assign to Selected"
         ),
         default=True,
+        options={'HIDDEN', 'SKIP_SAVE'},
     )
 
     def execute(self, context):
@@ -147,13 +154,19 @@ class MIXIE_OT_import_axf(Operator, ImportHelper):
             return {'CANCELLED'}
 
         meshes = [o for o in context.selected_objects if o.type == 'MESH'] if self.assign else []
+        if not meshes:
+            mat.use_fake_user = True      # unassigned: keep it in the file on save
         for obj in meshes:
             if obj.data.materials:
                 obj.data.materials[0] = mat
             else:
                 obj.data.materials.append(mat)
         msg = _import_message(mat, self.archive_source)
-        if meshes and self.flakes_along_uv:
+        if not meshes:
+            from mixar.modules.common.i18n import rpt_
+
+            msg += rpt_("; added to the material list, not assigned")
+        elif self.flakes_along_uv:
             msg += _flake_mapping_message(mat, context, meshes)
         self.report({'INFO'}, msg)
         return {'FINISHED'}

@@ -115,6 +115,20 @@ def test_import_places_flakes_along_clean_uvs():
     assert "real_size_uv.apply(mat, meshes)" in src
 
 
+def test_import_only_adds_the_material():
+    """The import dialog never assigns, whatever is selected; only a script's assign=True
+    does. An unassigned material keeps a fake user so saving keeps it."""
+    src = (ROOT / "src/scripts/mixar/modules/axf/ui/operators/axf_import_ops.py").read_text(
+        encoding="utf-8")
+    cls = next(n for n in ast.parse(src).body
+               if isinstance(n, ast.ClassDef) and n.name == "MIXIE_OT_import_axf")
+    prop = next(n for n in cls.body if isinstance(n, ast.AnnAssign) and getattr(n.target, "id", "") == "assign")
+    kw = {k.arg: k.value for k in prop.annotation.keywords}
+    assert ast.literal_eval(kw["default"]) is False
+    assert "HIDDEN" in ast.literal_eval(kw["options"]) and "SKIP_SAVE" in ast.literal_eval(kw["options"])
+    assert "if self.assign else []" in src and "mat.use_fake_user = True" in src
+
+
 def test_operator_contract():
     tree = ast.parse(OPS.read_text(encoding="utf-8"))
     cls = next(n for n in tree.body if isinstance(n, ast.ClassDef))

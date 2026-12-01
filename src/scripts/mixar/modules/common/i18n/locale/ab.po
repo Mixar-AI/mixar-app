@@ -1586,13 +1586,16 @@ msgstr ""
 msgid "Assign to Selected"
 msgstr ""
 
-msgid "Assign the material to the selected meshes"
+msgid "Assign the material to the selected meshes (scripts only; the import dialog never assigns)"
 msgstr ""
 
 msgid "Real Size Along UV Maps"
 msgstr ""
 
-msgid "Place the flakes, clear coat or texture along each selected mesh's UV map, every UV island rescaled to the scan's real size (works with CAD models in mm or cm and with islands at different densities). Meshes without a usable UV map get the box projection at real size instead. Off: box projection on every mesh"
+msgid "Place the flakes, clear coat or texture along each selected mesh's UV map, every UV island rescaled to the scan's real size (works with CAD models in mm or cm and with islands at different densities). Meshes without a usable UV map get the box projection at real size instead. Off: box projection on every mesh. Only with Assign to Selected"
+msgstr ""
+
+msgid "; added to the material list, not assigned"
 msgstr ""
 
 msgid "Export AxF Material"
