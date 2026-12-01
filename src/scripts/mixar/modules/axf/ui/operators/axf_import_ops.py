@@ -53,6 +53,23 @@ def _import_message(mat, archive_source: bool) -> str:
     return msg
 
 
+def _tileable_message(mat) -> str:
+    """What Make Tileable did to an SVBRDF scan, if anything."""
+    import json
+
+    from mixar.modules.axf.core.blender_import import PROP_TILEABLE
+    from mixar.modules.common.i18n import rpt_
+
+    raw = mat.get(PROP_TILEABLE)
+    if not raw:
+        return ""
+    info = json.loads(raw)
+    if info.get("skipped"):
+        return rpt_("; already tileable")
+    return rpt_("; made tileable (worst line {before:.1f}x -> {after:.1f}x the texture's own)").format(
+        before=max(info["worst_before"]), after=max(info["worst_after"]))
+
+
 def _flake_mapping_message(mat, context, meshes) -> str:
     """Place the material's maps at real size on every assigned mesh ("AxF Real Size": each
     mesh's UV islands rescaled to metres, or a box projection where it has no usable UV
@@ -117,6 +134,17 @@ class MIXIE_OT_import_axf(Operator, ImportHelper):
         ),
         default=False,
     )
+    make_tileable: BoolProperty(
+        name="Make Tileable",
+        description=(
+            "SVBRDF scans (interior leather, plastics, fabrics) that are plain crops: even out "
+            "their slow brightness and relief drift and cover the break between repeats with "
+            "matching texture from the same scan, so no line shows every tile. The tile keeps "
+            "its size; about a fifth of the texels move. Off: the scan exactly as measured. "
+            "Export always writes the original file"
+        ),
+        default=True,
+    )
     # Import only adds the material; scripts may still assign it in the same call.
     assign: BoolProperty(
         name="Assign to Selected",
@@ -144,7 +172,8 @@ class MIXIE_OT_import_axf(Operator, ImportHelper):
 
         try:
             mat = import_axf(self.filepath, archive_source=self.archive_source,
-                             fit_to_device=self.fit_to_device, match_flop=self.match_flop)
+                             fit_to_device=self.fit_to_device, match_flop=self.match_flop,
+                             make_tileable=self.make_tileable)
         except AxfFormatError as e:
             self.report({'ERROR'}, str(e))
             return {'CANCELLED'}
@@ -161,7 +190,7 @@ class MIXIE_OT_import_axf(Operator, ImportHelper):
                 obj.data.materials[0] = mat
             else:
                 obj.data.materials.append(mat)
-        msg = _import_message(mat, self.archive_source)
+        msg = _import_message(mat, self.archive_source) + _tileable_message(mat)
         if not meshes:
             from mixar.modules.common.i18n import rpt_
 

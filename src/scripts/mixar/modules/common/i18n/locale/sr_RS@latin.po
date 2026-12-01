@@ -1931,6 +1931,12 @@ msgstr ""
 msgid "; flop already matches the device"
 msgstr ""
 
+msgid "; already tileable"
+msgstr ""
+
+msgid "; made tileable (worst line {before:.1f}x -> {after:.1f}x the texture's own)"
+msgstr ""
+
 msgid "; maps at real size along the UV maps of {n} objects"
 msgstr ""
 
@@ -1965,6 +1971,12 @@ msgid "Match Flop Reading"
 msgstr ""
 
 msgid "Car paints with device readings in the file: darken the paint toward the flop (more than 24 degrees from the highlight) so it matches the instrument's flop reading, which the file's model shows too bright on metallics. Readings closer to the highlight are unchanged. Fitted to one reading, so approximate between angles. Export always writes the original file"
+msgstr ""
+
+msgid "Make Tileable"
+msgstr ""
+
+msgid "SVBRDF scans (interior leather, plastics, fabrics) that are plain crops: even out their slow brightness and relief drift and cover the break between repeats with matching texture from the same scan, so no line shows every tile. The tile keeps its size; about a fifth of the texels move. Off: the scan exactly as measured. Export always writes the original file"
 msgstr ""
 
 msgid "Assign to Selected"
@@ -2124,6 +2136,9 @@ msgid "Original file kept in the .blend"
 msgstr ""
 
 msgid "Original file not kept"
+msgstr ""
+
+msgid "Made tileable at import (drift evened, seams covered)"
 msgstr ""
 
 msgid "Model vs Device Readings"

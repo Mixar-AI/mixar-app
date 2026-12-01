@@ -46,6 +46,11 @@ class MATERIAL_PT_mixar_axf(Panel):
         kept = mat.get(C.PROP_ARCHIVE) is not None
         col.label(text=iface_("Original file kept in the .blend") if kept
                   else iface_("Original file not kept"), translate=False)
+        from mixar.modules.axf.core.blender_import import PROP_TILEABLE
+
+        tile = mat.get(PROP_TILEABLE)
+        if tile and '"skipped"' not in tile:
+            col.label(text="Made tileable at import (drift evened, seams covered)", icon='MESH_GRID')
 
         check = device_check(mat)
         if check is not None:

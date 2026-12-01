@@ -38,6 +38,8 @@ from .svbrdf_reader import SVBRDF, read_svbrdf, representation_class
 
 logger = get_logger(__name__)
 
+PROP_TILEABLE = "axf_tileable"     # SVBRDF: made tileable at import (json, svbrdf_tileable)
+
 
 def _write_exr(path: str, image_rows: np.ndarray, *, half: bool = False) -> None:
     """Write float RGBA (or half RGB); image_rows[0] is the row Cycles reads first."""
@@ -204,8 +206,14 @@ def build_svbrdf_material(m: dict, atlas_img, preview_img, *, name: str):
     return mat
 
 
-def import_svbrdf(path: str, *, archive_source: bool = True) -> bpy.types.Material:
+def import_svbrdf(path: str, *, archive_source: bool = True,
+                  make_tileable: bool = True) -> bpy.types.Material:
     m = read_svbrdf(path)
+    tile_info = None
+    if make_tileable:                 # the scans are plain crops: hide the break per tile
+        from .svbrdf_tileable import make_tileable as _tileable
+
+        m, tile_info = _tileable(m)
     atlas = build_svbrdf_atlas(m)
     base = m["name"] or os.path.splitext(os.path.basename(path))[0]
     h = atlas.shape[0] - 1
@@ -224,6 +232,8 @@ def import_svbrdf(path: str, *, archive_source: bool = True) -> bpy.types.Materi
     })
     if archive_source:
         mat[C.PROP_ARCHIVE] = _archive_source(path, os.path.basename(path))
+    if tile_info is not None:
+        mat[PROP_TILEABLE] = json.dumps(tile_info)
     if m["extra_materials"]:
         logger.warning("[AxF] %s holds %d more materials; imported the first (%s)",
                        os.path.basename(path), len(m["extra_materials"]), m["name"])
@@ -231,8 +241,8 @@ def import_svbrdf(path: str, *, archive_source: bool = True) -> bpy.types.Materi
     return mat
 
 
-def import_axf(path: str, *, archive_source: bool = True,
-               fit_to_device: bool = False, match_flop: bool = False) -> bpy.types.Material:
+def import_axf(path: str, *, archive_source: bool = True, fit_to_device: bool = False,
+               match_flop: bool = False, make_tileable: bool = True) -> bpy.types.Material:
     """Import an AxF car paint (CarPaint2) or SVBRDF material; other kinds are refused.
 
     Car paints with device readings in the file are compared with them (the material
@@ -241,7 +251,7 @@ def import_axf(path: str, *, archive_source: bool = True,
     the flop to the device's flop reading (core/flop_match.py). The packed original stays
     the file."""
     if representation_class(path) == SVBRDF:
-        return import_svbrdf(path, archive_source=archive_source)
+        return import_svbrdf(path, archive_source=archive_source, make_tileable=make_tileable)
     m = read_cpa2(path, load_flakes=True)
     file_lobes = m["lobes"]
     base = m["name"] or os.path.splitext(os.path.basename(path))[0]
