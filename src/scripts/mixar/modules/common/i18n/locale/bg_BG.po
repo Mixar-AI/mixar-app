@@ -1667,6 +1667,15 @@ msgstr "Премахване"
 msgid "X-Rite AxF Material (.axf)"
 msgstr ""
 
+msgid "Reset to Scan Size"
+msgstr ""
+
+msgid "Set Map Scale back to 1.0: the flakes, clear coat and textures at the scan's measured size"
+msgstr ""
+
+msgid "AxF maps at the scan's size"
+msgstr ""
+
 msgid "Bake to Standard Material"
 msgstr ""
 
@@ -1769,7 +1778,7 @@ msgstr ""
 msgid "Use Box Projection"
 msgstr ""
 
-msgid "Box projection at real size (seams on curved parts)"
+msgid "Box projection at real size"
 msgstr ""
 
 msgid "Use UV Maps"
@@ -1782,6 +1791,24 @@ msgid "Standard Material (for Export)"
 msgstr ""
 
 msgid "Use Standard"
+msgstr ""
+
+msgid "Map Scale"
+msgstr ""
+
+msgid "Flakes"
+msgstr ""
+
+msgid "Coat"
+msgstr ""
+
+msgid "Texture"
+msgstr "Текстура"
+
+msgid "{kind}: {size} (scan size)"
+msgstr ""
+
+msgid "{kind}: {size} (scan {scan:.1f} mm)"
 msgstr ""
 
 msgid "Baked from {name}"
@@ -1806,6 +1833,9 @@ msgid "No flake maps (re-import the .axf to add them)"
 msgstr ""
 
 msgid "Use AxF Material"
+msgstr ""
+
+msgid "Size of the AxF material's flakes, clear coat and textures relative to the scan (1.0 = the measured real size; 2.0 = twice as large). Applies to every object using the material and to Bake to Standard Material"
 msgstr ""
 
 msgid "Ready for input"
@@ -19028,9 +19058,6 @@ msgstr "Не е избрана четка"
 
 msgid "Spacing"
 msgstr "Разстояние"
-
-msgid "Texture"
-msgstr "Текстура"
 
 msgid "Offset"
 msgstr "Отместване"

@@ -100,8 +100,9 @@ class MATERIAL_PT_mixar_axf(Panel):
                              icon='FILE_REFRESH').mapping = 'UV'
                 col.operator("mixie.axf_flake_mapping", text="Use Box Projection").mapping = 'BOX'
             else:
-                box.label(text="Box projection at real size (seams on curved parts)")
+                box.label(text="Box projection at real size")
                 box.operator("mixie.axf_flake_mapping", text="Use UV Maps", icon='UV').mapping = 'UV'
+            self._draw_map_scale(box, mat)
 
         nodes = [n for n in (mat.node_tree.nodes if mat.node_tree else [])
                  if n.bl_idname == C.NODE_IDNAME]
@@ -121,6 +122,31 @@ class MATERIAL_PT_mixar_axf(Panel):
             row.operator("mixie.axf_bake_standard", icon='NODE_MATERIAL')
             if partner(mat) is not None:
                 row.operator("mixie.axf_switch_material", text="Use Standard", icon='ARROW_LEFTRIGHT')
+
+    @staticmethod
+    def _draw_map_scale(box, mat) -> None:
+        """Map Scale slider, the tile sizes it gives and the way back to the scan's size."""
+        from mixar.modules.axf.core import map_scale
+        from mixar.modules.common.i18n import iface_, n_
+
+        if not hasattr(mat, "axf_map_scale"):
+            return
+        row = box.row(align=True)
+        row.prop(mat, "axf_map_scale", text="Map Scale")
+        row.operator("mixie.axf_map_scale_reset", text="", icon='LOOP_BACK')
+        names = {map_scale.KIND_FLAKES: n_("Flakes"), map_scale.KIND_COAT: n_("Coat"),
+                 map_scale.KIND_TEXTURE: n_("Texture")}
+        col = box.column(align=True)
+        col.scale_y = 0.8
+        for kind, scan, now in map_scale.sizes(mat):
+            size = (f"{now[0]:.1f} mm" if abs(now[0] - now[1]) < 0.05
+                    else f"{now[0]:.1f} x {now[1]:.1f} mm")
+            if abs(now[0] - scan[0]) < 1e-6:
+                text = iface_("{kind}: {size} (scan size)").format(kind=iface_(names[kind]), size=size)
+            else:
+                text = iface_("{kind}: {size} (scan {scan:.1f} mm)").format(
+                    kind=iface_(names[kind]), size=size, scan=scan[0])
+            col.label(text=text, translate=False)
 
     @staticmethod
     def _draw_standard(layout, mat) -> bool:

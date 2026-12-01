@@ -71,6 +71,9 @@ def gather(mat) -> dict:
             job["tile_m"] = float(json.loads(mat.get("axf_model", "{}"))["patch_mm"][0]) / 1000.0
         except (KeyError, IndexError, TypeError, ValueError):
             job["tile_m"] = 0.0256
+        from .map_scale import bake_tile_m
+
+        job["tile_m"] = bake_tile_m(mat, job["tile_m"])     # the artist's Map Scale
     return job
 
 

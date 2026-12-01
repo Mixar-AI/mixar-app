@@ -123,6 +123,10 @@ def _tile_coordinates(nt, uv_m, size_mm, x: float, y: float):
     scale = nt.nodes.new("ShaderNodeVectorMath"); scale.operation = 'MULTIPLY'; scale.location = (x, y)
     nt.links.new(uv_m, scale.inputs[0])
     scale.inputs[1].default_value = (1000.0 / size_mm[0], 1000.0 / size_mm[1], 0.0)
+    scale.name = scale.label = "AxF Map Tile"
+    from .map_scale import record_tile
+
+    record_tile(scale, size_mm)          # Map Scale's 1.0 (core/map_scale.py)
     return scale.outputs[0]
 
 
