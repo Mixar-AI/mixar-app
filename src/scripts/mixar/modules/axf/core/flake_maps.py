@@ -73,6 +73,26 @@ def flake_statistics(m: dict) -> dict:
     return {"bin_deg": nb, "bins": bins, "ior": float(m["ior"]), "refractive": bool(m["refractive"])}
 
 
+def _resample_axis(a: np.ndarray, size: int, axis: int) -> np.ndarray:
+    """Resample one axis to size: box-average when it shrinks by a whole factor, otherwise
+    nearest texel (a smaller patch is repeated, never blurred, so its flakes stay crisp)."""
+    n = a.shape[axis]
+    if n == size:
+        return a
+    if n > size and n % size == 0:
+        step = n // size
+        shape = a.shape[:axis] + (size, step) + a.shape[axis + 1:]
+        return a.reshape(shape).mean(axis=axis + 1)
+    idx = np.minimum(((np.arange(size) + 0.5) * n / size).astype(np.int64), n - 1)
+    return np.take(a, idx, axis=axis)
+
+
+def _resample_patch(rgb: np.ndarray, size: int) -> np.ndarray:
+    """A flake patch (rows, cols, 3) of any size, square or not, as size x size covering the
+    same physical patch: the grain tile maps onto one patch (patch_mm), whatever its texels."""
+    return _resample_axis(_resample_axis(rgb, size, 0), size, 1)
+
+
 def grain_source(m: dict, size: int = TILE) -> dict | None:
     """What the bake needs from the flakes (None for a paint without them): the strongest
     bin's image in linear Rec.709 over its plain highlight, size x size, and the stats."""
@@ -80,10 +100,7 @@ def grain_source(m: dict, size: int = TILE) -> dict | None:
         return None
     stats = flake_statistics(m)
     strongest = max(stats["bins"], key=lambda b: b["energy"])
-    rgb = m["flakes"][strongest["patch"]] @ flake_rgb_matrix(m).T
-    if rgb.shape[0] != size:
-        step = max(rgb.shape[0] // size, 1)
-        rgb = rgb[: size * step, : size * step].reshape(size, step, size, step, 3).mean(axis=(1, 3))
+    rgb = _resample_patch(m["flakes"][strongest["patch"]] @ flake_rgb_matrix(m).T, size)
     rel = rgb / max(strongest["plain_y"], 1e-9)
     return {"rel": rel.astype(np.float32), "stats": stats}
 

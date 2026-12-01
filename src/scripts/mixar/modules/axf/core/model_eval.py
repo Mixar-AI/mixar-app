@@ -19,6 +19,7 @@ import math
 import numpy as np
 
 from .approx_fit import _ct, _fresnel, _refract, _table_lookup
+from .flake_virtual import stored_row
 from .payload import complete_table
 
 
@@ -46,6 +47,7 @@ def _flake_mean(m: dict, patch_means, thH: float, thD: float) -> np.ndarray:
     zero = np.zeros(patch_means.shape[1])
 
     def corner(hi, di):
+        di = stored_row(m, di) if di >= 0 else di   # virtual thetaI bins read a stored row
         if di < 0 or di >= rows or hi < 0 or hi >= cols:
             return zero
         p = int(lut[di, hi])

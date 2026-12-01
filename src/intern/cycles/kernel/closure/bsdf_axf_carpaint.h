@@ -62,6 +62,7 @@ struct AxfCarPaintParams {
   int n_lobes;
   float c[AXF_MAX_LOBES], m[AXF_MAX_LOBES], f0[AXF_MAX_LOBES];
   int num_theta_f, lut_rows, lut_cols;
+  int num_theta_i; /* > 0 and < num_theta_f: virtual thetaI flake slices; else 0. */
   int atlas_cols, patch_w, patch_h, table_h, table_row0, atlas_w, atlas_h;
   float table_offset; /* Colour table texel centre offset: 0 (2016 files) or 0.5 (2026). */
   float3 flake_m0, flake_m1, flake_m2; /* Rows of the flake colour matrix. */
@@ -72,7 +73,8 @@ struct AxfCarPaintParams {
  * 1: (n_lobes, num_theta_f, lut_rows, lut_cols)
  * 2: (atlas_cols, patch_w, patch_h, table_h)
  * 3: (table_row0, atlas_w, atlas_h, table texel offset)
- * 4..6: flake colour matrix rows (stored RGB -> linear Rec.709)
+ * 4..6: flake colour matrix rows (stored RGB -> linear Rec.709); 4.w: NumThetaI when the
+ *       flakes use virtual thetaI slices (NumThetaI < NumThetaF), else 0
  * 7..7+n_lobes-1: (c, m, F0, 0)
  * then ceil(lut_rows * lut_cols / 4) texels of LUT entries (patch index, or -1). */
 #define AXF_PARAM_HEADER 7
@@ -129,7 +131,9 @@ ccl_device void axf_load_params(KernelGlobals kg,
   p->atlas_w = int(h3.y);
   p->atlas_h = int(h3.z);
   p->table_offset = h3.w;
-  p->flake_m0 = make_float3(axf_param(kg, sd, bsdf, 4));
+  const float4 h4 = axf_param(kg, sd, bsdf, 4);
+  p->flake_m0 = make_float3(h4);
+  p->num_theta_i = int(h4.w); /* 0 in streams written before virtual slices */
   p->flake_m1 = make_float3(axf_param(kg, sd, bsdf, 5));
   p->flake_m2 = make_float3(axf_param(kg, sd, bsdf, 6));
   for (int k = 0; k < p->n_lobes; k++) {
@@ -246,15 +250,46 @@ ccl_device float3 axf_table(KernelGlobals kg,
   return (1.0f - fy) * ((1.0f - fx) * v00 + fx * v01) + fy * ((1.0f - fx) * v10 + fx * v11);
 }
 
-/* Nearest-texel fetch from one flake patch in the atlas (stored colour space). */
+/* Virtual thetaI flake slices (NumThetaI < NumThetaF): X-Rite's per-bin patch offsets, bin d
+ * at (offsets[2d], offsets[2d + 1]), used with X-Rite's permission. Keep identical to the
+ * EEVEE library (gpu_shader_material_axf_carpaint_lib) and mixar/modules/axf/core/
+ * flake_virtual.py. */
+#define AXF_FLAKE_OFFSET_PAIRS 45
+ccl_device_inline float2 axf_flake_offset(const int bin)
+{
+  const float offsets[2 * AXF_FLAKE_OFFSET_PAIRS] = {
+      0.2337269590f, 0.8823386898f, 0.4845325205f, 0.0793774467f, 0.6743741046f, 0.0815177151f,
+      0.5103206574f, 0.7493742577f, 0.6765019501f, 0.5858515895f, 0.0373273249f, 0.4188504931f,
+      0.7854632330f, 0.9488897296f, 0.1448225946f, 0.9828116549f, 0.0047927115f, 0.0781099496f,
+      0.5575552718f, 0.7600885410f, 0.8365820088f, 0.5743565992f, 0.6763516161f, 0.9535674100f,
+      0.7144283275f, 0.7809197600f, 0.3316376986f, 0.2921663784f, 0.2858876519f, 0.6901584751f,
+      0.8054559712f, 0.0602198739f, 0.0967901990f, 0.5744455272f, 0.7029143193f, 0.3614076419f,
+      0.6103174857f, 0.4013194986f, 0.4869231275f, 0.3439596611f, 0.0400759245f, 0.7565069224f,
+      0.2502401785f, 0.0326807241f, 0.0697596838f, 0.2420899525f, 0.1016969505f, 0.9291968916f,
+      0.7175966725f, 0.1885724865f, 0.2433946687f, 0.7560654553f, 0.3379812734f, 0.5997581410f,
+      0.3887638151f, 0.0653319398f, 0.8621750481f, 0.6569763640f, 0.6222405320f, 0.0815121105f,
+      0.8334355493f, 0.2661713284f, 0.5374210835f, 0.5589914055f, 0.2289622442f, 0.0384152664f,
+      0.9767260679f, 0.3283991470f, 0.3867797853f, 0.4430296545f, 0.9824470867f, 0.5148291621f,
+      0.3722282434f, 0.1419718671f, 0.7082816823f, 0.0911295516f, 0.7703833607f, 0.9127773987f,
+      0.1744316441f, 0.9608299486f, 0.3328830506f, 0.9878704079f, 0.7767569639f, 0.5663943231f,
+      0.1387123362f, 0.4696124549f, 0.1906680432f, 0.6614293796f, 0.7996986034f, 0.9558977788f
+  };
+  const int k = bin % AXF_FLAKE_OFFSET_PAIRS;
+  return make_float2(offsets[2 * k], offsets[2 * k + 1]);
+}
+
+/* Nearest-texel fetch from one flake patch in the atlas (stored colour space), at patch
+ * coordinates (u, v). */
 ccl_device float3 axf_flake_texel(KernelGlobals kg,
                                   ccl_private ShaderData *sd,
                                   const ccl_private AxfCarPaintBsdf *bsdf,
                                   const ccl_private AxfCarPaintParams *p,
-                                  const int patch)
+                                  const int patch,
+                                  const float u,
+                                  const float v)
 {
-  const float fu = bsdf->u - floorf(bsdf->u);
-  const float fv = bsdf->v - floorf(bsdf->v);
+  const float fu = u - floorf(u);
+  const float fv = v - floorf(v);
   const int xi = min(int(floorf(fu * float(p->patch_w))), p->patch_w - 1);
   const int yi = min(int(floorf(fv * float(p->patch_h))), p->patch_h - 1);
   const int ax = (patch % p->atlas_cols) * p->patch_w + xi;
@@ -267,7 +302,8 @@ ccl_device float3 axf_flake_corner(KernelGlobals kg,
                                    const ccl_private AxfCarPaintBsdf *bsdf,
                                    const ccl_private AxfCarPaintParams *p,
                                    const int hi,
-                                   const int di)
+                                   const int di,
+                                   const float2 uv)
 {
   if (di < 0 || di >= p->lut_rows || hi < 0 || hi >= p->lut_cols) {
     return zero_float3();
@@ -276,7 +312,7 @@ ccl_device float3 axf_flake_corner(KernelGlobals kg,
   if (patch < 0) {
     return zero_float3();
   }
-  return axf_flake_texel(kg, sd, bsdf, p, patch);
+  return axf_flake_texel(kg, sd, bsdf, p, patch, uv.x, uv.y);
 }
 
 /* Flake BTF: bilinear in (thetaF = thetaH, thetaI = thetaD) bins of width
@@ -302,10 +338,29 @@ ccl_device float3 axf_flakes(KernelGlobals kg,
   const int d0 = int(floorf(bd));
   const float wh = bh - float(h0);
   const float wd = bd - float(d0);
-  const float3 c00 = axf_flake_corner(kg, sd, bsdf, p, h0, d0);
-  const float3 c10 = axf_flake_corner(kg, sd, bsdf, p, h0 + 1, d0);
-  const float3 c01 = axf_flake_corner(kg, sd, bsdf, p, h0, d0 + 1);
-  const float3 c11 = axf_flake_corner(kg, sd, bsdf, p, h0 + 1, d0 + 1);
+  int r0 = d0;
+  int r1 = d0 + 1;
+  float2 uv0 = make_float2(bsdf->u, bsdf->v);
+  float2 uv1 = uv0;
+  if (p->num_theta_i > 0 && p->num_theta_i < p->num_theta_f) {
+    /* Virtual thetaI slices, as X-Rite's decoder: each odd bin of the two transposes the
+     * coordinates, each bin adds its offset, then reads the stored row d * NI / NF. */
+    float2 t = uv0;
+    if ((r0 & 1) == 1) {
+      t = make_float2(t.y, t.x);
+    }
+    if ((r1 & 1) == 1) {
+      t = make_float2(t.y, t.x);
+    }
+    uv0 = t + axf_flake_offset(r0);
+    uv1 = t + axf_flake_offset(r1);
+    r0 = (r0 * p->num_theta_i) / p->num_theta_f;
+    r1 = (r1 * p->num_theta_i) / p->num_theta_f;
+  }
+  const float3 c00 = axf_flake_corner(kg, sd, bsdf, p, h0, r0, uv0);
+  const float3 c10 = axf_flake_corner(kg, sd, bsdf, p, h0 + 1, r0, uv0);
+  const float3 c01 = axf_flake_corner(kg, sd, bsdf, p, h0, r1, uv1);
+  const float3 c11 = axf_flake_corner(kg, sd, bsdf, p, h0 + 1, r1, uv1);
   const float3 rgb_e = (1.0f - wd) * ((1.0f - wh) * c00 + wh * c10) +
                        wd * ((1.0f - wh) * c01 + wh * c11);
   return make_float3(dot(p->flake_m0, rgb_e), dot(p->flake_m1, rgb_e), dot(p->flake_m2, rgb_e));

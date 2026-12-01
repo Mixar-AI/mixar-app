@@ -26,6 +26,7 @@ import math
 
 import numpy as np
 
+from .flake_virtual import is_virtual, shifted_patch, stored_row, virtual_rows
 from .payload import flake_rgb_matrix, table_rgb709
 
 N_VIEW = 64
@@ -149,10 +150,16 @@ def fit(m: dict) -> dict:
            "flake_rows": 0}
     if m.get("flakes") is not None and m["lut"].size:
         lut = m["lut"]
-        rows = lut.shape[0]
         fm = flake_rgb_matrix(m)
-        # thetaH = 0 slice of every thetaI row, plus a zero tile past the last row.
-        tiles = [m["flakes"][lut[r, 0]] @ fm.T for r in range(rows)]
+        # thetaH = 0 slice of every thetaI bin, plus a zero tile past the last row. Virtual
+        # thetaI bins (NumThetaI < NumThetaF) read a stored row, shifted by the bin's offset
+        # and transposed (the two bins of a lookup hold one odd bin: one transpose).
+        rows = virtual_rows(m, lut.shape[0])
+        virtual = is_virtual(m)
+        tiles = []
+        for d in range(rows):
+            patch = m["flakes"][lut[stored_row(m, d), 0]] @ fm.T
+            tiles.append(shifted_patch(patch, d, transpose=True) if virtual else patch)
         tiles.append(np.zeros_like(tiles[0]))
         pos = np.clip(np.stack(tiles), 0, None)       # (rows + 1, V, U, 3) linear Rec.709
         mean_pos = pos.reshape(rows + 1, -1, 3).mean(1)

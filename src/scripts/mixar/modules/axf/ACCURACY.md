@@ -122,9 +122,10 @@ active) or readings at more angles are what would close the gap.
 Anything the renderer cannot reproduce exactly is refused with a message that names it:
 BTF materials, anisotropic Cook-Torrance lobes, Fresnel and Cook-Torrance variants other
 than the ones checked, clear coats with solid-angle compression or resources other than
-an index of refraction and a normal map, flake parameterisations other than `ThetaFI`
-and flake tables with virtual thetaI slices, and SVBRDF variants beyond Lambert plus one
-Ward or GGX lobe.
+an index of refraction and a normal map, flake parameterisations other than `ThetaFI`,
+and SVBRDF variants beyond Lambert plus one Ward or GGX lobe. Flake tables with virtual
+thetaI slices (fewer thetaI than thetaF samples) are rendered as X-Rite's decoder does,
+with X-Rite's own per-slice offsets.
 
 ## Your scan file
 

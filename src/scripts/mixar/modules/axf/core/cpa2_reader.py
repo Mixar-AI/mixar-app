@@ -247,11 +247,8 @@ def read_cpa2(path: str, *, load_flakes: bool = True) -> dict:
                     "(only 'ThetaFI', flakes indexed by thetaF and thetaI)")
             out["num_theta_f"] = int(flakes["NumThetaF"][()])
             out["num_theta_i"] = int(flakes["NumThetaI"][()])
-            if out["num_theta_i"] < out["num_theta_f"]:
-                # X-Rite then synthesises "virtual" thetaI slices by shifting patches.
-                raise AxfFormatError(
-                    f"Flake BTF with NumThetaI {out['num_theta_i']} < NumThetaF {out['num_theta_f']} "
-                    "(virtual thetaI slices) is not supported yet")
+            # NumThetaI < NumThetaF: the renderers synthesise "virtual" thetaI slices by
+            # shifting the stored patches (core/flake_virtual.py).
             out["lut"] = np.asarray(flakes["PatchesLookupTable"][()], np.int64)
             patch_groups = _resource(material, flakes["com.xrite.Resources/Data"])
             parent = patch_groups[0].parent

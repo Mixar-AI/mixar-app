@@ -25,6 +25,7 @@ import math
 import numpy as np
 
 from .. import constants as C
+from .flake_virtual import is_virtual
 
 
 def spectral_to_rec709_matrix(wavelengths) -> np.ndarray:
@@ -109,7 +110,9 @@ def build_table_image(m: dict, atlas_columns: int, patch_shape, atlas_shape=(0, 
         (len(lobes), m["num_theta_f"], lut_rows, lut_cols),
         (atlas_columns, patch_w, patch_h, nd),
         (0.0, 0.0, 0.0, 0.0),  # (table_row0, atlas_w, atlas_h, table texel offset), below
-        (fm[0, 0], fm[0, 1], fm[0, 2], 0.0),
+        # .w: NumThetaI when the flakes use virtual thetaI slices (NumThetaI < NumThetaF),
+        # else 0. Streams written before this read 0 there: no virtual slices.
+        (fm[0, 0], fm[0, 1], fm[0, 2], float(m["num_theta_i"]) if is_virtual(m) else 0.0),
         (fm[1, 0], fm[1, 1], fm[1, 2], 0.0),
         (fm[2, 0], fm[2, 1], fm[2, 2], 0.0),
     ]

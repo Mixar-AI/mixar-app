@@ -160,13 +160,21 @@ def test_flake_matrix_is_xyz_basis_composition(mini_axf):
     assert math.isfinite(float(fm.sum()))
 
 
-def test_reader_refuses_virtual_theta_i_slices(tmp_path):
+def test_reader_accepts_virtual_theta_i_slices(tmp_path):
+    """NumThetaI < NumThetaF (e.g. 12 < 24) once failed the import; it is read, and the
+    parameter stream tells the renderers to synthesise the virtual slices."""
+    from mixar.modules.axf.core.payload import build_table_image
+
     path = _write_mini_axf(str(tmp_path / "virtual.axf"))
     with h5py.File(path, "a") as f:
         ds = f["com.xrite.Materials/mini/com.xrite.Representations/0/com.xrite.Input/com.xrite.Operands/0/NumThetaI"]
         ds[()] = 7
-    with pytest.raises(AxfFormatError, match=r"NumThetaI 7 < NumThetaF \d+"):
-        read_cpa2(path)
+    m = read_cpa2(path)
+    assert m["num_theta_i"] == 7 and m["num_theta_f"] > 7
+    image, _ = build_table_image(m, 4, (8, 8))
+    assert image[0, 4, 3] == 7.0                          # stream texel 4 .w = NumThetaI
+    m_same = dict(m, num_theta_i=m["num_theta_f"])
+    assert build_table_image(m_same, 4, (8, 8))[0][0, 4, 3] == 0.0   # no virtual slices: 0
 
 
 def test_reader_names_an_unknown_flake_parameterisation(tmp_path):
