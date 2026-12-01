@@ -4,6 +4,10 @@
 
 """Constants for the agent viewport lock (halo + input block)."""
 
+# Off: while the agent works, the viewport shows no halo and takes input as usual (the
+# bootstrap installs neither the halo nor the block tick). True restores both.
+ENABLED = False
+
 # --- Halo (breathing green inner-glow border) ---------------------------
 
 # Mixar green.

@@ -28,6 +28,7 @@ from bpy.app.handlers import persistent
 
 from mixar.config.logging_config import get_logger
 from mixar.modules.agent_viewport_lock.constants import (
+    ENABLED,
     HALO_TICK_ACTIVE_S,
     HALO_TICK_IDLE_S,
 )
@@ -134,6 +135,9 @@ def _on_load_post(_dummy_arg) -> None:
 
 
 def register() -> None:
+    if not ENABLED:       # constants.ENABLED: no halo, no input block while the agent works
+        logger.info("agent_viewport_lock: disabled")
+        return
     logger.info("agent_viewport_lock: register()")
     halo_renderer.install_draw_handler()
     if not bpy.app.timers.is_registered(_lock_tick):
