@@ -111,7 +111,8 @@ def test_import_places_flakes_along_clean_uvs():
                 and getattr(n.target, "id", "") == "flakes_along_uv")
     default = next(k.value for k in prop.annotation.keywords if k.arg == "default")
     assert ast.literal_eval(default) is True
-    assert "auto_uv_mapping" in src and "evaluated_depsgraph_get" in src
+    # Every assigned mesh gets its own real-size UV map (not one measured scale).
+    assert "real_size_uv.apply(mat, meshes)" in src
 
 
 def test_operator_contract():
@@ -122,8 +123,9 @@ def test_operator_contract():
     assert fields["bl_idname"] == "mixie.axf_flake_mapping"
     assert "UNDO" in fields["bl_options"]
     src = OPS.read_text(encoding="utf-8")
-    # The scale comes from the evaluated mesh in world space, so object scale is honoured.
-    assert "evaluated_depsgraph_get" in src and "object_uv_scale" in src
+    # Every mesh using the material gets its real-size UV map, then one rewiring.
+    assert "real_size_uv.meshes_using(mat, context.scene.objects)" in src
+    assert "real_size_uv.apply(mat, meshes" in src
 
 
 def test_box_projection_is_one_shared_node_group():
@@ -148,6 +150,7 @@ def test_flakes_keep_their_size_on_scaled_objects():
     # 5.3: input 0 of Vector Transform is a hidden LightIndex socket; link by name.
     assert 'vt.inputs["Vector"]' in box and "vt.inputs[0]" not in box
     fm = (core / "flake_mapping.py").read_text(encoding="utf-8")
-    assert "object_scale=mean_scale(obj)" in fm and "object_scale_group()" in fm
-    ops = (ROOT / "src/scripts/mixar/modules/axf/ui/operators/axf_flake_mapping_ops.py").read_text(encoding="utf-8")
-    assert "object_scale=flake_mapping.mean_scale(obj)" in ops
+    # UV path: mean now / mean recorded per object when its real-size UV map was written.
+    assert "object_scale_group()" in fm and "attribute_type = 'OBJECT'" in fm and "PROP_REF" in fm
+    rs = (core / "real_size_uv.py").read_text(encoding="utf-8")
+    assert "object_scale=fm.mean_scale(obj)" in rs and "obj[PROP_REF]" in rs

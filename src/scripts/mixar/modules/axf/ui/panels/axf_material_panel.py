@@ -86,19 +86,22 @@ class MATERIAL_PT_mixar_axf(Panel):
 
         if fm.has_mapping(mat):
             box = layout.box()
-            box.label(text="Flake Mapping", icon='UV')
+            box.label(text="Map Placement", icon='UV')
             if mat.get(fm.PROP_MAPPING) == fm.MAPPING_UV:
-                su, sv = (list(mat.get(fm.PROP_UV_METRES, (0.0, 0.0))) + [0.0, 0.0])[:2]
-                box.label(text=iface_("UV map {uv}, {u:.0f} x {v:.0f} mm per UV unit").format(
-                    uv=mat.get(fm.PROP_UV_MAP, ""), u=float(su) * 1000.0, v=float(sv) * 1000.0),
-                    translate=False)
-                row = box.row(align=True)
-                row.operator("mixie.axf_flake_mapping", text="Update from UV Map",
+                if fm.PROP_UV_METRES in mat:       # placed before real-size UV maps
+                    box.label(text="UV map with one measured scale: update for real size", icon='INFO')
+                else:
+                    # Always the "AxF Real Size" map: naming it truncated the line.
+                    box.label(text="Real size along UV maps")
+                # Stacked, not side by side: in a narrow Properties editor a row truncated
+                # both labels ("Update fro…", "Use Box Project…").
+                col = box.column(align=True)
+                col.operator("mixie.axf_flake_mapping", text="Update from UV Maps",
                              icon='FILE_REFRESH').mapping = 'UV'
-                row.operator("mixie.axf_flake_mapping", text="Use Box Projection").mapping = 'BOX'
+                col.operator("mixie.axf_flake_mapping", text="Use Box Projection").mapping = 'BOX'
             else:
-                box.label(text="Box projection (seams on curved panels)")
-                box.operator("mixie.axf_flake_mapping", text="Use UV Map", icon='UV').mapping = 'UV'
+                box.label(text="Box projection at real size (seams on curved parts)")
+                box.operator("mixie.axf_flake_mapping", text="Use UV Maps", icon='UV').mapping = 'UV'
 
         nodes = [n for n in (mat.node_tree.nodes if mat.node_tree else [])
                  if n.bl_idname == C.NODE_IDNAME]

@@ -10,8 +10,9 @@ world-space direction of increasing u (the tangent the coat normal map needs).
 One projection per point (no blending), so flake statistics stay exactly the measured
 ones. u is mirrored where needed so (tangent, normal x tangent, normal) is right handed
 on every face, which keeps the clear coat normal map a true surface. The position is
-multiplied by the object's own scale (from "AxF Object Scale", read while rendering),
-so the flakes keep their real size on a scaled object, also when it is rescaled later.
+multiplied by the object's own scale and the scene's Unit Scale (from "AxF Object Scale",
+read while rendering), so maps keep their real size on a scaled object, also when it is
+rescaled later, and on models in millimetres or centimetres (Unit Scale 0.001 / 0.01).
 
 z-dominant: (u, v) = (s Px, Py); x-dominant: (s Py, Pz); y-dominant: (s Px, Pz),
 with s = sign(nz), sign(nx), -sign(ny).
@@ -31,15 +32,48 @@ _VERSION_KEY = "axf_box_projection_version"
 OUT_UV = "UV"
 OUT_TANGENT = "Tangent"
 SCALE_GROUP_NAME = "AxF Object Scale"
-SCALE_VERSION = 1
+SCALE_VERSION = 2          # 2: times the scene's Unit Scale (1 assumed metres)
 OUT_SCALE = "Scale"
 OUT_MEAN = "Mean"
+UNIT_NODE = "Unit Scale"
+
+
+def scene_unit_scale(scene=None) -> float:
+    """Metres per Blender unit: the scene's Unit Scale (0.001 for a model in millimetres)."""
+    scene = scene or bpy.context.scene
+    s = float(scene.unit_settings.scale_length) if scene is not None else 1.0
+    return s if s > 0.0 else 1.0
+
+
+def _drive_unit_scale(ng, node, scene) -> None:
+    """Drive node's value by scene.unit_settings.scale_length (a single-variable driver,
+    evaluated without Python, so it also works with auto-run scripts off)."""
+    sock = node.outputs[0]
+    sock.default_value = scene_unit_scale(scene)
+    if scene is None:
+        return
+    fc = sock.driver_add("default_value")
+    d = fc.driver
+    d.type = 'SCRIPTED'
+    for v in list(d.variables):
+        d.variables.remove(v)
+    var = d.variables.new()
+    var.name = "u"
+    var.type = 'SINGLE_PROP'
+    var.targets[0].id_type = 'SCENE'
+    var.targets[0].id = scene
+    var.targets[0].data_path = "unit_settings.scale_length"
+    d.expression = "u"
 
 
 def _build_scale(ng) -> None:
-    """Outputs the object's scale per axis (lengths of its object -> world axes) and their
-    mean, evaluated per object while rendering (Vector Transform, Cycles and EEVEE)."""
+    """Outputs metres per object unit along the object's X, Y and Z axes (lengths of its
+    object -> world axes, times the scene's Unit Scale) and their mean, evaluated per
+    object while rendering (Vector Transform, Cycles and EEVEE)."""
     nodes, links = ng.nodes, ng.links
+    if ng.animation_data is not None:
+        for fc in list(ng.animation_data.drivers):
+            ng.animation_data.drivers.remove(fc)
     nodes.clear()
     for item in list(ng.interface.items_tree):
         ng.interface.remove(item)
@@ -55,16 +89,23 @@ def _build_scale(ng) -> None:
         ln = nodes.new("ShaderNodeVectorMath"); ln.operation = 'LENGTH'; ln.location = (-200, 150 - i * 150)
         links.new(vt.outputs[0], ln.inputs[0])
         lengths.append(ln.outputs["Value"])
-    comb = nodes.new("ShaderNodeCombineXYZ"); comb.location = (0, 150)
-    for i, out in enumerate(lengths):
+    unit = nodes.new("ShaderNodeValue"); unit.name = unit.label = UNIT_NODE; unit.location = (-400, -350)
+    _drive_unit_scale(ng, unit, bpy.context.scene)
+    metres = []
+    for i, ln in enumerate(lengths):
+        mm = nodes.new("ShaderNodeMath"); mm.operation = 'MULTIPLY'; mm.location = (-50, 150 - i * 150)
+        links.new(ln, mm.inputs[0]); links.new(unit.outputs[0], mm.inputs[1])
+        metres.append(mm.outputs[0])
+    comb = nodes.new("ShaderNodeCombineXYZ"); comb.location = (100, 150)
+    for i, out in enumerate(metres):
         links.new(out, comb.inputs[i])
-    a = nodes.new("ShaderNodeMath"); a.operation = 'ADD'; a.location = (0, -100)
-    links.new(lengths[0], a.inputs[0]); links.new(lengths[1], a.inputs[1])
-    b = nodes.new("ShaderNodeMath"); b.operation = 'ADD'; b.location = (150, -100)
-    links.new(a.outputs[0], b.inputs[0]); links.new(lengths[2], b.inputs[1])
-    mean = nodes.new("ShaderNodeMath"); mean.operation = 'DIVIDE'; mean.location = (300, -100)
+    a = nodes.new("ShaderNodeMath"); a.operation = 'ADD'; a.location = (100, -100)
+    links.new(metres[0], a.inputs[0]); links.new(metres[1], a.inputs[1])
+    b = nodes.new("ShaderNodeMath"); b.operation = 'ADD'; b.location = (250, -100)
+    links.new(a.outputs[0], b.inputs[0]); links.new(metres[2], b.inputs[1])
+    mean = nodes.new("ShaderNodeMath"); mean.operation = 'DIVIDE'; mean.location = (400, -100)
     links.new(b.outputs[0], mean.inputs[0]); mean.inputs[1].default_value = 3.0
-    out = nodes.new("NodeGroupOutput"); out.location = (500, 50)
+    out = nodes.new("NodeGroupOutput"); out.location = (600, 50)
     links.new(comb.outputs[0], out.inputs[OUT_SCALE])
     links.new(mean.outputs[0], out.inputs[OUT_MEAN])
     ng[_VERSION_KEY] = SCALE_VERSION
@@ -163,7 +204,9 @@ def _build(ng) -> None:
 
 def box_projection_group():
     """The shared node group, created or brought up to date on first use (an older
-    version is rebuilt in place, so materials made before it get the fix too)."""
+    version is rebuilt in place, so materials made before it get the fix too). The scale
+    group it nests is brought up to date as well (Unit Scale, version 2)."""
+    object_scale_group()
     return _shared_group(GROUP_NAME, GROUP_VERSION, _build)
 
 

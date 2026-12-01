@@ -76,38 +76,17 @@ def remove_old_images(name: str) -> None:
 
 
 def add_flake_uv(obj, tile_m: float) -> bool:
-    """Give obj's mesh the "AxF_Flakes" UV map: per face, world-space position on the
-    face's dominant axis, in flake tiles. False when obj has no faces."""
+    """Give obj's mesh the "AxF_Flakes" UV map: per face, world-space position in metres
+    (object scale and the scene's Unit Scale applied) on the face's dominant axis, in
+    flake tiles. False when obj has no faces."""
+    from .box_projection import scene_unit_scale
+    from .real_size_uv import _mesh_arrays, box_uvs_metres
+
     mesh = obj.data
     if obj.type != 'MESH' or not mesh.polygons:
         return False
-    nv, nl, nf = len(mesh.vertices), len(mesh.loops), len(mesh.polygons)
-    co = np.empty(nv * 3, np.float64)
-    mesh.vertices.foreach_get("co", co)
-    co = co.reshape(nv, 3)
-    mw = np.array(obj.matrix_world, np.float64)
-    world = co @ mw[:3, :3].T + mw[:3, 3]
-    fn = np.empty(nf * 3, np.float64)
-    mesh.polygons.foreach_get("normal", fn)
-    fn = fn.reshape(nf, 3) @ np.linalg.inv(mw[:3, :3])        # normals to world (inverse transpose)
-    start = np.empty(nf, np.int64)
-    total = np.empty(nf, np.int64)
-    mesh.polygons.foreach_get("loop_start", start)
-    mesh.polygons.foreach_get("loop_total", total)
-    vidx = np.empty(nl, np.int64)
-    mesh.loops.foreach_get("vertex_index", vidx)
-    # Faces own contiguous loop ranges; ordered by loop_start they cover 0..nl-1.
-    order = np.argsort(start, kind="stable")
-    face_of_loop = np.repeat(order, total[order])
-    p = world[vidx]
-    n = fn[face_of_loop]
-    ax = np.argmax(np.abs(n), axis=1)
-    s = np.sign(n[np.arange(nl), ax])
-    s[s == 0] = 1.0
-    # z-dominant: (s x, y); x-dominant: (s y, z); y-dominant: (-s x, z) -> right-handed.
-    u = np.where(ax == 2, s * p[:, 0], np.where(ax == 0, s * p[:, 1], -s * p[:, 0]))
-    v = np.where(ax == 2, p[:, 1], p[:, 2])
-    uv = np.stack([u, v], axis=1) / tile_m
+    a = _mesh_arrays(obj, scene_unit_scale())
+    uv = box_uvs_metres(a["world"], a["fn"], a["vidx"], a["face_of_loop"]) / tile_m
     layer = mesh.uv_layers.get(UV_NAME) or mesh.uv_layers.new(name=UV_NAME, do_init=False)
     layer.data.foreach_set("uv", uv.astype(np.float32).ravel())
     mesh.update()

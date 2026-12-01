@@ -2,15 +2,17 @@
 #
 # SPDX-License-Identifier: GPL-2.0-or-later
 
-"""Where the flake and clear coat maps of an AxF car paint lie on the surface.
+"""Where an AxF material's maps lie on the surface: a car paint's flakes and clear coat
+map, an SVBRDF's texture.
 
-The importer places them by a box projection of object-space position (metres), which is
-exact on flat panels but seams and stretches on curved bodies. A UV map instead carries
-them along the surface: the coordinates are the UVs times the object's average metres per
-UV unit (world area over UV area, so the flakes keep their measured size), and the tangent
-is the UV map's own +U direction, which the coat normal map needs.
+The importer places them by a box projection of object-space position in metres (object
+scale and scene Unit Scale applied), which is exact on flat panels but seams and
+stretches on curved parts. A UV map instead carries them along the surface: the
+coordinates come from each object's "AxF Real Size" UV map (real_size_uv.py: the object's
+own islands, each rescaled to metres), and the tangent is that map's +U direction, which
+the coat normal map and the SVBRDF's lobe frame need.
 
-`metres_per_uv` is pure numpy; `set_mapping` rewires a material's node tree.
+`metres_per_uv` and friends are pure numpy; `set_mapping` rewires a material's node tree.
 """
 
 import numpy as np
@@ -24,10 +26,10 @@ PROP_UV_MAP = "axf_uv_map"
 PROP_UV_METRES = "axf_uv_metres"
 
 _UV_NODE = "AxF UV Map"
-_SCALE_NODE = "AxF UV Metres"
 _TANGENT_NODE = "AxF UV Tangent"
 _OBJECT_SCALE_NODE = "AxF Object Scale"
-_RATIO_NODE = "AxF Scale Since Measured"
+_REF_NODE = "AxF Scale When Written"
+_RATIO_NODE = "AxF Scale Since Written"
 _LIVE_NODE = "AxF UV Metres Now"
 
 
@@ -162,27 +164,6 @@ def uv_verdict(quality: dict) -> str:
     return ''
 
 
-def auto_uv_mapping(mat, obj, depsgraph) -> tuple[str, tuple[float, float], str]:
-    """At import: place mat's flakes along obj's active render UV map when it is clean.
-    Returns (reason, (metres per U, per V), uv name); an empty reason means applied."""
-    if obj is None or obj.type != 'MESH':
-        return REASON_NO_MESH, (0.0, 0.0), ''
-    uv = next((u for u in obj.data.uv_layers if u.active_render), None)
-    if uv is None:
-        return REASON_NO_UV, (0.0, 0.0), ''
-    tris = _object_triangles(obj, depsgraph, uv.name)
-    if tris is None:
-        return REASON_NO_UV, (0.0, 0.0), uv.name
-    reason = uv_verdict(uv_quality(*tris))
-    if reason:
-        return reason, (0.0, 0.0), uv.name
-    su, sv = uv_scale(*tris)
-    if su <= 0.0 or sv <= 0.0:
-        return REASON_UNEVEN, (0.0, 0.0), uv.name
-    set_mapping(mat, MAPPING_UV, uv_name=uv.name, metres=(su, sv), object_scale=mean_scale(obj))
-    return '', (su, sv), uv.name
-
-
 def object_uv_scale(obj, depsgraph, uv_name: str) -> tuple[float, float]:
     """uv_scale of the evaluated mesh of obj, in world space, for one UV map."""
     tris = _object_triangles(obj, depsgraph, uv_name)
@@ -215,7 +196,8 @@ def _object_triangles(obj, depsgraph, uv_name: str):
         mesh.vertices.foreach_get("co", co)
         co = co.reshape(-1, 3).astype(np.float64)
         mw = np.array(eval_obj.matrix_world, np.float64)
-        world = co @ mw[:3, :3].T + mw[:3, 3]
+        from .box_projection import scene_unit_scale
+        world = (co @ mw[:3, :3].T + mw[:3, 3]) * scene_unit_scale()   # metres
         uvs = np.empty(len(uv.uv) * 2, np.float32)
         uv.uv.foreach_get("vector", uvs)
         uvs = uvs.reshape(-1, 2)
@@ -230,24 +212,35 @@ def car_paint_nodes(mat) -> list:
     return [n for n in mat.node_tree.nodes if n.bl_idname == C.NODE_IDNAME]
 
 
+def axf_nodes(mat) -> list:
+    """The material's AxF nodes whose maps can be placed: car paints and SVBRDFs."""
+    if mat is None or mat.node_tree is None:
+        return []
+    return [n for n in mat.node_tree.nodes if n.bl_idname in (C.NODE_IDNAME, C.SVBRDF_NODE_IDNAME)]
+
+
 def _coordinate_targets(node):
     """Sockets the surface coordinates (metres) feed: the first input of each scale node
-    that turns metres into flake / coat tile units, plus the node's Tangent input when the
-    coat normal map uses it."""
+    that turns metres into map tile units (car paint: Flake UV, Coat UV; SVBRDF: UV), plus
+    the node's Tangent input when it is used (coat normal map, SVBRDF lobe frame)."""
+    svbrdf = node.bl_idname == C.SVBRDF_NODE_IDNAME
     targets = []
-    for name in ("Flake UV", "Coat UV"):
+    for name in (("UV",) if svbrdf else ("Flake UV", "Coat UV")):
         sock = node.inputs[name]
         if sock.is_linked:
             scale = sock.links[0].from_node
             if scale.bl_idname == "ShaderNodeVectorMath":
                 targets.append(scale.inputs[0])
-    tangent = node.inputs["Tangent"] if node.inputs["Tangent"].is_linked or \
-        node.inputs["Coat UV"].is_linked else None
+    if svbrdf:
+        tangent = node.inputs["Tangent"] if node.inputs["Tangent"].is_linked else None
+    else:
+        tangent = node.inputs["Tangent"] if node.inputs["Tangent"].is_linked or \
+            node.inputs["Coat UV"].is_linked else None
     return targets, tangent
 
 
 def has_mapping(mat) -> bool:
-    return any(_coordinate_targets(n)[0] for n in car_paint_nodes(mat))
+    return any(_coordinate_targets(n)[0] for n in axf_nodes(mat))
 
 
 def _remove_upstream(nt, sockets):
@@ -280,25 +273,29 @@ def _remove_upstream(nt, sockets):
 
 
 def mean_scale(obj) -> float:
-    """Mean of obj's world axis scales: what "AxF Object Scale" reads while rendering."""
+    """Metres per object unit, averaged over the axes (world scale x scene Unit Scale):
+    what "AxF Object Scale" reads as Mean while rendering."""
+    from .box_projection import scene_unit_scale
+
     s = obj.matrix_world.to_scale()
-    return float((abs(s[0]) + abs(s[1]) + abs(s[2])) / 3.0) or 1.0
+    return float((abs(s[0]) + abs(s[1]) + abs(s[2])) / 3.0 or 1.0) * scene_unit_scale()
 
 
-def set_mapping(mat, mapping: str, *, uv_name: str = "", metres=(0.0, 0.0),
-                object_scale: float = 1.0) -> int:
-    """Place the flake and coat maps of every car paint node in mat by mapping
-    (MAPPING_BOX or MAPPING_UV; metres = metres per unit U and per unit V, measured in
-    world space while the object's mean scale was object_scale). The UV graph multiplies
-    by the object's mean scale now / object_scale while rendering, so rescaling the
-    object later keeps the flakes at their real size (exact for uniform rescaling).
+def set_mapping(mat, mapping: str, *, uv_name: str = "") -> int:
+    """Place the maps of every AxF node in mat (car paint flakes and coat, SVBRDF texture)
+    by mapping: MAPPING_BOX, or MAPPING_UV along the UV map uv_name, whose units are metres
+    (real_size_uv.UV_NAME). The UV graph scales by the object's "AxF Object Scale" mean now
+    over the one recorded when its UV map was written (real_size_uv.PROP_REF, read per
+    object), so rescaling an object later keeps the maps at their real size (exact for
+    uniform rescaling), also when several objects share the material.
     Returns how many nodes were rewired."""
     from mixar.modules.axf.core.blender_import import _surface_mapping
     from mixar.modules.axf.core.box_projection import OUT_MEAN, object_scale_group
+    from mixar.modules.axf.core.real_size_uv import PROP_REF
 
     nt = mat.node_tree
     done = 0
-    for node in car_paint_nodes(mat):
+    for node in axf_nodes(mat):
         targets, tangent_in = _coordinate_targets(node)
         if not targets:
             continue
@@ -307,20 +304,27 @@ def set_mapping(mat, mapping: str, *, uv_name: str = "", metres=(0.0, 0.0),
         if mapping == MAPPING_UV:
             uvn = nt.nodes.new("ShaderNodeUVMap"); uvn.name = uvn.label = _UV_NODE
             uvn.uv_map = uv_name; uvn.location = (x, y)
-            scale = nt.nodes.new("ShaderNodeVectorMath"); scale.name = scale.label = _SCALE_NODE
-            scale.operation = 'MULTIPLY'
-            scale.inputs[1].default_value = (float(metres[0]), float(metres[1]), 0.0)
-            scale.location = (x + 200, y)
-            nt.links.new(uvn.outputs[0], scale.inputs[0])
             osc = nt.nodes.new("ShaderNodeGroup"); osc.node_tree = object_scale_group()
             osc.name = osc.label = _OBJECT_SCALE_NODE; osc.location = (x, y - 180)
+            ref = nt.nodes.new("ShaderNodeAttribute"); ref.name = ref.label = _REF_NODE
+            ref.attribute_type = 'OBJECT'; ref.attribute_name = PROP_REF; ref.location = (x, y - 340)
+            # ratio = mean now / mean when written; an object without the record reads 0
+            # there and gets 1 (its UV map is taken as metres as it is).
+            missing = nt.nodes.new("ShaderNodeMath"); missing.operation = 'LESS_THAN'
+            missing.location = (x + 200, y - 340); missing.inputs[1].default_value = 1e-12
+            nt.links.new(ref.outputs["Fac"], missing.inputs[0])
+            fill = nt.nodes.new("ShaderNodeMath"); fill.operation = 'MULTIPLY_ADD'
+            fill.location = (x + 350, y - 300)
+            nt.links.new(missing.outputs[0], fill.inputs[0])
+            nt.links.new(osc.outputs[OUT_MEAN], fill.inputs[1])
+            nt.links.new(ref.outputs["Fac"], fill.inputs[2])
             ratio = nt.nodes.new("ShaderNodeMath"); ratio.operation = 'DIVIDE'
-            ratio.name = ratio.label = _RATIO_NODE; ratio.location = (x + 200, y - 180)
-            ratio.inputs[1].default_value = max(float(object_scale), 1e-9)
+            ratio.name = ratio.label = _RATIO_NODE; ratio.location = (x + 500, y - 200)
             nt.links.new(osc.outputs[OUT_MEAN], ratio.inputs[0])
+            nt.links.new(fill.outputs[0], ratio.inputs[1])
             live = nt.nodes.new("ShaderNodeVectorMath"); live.operation = 'SCALE'
-            live.name = live.label = _LIVE_NODE; live.location = (x + 400, y)
-            nt.links.new(scale.outputs[0], live.inputs[0])
+            live.name = live.label = _LIVE_NODE; live.location = (x + 650, y)
+            nt.links.new(uvn.outputs[0], live.inputs[0])
             nt.links.new(ratio.outputs[0], live.inputs["Scale"])
             coords = live.outputs[0]
             tangent = None
@@ -337,11 +341,10 @@ def set_mapping(mat, mapping: str, *, uv_name: str = "", metres=(0.0, 0.0),
         done += 1
     if done:
         mat[PROP_MAPPING] = mapping
+        if PROP_UV_METRES in mat:          # one measured scale per material: no longer used
+            del mat[PROP_UV_METRES]
         if mapping == MAPPING_UV:
             mat[PROP_UV_MAP] = uv_name
-            mat[PROP_UV_METRES] = [float(metres[0]), float(metres[1])]
-        else:
-            for key in (PROP_UV_MAP, PROP_UV_METRES):
-                if key in mat:
-                    del mat[key]
+        elif PROP_UV_MAP in mat:
+            del mat[PROP_UV_MAP]
     return done

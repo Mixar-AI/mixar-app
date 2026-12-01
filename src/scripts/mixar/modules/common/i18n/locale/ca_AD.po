@@ -1490,10 +1490,10 @@ msgstr ""
 msgid "Fitting {count} AxF car paint(s) for EEVEE in the background"
 msgstr ""
 
-msgid "AxF Flake Mapping"
+msgid "AxF Map Placement"
 msgstr ""
 
-msgid "Place the car paint's flakes and clear coat texture along the object's UV map, which follows curved panels and has seams only where the UV map is cut, or back on the box projection used at import. Flakes keep their measured size"
+msgid "Place the AxF material's flakes, clear coat or texture along each object's UV map, rescaled per UV island to the scan's real size (follows curved parts, seams only where the UV map is cut), or back on the box projection used at import. Every mesh using the material gets its own real-size UV map"
 msgstr ""
 
 msgid "Mapping"
@@ -1502,7 +1502,7 @@ msgstr "Mapejat"
 msgid "UV Map"
 msgstr "Mapa UV"
 
-msgid "Along the active object's UV map, scaled to the measured flake size"
+msgid "Along each object's UV map, rescaled per island to the scan's real size"
 msgstr ""
 
 msgid "Box Projection"
@@ -1511,22 +1511,16 @@ msgstr ""
 msgid "Projected from the dominant axis of the object's surface"
 msgstr ""
 
-msgid "UV map to use (empty: the active object's active render UV map)"
+msgid "Source UV map (empty: each object's active render UV map)"
 msgstr ""
 
-msgid "AxF flakes placed by box projection"
+msgid "AxF maps placed by box projection"
 msgstr ""
 
-msgid "Select the mesh whose UV map should carry the flakes"
+msgid "No mesh in the scene uses this material"
 msgstr ""
 
-msgid "The object has no UV map. Unwrap it first"
-msgstr ""
-
-msgid "The UV map has no area. Unwrap the object first"
-msgstr ""
-
-msgid "AxF flakes placed along UV map {uv} ({u:.0f} x {v:.0f} mm per UV unit)"
+msgid "AxF maps at real size on {n} objects: {uv} along their UV maps, {box} by box projection (no UV map or a stretched one)"
 msgstr ""
 
 msgid "original .axf kept in the .blend"
@@ -1553,22 +1547,16 @@ msgstr ""
 msgid "; flop already matches the device"
 msgstr ""
 
-msgid "; flakes along UV map {uv} of {obj} ({u:.0f} x {v:.0f} mm per UV unit)"
+msgid "; maps at real size along the UV maps of {n} objects"
 msgstr ""
 
-msgid "{obj} has no UV map"
+msgid "no UV map"
 msgstr ""
 
-msgid "the UV map of {obj} has uneven texel density"
+msgid "stretched UV map"
 msgstr ""
 
-msgid "the UV map of {obj} is stretched"
-msgstr ""
-
-msgid "{obj} is not a mesh"
-msgstr ""
-
-msgid "; flakes by box projection because {why}"
+msgid "; box projection on {names}"
 msgstr ""
 
 msgid "Import AxF Material"
@@ -1601,10 +1589,10 @@ msgstr ""
 msgid "Assign the material to the selected meshes"
 msgstr ""
 
-msgid "Flakes Along UV Map"
+msgid "Real Size Along UV Maps"
 msgstr ""
 
-msgid "Car paints assigned to a mesh with a clean UV map (even texel density, little stretch): place the flakes along that UV map at their measured size instead of the box projection. Uses the active selected mesh; other meshes keep box projection until you choose otherwise in Material Properties > AxF"
+msgid "Place the flakes, clear coat or texture along each selected mesh's UV map, every UV island rescaled to the scan's real size (works with CAD models in mm or cm and with islands at different densities). Meshes without a usable UV map get the box projection at real size instead. Off: box projection on every mesh"
 msgstr ""
 
 msgid "Export AxF Material"
@@ -1766,22 +1754,25 @@ msgstr ""
 msgid "Fitted to one reading: approximate between angles"
 msgstr ""
 
-msgid "Flake Mapping"
+msgid "Map Placement"
 msgstr ""
 
-msgid "UV map {uv}, {u:.0f} x {v:.0f} mm per UV unit"
+msgid "UV map with one measured scale: update for real size"
 msgstr ""
 
-msgid "Update from UV Map"
+msgid "Real size along UV maps"
+msgstr ""
+
+msgid "Update from UV Maps"
 msgstr ""
 
 msgid "Use Box Projection"
 msgstr ""
 
-msgid "Box projection (seams on curved panels)"
+msgid "Box projection at real size (seams on curved parts)"
 msgstr ""
 
-msgid "Use UV Map"
+msgid "Use UV Maps"
 msgstr ""
 
 msgid "Fitting for EEVEE…"

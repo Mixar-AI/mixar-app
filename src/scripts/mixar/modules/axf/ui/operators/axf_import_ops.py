@@ -52,24 +52,26 @@ def _import_message(mat, archive_source: bool) -> str:
 
 
 def _flake_mapping_message(mat, context, meshes) -> str:
-    """Place the flakes along the active selected mesh's UV map when it is clean, and say
-    which placement the paint got and why."""
+    """Place the material's maps at real size on every assigned mesh ("AxF Real Size": each
+    mesh's UV islands rescaled to metres, or a box projection where it has no usable UV
+    map), and say what each mesh got."""
     from mixar.modules.axf.core import flake_mapping as fm
+    from mixar.modules.axf.core import real_size_uv
     from mixar.modules.common.i18n import rpt_
 
     if not fm.has_mapping(mat):
         return ""
-    obj = context.active_object if context.active_object in meshes else meshes[0]
-    reason, (su, sv), uv_name = fm.auto_uv_mapping(mat, obj, context.evaluated_depsgraph_get())
-    if not reason:
-        return rpt_("; flakes along UV map {uv} of {obj} ({u:.0f} x {v:.0f} mm per UV unit)").format(
-            uv=uv_name, obj=obj.name, u=su * 1000.0, v=sv * 1000.0)
-    why = {
-        fm.REASON_NO_UV: rpt_("{obj} has no UV map"),
-        fm.REASON_UNEVEN: rpt_("the UV map of {obj} has uneven texel density"),
-        fm.REASON_STRETCHED: rpt_("the UV map of {obj} is stretched"),
-    }.get(reason, rpt_("{obj} is not a mesh"))
-    return rpt_("; flakes by box projection because {why}").format(why=why.format(obj=obj.name))
+    results = real_size_uv.apply(mat, meshes)
+    if not results:
+        return ""
+    along = [n for n, r in results if r["source"] == real_size_uv.SOURCE_UV]
+    boxed = [(n, r["reason"]) for n, r in results if r["source"] != real_size_uv.SOURCE_UV]
+    msg = rpt_("; maps at real size along the UV maps of {n} objects").format(n=len(along)) if along else ""
+    if boxed:
+        why = {fm.REASON_NO_UV: rpt_("no UV map"), fm.REASON_STRETCHED: rpt_("stretched UV map")}
+        msg += rpt_("; box projection on {names}").format(
+            names=", ".join(f"{n} ({why.get(r, r)})" for n, r in boxed[:4]) + (" …" if len(boxed) > 4 else ""))
+    return msg
 
 
 class MIXIE_OT_import_axf(Operator, ImportHelper):
@@ -119,12 +121,12 @@ class MIXIE_OT_import_axf(Operator, ImportHelper):
         default=True,
     )
     flakes_along_uv: BoolProperty(
-        name="Flakes Along UV Map",
+        name="Real Size Along UV Maps",
         description=(
-            "Car paints assigned to a mesh with a clean UV map (even texel density, little "
-            "stretch): place the flakes along that UV map at their measured size instead of "
-            "the box projection. Uses the active selected mesh; other meshes keep box projection "
-            "until you choose otherwise in Material Properties > AxF"
+            "Place the flakes, clear coat or texture along each selected mesh's UV map, every "
+            "UV island rescaled to the scan's real size (works with CAD models in mm or cm and "
+            "with islands at different densities). Meshes without a usable UV map get the box "
+            "projection at real size instead. Off: box projection on every mesh"
         ),
         default=True,
     )
