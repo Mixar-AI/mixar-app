@@ -90,7 +90,7 @@ HRESULT DwmEnableBlurBehindWindow(HWND, const DWM_BLURBEHIND *b)
   return 0;
 }
 HRESULT DwmIsCompositionEnabled(BOOL *out) { *out = composition; return 0; }
-bool Mixar_Win32GlassSetEnabled(void *, bool);
+#include "GHOST_MixarGlassWin32.hh"
 static void reset()
 {
   composition = material_supported = alpha_supported = legacy_supported = frame_supported = true;
@@ -104,10 +104,11 @@ int main()
 {
   void *window = reinterpret_cast<void *>(1);
   reset();
-  assert(!Mixar_Win32GlassSetEnabled(nullptr, true)); assert(calls == 0);
-  assert(Mixar_Win32GlassSetEnabled(window, true));
+  bool gpu_frost = true;
+  assert(!Mixar_Win32GlassSetEnabled(nullptr, true, &gpu_frost)); assert(calls == 0 && !gpu_frost);
+  assert(Mixar_Win32GlassSetEnabled(window, true, &gpu_frost)); assert(gpu_frost);
   assert(alpha && legacy && extended && material == 1);
-  assert(Mixar_Win32GlassSetEnabled(window, false)); opaque();
+  assert(Mixar_Win32GlassSetEnabled(window, false, &gpu_frost)); assert(!gpu_frost); opaque();
   // Windows 10: no TransientWindow, but legacy alpha is enough to see through.
   reset(); build = 19045; material_supported = false;
   assert(Mixar_Win32GlassSetEnabled(window, true));
@@ -121,20 +122,20 @@ int main()
   assert(Mixar_Win32GlassSetEnabled(window, true)); assert(alpha && !legacy && material == 1);
   // Inject failures of both alpha APIs; this is fault coverage, not an OS version.
   reset(); alpha_supported = legacy_supported = false;
-  assert(!Mixar_Win32GlassSetEnabled(window, true)); opaque();
+  assert(!Mixar_Win32GlassSetEnabled(window, true, &gpu_frost)); assert(gpu_frost); opaque();
   reset(); frame_supported = false;
-  assert(!Mixar_Win32GlassSetEnabled(window, true)); opaque();
+  assert(!Mixar_Win32GlassSetEnabled(window, true, &gpu_frost)); assert(gpu_frost); opaque();
   reset(); contrast = true;
-  assert(!Mixar_Win32GlassSetEnabled(window, true)); opaque();
+  assert(!Mixar_Win32GlassSetEnabled(window, true, &gpu_frost)); assert(!gpu_frost); opaque();
   reset(); composition = false;
-  assert(!Mixar_Win32GlassSetEnabled(window, true)); opaque();
+  assert(!Mixar_Win32GlassSetEnabled(window, true, &gpu_frost)); assert(!gpu_frost); opaque();
   // A settings change after success must remove every active effect.
   reset(); assert(Mixar_Win32GlassSetEnabled(window, true)); contrast = true;
   assert(!Mixar_Win32GlassSetEnabled(window, true)); opaque();
 }
 ''')
     executable = tmp_path / 'glass_policy'
-    subprocess.run([compiler, '-std=c++17', '-D_WIN32', '-I', str(tmp_path),
+    subprocess.run([compiler, '-std=c++17', '-D_WIN32', '-I', str(tmp_path), '-I', str(source.parent),
                     str(source), str(tmp_path / 'main.cc'), '-o', str(executable)],
                    check=True, capture_output=True, text=True)
     subprocess.run([str(executable)], check=True, capture_output=True, text=True)

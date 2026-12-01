@@ -24,6 +24,7 @@ from lib import run_scenario  # noqa: E402
 import windows_glass_fixture as native  # noqa: E402
 
 THEME = 'bpy.context.preferences.themes[0].user_interface.mixar_glass_wash'
+CANVAS = 'bpy.context.preferences.themes[0].user_interface.mixar_canvas'
 FIXTURE = 'qa_transcript_fixture'
 MESSAGE_ID = 'qa-windows-readable-transcript'
 
@@ -165,6 +166,7 @@ def run(qa):
                     "hover_ops.unregister()")
     pid = state['pid']
     old_wash = qa.eval(f'result=list({THEME})')
+    old_canvas = qa.eval(f'result=list({CANVAS})')
     old_position = None
     metrics = {}
     saved_windows = native.windows(pid)
@@ -195,6 +197,8 @@ def run(qa):
         x = left + (right-left - (island['rect'][2]-island['rect'][0])) // 2
         y = top + (bottom-top - (island['rect'][3]-island['rect'][1])) // 2
         native.move(island['hwnd'], x, y)
+        # A low Canvas alpha exposes the fallback regression over a bright viewport.
+        qa.eval(f'{CANVAS}={old_canvas[:3] + [.25]!r}\nresult=True')
         for name, wash in (('default', (.118, .118, .118, .20)),
                            ('zero-alpha', (.118, .118, .118, 0.0)),
                            ('custom', (.18, .25, .12, .95)),
@@ -204,6 +208,8 @@ def run(qa):
                 key = f'{name}-{label}'
                 m = qa.step(key, capture, qa, pid, out, key, value, wash)
                 metrics[key] = m
+                m['canvas'] = qa.eval(f'result=list({CANVAS})')
+                assert abs(m['canvas'][3] - .25) < .005
                 (out / 'metrics.json').write_text(json.dumps(metrics, indent=2), encoding='utf-8')
                 pair.append(m)
                 if not baseline:
@@ -231,7 +237,7 @@ def run(qa):
         qa.eval('result=str(bpy.ops.mixar.bubble_restore())')
         settle(qa)
         qa.eval(f'bpy.app.driver_namespace[{FIXTURE!r}]["remove"]()\nresult=True')
-        qa.eval(f'{THEME}={old_wash!r}\nresult=True')
+        qa.eval(f'{THEME}={old_wash!r}\n{CANVAS}={old_canvas!r}\nresult=True')
         redraw(qa)
         desktop_capture(pid, out / 'regular-scene')
         qa.island_minimise()
@@ -244,6 +250,7 @@ def run(qa):
         qa.eval(f'ns=bpy.app.driver_namespace.pop({FIXTURE!r}, None)\n'
                 'if ns: ns["remove"]()\n'
                 f'{THEME}={old_wash!r}\n'
+                f'{CANVAS}={old_canvas!r}\n'
                 'messages=drv.main_window().scene.mixie_chat_messages\n'
                 'for i in range(len(messages)-1,-1,-1):\n'
                 f'    if messages[i].bubble_id=={MESSAGE_ID!r}: messages.remove(i)\nresult=True')

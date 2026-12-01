@@ -229,7 +229,9 @@ class TestWin32LiquidGlass:
             "opaque under Blender 5.3's default Vulkan backend on NVIDIA/Windows."
         )
         assert "mixar_supports_non_opaque_composite_alpha" in vulkan
-        assert "return dwm_ok;" in vulkan
+        assert "Mixar_Win32GlassSetEnabled(hwnd, enable, &gpu_frost_allowed)" in vulkan
+        assert "enable && dwm_ok && vk->mixar_supports_non_opaque_composite_alpha()" in vulkan
+        assert "return dwm_ok || gpu_frost_allowed;" in vulkan
         head = body[: body.index("GHOST_kDrawingContextTypeVulkan")]
         assert "Mixar_WindowHasAlphaChannel" not in head, (
             "The WGL alpha probe must not run before the Vulkan branch."
