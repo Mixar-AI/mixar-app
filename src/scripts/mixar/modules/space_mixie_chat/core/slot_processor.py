@@ -130,11 +130,12 @@ def _restore_turn_mode(scene) -> None:
         executor = get_executor()
         if not executor.__dict__.get("_turn_start_modes", {}).get(session_id):
             return
-        target, did_switch, error = route_request(session_id, "mode_restore", "turn-end")
-        if error or target is None:
-            executor.__dict__.get("_turn_start_modes", {}).pop(session_id, None)
-            return
+        did_switch = False
         try:
+            target, did_switch, error = route_request(session_id, "mode_restore", "turn-end")
+            if error or target is None:
+                executor.__dict__.get("_turn_start_modes", {}).pop(session_id, None)
+                return
             executor.restore_turn_mode(session_id)
         finally:
             restore_after(did_switch)

@@ -116,6 +116,8 @@ struct ScenesDrawerRuntime {
    * the draw pass from the cards that did not fit. */
   float scroll = 0.0f;
   float scroll_max = 0.0f;
+  /** Newly created card to bring into view once its list geometry is available. */
+  std::string reveal_uid;
   /** Card the pointer rests on (index into `cards`), -1 for none. */
   int hover = -1;
   bool hover_close = false;

@@ -205,6 +205,16 @@ void view3d_scenes_drawer_region_draw(const bContext *C, ARegion *region)
                           int(list_bottom) + region->winrct.ymin,
                           int(list_top) + region->winrct.ymin};
     runtime->scroll_max = std::max(0.0f, content_h - CARD_GAP * scale - list_height);
+    if (!runtime->reveal_uid.empty()) {
+      const auto row = runtime->card_rows.find(runtime->reveal_uid);
+      if (row != runtime->card_rows.end() && runtime->rename_uid.empty() && runtime->drag_index < 0) {
+        /* Move only enough to see the card. Preserve a rename or drag in progress. */
+        const float top = row->second * (CARD_H + CARD_GAP) * scale;
+        const float bottom = top + CARD_H * scale;
+        runtime->scroll = std::clamp(runtime->scroll, std::min(top, bottom - list_height), top);
+      }
+      runtime->reveal_uid.clear();
+    }
     runtime->scroll = std::clamp(runtime->scroll, 0.0f, runtime->scroll_max);
     /* Keep header, add button and rounded panel margins clear of scrolling cards. */
     int scissor_prev[4];
