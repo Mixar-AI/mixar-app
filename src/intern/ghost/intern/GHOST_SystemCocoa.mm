@@ -474,10 +474,72 @@ extern "C" void Mixar_WindowForceSize(void *window_handle, int width, int height
  * — the content gets clipped to the rounded rect.
  */
 static NSMutableDictionary *s_mixar_parent_observers_by_child = nil;
+/* The serial of the anchor each child currently has, so a re-seat that was put
+ * off (see mixar_parent_move_is_drag) can tell that its anchor was replaced. */
+static NSMutableDictionary *s_mixar_parent_anchor_serial_by_child = nil;
+static uint64_t s_mixar_parent_anchor_serial = 0;
 
 static NSValue *mixar_observer_key_for_child(NSWindow *child)
 {
   return [NSValue valueWithNonretainedObject:child];
+}
+
+static bool mixar_parent_anchor_is_live(NSWindow *child, uint64_t serial)
+{
+  NSNumber *stored = [s_mixar_parent_anchor_serial_by_child
+      objectForKey:mixar_observer_key_for_child(child)];
+  return stored != nil && [stored unsignedLongLongValue] == serial;
+}
+
+/* -1 asks the OS; 0 and 1 are set only by the QA replay, which cannot hold a
+ * hardware button (tests/qa/bubble_drag_child_seat_e2e.py). */
+static int s_mixar_left_button_override = -1;
+
+extern "C" void Mixar_WindowDebugHoldLeftButton(int held)
+{
+  s_mixar_left_button_override = held;
+}
+
+static bool mixar_left_button_held()
+{
+  if (s_mixar_left_button_override >= 0) {
+    return s_mixar_left_button_override != 0;
+  }
+  return ([NSEvent pressedMouseButtons] & 1) != 0;
+}
+
+/* A parent that moves while the left button is held is being dragged, and the
+ * Window Server does that drag (a title bar, or performWindowDragWithEvent:).
+ * The server moves the parent and its child windows together, every frame,
+ * while this process hears of each step late: AppKit posts the parent's
+ * NSWindowDidMoveNotification before it updates its child windows, with a
+ * frame the server has already left. Re-seating a child from that frame pulls
+ * it back to where the parent was, so the child trailed and shook through the
+ * whole drag. Such a move is left to the server and the child is re-seated
+ * once, when the button is released. Resizes are not put off: a child follows
+ * its parent's origin only. */
+static bool mixar_parent_move_is_drag(NSNotification *note)
+{
+  return note != nil && [note.name isEqualToString:NSWindowDidMoveNotification] &&
+         mixar_left_button_held();
+}
+
+/* Run `block` once the left button is up. A Window Server drag may send no
+ * mouse-up, so the button is polled, and only while a re-seat is waiting. */
+static void mixar_run_after_left_button_release(dispatch_block_t block)
+{
+  dispatch_block_t waiting = [block copy];
+  dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(33 * NSEC_PER_MSEC)),
+                 dispatch_get_main_queue(),
+                 ^{
+                   if (mixar_left_button_held()) {
+                     mixar_run_after_left_button_release(waiting);
+                   }
+                   else {
+                     waiting();
+                   }
+                   [waiting release];
+                 });
 }
 
 static void mixar_clear_parent_observers_for_child(NSWindow *child)
@@ -486,6 +548,7 @@ static void mixar_clear_parent_observers_for_child(NSWindow *child)
     return;
   }
   NSValue *key = mixar_observer_key_for_child(child);
+  [s_mixar_parent_anchor_serial_by_child removeObjectForKey:key];
   NSArray *tokens = [s_mixar_parent_observers_by_child objectForKey:key];
   if (tokens == nil) {
     return;
@@ -497,16 +560,21 @@ static void mixar_clear_parent_observers_for_child(NSWindow *child)
   [s_mixar_parent_observers_by_child removeObjectForKey:key];
 }
 
-static void mixar_store_parent_observers_for_child(NSWindow *child, NSArray *tokens)
+static void mixar_store_parent_observers_for_child(NSWindow *child,
+                                                   NSArray *tokens,
+                                                   uint64_t serial)
 {
   if (child == nil || tokens == nil) {
     return;
   }
   if (s_mixar_parent_observers_by_child == nil) {
     s_mixar_parent_observers_by_child = [[NSMutableDictionary alloc] init];
+    s_mixar_parent_anchor_serial_by_child = [[NSMutableDictionary alloc] init];
   }
-  [s_mixar_parent_observers_by_child setObject:tokens
-                                        forKey:mixar_observer_key_for_child(child)];
+  NSValue *key = mixar_observer_key_for_child(child);
+  [s_mixar_parent_observers_by_child setObject:tokens forKey:key];
+  [s_mixar_parent_anchor_serial_by_child setObject:[NSNumber numberWithUnsignedLongLong:serial]
+                                            forKey:key];
 }
 
 /* Identifier string set on the Agent Bubble + pill NSWindows so
@@ -639,6 +707,7 @@ extern "C" void Mixar_WindowSetParent(void *child_handle, void *parent_handle)
   }
   @autoreleasepool {
     mixar_clear_parent_observers_for_child(child);
+    const uint64_t anchor_serial = ++s_mixar_parent_anchor_serial;
     [parent addChildWindow:child ordered:NSWindowAbove];
     /* addChildWindow:ordered:NSWindowAbove implicitly shows the child.
      * If a modal is active, suppress the dock immediately. */
@@ -651,12 +720,12 @@ extern "C" void Mixar_WindowSetParent(void *child_handle, void *parent_handle)
      * overlapping or hidden behind the bubble's new top.
      *
      * To keep the pill anchored to the parent's TOP-LEFT regardless
-     * of resize, AND to update at the same vsync as the parent's
-     * move (the auto-track via addChildWindow can lag visibly
-     * during fast drags, leaving the pill trailing the bubble),
-     * register observers for BOTH NSWindowDidResizeNotification AND
-     * NSWindowDidMoveNotification on the parent and reposition the
-     * child on every change. The 6 px gap mirrors
+     * of resize, register observers for BOTH
+     * NSWindowDidResizeNotification AND NSWindowDidMoveNotification
+     * on the parent and reposition the child on a change. A move the
+     * user is dragging is the exception: the Window Server carries the
+     * child with the parent and the re-seat waits for the button's
+     * release (mixar_parent_move_is_drag). The 6 px gap mirrors
      * AGENT_BUBBLE_PILL_GAP in space_agent_bubble.cc — keep in sync.
      *
      * Observer tokens are replaced every time the parent relationship
@@ -678,11 +747,26 @@ extern "C" void Mixar_WindowSetParent(void *child_handle, void *parent_handle)
       new_origin.y = parent_frame.origin.y + parent_frame.size.height + 6;
       [child setFrameOrigin:new_origin];
     };
+    /* See mixar_parent_move_is_drag. */
+    __block BOOL settle_pending = NO;
+    void (^settle_after_drag)(void) = ^{
+      settle_pending = NO;
+      if (mixar_parent_anchor_is_live(child, anchor_serial)) {
+        apply_reposition();
+      }
+    };
     void (^reposition)(NSNotification *) = ^(NSNotification *note) {
       if ([note.name isEqualToString:NSWindowDidResizeNotification] && [parent inLiveResize]) {
         if (!reposition_pending) {
           reposition_pending = YES;
           dispatch_async(dispatch_get_main_queue(), apply_reposition);
+        }
+        return;
+      }
+      if (mixar_parent_move_is_drag(note)) {
+        if (!settle_pending) {
+          settle_pending = YES;
+          mixar_run_after_left_button_release(settle_after_drag);
         }
         return;
       }
@@ -703,7 +787,8 @@ extern "C" void Mixar_WindowSetParent(void *child_handle, void *parent_handle)
                                         object:parent
                                          queue:[NSOperationQueue mainQueue]
                                      usingBlock:reposition];
-    mixar_store_parent_observers_for_child(child, @[ resize_token, end_resize_token, move_token ]);
+    mixar_store_parent_observers_for_child(
+        child, @[ resize_token, end_resize_token, move_token ], anchor_serial);
   }
 }
 
@@ -1048,9 +1133,10 @@ extern "C" void Mixar_WindowDetachFromParent(void *child_handle, void *parent_ha
  * Solution: addChildWindow for ordering + close-with-parent
  * lifecycle, then attach NSWindowDidMoveNotification AND
  * NSWindowDidResizeNotification observers that re-compute and apply
- * the centre-bottom origin from the parent's CURRENT frame on every
- * change. The observer fires after AppKit's own translation, so the
- * explicit setFrameOrigin overrides any AppKit drift.
+ * the centre-bottom origin from the parent's CURRENT frame, so the
+ * explicit setFrameOrigin overrides any AppKit drift. While the user
+ * drags the parent its frame here is not current, so that re-seat
+ * waits for the release (mixar_parent_move_is_drag).
  *
  * margin_bottom: gap (in AppKit points) between the bottom of the
  * child and the bottom of the parent's frame.
@@ -1075,6 +1161,7 @@ extern "C" void Mixar_WindowAnchorAtParentCentreBottom(void *child_handle,
   }
   @autoreleasepool {
     mixar_clear_parent_observers_for_child(child);
+    const uint64_t anchor_serial = ++s_mixar_parent_anchor_serial;
     [parent addChildWindow:child ordered:NSWindowAbove];
 
     const CGFloat margin_cg = (CGFloat)margin_bottom;
@@ -1097,11 +1184,26 @@ extern "C" void Mixar_WindowAnchorAtParentCentreBottom(void *child_handle,
       origin.y = parent_frame.origin.y + margin_cg;
       [child setFrameOrigin:origin];
     };
+    /* See mixar_parent_move_is_drag. */
+    __block BOOL settle_pending = NO;
+    void (^settle_after_drag)(void) = ^{
+      settle_pending = NO;
+      if (mixar_parent_anchor_is_live(child, anchor_serial)) {
+        apply_reposition();
+      }
+    };
     void (^reposition)(NSNotification *) = ^(NSNotification *note) {
       if ([note.name isEqualToString:NSWindowDidResizeNotification] && [parent inLiveResize]) {
         if (!reposition_pending) {
           reposition_pending = YES;
           dispatch_async(dispatch_get_main_queue(), apply_reposition);
+        }
+        return;
+      }
+      if (mixar_parent_move_is_drag(note)) {
+        if (!settle_pending) {
+          settle_pending = YES;
+          mixar_run_after_left_button_release(settle_after_drag);
         }
         return;
       }
@@ -1123,7 +1225,8 @@ extern "C" void Mixar_WindowAnchorAtParentCentreBottom(void *child_handle,
                                               object:parent
                                                queue:[NSOperationQueue mainQueue]
                                           usingBlock:reposition];
-    mixar_store_parent_observers_for_child(child, @[ move_token, resize_token, end_resize_token ]);
+    mixar_store_parent_observers_for_child(
+        child, @[ move_token, resize_token, end_resize_token ], anchor_serial);
 
     /* Apply once immediately so the child is at the right place even
      * if no move/resize event fires before the user looks. */
@@ -1146,8 +1249,9 @@ extern "C" void Mixar_WindowAnchorAtParentCentreBottom(void *child_handle,
  * re-seat (it lands exactly on the origin just applied) and AppKit carrying
  * the child along while the PARENT moves (the parent's origin has changed
  * since the last seat) — the parent observers then re-seat from the clean
- * stored offset, which is what keeps a cross-monitor host drag from
- * drifting the offset the way the centre-bottom anchor's comment describes.
+ * stored offset (once the drag's button is up, mixar_parent_move_is_drag),
+ * which is what keeps a cross-monitor host drag from drifting the offset the
+ * way the centre-bottom anchor's comment describes.
  * The seat is clamped to the parent's screen so a host move can never park
  * the pill off-screen. */
 extern "C" void Mixar_WindowAnchorAtParentOffset(void *child_handle,
@@ -1167,6 +1271,7 @@ extern "C" void Mixar_WindowAnchorAtParentOffset(void *child_handle,
   }
   @autoreleasepool {
     mixar_clear_parent_observers_for_child(child);
+    const uint64_t anchor_serial = ++s_mixar_parent_anchor_serial;
     /* The drag switches an already-attached pill from the centre-bottom
      * anchor to this one; only (re)attach when the parent really changes. */
     if ([child parentWindow] != parent) {
@@ -1202,11 +1307,26 @@ extern "C" void Mixar_WindowAnchorAtParentOffset(void *child_handle,
       last_applied = origin;
       [child setFrameOrigin:origin];
     };
+    /* See mixar_parent_move_is_drag. */
+    __block BOOL settle_pending = NO;
+    void (^settle_after_drag)(void) = ^{
+      settle_pending = NO;
+      if (mixar_parent_anchor_is_live(child, anchor_serial)) {
+        apply_reposition();
+      }
+    };
     void (^reposition)(NSNotification *) = ^(NSNotification *note) {
       if ([note.name isEqualToString:NSWindowDidResizeNotification] && [parent inLiveResize]) {
         if (!reposition_pending) {
           reposition_pending = YES;
           dispatch_async(dispatch_get_main_queue(), apply_reposition);
+        }
+        return;
+      }
+      if (mixar_parent_move_is_drag(note)) {
+        if (!settle_pending) {
+          settle_pending = YES;
+          mixar_run_after_left_button_release(settle_after_drag);
         }
         return;
       }
@@ -1253,7 +1373,7 @@ extern "C" void Mixar_WindowAnchorAtParentOffset(void *child_handle,
                                                queue:[NSOperationQueue mainQueue]
                                           usingBlock:adopt_child_move];
     mixar_store_parent_observers_for_child(
-        child, @[ move_token, resize_token, end_resize_token, child_move_token ]);
+        child, @[ move_token, resize_token, end_resize_token, child_move_token ], anchor_serial);
 
     reposition(nil);
   }
@@ -1344,8 +1464,8 @@ extern "C" void Mixar_WindowPlaceInParent(void *child_handle,
 
 /* Like Mixar_WindowSetParent but WITHOUT the
  * NSWindowDidResizeNotification observer that pulls the child to
- * "above the parent's top-left". Kept for legacy callers that need
- * the parent-child lifecycle without any auto-positioning. */
+ * "above the parent's top-left": the child keeps the offset it has, the
+ * one it was attached at or the one it was last moved to on its own. */
 extern "C" void Mixar_WindowSetParentPlain(void *child_handle, void *parent_handle)
 {
   if (child_handle == nullptr || parent_handle == nullptr) {
@@ -1360,6 +1480,7 @@ extern "C" void Mixar_WindowSetParentPlain(void *child_handle, void *parent_hand
   }
   @autoreleasepool {
     mixar_clear_parent_observers_for_child(child);
+    const uint64_t anchor_serial = ++s_mixar_parent_anchor_serial;
     [parent addChildWindow:child ordered:NSWindowAbove];
     /* addChildWindow:ordered:NSWindowAbove implicitly shows the child.
      * If a modal is active, suppress the dock immediately. */
@@ -1368,11 +1489,13 @@ extern "C" void Mixar_WindowSetParentPlain(void *child_handle, void *parent_hand
     /* Maintain the child's current offset from the parent on moves and
      * resizes. Live resize updates are deferred onto the main queue so
      * they track continuously without re-entering AppKit geometry changes
-     * from inside the resize notification. */
+     * from inside the resize notification; a move the user is dragging
+     * waits for the button's release (mixar_parent_move_is_drag). */
     NSRect parent_frame0 = parent.frame;
     NSRect child_frame0 = child.frame;
     __block CGFloat dx = child_frame0.origin.x - parent_frame0.origin.x;
     __block CGFloat dy = child_frame0.origin.y - parent_frame0.origin.y;
+    __block NSPoint last_parent_origin = parent_frame0.origin;
 
     __block BOOL reposition_pending = NO;
 
@@ -1400,13 +1523,48 @@ extern "C" void Mixar_WindowSetParentPlain(void *child_handle, void *parent_hand
       NSPoint new_origin;
       new_origin.x = new_x;
       new_origin.y = new_y;
+      last_parent_origin = pf.origin;
       [child setFrameOrigin:new_origin];
+    };
+    /* The child moved on its own: the user dragged the island, or it was
+     * placed after it was attached. That offset is the one to keep; the one
+     * taken at attach time put a dragged island back in its old seat on the
+     * parent's next move. A Window Server drag reports no end, so each of its
+     * steps is adopted. A child move that follows a parent move is AppKit
+     * carrying the child along, and changes nothing. */
+    void (^adopt_child_move)(NSNotification *) = ^(NSNotification * /*note*/) {
+      if (![parent isVisible] || ![child isVisible] || [parent isMiniaturized]) {
+        return;
+      }
+      NSRect pf = parent.frame;
+      NSRect cf = child.frame;
+      if (!NSEqualPoints(pf.origin, last_parent_origin)) {
+        last_parent_origin = pf.origin;
+        return;
+      }
+      dx = cf.origin.x - pf.origin.x;
+      dy = cf.origin.y - pf.origin.y;
+    };
+    /* See mixar_parent_move_is_drag. */
+    __block BOOL settle_pending = NO;
+    void (^settle_after_drag)(void) = ^{
+      settle_pending = NO;
+      if (mixar_parent_anchor_is_live(child, anchor_serial)) {
+        apply_reposition();
+      }
     };
     void (^reposition)(NSNotification *) = ^(NSNotification *note) {
       if ([note.name isEqualToString:NSWindowDidResizeNotification] && [parent inLiveResize]) {
         if (!reposition_pending) {
           reposition_pending = YES;
           dispatch_async(dispatch_get_main_queue(), apply_reposition);
+        }
+        return;
+      }
+      if (mixar_parent_move_is_drag(note)) {
+        if (!settle_pending) {
+          settle_pending = YES;
+          mixar_run_after_left_button_release(settle_after_drag);
         }
         return;
       }
@@ -1425,7 +1583,12 @@ extern "C" void Mixar_WindowSetParentPlain(void *child_handle, void *parent_hand
                                               object:parent
                                                queue:[NSOperationQueue mainQueue]
                                           usingBlock:reposition];
-    mixar_store_parent_observers_for_child(child, @[ move_token, resize_token, end_resize_token ]);
+    id child_move_token = [centre addObserverForName:NSWindowDidMoveNotification
+                                              object:child
+                                               queue:[NSOperationQueue mainQueue]
+                                          usingBlock:adopt_child_move];
+    mixar_store_parent_observers_for_child(
+        child, @[ move_token, resize_token, end_resize_token, child_move_token ], anchor_serial);
   }
 }
 
@@ -1875,21 +2038,63 @@ extern "C" bool Mixar_WindowHasChildWindow(void *parent_handle)
 }
 
 
-/* Hand off window-drag tracking to AppKit's native code path.
+/* The island's and pill's drag, moved by this process on every mouse event.
  *
- * Earlier revisions tried to drive the drag from Python — modal
- * operator listening for MOUSEMOVE, computing per-event delta,
- * calling Mixar_WindowMoveBy each frame. That was unbearably laggy:
- * every mouse-move event paid the full bpy.ops dispatch cost
- * (Python → RNA → C++ exec → Cocoa) and stuttered visibly under
- * load. AppKit's performWindowDragWithEvent: takes a single mouse-
- * down NSEvent and runs the entire drag loop natively until the
- * user releases — no per-frame Python overhead at all.
+ * Earlier revisions drove the drag from Python (a modal operator per
+ * MOUSEMOVE), which paid a bpy.ops dispatch per step, and then handed it to
+ * the Window Server with performWindowDragWithEvent:. The server drag of
+ * these windows moved them only about every 100 ms (measured with a hand
+ * drag: ~20 position updates a second against ~119 for a Terminal title-bar
+ * drag, the app's main loop idle at ~3 ms a pass), and the drag usually
+ * started from a synthesized mouse-down because Blender has pumped the real
+ * one by the time the keymap operator runs.
  *
- * We grab the current NSEvent via [NSApp currentEvent], which is
- * the mouse-down that triggered Blender's keymap dispatch into our
- * operator. If for any reason that's not the right event type, the
- * call is a no-op (AppKit ignores non-mouse-down events). */
+ * So the drag is native and client side: a local event monitor sees every
+ * left-drag event AppKit dequeues (~120 a second) and puts the window's
+ * origin where the pointer is, keeping the offset the press took hold of.
+ * Child windows ride along (AppKit moves them with a client move), and the
+ * anchors already treat a move while the left button is held as a drag.
+ *
+ * The window is written only while the button is held, and once more at the
+ * mouse-up, from the position that event carries. A press can be released
+ * where this app sees no event (another app, a menu): the next mouse move or
+ * press with the button up ends the drag and moves nothing, or the window
+ * would jump to wherever the pointer came back. */
+static id s_mixar_drag_monitor = nil;
+
+static void mixar_end_window_drag()
+{
+  if (s_mixar_drag_monitor != nil) {
+    [NSEvent removeMonitor:s_mixar_drag_monitor];
+    /* Autoreleased, not released: this may run inside the monitor's own
+     * handler, whose block must outlive the call. */
+    [s_mixar_drag_monitor autorelease];
+    s_mixar_drag_monitor = nil;
+  }
+}
+
+/* Where the pointer was when `event` was made, in screen coordinates
+ * (bottom-left origin). The event's window location is no use for this: it
+ * was taken against a frame the drag has moved since. */
+static NSPoint mixar_event_screen_point(NSEvent *event)
+{
+  CGEventRef cg_event = event.CGEvent;
+  NSScreen *primary = NSScreen.screens.firstObject;
+  if (cg_event == nullptr || primary == nil) {
+    return [NSEvent mouseLocation];
+  }
+  const CGPoint at = CGEventGetLocation(cg_event);
+  return NSMakePoint(at.x, NSMaxY(primary.frame) - at.y);
+}
+
+static void mixar_drag_window_to(NSWindow *window, const NSPoint pointer, const NSPoint grab)
+{
+  const NSPoint next = NSMakePoint(pointer.x - grab.x, pointer.y - grab.y);
+  if (!NSEqualPoints(next, window.frame.origin)) {
+    [window setFrameOrigin:next];
+  }
+}
+
 extern "C" void Mixar_WindowBeginDrag(void *window_handle)
 {
   if (window_handle == nullptr) {
@@ -1897,62 +2102,50 @@ extern "C" void Mixar_WindowBeginDrag(void *window_handle)
   }
   GHOST_WindowCocoa *cocoa_window = static_cast<GHOST_WindowCocoa *>(window_handle);
   NSWindow *win = (NSWindow *)cocoa_window->getViewWindow();
-  if (win == nil) {
+  if (win == nil || !mixar_left_button_held()) {
     return;
   }
-  @autoreleasepool {
-    NSEvent *evt = [NSApp currentEvent];
+  mixar_end_window_drag();
 
-    /* Inconsistency the user reported: drag worked sometimes, did
-     * nothing other times. Root cause was the strict gate on
-     * currentEvent being a mouse-down. By the time our Python
-     * keymap op runs (mixar.bubble_header_drag → bubble_window_begin_drag
-     * → here), Blender may have already pumped a MOUSEMOVE or two
-     * onto NSApp, in which case [NSApp currentEvent] is a move
-     * event, not the original press — and we silently bailed.
-     *
-     * Fix: if currentEvent isn't a mouse-down, synthesize one at
-     * the current mouse location and pass that. performWindowDragWithEvent
-     * doesn't care that the event is freshly minted; it just uses
-     * the location and timestamp to start tracking, then drives the
-     * drag from live mouse-move events until the OS sees a mouse-up.
-     * The mouse button is still physically held down at this point
-     * (the op was triggered by a press), so AppKit's tracking loop
-     * works correctly. */
-    NSEventType wanted_types[] = {
-        NSEventTypeLeftMouseDown,
-        NSEventTypeRightMouseDown,
-        NSEventTypeOtherMouseDown,
-    };
-    bool have_mouse_down = false;
-    if (evt != nil) {
-      NSEventType t = [evt type];
-      for (size_t i = 0; i < sizeof(wanted_types) / sizeof(wanted_types[0]); i++) {
-        if (t == wanted_types[i]) {
-          have_mouse_down = true;
-          break;
-        }
-      }
-    }
+  /* Screen coordinates (bottom-left origin), the same space as the frame. */
+  const NSPoint press = [NSEvent mouseLocation];
+  const NSPoint origin = win.frame.origin;
+  const NSPoint grab = NSMakePoint(press.x - origin.x, press.y - origin.y);
+  /* The monitor's block (copied by AppKit) keeps the window alive. */
+  NSWindow *dragged = win;
 
-    if (!have_mouse_down) {
-      NSPoint mouse_screen = [NSEvent mouseLocation];
-      NSPoint mouse_in_window = [win convertPointFromScreen:mouse_screen];
-      evt = [NSEvent mouseEventWithType:NSEventTypeLeftMouseDown
-                               location:mouse_in_window
-                          modifierFlags:0
-                              timestamp:[[NSProcessInfo processInfo] systemUptime]
-                           windowNumber:[win windowNumber]
-                                context:nil
-                            eventNumber:0
-                             clickCount:1
-                               pressure:1.0];
-    }
-
-    if (evt != nil) {
-      [win performWindowDragWithEvent:evt];
-    }
-  }
+  /* The press that started this drag is already dequeued, so a mouse-down
+   * seen here is a new one. */
+  const NSEventMask mask = NSEventMaskLeftMouseDragged | NSEventMaskLeftMouseUp |
+                           NSEventMaskMouseMoved | NSEventMaskLeftMouseDown;
+  id monitor = [NSEvent
+      addLocalMonitorForEventsMatchingMask:mask
+                                   handler:^NSEvent *(NSEvent *event) {
+                                     if (!dragged.isVisible) {
+                                       mixar_end_window_drag();
+                                     }
+                                     else if (event.type == NSEventTypeLeftMouseUp) {
+                                       /* Where the button came up, not where
+                                        * the pointer has gone since. */
+                                       mixar_drag_window_to(
+                                           dragged, mixar_event_screen_point(event), grab);
+                                       mixar_end_window_drag();
+                                     }
+                                     else if (event.type == NSEventTypeLeftMouseDown) {
+                                       mixar_end_window_drag();
+                                     }
+                                     else if (mixar_left_button_held()) {
+                                       mixar_drag_window_to(dragged, [NSEvent mouseLocation], grab);
+                                     }
+                                     else if (event.type == NSEventTypeMouseMoved) {
+                                       /* The release went elsewhere. */
+                                       mixar_end_window_drag();
+                                     }
+                                     /* Else a drag event handled after the
+                                      * release: its mouse-up follows. */
+                                     return event;
+                                   }];
+  s_mixar_drag_monitor = [monitor retain];
 }
 
 

@@ -245,6 +245,25 @@ static uint64_t getMessageTime(GHOST_SystemWin32 *system)
   return system->getMilliSeconds() + t_delta;
 }
 
+/* Mixar: refresh a window's HDR state after a move, and say whether it changed.
+ *
+ * A window that only moved asks the window manager for no redraw (see
+ * `wm_window_change_is_move_only` in `wm_window.cc`), and the end of a
+ * title-bar move sends it no event at all. The Vulkan swap-chain reads this
+ * state when it presents, so an idle window carried to a display with another
+ * colour state (SDR to HDR at the same scale, another SDR white level) kept
+ * the old display's output until something else redrew it. The caller asks
+ * for a redraw of this one window when the state changed. */
+static bool mixar_update_hdr_info(GHOST_WindowWin32 *window)
+{
+  const GHOST_WindowHDRInfo before = window->getHDRInfo();
+  window->updateHDRInfo();
+  const GHOST_WindowHDRInfo after = window->getHDRInfo();
+  return before.hdr_enabled != after.hdr_enabled ||
+         before.wide_gamut_enabled != after.wide_gamut_enabled ||
+         before.sdr_white_level != after.sdr_white_level;
+}
+
 uint8_t GHOST_SystemWin32::getNumDisplays() const
 {
   return ::GetSystemMetrics(SM_CMONITORS);
@@ -2180,7 +2199,9 @@ LRESULT WINAPI GHOST_SystemWin32::s_wndProc(HWND hwnd, uint msg, WPARAM wParam, 
         }
         case WM_EXITSIZEMOVE: {
           window->in_live_resize_ = 0;
-          window->updateHDRInfo();
+          if (mixar_update_hdr_info(window)) {
+            system->pushEvent(processWindowEvent(GHOST_kEventWindowUpdate, window));
+          }
           break;
         }
         case WM_PAINT: {
@@ -2245,7 +2266,9 @@ LRESULT WINAPI GHOST_SystemWin32::s_wndProc(HWND hwnd, uint msg, WPARAM wParam, 
           }
           else {
             event = processWindowEvent(GHOST_kEventWindowMove, window);
-            window->updateHDRInfo();
+            if (mixar_update_hdr_info(window)) {
+              system->pushEvent(processWindowEvent(GHOST_kEventWindowUpdate, window));
+            }
           }
 
           break;

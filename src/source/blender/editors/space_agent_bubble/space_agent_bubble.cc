@@ -3773,11 +3773,10 @@ void MIXAR_OT_bubble_sync_attachment_size(wmOperatorType *ot)
 /** \name Begin Window-Drag Operator
  *
  * Python-callable wrapper around Mixar_WindowBeginDrag. The Python
- * drag modal calls this once on mouse-down — AppKit's
- * performWindowDragWithEvent: takes over from there and tracks the
- * drag natively until the user releases the mouse. Eliminates the
- * per-frame Python / bpy.ops overhead that made the previous
- * delta-based implementation laggy.
+ * drag modal calls this once on mouse-down; on macOS a native event
+ * monitor then moves the window on every left-drag event until the
+ * release (see GHOST_SystemCocoa.mm), with no per-frame Python or
+ * bpy.ops call.
  * \{ */
 
 /** Either half of Scribble is up: the viewport freeze (`wm.mixar_mark_armed`)
@@ -3847,9 +3846,8 @@ static wmOperatorStatus mixar_bubble_window_begin_drag_exec(bContext *C, wmOpera
    * draggable button with WM_UI_HANDLER_CONTINUE (`ui_do_but_EXIT`) so a
    * region keymap can still select, which is the only reason that press ever
    * reaches the WINDOW-level LEFTMOUSE binding this operator hangs off. Taking
-   * it here hands the gesture to AppKit's native window drag, which swallows
-   * every following mouse-move, so the tile's asset drag never begins and the
-   * window moves instead. */
+   * it here hands the gesture to the native window drag, so the tile's asset
+   * drag never begins and the window moves instead. */
   if (UI_mixar_region_active_but_is_draggable(const_cast<ARegion *>(region))) {
     return OPERATOR_CANCELLED;
   }
@@ -3858,7 +3856,7 @@ static wmOperatorStatus mixar_bubble_window_begin_drag_exec(bContext *C, wmOpera
    * LEFTMOUSE that the ink handler did not BREAK — overlay not latched
    * yet, a HEADER press outside the docked-chat button band, select_text
    * PASS_THROUGH on empty canvas — reaches this WINDOW-level binding and
-   * AppKit's performWindowDragWithEvent: swallows the moves handwriting
+   * the native window drag would move the pad with the moves handwriting
    * needs. Stand down for the whole Scribble mode, same poll the pad uses. */
   if (mixie_chat_ink_read_visible(CTX_wm_manager(C))) {
     return OPERATOR_CANCELLED;
@@ -3881,10 +3879,10 @@ static wmOperatorStatus mixar_bubble_window_begin_drag_exec(bContext *C, wmOpera
 #if defined(__APPLE__) || defined(_WIN32)
   if (win->runtime->ghostwin == g_pill_ghostwin) {
     /* Only the MINIMISED resting pill is movable. The small status pill
-     * above the open island is re-seated on the island's every move and
-     * resize (Mixar_WindowSetParent's observers), so a drag there would
-     * fight the anchor; refusing hands the gesture back to the Python op,
-     * which then treats it as neither a click nor a drag. */
+     * above the open island belongs to the island's top-left corner
+     * (Mixar_WindowSetParent's observers put it back there), so a drag
+     * there would fight the anchor; refusing hands the gesture back to the
+     * Python op, which then treats it as neither a click nor a drag. */
     if (!g_bubble_minimised) {
       return OPERATOR_CANCELLED;
     }
