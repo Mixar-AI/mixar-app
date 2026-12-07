@@ -317,7 +317,7 @@ class SocketConnection:
         from ...addon_project.constants import CAPABILITY as ADDON_PROJECT_CAPABILITY
         from ...addon_project.constants import TESTS_CAPABILITY as ADDON_PROJECT_TESTS_CAPABILITY
         from ...addon_project.constants import VERIFY_CAPABILITY as ADDON_PROJECT_VERIFY_CAPABILITY
-        from ...mcp_bridge.constants import CAPABILITY as MCP_CAPABILITY
+        from ...mcp_bridge.constants import CAPABILITY as MCP_CAPABILITY, CLAUDE_SCENE_CAPABILITY, GENERATION_OPERATIONS_CAPABILITY
         from ...context_folder.constants import CAPABILITY as CONTEXT_FOLDER_CAPABILITY
         from ...context_folder.constants import VIDEO_CAPABILITY as CONTEXT_FOLDER_VIDEO_CAPABILITY
         from ...context_folder.constants import PDF_CAPABILITY as CONTEXT_FOLDER_PDF_CAPABILITY
@@ -367,7 +367,7 @@ class SocketConnection:
                 # backend only probes instances that advertise it (older
                 # clients would silently never reply).
                 "liveness",
-                *([MCP_CAPABILITY] if not self._role else []),
+                *([MCP_CAPABILITY, CLAUDE_SCENE_CAPABILITY, GENERATION_OPERATIONS_CAPABILITY] if not self._role else []),
                 *(["mixar_ui_v1"] if not self._role else []),
                 # engine.* tools through the composer's engine chip; the
                 # chip shows only when the server lists it back.

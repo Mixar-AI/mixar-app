@@ -162,6 +162,7 @@ def execute_request(
     req: ExecutionRequest,
     executor: Any,
     on_success: Optional[Callable[[], None]] = None,
+    *, inspection: bool = False,
 ) -> dict:
     """Run ``req.script`` through ``executor`` under the provenance context.
 
@@ -187,6 +188,7 @@ def execute_request(
         result = executor.execute(
             req.script, session_id=context_session_id, tool_name=req.tool_name,
             time_limit_s=limit_for(req.tool_name, req.envelope),
+            **({"push_undo": False} if inspection else {}),
         )
         result_dict = result.to_dict()
         _attach_scene_cost(result_dict)

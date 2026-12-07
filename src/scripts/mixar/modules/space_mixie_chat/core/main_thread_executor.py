@@ -352,18 +352,19 @@ def _execute_dequeued_request(req, status, lane) -> Optional[float]:
         _send_error_response(req.request_id, refusal["error"], refusal.get("error_type", ""), req)
         return _stop_timer_if_idle()
 
-    from mixar.modules.mcp_bridge.core.lease import authorize_script, script_scope
+    from mixar.modules.mcp_bridge.core.lease import authorize_script, is_inspection, script_scope
     refusal = authorize_script(req.session_id, req.agent_ctx)
     if refusal is not None:
         _send_error_response(req.request_id, refusal["error"], refusal["error_type"])
         return _stop_timer_if_idle()
+    inspection = is_inspection(req.session_id, req.agent_ctx)
     scope = script_scope(req.session_id, req.agent_ctx)  # Its blocked job features.
 
     # Safety net: reject scripts that were queued just before load_pre
     # flushed the queue (narrow race window).
     from .session import get_session_manager
     chat_session_id = _request_session_id(req)
-    if not get_session_manager().has_active_session(chat_session_id):
+    if not inspection and not get_session_manager().has_active_session(chat_session_id):
         _reject_stale_session(req)
         return _stop_timer_if_idle()
 
@@ -390,7 +391,7 @@ def _execute_dequeued_request(req, status, lane) -> Optional[float]:
             result_dict = {"success": False, "error": route_error, "error_type": "route_failed"}
         else:
             chat_scene = target_scene if target_scene else getattr(bpy.context, "scene", None)
-            if chat_scene:
+            if chat_scene and not inspection:
                 record_step_start(chat_scene, req.request_id, req.tool_name, req.script,
                                   call_id=str((req.agent_ctx or {}).get("call_id") or ""))
             executor = get_executor()
@@ -402,9 +403,12 @@ def _execute_dequeued_request(req, status, lane) -> Optional[float]:
                 _deferrable_tool, _deferred_claimed = req.tool_name, False
                 try:
                     with scope:
-                        if target_scene is not None:
+                        if target_scene is not None and not inspection:
                             scenes_before = created_scene_notice.snapshot(chat_session_id, req.agent_ctx)
-                        result_dict = pump.execute_request(req, executor, on_success=_note_output_landed)
+                        if inspection:
+                            result_dict = pump.execute_request(req, executor, inspection=True)
+                        else:
+                            result_dict = pump.execute_request(req, executor, on_success=_note_output_landed)
                 finally:
                     _deferrable_depth -= 1
                     _deferrable_tool, _deferred_claimed = "", False
@@ -432,9 +436,10 @@ def _execute_dequeued_request(req, status, lane) -> Optional[float]:
         held = defer_response(req, deferred_key, scene=chat_scene, initial_result=result_dict)
     if not held:
         try:
-            archive_history(req.tool_name, req.script, result_dict, chat_scene, req.request_id)
-            if chat_scene:
-                record_step_end(chat_scene, req.request_id, result_dict, req.session_id)
+            if not inspection:
+                archive_history(req.tool_name, req.script, result_dict, chat_scene, req.request_id)
+                if chat_scene:
+                    record_step_end(chat_scene, req.request_id, result_dict, req.session_id)
         except Exception:
             logger.exception("Executor history failed (id: %s)", req.request_id)
         from .jsonrpc_client import get_jsonrpc_client
@@ -448,7 +453,8 @@ def _execute_dequeued_request(req, status, lane) -> Optional[float]:
 
     # Crash safety: the agent changed the scene, so a save point is due once
     # its scripts pause (coalesced; never written while scripts are queued).
-    _request_save_point("agent_script")
+    if not inspection:
+        _request_save_point("agent_script")
 
     # Continue timer if more requests pending. The same tab back-to-back
     # keeps the 500 ms breather (safe for edit mode operations); another
