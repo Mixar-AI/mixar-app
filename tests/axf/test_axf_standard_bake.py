@@ -54,6 +54,31 @@ def test_fit_recovers_a_red_paint_and_honours_tint():
     assert np.asarray(tinted["base_color"]).sum() < b.sum()
 
 
+def test_coat_reflection_is_fitted_as_the_coat_weight_principled_uses():
+    """AxF's Coat Reflection scales only the coat mirror; Principled's Coat Weight also sets
+    how much the coat attenuates the base. Below 1 the fit sees the weaker attenuation and
+    darkens the base to match the AxF paint; above 1 it is capped and reported."""
+    m = _paint()
+    full = sf.fit_standard(m)
+    none = sf.fit_standard(m, coat_reflection=0.0)
+    assert none["coat_weight"] == 0.0 and not none["coat_reflection_clamped"]
+    L, V, _ = sf._directions()
+    lum = np.array([0.2126, 0.7152, 0.0722])
+
+    def mean_y(fit):
+        return float((sf.principled_cos(L, V, fit["base_color"], fit["metallic"], fit["roughness"],
+                                        fit["coat_ior"], fit["coat_weight"]) @ lum).mean())
+
+    # Either way the baked base renders as bright as the AxF paint under its coat...
+    assert abs(mean_y(none) / mean_y(full) - 1.0) < 0.03
+    # ...while keeping the old base colour at weight 0 would render it brighter.
+    stale = dict(full, coat_weight=0.0)
+    assert mean_y(stale) / mean_y(full) > 1.03
+    over = sf.fit_standard(m, coat_reflection=1.6)
+    assert over["coat_weight"] == 1.0 and over["coat_reflection_clamped"] and over["coat_reflection"] == 1.6
+    assert np.allclose(over["base_color"], full["base_color"])
+
+
 def test_operator_contract():
     src = OPS.read_text(encoding="utf-8")
     tree = ast.parse(src)
@@ -95,10 +120,30 @@ def test_flake_maps_keep_the_fitted_colour_and_tilt_only_the_twinkles():
     assert 0.005 < tilted.mean() < 0.04 and (maps["roughness"][tilted] < fit["roughness"]).all()
 
 
+def test_tint_reaches_the_twinkles():
+    """The AxF closure multiplies its flakes by Tint as well, so the sparkle texels of a
+    tinted paint take the tinted hue, not the measured one."""
+    from mixar.modules.axf.core.flake_maps import maps_from_grain
+
+    fit = {"base_color": [0.1, 0.1, 0.4], "metallic": 0.9, "roughness": 0.5}
+    plain = maps_from_grain(_grain_source(), fit)
+    blue = maps_from_grain(_grain_source(), fit, tint=(0.2, 0.4, 1.0))
+    h0, h1 = np.asarray(plain["hue"]), np.asarray(blue["hue"])
+    assert h1[2] == 1.0 and h1[0] < 0.5 * h0[0] / h0[2]
+    rel = np.asarray(_grain_source()["rel"], np.float64) @ np.array([0.2126, 0.7152, 0.0722])
+    tw = rel >= np.quantile(rel, 1.0 - blue["twinkle_share"] + 1e-9)
+    sparkle = blue["base"][tw]
+    assert (sparkle[:, 2] >= sparkle[:, 0]).all()
+    # Untwinkled texels are the fitted (already tinted) colour, unchanged by the tint here.
+    assert np.allclose(plain["base"][~tw], blue["base"][~tw])
+    bake = BAKE.read_text(encoding="utf-8")
+    assert 'tint=job["tint"]' in bake and 'coat_reflection=job["coat_reflection"]' in bake
+
+
 def test_import_keeps_the_grain_source_and_the_bake_reads_it():
     imp = (ROOT / "src/scripts/mixar/modules/axf/core/blender_import.py").read_text(encoding="utf-8")
     assert "flake_maps.grain_source" in imp and "C.PROP_FLAKE_GRAIN" in imp and "C.PROP_FLAKE_STATS" in imp
     bake = BAKE.read_text(encoding="utf-8")
-    assert "C.PROP_FLAKE_GRAIN" in bake and "maps_from_grain" in bake and "add_flake_uv" in bake
+    assert "C.PROP_FLAKE_GRAIN" in bake and "maps_from_grain" in bake and "add_bake_uvs" in bake
     flakes = (ROOT / "src/scripts/mixar/modules/axf/core/standard_flakes.py").read_text(encoding="utf-8")
-    assert 'UV_NAME = "AxF_Flakes"' in flakes and '"sRGB" if key == "base" else "Non-Color"' in flakes
+    assert 'UV_NAME = "AxF_Flakes"' in flakes and '"sRGB" if key in srgb else "Non-Color"' in flakes

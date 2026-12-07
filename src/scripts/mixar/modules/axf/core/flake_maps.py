@@ -113,10 +113,13 @@ def _bin_weights(stats: dict) -> np.ndarray:
     return w / max(w.sum(), 1e-12)
 
 
-def maps_from_grain(source: dict, fit: dict, *, grain: float = GRAIN, twinkle: float = TWINKLE,
-                    flake_roughness: float = FLAKE_ROUGHNESS, seed: int = 7) -> dict:
+def maps_from_grain(source: dict, fit: dict, *, tint=(1.0, 1.0, 1.0), grain: float = GRAIN,
+                    twinkle: float = TWINKLE, flake_roughness: float = FLAKE_ROUGHNESS,
+                    seed: int = 7) -> dict:
     """Base colour (linear), metallic, roughness and tangent-space normal (0..1) maps
-    over one flake tile, from a grain_source() and a standard_fit result."""
+    over one flake tile, from a grain_source() and a standard_fit result. tint: the
+    node's Tint, which the AxF closure applies to the flakes as well as the paint (the
+    fitted base colour already carries it; the twinkles' measured hue does not)."""
     rng = np.random.default_rng(seed)
     rel_rgb = np.asarray(source["rel"], np.float64)
     stats = source["stats"]
@@ -127,7 +130,7 @@ def maps_from_grain(source: dict, fit: dict, *, grain: float = GRAIN, twinkle: f
     base = np.asarray(fit["base_color"], np.float64)
     base_map = np.clip(base[None, None, :] * scale[..., None], 0, 1)
     bright = rel >= np.quantile(rel, 1.0 - twinkle)
-    hue = np.clip(rel_rgb[bright].mean(axis=0), 1e-6, None)
+    hue = np.clip(rel_rgb[bright].mean(axis=0) * np.clip(np.asarray(tint, np.float64), 0.0, None), 1e-6, None)
     hue = hue / hue.max()
     lum_b = base_map[bright] @ LUM
     base_map[bright] = np.clip(hue[None, :] * (lum_b / max(float(hue @ LUM), 1e-6))[:, None], 0, 1)

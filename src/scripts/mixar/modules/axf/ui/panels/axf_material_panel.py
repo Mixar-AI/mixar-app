@@ -118,15 +118,19 @@ class MATERIAL_PT_mixar_axf(Panel):
             else:
                 row.operator("mixie.axf_add_eevee_fit", icon='SHADING_RENDERED')
 
-        if nodes:
+        bakeable = nodes or any(n.bl_idname == C.SVBRDF_NODE_IDNAME
+                                for n in (mat.node_tree.nodes if mat.node_tree else []))
+        if bakeable:
             from mixar.modules.axf.core.standard_bake import partner
 
             box = layout.box()
             box.label(text="Standard Material (for Export)", icon='EXPORT')
-            row = box.row(align=True)
-            row.operator("mixie.axf_bake_standard", icon='NODE_MATERIAL')
+            # Stacked, not side by side: in a narrow Properties editor a row truncated
+            # "Bake to Standard Material" once "Use Standard" joined it.
+            col = box.column(align=True)
+            col.operator("mixie.axf_bake_standard", icon='NODE_MATERIAL')
             if partner(mat) is not None:
-                row.operator("mixie.axf_switch_material", text="Use Standard", icon='ARROW_LEFTRIGHT')
+                col.operator("mixie.axf_switch_material", text="Use Standard", icon='ARROW_LEFTRIGHT')
 
     @staticmethod
     def _draw_map_scale(box, mat) -> None:
@@ -166,24 +170,33 @@ class MATERIAL_PT_mixar_axf(Panel):
         col = layout.column(align=True)
         col.label(text=iface_("Baked from {name}").format(name=mat[PROP_STANDARD_OF]),
                   translate=False, icon='NODE_MATERIAL')
+        from mixar.modules.axf.core.bake_checks import summary
+
         try:
             fit = json.loads(mat.get(PROP_STANDARD_FIT, "{}"))
-            col.label(text=iface_("Differs by {median:.1f} dE00 typical").format(
-                median=fit["de_median"]), translate=False)
-            col.label(text=iface_("{p90:.1f} at the 90th percentile").format(
-                p90=fit["de_p90"]), translate=False)
-            col.label(text="(under one sharp light)")
-        except (KeyError, TypeError, ValueError):
-            pass
-        col.label(text="No colour shift with angle")
-        try:
-            has_flakes = bool(json.loads(mat.get(PROP_STANDARD_FIT, "{}")).get("flakes"))
         except (TypeError, ValueError):
-            has_flakes = False
-        if has_flakes:
-            col.label(text="Flake maps: \"AxF_Flakes\" UV map", icon='TEXTURE')
+            fit = {}
+        if fit.get("kind") == "svbrdf":
+            col.label(text="Texture maps: \"AxF_Maps\" UV map", icon='TEXTURE')
+            col.label(text=iface_("Specular as IOR {ior:.2f} x Specular Tint").format(
+                ior=fit.get("ior", 1.5)), translate=False)
         else:
-            col.label(text="No flake maps (re-import the .axf to add them)")
+            if "de_median" in fit:
+                col.label(text=iface_("Differs by {median:.1f} dE00 typical").format(
+                    median=fit["de_median"]), translate=False)
+                col.label(text=iface_("{p90:.1f} at the 90th percentile").format(
+                    p90=fit.get("de_p90", 0.0)), translate=False)
+                col.label(text="(under one sharp light)")
+            col.label(text="No colour shift with angle")
+            if fit.get("flakes"):
+                col.label(text="Flake maps: \"AxF_Flakes\" UV map", icon='TEXTURE')
+            else:
+                col.label(text="No flake maps (re-import the .axf to add them)")
+            if fit.get("coat_normal"):
+                col.label(text="Orange peel: \"AxF_Coat\" UV map", icon='TEXTURE')
+        missing = summary(fit.get("not_carried"))
+        if missing:
+            col.label(text=missing, translate=False, icon='ERROR')
         layout.operator("mixie.axf_switch_material", text="Use AxF Material", icon='ARROW_LEFTRIGHT')
         return True
 

@@ -79,7 +79,9 @@ def test_unit_scale_reaches_every_mapping():
     fm = (CORE / "flake_mapping.py").read_text(encoding="utf-8")
     assert "* scene_unit_scale()" in fm
     std = (CORE / "standard_flakes.py").read_text(encoding="utf-8")
-    assert "_mesh_arrays(obj, scene_unit_scale())" in std
+    assert "bake_uv.write(obj, axf_mat, UV_NAME, tile_m)" in std     # baked maps place via bake_uv
+    bake = (CORE / "bake_uv.py").read_text(encoding="utf-8")
+    assert "* scene_unit_scale()" in bake
 
 
 def test_svbrdf_materials_are_placed_like_car_paints():

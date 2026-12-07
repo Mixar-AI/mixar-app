@@ -19,7 +19,14 @@ Principled model (Blender 4/5, metallic-roughness with coat), per direction pair
   base = (1 - m) (b / pi (1 - F_d(nv)) + spec_d) + m spec_m
   spec = D_ggx G_smith F / (4 nl nv), alpha = roughness^2
   F_d: dielectric Fresnel, IOR 1.5; F_m: Schlick from F0 = b (F82 tint white)
-  coat at roughness 0 attenuates what is under it by (1 - F_coat(nv))
+  coat at roughness 0 and weight w attenuates what is under it by (1 - w F_coat(nv))
+
+The AxF node's Coat Reflection scales only the coat's own mirror: the paint under it is
+attenuated by the coat whatever its value. Principled's Coat Weight scales both, and
+stops at 1. So the fit is run at the Coat Weight the baked material will use
+(Coat Reflection, at most 1), and the base colour takes up the attenuation the weaker
+coat no longer applies; above 1 the coat mirror cannot be brighter than Principled's
+full coat, and the report says so (coat_reflection_clamped).
 """
 
 from __future__ import annotations
@@ -95,7 +102,7 @@ def axf_albedo(m: dict, views_deg=VIEW_DEG) -> np.ndarray:
     return np.asarray(out)
 
 
-def principled_albedo(base, metallic, views_deg, coat_ior):
+def principled_albedo(base, metallic, views_deg, coat_ior, coat_weight=1.0):
     """Energy of principled_cos under a white sky, per view (Fresnel-weighted, the
     microfacet energy loss ignored): enough to tell a dark paint from a bright metal."""
     base = np.asarray(base, np.float64)
@@ -103,7 +110,7 @@ def principled_albedo(base, metallic, views_deg, coat_ior):
     f_d = _fresnel(mu, BASE_IOR)[:, None]
     f_m = base[None, :] + (1.0 - base[None, :]) * ((1.0 - mu) ** 5)[:, None]
     under = (1.0 - metallic) * (base[None, :] * (1.0 - f_d) + f_d) + metallic * f_m
-    return under * (1.0 - _fresnel(mu, coat_ior))[:, None]
+    return under * (1.0 - coat_weight * _fresnel(mu, coat_ior))[:, None]
 
 
 def sample_axf(m: dict) -> dict:
@@ -116,8 +123,9 @@ def sample_axf(m: dict) -> dict:
     return {"L": L, "V": V, "rgb": vals, "peak": peak}
 
 
-def principled_cos(L, V, base, metallic, roughness, coat_ior):
-    """Single-scattering Principled BSDF with a roughness-0 coat: f * cos (no coat mirror)."""
+def principled_cos(L, V, base, metallic, roughness, coat_ior, coat_weight=1.0):
+    """Single-scattering Principled BSDF under a roughness-0 coat of weight coat_weight:
+    f * cos (no coat mirror). Cycles layers the base under the coat by 1 - w F(nv)."""
     base = np.asarray(base, np.float64)
     nl = np.clip(L[:, 2], 1e-6, 1.0)
     nv = np.clip(V[:, 2], 1e-6, 1.0)
@@ -139,7 +147,7 @@ def principled_cos(L, V, base, metallic, roughness, coat_ior):
     spec_m = shared[:, None] * f_m
     diffuse = base[None, :] / math.pi * (1.0 - _fresnel(nv, BASE_IOR))[:, None]
     under = (1.0 - metallic) * (diffuse + spec_d) + metallic * spec_m
-    coat = (1.0 - _fresnel(nv, coat_ior))[:, None]
+    coat = (1.0 - coat_weight * _fresnel(nv, coat_ior))[:, None]
     return under * coat * nl[:, None]
 
 
@@ -188,15 +196,18 @@ def _logit(p):
     return np.log(p / (1 - p))
 
 
-def fit_standard(m: dict, tint=(1.0, 1.0, 1.0)) -> dict:
+def fit_standard(m: dict, tint=(1.0, 1.0, 1.0), coat_reflection: float = 1.0) -> dict:
     """Principled parameters closest to the AxF paint (with the node's Tint, which
-    multiplies everything under the coat), and the remaining ΔE00."""
+    multiplies everything under the coat, and its Coat Reflection, which becomes the
+    Coat Weight the fit is run at), and the remaining ΔE00."""
     from .colorimetry import ciede2000
 
     s = sample_axf(m)
     tint = np.clip(np.asarray(tint, np.float64), 0.0, None)
     L, V, ref = s["L"], s["V"], s["rgb"] * tint[None, :]
     coat_ior = float(m["ior"]) if m["ior"] > 1.0 else BASE_IOR
+    coat_reflection = max(float(coat_reflection), 0.0)
+    coat_weight = min(coat_reflection, 1.0)              # Principled's Coat Weight stops at 1
     lum = ref @ np.array([0.2126, 0.7152, 0.0722])
     # White from the even grid: the dense highlight ring would push it so high that every
     # other direction reads as near black and stops counting in the fit.
@@ -215,10 +226,10 @@ def fit_standard(m: dict, tint=(1.0, 1.0, 1.0)) -> dict:
         # Colour difference on the even grid; on the highlight ring the brightness ratio,
         # in log, since there the paint is far above white and Lab saturates.
         b, met, r = unpack(x)
-        rgb = principled_cos(L, V, b, met, r, coat_ior)
+        rgb = principled_cos(L, V, b, met, r, coat_ior, coat_weight)
         de = ciede2000(_lab(rgb[grid], white_y), ref_lab[grid])
         logy = np.log(np.clip(rgb[peak] @ lum3, 0.0, None) + 1e-6 * white_y)
-        alb = np.log(np.clip(principled_albedo(b, met, VIEW_DEG, coat_ior) @ lum3, 1e-9, None))
+        alb = np.log(np.clip(principled_albedo(b, met, VIEW_DEG, coat_ior, coat_weight) @ lum3, 1e-9, None))
         return float(np.mean(de * de) + PEAK_WEIGHT * np.mean((logy - ref_logy) ** 2)
                      + ALBEDO_WEIGHT * np.mean((alb - ref_alb) ** 2))
 
@@ -231,13 +242,15 @@ def fit_standard(m: dict, tint=(1.0, 1.0, 1.0)) -> dict:
         if best is None or val < best[1]:
             best = (x, val)
     b, met, r = unpack(best[0])
-    de = ciede2000(_lab(principled_cos(L, V, b, met, r, coat_ior), white_y), ref_lab)
+    de = ciede2000(_lab(principled_cos(L, V, b, met, r, coat_ior, coat_weight), white_y), ref_lab)
     typical = (V[:, 2] >= math.cos(math.radians(REPORT_MAX_VIEW))) & ~s["peak"]
     return {
         "base_color": [float(c) for c in b],
         "metallic": met,
         "roughness": r,
-        "coat_weight": 1.0,
+        "coat_weight": coat_weight,
+        "coat_reflection": coat_reflection,
+        "coat_reflection_clamped": coat_reflection > 1.0,
         "coat_roughness": 0.0,
         "coat_ior": coat_ior,
         "de_median": float(np.median(de[typical])),

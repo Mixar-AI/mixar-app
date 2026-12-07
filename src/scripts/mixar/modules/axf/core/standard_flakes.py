@@ -7,10 +7,11 @@
 Worker thread (no bpy): write the four maps over one flake tile as 8-bit PNGs (base
 colour sRGB-encoded, as glTF and most engines expect; metallic, roughness and the
 tangent-space normal as data). Main thread: load and pack them, wire them into the
-Principled BSDF through the "AxF_Flakes" UV map, and give each mesh that UV map: a
-world-space box projection divided by the flake tile size, so the tile repeats at the
-paint's real scale in any app that reads a second UV channel (glTF TEXCOORD_1, FBX
-UV sets, USD primvars). The clear coat keeps its own flat normal.
+Principled BSDF through the "AxF_Flakes" UV map, and give each mesh that UV map, placed
+as the AxF material places its maps (core/bake_uv.py: real size along UV maps, or its box
+projection) and divided by the flake tile size, so the tile repeats at the paint's real
+scale in any app that reads a second UV channel (glTF TEXCOORD_n, FBX UV sets, USD
+primvars). The clear coat has its own normal (core/standard_coat.py) or none.
 """
 
 from __future__ import annotations
@@ -31,14 +32,15 @@ def _srgb(x):
     return np.where(x <= 0.0031308, 12.92 * x, 1.055 * np.power(x, 1 / 2.4) - 0.055)
 
 
-def write_pngs(maps: dict, folder: str, stem: str) -> dict:
-    """Worker thread: {map: path} of 8-bit PNGs (rows flipped to image order)."""
+def write_pngs(maps: dict, folder: str, stem: str, keys=MAPS, srgb=("base",)) -> dict:
+    """Worker thread: {map: path} of 8-bit PNGs (rows flipped to image order); the keys in
+    srgb are colours, written sRGB-encoded as glTF expects, the rest as data."""
     import OpenImageIO as oiio
 
     out = {}
-    for key in MAPS:
+    for key in keys:
         a = np.asarray(maps[key], np.float64)
-        if key == "base":
+        if key in srgb:
             a = _srgb(a)
         if a.ndim == 2:
             a = a[..., None]
@@ -53,7 +55,7 @@ def write_pngs(maps: dict, folder: str, stem: str) -> dict:
     return out
 
 
-def load_images(paths: dict, name: str) -> dict:
+def load_images(paths: dict, name: str, srgb=("base",)) -> dict:
     """Main thread: load, pack and tag the maps; colour spaces as glTF reads them."""
     import bpy
 
@@ -61,7 +63,7 @@ def load_images(paths: dict, name: str) -> dict:
     for key, path in paths.items():
         img = bpy.data.images.load(path, check_existing=False)
         img.name = f"{name} {key}"
-        img.colorspace_settings.name = "sRGB" if key == "base" else "Non-Color"
+        img.colorspace_settings.name = "sRGB" if key in srgb else "Non-Color"
         img.pack()
         img[PROP_BAKED_IMAGE] = name
         images[key] = img
@@ -75,22 +77,12 @@ def remove_old_images(name: str) -> None:
         bpy.data.images.remove(img)
 
 
-def add_flake_uv(obj, tile_m: float) -> bool:
-    """Give obj's mesh the "AxF_Flakes" UV map: per face, world-space position in metres
-    (object scale and the scene's Unit Scale applied) on the face's dominant axis, in
-    flake tiles. False when obj has no faces."""
-    from .box_projection import scene_unit_scale
-    from .real_size_uv import _mesh_arrays, box_uvs_metres
+def add_flake_uv(obj, tile_m: float, axf_mat=None) -> bool:
+    """Give obj's mesh the "AxF_Flakes" UV map in flake tiles, placed as axf_mat places
+    its maps (core/bake_uv.py). False when obj has no faces."""
+    from . import bake_uv
 
-    mesh = obj.data
-    if obj.type != 'MESH' or not mesh.polygons:
-        return False
-    a = _mesh_arrays(obj, scene_unit_scale())
-    uv = box_uvs_metres(a["world"], a["fn"], a["vidx"], a["face_of_loop"]) / tile_m
-    layer = mesh.uv_layers.get(UV_NAME) or mesh.uv_layers.new(name=UV_NAME, do_init=False)
-    layer.data.foreach_set("uv", uv.astype(np.float32).ravel())
-    mesh.update()
-    return True
+    return bool(bake_uv.write(obj, axf_mat, UV_NAME, tile_m))
 
 
 def wire(nt, principled, images: dict) -> None:

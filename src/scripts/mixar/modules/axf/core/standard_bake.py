@@ -12,7 +12,11 @@ chosen meshes. The AxF material gets a fake user so it survives the swap, and
 swap_material() switches the slots back and forth.
 
 The flakes enter the fit only through the colour table (their sparkle is not in the
-table image); their effect on a scan's averaged colour is at most 0.35 dE00.
+table image); their effect on a scan's averaged colour is at most 0.35 dE00. The coat
+normal map (orange peel) becomes Principled's Coat Normal (core/standard_coat.py). Maps
+are placed as the AxF material places its own (core/bake_uv.py), and whatever the bake
+cannot carry (a linked control, other shader nodes) is listed (core/bake_checks.py).
+SVBRDF materials bake in core/svbrdf_bake.py.
 """
 
 from __future__ import annotations
@@ -54,15 +58,24 @@ def gather(mat) -> dict:
     node = car_paint_node(mat)
     if node is None or node.get(C.PROP_TABLE) is None:
         raise ValueError("This material has no AxF car paint data")
+    from . import bake_checks
+
     job = {
         "model": model_from_table_pixels(table_pixels(node[C.PROP_TABLE])),
         "tint": _value(node, "Tint", (1.0, 1.0, 1.0)),
         "coat_reflection": _value(node, "Coat Reflection", 1.0),
         "coat_roughness": _value(node, "Coat Roughness", 0.0),
         "flake_strength": _value(node, "Flake Strength", 1.0),
+        "orange_peel": _value(node, "Orange Peel", 1.0),
         "grain": None,
+        "coat": None,
         "name": mat.name + SUFFIX,
+        "not_carried": bake_checks.not_carried(mat, node, bake_checks.CAR_PAINT_CONTROLS,
+                                               (C.NODE_IDNAME, C.SVBRDF_NODE_IDNAME)),
     }
+    coat_img = node.get(C.PROP_COAT_NORMAL)
+    if coat_img is not None and job["orange_peel"] > 0:
+        job["coat"] = {"rows": table_pixels(coat_img)[..., :3].copy(), "tile_m": _coat_tile_m(mat)}
     grain_img, stats = node.get(C.PROP_FLAKE_GRAIN), node.get(C.PROP_FLAKE_STATS)
     if grain_img is not None and stats:
         px = table_pixels(grain_img)                       # (H, W, 4), row 0 = bottom
@@ -77,6 +90,47 @@ def gather(mat) -> dict:
     return job
 
 
+def _coat_tile_m(mat) -> tuple:
+    """The coat map's tile (width, height) in metres at the material's Map Scale."""
+    from . import map_scale
+
+    s = map_scale.get_scale(mat)
+    for kind, tile in map_scale.tile_nodes(mat):
+        if kind == map_scale.KIND_COAT:
+            w, h = map_scale.scan_tile_mm(tile)
+            return (w * s / 1000.0, h * s / 1000.0)
+    try:
+        w, h = json.loads(mat.get("axf_model", "{}"))["coat_normal_mm"]
+        return (float(w) * s / 1000.0, float(h) * s / 1000.0)
+    except (KeyError, TypeError, ValueError):
+        return (0.0, 0.0)
+
+
+def _write_maps(job: dict, fit: dict, flakes: bool) -> None:
+    """Worker thread: the coat normal map and the flake maps as PNGs in temporary folders
+    (paths into fit)."""
+    import tempfile
+
+    from . import standard_coat as sc
+    from .flake_maps import maps_from_grain
+    from .standard_flakes import write_pngs
+
+    fit["flake_maps"] = fit["coat_map"] = None
+    coat = job.get("coat")
+    if coat is not None and min(coat["tile_m"]) > 0:
+        nmap = sc.coat_normal_map(coat["rows"], job["orange_peel"])
+        if nmap is not None:
+            folder = tempfile.mkdtemp(prefix="mixar_axf_coat_")
+            fit["coat_map"] = write_pngs({sc.KEY: nmap}, folder, "coat", keys=(sc.KEY,), srgb=())[sc.KEY]
+            fit["coat_tile_m"] = list(coat["tile_m"])
+    if flakes and job["grain"] is not None and job["flake_strength"] > 0:
+        source = {"rel": job["grain"]["rel"] * job["flake_strength"], "stats": job["grain"]["stats"]}
+        maps = maps_from_grain(source, fit, tint=job["tint"])       # Tint reaches the flakes too
+        folder = tempfile.mkdtemp(prefix="mixar_axf_std_")
+        fit["flake_maps"] = write_pngs(maps, folder, "flakes")
+        fit["tile_m"] = job["tile_m"]
+
+
 def start(job: dict, on_done, *, flakes: bool = True) -> threading.Thread:
     """Fit (and with flakes, make and write the flake maps) on a worker thread;
     on_done(result or exception) runs on that thread."""
@@ -84,22 +138,11 @@ def start(job: dict, on_done, *, flakes: bool = True) -> threading.Thread:
 
     def run():
         try:
-            fit = fit_standard(job["model"], tint=job["tint"])
-            fit["coat_weight"] = job["coat_reflection"]
+            # Coat Reflection becomes the Coat Weight the fit runs at (at most 1).
+            fit = fit_standard(job["model"], tint=job["tint"], coat_reflection=job["coat_reflection"])
             fit["coat_roughness"] = job["coat_roughness"]
-            fit["flake_maps"] = None
-            if flakes and job["grain"] is not None and job["flake_strength"] > 0:
-                import tempfile
-
-                from .flake_maps import maps_from_grain
-                from .standard_flakes import write_pngs
-
-                source = {"rel": job["grain"]["rel"] * job["flake_strength"],
-                          "stats": job["grain"]["stats"]}
-                maps = maps_from_grain(source, fit)
-                folder = tempfile.mkdtemp(prefix="mixar_axf_std_")
-                fit["flake_maps"] = write_pngs(maps, folder, "flakes")
-                fit["tile_m"] = job["tile_m"]
+            fit["not_carried"] = job.get("not_carried")
+            _write_maps(job, fit, flakes)
             on_done(fit)
         except Exception as e:  # noqa: BLE001 - surfaced by the operator
             on_done(e)
@@ -134,12 +177,18 @@ def build_material(axf_mat, fit: dict):
     p.inputs["Coat Roughness"].default_value = fit["coat_roughness"]
     p.inputs["Coat IOR"].default_value = fit["coat_ior"]
     sf.remove_old_images(std.name)
+    import shutil
+
     if fit.get("flake_maps"):
         images = sf.load_images(fit["flake_maps"], std.name)
         sf.wire(nt, p, images)
-        import shutil
-
         shutil.rmtree(os.path.dirname(next(iter(fit["flake_maps"].values()))), ignore_errors=True)
+    if fit.get("coat_map"):
+        from . import standard_coat
+
+        image = sf.load_images({standard_coat.KEY: fit["coat_map"]}, std.name, srgb=())[standard_coat.KEY]
+        standard_coat.wire(nt, p, image)
+        shutil.rmtree(os.path.dirname(fit["coat_map"]), ignore_errors=True)
     std.diffuse_color = (*fit["base_color"], 1.0)
     std.metallic = fit["metallic"]
     std.roughness = fit["roughness"]
@@ -147,23 +196,28 @@ def build_material(axf_mat, fit: dict):
     std[PROP_STANDARD_FIT] = json.dumps({**{k: fit[k] for k in (
         "base_color", "metallic", "roughness", "coat_weight", "coat_roughness", "coat_ior",
         "de_median", "de_p90")}, "flakes": bool(fit.get("flake_maps")),
+        "coat_reflection": fit.get("coat_reflection", 1.0),
+        "coat_reflection_clamped": bool(fit.get("coat_reflection_clamped")),
+        "coat_normal": bool(fit.get("coat_map")), "coat_tile_m": fit.get("coat_tile_m"),
+        "not_carried": fit.get("not_carried"), "kind": "car_paint",
         "tile_m": fit.get("tile_m", 0.0)})
     axf_mat[PROP_STANDARD] = std.name
     return std
 
 
-def add_flake_uvs(objects, fit: dict) -> int:
-    """Give every mesh in objects the "AxF_Flakes" UV map when the fit has flake maps."""
-    from .standard_flakes import add_flake_uv
+def add_bake_uvs(objects, fit: dict, axf_mat) -> dict:
+    """Give every mesh in objects the UV maps the baked maps read ("AxF_Flakes", "AxF_Coat"),
+    placed as axf_mat places its own maps (core/bake_uv.py)."""
+    from . import bake_uv
+    from .standard_coat import UV_NAME as COAT_UV
+    from .standard_flakes import UV_NAME as FLAKE_UV
 
-    if not fit.get("flake_maps"):
-        return 0
-    seen, done = set(), 0
-    for obj in objects:
-        if obj.type == 'MESH' and obj.data.as_pointer() not in seen:
-            seen.add(obj.data.as_pointer())
-            done += bool(add_flake_uv(obj, fit["tile_m"]))
-    return done
+    maps = {}
+    if fit.get("flake_maps"):
+        maps[FLAKE_UV] = fit["tile_m"]
+    if fit.get("coat_map"):
+        maps[COAT_UV] = tuple(fit["coat_tile_m"])
+    return bake_uv.write_all(objects, axf_mat, maps) if maps else {"meshes": 0, "uv": 0, "box": 0}
 
 
 def swap_material(objects, old, new) -> int:

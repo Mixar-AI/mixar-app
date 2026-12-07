@@ -4,8 +4,9 @@
 
 """Material Properties > AxF > Bake to Standard Material, and the switch between the two.
 
-The fit runs on a worker thread while this modal operator waits on a timer, so the
-interface stays responsive; Esc stops waiting and leaves the scene unchanged."""
+Car paints (core/standard_bake.py) and SVBRDF scans (core/svbrdf_bake.py) bake through the
+same button. The work runs on a worker thread while this modal operator waits on a timer,
+so the interface stays responsive; Esc stops waiting and leaves the scene unchanged."""
 
 import threading
 
@@ -19,20 +20,40 @@ def _active_material(context):
     return getattr(context, "material", None) or (obj.active_material if obj else None)
 
 
+def _kind(mat):
+    """"car_paint", "svbrdf" or None: which bake the material takes."""
+    from mixar.modules.axf.core.standard_bake import car_paint_node
+    from mixar.modules.axf.core.svbrdf_bake import svbrdf_node
+
+    if car_paint_node(mat) is not None:
+        return "car_paint"
+    return "svbrdf" if svbrdf_node(mat) is not None else None
+
+
+def _gather_start(mat, done, flakes):
+    """Gather on the main thread and start the worker for mat's kind."""
+    from mixar.modules.axf.core import standard_bake, svbrdf_bake
+
+    if _kind(mat) == "svbrdf":
+        return svbrdf_bake.start(svbrdf_bake.gather(mat), done)
+    return standard_bake.start(standard_bake.gather(mat), done, flakes=flakes)
+
+
 class MIXIE_OT_axf_bake_standard(Operator):
     bl_idname = "mixie.axf_bake_standard"
     bl_label = "Bake to Standard Material"
     bl_description = (
-        "Fit a standard Principled material with a clear coat to this measured car paint and "
-        "put it on the selected meshes, so glTF, FBX and USD export carry the paint. The AxF "
-        "material is kept and can be switched back"
+        "Make a standard Principled material from this measured AxF material (a car paint "
+        "with its clear coat, or a scanned texture as colour, specular, roughness and normal "
+        "maps) and put it on the selected meshes, so glTF, FBX and USD export carry it. The "
+        "AxF material is kept and can be switched back"
     )
     bl_options = {'REGISTER', 'UNDO'}
 
     flakes: BoolProperty(
         name="Flake Maps",
-        description=("Add tiling flake maps (colour, metallic, roughness, normal) read through an "
-                     "\"AxF_Flakes\" UV map at the paint's real scale; off: a plain material"),
+        description=("Car paints: add tiling flake maps (colour, metallic, roughness, normal) read "
+                     "through an \"AxF_Flakes\" UV map at the paint's real scale; off: a plain material"),
         default=True,
     )
     selected_only: BoolProperty(
@@ -46,23 +67,15 @@ class MIXIE_OT_axf_bake_standard(Operator):
 
     @classmethod
     def poll(cls, context):
-        from mixar.modules.axf.core.standard_bake import car_paint_node
-
-        if car_paint_node(_active_material(context)) is None:
-            cls.poll_message_set("The active material is not an AxF car paint")
+        if _kind(_active_material(context)) is None:
+            cls.poll_message_set("The active material is not an AxF car paint or SVBRDF")
             return False
         return True
 
     def invoke(self, context, event):
-        from mixar.modules.axf.core import standard_bake
         from mixar.modules.common.i18n import rpt_
 
         self._mat_name = _active_material(context).name
-        try:
-            job = standard_bake.gather(bpy.data.materials[self._mat_name])
-        except (ValueError, AttributeError) as e:
-            self.report({'ERROR'}, rpt_("Cannot bake: {error}").format(error=e))
-            return {'CANCELLED'}
         self._lock = threading.Lock()
         self._result = None
 
@@ -70,21 +83,22 @@ class MIXIE_OT_axf_bake_standard(Operator):
             with self._lock:
                 self._result = result
 
-        self._thread = standard_bake.start(job, done, flakes=self.flakes)
+        try:
+            self._thread = _gather_start(bpy.data.materials[self._mat_name], done, self.flakes)
+        except (ValueError, AttributeError) as e:
+            self.report({'ERROR'}, rpt_("Cannot bake: {error}").format(error=e))
+            return {'CANCELLED'}
         wm = context.window_manager
         self._timer = wm.event_timer_add(0.2, window=context.window)
         wm.modal_handler_add(self)
-        self.report({'INFO'}, "Fitting a standard material to the measured paint…")
+        self.report({'INFO'}, "Baking a standard material from the AxF material…")
         return {'RUNNING_MODAL'}
 
     def execute(self, context):
         # Scripts and the agent: the same work, waiting for the fit (a few seconds).
-        from mixar.modules.axf.core import standard_bake
-
         mat = _active_material(context)
-        job = standard_bake.gather(mat)
         box = {}
-        standard_bake.start(job, lambda r: box.setdefault("r", r), flakes=self.flakes).join()
+        _gather_start(mat, lambda r: box.setdefault("r", r), self.flakes).join()
         return self._finish(context, mat, box["r"])
 
     def modal(self, context, event):
@@ -112,27 +126,54 @@ class MIXIE_OT_axf_bake_standard(Operator):
 
     def _finish(self, context, mat, result):
         from mixar.modules.axf import constants as C
-        from mixar.modules.axf.core import standard_bake
+        from mixar.modules.axf.core import bake_checks, standard_bake, svbrdf_bake
         from mixar.modules.common.i18n import rpt_
 
         if isinstance(result, Exception):
             self.report({'ERROR'}, rpt_("Bake to Standard Material failed: {error}").format(error=result))
             return {'CANCELLED'}
-        std = standard_bake.build_material(mat, result)
+        svbrdf = result.get("kind") == "svbrdf"
+        std = (svbrdf_bake if svbrdf else standard_bake).build_material(mat, result)
         objects = context.selected_objects if self.selected_only else list(bpy.data.objects)
         if context.active_object is not None and context.active_object not in objects:
             objects = list(objects) + [context.active_object]
         objects = [o for o in objects if o.type == 'MESH'
                    and any(s.material is mat for s in o.material_slots)]
-        standard_bake.add_flake_uvs(objects, result)
-        changed = standard_bake.swap_material(objects, mat, std)
-        if result.get("flake_maps"):
-            msg = rpt_("{name} with flake maps on {slots} slot(s): {median:.1f} dE00 typical under a sharp light")
-        elif self.flakes and standard_bake.car_paint_node(mat).get(C.PROP_FLAKE_GRAIN) is None:
-            msg = rpt_("{name} on {slots} slot(s), without flakes: re-import the .axf to bake flake maps")
+        if svbrdf:
+            svbrdf_bake.add_bake_uvs(objects, result, mat)
         else:
-            msg = rpt_("{name} on {slots} slot(s): {median:.1f} dE00 typical under a sharp light")
-        self.report({'INFO'}, msg.format(name=std.name, slots=changed, median=result["de_median"]))
+            standard_bake.add_bake_uvs(objects, result, mat)
+        changed = standard_bake.swap_material(objects, mat, std)
+        warn = False
+        if svbrdf:
+            text = rpt_("{name} with texture maps on {slots} slot(s)").format(name=std.name, slots=changed)
+            if result["spec_clipped"] > 0.005 or result["base_clipped"] > 0.005:
+                text += rpt_("; {spec:.1f}% of texels brighter than a standard specular, "
+                             "{base:.1f}% than a standard colour, clipped").format(
+                    spec=result["spec_clipped"] * 100, base=result["base_clipped"] * 100)
+            if result["anisotropic_share"] > 0.01:
+                text += rpt_("; anisotropic highlights baked as isotropic")
+                warn = True
+        else:
+            if result.get("flake_maps"):
+                msg = rpt_("{name} with flake maps on {slots} slot(s): {median:.1f} dE00 typical under a sharp light")
+            elif self.flakes and standard_bake.car_paint_node(mat).get(C.PROP_FLAKE_GRAIN) is None:
+                msg = rpt_("{name} on {slots} slot(s), without flakes: re-import the .axf to bake flake maps")
+            else:
+                msg = rpt_("{name} on {slots} slot(s): {median:.1f} dE00 typical under a sharp light")
+            text = msg.format(name=std.name, slots=changed, median=result["de_median"])
+            if result.get("coat_map"):
+                text += rpt_("; orange peel as the coat normal map")
+            if result.get("coat_reflection_clamped"):
+                # Principled's Coat Weight stops at 1: the coat mirror cannot be brighter.
+                text += rpt_("; Coat Reflection {value:.2f} baked as 1.00, the standard coat's maximum").format(
+                    value=result["coat_reflection"])
+                warn = True
+        missing = bake_checks.summary(result.get("not_carried"))
+        if missing:
+            text += "; " + missing
+            warn = True
+        self.report({'WARNING'} if warn else {'INFO'}, text)
         return {'FINISHED'}
 
 

@@ -1448,6 +1448,24 @@ msgstr "პასუხში ტოკენების წყვილი ა
 msgid "Mixar cannot save your sign-in securely. Enable and unlock a Secret Service keyring (such as GNOME Keyring or KWallet) in your desktop D-Bus session, check that its configuration is writable, then try Sign in again."
 msgstr ""
 
+msgid "the Surface output does not come straight from the AxF node"
+msgstr ""
+
+msgid "the Volume output"
+msgstr ""
+
+msgid "the Displacement output"
+msgstr ""
+
+msgid "another AxF node"
+msgstr ""
+
+msgid "linked {inputs} baked at default"
+msgstr ""
+
+msgid "Not carried: {items}"
+msgstr ""
+
 msgid "it predicts unseen angles better than the file's lobes"
 msgstr ""
 
@@ -1694,13 +1712,13 @@ msgstr ""
 msgid "Bake to Standard Material"
 msgstr ""
 
-msgid "Fit a standard Principled material with a clear coat to this measured car paint and put it on the selected meshes, so glTF, FBX and USD export carry the paint. The AxF material is kept and can be switched back"
+msgid "Make a standard Principled material from this measured AxF material (a car paint with its clear coat, or a scanned texture as colour, specular, roughness and normal maps) and put it on the selected meshes, so glTF, FBX and USD export carry it. The AxF material is kept and can be switched back"
 msgstr ""
 
 msgid "Flake Maps"
 msgstr ""
 
-msgid "Add tiling flake maps (colour, metallic, roughness, normal) read through an \"AxF_Flakes\" UV map at the paint's real scale; off: a plain material"
+msgid "Car paints: add tiling flake maps (colour, metallic, roughness, normal) read through an \"AxF_Flakes\" UV map at the paint's real scale; off: a plain material"
 msgstr ""
 
 msgid "Selected Objects"
@@ -1712,7 +1730,7 @@ msgstr ""
 msgid "Cannot bake: {error}"
 msgstr ""
 
-msgid "Fitting a standard material to the measured paint…"
+msgid "Baking a standard material from the AxF material…"
 msgstr ""
 
 msgid "Bake to Standard Material stopped"
@@ -1724,6 +1742,15 @@ msgstr ""
 msgid "Bake to Standard Material failed: {error}"
 msgstr ""
 
+msgid "{name} with texture maps on {slots} slot(s)"
+msgstr ""
+
+msgid "; {spec:.1f}% of texels brighter than a standard specular, {base:.1f}% than a standard colour, clipped"
+msgstr ""
+
+msgid "; anisotropic highlights baked as isotropic"
+msgstr ""
+
 msgid "{name} with flake maps on {slots} slot(s): {median:.1f} dE00 typical under a sharp light"
 msgstr ""
 
@@ -1731,6 +1758,12 @@ msgid "{name} on {slots} slot(s), without flakes: re-import the .axf to bake fla
 msgstr ""
 
 msgid "{name} on {slots} slot(s): {median:.1f} dE00 typical under a sharp light"
+msgstr ""
+
+msgid "; orange peel as the coat normal map"
+msgstr ""
+
+msgid "; Coat Reflection {value:.2f} baked as 1.00, the standard coat's maximum"
 msgstr ""
 
 msgid "Switch AxF / Standard"
@@ -1832,6 +1865,12 @@ msgstr ""
 msgid "Baked from {name}"
 msgstr ""
 
+msgid "Texture maps: \"AxF_Maps\" UV map"
+msgstr ""
+
+msgid "Specular as IOR {ior:.2f} x Specular Tint"
+msgstr ""
+
 msgid "Differs by {median:.1f} dE00 typical"
 msgstr ""
 
@@ -1848,6 +1887,9 @@ msgid "Flake maps: \"AxF_Flakes\" UV map"
 msgstr ""
 
 msgid "No flake maps (re-import the .axf to add them)"
+msgstr ""
+
+msgid "Orange peel: \"AxF_Coat\" UV map"
 msgstr ""
 
 msgid "Use AxF Material"
