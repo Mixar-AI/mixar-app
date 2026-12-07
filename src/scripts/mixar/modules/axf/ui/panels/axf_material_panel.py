@@ -197,7 +197,9 @@ class MATERIAL_PT_mixar_axf(Panel):
         missing = summary(fit.get("not_carried"))
         if missing:
             col.label(text=missing, translate=False, icon='ERROR')
-        layout.operator("mixie.axf_switch_material", text="Use AxF Material", icon='ARROW_LEFTRIGHT')
+        col = layout.column(align=True)
+        col.operator("mixie.axf_export_unreal_textures", icon='EXPORT')
+        col.operator("mixie.axf_switch_material", text="Use AxF Material", icon='ARROW_LEFTRIGHT')
         return True
 
 

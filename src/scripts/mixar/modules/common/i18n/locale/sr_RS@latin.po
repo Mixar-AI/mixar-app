@@ -2159,6 +2159,24 @@ msgstr ""
 msgid "{name} on {slots} slot(s)"
 msgstr ""
 
+msgid "Export Texture Set for Unreal"
+msgstr ""
+
+msgid "Write this baked material's values as texture maps in Unreal's conventions (base colour, ORM, specular, DirectX normals, clear coat) with a guide saying which pin, UV channel and texture setting each map takes, so nothing depends on Unreal's importers"
+msgstr ""
+
+msgid "Choose a folder for the texture set"
+msgstr ""
+
+msgid "Cannot export the texture set: {error}"
+msgstr ""
+
+msgid "Export Texture Set for Unreal failed: {error}"
+msgstr ""
+
+msgid "{count} maps and README.txt written to {folder}"
+msgstr ""
+
 msgid "AxF"
 msgstr ""
 
