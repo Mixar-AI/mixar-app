@@ -170,15 +170,16 @@ def test_a_refused_continue_gets_its_crash_notice_back(chat, monkeypatch):
     from mixar.modules.session_recovery import runtime
     restored = []
     monkeypatch.setattr(runtime, 'add_continue_notice',
-                        lambda scene, sid, saved_at: restored.append((sid, saved_at)))
+                        lambda scene, sid, saved_at, *, reshown: restored.append((sid, saved_at, reshown)))
     monkeypatch.setitem(runtime._continue_sent, 'cmd-continue', ('sess-1', 1234.0))
     scene, _ = _loading_scene('IDLE')
+    scene.mixie_session_id = 'sess-1'
     chat.processor.handle_command_error({'ok': False, 'command_id': 'cmd-other', 'message': 'boom'}, scene)
     assert restored == []  # another message's refusal leaves the notice alone
     chat.processor.handle_command_error({'ok': False, 'command_id': 'cmd-continue', 'message': 'boom'}, scene)
-    assert restored == [('sess-1', 1234.0)]
+    assert restored == [('sess-1', 1234.0, True)]
     chat.processor.handle_command_error({'ok': False, 'command_id': 'cmd-continue', 'message': 'boom'}, scene)
-    assert restored == [('sess-1', 1234.0)]  # once
+    assert restored == [('sess-1', 1234.0, True)]  # once
 
 
 def test_a_key_refused_continue_leaves_the_card_to_resend_it(chat, monkeypatch):

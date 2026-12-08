@@ -111,15 +111,15 @@ def test_send_continue_sends_exact_phrase_when_idle(monkeypatch):
     import bpy
     seen = {}
 
-    def _send(*args):
-        seen["mode"] = args
+    def _send(*args, **kwargs):
+        seen["kwargs"] = kwargs
         return {'FINISHED'}
 
     bpy.ops.mixie_chat = SimpleNamespace(send_message=_send)
     scene = _scene()
     assert PR.send_continue(scene) is True
-    # The send operator reads the composer input — the phrase must be exact.
-    assert scene.mixie_chat_input == PR.CONTINUE_MESSAGE == "continue"
+    assert seen["kwargs"] == {"message_override": "continue", "preserve_composer": True}
+    assert scene.mixie_chat_input == ""
 
 
 def test_send_continue_restores_input_on_failure(monkeypatch):
@@ -127,7 +127,7 @@ def test_send_continue_restores_input_on_failure(monkeypatch):
                         lambda: _fake_session("IDLE"))
     import bpy
     bpy.ops.mixie_chat = SimpleNamespace(
-        send_message=lambda *a: {'CANCELLED'})
+        send_message=lambda *a, **kw: {'CANCELLED'})
     scene = _scene()
     scene.mixie_chat_input = "half-typed text"
     assert PR.send_continue(scene) is False
@@ -136,52 +136,47 @@ def test_send_continue_restores_input_on_failure(monkeypatch):
 
 # --- the ask/resume loop ------------------------------------------------------
 
-def test_ask_fires_only_first_auto_eligible_once(monkeypatch):
+def test_ask_passes_scene_and_session_identity_for_eligible_parks(monkeypatch):
     reports = {
         "s1": {"has_parked": True, "auto_eligible": False, "open_count": 9},
         "s2": {"has_parked": True, "auto_eligible": True, "open_count": 2},
         "s3": {"has_parked": True, "auto_eligible": True, "open_count": 1},
+        "s4": {"has_parked": False},
     }
-    monkeypatch.setattr(PR, "fetch_parked_report",
-                        lambda base, tok, sid: reports.get(sid))
+    monkeypatch.setattr(PR, "fetch_parked_report", lambda base, tok, sid: reports[sid])
     fired = []
-    monkeypatch.setattr(PR, "_fire_resume",
-                        lambda name, count: fired.append((name, count)))
-    import mixar.modules.space_mixie_chat.core.main_thread_executor as mte
-    monkeypatch.setattr(mte, "run_on_main_thread", lambda fn: fn())
-
-    PR._ask("https://api.test", "tok",
-            [("Scene One", "s1"), ("Scene Two", "s2"), ("Scene Three", "s3")])
-    # s1 parked but too big (backend not eligible) -> skipped silently;
-    # s2 first eligible -> ONE fire; s3 never re-streamed in the same event.
-    assert fired == [("Scene Two", 2)]
+    monkeypatch.setattr(PR, "_fire_resume", lambda *args: fired.append(args))
+    from mixar.modules.space_mixie_chat.core import main_thread_executor
+    monkeypatch.setattr(main_thread_executor, "run_on_main_thread", lambda fn: fn())
+    PR._ask("https://api.test", "tok", [(1, "s1"), (2, "s2"), (3, "s3"), (4, "s4")])
+    assert fired == [(2, "s2", 2), (3, "s3", 1)]
 
 
-def test_ask_refuses_second_auto_resume_for_same_session(monkeypatch):
-    report = {"has_parked": True, "auto_eligible": True, "open_count": 1}
-    monkeypatch.setattr(PR, "fetch_parked_report",
-                        lambda base, tok, sid: report)
-    fired = []
-    monkeypatch.setattr(PR, "_fire_resume",
-                        lambda name, count: fired.append(name))
-    import mixar.modules.space_mixie_chat.core.main_thread_executor as mte
-    monkeypatch.setattr(mte, "run_on_main_thread", lambda fn: fn())
+@pytest.mark.parametrize("target_uid, current_session, restored, expected", [
+    (42, "s1", False, 1),
+    (43, "s1", False, 0),
+    (42, "s2", False, 0),
+    (42, "s1", True, 0),
+])
+def test_parked_resume_respects_scene_session_and_restore_choice(
+    monkeypatch, target_uid, current_session, restored, expected,
+):
+    import bpy
+    from mixar.modules.session_recovery.runtime import BUBBLE_PREFIX
 
-    PR._ask("u", "t", [("A", "s1")])
-    PR._ask("u", "t", [("A", "s1")])  # transport flap re-ask
-    assert fired == ["A"]
+    messages = MagicMock()
+    messages.__iter__.return_value = [SimpleNamespace(bubble_id=f"{BUBBLE_PREFIX}1")] if restored else []
+    scene = SimpleNamespace(session_uid=42, mixie_chat_messages=messages)
+    monkeypatch.setattr(bpy.data, "scenes", [scene])
+    monkeypatch.setattr(session_mod, "get_session_manager",
+                        lambda: SimpleNamespace(get_session_id=lambda sc: current_session))
+    monkeypatch.setattr(PR, "can_send_continue", lambda sc: True)
+    send = MagicMock(return_value=True)
+    monkeypatch.setattr(PR, "send_continue", send)
 
-
-def test_ask_ignores_non_parked_sessions(monkeypatch):
-    monkeypatch.setattr(PR, "fetch_parked_report",
-                        lambda base, tok, sid: {"has_parked": False})
-    fired = []
-    monkeypatch.setattr(PR, "_fire_resume",
-                        lambda name, count: fired.append(name))
-    import mixar.modules.space_mixie_chat.core.main_thread_executor as mte
-    monkeypatch.setattr(mte, "run_on_main_thread", lambda fn: fn())
-    PR._ask("u", "t", [("A", "s1")])
-    assert fired == []
+    PR._fire_resume(target_uid, "s1", 2)
+    PR._fire_resume(target_uid, "s1", 2)
+    assert send.call_count == expected
 
 
 # --- the retry chip click path -------------------------------------------------
