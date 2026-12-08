@@ -162,3 +162,17 @@ def test_terminate_without_win32_reports_still_running():
     if sys.platform == "win32":
         return
     assert wp.terminate(wp.Holder(wp.ABANDONED_CONNECTOR, "python.exe", 1, 1)) is False
+
+def test_only_the_bundled_headless_worker_command_lines_match():
+    from mixar.modules.common.updates.core.win_worker_identity import worker_script
+
+    scripts = INSTALL_DIR + r"\5.3\scripts\mixar\modules"
+    render = ["--background", "-noaudio", "--python",
+              scripts + r"\common\render_worker\worker_main.py"]
+    preview = ["-b", "--factory-startup", "--python",
+               scripts + r"\asset_search\core\preview_worker_script.py", "--", "plan.json"]
+    assert worker_script(render, MIXAR) == "render"
+    assert worker_script(preview, MIXAR) == "preview"
+    assert worker_script(render + ["-a"], MIXAR) == ""
+    assert worker_script(["-b", "animation.blend", "-a"], MIXAR) == ""
+    assert worker_script(render[:3] + [render[3].replace(INSTALL_DIR, r"D:\other")], MIXAR) == ""

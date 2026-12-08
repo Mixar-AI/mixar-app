@@ -21,7 +21,7 @@ Each holder is classified by what the user can do about it:
 - ``BACKGROUND`` — Mixar's own work: our descendants, a windowless Mixar
   (the asset-preview backfill ``mixar.exe -b`` an earlier session left
   running, indexing render shards) or a python started by a Mixar. It ends
-  by itself, so the update waits for it.
+  in the process table. The manual gate consults its supervisor before ending it.
 - ``ABANDONED_CONNECTOR`` — a connector whose AI app is gone. It holds no
   user work, so the update ends it.
 - ``OTHER`` — anything else from the install directory, named by basename.
@@ -59,6 +59,8 @@ _MAX_DEPTH = 16
 MIXAR_WINDOW = "mixar"
 CONNECTOR = "connector"
 BACKGROUND = "background"
+INTERNAL_RENDER = "render"
+INTERNAL_PREVIEW = "preview"
 ABANDONED_CONNECTOR = "abandoned_connector"
 OTHER = "other"
 # What Restart & Update stops for and names: what only the user can end,
@@ -149,10 +151,15 @@ def classify(rows, install_dir: str, own_pid: int, descendants=True) -> list:
         lineage = ancestors(pid)
         if own_pid in lineage and not descendants:
             continue
-        if own_pid in lineage:
+        worker = row.get("worker_script")
+        if name.lower() in _MIXAR_BINARIES and row.get("has_window"):
+            kind, name = MIXAR_WINDOW, "Mixar"
+        elif (worker in (INTERNAL_RENDER, INTERNAL_PREVIEW) and row.get("same_logon")
+              and row.get("created") is not None and (parent(pid) == own_pid or not lineage)):
+            # A live foreign parent can still be using its own worker.
+            kind = worker
+        elif own_pid in lineage or name.lower() in _MIXAR_BINARIES:
             kind = BACKGROUND
-        elif name.lower() in _MIXAR_BINARIES:
-            kind, name = (MIXAR_WINDOW, "Mixar") if row.get("has_window") else (BACKGROUND, name)
         elif name.lower().startswith("python"):
             kind, name = _python_holder(name, lineage, by_pid, install_dir)
         else:
@@ -242,15 +249,21 @@ def _created(w, handle):
     return (times[0].dwHighDateTime << 32) | times[0].dwLowDateTime
 
 
-def _image(w, pid, buffer):
-    """``(full image path, creation time)``; ``(None, None)`` when access is denied."""
+def _image(w, pid, buffer, check_worker):
+    """Image, creation time and verified Mixar worker role when readable."""
     handle = w.kernel32.OpenProcess(_PROCESS_QUERY_LIMITED_INFORMATION, False, pid)
     if not handle:
-        return None, None
+        return None, None, ""
     try:
         size = w.wintypes.DWORD(len(buffer))
         ok = w.kernel32.QueryFullProcessImageNameW(handle, 0, buffer, w.ctypes.byref(size))
-        return (buffer.value if ok else None), _created(w, handle)
+        path = buffer.value if ok else None
+        script = ""
+        if path and check_worker:
+            from .win_worker_identity import identify
+
+            script = identify(handle, path)
+        return path, _created(w, handle), script
     finally:
         w.kernel32.CloseHandle(handle)
 
@@ -297,11 +310,12 @@ def _process_table() -> list:
         more = w.kernel32.Process32FirstW(snapshot, w.ctypes.byref(entry))
         while more:
             pid = int(entry.th32ProcessID)
-            path, created = _image(w, pid, buffer)
+            check_worker = entry.szExeFile.lower() in _MIXAR_BINARIES and pid not in windowed
+            path, created, worker = _image(w, pid, buffer, check_worker)
             rows.append({
                 "pid": pid, "ppid": int(entry.th32ParentProcessID),
                 "name": entry.szExeFile, "path": path, "created": created,
-                "has_window": pid in windowed,
+                "has_window": pid in windowed, "worker_script": worker, "same_logon": bool(worker),
             })
             more = w.kernel32.Process32NextW(snapshot, w.ctypes.byref(entry))
     finally:

@@ -171,12 +171,10 @@ HELPER_WAIT_FOR_LOCKS_S = 60
 HELPER_MSI_1310_MAX_RETRIES = 2
 HELPER_MSI_1310_RETRY_DELAY_S = 3
 
-# Before quitting, Restart & Update waits for Mixar's own background work
-# running from the install directory (preview backfill, indexing renders):
-# re-checked every BACKGROUND_POLL_S on the UI thread, given up after
-# BACKGROUND_WAIT_MAX_S — the helper's own wait then covers what is left.
-BACKGROUND_POLL_S = 2.0
-BACKGROUND_WAIT_MAX_S = 600
+# Poll briefly for actual user work. A job still active at the deadline
+# stays running; the user can restart the update when it finishes.
+BACKGROUND_POLL_S = 1.0
+BACKGROUND_WAIT_MAX_S = 10.0
 
 # A marker older than this is stale whatever its PID says: the helper's
 # own waits (HELPER_WAIT_FOR_EXIT_S + HELPER_WAIT_FOR_LOCKS_S = 6 min) plus
