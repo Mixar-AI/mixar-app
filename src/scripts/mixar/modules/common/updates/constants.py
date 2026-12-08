@@ -216,12 +216,15 @@ MID_INSTALL_QUIT_DELAY_S = 5.0
 # account, and records ``elevation`` and the MSI's ``msi_refusal`` (#2079).
 # 8 takes every path, the version and the attempt id from its environment,
 # so the script text is ASCII and a non-ASCII profile name survives.
+# 9 retries an unelevated MSI 1310 (msi_retries), records stage=started
+# before its wait, and publishes each result by a retried move from a
+# temp file; the marker goes only once a result is published.
 # The macOS helper writes helper_version too (from 6; the number is shared,
-# so it reports 8 with the Windows one); installing on quit or at launch it
+# so it reports 9 with the Windows one); installing on quit or at launch it
 # waits up to HELPER_WAIT_FOR_LOCKS_S for every Mixar process still running
 # from the bundle (stage=locked, locks=) and gives up past
 # HELPER_SWAP_DEADLINE_S (stage=expired).
-HELPER_VERSION = 8
+HELPER_VERSION = 9
 
 # What started an install (``update.install_started`` / ``install_result``
 # ``trigger``, echoed by the helper): the Restart & Update click, a normal

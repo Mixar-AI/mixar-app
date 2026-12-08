@@ -271,6 +271,7 @@ def helper_environment(
         "MSILOG": join(staging_dir, MSI_LOG_NAME),
         "MSIPREVLOG": join(staging_dir, MSI_PREV_LOG_NAME),
         "RESULT": join(staging_dir, HELPER_RESULT_NAME),
+        "RESULTTMP": join(staging_dir, HELPER_RESULT_NAME + ".tmp"),
         "LOCKS": join(staging_dir, "mixar-update-locks.txt"),
         "MARKER": join(staging_dir, HELPER_MARKER_NAME),
         "REOPEN": join(staging_dir, HELPER_REOPEN_NAME),

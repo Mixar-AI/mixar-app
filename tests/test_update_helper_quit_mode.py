@@ -257,7 +257,7 @@ def test_the_docs_show_the_windows_quit_install_as_it_looks():
 def test_windows_restart_and_update_still_relaunches():
     script = _windows()
     assert 'set "RELAUNCHMODE=1"' in script and 'set "TRIGGER=click"' in script
-    assert ">>\"%RESULT%\" echo trigger=%TRIGGER%" in script
+    assert ">>\"%RESULTTMP%\" echo trigger=%TRIGGER%" in script
 
 
 def test_windows_trigger_is_an_enum():

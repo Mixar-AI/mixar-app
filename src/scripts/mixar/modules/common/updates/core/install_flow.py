@@ -477,7 +477,13 @@ def read_previous_result():
     for path in staging.result_dirs(directory.path):
         if path != directory.path and foreign is None:
             foreign = foreign_filter(os.path.dirname(os.path.abspath(bpy.app.binary_path or "")))
-        result = installer.consume_result(path, accept=None if path == directory.path else foreign)
+        accept = None if path == directory.path else foreign
+        if staging._is_windows():
+            from .abandoned_install import read_windows_result
+
+            result = read_windows_result(path, accept)
+        else:
+            result = installer.consume_result(path, accept=accept)
         if result is not None:
             result["staging_dir"] = path
             return result

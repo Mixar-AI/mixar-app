@@ -335,3 +335,165 @@ def test_unknown_detail_keys_never_ship():
         "target_version": "3.4.0", "outcome": "failed", "stage": "install",
         "exit_code": 1603,
     }
+
+
+@pytest.mark.parametrize("started,expected", [(False, "no_result"), (True, "helper_died")])
+def test_windows_relaunch_after_helper_death(tmp_path, monkeypatch, started, expected):
+    from mixar.modules.common.analytics import update_events
+    from mixar.modules.common.updates.core import app_paths, install_marker, result_owner, staging, update_checker
+
+    directory = str(tmp_path)
+    monkeypatch.setattr(staging, "_is_windows", lambda: True)
+    monkeypatch.setattr(staging, "existing_staging_dirs", lambda: [directory])
+    monkeypatch.setattr(staging, "resolve_staging_dir", lambda: staging.StagingDir(directory, True))
+    monkeypatch.setattr(install_marker, "process_identity", lambda pid: (False, None))
+    monkeypatch.setattr(result_owner, "own_attempt", lambda attempt: attempt == "a123")
+    monkeypatch.setattr(update_checker, "get_runtime_version", lambda: "4.5.2")
+    monkeypatch.setattr(app_paths, "running_target", lambda: INSTALL_DIR)
+    assert install_marker.write(directory, 4242, "4.5.5", "a123", INSTALL_DIR)
+    if started:
+        Path(staging.result_path(directory)).write_text(
+            "version=4.5.5\nstage=started\nattempt_id=a123\n", encoding="ascii")
+
+    with patch.object(update_events, "capture") as capture:
+        for _ in range(2):
+            assert install_marker.check_startup("4.5.2", INSTALL_DIR) is None
+            result_report.report_previous_update_result()
+    reports = [call.args[1] for call in capture.call_args_list if call.args[0] == "update.install_result"]
+    assert [(row["attempt_id"], row["outcome"], row["failure_reason"]) for row in reports] == [
+        ("a123", "failed", expected)]
+    assert not Path(install_marker.marker_path(directory)).exists()
+
+
+@pytest.mark.parametrize("case", ["alive", "unreadable", "target_running", "another_copy", "other_account"])
+def test_started_helper_is_reported_only_for_our_dead_attempt(tmp_path, monkeypatch, case):
+    from mixar.modules.common.analytics import update_events
+    from mixar.modules.common.updates.core import app_paths, install_marker, result_owner, staging, update_checker
+
+    directory = str(tmp_path)
+    running = "4.5.5" if case == "target_running" else "4.5.2"
+    monkeypatch.setattr(staging, "_is_windows", lambda: True)
+    monkeypatch.setattr(staging, "existing_staging_dirs", lambda: [directory])
+    monkeypatch.setattr(staging, "resolve_staging_dir", lambda: staging.StagingDir(directory, True))
+    monkeypatch.setattr(result_owner, "own_attempt", lambda attempt: case != "other_account")
+    monkeypatch.setattr(update_checker, "get_runtime_version", lambda: running)
+
+    def identity(pid):
+        if case == "unreadable":
+            raise OSError("process lookup failed")
+        return case == "alive", "1234"
+
+    monkeypatch.setattr(install_marker, "process_identity", identity)
+    assert install_marker.write(directory, 4242, "4.5.5", "a123", INSTALL_DIR)
+    path = Path(staging.result_path(directory))
+    path.write_text("version=4.5.5\nstage=started\nattempt_id=a123\n", encoding="ascii")
+    target = r"D:\Other Copy" if case == "another_copy" else INSTALL_DIR
+    monkeypatch.setattr(app_paths, "running_target", lambda: target)
+    with patch.object(update_events, "capture") as capture:
+        marker = install_marker.check_startup(running, target)
+        if marker is None:
+            result_report.report_previous_update_result()
+    assert not capture.called
+    if case in {"alive", "unreadable", "another_copy", "other_account"}:
+        assert path.exists()
+        assert Path(install_marker.marker_path(directory)).exists()
+
+
+def test_partial_result_with_our_marker_is_an_interrupted_install(tmp_path, monkeypatch):
+    from mixar.modules.common.updates.core import abandoned_install, app_paths, install_marker
+    from mixar.modules.common.updates.core import result_owner, staging, update_checker
+
+    monkeypatch.setattr(app_paths, "running_target", lambda: INSTALL_DIR)
+    monkeypatch.setattr(install_marker, "process_identity", lambda pid: (False, None))
+    monkeypatch.setattr(result_owner, "own_attempt", lambda attempt: attempt == "a123")
+    monkeypatch.setattr(update_checker, "get_runtime_version", lambda: "4.5.2")
+    assert install_marker.write(str(tmp_path), 42, "4.5.5", "a123", INSTALL_DIR)
+    Path(staging.result_path(str(tmp_path))).write_text("version=4.5.5\nstage=install\n")
+    record = abandoned_install.read_windows_result(str(tmp_path), None)
+    assert (record["attempt_id"], record["stage"]) == ("a123", "helper_died")
+
+
+def test_dead_marker_preserves_terminal_result(tmp_path, monkeypatch):
+    from mixar.modules.common.updates.core import install_marker, result_owner, staging
+
+    monkeypatch.setattr(staging, "_is_windows", lambda: True)
+    monkeypatch.setattr(staging, "existing_staging_dirs", lambda: [str(tmp_path)])
+    monkeypatch.setattr(install_marker, "process_identity", lambda pid: (False, None))
+    monkeypatch.setattr(result_owner, "own_attempt", lambda attempt: True)
+    assert install_marker.write(str(tmp_path), 4242, "4.5.5", "a123", INSTALL_DIR)
+    path = Path(staging.result_path(str(tmp_path)))
+    terminal = "version=4.5.5\nstage=install\nexit=1603\nattempt_id=a123\n"
+    path.write_text(terminal, encoding="ascii")
+    assert install_marker.check_startup("4.5.2", INSTALL_DIR) is None
+    assert path.read_text() == terminal
+
+
+def test_helper_records_started_before_waiting_or_logging():
+    from mixar.modules.common.updates.core import win_installer
+
+    script = win_installer.build_script(installer_path="test.msi", staging_dir=".", version="4.5.5",
+                                        pid=42, relaunch_candidates=[], require_signature=False)
+    record = script.index("call :result started")
+    assert record < script.index("Mixar update helper started for")
+    assert record < script.index(":waitloop")
+
+
+def test_empty_result_is_consumed_and_no_longer_blocks_launch(tmp_path):
+    from mixar.modules.common.updates.core import staging
+
+    path = Path(staging.result_path(str(tmp_path)))
+    path.touch()
+    assert installer.consume_result(str(tmp_path)) is None
+    assert not path.exists()
+    assert not staging.has_unread_attempt(str(tmp_path), INSTALL_DIR)
+
+
+@pytest.mark.parametrize("old, marker, blocked", [(False, False, True), (True, False, False), (True, True, True)])
+def test_markerless_start_blocks_only_within_helper_lifetime(tmp_path, monkeypatch, old, marker, blocked):
+    import os
+    import time
+    from mixar.modules.common.updates.constants import HELPER_MARKER_MAX_AGE_S
+    from mixar.modules.common.updates.core import install_marker, result_owner, staging
+
+    directory = str(tmp_path)
+    path = Path(staging.result_path(directory))
+    path.write_text("version=4.5.5\nstage=started\nattempt_id=a123\n")
+    if old:
+        expired = time.time() - HELPER_MARKER_MAX_AGE_S - 60
+        os.utime(path, (expired, expired))
+    monkeypatch.setattr(staging, "_is_windows", lambda: True)
+    monkeypatch.setattr(result_owner, "own_attempt", lambda attempt: attempt == "a123")
+    if marker:
+        monkeypatch.setattr(install_marker, "process_identity", lambda pid: (True, None))
+        assert install_marker.write(directory, 42, "4.5.5", "a123", INSTALL_DIR)
+    assert staging.has_unread_attempt(directory, INSTALL_DIR) is blocked
+    assert path.exists()
+
+
+def test_failed_terminal_result_publication_keeps_the_marker():
+    from mixar.modules.common.updates.core import win_installer
+
+    script = win_installer.build_script(installer_path="test.msi", staging_dir=".", version="4.5.5",
+                                        pid=42, relaunch_candidates=[], require_signature=False)
+    deletions = [line for line in script.splitlines() if 'del /f /q "%MARKER%"' in line]
+    assert len(deletions) == 2
+    assert all(line.startswith("if defined RESULT_PUBLISHED ") for line in deletions)
+    assert 'move /y "%RESULTTMP%" "%RESULT%" >nul\nif not errorlevel 1 goto resultmoved' in script
+
+
+def test_older_start_record_cannot_hide_a_later_helper_that_never_ran(tmp_path, monkeypatch):
+    from mixar.modules.common.updates.core import abandoned_install, app_paths, install_marker
+    from mixar.modules.common.updates.core import result_owner, staging, update_checker
+
+    directory = str(tmp_path)
+    monkeypatch.setattr(app_paths, "running_target", lambda: INSTALL_DIR)
+    monkeypatch.setattr(install_marker, "process_identity", lambda pid: (False, None))
+    monkeypatch.setattr(result_owner, "own_attempt", lambda attempt: attempt == "current")
+    monkeypatch.setattr(update_checker, "get_runtime_version", lambda: "4.5.2")
+    assert install_marker.write(directory, 42, "4.5.5", "current", INSTALL_DIR)
+    path = Path(staging.result_path(directory))
+    old = "version=4.5.4\nstage=started\nattempt_id=older\n"
+    path.write_text(old)
+    result = abandoned_install.read_windows_result(directory, None)
+    assert result and (result["attempt_id"], result["stage"]) == ("current", "no_result")
+    assert path.read_text() == old

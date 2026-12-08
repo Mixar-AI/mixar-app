@@ -158,7 +158,7 @@ def test_the_helper_carries_the_plan():
     # The no-PowerShell fallback passes the scope too.
     assert "LAUNCHAPP=0 %MSIPROPS% /l*v" in machine
     # Defaults are the pre-v7 behaviour: elevated, no properties.
-    assert 'set "ELEVATE=1"' in _script() and "helper_version=8" in _script()
+    assert 'set "ELEVATE=1"' in _script() and "helper_version=9" in _script()
 
 
 @pytest.mark.parametrize("props", ["ALLUSERS=1 & calc", "allusers=1", "A=1;B", '"X=1"'])

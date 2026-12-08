@@ -364,3 +364,48 @@ def test_native_process_table_sees_this_process_and_its_child():
         child.wait(timeout=10)
     finally:
         child.kill()
+
+
+@pytest.mark.parametrize('held_s', [2.5, None])
+def test_result_move_retries_while_the_result_file_is_held(tmp_path, held_s):
+    """An antivirus scan holding update-result.txt (open without delete sharing,
+    so a rename over it fails): the helper retries the move about once a second,
+    up to 5 tries, and sets RESULT_PUBLISHED only once the move lands."""
+    import threading
+    import time
+
+    script = win_installer.build_script(
+        installer_path=str(tmp_path / 'x.msi'), staging_dir=str(tmp_path), version='9.9.9',
+        pid=42, relaunch_candidates=[], require_signature=False)
+    first = 'call :result started pending\n'
+    cut = script.index(first) + len(first)
+    script = (script[:cut] + 'if defined RESULT_PUBLISHED (echo published) else (echo unpublished)\n'
+              'exit /b 0\n' + script[script.index('\n:result\n') + 1:])
+    path = tmp_path / 'publish.cmd'
+    path.write_text(script, encoding='ascii', newline='\r\n')
+    result = tmp_path / 'update-result.txt'
+    result.write_text('stage=old\n', encoding='ascii')
+    env = dict(os.environ, RESULT=str(result), RESULTTMP=str(result) + '.tmp',
+               VERSION='9.9.9', ATTEMPT='a1')
+    holder = open(result, 'rb')
+    if held_s:
+        threading.Timer(held_s, holder.close).start()
+    try:
+        begun = time.monotonic()
+        process = subprocess.run(
+            [os.path.join(os.environ['SystemRoot'], 'System32', 'cmd.exe'), '/d', '/c', str(path)],
+            env=env, capture_output=True, text=True, timeout=60,
+            creationflags=subprocess.CREATE_NO_WINDOW)
+        elapsed = time.monotonic() - begun
+    finally:
+        holder.close()
+    assert process.returncode == 0, process.stderr
+    if held_s:
+        assert process.stdout.strip() == 'published', process.stdout
+        assert 'stage=started' in result.read_text(encoding='ascii')
+        assert elapsed >= held_s - 0.5, elapsed
+    else:
+        # Five failed tries, four waits of about a second between them.
+        assert process.stdout.strip() == 'unpublished', process.stdout
+        assert result.read_text(encoding='ascii') == 'stage=old\n'
+        assert 3 <= elapsed < 20, elapsed
