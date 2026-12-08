@@ -259,11 +259,11 @@ def test_a_finished_job_puts_running_down_even_when_the_camera_is_gone():
     from mixar.modules.director.core import render_outputs, render_target
 
     settings = SimpleNamespace(render_is_running=True, render_progress=0.4, render_status="Rendering")
-    scene = SimpleNamespace(name="Scene", mixar_camera_export=settings, mixar_director=None)
-    ref = {"kind": "CAMERA", "camera_name": "gone"}
+    scene = SimpleNamespace(name="Scene", session_uid=7, objects={}, mixar_camera_export=settings, mixar_director=None)
+    ref = {"kind": "CAMERA", "camera_name": "gone", "camera_uid": 9}
     assert render_target.resolve_status_owner(scene, ref) is settings
 
-    render_outputs._job = {"scene_name": "Scene", "target": ref, "configured": False}
+    render_outputs._job = {"scene_name": "Scene", "scene_uid": 7, "target": ref, "configured": False}
     with MagicMock() as bpy_mock:
         bpy_mock.app.is_job_running.return_value = False
         bpy_mock.data.scenes.get.return_value = scene

@@ -31,6 +31,7 @@ from .render_passes import (
     snapshot_render_settings,
 )
 from .render_target import (
+    resolve_session_id,
     resolve_status_owner,
     camera_target,
     resolve_target,
@@ -69,7 +70,7 @@ def render_job_active() -> bool:
 
 def _job_target(job):
     """Re-resolve the running job's target, or ``None`` if it is gone."""
-    scene = bpy.data.scenes.get(job["scene_name"])
+    scene = resolve_session_id(bpy.data.scenes, job, "scene")
     if scene is None:
         return None, None
     return scene, resolve_target(scene, job["target"])
@@ -204,10 +205,11 @@ def _start_current_pass() -> None:
     kind = job["kinds"][job["index"]]
     path = _temporary_movie_path(kind)
     job["path"] = path
+    # Setup mutates the scene incrementally; an RNA setter can fail midway.
+    job["configured"] = True
     job["temp_group_name"] = configure_render_pass(
         scene, view_layer, target, kind, path
     )
-    job["configured"] = True
     job["finalize_scheduled"] = False
     label = _KIND_LABELS[kind]
     target.set_status(
@@ -348,7 +350,7 @@ def _on_render_complete(scene, _depsgraph=None) -> None:
     if (
         _job is None
         or not _job.get("pass_running")
-        or scene.name != _job["scene_name"]
+        or scene.session_uid != _job["scene_uid"]
     ):
         return
     if _job.get("finalize_scheduled"):
@@ -361,7 +363,7 @@ def _on_render_cancel(scene, _depsgraph=None) -> None:
     if (
         _job is None
         or not _job.get("pass_running")
-        or scene.name != _job["scene_name"]
+        or scene.session_uid != _job["scene_uid"]
     ):
         return
     if _job.get("finalize_scheduled"):
@@ -375,7 +377,7 @@ def _on_render_write(scene, _depsgraph=None) -> None:
     if (
         _job is None
         or not _job.get("pass_running")
-        or scene.name != _job["scene_name"]
+        or scene.session_uid != _job["scene_uid"]
     ):
         return
     _scene, target = _job_target(_job)
@@ -403,6 +405,7 @@ def _start_render(context, scene, target, preparing: str) -> int:
         view_layer = scene.view_layers[0]
     _job = {
         "scene_name": scene.name,
+        "scene_uid": scene.session_uid,
         "target": target_ref(target),
         "view_layer_name": view_layer.name,
         "kinds": tuple(target.kinds),

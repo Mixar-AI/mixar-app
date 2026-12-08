@@ -23,7 +23,7 @@ def test_sandbox_keeps_director_completion_and_load_cleanup(renderer, monkeypatc
     executor = executor_handlers.HandlerCleanupMixin()
     before = executor._snapshot_handlers()
     token = slot.acquire('director-guides')
-    director._job = {'reservation': token, 'scene_name': 'Scene', 'pass_running': True}
+    director._job = {'reservation': token, 'scene_uid': 7, 'pass_running': True}
     director._add_handlers()
 
     def impostor(*_args):
@@ -42,7 +42,7 @@ def test_sandbox_keeps_director_completion_and_load_cleanup(renderer, monkeypatc
     target = MagicMock()
     monkeypatch.setattr(director, '_job_target', lambda _job: (object(), target))
     monkeypatch.setattr(director, '_restore_active_pass', MagicMock())
-    director._on_render_cancel(SimpleNamespace(name='Scene'))
+    director._on_render_cancel(SimpleNamespace(name='Scene', session_uid=7))
     renderer.app.timers.register.call_args.args[0]()
     assert director._job is None
     assert not slot.busy()

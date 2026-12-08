@@ -48,8 +48,8 @@ with bpy.context.temp_override(window=drv.main_window()):
     token = slot.acquire('director-guides')
     assert token is not None
     director._job = dict(reservation=token, configured=False, pass_running=False,
-        scene_name=scene.name, next_pass_deadline=0,
-        target=dict(kind='CAMERA', camera_name=scene.camera.name,
+        scene_name=scene.name, scene_uid=scene.session_uid, next_pass_deadline=0,
+        target=dict(kind='CAMERA', camera_name=scene.camera.name, camera_uid=scene.camera.session_uid,
             frame_start=1, frame_end=2, kinds=('CLAY',),
             resolution_percentage=100, display_prefix='QA'))
     director._add_handlers()
