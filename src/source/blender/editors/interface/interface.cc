@@ -1027,6 +1027,11 @@ static void but_update_old_active_from_new(Button *oldbut, Button *but)
   std::swap(oldbut->tip_custom_func, but->tip_custom_func);
   std::swap(oldbut->tip_arg_free, but->tip_arg_free);
   std::swap(oldbut->tip_quick_func, but->tip_quick_func);
+  /* Mixar: a field being edited keeps this old button across redraws, so the
+   * hint set on each rebuilt button has to follow it. The chat composer's
+   * placeholder tracks the turn; left behind, a focused composer kept saying
+   * "Mixie is working" after the turn had ended. */
+  std::swap(oldbut->placeholder, but->placeholder);
 
   oldbut->flag = (oldbut->flag & ~flag_copy) | (but->flag & flag_copy);
   oldbut->drawflag = (oldbut->drawflag & ~drawflag_copy) | (but->drawflag & drawflag_copy);
