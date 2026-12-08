@@ -157,7 +157,8 @@ def _remember_evaluated_pose(scene, _depsgraph=None) -> None:
         return
     shot = active_shot(scene)
     if shot and shot.camera and shot.state == 'DRAFT':
-        _last_evaluated_pose = (scene, shot.shot_id, shot.camera, camera_signature(shot.camera))
+        camera = shot.camera
+        _last_evaluated_pose = (scene, shot.shot_id, camera, camera_signature(camera, camera.matrix_basis))
 
 
 def stop_recording_for_switch(scene) -> None:
@@ -191,7 +192,12 @@ def _on_frame_change(scene, _depsgraph=None) -> None:
     if not _take["frames"]:
         if _last_evaluated_pose is None or _last_evaluated_pose[:3] != owner:
             return
-        if camera_signature(camera) == _last_evaluated_pose[3]:
+        # The camera's own channels, not `matrix_world`: the walk writes them
+        # (`BKE_object_apply_mat4`) and the world matrix catches up only at
+        # the next depsgraph evaluation. Below the scene's frame rate the
+        # walk's tick and the frame step share one main-loop pass, so the
+        # world matrix still held the baseline here and no take started.
+        if camera_signature(camera, camera.matrix_basis) == _last_evaluated_pose[3]:
             return
     frame = int(scene.frame_current)
     try:

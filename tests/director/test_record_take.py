@@ -27,6 +27,9 @@ CAPTURE_OPS = (DIRECTOR / "ui/operators/capture_ops.py").read_text(encoding="utf
 
 
 class _Camera:
+    #: Passed to `camera_signature`, which the `stub` fixture replaces.
+    matrix_basis = None
+
     def __init__(self):
         self.name = "Camera"
         self.rotation_mode = 'XYZ'
@@ -71,7 +74,7 @@ def stub(monkeypatch):
         lambda ctx, _shot, _seconds, **_kw: minted.append(int(ctx.scene.frame_current)),
     )
     record.unregister()
-    monkeypatch.setattr(record, "camera_signature", lambda cam: cam.pose)
+    monkeypatch.setattr(record, "camera_signature", lambda cam, _matrix=None: cam.pose)
     camera.pose = 0
     record._remember_evaluated_pose(scene)
     camera.pose = 1
@@ -102,6 +105,92 @@ def test_idle_walk_does_not_record_animated_playback(stub):
         _play(stub, [pose + 2])
     assert stub.camera.keys == []
     assert not stub.scene.mixar_director.recording
+
+
+class _FlownCamera(_Camera):
+    """Blender's split between a camera's own channels and its world matrix.
+
+    The walk writes the channels (`BKE_object_apply_mat4`); `matrix_world`
+    catches up only when the depsgraph evaluates, and a frame's evaluation
+    plays the camera's animation (or the key just written) back onto them.
+    """
+
+    def __init__(self):
+        super().__init__()
+        self.location = [0.0, self.curve(1), 0.0]
+        self.keyed: dict[int, float] = {}
+        self.evaluate()
+
+    @staticmethod
+    def curve(frame):
+        """The camera's own animation: a slow drift in y."""
+        return -6.93 + 0.01 * frame
+
+    @property
+    def matrix_basis(self):
+        x, y, z = self.location
+        return ((1, 0, 0, x), (0, 1, 0, y), (0, 0, 1, z), (0, 0, 0, 1))
+
+    def keyframe_insert(self, data_path, frame, group=None, keytype='KEYFRAME'):
+        super().keyframe_insert(data_path, frame, group, keytype)
+        if data_path == "location":
+            self.keyed[int(frame)] = self.location[1]
+
+    def evaluate(self, frame=None):
+        if frame is not None:
+            self.location[1] = self.keyed.get(frame, self.curve(frame))
+        self.matrix_world = self.matrix_basis
+
+
+@pytest.fixture
+def flown(stub, monkeypatch):
+    """The stub's shot on a `_FlownCamera`, baselined as playback starts."""
+    from mixar.modules.director.core.auto_key import camera_signature
+
+    monkeypatch.setattr(record, "camera_signature", camera_signature)
+    stub.shot.camera = stub.camera = _FlownCamera()
+    record._remember_evaluated_pose(stub.scene)
+    return stub
+
+
+def _main_loop(stub, frames, *, walk_step=0.0, evaluated_between=False):
+    """One main-loop pass per frame: the walk's tick, then the frame step.
+
+    The walk integrates its own running pose and writes it whole. Below the
+    scene's frame rate both land in the same pass with no depsgraph
+    evaluation between them; at full rate the walk's tick usually has a pass
+    (and an evaluation) of its own.
+    """
+    camera = stub.camera
+    walked = camera.location[1]
+    for frame in frames:
+        if walk_step:
+            walked += walk_step
+            camera.location[1] = walked
+            if evaluated_between:
+                camera.evaluate()
+        stub.scene.frame_current = frame
+        record._on_frame_change(stub.scene, None)  # frame_change_pre
+        camera.evaluate(frame)
+        record._remember_evaluated_pose(stub.scene)  # frame_change_post
+
+
+@pytest.mark.parametrize("evaluated_between", [False, True], ids=["slow", "full_rate"])
+def test_a_walk_starts_a_take_at_any_playback_rate(flown, evaluated_between):
+    """Below the frame rate `matrix_world` still holds the baseline in
+    `frame_change_pre`: comparing it started no take and the walk flew unseen."""
+    _main_loop(flown, range(2, 10), walk_step=0.25, evaluated_between=evaluated_between)
+    assert flown.scene.mixar_director.recording is True
+    assert sorted(flown.camera.keyed) == list(range(2, 10))
+    keyed_y = [flown.camera.keyed[frame] for frame in range(2, 10)]
+    assert keyed_y == sorted(keyed_y) and keyed_y[-1] - keyed_y[0] == pytest.approx(0.25 * 7)
+
+
+def test_idle_playback_below_the_frame_rate_records_nothing(flown):
+    """The camera's own animation moves it every frame; no driver did."""
+    _main_loop(flown, range(2, 30))
+    assert flown.camera.keys == []
+    assert not flown.scene.mixar_director.recording
 
 
 def test_replaced_shot_cannot_receive_pending_frames(stub):
