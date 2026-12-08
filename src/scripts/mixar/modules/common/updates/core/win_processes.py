@@ -77,6 +77,9 @@ Holder = namedtuple("Holder", "kind name pid created")
 _TH32CS_SNAPPROCESS = 0x00000002
 _PROCESS_TERMINATE = 0x0001
 _PROCESS_QUERY_LIMITED_INFORMATION = 0x1000
+_SYNCHRONIZE = 0x00100000  # wait on the process handle
+_WAIT_OBJECT_0 = 0
+_END_WAIT_MS = 2000  # how long terminate() waits for the process to exit (UI thread)
 _ERROR_INVALID_PARAMETER = 87  # OpenProcess on a PID that no longer exists
 _STILL_ACTIVE = 259  # GetExitCodeProcess of a process that has not exited
 _GWL_EXSTYLE = -20
@@ -223,6 +226,7 @@ def _win32():
         (kernel32.GetProcessTimes, [handle, filetime, filetime, filetime, filetime],
          wintypes.BOOL),
         (kernel32.TerminateProcess, [handle, wintypes.UINT], wintypes.BOOL),
+        (kernel32.WaitForSingleObject, [handle, wintypes.DWORD], wintypes.DWORD),
         (kernel32.GetExitCodeProcess, [handle, ctypes.POINTER(wintypes.DWORD)],
          wintypes.BOOL),
         (kernel32.CloseHandle, [handle], wintypes.BOOL),
@@ -381,17 +385,23 @@ def terminate(holder) -> bool:
 
     The PID is re-identified by its creation time first, so a process that
     reused it since the snapshot is never ended in its place.
+    TerminateProcess only starts the exit, and fails on a process that is
+    already exiting (the gate runs again right after a background wait
+    ended a worker), so its result is not the answer: the process handle
+    is, signalled once the process is gone, waited for up to _END_WAIT_MS.
     """
     try:
         w = _win32()
         handle = w.kernel32.OpenProcess(
-            _PROCESS_TERMINATE | _PROCESS_QUERY_LIMITED_INFORMATION, False, int(holder.pid))
+            _PROCESS_TERMINATE | _PROCESS_QUERY_LIMITED_INFORMATION | _SYNCHRONIZE,
+            False, int(holder.pid))
         if not handle:
             return w.ctypes.get_last_error() == _ERROR_INVALID_PARAMETER
         try:
             if holder.created is not None and _created(w, handle) != holder.created:
                 return True  # the process we classified has already exited
-            return bool(w.kernel32.TerminateProcess(handle, 1))
+            w.kernel32.TerminateProcess(handle, 1)
+            return w.kernel32.WaitForSingleObject(handle, _END_WAIT_MS) == _WAIT_OBJECT_0
         finally:
             w.kernel32.CloseHandle(handle)
     except Exception as e:  # noqa: BLE001 - reported to the caller as "still running"

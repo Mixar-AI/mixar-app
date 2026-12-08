@@ -12,6 +12,7 @@ the child, so a reused PID never adopts an orphan.
 
 import sys
 from pathlib import Path
+from types import SimpleNamespace
 from unittest.mock import MagicMock
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -162,6 +163,57 @@ def test_terminate_without_win32_reports_still_running():
     if sys.platform == "win32":
         return
     assert wp.terminate(wp.Holder(wp.ABANDONED_CONNECTOR, "python.exe", 1, 1)) is False
+
+
+class _Kernel32:
+    """kernel32 as terminate() meets it: TerminateProcess only starts the
+    exit and fails on a process already exiting; the handle (opened with
+    SYNCHRONIZE) is signalled once the process is gone."""
+
+    def __init__(self, exiting=False, exits=True):
+        self.exiting, self.exits, self.access, self.waited = exiting, exits, 0, None
+
+    def OpenProcess(self, access, inherit, pid):
+        self.access = access
+        return 7
+
+    def TerminateProcess(self, handle, code):
+        if self.exiting:
+            return 0  # ERROR_ACCESS_DENIED
+        self.exiting = True
+        return 1
+
+    def WaitForSingleObject(self, handle, ms):
+        self.waited = ms
+        if not self.access & 0x00100000:
+            return 0xFFFFFFFF  # WAIT_FAILED: no SYNCHRONIZE access
+        return 0 if self.exiting and self.exits else 0x102  # WAIT_OBJECT_0 / WAIT_TIMEOUT
+
+    def CloseHandle(self, handle):
+        return 1
+
+
+def _terminate_with(monkeypatch, kernel32):
+    monkeypatch.setattr(wp, "_win32", lambda: SimpleNamespace(
+        kernel32=kernel32, ctypes=SimpleNamespace(get_last_error=lambda: 0)))
+    return wp.terminate(wp.Holder(wp.INTERNAL_RENDER, "Render worker", 2476, None))
+
+
+def test_terminate_reports_ended_only_once_the_process_is_gone(monkeypatch):
+    """TerminateProcess returns as the exit starts; True must mean gone."""
+    still_exiting = _Kernel32(exits=False)
+    assert _terminate_with(monkeypatch, still_exiting) is False
+    assert 0 < still_exiting.waited <= 5000  # bounded: it runs on the UI thread
+
+    assert _terminate_with(monkeypatch, _Kernel32()) is True
+
+
+def test_terminate_counts_a_process_already_exiting_as_ended(monkeypatch):
+    """The gate's second run, right after its first ended a worker, finds the
+    worker still exiting: a second TerminateProcess fails, yet it is ending."""
+    assert _terminate_with(monkeypatch, _Kernel32(exiting=True)) is True
+    assert _terminate_with(monkeypatch, _Kernel32(exiting=True, exits=False)) is False
+
 
 def test_only_the_bundled_headless_worker_command_lines_match():
     from mixar.modules.common.updates.core.win_worker_identity import worker_script

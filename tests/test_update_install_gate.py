@@ -60,6 +60,7 @@ MIXAR = INSTALL_DIR + r"\mixar.exe"
 PYTHON = INSTALL_DIR + r"\5.2\python\bin\python.exe"
 OWN = os.getpid()
 SIGNER = "AB" * 20
+_REAL_TERMINATE = win_processes.terminate  # the gate fixture swaps in a mock
 
 
 class FakeTimers:
@@ -367,6 +368,38 @@ def test_background_work_is_waited_for_and_the_update_continues(gate):
     gate.began.assert_called_once()
     assert gate.state.install_state is InstallState.INSTALLING
     assert not install_gate.is_waiting()
+
+
+def test_a_job_finishing_during_the_wait_ends_its_worker_and_the_update_continues(gate, monkeypatch):
+    """RELEASE-18 busy_brief: the poll ends the now idle worker and apply_and_restart runs the gate again
+    at once. TerminateProcess only starts the exit and fails on an exiting process: real terminate() here."""
+    _start_waiting(gate)
+    worker, opened = gate.workers["preview"], {}
+
+    def terminate_process(handle, code):
+        started, worker["exiting"] = not worker.get("exiting"), True
+        return int(started)
+
+    def wait(handle, ms):  # the worker exits within the wait and leaves the table
+        if not opened["access"] & 0x00100000:
+            return 0xFFFFFFFF  # WAIT_FAILED: no SYNCHRONIZE access
+        gate.table[:] = [row for row in gate.table if row["pid"] != handle]
+        worker["alive"] = False
+        return 0
+
+    kernel32 = SimpleNamespace(OpenProcess=lambda access, inherit, pid: opened.update(access=access) or pid,
+                               TerminateProcess=terminate_process, WaitForSingleObject=wait,
+                               CloseHandle=lambda handle: 1)
+    monkeypatch.setattr(win_processes, "_win32", lambda: SimpleNamespace(kernel32=kernel32, ctypes=None))
+    monkeypatch.setattr(win_processes, "_created", lambda w, handle: BACKFILL["created"])
+    monkeypatch.setattr(win_processes, "terminate", _REAL_TERMINATE)
+    worker["job"] = None  # the job finished
+
+    assert install_gate._poll() is None
+
+    gate.began.assert_called_once()
+    assert gate.state.install_state is InstallState.INSTALLING
+    assert "Close other apps to update" not in [i.title for i in get_notification_store().get_visible()]
 
 
 def test_the_poll_is_registered_once(gate):
