@@ -298,6 +298,9 @@ static float draw_list(const MarkdownSegment *seg,
 
     float text_height = chat_ui_rich_text(seg->items[i], &text_rect, style->font_size, 0,
                                           style->text_color, scale_factor, true, nullptr);
+    text_rect.ymin = current_y - text_height;
+    mixie_chat_md_seg_record(&text_rect, /*mono=*/false, style->font_size, i,
+                             MarkdownTextLayout::ListItem);
 
     float item_height = text_height + item_spacing;
     current_y -= item_height;
@@ -530,32 +533,6 @@ void chat_ui_draw_markdown(const char *metadata_json,
     }
   }
   mixie_chat_code_hits_set_segment(-1);
-}
-
-const char *chat_ui_markdown_segment_text(const char *metadata_json,
-                                          int seg_index,
-                                          bool code_only)
-{
-  if (!metadata_json || metadata_json[0] == '\0' || seg_index < 0) {
-    return nullptr;
-  }
-  int segment_count = 0;
-  const MarkdownSegment *segments = markdown_segments_get_cached(metadata_json, &segment_count);
-  if (seg_index >= segment_count) {
-    return nullptr;
-  }
-  const MarkdownSegmentType type = segments[seg_index].type;
-  if (code_only) {
-    if (type != MD_SEGMENT_CODE_BLOCK) {
-      return nullptr;
-    }
-  }
-  else if (type != MD_SEGMENT_CODE_BLOCK && type != MD_SEGMENT_PARAGRAPH &&
-           type != MD_SEGMENT_HEADING && type != MD_SEGMENT_QUOTE)
-  {
-    return nullptr;
-  }
-  return segments[seg_index].text;
 }
 
 /** \} */

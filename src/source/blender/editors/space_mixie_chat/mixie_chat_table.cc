@@ -97,6 +97,27 @@ static void extract_cell(const char *line,
   out[len] = '\0';
 }
 
+const char *chat_ui_table_cell_text(const char *table_text, int item)
+{
+  static char cell[256];
+  const int row = item / MARKDOWN_TABLE_MAX_COLS;
+  const int col = item % MARKDOWN_TABLE_MAX_COLS;
+  int row_idx = 0;
+  for (const char *line = table_text; line && *line;) {
+    const char *line_end = line;
+    while (*line_end && *line_end != '\n') {
+      line_end++;
+    }
+    /* Rows count non-empty lines, as chat_ui_draw_table numbers them. */
+    if (line_end != line && row_idx++ == row) {
+      extract_cell(line, line_end, col, cell, sizeof(cell));
+      return cell[0] ? cell : nullptr;
+    }
+    line = *line_end ? line_end + 1 : line_end;
+  }
+  return nullptr;
+}
+
 /** \} */
 
 /* -------------------------------------------------------------------- */
@@ -384,6 +405,17 @@ float chat_ui_draw_table(const MarkdownSegment *seg,
                        style->font_size,
                        flags,
                        text_color);
+
+        /* One text line from the cell's ascender down, as selection maps
+         * and highlights it (prose line height, see md_seg_line_height). */
+        rctf sel_rect;
+        sel_rect.xmin = cell_x + cell_h_pad;
+        sel_rect.xmax = cell_x + col_widths[c] - cell_h_pad;
+        sel_rect.ymax = baseline_y + float(BLF_ascender(BLF_default()));
+        sel_rect.ymin = sel_rect.ymax - float(BLF_height_max(BLF_default())) * 1.15f;
+        mixie_chat_md_seg_record(
+            &sel_rect, /*mono=*/false, style->font_size, row_idx * MARKDOWN_TABLE_MAX_COLS + c,
+            is_header ? MarkdownTextLayout::HeaderCell : MarkdownTextLayout::Cell);
       }
 
       /* Column separator */
