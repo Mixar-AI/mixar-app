@@ -5,6 +5,8 @@
 """The splash lists fill a two-column grid column-first, ceil(n/2) rows."""
 
 from pathlib import Path
+import shutil
+import subprocess
 
 import pytest
 
@@ -49,3 +51,34 @@ def test_splash_uses_the_grid_below_the_mode_picker():
     assert lists.index("draw_splash_unsaved(") < lists.index('"Recent Projects"')
     prompt = Path("src/scripts/mixar/modules/session_recovery/prompt.py").read_text()
     assert "two_column_cells(" in prompt
+
+
+def test_splash_fits_artwork_after_laying_out_the_menu():
+    source = Path("src/source/blender/windowmanager/intern/wm_splash_screen.cc").read_text()
+    create = source.split("static ui::Block *wm_block_splash_create", 1)[1]
+    assert "WM_window_native_pixel_y" in create
+    assert create.index("ui::menutype_draw") < create.index("ui::block_layout_resolve")
+    assert create.index("ui::block_layout_resolve") < create.index("wm_splash_draw_artwork")
+
+
+def test_splash_preserves_the_whole_image_in_the_remaining_height():
+    compiler = shutil.which("c++")
+    if compiler is None:
+        pytest.skip("C++ compiler unavailable")
+    source = """
+#include "wm_splash_artwork.hh"
+using blender::wm_splash_image_size;
+// Artwork from the 1280 x 729 Windows replay, after reserving its menu and margins.
+constexpr auto short_window = wm_splash_image_size(1672, 941, 896, 375);
+static_assert(short_window.height == 375 && short_window.width == 666);
+// A tall window retains the original width. A tall custom image is height limited.
+constexpr auto tall_window = wm_splash_image_size(1672, 941, 896, 650);
+static_assert(tall_window.width == 896 && tall_window.height == 504);
+constexpr auto custom = wm_splash_image_size(200, 600, 896, 375);
+static_assert(custom.width == 125 && custom.height == 375);
+"""
+    subprocess.run(
+        [compiler, "-std=c++17", "-fsyntax-only", "-x", "c++", "-",
+         "-I", "src/source/blender/windowmanager/intern"],
+        input=source, text=True, check=True,
+    )
