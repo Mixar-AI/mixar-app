@@ -3872,6 +3872,12 @@ msgstr "Kääntyy täydet 180 astetta paikallaan"
 msgid "Stay in place with a gentle breathing sway"
 msgstr "Pysyy paikallaan kevyessä hengityskeinunnassa"
 
+msgid "That camera is no longer in the scene"
+msgstr ""
+
+msgid "Only cameras local to this scene can be deleted here"
+msgstr ""
+
 msgid "Orbit Left"
 msgstr "Kierros vasemmalle"
 
@@ -4126,9 +4132,6 @@ msgstr "Poista kamera"
 
 msgid "Remove this camera from the scene, along with the shots and camera motion that belong to it"
 msgstr "Poistaa tämän kameran kohtauksesta sekä siihen kuuluvat otokset ja kameran liikkeen"
-
-msgid "That camera is no longer in the file"
-msgstr "Kamera ei ole enää tässä tiedostossa"
 
 msgid "Could not delete {name}: {error}"
 msgstr "Kohdetta {name} ei voitu poistaa: {error}"

@@ -3872,6 +3872,12 @@ msgstr "Gira 180 grados completos sin desplazarse"
 msgid "Stay in place with a gentle breathing sway"
 msgstr "Permanece en el sitio con un suave balanceo de respiración"
 
+msgid "That camera is no longer in the scene"
+msgstr ""
+
+msgid "Only cameras local to this scene can be deleted here"
+msgstr ""
+
 msgid "Orbit Left"
 msgstr "Orbitar a izquierda"
 
@@ -4126,9 +4132,6 @@ msgstr "Borrar cámara"
 
 msgid "Remove this camera from the scene, along with the shots and camera motion that belong to it"
 msgstr "Elimina esta cámara de la escena, junto con los planos y el movimiento de cámara que le pertenecen"
-
-msgid "That camera is no longer in the file"
-msgstr "Esa cámara ya no está en el archivo"
 
 msgid "Could not delete {name}: {error}"
 msgstr "No se pudo borrar {name}: {error}"

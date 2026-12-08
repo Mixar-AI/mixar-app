@@ -3872,6 +3872,12 @@ msgstr "Geuka digrii 180 kamili pale pale"
 msgid "Stay in place with a gentle breathing sway"
 msgstr "Kaa pale pale na mtikisiko laini wa kupumua"
 
+msgid "That camera is no longer in the scene"
+msgstr ""
+
+msgid "Only cameras local to this scene can be deleted here"
+msgstr ""
+
 msgid "Orbit Left"
 msgstr "Obiti Kushoto"
 
@@ -4126,9 +4132,6 @@ msgstr "Futa kamera"
 
 msgid "Remove this camera from the scene, along with the shots and camera motion that belong to it"
 msgstr "Ondoa kamera hii kutoka mandhari, pamoja na shoti na mwendo wa kamera unaoiumiliki"
-
-msgid "That camera is no longer in the file"
-msgstr "Kamera hiyo haipo tena katika faili"
 
 msgid "Could not delete {name}: {error}"
 msgstr "Haikuweza kufuta {name}: {error}"

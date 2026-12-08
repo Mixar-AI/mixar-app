@@ -3872,6 +3872,12 @@ msgstr "Snu en hel 180 grader på stedet"
 msgid "Stay in place with a gentle breathing sway"
 msgstr "Bli stående med en rolig pustesvai"
 
+msgid "That camera is no longer in the scene"
+msgstr ""
+
+msgid "Only cameras local to this scene can be deleted here"
+msgstr ""
+
 msgid "Orbit Left"
 msgstr "Krets venstre"
 
@@ -4126,9 +4132,6 @@ msgstr "Slett kamera"
 
 msgid "Remove this camera from the scene, along with the shots and camera motion that belong to it"
 msgstr "Fjern dette kameraet fra scenen, sammen med klippene og kamerabevegelsen som hører til det"
-
-msgid "That camera is no longer in the file"
-msgstr "Det kameraet er ikke lenger i filen"
 
 msgid "Could not delete {name}: {error}"
 msgstr "Kunne ikke slette {name}: {error}"

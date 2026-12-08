@@ -3872,6 +3872,12 @@ msgstr "Teljes 180 fokos fordulás helyben"
 msgid "Stay in place with a gentle breathing sway"
 msgstr "Helyben maradás enyhe légzésringással"
 
+msgid "That camera is no longer in the scene"
+msgstr ""
+
+msgid "Only cameras local to this scene can be deleted here"
+msgstr ""
+
 msgid "Orbit Left"
 msgstr "Forgatás balra"
 
@@ -4126,9 +4132,6 @@ msgstr "Kamera törlése"
 
 msgid "Remove this camera from the scene, along with the shots and camera motion that belong to it"
 msgstr "A kamera eltávolítása a jelenetből, a hozzá tartozó snittekkel és a kameramozgással együtt"
-
-msgid "That camera is no longer in the file"
-msgstr "Ez a kamera már nincs a fájlban"
 
 msgid "Could not delete {name}: {error}"
 msgstr "{name} törlése nem sikerült: {error}"

@@ -3872,6 +3872,12 @@ msgstr "םוקמב תולעמ 180 לש האלמ היינפ"
 msgid "Stay in place with a gentle breathing sway"
 msgstr "ןידע המישנ דונדנ םע םוקמב הדימע"
 
+msgid "That camera is no longer in the scene"
+msgstr ""
+
+msgid "Only cameras local to this scene can be deleted here"
+msgstr ""
+
 msgid "Orbit Left"
 msgstr "הלאמש הפקה"
 
@@ -4126,9 +4132,6 @@ msgstr "המלצמ תקיחמ"
 
 msgid "Remove this camera from the scene, along with the shots and camera motion that belong to it"
 msgstr "הל םיכיישש המלצמה תעונתו םיטושה םע דחי ,הנצסהמ וז המלצמ תרסה"
-
-msgid "That camera is no longer in the file"
-msgstr "ץבוקב דוע תאצמנ הניא וז המלצמ"
 
 msgid "Could not delete {name}: {error}"
 msgstr "{name}: {error} תא קוחמל היה ןתינ אל"

@@ -264,7 +264,7 @@ def create_new_take(scene, shot):
     return take
 
 
-def remove_shot(scene, index: int) -> bool:
+def remove_shot(scene, index: int, *, release_animation: bool = True) -> bool:
     """Remove shot metadata, preserving the camera object and images.
 
     The camera's Director-authored motion goes with the last shot that
@@ -278,7 +278,7 @@ def remove_shot(scene, index: int) -> bool:
         return False
     shot = state.shots[index]
     camera = shot.camera
-    release_motion = camera is not None and not camera_shared_elsewhere(
+    release_motion = release_animation and camera is not None and not camera_shared_elsewhere(
         scene, shot
     )
     state.shots.remove(index)

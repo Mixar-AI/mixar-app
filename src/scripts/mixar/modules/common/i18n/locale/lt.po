@@ -3872,6 +3872,12 @@ msgstr "Vietoje apsisuka 180 laipsnių"
 msgid "Stay in place with a gentle breathing sway"
 msgstr "Lieka vietoje su švelniu kvėpavimo siūbavimu"
 
+msgid "That camera is no longer in the scene"
+msgstr ""
+
+msgid "Only cameras local to this scene can be deleted here"
+msgstr ""
+
 msgid "Orbit Left"
 msgstr "Apskristi kairėn"
 
@@ -4126,9 +4132,6 @@ msgstr "Ištrinti kamerą"
 
 msgid "Remove this camera from the scene, along with the shots and camera motion that belong to it"
 msgstr "Pašalina šią kamerą iš scenos kartu su jai priklausančiais planais ir kameros judesiu"
-
-msgid "That camera is no longer in the file"
-msgstr "Tos kameros faile jau nebėra"
 
 msgid "Could not delete {name}: {error}"
 msgstr "Nepavyko ištrinti {name}: {error}"

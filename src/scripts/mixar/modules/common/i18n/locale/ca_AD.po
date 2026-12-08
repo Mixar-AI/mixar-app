@@ -3872,6 +3872,12 @@ msgstr "Gira 180 graus sencers sense desplaçar-se"
 msgid "Stay in place with a gentle breathing sway"
 msgstr "Es queda al lloc amb un suau balanceig de respiració"
 
+msgid "That camera is no longer in the scene"
+msgstr ""
+
+msgid "Only cameras local to this scene can be deleted here"
+msgstr ""
+
 msgid "Orbit Left"
 msgstr "Orbitar a esquerra"
 
@@ -4126,9 +4132,6 @@ msgstr "Eliminar la càmera"
 
 msgid "Remove this camera from the scene, along with the shots and camera motion that belong to it"
 msgstr "Suprimeix aquesta càmera de l'escena, juntament amb els plans i el moviment de càmera que li pertanyen"
-
-msgid "That camera is no longer in the file"
-msgstr "Aquesta càmera ja no és al document"
 
 msgid "Could not delete {name}: {error}"
 msgstr "No s'ha pogut eliminar {name}: {error}"

@@ -146,7 +146,7 @@ class MIXAR_OT_director_pick_camera(Operator):
     def execute(self, context):
         scene = context.scene
         state = _director_state(context)
-        camera = bpy.data.objects.get(self.camera_name)
+        camera = context.scene.objects.get(self.camera_name)
         if state is None or camera is None or camera.type != 'CAMERA':
             return {'CANCELLED'}
         # Each camera is its own shot/timeline. `adopt_camera` switches to the

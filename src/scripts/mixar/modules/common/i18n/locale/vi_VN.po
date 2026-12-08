@@ -3872,6 +3872,12 @@ msgstr "Xoay trọn 180 độ tại chỗ"
 msgid "Stay in place with a gentle breathing sway"
 msgstr "Đứng yên tại chỗ với chuyển động lắc nhẹ theo nhịp thở"
 
+msgid "That camera is no longer in the scene"
+msgstr ""
+
+msgid "Only cameras local to this scene can be deleted here"
+msgstr ""
+
 msgid "Orbit Left"
 msgstr "Quỹ Đạo Trái"
 
@@ -4126,9 +4132,6 @@ msgstr "Xóa Máy Quay Phim"
 
 msgid "Remove this camera from the scene, along with the shots and camera motion that belong to it"
 msgstr "Loại bỏ máy quay phim này khỏi cảnh, cùng với các cảnh quay và chuyển động máy quay thuộc về nó"
-
-msgid "That camera is no longer in the file"
-msgstr "Máy quay phim đó không còn trong tập tin"
 
 msgid "Could not delete {name}: {error}"
 msgstr "Không thể xóa {name}: {error}"

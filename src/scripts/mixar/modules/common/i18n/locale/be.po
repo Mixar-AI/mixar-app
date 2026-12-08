@@ -3872,6 +3872,12 @@ msgstr "Поўны паварот на 180 градусаў на месцы"
 msgid "Stay in place with a gentle breathing sway"
 msgstr "Застаецца на месцы з мяккім пагойдваннем дыхання"
 
+msgid "That camera is no longer in the scene"
+msgstr ""
+
+msgid "Only cameras local to this scene can be deleted here"
+msgstr ""
+
 msgid "Orbit Left"
 msgstr "Арбіта налева"
 
@@ -4126,9 +4132,6 @@ msgstr "Выдаліць камеру"
 
 msgid "Remove this camera from the scene, along with the shots and camera motion that belong to it"
 msgstr "Прыбірае гэтую камеру са сцэны разам з кадрамі і рухам камеры, якія ёй належаць"
-
-msgid "That camera is no longer in the file"
-msgstr "Гэтай камеры больш няма ў файле"
 
 msgid "Could not delete {name}: {error}"
 msgstr "Не ўдалося выдаліць {name}: {error}"

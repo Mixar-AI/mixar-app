@@ -3872,6 +3872,12 @@ msgstr "Okreni se punih 180 stupnjeva na mjestu"
 msgid "Stay in place with a gentle breathing sway"
 msgstr "Ostani na mjestu s blagim njihanjem disanja"
 
+msgid "That camera is no longer in the scene"
+msgstr ""
+
+msgid "Only cameras local to this scene can be deleted here"
+msgstr ""
+
 msgid "Orbit Left"
 msgstr "Orbitiraj ulijevo"
 
@@ -4126,9 +4132,6 @@ msgstr "Obriši kameru"
 
 msgid "Remove this camera from the scene, along with the shots and camera motion that belong to it"
 msgstr "Uklanja ovu kameru iz scene, zajedno s kadrovima i gibanjem kamere koji joj pripadaju"
-
-msgid "That camera is no longer in the file"
-msgstr "Te kamere više nema u datoteci"
 
 msgid "Could not delete {name}: {error}"
 msgstr "{name} nije bilo moguće obrisati: {error}"

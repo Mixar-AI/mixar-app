@@ -3872,6 +3872,12 @@ msgstr "Turni plenajn 180 gradojn surloke"
 msgid "Stay in place with a gentle breathing sway"
 msgstr "Resti surloke kun milda spirada svingo"
 
+msgid "That camera is no longer in the scene"
+msgstr ""
+
+msgid "Only cameras local to this scene can be deleted here"
+msgstr ""
+
 msgid "Orbit Left"
 msgstr "Orbiti maldekstren"
 
@@ -4126,9 +4132,6 @@ msgstr "Forigi kameraon"
 
 msgid "Remove this camera from the scene, along with the shots and camera motion that belong to it"
 msgstr "Forigas ĉi tiun kameraon el la sceno, kune kun la planoj kaj la kameraa movo, kiuj apartenas al ĝi"
-
-msgid "That camera is no longer in the file"
-msgstr "Tiu kamerao ne plu estas en la dosiero"
 
 msgid "Could not delete {name}: {error}"
 msgstr "Ne eblis forigi {name}: {error}"

@@ -3872,6 +3872,12 @@ msgstr "Vänder hela 180 grader på stället"
 msgid "Stay in place with a gentle breathing sway"
 msgstr "Står kvar på stället med en mjuk andningsrörelse"
 
+msgid "That camera is no longer in the scene"
+msgstr ""
+
+msgid "Only cameras local to this scene can be deleted here"
+msgstr ""
+
 msgid "Orbit Left"
 msgstr "Orbit vänster"
 
@@ -4126,9 +4132,6 @@ msgstr "Radera kamera"
 
 msgid "Remove this camera from the scene, along with the shots and camera motion that belong to it"
 msgstr "Tar bort den här kameran från scenen, tillsammans med de shots och kamerarörelser som hör till den"
-
-msgid "That camera is no longer in the file"
-msgstr "Den kameran finns inte längre i filen"
 
 msgid "Could not delete {name}: {error}"
 msgstr "Kunde inte radera {name}: {error}"

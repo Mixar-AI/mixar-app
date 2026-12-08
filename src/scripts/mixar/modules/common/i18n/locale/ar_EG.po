@@ -3872,6 +3872,12 @@ msgstr "ﻪﻧﺎﻜﻣ ﻲﻓ ﺔﻠﻣﺎﻛ ﺔﺟﺭﺩ 180 ﺮﻳﺪﺘﺴ�
 msgid "Stay in place with a gentle breathing sway"
 msgstr "ﻒﻴﻔﺧ ﺲﻔّﻨﺗ ﻞﻳﺎﻤﺗ ﻊﻣ ﻪﻧﺎﻜﻣ ﻲﻓ ﻰﻘﺒﻳ"
 
+msgid "That camera is no longer in the scene"
+msgstr ""
+
+msgid "Only cameras local to this scene can be deleted here"
+msgstr ""
+
 msgid "Orbit Left"
 msgstr "ﺭﺎﺴﻴﻠﻟ ﻱﺭﺍﺪﻣ ﻥﺍﺭﻭﺩ"
 
@@ -4126,9 +4132,6 @@ msgstr "ﺍﺮﻴﻣﺎﻜﻟﺍ ﻑﺬﺣﺍ"
 
 msgid "Remove this camera from the scene, along with the shots and camera motion that belong to it"
 msgstr "ﺎﻬﻟ ﺔﻌﺑﺎﺘﻟﺍ ﺍﺮﻴﻣﺎﻜﻟﺍ ﺔﻛﺮﺣﻭ ﺕﺎﻄﻘﻠﻟﺍ ﻊﻣ ،ﺪﻬﺸﻤﻟﺍ ﻦﻣ ﺍﺮﻴﻣﺎﻜﻟﺍ ﻩﺬﻫ ﻞﻳﺰﻳ"
-
-msgid "That camera is no longer in the file"
-msgstr "ﻒﻠﻤﻟﺍ ﻲﻓ ﺓﺩﻮﺟﻮﻣ ﺍﺮﻴﻣﺎﻜﻟﺍ ﻚﻠﺗ ﺪﻌﺗ ﻢﻟ"
 
 msgid "Could not delete {name}: {error}"
 msgstr "{name}: {error} ﻑﺬﺣ ﺭﺬّﻌﺗ"

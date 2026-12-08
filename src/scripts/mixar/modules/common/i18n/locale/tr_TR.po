@@ -3872,6 +3872,12 @@ msgstr "Yerinde tam 180 derece döner"
 msgid "Stay in place with a gentle breathing sway"
 msgstr "Hafif bir nefes salınımıyla yerinde kalır"
 
+msgid "That camera is no longer in the scene"
+msgstr ""
+
+msgid "Only cameras local to this scene can be deleted here"
+msgstr ""
+
 msgid "Orbit Left"
 msgstr "Sol Yörünge"
 
@@ -4126,9 +4132,6 @@ msgstr "Kamerayı Sil"
 
 msgid "Remove this camera from the scene, along with the shots and camera motion that belong to it"
 msgstr "Bu kamerayı, ona ait çekimler ve kamera hareketiyle birlikte sahneden kaldırır"
-
-msgid "That camera is no longer in the file"
-msgstr "Bu kamera artık dosyada değil"
 
 msgid "Could not delete {name}: {error}"
 msgstr "{name} silinemedi: {error}"

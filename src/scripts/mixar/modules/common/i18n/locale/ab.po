@@ -3872,6 +3872,12 @@ msgstr "Аҭыԥ аҿы 180 градус агьежьра"
 msgid "Stay in place with a gentle breathing sway"
 msgstr "Аҭыԥ аҿы амҩашьатә иаҵәхра хәыҷы"
 
+msgid "That camera is no longer in the scene"
+msgstr ""
+
+msgid "Only cameras local to this scene can be deleted here"
+msgstr ""
+
 msgid "Orbit Left"
 msgstr "Армарахь аорбита"
 
@@ -4126,9 +4132,6 @@ msgstr "Акамера аныхра"
 
 msgid "Remove this camera from the scene, along with the shots and camera motion that belong to it"
 msgstr "Ари акамера асцена аҟынтәи ақәгара, иаҵоу акадрқәеи акамера аиҿыцреи рыцны"
-
-msgid "That camera is no longer in the file"
-msgstr "Ари акамера ашәҟәы аҿы ыҟаӡам"
 
 msgid "Could not delete {name}: {error}"
 msgstr "{name} аныхра алымшеит: {error}"

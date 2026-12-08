@@ -3872,6 +3872,12 @@ msgstr "Se întoarce 180 de grade pe loc"
 msgid "Stay in place with a gentle breathing sway"
 msgstr "Rămâne pe loc, cu o legănare ușoară de respirație"
 
+msgid "That camera is no longer in the scene"
+msgstr ""
+
+msgid "Only cameras local to this scene can be deleted here"
+msgstr ""
+
 msgid "Orbit Left"
 msgstr "Orbitare la stânga"
 
@@ -4126,9 +4132,6 @@ msgstr "Ștergere cameră"
 
 msgid "Remove this camera from the scene, along with the shots and camera motion that belong to it"
 msgstr "Elimină această cameră din scenă, împreună cu planurile și mișcarea de cameră care îi aparțin"
-
-msgid "That camera is no longer in the file"
-msgstr "Camera nu mai este în fișier"
 
 msgid "Could not delete {name}: {error}"
 msgstr "Nu s-a putut șterge {name}: {error}"

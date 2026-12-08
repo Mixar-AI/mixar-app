@@ -3872,6 +3872,12 @@ msgstr "Biratu 180 gradu osoak, lekuan"
 msgid "Stay in place with a gentle breathing sway"
 msgstr "Gelditu lekuan, arnasketa-kulunka leun batekin"
 
+msgid "That camera is no longer in the scene"
+msgstr ""
+
+msgid "Only cameras local to this scene can be deleted here"
+msgstr ""
+
 msgid "Orbit Left"
 msgstr "Orbitatu ezkerrera"
 
@@ -4126,9 +4132,6 @@ msgstr "Ezabatu kamera"
 
 msgid "Remove this camera from the scene, along with the shots and camera motion that belong to it"
 msgstr "Kendu kamera hau eszenatik, hari dagozkion planoekin eta kamera-mugimenduarekin batera"
-
-msgid "That camera is no longer in the file"
-msgstr "Kamera hori jada ez dago fitxategian"
 
 msgid "Could not delete {name}: {error}"
 msgstr "Ezin izan da {name} ezabatu: {error}"

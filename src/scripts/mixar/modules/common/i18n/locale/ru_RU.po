@@ -3872,6 +3872,12 @@ msgstr "Развернуться на месте на полные 180 град�
 msgid "Stay in place with a gentle breathing sway"
 msgstr "Стоять на месте с лёгким покачиванием от дыхания"
 
+msgid "That camera is no longer in the scene"
+msgstr ""
+
+msgid "Only cameras local to this scene can be deleted here"
+msgstr ""
+
 msgid "Orbit Left"
 msgstr "Орб. движение влево"
 
@@ -4126,9 +4132,6 @@ msgstr "Удалить камеру"
 
 msgid "Remove this camera from the scene, along with the shots and camera motion that belong to it"
 msgstr "Удалить эту камеру из сцены вместе с её шотами и движением камеры"
-
-msgid "That camera is no longer in the file"
-msgstr "Этой камеры больше нет в файле"
 
 msgid "Could not delete {name}: {error}"
 msgstr "Не удалось удалить {name}: {error}"

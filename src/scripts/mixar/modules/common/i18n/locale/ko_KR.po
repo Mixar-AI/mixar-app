@@ -3872,6 +3872,12 @@ msgstr "제자리에서 180도 돕니다"
 msgid "Stay in place with a gentle breathing sway"
 msgstr "제자리에서 숨 쉬듯 부드럽게 흔들립니다"
 
+msgid "That camera is no longer in the scene"
+msgstr ""
+
+msgid "Only cameras local to this scene can be deleted here"
+msgstr ""
+
 msgid "Orbit Left"
 msgstr "오비트 왼쪽"
 
@@ -4126,9 +4132,6 @@ msgstr "카메라 삭제"
 
 msgid "Remove this camera from the scene, along with the shots and camera motion that belong to it"
 msgstr "이 카메라와 여기에 속한 샷 및 카메라 모션을 씬에서 제거합니다"
-
-msgid "That camera is no longer in the file"
-msgstr "해당 카메라가 더 이상 파일에 없습니다"
 
 msgid "Could not delete {name}: {error}"
 msgstr "{name}을(를) 삭제할 수 없습니다: {error}"

@@ -3872,6 +3872,12 @@ msgstr "ადგილზე სრული 180 გრადუსით შ�
 msgid "Stay in place with a gentle breathing sway"
 msgstr "ადგილზე დგომა მსუბუქი სუნთქვის რხევით"
 
+msgid "That camera is no longer in the scene"
+msgstr ""
+
+msgid "Only cameras local to this scene can be deleted here"
+msgstr ""
+
 msgid "Orbit Left"
 msgstr "ორბიტირება მარცხნივ"
 
@@ -4126,9 +4132,6 @@ msgstr "კამერის წაშლა"
 
 msgid "Remove this camera from the scene, along with the shots and camera motion that belong to it"
 msgstr "აცილებს ამ კამერას სცენიდან, მასთან ერთად შოტებსა და კამერის მოძრაობას, რომელიც მას ეკუთვნის"
-
-msgid "That camera is no longer in the file"
-msgstr "ეს კამერა ფაილში აღარ არის"
 
 msgid "Could not delete {name}: {error}"
 msgstr "{name}-ის წაშლა ვერ მოხერხდა: {error}"

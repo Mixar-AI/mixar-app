@@ -3872,6 +3872,12 @@ msgstr "സ്ഥലത്തുതന്നെ മുഴുവൻ 180 ഡിഗ
 msgid "Stay in place with a gentle breathing sway"
 msgstr "മൃദുവായ ശ്വാസ ആട്ടത്തോടെ സ്ഥലത്ത് നിൽക്കുക"
 
+msgid "That camera is no longer in the scene"
+msgstr ""
+
+msgid "Only cameras local to this scene can be deleted here"
+msgstr ""
+
 msgid "Orbit Left"
 msgstr "ഇടത്തേക്ക് ഓർബിറ്റ്"
 
@@ -4126,9 +4132,6 @@ msgstr "ക്യാമറ ഇല്ലാതാക്കുക"
 
 msgid "Remove this camera from the scene, along with the shots and camera motion that belong to it"
 msgstr "ഈ ക്യാമറയും അതിന്റെ ഷോട്ടുകളും ക്യാമറ ചലനവും സീനിൽ നിന്ന് നീക്കം ചെയ്യുക"
-
-msgid "That camera is no longer in the file"
-msgstr "ആ ക്യാമറ ഫയലിൽ ഇനിയില്ല"
 
 msgid "Could not delete {name}: {error}"
 msgstr "{name} ഇല്ലാതാക്കാനായില്ല: {error}"

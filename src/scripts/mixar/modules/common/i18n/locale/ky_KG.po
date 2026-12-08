@@ -3872,6 +3872,12 @@ msgstr "Ордунда толук 180 градус бурулат"
 msgid "Stay in place with a gentle breathing sway"
 msgstr "Жеңил дем алуу термелиши менен ордунда турат"
 
+msgid "That camera is no longer in the scene"
+msgstr ""
+
+msgid "Only cameras local to this scene can be deleted here"
+msgstr ""
+
 msgid "Orbit Left"
 msgstr "Орбита солго"
 
@@ -4126,9 +4132,6 @@ msgstr "Камераны өчүрүү"
 
 msgid "Remove this camera from the scene, along with the shots and camera motion that belong to it"
 msgstr "Бул камераны сахнадан, ага тиешелүү пландар жана камера кыймылы менен бирге өчүрөт"
-
-msgid "That camera is no longer in the file"
-msgstr "Ал камера файлда эми жок"
 
 msgid "Could not delete {name}: {error}"
 msgstr "{name} өчүрүлгөн жок: {error}"

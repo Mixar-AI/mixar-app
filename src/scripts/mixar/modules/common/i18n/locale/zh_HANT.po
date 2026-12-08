@@ -3872,6 +3872,12 @@ msgstr "原地轉身 180 度"
 msgid "Stay in place with a gentle breathing sway"
 msgstr "停留原地，帶有輕柔的呼吸擺動"
 
+msgid "That camera is no longer in the scene"
+msgstr ""
+
+msgid "Only cameras local to this scene can be deleted here"
+msgstr ""
+
 msgid "Orbit Left"
 msgstr "向左繞軌"
 
@@ -4126,9 +4132,6 @@ msgstr "刪除相機"
 
 msgid "Remove this camera from the scene, along with the shots and camera motion that belong to it"
 msgstr "從場景中移除此相機，以及屬於它的鏡頭和相機運動"
-
-msgid "That camera is no longer in the file"
-msgstr "該相機已不在檔案中"
 
 msgid "Could not delete {name}: {error}"
 msgstr "無法刪除 {name}：{error}"

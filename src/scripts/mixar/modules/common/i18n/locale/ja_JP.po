@@ -3872,6 +3872,12 @@ msgstr "その場で180度回転します"
 msgid "Stay in place with a gentle breathing sway"
 msgstr "穏やかな呼吸の揺れを伴ってその場に留まります"
 
+msgid "That camera is no longer in the scene"
+msgstr ""
+
+msgid "Only cameras local to this scene can be deleted here"
+msgstr ""
+
 msgid "Orbit Left"
 msgstr "左に回転"
 
@@ -4126,9 +4132,6 @@ msgstr "カメラを削除"
 
 msgid "Remove this camera from the scene, along with the shots and camera motion that belong to it"
 msgstr "このカメラと、それに属するショットとカメラモーションをシーンから削除します"
-
-msgid "That camera is no longer in the file"
-msgstr "そのカメラはもうファイルにありません"
 
 msgid "Could not delete {name}: {error}"
 msgstr "{name} を削除できませんでした: {error}"
