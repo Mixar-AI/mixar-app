@@ -536,7 +536,7 @@ def _get_or_create_refresh_attempt_locked(refresh_token):
     return _pending_refresh
 
 
-def refresh_access_token():
+def refresh_access_token(rejected_token=None):
     """
     Refresh the access token using the stored refresh token.
 
@@ -557,7 +557,8 @@ def refresh_access_token():
             completed_at, cached_credentials, cached_result, reuse_window = _last_refresh
             age = time.monotonic() - completed_at
             if cached_credentials == credentials and 0 <= age < reuse_window:
-                return cached_result
+                if not (rejected_token and cached_result.get("token") == rejected_token):
+                    return cached_result
 
         refresh_token = credentials[1]
         if not refresh_token:
@@ -815,7 +816,8 @@ def get_user_info():
         # Handle 401 with automatic token refresh
         if response.status_code == 401:
             logger.debug("Got 401 in get_user_info, attempting token refresh")
-            refresh_result = refresh_access_token()
+            from .revocation import refresh_after_401
+            refresh_result = refresh_after_401(response, headers, refresh_access_token)
 
             if refresh_result.get("success"):
                 # Retry with new token

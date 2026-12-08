@@ -387,3 +387,26 @@ def test_reconnect_sleep_takes_the_larger_wait():
     assert reconnect_sleep(4.0, None, uniform=fixed) == 4.0
     assert server_retry_after(1012, "retry in 99s") is None
     assert server_retry_after(1013, "capacity; retry in 7s") == 7.0
+
+
+@pytest.mark.parametrize("renewed", [True, False])
+def test_revoked_rpc_refreshes_once_before_reconnect_or_sign_in(monkeypatch, renewed):
+    from unittest.mock import Mock
+
+    client = _make_client(monkeypatch, [FakeWS([HANDSHAKE_REPLY_OK])])
+    client._connected = client._handshake_complete = True
+    client._ws = FakeWS([_text({"id": "req_2", "error": {"code": -32019}})])
+    refreshed = Mock(return_value=("rotated", True) if renewed else (None, False))
+    monkeypatch.setattr(client, "_try_refresh_token", refreshed)
+    reasons = []
+    client._on_disconnected = reasons.append
+    client._receive_loop()
+
+    assert client._do_connect() is renewed
+    refreshed.assert_called_once_with()
+    if renewed:
+        assert "Authorization: Bearer rotated" in client._headers_seen[0]
+        assert not reasons
+    else:
+        assert reasons == [DISCONNECT_REASON_AUTH_FAILED]
+        assert not client._running.is_set()

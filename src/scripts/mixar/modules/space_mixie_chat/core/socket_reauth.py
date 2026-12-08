@@ -47,6 +47,9 @@ def start_reauth(client, token):
                 if not done.wait(35) or not result[0].get('authenticated'):
                     socket.close()
                     return
+                if client._ws is not socket:
+                    return
+                client._socket_token = current
                 previous = current
             except Exception:
                 socket.close()

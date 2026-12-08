@@ -223,6 +223,7 @@ class SocketConnection:
                     )
                 return False
 
+            self._socket_token = token
             self._handshake_complete = True
             self._failed_sockets = 0
             if self._archive_sync:
@@ -293,7 +294,7 @@ class SocketConnection:
         """
         try:
             from ...auth.core.auth import refresh_access_token, get_access_token
-            result = refresh_access_token()
+            result = refresh_access_token(rejected_token=self._auth.last_failed_token)
             if result.get("success"):
                 logger.info("Token refreshed successfully before reconnect")
                 return get_access_token(), True
