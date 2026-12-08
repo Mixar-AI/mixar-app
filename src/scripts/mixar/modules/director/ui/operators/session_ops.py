@@ -65,7 +65,7 @@ def _camera_for_start(context, shot):
 
 def _leave_immersive(context, state) -> None:
     screen = getattr(context, "screen", None)
-    if not bool(screen and screen.show_fullscreen):
+    if not (state.is_immersive and screen and screen.show_fullscreen):
         state.is_immersive = False
         return
     try:

@@ -59,6 +59,8 @@ def find_view3d_context(context):
             )
             if region is not None and window == current_window and area == current_area:
                 return window, area, region, area.spaces.active
+            if current_window is not None and window != current_window:
+                continue
             size = area.width * area.height
             if region is not None and size > best_size:
                 best = (window, area, region, area.spaces.active)
@@ -94,6 +96,16 @@ def remember_view(context, scene) -> None:
         "view_location": region_3d.view_location.copy(),
         "view_rotation": region_3d.view_rotation.copy(),
         "view_distance": region_3d.view_distance,
+        "camera_framing": {
+            name: tuple(value) if name == "view_camera_offset" else value
+            for name in ("view_camera_offset", "view_camera_zoom")
+            if (value := getattr(region_3d, name, None)) is not None
+        },
+        "gizmos": {
+            name: getattr(space, name)
+            for name in ("show_gizmo", "show_gizmo_object_translate", "show_gizmo_object_rotate")
+            if hasattr(space, name)
+        },
         "lock_camera": space.lock_camera,
         "local_camera": local_camera,
         # Undo can free-and-recreate the object; the name recovers it then.
@@ -331,6 +343,10 @@ def restore_view(context, scene) -> None:
         region_3d.view_location = state["view_location"]
         region_3d.view_rotation = state["view_rotation"]
         region_3d.view_distance = state["view_distance"]
+    for name, value in state.get("camera_framing", {}).items():
+        setattr(region_3d, name, value)
+    for name, value in state.get("gizmos", {}).items():
+        setattr(space, name, value)
     # Hand the scene's preview range back: directing scoped it to a shot's
     # beats, and leaving it that way confines the user's own playback to
     # whichever shot they happened to look at last.
