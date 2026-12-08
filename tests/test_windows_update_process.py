@@ -14,6 +14,7 @@ import json
 import os
 import subprocess
 import sys
+from pathlib import Path
 
 import pytest
 
@@ -154,6 +155,103 @@ def test_machine_install_elevates_with_allusers(tmp_path):
     assert process.returncode == 3010, process.stderr
     assert calls == ['verb=RunAs'] and noted == 'elevation=runas'
     assert args[-1] == 'ALLUSERS=1'
+
+
+SEQ_RECORDER = """
+import json, os, sys
+from pathlib import Path
+plan_path = Path(os.environ['QA_SEQ_PLAN'])
+step_path = Path(os.environ['QA_SEQ_STEP'])
+plan = json.loads(plan_path.read_text(encoding='utf-8'))
+idx = int(step_path.read_text(encoding='utf-8')) if step_path.exists() else 0
+step_path.write_text(str(idx + 1), encoding='utf-8')
+item = plan[min(idx, len(plan) - 1)]
+if item.get('log') is not None:
+    log_path = Path(os.environ['MSILOG'])
+    log_path.parent.mkdir(parents=True, exist_ok=True)
+    log_path.write_text(item['log'], encoding='utf-8')
+sys.exit(int(item['exit']))
+"""
+
+LAUNCH_SEQ = """
+function Start-Process {
+    [CmdletBinding()]
+    param($FilePath, $ArgumentList, $Verb, [switch]$Wait, [switch]$PassThru)
+    if($FilePath -ne ($env:SYS32 + '\\msiexec.exe') -or !$Wait -or !$PassThru)
+        {throw 'Unexpected installer invocation'}
+    Add-Content -LiteralPath $env:QA_VERBS -Value ('verb=' + $Verb)
+    Microsoft.PowerShell.Management\\Start-Process -FilePath $env:QA_PYTHON `
+        -ArgumentList (@(([char]34 + $env:QA_SEQ_RECORDER + [char]34)) + $ArgumentList) `
+        -Wait -PassThru -WindowStyle Hidden
+}
+"""
+
+
+def _run_sequence(tmp_path, plan, *, elevate='0', fallback='0', retries='2', delay='0'):
+    tmp_path.mkdir(parents=True, exist_ok=True)
+    recorder = tmp_path / 'seq recorder.py'
+    recorder.write_text(SEQ_RECORDER, encoding='utf-8')
+    plan_path = tmp_path / 'plan.json'
+    plan_path.write_text(json.dumps(plan), encoding='utf-8')
+    step_path = tmp_path / 'step.txt'
+    verbs = tmp_path / 'verbs.txt'
+    note = tmp_path / 'elevation.txt'
+    prev_log = tmp_path / 'User Name' / 'msi-install.prev.log'
+    process, _, _, log = run_snippet(
+        tmp_path, LAUNCH_SEQ, ELEVATE=elevate, ELEVATEFALLBACK=fallback,
+        ELEVNOTE=str(note), MSIPREVLOG=str(prev_log),
+        MSI1310RETRIES=retries, MSI1310DELAY=delay,
+        QA_SEQ_RECORDER=str(recorder), QA_SEQ_PLAN=str(plan_path),
+        QA_SEQ_STEP=str(step_path), QA_VERBS=str(verbs))
+    calls = verbs.read_text().split() if verbs.exists() else []
+    noted = note.read_text().splitlines() if note.exists() else []
+    return process, calls, noted, Path(log), prev_log
+
+
+def test_transient_msi_1310_retries_and_succeeds(tmp_path):
+    log1 = 'MSI (s): Product: Mixar -- Error 1310. Error writing to file: a.dll.\n'
+    process, calls, noted, log, prev = _run_sequence(
+        tmp_path, [{'exit': 1603, 'log': log1}, {'exit': 0, 'log': 'ok\n'}])
+    assert process.returncode == 0, process.stderr
+    assert calls == ['verb=', 'verb=']
+    assert noted == ['elevation=none', 'msi_retries=1']
+    assert 'Error 1310.' in prev.read_text(encoding='utf-8')
+    assert log.read_text(encoding='utf-8') == 'ok\n'
+    assert 'retrying (1/2)' in process.stdout.decode('utf-8', 'replace')
+
+
+def test_persistent_msi_1310_stops_after_max_retries(tmp_path):
+    log1310 = 'MSI (s): Product: Mixar -- Error 1310. Error writing to file: a.dll.\n'
+    process, calls, noted, _, _ = _run_sequence(
+        tmp_path, [{'exit': 1603, 'log': log1310}])
+    assert process.returncode == 1603, process.stderr
+    assert calls == ['verb=', 'verb=', 'verb=']
+    assert noted == ['elevation=none', 'msi_retries=2']
+    out = process.stdout.decode('utf-8', 'replace')
+    assert 'retrying (1/2)' in out and 'retrying (2/2)' in out
+
+
+def test_non_1310_1603_and_elevated_1310_do_not_retry(tmp_path):
+    log1304 = 'Info 1310. Error writing to file: a.dll.\nError 1304. Error writing to file: a.dll.\n'
+    process, calls, noted, _, _ = _run_sequence(
+        tmp_path / 'a', [{'exit': 1603, 'log': log1304}])
+    assert process.returncode == 1603
+    assert calls == ['verb=']
+    assert noted == ['elevation=none']
+
+    log1310 = 'MSI (s): Product: Mixar -- Error 1310. Error writing to file: a.dll.\n'
+    process, calls, noted, _, _ = _run_sequence(
+        tmp_path / 'b', [{'exit': 1603, 'log': log1310}], elevate='1')
+    assert process.returncode == 1603
+    assert calls == ['verb=RunAs']
+    assert noted == ['elevation=runas']
+
+    process, calls, noted, _, _ = _run_sequence(
+        tmp_path / 'c', [{'exit': 1625, 'log': ''}, {'exit': 1603, 'log': log1310}],
+        elevate='0', fallback='1')
+    assert process.returncode == 1603
+    assert calls == ['verb=', 'verb=RunAs']
+    assert noted == ['elevation=fallback']
 
 
 @pytest.mark.parametrize('cancelled', [False, True])

@@ -92,6 +92,8 @@ from mixar.config.logging_config import get_logger
 
 from ..constants import (
     HELPER_LOG_NAME,
+    HELPER_MSI_1310_MAX_RETRIES,
+    HELPER_MSI_1310_RETRY_DELAY_S,
     HELPER_MARKER_NAME,
     HELPER_RESULT_NAME,
     HELPER_REOPEN_GRACE_S,
@@ -224,6 +226,8 @@ def build_script(
         upgrade_code=MSI_UPGRADE_CODE,
         wait_s=int(HELPER_WAIT_FOR_EXIT_S),
         lock_wait_s=int(HELPER_WAIT_FOR_LOCKS_S),
+        msi_retries=HELPER_MSI_1310_MAX_RETRIES,
+        retry_delay=HELPER_MSI_1310_RETRY_DELAY_S,
         helper_version=int(HELPER_VERSION),
         powershell=_POWERSHELL,
         signature_check=(

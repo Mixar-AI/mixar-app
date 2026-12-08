@@ -32,6 +32,8 @@ set "TRIGGER={trigger}"
 set "PID={pid}"
 set "ELEVATE={elevate}"
 set "ELEVATEFALLBACK={elevate_fallback}"
+set "MSI1310RETRIES={msi_retries}"
+set "MSI1310DELAY={retry_delay}"
 set "MSIPROPS={msi_properties}"
 set "UPGRADECODE={upgrade_code}"
 set "INSTALL_EXIT=1"
@@ -125,8 +127,23 @@ if not "%INSTALL_EXIT%"=="9009" goto installed
 
 :nopowershell
 echo [%DATE% %TIME%] PowerShell unavailable - falling back to msiexec >>"%LOG%" 2>&1
+set /a RETRIES=0
+:cmdinstall
 "%SYS32%\\msiexec.exe" /i "%MSI%" /passive /norestart REBOOT=ReallySuppress LAUNCHAPP=0 %MSIPROPS% /l*v "%MSILOG%" >>"%LOG%" 2>&1
 set "INSTALL_EXIT=%ERRORLEVEL%"
+if not "%INSTALL_EXIT%"=="1603" goto installed
+if not "%ELEVATE%"=="0" goto installed
+if %RETRIES% GEQ %MSI1310RETRIES% goto installed
+"%SYS32%\\find.exe" /i "Error 1310." "%MSILOG%" >nul 2>&1
+if errorlevel 1 goto installed
+move /y "%MSILOG%" "%MSIPREVLOG%" >nul 2>&1
+if errorlevel 1 goto installed
+set /a RETRIES+=1
+echo [%DATE% %TIME%] MSI error 1310 - retrying (%RETRIES%/%MSI1310RETRIES%) >>"%LOG%"
+>"%ELEVNOTE%" echo msi_retries=%RETRIES%
+set /a RETRYPINGS=MSI1310DELAY+1
+"%SYS32%\\ping.exe" -n %RETRYPINGS% 127.0.0.1 >nul
+goto cmdinstall
 
 :installed
 echo [%DATE% %TIME%] Installer exit code: %INSTALL_EXIT% >>"%LOG%" 2>&1
