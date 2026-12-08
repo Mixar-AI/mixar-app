@@ -95,6 +95,9 @@ def adopt_camera(scene, camera):
         return None
     index = latest_shot_index_for_camera(state, camera)
     if index >= 0:
+        if index != state.active_shot_index:
+            from .record import stop_recording_for_switch
+            stop_recording_for_switch(scene)
         state.active_shot_index = index
         scene.camera = camera
         return state.shots[index]
@@ -165,6 +168,9 @@ def create_shot(scene, camera, *, parent=None):
     state = scene.mixar_director
     if parent is not None and not isinstance(parent, _ShotSnapshot):
         parent = _ShotSnapshot(parent)
+    from .record import stop_recording_for_switch
+
+    stop_recording_for_switch(scene)
     shot = state.shots.add()
     shot.shot_id = uuid.uuid4().hex
     shot.camera = camera

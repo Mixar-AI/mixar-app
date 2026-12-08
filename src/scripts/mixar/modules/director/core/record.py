@@ -55,7 +55,7 @@ from bpy.app.handlers import persistent
 from mixar.config.logging_config import get_logger
 
 from ..constants import RECORDED_KEY_TYPE
-from .auto_key import move_in_progress
+from .auto_key import camera_signature, move_in_progress
 from .frame_math import frames_per_beat
 from .keying import key_camera_pose
 from .rotation_curves import repair_rotation_continuity
@@ -68,7 +68,10 @@ logger = get_logger(__name__)
 #: loop-playing scene would otherwise produce.
 MAX_RECORDED_FRAMES = 14400
 
+_last_evaluated_pose = None
 _take = {
+    "scene": None,
+    "shot_id": None,
     "camera": None,
     "frames": [],
 }
@@ -144,6 +147,26 @@ def _set_recording(scene, value: bool) -> None:
 
 
 @persistent
+def _remember_evaluated_pose(scene, _depsgraph=None) -> None:
+    """Baseline an armed camera after animation evaluation and before playback starts."""
+    global _last_evaluated_pose
+    if recording_suspended() or scene != bpy.context.scene:
+        return
+    _last_evaluated_pose = None
+    if not _armed(scene) or _take["frames"]:
+        return
+    shot = active_shot(scene)
+    if shot and shot.camera and shot.state == 'DRAFT':
+        _last_evaluated_pose = (scene, shot.shot_id, shot.camera, camera_signature(shot.camera))
+
+
+def stop_recording_for_switch(scene) -> None:
+    """Finish the old shot while its viewport is still available for stills."""
+    if _take["scene"] == scene and _take["frames"] and _playing():
+        bpy.ops.screen.animation_cancel(restore_frame=False)
+
+
+@persistent
 def _on_frame_change(scene, _depsgraph=None) -> None:
     """Key the pose the director has flown the camera to, at the new frame.
 
@@ -153,24 +176,30 @@ def _on_frame_change(scene, _depsgraph=None) -> None:
     """
     if recording_suspended():
         return
-    if not _armed(scene) or not _playing() or not camera_is_being_driven():
+    if scene != bpy.context.scene or not _armed(scene) or not _playing() or not camera_is_being_driven():
         return
     shot = active_shot(scene)
     camera = getattr(shot, "camera", None)
     if shot is None or shot.state != 'DRAFT' or camera is None:
         return
-    if _take["camera"] is not None and _take["camera"] != camera.name:
-        # The shot changed under the take; the frames already recorded belong
-        # to the old camera and stay there.
-        _finish(scene)
+    owner = (scene, shot.shot_id, camera)
+    if _take["frames"] and owner != (_take["scene"], _take["shot_id"], _take["camera"]):
+        # External RNA edits can bypass the camera picker. Keep native samples
+        # on their owner and never capture stills through the replacement.
+        _discard_pending()
         return
-    _take["camera"] = camera.name
+    if not _take["frames"]:
+        if _last_evaluated_pose is None or _last_evaluated_pose[:3] != owner:
+            return
+        if camera_signature(camera) == _last_evaluated_pose[3]:
+            return
     frame = int(scene.frame_current)
     try:
         _key_raw(camera, frame)
     except Exception:
         logger.exception("Recording could not key frame %s", frame)
         return
+    _take["scene"], _take["shot_id"], _take["camera"] = owner
     _take["frames"].append(frame)
     _set_recording(scene, True)
     if len(_take["frames"]) >= MAX_RECORDED_FRAMES:
@@ -200,17 +229,17 @@ def _beat_frames(scene, shot, state, frames: list[int]) -> list[int]:
 
 def _finish(scene) -> None:
     """Playback ended: tidy the curve and mint the take's beats."""
-    frames = list(_take["frames"])
-    _take["camera"] = None
-    _take["frames"] = []
-    if not frames:
-        _set_recording(scene, False)
+    if _take["scene"] != scene:
         return
-
+    frames = _take["frames"]
+    owner_id, owner_camera = _take["shot_id"], _take["camera"]
+    _take.update(scene=None, shot_id=None, camera=None, frames=[])
     state = getattr(scene, "mixar_director", None)
     shot = active_shot(scene)
     camera = getattr(shot, "camera", None)
-    if state is None or shot is None or camera is None:
+    if (state is None or not state.is_directing or scene != bpy.context.scene
+            or shot is None or shot.state != 'DRAFT'
+            or shot.shot_id != owner_id or camera != owner_camera):
         _set_recording(scene, False)
         return
     from .capture import capture_beat
@@ -239,18 +268,34 @@ def _finish(scene) -> None:
 
 @persistent
 def _on_playback_end(scene, _depsgraph=None) -> None:
-    _finish(scene)
+    if _take["scene"] is not None and _take["scene"] != bpy.context.scene:
+        _discard_pending()
+    else:
+        _finish(scene)
+
+
+def _discard_pending() -> None:
+    global _last_evaluated_pose
+    _last_evaluated_pose = None
+    scene = _take["scene"]
+    _take.update(scene=None, shot_id=None, camera=None, frames=[])
+    try:
+        if scene is not None:
+            _set_recording(scene, False)
+    except ReferenceError:
+        pass
 
 
 @persistent
 def _on_load(_file) -> None:
-    _take["camera"] = None
-    _take["frames"] = []
+    _discard_pending()
 
 
 _HANDLERS = (
     # PRE, not POST — the pose is only still the director's before the frame
     # is evaluated. See the module docstring.
+    ("animation_playback_pre", "_remember_evaluated_pose"),
+    ("frame_change_post", "_remember_evaluated_pose"),
     ("frame_change_pre", "_on_frame_change"),
     ("animation_playback_post", "_on_playback_end"),
     ("load_post", "_on_load"),
@@ -271,5 +316,4 @@ def unregister() -> None:
         function = globals()[callback]
         if handlers is not None and function in handlers:
             handlers.remove(function)
-    _take["camera"] = None
-    _take["frames"] = []
+    _discard_pending()

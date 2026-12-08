@@ -8,6 +8,7 @@ import bpy
 from bpy.types import Operator
 
 from mixar.modules.common.i18n import rpt_
+from ...core.record import stop_recording_for_switch
 from ...core.shot_api import (
     active_shot,
     adopt_camera,
@@ -215,6 +216,7 @@ class MIXAR_OT_director_finish(Operator):
 
     def execute(self, context):
         state = context.scene.mixar_director
+        stop_recording_for_switch(context.scene)
         _leave_immersive(context, state)
         state.is_directing = False
         # A supervisor that never reached its exit (a file load, an
@@ -238,6 +240,7 @@ class MIXAR_OT_director_lock(Operator):
         if shot is None:
             return {'CANCELLED'}
         try:
+            stop_recording_for_switch(context.scene)
             lock_shot(context.scene, shot)
         except Exception as exc:
             self.report({'ERROR'}, str(exc))

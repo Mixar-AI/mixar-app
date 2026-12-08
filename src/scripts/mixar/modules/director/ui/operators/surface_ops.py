@@ -130,6 +130,9 @@ class MIXAR_OT_director_set_active_shot(Operator):
         if state.active_shot_index != index:
             # The active-shot update callback syncs the scene camera, the
             # camera view, and the preview range.
+            from ...core.record import stop_recording_for_switch
+
+            stop_recording_for_switch(context.scene)
             state.active_shot_index = index
         return {'FINISHED'}
 

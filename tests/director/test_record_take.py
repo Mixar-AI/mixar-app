@@ -46,7 +46,7 @@ class _Camera:
 @pytest.fixture
 def stub(monkeypatch):
     camera = _Camera()
-    shot = SimpleNamespace(state='DRAFT', camera=camera, beats=[])
+    shot = SimpleNamespace(shot_id='shot', state='DRAFT', camera=camera, beats=[])
     scene = SimpleNamespace(
         frame_current=1,
         render=SimpleNamespace(fps=24, fps_base=1.0),
@@ -71,6 +71,10 @@ def stub(monkeypatch):
         lambda ctx, _shot, _seconds, **_kw: minted.append(int(ctx.scene.frame_current)),
     )
     record.unregister()
+    monkeypatch.setattr(record, "camera_signature", lambda cam: cam.pose)
+    camera.pose = 0
+    record._remember_evaluated_pose(scene)
+    camera.pose = 1
     yield SimpleNamespace(scene=scene, camera=camera, shot=shot, context=context, minted=minted)
     record.unregister()
 
@@ -89,6 +93,23 @@ def test_every_frame_playback_passes_is_keyed(stub):
     # Transform AND lens, the same channels a captured keyframe writes.
     paths = {path for path, _frame in stub.camera.keys}
     assert paths == {"location", "rotation_euler", "data.lens"}
+
+
+def test_idle_walk_does_not_record_animated_playback(stub):
+    for pose in range(5):
+        stub.camera.pose = pose
+        record._remember_evaluated_pose(stub.scene)
+        _play(stub, [pose + 2])
+    assert stub.camera.keys == []
+    assert not stub.scene.mixar_director.recording
+
+
+def test_replaced_shot_cannot_receive_pending_frames(stub):
+    _play(stub, [4, 5])
+    stub.shot.shot_id = 'replacement'
+    record._finish(stub.scene)
+    assert not stub.minted
+    assert not stub.scene.mixar_director.recording
 
 
 def test_a_held_pose_is_still_part_of_the_performance(stub):
@@ -251,7 +272,7 @@ def test_a_take_is_keyed_before_the_frame_is_evaluated():
     """
     assert '("frame_change_pre", "_on_frame_change")' in RECORD
     # Named in the module docstring as the trap; never as a handler.
-    assert '("frame_change_post"' not in RECORD
+    assert '("frame_change_post", "_on_frame_change")' not in RECORD
 
 
 def test_directors_own_playhead_moves_are_not_a_performance(stub):

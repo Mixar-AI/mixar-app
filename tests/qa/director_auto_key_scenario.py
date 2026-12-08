@@ -95,7 +95,7 @@ def run(qa):
 s.frame_start=1; s.frame_end=96; s.render.fps=24; s.sync_mode='NONE'
 s.mixar_director.beat_seconds=1.0
 result=True''')
-    qa.step('arm_auto_key', qa.click, op='MIXAR_OT_director_toggle_auto_key')
+    qa.step('arm_auto_key', qa.click, surface='director_auto_key', value='off')
     qa.wait(STATE + '.auto_key', timeout=5)
     qa.step('before_screenshot', snap, qa, 'before.png')
     qa.step('start_walk', walk, qa)
