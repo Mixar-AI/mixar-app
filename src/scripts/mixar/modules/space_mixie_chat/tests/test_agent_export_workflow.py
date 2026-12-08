@@ -377,6 +377,71 @@ def test_run_export_reports_basename_preset_clips_and_verification(fake_scene, m
     assert "Hero" not in blob and str(fake_scene.tmp) not in blob
 
 
+@pytest.mark.parametrize("output", ["absent", "empty", "unchanged", "directory"])
+def test_finished_export_without_a_new_nonempty_file_fails(fake_scene, monkeypatch, output):
+    dest = fake_scene.tmp / "Hero.glb"
+    if output == "empty":
+        dest.touch()
+    elif output == "unchanged":
+        dest.write_bytes(b"earlier export")
+    elif output == "directory":
+        dest.mkdir()
+    monkeypatch.setattr(agent_export, "_exporter", lambda _fmt: lambda **_kw: {"FINISHED"})
+    verify = MagicMock()
+    monkeypatch.setattr(agent_export, "verify_export", verify)
+
+    result = agent_export.export_to_path(str(dest), {"format": "glb", "target_scope": "scene"})
+
+    assert result["success"] is False
+    assert result["delivery_status"] == "write_failed"
+    assert str(dest) not in result["error"]
+    verify.assert_not_called()
+    if output == "unchanged":
+        assert dest.read_bytes() == b"earlier export"
+
+
+def test_finished_export_can_replace_a_previous_file(fake_scene):
+    dest = fake_scene.tmp / "Hero.glb"
+    dest.write_bytes(b"earlier export")
+
+    result = agent_export.export_to_path(str(dest), {"format": "glb", "target_scope": "scene"})
+
+    assert result["success"] is True
+    assert result["delivery_status"] == "verified"
+    assert dest.read_bytes() != b"earlier export"
+
+
+@pytest.mark.parametrize("extension", ["mixar", "blend"])
+def test_native_save_is_reported_as_a_separate_action(fake_scene, extension):
+    dest = fake_scene.tmp / f"Hero.{extension}"
+    spec = {"format": extension, "target_scope": "scene"}
+    results = [
+        agent_export.export_to_path(str(dest), spec),
+        agent_export.run_export("sess", spec),
+        agent_export.run_export_to("sess", spec),
+        agent_export.run_export_to_remembered("sess", "request", spec),
+        agent_export.inspect_export(spec),
+    ]
+
+    for result in results:
+        assert result["success"] is False
+        assert result["delivery_status"] == "native_save_required"
+        assert "File > Save As" in result["error"]
+    assert fake_scene.calls.get("exporter", []) == []
+
+
+def test_native_save_consumes_a_previously_parked_picker_path(fake_scene):
+    dest = fake_scene.tmp / "old.glb"
+    export_destination.set_destination("sess", str(dest))
+
+    declined = agent_export.run_export("sess", {"format": "mixar"})
+    assert declined["delivery_status"] == "native_save_required"
+
+    result = agent_export.run_export("sess", {"format": "glb", "target_scope": "scene"})
+    assert result == {"success": False, "error": "No export destination was selected"}
+    assert not dest.exists()
+
+
 def test_run_export_to_uses_folder_kind_and_never_overwrites(fake_scene, monkeypatch):
     folder = fake_scene.tmp / "downloads"
     folder.mkdir()
