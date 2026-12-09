@@ -10,7 +10,7 @@ and Save SVG works after the link has expired.
 """
 
 import threading
-import urllib.request
+from ...core.result_fetch import fetch
 
 import bpy
 from bpy.props import StringProperty
@@ -48,11 +48,11 @@ def keep_svg_hook(job, names: str) -> None:
         # Worker: no bpy, no timers. Leaves the text (or None) for the pump.
         text = None
         try:
-            with urllib.request.urlopen(urls[0], timeout=60) as response:
-                data = response.read(_MAX_SVG_BYTES + 1)
-            if len(data) > _MAX_SVG_BYTES:
-                raise ValueError("SVG is too large to keep")
+            data = fetch(urls[0], limit=_MAX_SVG_BYTES)
             text = data.decode("utf-8")
+            head = text.lstrip()[:4096].lower()
+            if not (head.startswith("<svg") or (head.startswith("<?xml") and "<svg" in head)):
+                raise ValueError("Result is not an SVG document")
         except Exception as exc:  # noqa: BLE001 — the preview card still stands
             logger.warning("[ImageTasks] SVG download failed: %s", exc)
         finally:

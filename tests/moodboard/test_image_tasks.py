@@ -106,7 +106,8 @@ def test_svg_is_fetched_off_the_main_thread_and_kept_on_the_card():
     tree = ast.parse(src)
     hook = next(n for n in tree.body if isinstance(n, ast.FunctionDef) and n.name == "keep_svg_hook")
     fetch = next(n for n in ast.walk(hook) if isinstance(n, ast.FunctionDef) and n.name == "fetch")
-    assert "urlopen" in ast.unparse(fetch)
+    assert "fetch(urls[0], limit=_MAX_SVG_BYTES)" in ast.unparse(fetch)
+    assert "<svg" in ast.unparse(fetch)
     # The worker never touches bpy; the timer is registered by the hook itself.
     assert "bpy" not in ast.unparse(fetch)
     hook_top = "\n".join(ast.unparse(n) for n in hook.body if not isinstance(n, ast.FunctionDef))
@@ -139,3 +140,23 @@ def test_new_files_stay_under_the_line_limit():
                  "ui/operators/image_svg_ops.py", "ui/moodboard_image_tools_menu.py",
                  "ui/moodboard_menus.py"):
         assert len((MOODBOARD / path).read_text(encoding="utf-8").splitlines()) <= 500, path
+
+
+def test_result_fetch_refuses_anything_but_https():
+    import pytest
+    from mixar.modules.moodboard.core import result_fetch
+
+    for url in ("file:///etc/passwd", "http://example.com/a.svg", "ftp://x/y", ""):
+        with pytest.raises(ValueError, match="https"):
+            result_fetch.fetch(url)
+    handlers = {type(h).__name__ for h in result_fetch._OPENER.handlers}
+    assert "FileHandler" not in handlers and "HTTPHandler" not in handlers
+
+
+def test_segment_submit_checks_the_connection_block_on_the_callers_thread():
+    src = (MOODBOARD / "core/scene_segment_manager.py").read_text(encoding="utf-8")
+    tree = ast.parse(src)
+    request = next(n for n in ast.walk(tree) if isinstance(n, ast.FunctionDef) and n.name == "_request")
+    top = "\n".join(ast.unparse(n) for n in request.body if not isinstance(n, ast.FunctionDef))
+    assert top.index("check_direct_submit()") < top.index("threading.Thread(")
+    assert "persistent=True" in src

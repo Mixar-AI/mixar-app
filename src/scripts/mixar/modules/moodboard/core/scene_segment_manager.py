@@ -58,10 +58,9 @@ def segment_model_slug() -> str:
 
 
 def _download(url: str) -> bytes:
-    import urllib.request
+    from .result_fetch import fetch
 
-    with urllib.request.urlopen(url, timeout=60) as response:
-        return response.read()
+    return fetch(url)
 
 
 _PUMP_INTERVAL_SECONDS = 0.25
@@ -101,16 +100,21 @@ class SceneSegmentManager:
         self._in_flight += 1
         if not self._pumping:
             self._pumping = True
-            bpy.app.timers.register(self._pump, first_interval=_PUMP_INTERVAL_SECONDS)
+            # Persistent: a file load mid-request must not drop the pump and
+            # leave _pumping stuck True (no tool would ever call back again).
+            bpy.app.timers.register(
+                self._pump, first_interval=_PUMP_INTERVAL_SECONDS, persistent=True
+            )
 
     def _pump(self) -> Optional[float]:
         while True:
             try:
-                callback, args = self._outcomes.get_nowait()
+                callback, name, args = self._outcomes.get_nowait()
             except queue.Empty:
                 break
             self._in_flight = max(0, self._in_flight - 1)
-            if callback is not None:
+            # A file load can free the image while the cut-out ran.
+            if callback is not None and bpy.data.images.get(name) is not None:
                 _call(callback, *args)
         if self._in_flight == 0:
             self._pumping = False
@@ -207,6 +211,15 @@ class SceneSegmentManager:
         if not model:
             finish(False, None, UNAVAILABLE)
             return False
+        # The restricted-connection block is per thread: read it HERE, on the
+        # caller's thread, before handing the submit to a worker.
+        from ...common.job_queue.core.blocked_features import check_direct_submit
+
+        try:
+            check_direct_submit()
+        except PermissionError as exc:
+            finish(False, None, str(exc))
+            return False
         name = image.name
         request = SegmentRequest(source=prepared.source, model=model, **selection)
 
@@ -239,15 +252,15 @@ class SceneSegmentManager:
         def work():
             # Exactly one outcome per request, whatever happens, so the
             # main-thread pump always winds down.
-            outcome = (None, ())
+            outcome = (None, name, ())
             try:
                 success, mask, message = run()
                 if message != "cancelled" and not cancelled():
-                    outcome = (on_complete, (success, mask, message))
+                    outcome = (on_complete, name, (success, mask, message))
             except Exception as exc:  # noqa: BLE001
                 from .mask_tool_feedback import error_message
 
-                outcome = (on_complete, (False, None, error_message(exc)))
+                outcome = (on_complete, name, (False, None, error_message(exc)))
             finally:
                 self._outcomes.put(outcome)
 

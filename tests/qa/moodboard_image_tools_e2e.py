@@ -54,9 +54,10 @@ state.calls = getattr(state, "calls", [])
 if not hasattr(state, "enqueue"):
     state.enqueue = job_queue.enqueue_generation
     def capture(**kwargs):
-        state.calls.append({k: kwargs[k] for k in ("job_type", "model", "payload", "name_prefix")})
+        state.calls.append({k: kwargs.get(k) for k in ("job_type", "model", "payload", "name_prefix")})
         return object()
     job_queue.enqueue_generation = capture
+    # image_task_ops imports it at call time, so the package attribute is the seam.
 result = sorted(image_task_ops.available_task_models())
 '''
 
