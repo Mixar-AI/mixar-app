@@ -61,24 +61,58 @@ def test_splash_fits_artwork_after_laying_out_the_menu():
     assert create.index("ui::block_layout_resolve") < create.index("wm_splash_draw_artwork")
 
 
-def test_splash_preserves_the_whole_image_in_the_remaining_height():
+def test_splash_artwork_keeps_the_splash_width_in_a_short_window():
+    """A short window narrows the whole splash to the art, then crops a band of it; it never
+    letterboxes a narrowed image inside the full-width splash (the 4.5.6 regression)."""
     compiler = shutil.which("c++")
     if compiler is None:
         pytest.skip("C++ compiler unavailable")
     source = """
 #include "wm_splash_artwork.hh"
 using blender::wm_splash_image_size;
-// Artwork from the 1280 x 729 Windows replay, after reserving its menu and margins.
-constexpr auto short_window = wm_splash_image_size(1672, 941, 896, 375);
-static_assert(short_window.height == 375 && short_window.width == 666);
-// A tall window retains the original width. A tall custom image is height limited.
-constexpr auto tall_window = wm_splash_image_size(1672, 941, 896, 650);
+// A tall window shows the whole image at the splash width.
+constexpr auto tall_window = wm_splash_image_size(1672, 941, 896, 600, 650);
 static_assert(tall_window.width == 896 && tall_window.height == 504);
-constexpr auto custom = wm_splash_image_size(200, 600, 896, 375);
-static_assert(custom.width == 125 && custom.height == 375);
+static_assert(tall_window.crop_y == 0 && tall_window.crop_height == 941);
+// Artwork from the 1280 x 729 Windows replay (#2049), after reserving its menu and margins:
+// the whole image, and the splash narrows to its 666 px.
+constexpr auto short_window = wm_splash_image_size(1672, 941, 896, 600, 375);
+static_assert(short_window.width == 666 && short_window.height == 375);
+static_assert(short_window.crop_y == 0 && short_window.crop_height == 941);
+// The resized 2x macOS window from the regression report: the splash stops at its 1200 px
+// minimum and the art keeps the 762-row band from the logo to the orb.
+constexpr auto resized = wm_splash_image_size(1672, 941, 1568, 1200, 547);
+static_assert(resized.width == 1200 && resized.height == 547);
+static_assert(resized.crop_height == 762 && resized.crop_y == 165);
+// The band is clamped to the image's top edge.
+constexpr auto shorter = wm_splash_image_size(1672, 941, 896, 600, 300);
+static_assert(shorter.width == 600 && shorter.height == 300);
+static_assert(shorter.crop_height == 836 && shorter.crop_y == 105);
+// Too short for three quarters of the rows: no artwork rather than a sliver.
+static_assert(wm_splash_image_size(1672, 941, 896, 600, 200).height == 0);
+static_assert(wm_splash_image_size(200, 600, 896, 600, 375).height == 0);
 """
     subprocess.run(
         [compiler, "-std=c++17", "-fsyntax-only", "-x", "c++", "-",
          "-I", "src/source/blender/windowmanager/intern"],
         input=source, text=True, check=True,
     )
+
+
+def test_short_splash_narrows_its_menu_with_the_artwork():
+    source = Path("src/source/blender/windowmanager/intern/wm_splash_screen.cc").read_text()
+    create = source.split("static ui::Block *wm_block_splash_create", 1)[1]
+    resolve = create.index("ui::block_layout_resolve")
+    assert resolve < create.index("wm_block_splash_image(") < create.index("block_mixar_scale_x(")
+    assert create.index("block_mixar_scale_x(") < create.index("splash_width = ibuf->x;")
+    assert create.index("splash_width = ibuf->x;") < create.index("wm_splash_draw_artwork(")
+    # The artwork is never offset inside a wider splash.
+    artwork = source.split("static void wm_splash_draw_artwork", 1)[1].split("\n}\n", 1)[0]
+    assert "wm_block_splash_image(" not in artwork
+
+
+def test_splash_artwork_crops_before_scaling():
+    source = Path("src/source/blender/windowmanager/intern/wm_splash_artwork.cc").read_text()
+    image = source.split("ImBuf *wm_block_splash_image(", 1)[1].split("\n}\n", 1)[0]
+    assert "IMB_crop(ibuf, int2(0, size.crop_y), int2(ibuf->x, size.crop_height))" in image
+    assert image.index("IMB_crop(") < image.index("IMB_scale(")
