@@ -15,7 +15,6 @@
  * - Links to web sites.
  */
 
-#include <algorithm>
 #include <cstring>
 
 #include "DNA_screen_types.h"
@@ -166,10 +165,12 @@ static int is_using_macos_rosetta()
 }
 #endif /* __APPLE__ */
 
-/** Draw the artwork (`ibuf`, sized by #wm_block_splash_image; may be null) above the menu. */
 static void wm_splash_draw_artwork(
-    bContext *C, ui::Block *block, const uiStyle *style, int splash_width, ImBuf *ibuf)
+    bContext *C, ui::Block *block, const uiStyle *style, int splash_width, int max_height)
 {
+  /* Would be nice to support caching this, so it only has to be re-read (and likely resized) on
+   * first draw or if the image changed. */
+  ImBuf *ibuf = wm_block_splash_image(CTX_data_main(C), splash_width, max_height);
   const int image_width = ibuf ? ibuf->x : splash_width;
   const int splash_height = ibuf ? ibuf->y : 0;
   const int image_x = (splash_width - image_width) / 2;
@@ -228,12 +229,6 @@ static void wm_splash_draw_artwork(
                         ICON_PROJECT);
   }
 }
-
-/**
- * The narrowest the splash gets (in UI units) when a short window narrows it to fit the art:
- * the two-column mode picker and the lists stay legible down to this width.
- */
-constexpr float SPLASH_MIN_WIDTH_UNITS = 30.0f;
 
 static ui::Block *wm_block_splash_create(bContext *C, ARegion *region, void * /*arg*/)
 {
@@ -304,21 +299,7 @@ static ui::Block *wm_block_splash_create(bContext *C, ARegion *region, void * /*
   const int menu_bottom = ui::block_layout_resolve(block).y;
   const int max_height = WM_window_native_pixel_y(CTX_wm_window(C)) + menu_bottom - 2 * UI_UNIT_Y;
   if (splash_width > 0 && max_height > 0) {
-    /* Would be nice to support caching this, so it only has to be re-read (and likely resized)
-     * on first draw or if the image changed. */
-    const int min_width = std::min(splash_width, int(SPLASH_MIN_WIDTH_UNITS * UI_UNIT_X));
-    ImBuf *ibuf = wm_block_splash_image(CTX_data_main(C), splash_width, min_width, max_height);
-    if (ibuf && ibuf->x < splash_width) {
-      /* The window is too short for the art at the full width. The whole splash narrows to
-       * the art's width, menu rows included, so the art keeps spanning the splash instead of
-       * floating in a wider popup. The menu's height does not depend on its width, so its
-       * laid-out rows are scaled rather than drawn again. */
-      const float menu_width = splash_width - 2 * layout_margin_x;
-      const float factor = (ibuf->x - 2 * layout_margin_x) / menu_width;
-      ui::block_mixar_scale_x(block, layout_margin_x, factor);
-      splash_width = ibuf->x;
-    }
-    wm_splash_draw_artwork(C, block, style, splash_width, ibuf);
+    wm_splash_draw_artwork(C, block, style, splash_width, max_height);
   }
   block_bounds_set_centered(block, 0);
 

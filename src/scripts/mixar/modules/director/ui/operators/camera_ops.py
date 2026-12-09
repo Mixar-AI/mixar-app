@@ -5,10 +5,13 @@
 """Simple directing controls over native Blender camera/output properties."""
 
 import bpy
+from bpy.props import EnumProperty, IntProperty
 from bpy.types import Operator
 
 from mixar.modules.common.i18n import rpt_
-from ...core.shot_api import active_shot
+from ...constants import ASPECT_PRESET_TIPS, ASPECT_PRESETS
+from ...core.aspect import apply_ratio, remember_camera_ratio
+from ...core.shot_api import active_shot, refresh_manifest
 from ...core.viewport import (
     NATIVE_WALK_OPERATOR,
     WALK_OPERATOR,
@@ -139,7 +142,6 @@ class _WalkSupervisor:
 
     def modal(self, context, event):
         if self._walk_running():
-            self._on_walk_tick(context)
             if self._esc_stops_walk and event.type == 'ESC' and event.value == 'PRESS':
                 # Native walk cancel snaps back to where the walk began.
                 # Directors expect Esc to simply stop here, so keep this
@@ -159,9 +161,6 @@ class _WalkSupervisor:
 
     def _apply_exit_pose(self, pose) -> None:
         raise NotImplementedError
-
-    def _on_walk_tick(self, _context) -> None:
-        pass
 
     def _on_walk_finished(self, _context) -> None:
         pass
@@ -266,24 +265,6 @@ class MIXAR_OT_director_navigate(_WalkSupervisor, Operator):
         matrix, lens = pose
         self._camera.matrix_world = matrix
         self._camera.data.lens = lens
-
-    def _on_walk_tick(self, context) -> None:
-        self._follow_shot_camera(context)
-
-    def _follow_shot_camera(self, context) -> None:
-        """Supervise the camera the walk now drives.
-
-        The Cinema walk adopts the new shot camera when one is added or the
-        shot is switched (`walk_camera` in `view3d_director_walk.cc`), so
-        Navigate stays on. Following it here keeps Auto Key's exit capture on
-        the camera that was actually flown, measured from where it started.
-        """
-        shot = _editable_shot(context)
-        camera = shot.camera if shot is not None else None
-        if camera is None or camera == self._camera:
-            return
-        self._camera = camera
-        self._start_pose = (camera.matrix_world.copy(), float(camera.data.lens))
 
     def _on_walk_finished(self, context) -> None:
         self._auto_capture(context)
@@ -461,10 +442,66 @@ class MIXAR_OT_director_precise(Operator):
         return {'FINISHED'}
 
 
+class MIXAR_OT_director_set_lens(Operator):
+    """Apply a familiar focal-length preset to the active shot camera"""
+
+    bl_idname = "mixar.director_set_lens"
+    bl_label = "Set Lens"
+    bl_options = {'REGISTER', 'UNDO'}
+
+    lens_mm: IntProperty(name="Lens", default=35, min=1, max=500)
+
+    def execute(self, context):
+        shot = _editable_shot(context)
+        if shot is None:
+            return {'CANCELLED'}
+        shot.camera.data.lens = self.lens_mm
+        if shot.beats:
+            refresh_manifest(context.scene, shot)
+        return {'FINISHED'}
+
+
+class MIXAR_OT_director_set_aspect(Operator):
+    """Apply a director-facing aspect preset to native render settings"""
+
+    bl_idname = "mixar.director_set_aspect"
+    bl_label = "Set Aspect"
+    bl_options = {'REGISTER', 'UNDO'}
+
+    preset: EnumProperty(
+        name="Aspect",
+        items=tuple(
+            (key, values[0], ASPECT_PRESET_TIPS[key], index)
+            for index, (key, values) in enumerate(ASPECT_PRESETS.items())
+        ),
+        default="WIDE",
+    )
+
+    def execute(self, context):
+        shot = _editable_shot(context)
+        if shot is None:
+            return {'CANCELLED'}
+        _label, ratio_w, ratio_h = ASPECT_PRESETS[self.preset]
+        # The ratio belongs to THIS camera. Blender has one render size and it
+        # is the scene's, so the choice is remembered on the camera and mirrored
+        # into the scene while that camera is live — otherwise picking 2.39:1
+        # for the hero shot silently reshaped the 9:16 cutdown beside it.
+        remember_camera_ratio(shot.camera, ratio_w, ratio_h)
+        # Applied over the scene's CURRENT short side: the aspect is the shape
+        # of the frame and the resolution segment is its quality, and writing a
+        # pixel size made the two fight.
+        apply_ratio(context.scene, ratio_w, ratio_h)
+        if shot.beats:
+            refresh_manifest(context.scene, shot)
+        return {'FINISHED'}
+
+
 classes = (
     MIXAR_OT_director_navigate,
     MIXAR_OT_director_precise,
     MIXAR_OT_director_explore,
     MIXAR_OT_director_return_to_shot,
     MIXAR_OT_director_block_input,
+    MIXAR_OT_director_set_lens,
+    MIXAR_OT_director_set_aspect,
 )

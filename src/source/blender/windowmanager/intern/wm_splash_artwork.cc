@@ -182,17 +182,11 @@ ImBuf *WM_project_splash_image_load(const StringRefNull filepath,
   return ibuf;
 }
 
-ImBuf *wm_block_splash_image(const Main *bmain,
-                             const int max_width,
-                             const int min_width,
-                             const int max_height)
+ImBuf *wm_block_splash_image(const Main *bmain, const int width, const int max_height)
 {
   ImBuf *ibuf = nullptr;
 #ifndef WITH_HEADLESS
-  if (max_width <= 0 || max_height <= 0) {
-    return nullptr;
-  }
-  ibuf = WM_project_splash_image_load(WM_project_splash_image_filepath(bmain), max_width, true);
+  ibuf = WM_project_splash_image_load(WM_project_splash_image_filepath(bmain), width, true);
 
   if (ibuf == nullptr && U.app_template[0] != '\0') {
     char splash_filepath[FILE_MAX];
@@ -221,17 +215,7 @@ ImBuf *wm_block_splash_image(const Main *bmain,
 
   if (ibuf) {
     ibuf->color_mode = ImColorMode::RGBA; /* The image might not have an alpha channel. */
-    const SplashImageSize size = wm_splash_image_size(
-        ibuf->x, ibuf->y, max_width, min_width, max_height);
-    if (size.height <= 0) {
-      /* Too short for even a band of the artwork. */
-      IMB_freeImBuf(ibuf);
-      return nullptr;
-    }
-    if (size.crop_height != ibuf->y) {
-      /* Narrowest splash and still too short: keep a band of rows around the focus. */
-      IMB_crop(ibuf, int2(0, size.crop_y), int2(ibuf->x, size.crop_height));
-    }
+    const SplashImageSize size = wm_splash_image_size(ibuf->x, ibuf->y, width, max_height);
     if (size.width != ibuf->x || size.height != ibuf->y) {
       IMB_scale(ibuf, size.width, size.height, IMBScaleFilter::Box, false);
     }
@@ -241,7 +225,7 @@ ImBuf *wm_block_splash_image(const Main *bmain,
   }
 
 #else
-  UNUSED_VARS(bmain, max_width, min_width, max_height);
+  UNUSED_VARS(bmain, width, max_height);
 #endif
   return ibuf;
 }

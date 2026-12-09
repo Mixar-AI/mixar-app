@@ -4,7 +4,7 @@
 
 """Focused operators for the camera-gate controls in Director."""
 
-from bpy.props import EnumProperty, IntProperty
+from bpy.props import EnumProperty
 from bpy.types import Operator
 
 from ...constants import LENS_TYPE_ITEMS
@@ -25,32 +25,6 @@ def _editable_camera(context):
     ):
         return None, None
     return shot, shot.camera
-
-
-def _editable_shot(context):
-    shot = active_shot(context.scene)
-    if shot is None or shot.state != 'DRAFT' or shot.camera is None:
-        return None
-    return shot
-
-
-class MIXAR_OT_director_set_lens(Operator):
-    """Apply a familiar focal-length preset to the active shot camera"""
-
-    bl_idname = "mixar.director_set_lens"
-    bl_label = "Set Lens"
-    bl_options = {'REGISTER', 'UNDO'}
-
-    lens_mm: IntProperty(name="Lens", default=35, min=1, max=500)
-
-    def execute(self, context):
-        shot = _editable_shot(context)
-        if shot is None:
-            return {'CANCELLED'}
-        shot.camera.data.lens = self.lens_mm
-        if shot.beats:
-            refresh_manifest(context.scene, shot)
-        return {'FINISHED'}
 
 
 class MIXAR_OT_director_set_lens_type(Operator):
@@ -83,6 +57,5 @@ class MIXAR_OT_director_set_lens_type(Operator):
 
 
 classes = (
-    MIXAR_OT_director_set_lens,
     MIXAR_OT_director_set_lens_type,
 )

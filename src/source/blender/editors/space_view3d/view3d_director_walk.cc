@@ -112,9 +112,9 @@ constexpr float WALK_SLOW_FACTOR = 1.0f / WALK_FAST_FACTOR;
  * \{ */
 
 struct DirectorWalkData {
-  /** Re-resolved before every write (#director_follow_move_camera): a new
-   * camera or a shot switch is followed, and a deleted one ends the walk
-   * instead of being written through a stale pointer. */
+  /** Resolved at invoke and re-resolved every tick, so a shot switch or a
+   * deleted camera ends the walk instead of writing through a stale
+   * pointer. */
   Object *camera = nullptr;
   /** Running WORLD matrix; both halves of the walk write into it. */
   float4x4 matrix;
@@ -196,13 +196,15 @@ void walk_move(bContext *C,
  * on from the running matrix snapped the camera back to wherever the walk
  * last left it, so using the timeline mid-walk was undone by the next W.
  *
- * False when there is no camera left to move (a deleted camera, a locked
- * take): the caller ends the walk rather than read through a stale pointer.
+ * False when the camera is no longer the walk's to move (a shot switch, a
+ * deleted camera, a locked take): the caller ends the walk rather than read
+ * through a stale pointer.
  */
 bool walk_resync(bContext *C, DirectorWalkData *data)
 {
-  Object *camera = director_follow_move_camera(CTX_data_scene(C), data->camera, data->matrix);
-  if (camera == nullptr) {
+  bool locked = false;
+  Object *camera = director_move_camera(CTX_data_scene(C), &locked);
+  if (camera == nullptr || camera != data->camera || locked) {
     return false;
   }
   data->matrix = camera->object_to_world();
@@ -333,9 +335,10 @@ wmOperatorStatus director_walk_tick(bContext *C,
      * chip stops it, so a director can stop, look, and drive on. */
     return OPERATOR_RUNNING_MODAL;
   }
-  Object *camera = director_follow_move_camera(CTX_data_scene(C), data->camera, data->matrix);
-  if (camera == nullptr) {
-    /* Camera removed, or the take got locked mid-walk. */
+  bool locked = false;
+  Object *camera = director_move_camera(CTX_data_scene(C), &locked);
+  if (camera != data->camera || locked) {
+    /* Shot switched, camera removed, or the take got locked mid-walk. */
     return director_walk_finish(C, op);
   }
   walk_move(C, data, camera, dt, speed_factor);
@@ -403,8 +406,9 @@ wmOperatorStatus director_walk_modal(bContext *C, wmOperator *op, const wmEvent 
        * tooltips appear exactly as they do when the walk is not running. */
       return OPERATOR_PASS_THROUGH;
     }
-    Object *camera = director_follow_move_camera(CTX_data_scene(C), data->camera, data->matrix);
-    if (camera == nullptr) {
+    bool locked = false;
+    Object *camera = director_move_camera(CTX_data_scene(C), &locked);
+    if (camera != data->camera || locked) {
       return director_walk_finish(C, op);
     }
     /* The drag is measured from where the walk last aimed, never from
