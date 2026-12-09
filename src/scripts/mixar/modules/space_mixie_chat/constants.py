@@ -564,6 +564,14 @@ STREAMING_BATCH_LIMIT = 8
 # Prefix for temporary placeholder bubble IDs (optimistic UI loading indicator).
 # Used in chat_ops.py (creation) and slot_processor.py (cleanup).
 TEMP_PLACEHOLDER_PREFIX = "temp_placeholder_"
+LOCAL_NOTICE_PREFIX = "local-notice:"
+
+
+def is_agent_reply(message) -> bool:
+    """Client notices share the agent's side of the chat but own no tool activity or feedback."""
+    bubble_id = getattr(message, "bubble_id", "") or ""
+    return getattr(message, "sender", "") == "AGENT" and not bubble_id.startswith(
+        (LOCAL_NOTICE_PREFIX, TEMP_PLACEHOLDER_PREFIX))
 
 # Let a synchronous tool or final response remain readable between draw frames.
 CAT_ACTIVITY_HOLD_SECONDS = 0.9

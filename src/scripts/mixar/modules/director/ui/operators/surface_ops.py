@@ -130,6 +130,9 @@ class MIXAR_OT_director_set_active_shot(Operator):
         if state.active_shot_index != index:
             # The active-shot update callback syncs the scene camera, the
             # camera view, and the preview range.
+            from ...core.record import stop_recording_for_switch
+
+            stop_recording_for_switch(context.scene)
             state.active_shot_index = index
         return {'FINISHED'}
 
@@ -146,7 +149,7 @@ class MIXAR_OT_director_pick_camera(Operator):
     def execute(self, context):
         scene = context.scene
         state = _director_state(context)
-        camera = bpy.data.objects.get(self.camera_name)
+        camera = context.scene.objects.get(self.camera_name)
         if state is None or camera is None or camera.type != 'CAMERA':
             return {'CANCELLED'}
         # Each camera is its own shot/timeline. `adopt_camera` switches to the

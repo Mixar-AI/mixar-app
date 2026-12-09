@@ -10,6 +10,8 @@ exercised as ordinary Python against synthetic filesystem trees.
 
 from __future__ import annotations
 
+from pathlib import Path
+
 import pytest
 
 from mixar.modules.plugin_import.core import discovery, source_select
@@ -192,6 +194,44 @@ class TestSelectSource:
         assert choice.version == "5.0"
         assert choice.has_plugins
         assert [p.name for p in choice.plugins] == ["blenderkit"]
+
+    @pytest.mark.parametrize("operation", ["iterdir", "is_dir", "is_file"])
+    def test_scan_continues_after_addon_io_error(self, tmp_path, monkeypatch, operation):
+        newer = make_version(tmp_path, "5.1")
+        package = add_addon_package(newer, "broken")
+        add_addon_single_file(newer, "readable")
+        older = make_version(tmp_path, "5.0")
+        add_addon_package(older, "fallback")
+
+        target = {"iterdir": package.parent, "is_dir": package,
+                  "is_file": package / "__init__.py"}[operation]
+        original = getattr(Path, operation)
+
+        def fail_for_target(path):
+            if path == target:
+                raise OSError("source unavailable")
+            return original(path)
+
+        monkeypatch.setattr(Path, operation, fail_for_target)
+        choice = source_select.select_source(bases=[tmp_path])
+        expected = (older, ["fallback"]) if operation == "iterdir" else (newer, ["readable"])
+        assert (choice.path, [p.name for p in choice.plugins]) == expected
+
+    def test_loose_addon_removed_after_listing(self, tmp_path, monkeypatch):
+        version = make_version(tmp_path, "5.1")
+        removed = add_addon_single_file(version, "removed")
+        add_addon_single_file(version, "readable")
+        iterdir = Path.iterdir
+
+        def list_then_remove(path):
+            entries = list(iterdir(path))
+            if path == removed.parent:
+                removed.unlink()
+            return entries
+
+        monkeypatch.setattr(Path, "iterdir", list_then_remove)
+        choice = source_select.select_source(bases=[tmp_path])
+        assert [plugin.name for plugin in choice.plugins] == ["readable"]
 
     def test_newest_wins_when_both_have_plugins(self, tmp_path):
         newer = make_version(tmp_path, "5.1")

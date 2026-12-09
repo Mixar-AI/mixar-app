@@ -61,8 +61,8 @@ READ_ONLY = {"mixar_ui_observe", "mixar_ui_wait", "mixar_ui_call_status", "mixar
 UI_INPUT = {"mixar_ui_observe", "mixar_ui_act", "mixar_ui_wait"}
 #: The input that acts on the app (clicks, typing, keys); the rest only read it.
 UI_ACTIONS = UI_INPUT - READ_ONLY
-#: Replaces the open document / deletes a tab (its work only with explicit consent).
-DESTRUCTIVE = {"mixar_project_open", "mixar_scene_close"}
+#: Native input can replace field values or activate destructive commands.
+DESTRUCTIVE = {"mixar_ui_act", "mixar_project_open", "mixar_scene_close"}
 DOMAINS = {name: ("scenes" if name.startswith(("mixar_scene", "mixar_project")) else "ui") for name in SCHEMAS}
 #: What an AI app shows for each tool (MCP ``title``, also ``annotations.title``):
 #: sentence case, at most 40 characters. The backend titles its own tools.
@@ -82,7 +82,7 @@ TITLES = {
 DESCRIPTIONS = {
     "mixar_ui_context": "Read UI readiness and current/bound scene. Explicitly select an instance or bind its current session after changing documents. Can release your input ownership.",
     "mixar_ui_observe": "Inspect visible Mixar controls and regions. Returns fresh opaque context/target handles; optionally a screenshot. Inspect before each action.",
-    "mixar_ui_act": "Drive one observed Mixar control or region through native events. User input cancels control. Gesture points are normalized bottom-left region coordinates. Never blindly retry an uncertain action.",
+    "mixar_ui_act": "Drive one observed Mixar control or region through native events. Actions can overwrite values or activate destructive commands. User input cancels control. Gesture points are normalized bottom-left region coordinates. Never blindly retry an uncertain action.",
     "mixar_ui_wait": "Wait for matching visible controls to appear/disappear, with a bounded deadline. No Python expressions.",
     "mixar_ui_call_status": "Recover a local UI action's durable receipt without executing it again.",
     "mixar_scenes": "List the open Mixar scene tabs: name, session id, state and which one is shown. Free.",

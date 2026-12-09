@@ -342,3 +342,41 @@ def test_a_failing_refresh_backs_off_up_to_hourly():
     tool_snapshot._state["thread"].join(5)
     assert tool_snapshot._state["delay"] == tool_snapshot.RETRY_SECONDS  # Success resets it.
     tool_snapshot.forget()
+
+
+def test_incompatible_claude_backend_reports_update_even_with_restricted_cache(monkeypatch):
+    fake = Fake(["ready"])
+    fake.scene_only = fake.hide_media = True
+    tool_snapshot.save([BACKEND_TOOL], scene_only=True)
+
+    def missing_route():
+        raise connector.Refused("This backend does not support Claude scene tools yet", 404)
+
+    monkeypatch.setattr(fake, "catalog", missing_route)
+    out = run_session(fake, steps=["mixar_ui_context"])
+    assert "execute_bpy_script" not in out["tools"]
+    assert out["mixar_ui_context"]["result"]["scene_tools"] == "incompatible"
+
+
+def test_operations_catalog_stays_isolated_through_updates_and_rollback(desktop, monkeypatch):
+    operations_tool = {**BACKEND_TOOL, "name": "queue_tripo_rig"}
+    tool_snapshot.save([BACKEND_TOOL])
+    tool_snapshot.save([BACKEND_TOOL], scene_only=True)
+    assert tool_snapshot.load(operations=True) is None
+    tool_snapshot.save([operations_tool], operations=True)
+    assert tool_snapshot.load() == tool_snapshot.load(scene_only=True) == [BACKEND_TOOL]
+
+    desktop[:] = [app("old")]
+    client = connector.Connector(operations=True)
+    assert asyncio.run(availability.fetch_tools(client)) == (None, "incompatible")
+    with pytest.raises(RuntimeError, match="Update"):
+        client.call("queue_tripo_rig", {}, "test")
+
+    fake = Fake(["ready"])
+    fake.operations = True
+
+    def old_backend():
+        raise connector.Refused("Update the backend", 404)
+
+    monkeypatch.setattr(fake, "catalog", old_backend)
+    assert asyncio.run(availability.fetch_tools(fake)) == (None, "incompatible")

@@ -119,8 +119,6 @@ def _request():
     from .update_checker import get_runtime_version, is_newer
 
     running = get_runtime_version() or ""
-    # Staging is per user: only a record naming this copy is ours to judge,
-    # and to delete. A copy that cannot tell where it runs judges none.
     target = running_target()
     if not running or not target:
         return None
@@ -135,7 +133,7 @@ def _request():
         if not is_newer(version, running):
             staged_record.remove(directory)  # installed, or older: done with it
             continue
-        if os.path.lexists(staging.result_path(directory)):
+        if staging.has_unread_attempt(directory, target):
             logger.info("Update %s not installed at launch: last attempt unread", version)
             return None
         if int(record.get("launch_attempts") or 0) >= LAUNCH_INSTALL_MAX_ATTEMPTS:

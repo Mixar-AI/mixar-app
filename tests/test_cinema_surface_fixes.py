@@ -208,7 +208,8 @@ def test_the_stage_spans_the_columns_and_hosts_the_gizmos():
     # the Mixar mark. It is chrome only.
     assert "brand_chip(" in TOP
     assert "ICON_MIXAR_ICON" in TOP
-    assert "CinemaBrandTop" in TOP
+    assert "MIXAR_THEME_LOAD(brand_top, CinemaPillOnA)" in TOP
+    assert "MIXAR_THEME_LOAD(brand_bottom, CinemaPillOnB)" in TOP
     assert (
         "brand_chip(cinema_design_rect(region, margin, STRIP_Y, CINEMA_PANEL_W, CINEMA_PHONE_H))"
         in TOP

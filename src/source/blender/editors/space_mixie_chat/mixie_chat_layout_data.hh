@@ -320,7 +320,10 @@ struct CodeCopyHit {
  * use the mono font, a narrower wrap width, and a language header row).
  * Rebuilt every messages draw pass, view coords.
  */
+enum class MarkdownTextLayout { Wrapped, ListItem, Cell, HeaderCell };
+
 struct MarkdownSegHit {
+  MarkdownTextLayout layout = MarkdownTextLayout::Wrapped;
   rctf text_rect = {0, 0, 0, 0};
   int message_index = -1;
   int seg_index = -1;

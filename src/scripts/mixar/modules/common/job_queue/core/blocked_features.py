@@ -74,7 +74,8 @@ def refuse(feature_key, context) -> bool:
     """True when ``feature_key`` is blocked now: the reason is recorded for the
     agent (``mixar_agent_gen_reason``), printed into the script's output and
     logged, and the caller queues nothing."""
-    if feature_key not in blocked():
+    features = blocked()
+    if "*" not in features and feature_key not in features:
         return False
     message = REASON.format(feature=feature_key)
     logger.warning("[JobQueue] refused %s job in a connection without media generation", feature_key)

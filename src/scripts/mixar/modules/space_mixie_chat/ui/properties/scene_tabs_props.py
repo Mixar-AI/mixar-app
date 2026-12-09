@@ -49,6 +49,8 @@ STATUS_ITEMS = (
 #: cleared when the tab is shown.
 _finished_unseen: dict = {}
 _last_status: dict = {}
+# Expiry of the attention dot for newly revealed cards, keyed by scene identity.
+_created_attention_until: dict[int, float] = {}
 #: Signature of the last list written, so a redraw is only asked for on change.
 _last_signature: tuple = ()
 
@@ -159,6 +161,18 @@ def _shown_scene():
     return scene if scene is not None else getattr(bpy.context, "scene", None)
 
 
+def reveal_created_scenes(origin, scenes):
+    """The drawer is shared by all windows, so each host must be showing the origin."""
+    override = _view3d_override(require_scene=origin)
+    if override is None:
+        return
+    with bpy.context.temp_override(**override):
+        until = time.monotonic() + 4.0
+        _created_attention_until.update((s.session_uid, until) for s in scenes)
+        refresh_scene_tabs()
+        bpy.ops.view3d.scenes_drawer_reveal(scene_uid=str(scenes[0].session_uid))
+
+
 def refresh_scene_tabs() -> int:
     """Rebuild ``wm.mixar_scene_tabs`` from the live scenes. Main thread."""
     wm = getattr(bpy.context, 'window_manager', None)
@@ -168,6 +182,11 @@ def refresh_scene_tabs() -> int:
     tabs = wm.mixar_scene_tabs
     records = []
     attention_any = False
+    if _created_attention_until:
+        now = time.monotonic()
+        for uid, until in tuple(_created_attention_until.items()):
+            if until <= now:
+                del _created_attention_until[uid]
     from ..operators.scene_tab_ops import ordered_tabs
     for scene in ordered_tabs():
         sid = getattr(scene, "mixie_session_id", "") or ""
@@ -181,7 +200,8 @@ def refresh_scene_tabs() -> int:
             _last_status[sid] = status
             if is_active:
                 _finished_unseen.pop(sid, None)
-        attention = (not is_active) and (status == 'WAITING' or bool(_finished_unseen.get(sid)))
+        attention = (not is_active) and (status == 'WAITING' or bool(_finished_unseen.get(sid))
+                                         or scene.session_uid in _created_attention_until)
         attention_any = attention_any or attention
         done, total = _workers(sid)
         records.append((str(scene.session_uid), scene.name, sid,
@@ -242,6 +262,7 @@ def register():
 
 
 def unregister():
+    _created_attention_until.clear()
     for fn in (_drawer_tick, _tabs_tick):
         try:
             if bpy.app.timers.is_registered(fn):

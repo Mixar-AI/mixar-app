@@ -33,6 +33,7 @@ from mixar.modules.common.agent_execution.request import ExecutionEnvelope, Exec
 
 from .executor import get_executor
 from .main_thread_routing import archive_history, restore_after, route_request
+from . import created_scene_notice
 from . import script_lanes as lanes
 from .script_prefetch import maybe_start_prefetch
 from ..constants import TIMER_INTERVAL
@@ -351,17 +352,19 @@ def _execute_dequeued_request(req, status, lane) -> Optional[float]:
         _send_error_response(req.request_id, refusal["error"], refusal.get("error_type", ""), req)
         return _stop_timer_if_idle()
 
-    from mixar.modules.mcp_bridge.core.lease import authorize_script, script_scope
+    from mixar.modules.mcp_bridge.core.lease import authorize_script, is_inspection, script_scope
     refusal = authorize_script(req.session_id, req.agent_ctx)
     if refusal is not None:
         _send_error_response(req.request_id, refusal["error"], refusal["error_type"])
         return _stop_timer_if_idle()
+    inspection = is_inspection(req.session_id, req.agent_ctx)
     scope = script_scope(req.session_id, req.agent_ctx)  # Its blocked job features.
 
     # Safety net: reject scripts that were queued just before load_pre
     # flushed the queue (narrow race window).
     from .session import get_session_manager
-    if not get_session_manager().has_active_session(_request_session_id(req)):
+    chat_session_id = _request_session_id(req)
+    if not inspection and not get_session_manager().has_active_session(chat_session_id):
         _reject_stale_session(req)
         return _stop_timer_if_idle()
 
@@ -369,16 +372,18 @@ def _execute_dequeued_request(req, status, lane) -> Optional[float]:
     if refuse_during_render(req):
         return _stop_timer_if_idle()
 
+    from .steps_recorder import record_step_start, record_step_end
+
     logger.info(f"Executing {req.tool_name} (id: {req.request_id})")
     # Visible to the WebSocket thread's blender.liveness probe while this
     # tick's bpy work holds the main thread (busy != frozen).
     _set_inflight(req.tool_name, req.request_id, req.session_id)
 
     target_scene = chat_scene = None
+    scenes_before = None
     did_switch = execution_started = False
     result_dict = None
     try:
-        from .steps_recorder import record_step_start, record_step_end
         target_scene, did_switch, route_error = route_request(
             req.session_id, req.tool_name, req.request_id
         )
@@ -386,7 +391,7 @@ def _execute_dequeued_request(req, status, lane) -> Optional[float]:
             result_dict = {"success": False, "error": route_error, "error_type": "route_failed"}
         else:
             chat_scene = target_scene if target_scene else getattr(bpy.context, "scene", None)
-            if chat_scene:
+            if chat_scene and not inspection:
                 record_step_start(chat_scene, req.request_id, req.tool_name, req.script,
                                   call_id=str((req.agent_ctx or {}).get("call_id") or ""))
             executor = get_executor()
@@ -398,7 +403,12 @@ def _execute_dequeued_request(req, status, lane) -> Optional[float]:
                 _deferrable_tool, _deferred_claimed = req.tool_name, False
                 try:
                     with scope:
-                        result_dict = pump.execute_request(req, executor, on_success=_note_output_landed)
+                        if target_scene is not None and not inspection:
+                            scenes_before = created_scene_notice.snapshot(chat_session_id, req.agent_ctx)
+                        if inspection:
+                            result_dict = pump.execute_request(req, executor, inspection=True)
+                        else:
+                            result_dict = pump.execute_request(req, executor, on_success=_note_output_landed)
                 finally:
                     _deferrable_depth -= 1
                     _deferrable_tool, _deferred_claimed = "", False
@@ -412,6 +422,7 @@ def _execute_dequeued_request(req, status, lane) -> Optional[float]:
         except Exception:
             logger.exception("Executor scene restore failed (id: %s)", req.request_id)
         _clear_inflight()
+        created_scene_notice.announce_created_scenes(scenes_before)
 
     # Send response directly via WebSocket client (thread-safe). This avoids
     # cross-thread queue polling which caused segfaults. A preview render
@@ -425,9 +436,10 @@ def _execute_dequeued_request(req, status, lane) -> Optional[float]:
         held = defer_response(req, deferred_key, scene=chat_scene, initial_result=result_dict)
     if not held:
         try:
-            archive_history(req.tool_name, req.script, result_dict, chat_scene, req.request_id)
-            if chat_scene:
-                record_step_end(chat_scene, req.request_id, result_dict, req.session_id)
+            if not inspection:
+                archive_history(req.tool_name, req.script, result_dict, chat_scene, req.request_id)
+                if chat_scene:
+                    record_step_end(chat_scene, req.request_id, result_dict, req.session_id)
         except Exception:
             logger.exception("Executor history failed (id: %s)", req.request_id)
         from .jsonrpc_client import get_jsonrpc_client
@@ -441,7 +453,8 @@ def _execute_dequeued_request(req, status, lane) -> Optional[float]:
 
     # Crash safety: the agent changed the scene, so a save point is due once
     # its scripts pause (coalesced; never written while scripts are queued).
-    _request_save_point("agent_script")
+    if not inspection:
+        _request_save_point("agent_script")
 
     # Continue timer if more requests pending. The same tab back-to-back
     # keeps the 500 ms breather (safe for edit mode operations); another

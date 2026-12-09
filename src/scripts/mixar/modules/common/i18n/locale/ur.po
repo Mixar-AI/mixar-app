@@ -2993,6 +2993,15 @@ msgstr ""
 msgid "Mixar will update once its background tasks finish"
 msgstr ""
 
+msgid "Render worker"
+msgstr ""
+
+msgid "Asset preview worker"
+msgstr ""
+
+msgid "Local model server"
+msgstr ""
+
 msgid "In-app updates aren't supported on this platform"
 msgstr "ﮟﯿﮩﻧ ﮧﺘﻓﺎﯾ ﺖﻧﻭﺎﻌﻣ ﭧﯾﮉﭘﺍ ﺭﺪﻧﺍ ﮯﮐ ﭗﯾﺍ ﺮﭘ ﻡﺭﺎﻓ ﭧﯿﻠﭘ ﺱﺍ"
 
@@ -3176,7 +3185,10 @@ msgstr ""
 msgid "Finishing background work"
 msgstr ""
 
-msgid "The update starts automatically when Mixar's background tasks finish."
+msgid "The update starts when this work finishes: {work}."
+msgstr ""
+
+msgid "Still running: {work}. Click Restart & Update when it finishes."
 msgstr ""
 
 msgid "Mixar is finishing an update"
@@ -3860,6 +3872,12 @@ msgstr "ﮟﯾﮍﻣ ﯼﺮﮔﮈ 180 ﮮﺭﻮﭘ ﺮﭘ ﮧﮕﺟ"
 msgid "Stay in place with a gentle breathing sway"
 msgstr "ﮟﯿﮨﺭ ﺮﭘ ﮧﮕﺟ ﮫﺗﺎﺳ ﮯﮐ ﮯﻟﻮﮭﺟ ﮯﮐ ﺲﻧﺎﺳ ﮯﮑﻠﮨ"
 
+msgid "That camera is no longer in the scene"
+msgstr ""
+
+msgid "Only cameras local to this scene can be deleted here"
+msgstr ""
+
 msgid "Orbit Left"
 msgstr "ﮟﯿﺋﺎﺑ ﺭﺍﺪﻣ"
 
@@ -4114,9 +4132,6 @@ msgstr "ﮟﯾﺮﮐ ﻑﺬﺣ ﮦﺮﻤﯿﮐ"
 
 msgid "Remove this camera from the scene, along with the shots and camera motion that belong to it"
 msgstr "ﺖﮐﺮﺣ ﮦﺮﻤﯿﮐ ﺭﻭﺍ ﭦﺎﺷ ﮯﮐ ﺱﺍ ﮫﺗﺎﺳ ،ﮟﯿﺋﺎﭩﮨ ﮯﺳ ﺮﻈﻨﻣ ﻮﮐ ﮮﺮﻤﯿﮐ ﺱﺍ"
-
-msgid "That camera is no longer in the file"
-msgstr "ﮟﯿﮩﻧ ﮟﯿﻣ ﻞﺋﺎﻓ ﺏﺍ ﮦﺮﻤﯿﮐ ﮦﻭ"
 
 msgid "Could not delete {name}: {error}"
 msgstr "{name} ﺎﮑﺳ ﻮﮨ ﮟﯿﮩﻧ ﻑﺬﺣ: {error}"
@@ -20526,6 +20541,9 @@ msgstr "ﻡﺎﮐﺎﻧ ﺎﻨﺠﯿﮭﺑ ﭧﭘ ﻥﺍ"
 msgid "Failed to send message"
 msgstr "ﻡﺎﮐﺎﻧ ﺎﻨﺠﯿﮭﺑ ﻡﺎﻐﯿﭘ"
 
+msgid "I created “{scene}”. You can open it from Scene tabs."
+msgstr ""
+
 msgid "You're out of credits"
 msgstr "ﮯﺌﮔ ﻮﮨ ﻢﺘﺧ ﺲﭨﮉﯾﺮﮐ ﮯﮐ ﭖﺁ"
 
@@ -28411,6 +28429,9 @@ msgid "Reveal Scenes Drawer"
 msgstr ""
 
 msgid "Slide out the scene tabs without toggling an open drawer"
+msgstr ""
+
+msgid "Optional ID session_uid of the scene card to bring into view"
 msgstr ""
 
 msgid "Toggle Scenes Drawer"

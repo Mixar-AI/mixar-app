@@ -4,9 +4,6 @@
 
 """Scene routing and history archiving for agent scripts on the GUI main thread.
 
-Split out of ``main_thread_executor`` (harness v3 PR 1) so the pump itself
-stays small; the behaviour is unchanged:
-
 - A per-scene routing session (the user's main scene UUID or an
   ``agentlane:<parent>:<n>`` lane scene) MUST resolve to a scene: switch to
   it, execute, restore. The constant ``agent:<connection>`` / empty session
@@ -19,6 +16,7 @@ stays small; the behaviour is unchanged:
 
 from __future__ import annotations
 
+from dataclasses import dataclass
 from typing import Optional
 
 import bpy
@@ -27,47 +25,52 @@ from mixar.config.logging_config import get_logger
 
 from mixar.modules.common.scenes_log import slog
 
-from ..constants import is_lane_scene, is_non_scene_routing_session
+from ..constants import is_internal_scene, is_lane_scene, is_non_scene_routing_session
 
 logger = get_logger(__name__)
 
-# The user's genuine foreground scene — the one window.scene should return to
-# after a per-scene-routed (or lane) script flips away from it. Tracked by name
-# because Scene datablocks are not safe to hold across undo/file-load. Updated
-# only when an active-scene-follow script runs (agent:/empty session), i.e. the
-# scene the user is actually looking at.
-_user_foreground_scene_name: str = ""
-# The scene the window showed right before the LAST pin. Restore goes back to
-# exactly this scene (a user viewing tab B while tab A's agent runs stays on
-# B); the tracked foreground scene above is only the fallback when it is gone.
-_restore_scene_name: str = ""
-# The session whose pin the next restore undoes (its dossier gets the restore).
-_restore_session_id: str = ""
-# True between a pin that switched window.scene and its restore. Lets a native
-# render job put the window back BEFORE its thread starts (``release_pin``).
-_pin_active: bool = False
+
+# A tool can rename or remove scenes, and undo can invalidate their RNA wrappers.
+# Only Blender's runtime identities cross the script call.
+@dataclass
+class _WindowScenes:
+    session_id: str
+    routing_window: int
+    scene_uids: dict[int, int]
+    nested: bool
+
+
+# One entry per route/restore pair. A turn-end handler can itself route a mode
+# change while a tool is running. Unpinned and refused routes own no windows.
+_routes: list[Optional[_WindowScenes]] = []
+_foreground_uid = 0
 # Read by the backend's render template: a window screenshot while the pin has
 # flipped window.scene without a redraw would show the previous scene's pixels.
 ROUTE_SWITCHED_KEY = "mixie_route_switched"
 
 
-def resolve_user_foreground_scene():
-    """The user's real (non-lane) foreground scene to restore window.scene to.
+def _user_scene(scene):
+    return scene is not None and not is_lane_scene(scene) and not is_internal_scene(scene)
 
-    Prefers the tracked scene captured while an active-scene-follow script ran.
-    If it was deleted, falls back to any real (non-lane) scene — NEVER a lane
-    scene. Returns None only if no real scene exists (should not happen).
-    """
-    tracked = (
-        bpy.data.scenes.get(_user_foreground_scene_name)
-        if _user_foreground_scene_name else None
-    )
-    if tracked is not None and not is_lane_scene(tracked):
-        return tracked
-    for s in bpy.data.scenes:
-        if not is_lane_scene(s):
-            return s
-    return None
+
+def _restore_target(uid, *, allow_private=False):
+    """Resolve the original datablock even after a rename, or a surviving user tab."""
+    fallback = tracked = None
+    for scene in bpy.data.scenes:
+        if scene.session_uid == uid and (allow_private or _user_scene(scene)):
+            return scene
+        if not _user_scene(scene):
+            continue
+        if scene.session_uid == _foreground_uid:
+            tracked = scene
+        if fallback is None:
+            fallback = scene
+    return tracked if tracked is not None else fallback
+
+
+def resolve_user_foreground_scene():
+    """The last user scene seen by an unpinned call, or a surviving user tab."""
+    return _restore_target(_foreground_uid)
 
 
 def _window():
@@ -101,10 +104,11 @@ def route_request(
 
     Returns ``(target_scene, did_switch, error)``. ``error`` is set (and no
     switch happens) when a per-scene session matches no scene, matches more
-    than one, or cannot be pinned because no window exists.
+    than one, or cannot be pinned because no window exists. Each call must be
+    paired with restore_after in a finally block, including rejected routes.
     """
-    global _user_foreground_scene_name, _restore_scene_name, _restore_session_id, _pin_active
-    _pin_active = False
+    global _foreground_uid
+    _routes.append(None)
     target_scene = None
     window, window_kind = _window()
     if not is_non_scene_routing_session(session_id):
@@ -127,23 +131,25 @@ def route_request(
         target_scene = matches[0]
     elif window is not None:
         active = window.scene
-        if active is not None and not is_lane_scene(active):
-            _user_foreground_scene_name = active.name
+        if _user_scene(active):
+            _foreground_uid = active.session_uid
 
     did_switch = False
     if target_scene is not None:
         current = window.scene if window is not None else getattr(bpy.context, "scene", None)
+        if window is not None:
+            windows = bpy.context.window_manager.windows
+            _routes[-1] = _WindowScenes(
+                session_id, window.as_pointer(),
+                {w.as_pointer(): w.scene.session_uid for w in windows if w.scene is not None},
+                any(route is not None for route in _routes[:-1]),
+            )
         if current != target_scene:
             if window is None:
                 slog("route.reject", target_scene, reason="no_window", tool=tool_name)
                 return None, False, f"no window to pin scene {target_scene.name!r} for session {session_id}"
             did_switch = True
-            _restore_scene_name = (
-                current.name if current is not None and not is_lane_scene(current) else ""
-            )
-            _restore_session_id = session_id
             window.scene = target_scene
-            _pin_active = True
             logger.debug(f"Switched to scene '{target_scene.name}' for script execution")
         # Every routed script leaves a dossier row, switched or not: the tab on
         # screen runs its own scripts without a flip, and that is worth seeing.
@@ -153,41 +159,62 @@ def route_request(
     return target_scene, did_switch, None
 
 
+def _restore_windows(route):
+    for window in bpy.context.window_manager.windows:
+        pointer = window.as_pointer()
+        uid = route.scene_uids.get(pointer)
+        if uid is None or getattr(window.scene, 'session_uid', None) == uid:
+            continue
+        # An inner call can run while its parent is pinned to a worker scene.
+        # A separate window may also be an intentional worker preview.
+        scene = _restore_target(uid, allow_private=route.nested or pointer != route.routing_window)
+        if scene is not None and window.scene != scene:
+            window.scene = scene
+            slog("route.restore", None, session_id=route.session_id, to=scene.name)
+
+
 def restore_after(did_switch: bool) -> None:
-    """Restore the scene the user was looking at before the pin.
-
-    Falls back to the TRACKED user scene — never "whatever was active when
-    this script started", which may itself be a throwaway lane scene.
-    """
-    global _pin_active
-    _set_route_switched(False)
-    _pin_active = False
-    if not did_switch:
-        return
-    window, _ = _window()
-    if window is None:
-        return
-    restore_scene = _restore_target()
-    if restore_scene is not None and window.scene != restore_scene:
-        try:
-            window.scene = restore_scene
-            slog("route.restore", None, session_id=_restore_session_id, to=restore_scene.name)
-        except Exception:
-            pass  # Scene may have been deleted by the script
-
-
-def _restore_target():
-    """The scene a restore puts the window back on (the pre-pin scene, else the
-    tracked user scene), or None."""
-    restore_scene = bpy.data.scenes.get(_restore_scene_name) if _restore_scene_name else None
-    if restore_scene is None or is_lane_scene(restore_scene):
-        restore_scene = resolve_user_foreground_scene()
-    return restore_scene
+    """Restore every changed window. did_switch only describes entry to the route."""
+    route = _routes.pop() if _routes else None
+    try:
+        if route is not None:
+            _restore_windows(route)
+    finally:
+        _set_route_switched(pin_restore_target() is not None)
 
 
 def pin_restore_target():
-    """While a pin is live, the scene its restore will show; else None."""
-    return _restore_target() if _pin_active else None
+    """The routing window's scene after restore, if *any* window needs a switch.
+
+    Even a switch in a companion can free persistent render data. Release every
+    displaced window before starting the preview, including when its source
+    window already shows the right scene.
+    """
+    route = _routes[-1] if _routes else None
+    if route is None:
+        return None
+    primary = None
+    displaced = False
+    for window in bpy.context.window_manager.windows:
+        pointer = window.as_pointer()
+        uid = route.scene_uids.get(pointer)
+        if uid is not None and getattr(window.scene, "session_uid", None) != uid:
+            displaced = True
+        if pointer == route.routing_window:
+            primary = window
+    if not displaced:
+        return None
+    if primary is None:
+        # The script may have closed its original window. The preview uses
+        # the current context window (or borrows the first surviving one).
+        primary, _ = _window()
+    if primary is None:
+        return None
+    uid = route.scene_uids.get(primary.as_pointer())
+    if uid is None or getattr(primary.scene, "session_uid", None) == uid:
+        return primary.scene
+    allow_private = route.nested or primary.as_pointer() != route.routing_window
+    return _restore_target(uid, allow_private=allow_private)
 
 
 def release_pin(reason: str) -> bool:
@@ -206,10 +233,15 @@ def release_pin(reason: str) -> bool:
     switch frees nothing; the executor's own restore then finds the window
     already back and does nothing. See docs/render-job-contract.md.
     """
-    if not _pin_active:
+    if pin_restore_target() is None:
         return False
-    restore_after(True)
-    slog("route.release", None, session_id=_restore_session_id, reason=reason)
+    route = _routes[-1]
+    _restore_windows(route)
+    # The renderer may now be starting on another thread. The matching
+    # executor cleanup pops this entry without another native scene change.
+    _routes[-1] = None
+    _set_route_switched(False)
+    slog("route.release", None, session_id=route.session_id, reason=reason)
     return True
 
 

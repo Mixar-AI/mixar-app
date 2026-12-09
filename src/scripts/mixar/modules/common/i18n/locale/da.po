@@ -2993,6 +2993,15 @@ msgstr ""
 msgid "Mixar will update once its background tasks finish"
 msgstr ""
 
+msgid "Render worker"
+msgstr ""
+
+msgid "Asset preview worker"
+msgstr ""
+
+msgid "Local model server"
+msgstr ""
+
 msgid "In-app updates aren't supported on this platform"
 msgstr "Opdateringer i appen understøttes ikke på denne platform"
 
@@ -3176,7 +3185,10 @@ msgstr ""
 msgid "Finishing background work"
 msgstr ""
 
-msgid "The update starts automatically when Mixar's background tasks finish."
+msgid "The update starts when this work finishes: {work}."
+msgstr ""
+
+msgid "Still running: {work}. Click Restart & Update when it finishes."
 msgstr ""
 
 msgid "Mixar is finishing an update"
@@ -3860,6 +3872,12 @@ msgstr "Drej hele 180 grader på stedet"
 msgid "Stay in place with a gentle breathing sway"
 msgstr "Bliv på stedet med en let åndedrætssvajen"
 
+msgid "That camera is no longer in the scene"
+msgstr ""
+
+msgid "Only cameras local to this scene can be deleted here"
+msgstr ""
+
 msgid "Orbit Left"
 msgstr "Kreds til venstre"
 
@@ -4114,9 +4132,6 @@ msgstr "Slet kamera"
 
 msgid "Remove this camera from the scene, along with the shots and camera motion that belong to it"
 msgstr "Fjern dette kamera fra scenen sammen med de shots og den kamerabevægelse, der hører til det"
-
-msgid "That camera is no longer in the file"
-msgstr "Det kamera er ikke længere i filen"
 
 msgid "Could not delete {name}: {error}"
 msgstr "Kunne ikke slette {name}: {error}"
@@ -20526,6 +20541,9 @@ msgstr "Kunne ikke sende input"
 msgid "Failed to send message"
 msgstr "Kunne ikke sende beskeden"
 
+msgid "I created “{scene}”. You can open it from Scene tabs."
+msgstr ""
+
 msgid "You're out of credits"
 msgstr "Du har ikke flere kreditter"
 
@@ -28411,6 +28429,9 @@ msgid "Reveal Scenes Drawer"
 msgstr ""
 
 msgid "Slide out the scene tabs without toggling an open drawer"
+msgstr ""
+
+msgid "Optional ID session_uid of the scene card to bring into view"
 msgstr ""
 
 msgid "Toggle Scenes Drawer"

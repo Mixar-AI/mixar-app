@@ -2993,6 +2993,15 @@ msgstr ""
 msgid "Mixar will update once its background tasks finish"
 msgstr ""
 
+msgid "Render worker"
+msgstr ""
+
+msgid "Asset preview worker"
+msgstr ""
+
+msgid "Local model server"
+msgstr ""
+
 msgid "In-app updates aren't supported on this platform"
 msgstr "ഈ പ്ലാറ്റ്ഫോമിൽ ആപ്പിനുള്ളിലെ അപ്ഡേറ്റുകൾ പിന്തുണയ്ക്കുന്നില്ല"
 
@@ -3176,7 +3185,10 @@ msgstr ""
 msgid "Finishing background work"
 msgstr ""
 
-msgid "The update starts automatically when Mixar's background tasks finish."
+msgid "The update starts when this work finishes: {work}."
+msgstr ""
+
+msgid "Still running: {work}. Click Restart & Update when it finishes."
 msgstr ""
 
 msgid "Mixar is finishing an update"
@@ -3860,6 +3872,12 @@ msgstr "സ്ഥലത്തുതന്നെ മുഴുവൻ 180 ഡിഗ
 msgid "Stay in place with a gentle breathing sway"
 msgstr "മൃദുവായ ശ്വാസ ആട്ടത്തോടെ സ്ഥലത്ത് നിൽക്കുക"
 
+msgid "That camera is no longer in the scene"
+msgstr ""
+
+msgid "Only cameras local to this scene can be deleted here"
+msgstr ""
+
 msgid "Orbit Left"
 msgstr "ഇടത്തേക്ക് ഓർബിറ്റ്"
 
@@ -4114,9 +4132,6 @@ msgstr "ക്യാമറ ഇല്ലാതാക്കുക"
 
 msgid "Remove this camera from the scene, along with the shots and camera motion that belong to it"
 msgstr "ഈ ക്യാമറയും അതിന്റെ ഷോട്ടുകളും ക്യാമറ ചലനവും സീനിൽ നിന്ന് നീക്കം ചെയ്യുക"
-
-msgid "That camera is no longer in the file"
-msgstr "ആ ക്യാമറ ഫയലിൽ ഇനിയില്ല"
 
 msgid "Could not delete {name}: {error}"
 msgstr "{name} ഇല്ലാതാക്കാനായില്ല: {error}"
@@ -20526,6 +20541,9 @@ msgstr "ഇൻപുട്ട് അയയ്ക്കാനായില്ല"
 msgid "Failed to send message"
 msgstr "സന്ദേശം അയയ്ക്കാനായില്ല"
 
+msgid "I created “{scene}”. You can open it from Scene tabs."
+msgstr ""
+
 msgid "You're out of credits"
 msgstr "നിങ്ങളുടെ ക്രെഡിറ്റുകൾ തീർന്നു"
 
@@ -28411,6 +28429,9 @@ msgid "Reveal Scenes Drawer"
 msgstr ""
 
 msgid "Slide out the scene tabs without toggling an open drawer"
+msgstr ""
+
+msgid "Optional ID session_uid of the scene card to bring into view"
 msgstr ""
 
 msgid "Toggle Scenes Drawer"

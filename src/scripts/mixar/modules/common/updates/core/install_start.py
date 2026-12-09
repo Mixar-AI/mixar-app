@@ -81,7 +81,7 @@ def start_helper(*, installer_path, version, eligibility, verified, signer,
     # files or purging the helper's script; failing to say so never blocks.
     location = getattr(eligibility, "location", None)
     install_marker.write(staging_dir, proc.pid, version, attempt_id,
-                         target=getattr(location, "target", "") or "")
+                         target=getattr(location, "target", "") or "", trigger=trigger)
     # Its result may land in a staging folder other accounts share (#2079).
     result_owner.remember_attempt(attempt_id)
     if relaunch:
@@ -107,7 +107,19 @@ def stop_helper(proc, installer_path) -> None:
             logger.debug("Could not kill the update helper", exc_info=True)
     _connector_updating(False)  # connectors may cold-start again
     if installer_path:
-        install_marker.remove(os.path.dirname(installer_path))
+        directory = os.path.dirname(installer_path)
+        if os.name == "nt":
+            marker = install_marker.read(directory) or {}
+            result = installer.read_result(directory) or {}
+            if (proc is not None and marker.get("helper_pid") == proc.pid
+                    and result.get("attempt_id") == marker.get("attempt_id") and result.get("stage") == "started"):
+                from . import staging
+
+                try:
+                    os.remove(staging.result_path(directory))
+                except OSError:
+                    logger.debug("Could not remove the aborted helper start record", exc_info=True)
+        install_marker.remove(directory)
 
 
 def _connector_updating(updating: bool) -> None:

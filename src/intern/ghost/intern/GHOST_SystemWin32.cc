@@ -245,6 +245,25 @@ static uint64_t getMessageTime(GHOST_SystemWin32 *system)
   return system->getMilliSeconds() + t_delta;
 }
 
+/* Mixar: refresh a window's HDR state after a move, and say whether it changed.
+ *
+ * A window that only moved asks the window manager for no redraw (see
+ * `wm_window_change_is_move_only` in `wm_window.cc`), and the end of a
+ * title-bar move sends it no event at all. The Vulkan swap-chain reads this
+ * state when it presents, so an idle window carried to a display with another
+ * colour state (SDR to HDR at the same scale, another SDR white level) kept
+ * the old display's output until something else redrew it. The caller asks
+ * for a redraw of this one window when the state changed. */
+static bool mixar_update_hdr_info(GHOST_WindowWin32 *window)
+{
+  const GHOST_WindowHDRInfo before = window->getHDRInfo();
+  window->updateHDRInfo();
+  const GHOST_WindowHDRInfo after = window->getHDRInfo();
+  return before.hdr_enabled != after.hdr_enabled ||
+         before.wide_gamut_enabled != after.wide_gamut_enabled ||
+         before.sdr_white_level != after.sdr_white_level;
+}
+
 uint8_t GHOST_SystemWin32::getNumDisplays() const
 {
   return ::GetSystemMetrics(SM_CMONITORS);
@@ -1637,6 +1656,8 @@ void GHOST_SystemWin32::processTrackpad()
   }
 }
 
+static void mixar_remove_parent_hook(HWND child);
+
 LRESULT WINAPI GHOST_SystemWin32::s_wndProc(HWND hwnd, uint msg, WPARAM wParam, LPARAM lParam)
 {
   std::unique_ptr<GHOST_Event> event = nullptr;
@@ -1650,6 +1671,12 @@ LRESULT WINAPI GHOST_SystemWin32::s_wndProc(HWND hwnd, uint msg, WPARAM wParam, 
   GHOST_ASSERT(system, "GHOST_SystemWin32::s_wndProc(): system not initialized");
 
   if (hwnd) {
+
+    /* GHOST clears GWLP_USERDATA before DestroyWindow. Retire a tracked child's
+     * HWND even on close paths that never explicitly detach it. */
+    if (msg == WM_NCDESTROY) {
+      mixar_remove_parent_hook(hwnd);
+    }
 
     if (msg == WM_NCCREATE) {
       /* Tell Windows to automatically handle scaling of non-client areas
@@ -2180,7 +2207,9 @@ LRESULT WINAPI GHOST_SystemWin32::s_wndProc(HWND hwnd, uint msg, WPARAM wParam, 
         }
         case WM_EXITSIZEMOVE: {
           window->in_live_resize_ = 0;
-          window->updateHDRInfo();
+          if (mixar_update_hdr_info(window)) {
+            system->pushEvent(processWindowEvent(GHOST_kEventWindowUpdate, window));
+          }
           break;
         }
         case WM_PAINT: {
@@ -2245,7 +2274,9 @@ LRESULT WINAPI GHOST_SystemWin32::s_wndProc(HWND hwnd, uint msg, WPARAM wParam, 
           }
           else {
             event = processWindowEvent(GHOST_kEventWindowMove, window);
-            window->updateHDRInfo();
+            if (mixar_update_hdr_info(window)) {
+              system->pushEvent(processWindowEvent(GHOST_kEventWindowUpdate, window));
+            }
           }
 
           break;
@@ -2982,6 +3013,7 @@ static bool isStartedFromCommandPrompt()
 #include <unordered_map>
 #include <unordered_set>
 #include <utility>
+#include <vector>
 
 static HWND mixar_get_hwnd(void *window_handle)
 {
@@ -3085,9 +3117,18 @@ static void mixar_reposition_child(MixarParentTrackInfo &info)
 
 static void mixar_reposition_children_for_parent(HWND parent)
 {
-  for (auto &pair : s_parent_tracks) {
+  /* SetWindowPos dispatches synchronously. A nested detach, destroy or install
+   * can invalidate the map iterator while the child is moving. */
+  std::vector<HWND> children;
+  for (const auto &pair : s_parent_tracks) {
     if (pair.second.parent == parent) {
-      mixar_reposition_child(pair.second);
+      children.push_back(pair.first);
+    }
+  }
+  for (HWND child : children) {
+    auto it = s_parent_tracks.find(child);
+    if (it != s_parent_tracks.end() && it->second.parent == parent) {
+      mixar_reposition_child(it->second);
     }
   }
 }
@@ -3098,7 +3139,9 @@ static void mixar_schedule_parent_reposition(HWND parent)
     return;
   }
   if (s_parent_track_pending.insert(parent).second) {
-    PostMessage(parent, MIXAR_WM_PARENT_TRACK_REPOSITION, 0, 0);
+    if (!PostMessage(parent, MIXAR_WM_PARENT_TRACK_REPOSITION, 0, 0)) {
+      s_parent_track_pending.erase(parent);
+    }
   }
 }
 
@@ -3111,8 +3154,9 @@ static LRESULT CALLBACK mixar_parent_track_subclass_proc(
     UINT_PTR /*uIdSubclass*/, DWORD_PTR /*dwRefData*/)
 {
   if (uMsg == MIXAR_WM_PARENT_TRACK_REPOSITION) {
-    s_parent_track_pending.erase(hwnd);
-    mixar_reposition_children_for_parent(hwnd);
+    if (s_parent_track_pending.erase(hwnd)) {
+      mixar_reposition_children_for_parent(hwnd);
+    }
     return 0;
   }
   if (uMsg == WM_WINDOWPOSCHANGED) {
@@ -3148,15 +3192,16 @@ static void mixar_install_parent_hook(HWND child, HWND parent,
                                       MixarTrackMode mode, int margin_bottom,
                                       int offset_x, int offset_y)
 {
-  /* Remove existing tracking for this child if any. */
   auto it = s_parent_tracks.find(child);
-  if (it != s_parent_tracks.end()) {
-    s_parent_tracks.erase(it);
+  if (it != s_parent_tracks.end() && it->second.parent != parent) {
+    mixar_remove_parent_hook(child);
   }
 
   /* Install a subclass on the parent window (idempotent — calling
    * SetWindowSubclass with the same proc + ID replaces the entry). */
-  SetWindowSubclass(parent, mixar_parent_track_subclass_proc, 2, 0);
+  if (!SetWindowSubclass(parent, mixar_parent_track_subclass_proc, 2, 0)) {
+    return;
+  }
 
   MixarParentTrackInfo info;
   info.child = child;
@@ -3184,6 +3229,7 @@ static void mixar_remove_parent_hook(HWND child)
       }
     }
     if (!parent_still_tracked) {
+      s_parent_track_pending.erase(parent);
       RemoveWindowSubclass(parent, mixar_parent_track_subclass_proc, 2);
     }
   }

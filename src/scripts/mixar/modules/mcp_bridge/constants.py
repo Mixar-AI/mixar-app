@@ -20,10 +20,12 @@ SETUP_GUIDE_URL = "https://www.mixar.app/docs#connect-ai-apps"
 #: leaves media generation out; without it the requests are unchanged.
 HIDE_MEDIA_ENV = "MIXAR_MCP_HIDE_MEDIA_GENERATION"
 HIDE_MEDIA_META = "mixar/hide_media_generation"
-#: What this Mixar's launcher honours, in the installation record
-#: (``installation.json`` ``features``): the Claude plugin refuses to start a
-#: launcher whose record does not list "hide_media_generation".
-LAUNCHER_FEATURES = ("hide_media_generation",)
+CLAUDE_SCENE_CAPABILITY = "claude_scene_tools_v1"
+# A distinct path at both hops makes an old relay or backend refuse the request.
+CLAUDE_SCENE_PATH = "/mcp/claude-scene-v1"
+GENERATION_OPERATIONS_PATH = "/mcp/operations-v1"
+GENERATION_OPERATIONS_CAPABILITY = "generation_operations_v1"
+LAUNCHER_FEATURES = ("hide_media_generation", CLAUDE_SCENE_CAPABILITY, GENERATION_OPERATIONS_CAPABILITY)
 
 #: Connect MCP sheet states (`ui/properties/connect_props.py`). Each
 #: state has exactly one default button:

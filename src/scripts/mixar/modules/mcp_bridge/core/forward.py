@@ -4,6 +4,7 @@
 
 import requests
 
+from ..constants import CLAUDE_SCENE_PATH, GENERATION_OPERATIONS_PATH
 from mixar.config.logging_config import get_logger
 
 _logger = get_logger(__name__)
@@ -24,10 +25,11 @@ def forward(request, context, extra_headers):
         "X-Mixar-Instance-Id": context["instance_id"],
         "X-Mixar-Session-Id": context["session_id"],
     }
+    path = context.get("mcp_path", "/mcp")
     try:
         for attempt in range(2):
             # No automatic transport retries: the mutation may already have run.
-            response = requests.post(context["backend_url"].rstrip("/") + "/api/v1/mcp",
+            response = requests.post(context["backend_url"].rstrip("/") + "/api/v1" + path,
                                      json=request, headers=headers, timeout=(10, 600),
                                      allow_redirects=False)
             if response.status_code == 401 and attempt == 0:
@@ -42,7 +44,9 @@ def forward(request, context, extra_headers):
         messages = {
             401: "Your Mixar session expired; sign in again",
             403: "This Mixar account cannot access the requested scene",
-            404: "This backend does not have Mixar MCP yet",
+            404: {CLAUDE_SCENE_PATH: "This backend does not support Claude scene tools yet",
+                  GENERATION_OPERATIONS_PATH: "Update the Mixar backend to use per-operation tools."}.get(
+                      path, "This backend does not have Mixar MCP yet"),
             426: "Update Mixar before using MCP",
             429: "Too many MCP requests; try again shortly",
         }

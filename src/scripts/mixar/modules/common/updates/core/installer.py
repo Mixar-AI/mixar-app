@@ -201,6 +201,22 @@ def consume_result(staging_dir, accept=None):
     A result *accept* (``result_owner.foreign_filter``) turns down is left
     where it is, unread: it belongs to another account.
     """
+    result = read_result(staging_dir)
+    if result is None or result.get("stage") == "started":
+        return None
+    if result and accept is not None and not accept(result):
+        return None
+    try:
+        os.remove(staging.result_path(staging_dir))
+    except OSError:
+        return None
+    if not result:
+        return None
+    logger.info("Previous update helper result: %s", result)
+    return result
+
+
+def read_result(staging_dir):
     path = staging.result_path(staging_dir)
     try:
         with open(path, "r", encoding="utf-8", errors="replace") as handle:
@@ -217,16 +233,6 @@ def consume_result(staging_dir, accept=None):
         if key:
             result[key] = value.strip()
 
-    if result and accept is not None and not accept(result):
-        return None
-    try:
-        os.remove(path)
-    except OSError:
-        pass
-
-    if not result:
-        return None
-    logger.info("Previous update helper result: %s", result)
     return result
 
 

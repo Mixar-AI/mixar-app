@@ -81,15 +81,15 @@ def report_previous_update_result() -> None:
     outcome, reason = verdict["outcome"], verdict["failure_reason"]
 
     _capture_result(result, verdict, running)
-    if outcome in ("failed", "no_effect") and reason != "interrupted":
-        _count_failure(result.get("staging_dir", ""), target)
-    _learn(result, reason, target)
-
-    if reason == "interrupted":
-        # A logout or shutdown stopped the helper and it put the app back
-        # as it was: nothing the user has to act on. The update is still
+    if reason in ("interrupted", "helper_died", "no_result"):
+        # A logout or shutdown stopped the helper (macOS records it; a Windows
+        # helper leaves only its start record, or nothing) and the app is as
+        # it was: nothing to act on, count or learn. The update is still
         # staged and installs at the next quit.
         return
+    if outcome in ("failed", "no_effect"):
+        _count_failure(result.get("staging_dir", ""), target)
+    _learn(result, reason, target)
 
     if outcome == "success":
         _push_update_outcome_toast(

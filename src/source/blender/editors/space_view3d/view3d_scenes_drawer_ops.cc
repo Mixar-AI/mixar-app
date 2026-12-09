@@ -120,8 +120,16 @@ static void VIEW3D_OT_scenes_drawer_update(wmOperatorType *ot)
   ot->flag = 0;
 }
 
-static wmOperatorStatus drawer_reveal_exec(bContext *C, wmOperator * /*op*/)
+static wmOperatorStatus drawer_reveal_exec(bContext *C, wmOperator *op)
 {
+  char uid[MAX_ID_NAME];
+  RNA_string_get(op->ptr, "scene_uid", uid);
+  if (uid[0]) {
+    if (ScenesDrawerRuntime *runtime = drawer_runtime(C)) {
+      runtime->reveal_uid = uid;
+      drawer_tag_redraw(C);
+    }
+  }
   if (view3d_scenes_drawer_target(C) == 0) {
     view3d_scenes_drawer_slide_begin(C);
     view3d_scenes_drawer_target_set(C, 1);
@@ -135,6 +143,8 @@ static void VIEW3D_OT_scenes_drawer_reveal(wmOperatorType *ot)
   ot->name = "Reveal Scenes Drawer";
   ot->idname = "VIEW3D_OT_scenes_drawer_reveal";
   ot->description = "Slide out the scene tabs without toggling an open drawer";
+  RNA_def_string(ot->srna, "scene_uid", nullptr, MAX_ID_NAME, "Scene",
+                 "Optional ID session_uid of the scene card to bring into view");
   ot->exec = drawer_reveal_exec;
   ot->poll = view3d_scenes_drawer_op_poll;
   ot->flag = 0;

@@ -162,6 +162,19 @@ void chat_qa_targets(const wmWindow * /*win*/,
    * `sel` on a row = armed (Delete? / Revert?); `detail` on a checkpoint row
    * = its section ("Turns", "Reverted turns", "Safety copies"). */
   MixieChatRuntime *rt = mixie_chat_ensure_runtime(smixie);
+  if (rt) {
+    for (const MarkdownSegHit &hit : rt->md_seg_hits) {
+      MixarQATarget target;
+      if (!view_rect_to_window(region, hit.text_rect, &target.rect_win) ||
+          !BLI_rcti_isect(&target.rect_win, &region->winrct, &target.rect_win)) {
+        continue;
+      }
+      target.surface = "chat_transcript_text";
+      target.index = hit.message_index;
+      target.detail = std::to_string(hit.font_size);
+      r_targets.push_back(std::move(target));
+    }
+  }
   if (rt != nullptr && rt->rules_overlay_active) {
     const auto add_rules_target = [&](const char *surface, const rctf &bounds,
                                       const char *text = "", int index = -1,
