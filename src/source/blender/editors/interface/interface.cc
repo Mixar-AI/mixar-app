@@ -419,6 +419,14 @@ void block_translate(Block *block, float x, float y)
   BLI_rctf_translate(&block->rect, x, y);
 }
 
+void block_mixar_scale_x(Block *block, const float x_origin, const float factor)
+{
+  for (Button &but : block->buttons()) {
+    but.rect.xmin = x_origin + (but.rect.xmin - x_origin) * factor;
+    but.rect.xmax = x_origin + (but.rect.xmax - x_origin) * factor;
+  }
+}
+
 static bool but_is_row_alignment_group(const Button *left, const Button *right)
 {
   const bool is_same_align_group = (left->alignnr && (left->alignnr == right->alignnr));
