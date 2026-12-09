@@ -2993,6 +2993,15 @@ msgstr ""
 msgid "Mixar will update once its background tasks finish"
 msgstr ""
 
+msgid "Render worker"
+msgstr ""
+
+msgid "Asset preview worker"
+msgstr ""
+
+msgid "Local model server"
+msgstr ""
+
 msgid "In-app updates aren't supported on this platform"
 msgstr "Ари аплатформа аҿы апрограмма аҩныҵҟа аиҭарҿыцра аднакылаӡом"
 
@@ -3176,7 +3185,10 @@ msgstr ""
 msgid "Finishing background work"
 msgstr ""
 
-msgid "The update starts automatically when Mixar's background tasks finish."
+msgid "The update starts when this work finishes: {work}."
+msgstr ""
+
+msgid "Still running: {work}. Click Restart & Update when it finishes."
 msgstr ""
 
 msgid "Mixar is finishing an update"
@@ -3860,6 +3872,12 @@ msgstr "Аҭыԥ аҿы 180 градус агьежьра"
 msgid "Stay in place with a gentle breathing sway"
 msgstr "Аҭыԥ аҿы амҩашьатә иаҵәхра хәыҷы"
 
+msgid "That camera is no longer in the scene"
+msgstr ""
+
+msgid "Only cameras local to this scene can be deleted here"
+msgstr ""
+
 msgid "Orbit Left"
 msgstr "Армарахь аорбита"
 
@@ -4114,9 +4132,6 @@ msgstr "Акамера аныхра"
 
 msgid "Remove this camera from the scene, along with the shots and camera motion that belong to it"
 msgstr "Ари акамера асцена аҟынтәи ақәгара, иаҵоу акадрқәеи акамера аиҿыцреи рыцны"
-
-msgid "That camera is no longer in the file"
-msgstr "Ари акамера ашәҟәы аҿы ыҟаӡам"
 
 msgid "Could not delete {name}: {error}"
 msgstr "{name} аныхра алымшеит: {error}"
@@ -20526,6 +20541,9 @@ msgstr "Аҭалара ашьҭра алымшеит"
 msgid "Failed to send message"
 msgstr "Аҳәамҭа ашьҭра алымшеит"
 
+msgid "I created “{scene}”. You can open it from Scene tabs."
+msgstr ""
+
 msgid "You're out of credits"
 msgstr "Шәкредитқәа хырҵеит"
 
@@ -28411,6 +28429,9 @@ msgid "Reveal Scenes Drawer"
 msgstr ""
 
 msgid "Slide out the scene tabs without toggling an open drawer"
+msgstr ""
+
+msgid "Optional ID session_uid of the scene card to bring into view"
 msgstr ""
 
 msgid "Toggle Scenes Drawer"

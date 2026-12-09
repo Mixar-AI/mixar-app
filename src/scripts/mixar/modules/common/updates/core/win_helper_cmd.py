@@ -32,10 +32,14 @@ set "TRIGGER={trigger}"
 set "PID={pid}"
 set "ELEVATE={elevate}"
 set "ELEVATEFALLBACK={elevate_fallback}"
+set "MSI1310RETRIES={msi_retries}"
+set "MSI1310DELAY={retry_delay}"
 set "MSIPROPS={msi_properties}"
 set "UPGRADECODE={upgrade_code}"
 set "INSTALL_EXIT=1"
 set "STAGE="
+set "WAITED=0"
+call :result started pending
 
 echo [%DATE% %TIME%] Mixar update helper started for %VERSION% (from %FROM_VERSION%, attempt %ATTEMPT%, trigger %TRIGGER%) >>"%LOG%" 2>&1
 
@@ -57,7 +61,7 @@ goto waitloop
 :timeout
 echo [%DATE% %TIME%] Mixar (pid %PID%) still running after {wait_s}s - aborting >>"%LOG%" 2>&1
 call :result wait timeout
-del /f /q "%MARKER%" >nul 2>&1
+if defined RESULT_PUBLISHED del /f /q "%MARKER%" >nul 2>&1
 del /f /q "%REOPEN%" >nul 2>&1
 exit /b 2
 
@@ -125,8 +129,23 @@ if not "%INSTALL_EXIT%"=="9009" goto installed
 
 :nopowershell
 echo [%DATE% %TIME%] PowerShell unavailable - falling back to msiexec >>"%LOG%" 2>&1
+set /a RETRIES=0
+:cmdinstall
 "%SYS32%\\msiexec.exe" /i "%MSI%" /passive /norestart REBOOT=ReallySuppress LAUNCHAPP=0 %MSIPROPS% /l*v "%MSILOG%" >>"%LOG%" 2>&1
 set "INSTALL_EXIT=%ERRORLEVEL%"
+if not "%INSTALL_EXIT%"=="1603" goto installed
+if not "%ELEVATE%"=="0" goto installed
+if %RETRIES% GEQ %MSI1310RETRIES% goto installed
+"%SYS32%\\find.exe" /i "Error 1310." "%MSILOG%" >nul 2>&1
+if errorlevel 1 goto installed
+move /y "%MSILOG%" "%MSIPREVLOG%" >nul 2>&1
+if errorlevel 1 goto installed
+set /a RETRIES+=1
+echo [%DATE% %TIME%] MSI error 1310 - retrying (%RETRIES%/%MSI1310RETRIES%) >>"%LOG%"
+>"%ELEVNOTE%" echo msi_retries=%RETRIES%
+set /a RETRYPINGS=MSI1310DELAY+1
+"%SYS32%\\ping.exe" -n %RETRYPINGS% 127.0.0.1 >nul
+goto cmdinstall
 
 :installed
 echo [%DATE% %TIME%] Installer exit code: %INSTALL_EXIT% >>"%LOG%" 2>&1
@@ -140,7 +159,7 @@ if "%INSTALL_EXIT%"=="3010" del /f /q "%MSI%" >nul 2>&1
 rem ---- record what was installed, then bring Mixar back -----------------
 rem Every exit path but the timeout comes through here. The in-progress
 rem marker goes first: the Mixar about to start must not find it naming us.
-del /f /q "%MARKER%" >nul 2>&1
+if defined RESULT_PUBLISHED del /f /q "%MARKER%" >nul 2>&1
 rem Runs whatever the installer decided. The registered InstallLocation is
 rem tried first; the fixed candidates below only when PowerShell cannot run.
 rem Installed on quit, Mixar stays closed (4) unless a launch was turned away.
@@ -164,14 +183,27 @@ exit /b %INSTALL_EXIT%
 :result
 rem usage: call :result STAGE EXIT - starts a fresh result file
 set "STAGE=%~1"
->"%RESULT%" echo version=%VERSION%
->>"%RESULT%" echo stage=%~1
->>"%RESULT%" echo exit=%~2
->>"%RESULT%" echo from_version=%FROM_VERSION%
->>"%RESULT%" echo attempt_id=%ATTEMPT%
->>"%RESULT%" echo helper_version={helper_version}
->>"%RESULT%" echo trigger=%TRIGGER%
->>"%RESULT%" echo wait_s=%WAITED%
+set "RESULT_PUBLISHED="
+>"%RESULTTMP%" echo version=%VERSION%
+>>"%RESULTTMP%" echo stage=%~1
+>>"%RESULTTMP%" echo exit=%~2
+>>"%RESULTTMP%" echo from_version=%FROM_VERSION%
+>>"%RESULTTMP%" echo attempt_id=%ATTEMPT%
+>>"%RESULTTMP%" echo helper_version={helper_version}
+>>"%RESULTTMP%" echo trigger=%TRIGGER%
+>>"%RESULTTMP%" echo wait_s=%WAITED%
+rem An antivirus scan can hold either file for a moment: up to 5 tries,
+rem about a second apart. Only a published result lets the marker go.
+set /a MOVETRIES=0
+:moveresult
+move /y "%RESULTTMP%" "%RESULT%" >nul
+if not errorlevel 1 goto resultmoved
+set /a MOVETRIES+=1
+if %MOVETRIES% GEQ 5 goto :eof
+"%SYS32%\\ping.exe" -n 2 127.0.0.1 >nul
+goto moveresult
+:resultmoved
+set "RESULT_PUBLISHED=1"
 goto :eof
 '''
 

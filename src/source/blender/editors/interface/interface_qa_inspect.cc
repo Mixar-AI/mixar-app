@@ -345,6 +345,11 @@ void qa_dump_region(std::string &out,
       out += secret ? "\"secret\":true," : "";
       json_str(out, "text", secret ? std::string() : text);
       out += ',';
+      /* The hint an empty field shows, as set by the code that built it. */
+      if (but->placeholder != nullptr) {
+        json_str(out, "placeholder", but->placeholder);
+        out += ',';
+      }
       if (secret) {
         json_str(out, "tip", "");
         out += ',';

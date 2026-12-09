@@ -153,10 +153,11 @@ def test_held_entries_follow_the_tab_not_its_name():
 
 def test_queued_send_is_text_only():
     src = read(MOD / "space_mixie_chat/ui/operators/chat_ops.py")
-    assert "plain = is_modify or is_awaiting_input or held" in src
-    assert "outgoing_attachments = [] if held else list(pending_attachments)" in src
-    assert "if not held:\n            pending_attachments.clear()" in src
-    assert "if not held:\n                deselect_all_moodboard_origin_attachments(scene)" in src
+    assert "plain = is_modify or is_awaiting_input or keep_media" in src
+    assert "keep_media = held or self.preserve_composer" in src
+    assert "outgoing_attachments = [] if keep_media else list(pending_attachments)" in src
+    assert "if not keep_media:\n            pending_attachments.clear()" in src
+    assert "if not keep_media:\n                deselect_all_moodboard_origin_attachments(scene)" in src
 
 
 def test_can_compose_holds_instead_of_refusing_a_busy_turn():

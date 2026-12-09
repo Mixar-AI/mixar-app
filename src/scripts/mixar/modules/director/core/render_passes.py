@@ -187,6 +187,7 @@ def restore_render_settings(
     _safe_set(scene, "camera", scene_values["camera"])
     _safe_set(scene, "frame_start", scene_values["frame_start"])
     _safe_set(scene, "frame_end", scene_values["frame_end"])
+    _safe_set(scene, "frame_start", scene_values["frame_start"])
     _safe_set(scene, "frame_step", scene_values["frame_step"])
     scene.frame_set(scene_values["frame_current"])
     if not temp_group_name:
@@ -243,6 +244,17 @@ def _depth_compositor(scene, view_layer, depth_min: float, depth_max: float) -> 
         f"Mixar Director Depth {uuid.uuid4().hex[:8]}",
         "CompositorNodeTree",
     )
+    try:
+        _configure_depth_tree(tree, view_layer, depth_min, depth_max)
+        scene.use_nodes = True
+        scene.compositing_node_group = tree
+    except Exception:
+        bpy.data.node_groups.remove(tree)
+        raise
+    return tree.name
+
+
+def _configure_depth_tree(tree, view_layer, depth_min: float, depth_max: float) -> None:
     tree.interface.new_socket(
         name="Image",
         in_out='OUTPUT',
@@ -260,9 +272,6 @@ def _depth_compositor(scene, view_layer, depth_min: float, depth_max: float) -> 
     output.is_active_output = True
     tree.links.new(render_layers.outputs['Depth'], mapping.inputs[0])
     tree.links.new(mapping.outputs[0], output.inputs['Image'])
-    scene.use_nodes = True
-    scene.compositing_node_group = tree
-    return tree.name
 
 
 def _configure_common(scene, target, frame_start: int, frame_end: int, path: str) -> None:

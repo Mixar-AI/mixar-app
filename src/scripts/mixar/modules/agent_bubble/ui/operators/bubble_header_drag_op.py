@@ -4,7 +4,8 @@
 
 """Drag the Agent Bubble header to move the whole window.
 
-On macOS, hands off to AppKit's native performWindowDragWithEvent:
+On macOS, hands off to a native drag in GHOST (an AppKit event monitor
+moves the window on every left-drag event until the release).
 On Windows, uses a modal operator: begin_drag stores the initial
 cursor + window position, update_drag repositions on each
 MOUSEMOVE using GetCursorPos (screen coords — immune to the
@@ -36,9 +37,9 @@ how the press ENDS rather than acted on at PRESS time:
   * travelled past the threshold — a DRAG: ``mixar.bubble_window_begin_drag``
     moves the pill window (AppKit takes the gesture over on macOS; the modal
     drives ``update_drag``/``end_drag`` on Windows). The C++ side refuses the
-    drag for the status pill above an OPEN island (it is re-seated on the
-    island's every move), in which case the gesture ends as nothing — not a
-    click either, because the user moved.
+    drag for the status pill above an OPEN island (it belongs to the island's
+    corner and is put back there), in which case the gesture ends as nothing —
+    not a click either, because the user moved.
 """
 
 from __future__ import annotations

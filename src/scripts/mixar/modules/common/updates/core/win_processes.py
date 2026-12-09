@@ -21,7 +21,7 @@ Each holder is classified by what the user can do about it:
 - ``BACKGROUND`` — Mixar's own work: our descendants, a windowless Mixar
   (the asset-preview backfill ``mixar.exe -b`` an earlier session left
   running, indexing render shards) or a python started by a Mixar. It ends
-  by itself, so the update waits for it.
+  in the process table. The manual gate consults its supervisor before ending it.
 - ``ABANDONED_CONNECTOR`` — a connector whose AI app is gone. It holds no
   user work, so the update ends it.
 - ``OTHER`` — anything else from the install directory, named by basename.
@@ -59,6 +59,8 @@ _MAX_DEPTH = 16
 MIXAR_WINDOW = "mixar"
 CONNECTOR = "connector"
 BACKGROUND = "background"
+INTERNAL_RENDER = "render"
+INTERNAL_PREVIEW = "preview"
 ABANDONED_CONNECTOR = "abandoned_connector"
 OTHER = "other"
 # What Restart & Update stops for and names: what only the user can end,
@@ -75,6 +77,9 @@ Holder = namedtuple("Holder", "kind name pid created")
 _TH32CS_SNAPPROCESS = 0x00000002
 _PROCESS_TERMINATE = 0x0001
 _PROCESS_QUERY_LIMITED_INFORMATION = 0x1000
+_SYNCHRONIZE = 0x00100000  # wait on the process handle
+_WAIT_OBJECT_0 = 0
+_END_WAIT_MS = 2000  # how long terminate() waits for the process to exit (UI thread)
 _ERROR_INVALID_PARAMETER = 87  # OpenProcess on a PID that no longer exists
 _STILL_ACTIVE = 259  # GetExitCodeProcess of a process that has not exited
 _GWL_EXSTYLE = -20
@@ -149,10 +154,15 @@ def classify(rows, install_dir: str, own_pid: int, descendants=True) -> list:
         lineage = ancestors(pid)
         if own_pid in lineage and not descendants:
             continue
-        if own_pid in lineage:
+        worker = row.get("worker_script")
+        if name.lower() in _MIXAR_BINARIES and row.get("has_window"):
+            kind, name = MIXAR_WINDOW, "Mixar"
+        elif (worker in (INTERNAL_RENDER, INTERNAL_PREVIEW) and row.get("same_logon")
+              and row.get("created") is not None and (parent(pid) == own_pid or not lineage)):
+            # A live foreign parent can still be using its own worker.
+            kind = worker
+        elif own_pid in lineage or name.lower() in _MIXAR_BINARIES:
             kind = BACKGROUND
-        elif name.lower() in _MIXAR_BINARIES:
-            kind, name = (MIXAR_WINDOW, "Mixar") if row.get("has_window") else (BACKGROUND, name)
         elif name.lower().startswith("python"):
             kind, name = _python_holder(name, lineage, by_pid, install_dir)
         else:
@@ -216,6 +226,7 @@ def _win32():
         (kernel32.GetProcessTimes, [handle, filetime, filetime, filetime, filetime],
          wintypes.BOOL),
         (kernel32.TerminateProcess, [handle, wintypes.UINT], wintypes.BOOL),
+        (kernel32.WaitForSingleObject, [handle, wintypes.DWORD], wintypes.DWORD),
         (kernel32.GetExitCodeProcess, [handle, ctypes.POINTER(wintypes.DWORD)],
          wintypes.BOOL),
         (kernel32.CloseHandle, [handle], wintypes.BOOL),
@@ -242,15 +253,21 @@ def _created(w, handle):
     return (times[0].dwHighDateTime << 32) | times[0].dwLowDateTime
 
 
-def _image(w, pid, buffer):
-    """``(full image path, creation time)``; ``(None, None)`` when access is denied."""
+def _image(w, pid, buffer, check_worker):
+    """Image, creation time and verified Mixar worker role when readable."""
     handle = w.kernel32.OpenProcess(_PROCESS_QUERY_LIMITED_INFORMATION, False, pid)
     if not handle:
-        return None, None
+        return None, None, ""
     try:
         size = w.wintypes.DWORD(len(buffer))
         ok = w.kernel32.QueryFullProcessImageNameW(handle, 0, buffer, w.ctypes.byref(size))
-        return (buffer.value if ok else None), _created(w, handle)
+        path = buffer.value if ok else None
+        script = ""
+        if path and check_worker:
+            from .win_worker_identity import identify
+
+            script = identify(handle, path)
+        return path, _created(w, handle), script
     finally:
         w.kernel32.CloseHandle(handle)
 
@@ -297,11 +314,12 @@ def _process_table() -> list:
         more = w.kernel32.Process32FirstW(snapshot, w.ctypes.byref(entry))
         while more:
             pid = int(entry.th32ProcessID)
-            path, created = _image(w, pid, buffer)
+            check_worker = entry.szExeFile.lower() in _MIXAR_BINARIES and pid not in windowed
+            path, created, worker = _image(w, pid, buffer, check_worker)
             rows.append({
                 "pid": pid, "ppid": int(entry.th32ParentProcessID),
                 "name": entry.szExeFile, "path": path, "created": created,
-                "has_window": pid in windowed,
+                "has_window": pid in windowed, "worker_script": worker, "same_logon": bool(worker),
             })
             more = w.kernel32.Process32NextW(snapshot, w.ctypes.byref(entry))
     finally:
@@ -367,17 +385,23 @@ def terminate(holder) -> bool:
 
     The PID is re-identified by its creation time first, so a process that
     reused it since the snapshot is never ended in its place.
+    TerminateProcess only starts the exit, and fails on a process that is
+    already exiting (the gate runs again right after a background wait
+    ended a worker), so its result is not the answer: the process handle
+    is, signalled once the process is gone, waited for up to _END_WAIT_MS.
     """
     try:
         w = _win32()
         handle = w.kernel32.OpenProcess(
-            _PROCESS_TERMINATE | _PROCESS_QUERY_LIMITED_INFORMATION, False, int(holder.pid))
+            _PROCESS_TERMINATE | _PROCESS_QUERY_LIMITED_INFORMATION | _SYNCHRONIZE,
+            False, int(holder.pid))
         if not handle:
             return w.ctypes.get_last_error() == _ERROR_INVALID_PARAMETER
         try:
             if holder.created is not None and _created(w, handle) != holder.created:
                 return True  # the process we classified has already exited
-            return bool(w.kernel32.TerminateProcess(handle, 1))
+            w.kernel32.TerminateProcess(handle, 1)
+            return w.kernel32.WaitForSingleObject(handle, _END_WAIT_MS) == _WAIT_OBJECT_0
         finally:
             w.kernel32.CloseHandle(handle)
     except Exception as e:  # noqa: BLE001 - reported to the caller as "still running"

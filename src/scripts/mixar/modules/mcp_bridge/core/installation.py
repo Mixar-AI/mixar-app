@@ -125,8 +125,8 @@ def provision(python, script, executable, enabled=True):
     """(Re)write the launcher; the app does so on every start (runtime._tick).
 
     ``features`` names what this Mixar's launcher honours (a reader that knows
-    only ``version`` 1 ignores it): the Claude plugin starts only a launcher
-    whose record lists "hide_media_generation", so an older Mixar fails closed.
+    only ``version`` 1 ignores it): the Claude plugin checks for its scene-tools
+    capability here before starting the restricted launcher.
     """
     root = directory()
     root.mkdir(mode=0o700, parents=True, exist_ok=True)

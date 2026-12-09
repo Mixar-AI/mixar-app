@@ -103,6 +103,7 @@ class JSONRPCWebSocketClient(SocketConnection, SocketDispatch, SocketRequests):
         self._host = host
         self._connection_id = connection_id
         self._token_getter = token_getter
+        self._socket_token = None
         self._blender_version = blender_version
         self._addon_version = addon_version
         self._device_id = device_id

@@ -93,6 +93,16 @@ def test_new_tab_is_made_by_the_drawer_path_and_gets_a_session(tabs):
     assert [(entry["name"], entry["shown"]) for entry in listed] == [("Pool", False), ("Classroom", True)]
 
 
+def test_listing_does_not_initialize_missing_ids(tabs):
+    tab = Tab(name="Legacy", mixie_session_id="")
+    tabs.tabs.append(tab)
+    assert scene_tabs.list_scenes()["scenes"][-1]["session"] == ""
+    assert scene_tabs.list_scenes()["scenes"][-1]["session"] == ""
+    assert tab.mixie_session_id == ""
+    initialized = scene_tabs.ensure_session_id(tab)
+    assert initialized and scene_tabs.list_scenes()["scenes"][-1]["session"] == initialized
+
+
 def test_switch_needs_one_matching_tab(tabs):
     assert scene_tabs.switch_scene("sess-pool")["name"] == "Pool"
     with pytest.raises(UIError, match="mixar_scenes"):

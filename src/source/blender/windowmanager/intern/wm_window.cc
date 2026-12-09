@@ -2136,6 +2136,22 @@ bool Mixar_window_resize_dispatch_active()
   return g_mixar_resize_dispatch_depth > 0;
 }
 
+/* Mixar: a window whose position changed and whose size did not has nothing to
+ * refresh or redraw. Its regions are laid out against its own size, and the OS
+ * compositor carries its pixels along. Upstream answers the change with
+ * `NC_SCREEN | NA_EDITED` and `NC_WINDOW | NA_EDITED` all the same, and those
+ * reach every window: each screen is refreshed and every region of every
+ * window redrawn. The Agent island and pill are frameless windows the user
+ * drags, and the pill is re-seated on each island move, so one step of a drag
+ * cost two full redraws of the main window, 3D viewport included, and the
+ * window fell behind the pointer. The size comparison decides, not the event
+ * type: X11 reports a moved window as a size event. A DPI or native-resolution
+ * change is a separate event and keeps its own refresh. */
+static bool wm_window_change_is_move_only(const wmWindow *win, const int size_before[2])
+{
+  return win->sizex == size_before[0] && win->sizey == size_before[1];
+}
+
 bool Mixar_window_gpu_context_push(const wmWindowManager *wm, wmWindow *win)
 {
   if (wm == nullptr || win == nullptr || wm->runtime == nullptr || win->runtime == nullptr ||
@@ -2315,8 +2331,11 @@ static bool ghost_event_proc(const GHOST_IEvent *ghost_event, GHOST_TUserDataPtr
          *
          * It might be good to eventually do that at GHOST level, but that is for another time.
          */
+        const int size_before[2] = {win->sizex, win->sizey};
         if (wm_window_update_size_position(win)) {
           const bScreen *screen = WM_window_get_active_screen(win);
+          /* Mixar: see #wm_window_change_is_move_only. */
+          const bool move_only = wm_window_change_is_move_only(win, size_before);
 
           /* Debug prints. */
           if (G.debug & G_DEBUG_EVENTS) {
@@ -2350,10 +2369,15 @@ static bool ghost_event_proc(const GHOST_IEvent *ghost_event, GHOST_TUserDataPtr
             }
           }
 
-          wm_window_make_drawable(wm, win);
-          BKE_icon_changed(screen->id.icon_id);
-          WM_event_add_notifier_ex(wm, win, NC_SCREEN | NA_EDITED, nullptr);
-          WM_event_add_notifier_ex(wm, win, NC_WINDOW | NA_EDITED, nullptr);
+          /* Mixar: a move asks for no refresh. The pass below still runs, so
+           * timers and redraws that are already pending are served from inside
+           * a Win32 title-bar move, which does not return to the main loop. */
+          if (!move_only) {
+            wm_window_make_drawable(wm, win);
+            BKE_icon_changed(screen->id.icon_id);
+            WM_event_add_notifier_ex(wm, win, NC_SCREEN | NA_EDITED, nullptr);
+            WM_event_add_notifier_ex(wm, win, NC_WINDOW | NA_EDITED, nullptr);
+          }
 
 #if defined(__APPLE__) || defined(WIN32)
           /* MACOS and WIN32 don't return to the main-loop while resize. */

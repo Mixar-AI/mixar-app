@@ -74,14 +74,18 @@ class MIXAR_OT_crashed_session_prompt(Operator):
         from mixar.modules.session_recovery import runtime
         offer = runtime.current_offer()
         if offer is None:
-            self.layout.label(text="Nothing to restore")
             return
         col = self.layout.column()
         col.label(text=runtime.describe(offer)["detail"])
         col.label(text="Nothing is written to your project until you save.")
         col.separator()
-        col.operator("mixar.discard_crashed_session", text="Start fresh instead",
-                     emboss=False).surface = 'DIALOG'
+        # The dialog keeps itself open (BLOCK_KEEP_OPEN): a plain operator
+        # button would discard and leave it up, empty (#2047). A popup-confirm
+        # button closes it first. No cancel button of its own, and
+        # cancel_default keeps the dialog's Restore / Cancel row (that row is
+        # dropped when another button is the active default).
+        col.template_popup_confirm("mixar.discard_crashed_session", text="Start fresh instead",
+                                   cancel_text="", cancel_default=True).surface = 'DIALOG'
 
     def execute(self, context):
         from mixar.modules.session_recovery import runtime

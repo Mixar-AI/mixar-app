@@ -93,8 +93,6 @@ def send_continue(scene, text: str = CONTINUE_MESSAGE) -> bool:
 
     if not can_send_continue(scene):
         return False
-    previous = scene.mixie_chat_input
-    scene.mixie_chat_input = text
     # The send operator reads context.scene: pin the parked tab's scene for
     # the call so a background tab resumes into ITS chat, then restore.
     window = getattr(bpy.context, "window", None) or next(iter(bpy.context.window_manager.windows), None)
@@ -102,10 +100,11 @@ def send_continue(scene, text: str = CONTINUE_MESSAGE) -> bool:
     try:
         if window is not None and shown is not scene:
             window.scene = scene
-        result = bpy.ops.mixie_chat.send_message('EXEC_DEFAULT')
+        result = bpy.ops.mixie_chat.send_message(
+            'EXEC_DEFAULT', message_override=text, preserve_composer=True,
+        )
     except Exception as exc:
         logger.warning(f"[PARKED] continue send failed: {exc}")
-        scene.mixie_chat_input = previous
         return False
     finally:
         if window is not None and shown is not None and window.scene is not shown:
@@ -113,25 +112,24 @@ def send_continue(scene, text: str = CONTINUE_MESSAGE) -> bool:
                 window.scene = shown
             except Exception:  # noqa: BLE001
                 pass
-    if result != {'FINISHED'}:
-        scene.mixie_chat_input = previous
-        return False
-    return True
+    return result == {'FINISHED'}
 
 
-def _fire_resume(scene_name: str, open_count: int) -> None:
-    """Main-thread: announce, then continue. State re-check catches a turn the
-    user started between the ask and the answer."""
+def _fire_resume(scene_uid: int, session_id: str, open_count: int) -> None:
+    """Recheck the current scene and chat before applying an asynchronous report."""
     import bpy
 
-    from ..constants import SessionState
+    from mixar.modules.session_recovery.runtime import BUBBLE_PREFIX
     from .session import get_session_manager
 
-    scene = bpy.data.scenes.get(scene_name)
-    if scene is None:
+    scene = next((item for item in bpy.data.scenes if item.session_uid == scene_uid), None)
+    if scene is None or get_session_manager().get_session_id(scene) != session_id:
         return
-    session = get_session_manager()
-    if session.get_state(scene) != SessionState.IDLE or session.run_open(scene):
+    if not can_send_continue(scene):
+        return
+    if any(message.bubble_id.startswith(BUBBLE_PREFIX) for message in scene.mixie_chat_messages):
+        return  # The crash restore notice lets the user approve work on the saved scene.
+    if not claim_resume(session_id):
         return
     notice = scene.mixie_chat_messages.add()
     notice.sender = 'AGENT'
@@ -176,7 +174,7 @@ def schedule_after_connect(base_url: str) -> None:
                     continue
                 if not claim_check(sid):
                     continue
-                candidates.append((sc.name, sid))
+                candidates.append((sc.session_uid, sid))
             if not candidates:
                 return
             threading.Thread(
@@ -190,10 +188,10 @@ def schedule_after_connect(base_url: str) -> None:
 
 
 def _ask(base_url: str, token: str,
-         candidates: list[tuple[str, str]]) -> None:
+         candidates: list[tuple[int, str]]) -> None:
     from .main_thread_executor import run_on_main_thread
 
-    for scene_name, sid in candidates:
+    for scene_uid, sid in candidates:
         report = fetch_parked_report(base_url, token, sid)
         if not report or not report.get("has_parked"):
             continue
@@ -203,12 +201,6 @@ def _ask(base_url: str, token: str,
                 f"{report.get('open_count')} — left to the user"
             )
             continue
-        if not claim_resume(sid):
-            continue
         open_count = int(report.get("open_count") or 1)
-        logger.info(
-            f"[PARKED] auto-resuming {sid[:8]} ({open_count} open task(s))"
-        )
-        run_on_main_thread(lambda n=scene_name, c=open_count:
-                           _fire_resume(n, c))
-        # Every parked tab resumes (claim_resume keeps it one per session).
+        run_on_main_thread(lambda uid=scene_uid, session_id=sid, count=open_count:
+                           _fire_resume(uid, session_id, count))

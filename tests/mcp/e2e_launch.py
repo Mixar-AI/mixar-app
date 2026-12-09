@@ -76,6 +76,8 @@ def launch(options):
     config.chmod(0o600)
     marker = {"app": str(app), "harness": str(harness), "qa_port": options.qa_port,
               "normal_input": bool(options.normal_input)}
+    if options.discovery_dir:
+        marker["discovery_dir"] = str(options.discovery_dir.resolve())
     pid = start(directory, marker, mode="w")
     print(json.dumps({"pid": pid, "profile": str(profile),
                       "qa_port": options.qa_port, "backend_url": fixture["backend_url"]}))
@@ -86,7 +88,7 @@ def start(directory, marker, blend=None, mode="a"):
     temporary CLAUDE_CONFIG_DIR or CODEX_HOME) is inherited."""
     env = dict(os.environ, MIXAR_QA="1", MIXAR_USER_RESOURCES=str(directory / "profile"),
                MIXAR_QA_OUT=str(directory), MIXAR_QA_PORT=str(marker["qa_port"]),
-               MIXAR_MCP_DISCOVERY_DIR=str(directory / "discovery"),
+               MIXAR_MCP_DISCOVERY_DIR=marker.get("discovery_dir", str(directory / "discovery")),
                MIXAR_OPERATION_HISTORY_DIR=str(directory / "ophistory"))
     with (directory / "app.log").open(mode) as log:
         process = subprocess.Popen([
@@ -107,7 +109,8 @@ def relaunch(directory, blend=None):
     with socket.socket() as probe:
         if probe.connect_ex(("127.0.0.1", marker["qa_port"])) == 0:
             raise RuntimeError("QA port still belongs to a running process")
-    pid = start(directory, {key: marker[key] for key in ("app", "harness", "qa_port", "normal_input")}, blend)
+    settings = {key: marker[key] for key in ("app", "harness", "qa_port", "normal_input", "discovery_dir") if key in marker}
+    pid = start(directory, settings, blend)
     print(json.dumps({"pid": pid, "file": str(blend) if blend else None}))
 
 
@@ -117,6 +120,7 @@ def main():
     parser.add_argument("--app", type=Path)
     parser.add_argument("--qa-harness", type=Path)
     parser.add_argument("--qa-port", type=int, default=4797)
+    parser.add_argument("--discovery-dir", type=Path, help="Use an isolated plugin home’s .mixar/mcp directory")
     parser.add_argument("--normal-input", action="store_true", help="Test production native input without QA event simulation")
     parser.add_argument("--stop", action="store_true")
     parser.add_argument("--relaunch", nargs="?", const="", metavar="FILE",

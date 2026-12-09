@@ -99,7 +99,8 @@ def target_ref(target: RenderTarget) -> dict:
     """A serialisable handle the running job can re-resolve on each callback."""
     ref = {
         "kind": "SHOT" if isinstance(target, ShotRenderTarget) else "CAMERA",
-        "camera_name": getattr(target.camera, "name", ""),
+        "camera_name": target.camera.name,
+        "camera_uid": target.camera.session_uid,
         "frame_start": target.frame_start,
         "frame_end": target.frame_end,
         "kinds": tuple(target.kinds),
@@ -110,6 +111,20 @@ def target_ref(target: RenderTarget) -> dict:
     if ref["kind"] == "SHOT":
         ref["shot_id"] = target.shot.shot_id
     return ref
+
+
+def resolve_session_id(collection, ref: dict, key: str):
+    """Resolve a renamed ID once and cache its new name for render progress ticks."""
+    name_key = key + "_name"
+    uid = ref[key + "_uid"]
+    item = collection.get(ref[name_key])
+    if item is not None and item.session_uid == uid:
+        return item
+    for item in collection:
+        if item.session_uid == uid:
+            ref[name_key] = item.name
+            return item
+    return None
 
 
 def resolve_status_owner(scene, ref: dict):
@@ -129,9 +144,7 @@ def resolve_status_owner(scene, ref: dict):
 
 def resolve_target(scene, ref: dict):
     """Rebuild the target from *ref*, or ``None`` if what it named is gone."""
-    import bpy
-
-    camera = bpy.data.objects.get(ref.get("camera_name", ""))
+    camera = resolve_session_id(scene.objects, ref, "camera")
     if camera is None or camera.type != 'CAMERA':
         return None
     common = {

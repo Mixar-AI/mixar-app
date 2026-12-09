@@ -104,7 +104,7 @@ def process_identity(pid: int):
 
 
 def write(directory: str, helper_pid: int, target_version: str, attempt_id: str,
-          target: str = "") -> bool:
+          target: str = "", trigger: str = "") -> bool:
     """Record the helper just spawned. Never raises; False when not written.
 
     *target* is the install location it replaces (``InstallLocation.target``):
@@ -127,6 +127,7 @@ def write(directory: str, helper_pid: int, target_version: str, attempt_id: str,
             "target_version": target_version or "",
             "attempt_id": attempt_id or "",
             "target": target or "",
+            "trigger": trigger,
             "written_at": time.time(),
         }
         with open(temporary, "w", encoding="utf-8") as handle:
@@ -289,6 +290,9 @@ def check_startup(running_version: str, running_target: str = ""):
             logger.info("Could not judge the update marker in %s - leaving it", directory)
             continue
         if verdict is False:
+            if staging._is_windows() and record and record.get("attempt_id") and record.get("target"):
+                # The delayed result report needs this marker even when the helper never wrote a result.
+                continue
             logger.info("Removing stale update marker in %s", directory)
             remove(directory)
             continue

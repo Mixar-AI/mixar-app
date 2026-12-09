@@ -465,8 +465,9 @@ class MIXIE_CHAT_OT_resume_previous_task(Operator):
 
         scene = context.scene
         session = get_session_manager()
-        target_session = self.session_id or session.get_session_id(scene)
-        if not target_session:
+        current_session = session.get_session_id(scene)
+        target_session = self.session_id or current_session
+        if not target_session or target_session != current_session:
             self.report({'WARNING'}, "No session to resume")
             return {'CANCELLED'}
 
@@ -502,6 +503,7 @@ class MIXIE_CHAT_OT_resume_previous_task(Operator):
         )
         started = turn_transport.resume_stream(target_session)
         if not started:
+            self._reset_loader_bubbles(scene)
             session.set_state(scene, SessionState.IDLE)
             self.report({'WARNING'}, "Could not resume the previous task")
             return {'CANCELLED'}

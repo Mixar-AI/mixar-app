@@ -265,7 +265,7 @@ def test_the_installation_record_says_this_mixar_honours_the_variable(tmp_path):
     text = (installation.directory() / "installation.json").read_text()
     assert json.loads(text) == {"version": 1, "python": str(tmp_path / "python"), "script": str(tmp_path / "mcp.py"),
                                 "executable": str(tmp_path / "Mixar"), "enabled": True,
-                                "features": ["hide_media_generation"]}
+                                "features": ["hide_media_generation", "claude_scene_tools_v1", "generation_operations_v1"]}
     assert '"hide_media_generation"' in text  # What the plugin's start script checks.
     assert installation.disabled() is False
 
@@ -295,3 +295,23 @@ def test_backend_tools_keep_the_backends_titles():
     listed = session(Offline(hide_media=False))[3]
     assert listed["execute_bpy_script"].title is None
     assert listed["enqueue_generation"].title == "Generate a 3D model"
+
+
+def test_claude_scene_snapshot_never_falls_back_to_other_catalogs():
+    tool_snapshot.save([GENERATE])
+    tool_snapshot.save([NO_MEDIA_GENERATE], no_media=True)
+    assert tool_snapshot.load(no_media=True, scene_only=True) is None
+    assert tool_snapshot.save([TOOL], scene_only=True)
+    assert tool_snapshot.load(scene_only=True) == [TOOL]
+    assert tool_snapshot.load() == [GENERATE]
+    assert tool_snapshot.load(no_media=True) == [NO_MEDIA_GENERATE]
+
+
+def test_claude_routes_to_a_separate_backend_and_omits_the_guide():
+    client = connector.Connector(scene_only=True)
+    assert client.backend_path == "/mcp/claude-scene-v1"
+    assert client.hide_media
+    assert connector.Connector().backend_path == "/mcp"
+    options = stdio_server.create_server(client).create_initialization_options()
+    assert not options.instructions and options.capabilities.tools
+    assert not options.capabilities.resources and not options.capabilities.prompts

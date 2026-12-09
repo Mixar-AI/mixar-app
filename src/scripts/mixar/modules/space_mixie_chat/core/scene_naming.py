@@ -19,6 +19,8 @@ import re
 
 from mixar.modules.common.scenes_log import slog
 
+from ..constants import is_agent_reply
+
 #: Blender's own names for new scenes: ``Scene``, ``Scene.001``, ``Scene 7``.
 _DEFAULT_TAB = re.compile(r"^Scene(?:\.\d{3}|\s\d+)?$")
 #: Filler that says nothing about the task when it opens the prompt.
@@ -79,7 +81,7 @@ def is_first_prompt(scene) -> bool:
     # The send path also adds an AGENT loader placeholder (empty text,
     # loader_visible) before this runs; only a reply with text counts.
     agents = sum(1 for m in messages
-                 if getattr(m, "sender", "") == "AGENT"
+                 if is_agent_reply(m)
                  and (getattr(m, "text", "") or "").strip()
                  and not getattr(m, "loader_visible", False))
     return users <= 1 and agents == 0

@@ -63,19 +63,22 @@ def list_addons(version_dir: Path) -> list[PluginInfo]:
     out: list[PluginInfo] = []
     try:
         entries = sorted(addons_dir.iterdir(), key=lambda p: p.name.lower())
-    except (FileNotFoundError, NotADirectoryError, PermissionError):
+    except OSError:
         return out
 
     for entry in entries:
         if _skip(entry.name):
             continue
-        if entry.is_dir():
-            # A package add-on must have an __init__.py at its root.
-            if not (entry / "__init__.py").is_file():
-                continue
-            out.append(PluginInfo(entry.name, KIND_ADDON, entry, is_dir=True))
-        elif entry.suffix == ".py" and entry.stem != "__init__":
-            out.append(PluginInfo(entry.stem, KIND_ADDON, entry, is_dir=False))
+        try:
+            if entry.is_dir():
+                # A package add-on must have an __init__.py at its root.
+                if (entry / "__init__.py").is_file():
+                    out.append(PluginInfo(entry.name, KIND_ADDON, entry, is_dir=True))
+            elif entry.suffix == ".py" and entry.stem != "__init__" and entry.is_file():
+                out.append(PluginInfo(entry.stem, KIND_ADDON, entry, is_dir=False))
+        except OSError:
+            # An entry may become inaccessible after the directory was listed.
+            continue
     return out
 
 

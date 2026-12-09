@@ -27,12 +27,21 @@ except ImportError:
 
 logger = get_logger(__name__)
 
+SESSION_REVOKED = -32019
+
 
 class SocketDispatch:
     def _handle_message(self, msg: dict) -> None:
         """Handle incoming JSON-RPC message."""
         # Check if it's a response (to our ping, handshake, or send_request)
         if "result" in msg or "error" in msg:
+            error = msg.get("error")
+            if isinstance(error, dict) and error.get("code") == SESSION_REVOKED and self._connected:
+                # Leave the reader after this callback. The normal reconnect path
+                # refreshes on its worker and hands a definitive rejection to sign-in.
+                self._auth.record_failure(self._socket_token)
+                self._connected = False
+                self._diag.end("session_revoked")
             msg_id = msg.get("id")
             if msg_id:
                 # The server read something we sent: the only proof the
@@ -49,7 +58,6 @@ class SocketDispatch:
                         # refused turn command (the guest door: rate limit,
                         # kill switch) delivered as ``None`` here was never
                         # settled — the chat sat BUSY until a relaunch.
-                        error = msg.get("error")
                         payload = error if isinstance(error, dict) else msg.get("result")
                         cb(payload)
                     except Exception as e:

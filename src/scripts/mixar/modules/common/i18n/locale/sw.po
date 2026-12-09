@@ -2993,6 +2993,15 @@ msgstr ""
 msgid "Mixar will update once its background tasks finish"
 msgstr ""
 
+msgid "Render worker"
+msgstr ""
+
+msgid "Asset preview worker"
+msgstr ""
+
+msgid "Local model server"
+msgstr ""
+
 msgid "In-app updates aren't supported on this platform"
 msgstr "Masasisho ndani ya programu hayatumiki kwenye jukwaa hili"
 
@@ -3176,7 +3185,10 @@ msgstr ""
 msgid "Finishing background work"
 msgstr ""
 
-msgid "The update starts automatically when Mixar's background tasks finish."
+msgid "The update starts when this work finishes: {work}."
+msgstr ""
+
+msgid "Still running: {work}. Click Restart & Update when it finishes."
 msgstr ""
 
 msgid "Mixar is finishing an update"
@@ -3860,6 +3872,12 @@ msgstr "Geuka digrii 180 kamili pale pale"
 msgid "Stay in place with a gentle breathing sway"
 msgstr "Kaa pale pale na mtikisiko laini wa kupumua"
 
+msgid "That camera is no longer in the scene"
+msgstr ""
+
+msgid "Only cameras local to this scene can be deleted here"
+msgstr ""
+
 msgid "Orbit Left"
 msgstr "Obiti Kushoto"
 
@@ -4114,9 +4132,6 @@ msgstr "Futa kamera"
 
 msgid "Remove this camera from the scene, along with the shots and camera motion that belong to it"
 msgstr "Ondoa kamera hii kutoka mandhari, pamoja na shoti na mwendo wa kamera unaoiumiliki"
-
-msgid "That camera is no longer in the file"
-msgstr "Kamera hiyo haipo tena katika faili"
 
 msgid "Could not delete {name}: {error}"
 msgstr "Haikuweza kufuta {name}: {error}"
@@ -20526,6 +20541,9 @@ msgstr "Imeshindwa kutuma ingizo"
 msgid "Failed to send message"
 msgstr "Imeshindwa kutuma ujumbe"
 
+msgid "I created “{scene}”. You can open it from Scene tabs."
+msgstr ""
+
 msgid "You're out of credits"
 msgstr "Krediti zako zimeisha"
 
@@ -28411,6 +28429,9 @@ msgid "Reveal Scenes Drawer"
 msgstr ""
 
 msgid "Slide out the scene tabs without toggling an open drawer"
+msgstr ""
+
+msgid "Optional ID session_uid of the scene card to bring into view"
 msgstr ""
 
 msgid "Toggle Scenes Drawer"
