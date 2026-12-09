@@ -4109,6 +4109,15 @@ msgstr "Kilépés a légifelvételből"
 msgid "Return from the aerial view to the camera"
 msgstr "Visszatérés a légifelvételből a kamerához"
 
+msgid "Set Aspect"
+msgstr "Képarány beállítása"
+
+msgid "Apply a director-facing aspect preset to native render settings"
+msgstr "Rendezői képarány-előbeállítás alkalmazása a natív renderbeállításokon"
+
+msgid "Aspect"
+msgstr "Képarány"
+
 msgid "Custom Aspect Ratio"
 msgstr "Egyéni képarány"
 
@@ -4207,15 +4216,6 @@ msgstr "Ismert gyújtótávolság-előbeállítás alkalmazása az aktív snittk
 
 msgid "Lens"
 msgstr "Lencsék"
-
-msgid "Set Aspect"
-msgstr "Képarány beállítása"
-
-msgid "Apply a director-facing aspect preset to native render settings"
-msgstr "Rendezői képarány-előbeállítás alkalmazása a natív renderbeállításokon"
-
-msgid "Aspect"
-msgstr "Képarány"
 
 msgid "Set Lens Type"
 msgstr "Lencsetípus beállítása"
@@ -6272,6 +6272,69 @@ msgstr "A jelenetgenerálás sikertelen"
 msgid "Skipping '{name}': exported file is {size:.1f}MB (max {limit}MB)"
 msgstr "Kihagyva: „{name}”: az exportált fájl {size:.1f} MB (max. {limit} MB)"
 
+msgid "Remove Background"
+msgstr ""
+
+msgid "Cut the subject out onto a transparent background"
+msgstr ""
+
+msgid "Cut Out…"
+msgstr ""
+
+msgid "Cut out what you describe onto a transparent background"
+msgstr ""
+
+msgid "Split into Layers"
+msgstr ""
+
+msgid "Separate the background and each element into full-size layers"
+msgstr ""
+
+msgid "Upscale to 2K"
+msgstr ""
+
+msgid "Upscale without changing the content"
+msgstr ""
+
+msgid "Upscale to 4K"
+msgstr ""
+
+msgid "Upscale to 8K"
+msgstr ""
+
+msgid "Upscale without changing the content (costs more)"
+msgstr ""
+
+msgid "Depth Map"
+msgstr "Mélységtérkép"
+
+msgid "A grayscale depth map aligned to the image (near is white)"
+msgstr ""
+
+msgid "Normal Map"
+msgstr "Normáltérkép"
+
+msgid "A tangent-space normal map aligned to the image"
+msgstr ""
+
+msgid "Vectorize to SVG…"
+msgstr ""
+
+msgid "Redraw the image as a layered SVG you can save"
+msgstr ""
+
+msgid "Edit Masked Area…"
+msgstr ""
+
+msgid "Change only the active mask's area and keep every other pixel"
+msgstr ""
+
+msgid "Describe what you want first"
+msgstr ""
+
+msgid "Make a mask on this image first (Magic Select, Box or Lasso)"
+msgstr ""
+
 msgid "PBR generation failed"
 msgstr "A PBR-generálás sikertelen"
 
@@ -6749,26 +6812,8 @@ msgstr "A rekonstrukciós feladat beküldése sikertelen"
 msgid "No image provided"
 msgstr "Nincs megadva kép"
 
-msgid "Image not uploaded"
-msgstr "A kép nincs feltöltve"
-
-msgid "No request_id in response"
-msgstr "Nincs request_id a válaszban"
-
-msgid "Segmentation timed out; please try again"
-msgstr "A szegmentálás időtúllépéssel megszakadt; próbálja újra"
-
-msgid "Empty mask response"
-msgstr "Üres maszkválasz"
-
-msgid "Segmentation timed out"
-msgstr "A szegmentálás időtúllépéssel megszakadt"
-
-msgid "Compression failed: {error}"
-msgstr "A tömörítés sikertelen: {error}"
-
-msgid "No job_id in response"
-msgstr "Nincs job_id a válaszban"
+msgid "Couldn't prepare the image"
+msgstr ""
 
 msgid "Unsupported splat file type '{ext}' (expected .spz or .ply)"
 msgstr "Nem támogatott splat fájltípus: „{ext}” (.spz vagy .ply várt)"
@@ -7049,8 +7094,8 @@ msgstr "Válasszon olyan katalógusmodellt, amely legalább 2 referenciaképet f
 msgid "Optional direction"
 msgstr "Opcionális irány"
 
-msgid "Each component job generates the selected number of distinct views from its cutout and lossless SAM3 mask"
-msgstr "Minden komponensfeladat a kivágásából és a veszteségmentes SAM3-maszkjából generálja a választott számú, egymástól különböző nézetet"
+msgid "Each component job generates the selected number of distinct views from its cutout and lossless mask"
+msgstr ""
 
 msgid "Generate {components} Component(s) × {views} View(s)"
 msgstr "{components} komponens × {views} nézet generálása"
@@ -7235,8 +7280,8 @@ msgstr "Igaz, ha dobozos szegmentálási API-kérés van folyamatban"
 msgid "Box Select Has Selection"
 msgstr "A dobozkijelölésnek van kijelölése"
 
-msgid "Whether a valid box selection exists for SAM processing"
-msgstr "Igaz, ha van érvényes dobozkijelölés a SAM feldolgozásához"
+msgid "Whether a valid box selection exists for AI segmentation"
+msgstr ""
 
 msgid "Lasso Select SAM Pending"
 msgstr "Lasszókijelölés SAM függőben"
@@ -7247,8 +7292,8 @@ msgstr "Igaz, ha lasszó- vagy maszk-szegmentálási API-kérés van folyamatban
 msgid "Lasso Select Has Selection"
 msgstr "A lasszókijelölésnek van kijelölése"
 
-msgid "Whether a valid lasso selection exists for SAM refinement"
-msgstr "Igaz, ha van érvényes lasszókijelölés a SAM finomításához"
+msgid "Whether a valid lasso selection exists for AI refinement"
+msgstr ""
 
 msgid "Lasso Creates Nodes"
 msgstr "A lasszó csomópontokat hoz létre"
@@ -7763,6 +7808,12 @@ msgstr "Igaz, ha egy elengedett kapcsolat megnyitotta a folytatás menüt"
 msgid "Canvas position where the dragged link was released"
 msgstr "A vászon azon helye, ahol a húzott kapcsolatot elengedték"
 
+msgid "Image Tools"
+msgstr ""
+
+msgid "No image tools are available right now"
+msgstr ""
+
 msgid "Group name"
 msgstr "Csoport neve"
 
@@ -8110,8 +8161,8 @@ msgstr "Gyorsítótárazott kép a szegmensrávetítésekkel"
 msgid "Compressed Image"
 msgstr "Tömörített kép"
 
-msgid "Compressed version of image used for SAM segmentation"
-msgstr "A SAM szegmentáláshoz használt tömörített képváltozat"
+msgid "Compressed version of the image sent for AI segmentation"
+msgstr ""
 
 msgid "Scene Gen Job ID"
 msgstr "Jelenetgenerálási feladat azonosítója"
@@ -8140,8 +8191,8 @@ msgstr "A forrás karakterreferencia állandó moodboard-elem azonosítója"
 msgid "Component Source Segment"
 msgstr "Komponens forrásszegmense"
 
-msgid "Persistent SAM3 segment ID that guided this detail image"
-msgstr "A részletképet irányító állandó SAM3 szegmensazonosító"
+msgid "Persistent segment ID that guided this detail image"
+msgstr ""
 
 msgid "Component Name"
 msgstr "Komponens neve"
@@ -8806,8 +8857,8 @@ msgstr "A kijelölt aktív szegmensek száma"
 msgid "Character Component Details"
 msgstr "Karakterkomponens-részletek"
 
-msgid "Settings for SAM3-guided component detail images"
-msgstr "Beállítások a SAM3 által irányított komponens-részletképekhez"
+msgid "Settings for mask-guided component detail images"
+msgstr ""
 
 msgid "Image to 3D Subtab"
 msgstr "Képből 3D allap"
@@ -9085,8 +9136,8 @@ msgstr "Többszörös lasszós kijelölés:"
 msgid "Draw another loop or press Enter to finish"
 msgstr "Rajzoljon újabb hurkot, vagy a befejezéshez nyomja meg az Enter billentyűt"
 
-msgid "Finish & Refine with SAM3"
-msgstr "Befejezés és finomítás (SAM3)"
+msgid "Finish & Refine with AI"
+msgstr ""
 
 msgid "No segments yet"
 msgstr "Még nincsenek szegmensek"
@@ -9502,8 +9553,8 @@ msgstr "Az összes annotációs vonás eltávolítása a kijelölt képről."
 msgid "Identify and Select"
 msgstr "Azonosítás és kijelölés"
 
-msgid "Identify and select objects within box using SAM"
-msgstr "Objektumok azonosítása és kijelölése a dobozon belül a SAM segítségével"
+msgid "Cut out the object inside the box with AI"
+msgstr ""
 
 msgid "No target image"
 msgstr "Nincs célkép"
@@ -9973,6 +10024,60 @@ msgstr "Kép beillesztve a vágólapról"
 msgid "Failed to save clipboard image: {error}"
 msgstr "Nem sikerült menteni a vágólapon lévő képet: {error}"
 
+msgid "Save SVG"
+msgstr ""
+
+msgid "Save the selected Vectorize result as an SVG file"
+msgstr ""
+
+msgid "Select a Vectorize result first"
+msgstr ""
+
+msgid "Couldn't save the SVG: {error}"
+msgstr ""
+
+msgid "SVG saved"
+msgstr ""
+
+msgid "Image Tool"
+msgstr ""
+
+msgid "Run an image tool on the selected image"
+msgstr ""
+
+msgid "Describe"
+msgstr ""
+
+msgid "What to cut out, which elements to split, or what the masked area should become"
+msgstr ""
+
+msgid "Run"
+msgstr ""
+
+msgid "e.g. the red chair"
+msgstr ""
+
+msgid "Optional: which elements to separate"
+msgstr ""
+
+msgid "Optional: how the vector version should look"
+msgstr ""
+
+msgid "e.g. a blue ceramic mug"
+msgstr ""
+
+msgid "Select one image first"
+msgstr ""
+
+msgid "No image model offers this tool right now"
+msgstr ""
+
+msgid "This is already running"
+msgstr ""
+
+msgid "Image tool failed"
+msgstr ""
+
 msgid "Generate 3D Model"
 msgstr "3D-modell generálása"
 
@@ -10141,8 +10246,8 @@ msgstr "A referenciakép nem található"
 msgid "Refine Selection"
 msgstr "Kijelölés finomítása"
 
-msgid "Refine lasso selection using SAM"
-msgstr "Lasszós kijelölés finomítása a SAM segítségével"
+msgid "Refine the lasso selection into a clean cut-out with AI"
+msgstr ""
 
 msgid "No valid lasso loops"
 msgstr "Nincsenek érvényes lasszóhurkok"
@@ -10297,8 +10402,8 @@ msgstr "Egy szegmens törlése"
 msgid "Upload for Segmentation"
 msgstr "Feltöltés szegmentáláshoz"
 
-msgid "Upload image for AI segmentation"
-msgstr "Kép feltöltése MI-alapú szegmentáláshoz"
+msgid "Prepare the image for AI segmentation"
+msgstr ""
 
 msgid "Image Index"
 msgstr "Képindex"
@@ -10683,6 +10788,9 @@ msgstr "Szegmensből 3D"
 
 msgid "Open segment to 3D dialog for image segmentation and scene generation"
 msgstr "A szegmensből 3D párbeszéd megnyitása képszegmentáláshoz és jelenetgeneráláshoz"
+
+msgid "Finish & Refine with SAM3"
+msgstr "Befejezés és finomítás (SAM3)"
 
 msgid "Segments ({count}):"
 msgstr "Szegmensek ({count}):"
@@ -14696,9 +14804,6 @@ msgstr "Minden csatorna"
 msgid "Bump Map"
 msgstr "Buckatérkép"
 
-msgid "Normal Map"
-msgstr "Normáltérkép"
-
 msgid "Bump + Normal Map"
 msgstr "Bucka + normáltérkép"
 
@@ -15616,9 +15721,6 @@ msgid "Generate Mask with AI"
 msgstr ""
 
 msgid "Describe where the layer should show; AI generates a grayscale mask for it"
-msgstr ""
-
-msgid "Describe"
 msgstr ""
 
 msgid "What the mask shows, e.g. rust streaks, moss patches, chipped paint"
@@ -20283,9 +20385,6 @@ msgstr "Elfogadásra kerültek-e a generált anyagok"
 msgid "Last error message from Lookdev 360 generation"
 msgstr "Az utolsó hibaüzenet a Lookdev 360 generálásból"
 
-msgid "Depth Map"
-msgstr "Mélységtérkép"
-
 msgid "Depth map image for lookdev generation"
 msgstr "Mélységtérkép-kép a Lookdev-generáláshoz"
 
@@ -21348,6 +21447,9 @@ msgstr "Csevegőüzenet küldése WebSocketen"
 
 msgid "Send shortcut text while preserving the main composer draft"
 msgstr "Parancsikon-szöveg küldése a fő szerkesztő piszkozatának megtartásával"
+
+msgid "Leave draft text, media, and viewport marks in the composer"
+msgstr ""
 
 msgid "Converting handwriting…"
 msgstr "Kézírás átalakítása…"

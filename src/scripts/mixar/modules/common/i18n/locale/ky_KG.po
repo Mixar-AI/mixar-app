@@ -4109,6 +4109,15 @@ msgstr "Абадан көрүнүштөн чыгуу"
 msgid "Return from the aerial view to the camera"
 msgstr "Абадан көрүнүштөн камерага кайтат"
 
+msgid "Set Aspect"
+msgstr "Катышты коюу"
+
+msgid "Apply a director-facing aspect preset to native render settings"
+msgstr "Түпкү визуалдаштыруу ырастоолоруна режиссёрго ылайык катыш даяр ырастоосун колдонот"
+
+msgid "Aspect"
+msgstr "Катыш"
+
 msgid "Custom Aspect Ratio"
 msgstr "Ыңгайлаштырылган тараптар катышы"
 
@@ -4207,15 +4216,6 @@ msgstr "Активдүү план камерасына тааныш фокус �
 
 msgid "Lens"
 msgstr "Объектив"
-
-msgid "Set Aspect"
-msgstr "Катышты коюу"
-
-msgid "Apply a director-facing aspect preset to native render settings"
-msgstr "Түпкү визуалдаштыруу ырастоолоруна режиссёрго ылайык катыш даяр ырастоосун колдонот"
-
-msgid "Aspect"
-msgstr "Катыш"
 
 msgid "Set Lens Type"
 msgstr "Объектив түрүн коюу"
@@ -6272,6 +6272,69 @@ msgstr "Сахна генерациясы ишке ашкан жок"
 msgid "Skipping '{name}': exported file is {size:.1f}MB (max {limit}MB)"
 msgstr "'{name}' өткөрүлүп жиберилди: экспорттолгон файл {size:.1f}MB (эң көп {limit}MB)"
 
+msgid "Remove Background"
+msgstr ""
+
+msgid "Cut the subject out onto a transparent background"
+msgstr ""
+
+msgid "Cut Out…"
+msgstr ""
+
+msgid "Cut out what you describe onto a transparent background"
+msgstr ""
+
+msgid "Split into Layers"
+msgstr ""
+
+msgid "Separate the background and each element into full-size layers"
+msgstr ""
+
+msgid "Upscale to 2K"
+msgstr ""
+
+msgid "Upscale without changing the content"
+msgstr ""
+
+msgid "Upscale to 4K"
+msgstr ""
+
+msgid "Upscale to 8K"
+msgstr ""
+
+msgid "Upscale without changing the content (costs more)"
+msgstr ""
+
+msgid "Depth Map"
+msgstr "Тереңдик картасы"
+
+msgid "A grayscale depth map aligned to the image (near is white)"
+msgstr ""
+
+msgid "Normal Map"
+msgstr "Нормаль картасы"
+
+msgid "A tangent-space normal map aligned to the image"
+msgstr ""
+
+msgid "Vectorize to SVG…"
+msgstr ""
+
+msgid "Redraw the image as a layered SVG you can save"
+msgstr ""
+
+msgid "Edit Masked Area…"
+msgstr ""
+
+msgid "Change only the active mask's area and keep every other pixel"
+msgstr ""
+
+msgid "Describe what you want first"
+msgstr ""
+
+msgid "Make a mask on this image first (Magic Select, Box or Lasso)"
+msgstr ""
+
 msgid "PBR generation failed"
 msgstr "PBR генерация ишке ашкан жок"
 
@@ -6749,26 +6812,8 @@ msgstr "Реконструкция тапшырмасын жөнөтүү ишк�
 msgid "No image provided"
 msgstr "Сүрөт берилген жок"
 
-msgid "Image not uploaded"
-msgstr "Сүрөт жүктөп берилген жок"
-
-msgid "No request_id in response"
-msgstr "Жоопто request_id жок"
-
-msgid "Segmentation timed out; please try again"
-msgstr "Сегментациянын убакыты бүттү; кайра аракет кылыңыз"
-
-msgid "Empty mask response"
-msgstr "Бош маска жообу"
-
-msgid "Segmentation timed out"
-msgstr "Сегментациянын убакыты бүттү"
-
-msgid "Compression failed: {error}"
-msgstr "Кысуу ишке ашкан жок: {error}"
-
-msgid "No job_id in response"
-msgstr "Жоопто job_id жок"
+msgid "Couldn't prepare the image"
+msgstr ""
 
 msgid "Unsupported splat file type '{ext}' (expected .spz or .ply)"
 msgstr "Колдоого алынбаган сплат файл түрү '{ext}' (.spz же .ply күтүлгөн)"
@@ -7049,8 +7094,8 @@ msgstr "2+ үлгү сүрөт колдогон каталог моделин т
 msgid "Optional direction"
 msgstr "Милдеттүү эмес багыт"
 
-msgid "Each component job generates the selected number of distinct views from its cutout and lossless SAM3 mask"
-msgstr "Ар бир компонент тапшырмасы өз кесиндисинен жана жоготуусуз SAM3 маскасынан тандалган сандагы өзүнчө көрүнүштү генерациялайт"
+msgid "Each component job generates the selected number of distinct views from its cutout and lossless mask"
+msgstr ""
 
 msgid "Generate {components} Component(s) × {views} View(s)"
 msgstr "{components} компонент × {views} көрүнүш генерациялоо"
@@ -7235,8 +7280,8 @@ msgstr "Кутуча сегментациясынын API сурамы жүрү�
 msgid "Box Select Has Selection"
 msgstr "Кутуча тандоосунда тандоо бар"
 
-msgid "Whether a valid box selection exists for SAM processing"
-msgstr "SAM иштетүү үчүн жарактуу кутуча тандоосу барбы"
+msgid "Whether a valid box selection exists for AI segmentation"
+msgstr ""
 
 msgid "Lasso Select SAM Pending"
 msgstr "Лассо менен SAM тандоо күтүүдө"
@@ -7247,8 +7292,8 @@ msgstr "Лассо/маска сегментациясынын API сурамы 
 msgid "Lasso Select Has Selection"
 msgstr "Лассо тандоосунда тандоо бар"
 
-msgid "Whether a valid lasso selection exists for SAM refinement"
-msgstr "SAM тактоосу үчүн жарактуу лассо тандоосу барбы"
+msgid "Whether a valid lasso selection exists for AI refinement"
+msgstr ""
 
 msgid "Lasso Creates Nodes"
 msgstr "Лассо түйүндөрдү түзөт"
@@ -7763,6 +7808,12 @@ msgstr "Бошотулган шилтеме улантуу менюсун ачт
 msgid "Canvas position where the dragged link was released"
 msgstr "Сүйрөлгөн шилтеме бошотулган кенеп орду"
 
+msgid "Image Tools"
+msgstr ""
+
+msgid "No image tools are available right now"
+msgstr ""
+
 msgid "Group name"
 msgstr "Топтун аты"
 
@@ -8110,8 +8161,8 @@ msgstr "Сегмент үстүнөн коюулары колдонулган к
 msgid "Compressed Image"
 msgstr "Кысылган сүрөт"
 
-msgid "Compressed version of image used for SAM segmentation"
-msgstr "SAM сегментациясы үчүн колдонулган сүрөттүн кысылган версиясы"
+msgid "Compressed version of the image sent for AI segmentation"
+msgstr ""
 
 msgid "Scene Gen Job ID"
 msgstr "Сахна генерациясынын тапшырма ID'си"
@@ -8140,8 +8191,8 @@ msgstr "Булак каарман үлгүсүнүн туруктуу мудбо
 msgid "Component Source Segment"
 msgstr "Компоненттин булак сегменти"
 
-msgid "Persistent SAM3 segment ID that guided this detail image"
-msgstr "Бул деталь сүрөттү багыттаган туруктуу SAM3 сегмент ID'си"
+msgid "Persistent segment ID that guided this detail image"
+msgstr ""
 
 msgid "Component Name"
 msgstr "Компоненттин аты"
@@ -8806,8 +8857,8 @@ msgstr "Тандалган активдүү сегменттердин саны"
 msgid "Character Component Details"
 msgstr "Каарман компоненттеринин деталдары"
 
-msgid "Settings for SAM3-guided component detail images"
-msgstr "SAM3 жетектеген компонент детал сүрөттөрүнүн ырастоолору"
+msgid "Settings for mask-guided component detail images"
+msgstr ""
 
 msgid "Image to 3D Subtab"
 msgstr "Сүрөттөн 3D ички өтмөгү"
@@ -9085,8 +9136,8 @@ msgstr "Көп лассо менен тандоо:"
 msgid "Draw another loop or press Enter to finish"
 msgstr "Дагы бир илмек тартыңыз же бүтүрүү үчүн Enter басыңыз"
 
-msgid "Finish & Refine with SAM3"
-msgstr "Бүтүрүү жана SAM3 менен тактоо"
+msgid "Finish & Refine with AI"
+msgstr ""
 
 msgid "No segments yet"
 msgstr "Сегменттер азырынча жок"
@@ -9502,8 +9553,8 @@ msgstr "Тандалган сүрөттөн бардык аннотация шт
 msgid "Identify and Select"
 msgstr "Аныктоо жана тандоо"
 
-msgid "Identify and select objects within box using SAM"
-msgstr "SAM аркылуу тик бурчтун ичиндеги объекттерди аныктап, тандайт"
+msgid "Cut out the object inside the box with AI"
+msgstr ""
 
 msgid "No target image"
 msgstr "Максат сүрөтү жок"
@@ -9973,6 +10024,60 @@ msgstr "Алмашуу буферинен сүрөт чапталды"
 msgid "Failed to save clipboard image: {error}"
 msgstr "Алмашуу буфериндеги сүрөттү сактоо ишке ашкан жок: {error}"
 
+msgid "Save SVG"
+msgstr ""
+
+msgid "Save the selected Vectorize result as an SVG file"
+msgstr ""
+
+msgid "Select a Vectorize result first"
+msgstr ""
+
+msgid "Couldn't save the SVG: {error}"
+msgstr ""
+
+msgid "SVG saved"
+msgstr ""
+
+msgid "Image Tool"
+msgstr ""
+
+msgid "Run an image tool on the selected image"
+msgstr ""
+
+msgid "Describe"
+msgstr ""
+
+msgid "What to cut out, which elements to split, or what the masked area should become"
+msgstr ""
+
+msgid "Run"
+msgstr ""
+
+msgid "e.g. the red chair"
+msgstr ""
+
+msgid "Optional: which elements to separate"
+msgstr ""
+
+msgid "Optional: how the vector version should look"
+msgstr ""
+
+msgid "e.g. a blue ceramic mug"
+msgstr ""
+
+msgid "Select one image first"
+msgstr ""
+
+msgid "No image model offers this tool right now"
+msgstr ""
+
+msgid "This is already running"
+msgstr ""
+
+msgid "Image tool failed"
+msgstr ""
+
 msgid "Generate 3D Model"
 msgstr "3D модель генерациялоо"
 
@@ -10141,8 +10246,8 @@ msgstr "Үлгү сүрөт табылган жок"
 msgid "Refine Selection"
 msgstr "Тандоону тактоо"
 
-msgid "Refine lasso selection using SAM"
-msgstr "Лассо тандоосун SAM аркылуу тактайт"
+msgid "Refine the lasso selection into a clean cut-out with AI"
+msgstr ""
 
 msgid "No valid lasso loops"
 msgstr "Жарактуу лассо илмеги жок"
@@ -10297,8 +10402,8 @@ msgstr "Сегментти өчүрөт"
 msgid "Upload for Segmentation"
 msgstr "Сегментация үчүн жүктөп берүү"
 
-msgid "Upload image for AI segmentation"
-msgstr "AI сегментациясы үчүн сүрөт жүктөп берет"
+msgid "Prepare the image for AI segmentation"
+msgstr ""
 
 msgid "Image Index"
 msgstr "Сүрөт индекси"
@@ -10683,6 +10788,9 @@ msgstr "Сегменттен 3D"
 
 msgid "Open segment to 3D dialog for image segmentation and scene generation"
 msgstr "Сүрөт сегментациясы жана сахна генерациясы үчүн сегменттен 3D диалогун ачат"
+
+msgid "Finish & Refine with SAM3"
+msgstr "Бүтүрүү жана SAM3 менен тактоо"
 
 msgid "Segments ({count}):"
 msgstr "Сегменттер ({count}):"
@@ -14696,9 +14804,6 @@ msgstr "Бардык каналдар"
 msgid "Bump Map"
 msgstr "Бамп картасы"
 
-msgid "Normal Map"
-msgstr "Нормаль картасы"
-
 msgid "Bump + Normal Map"
 msgstr "Бамп + нормаль картасы"
 
@@ -15616,9 +15721,6 @@ msgid "Generate Mask with AI"
 msgstr ""
 
 msgid "Describe where the layer should show; AI generates a grayscale mask for it"
-msgstr ""
-
-msgid "Describe"
 msgstr ""
 
 msgid "What the mask shows, e.g. rust streaks, moss patches, chipped paint"
@@ -20283,9 +20385,6 @@ msgstr "Генерацияланган материалдар колдонулг
 msgid "Last error message from Lookdev 360 generation"
 msgstr "Lookdev 360 генерациянын акыркы ката билдирүүсү"
 
-msgid "Depth Map"
-msgstr "Тереңдик картасы"
-
 msgid "Depth map image for lookdev generation"
 msgstr "Lookdev генерациясы үчүн тереңдик картасынын сүрөтү"
 
@@ -21348,6 +21447,9 @@ msgstr "Маек билдирүүсүн WebSocket аркылуу жөнөтөт"
 
 msgid "Send shortcut text while preserving the main composer draft"
 msgstr "Негизги жазуу талаасынын черновигин сактап, кыска текстти жөнөтөт"
+
+msgid "Leave draft text, media, and viewport marks in the composer"
+msgstr ""
 
 msgid "Converting handwriting…"
 msgstr "Кол жазма айландырылууда…"

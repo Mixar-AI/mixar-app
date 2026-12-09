@@ -4109,6 +4109,15 @@ msgstr "退出鸟瞰视图"
 msgid "Return from the aerial view to the camera"
 msgstr "从鸟瞰视图返回摄像机"
 
+msgid "Set Aspect"
+msgstr "设置宽高比"
+
+msgid "Apply a director-facing aspect preset to native render settings"
+msgstr "将面向导演的宽高比预设应用到原生渲染设置"
+
+msgid "Aspect"
+msgstr "宽高比"
+
 msgid "Custom Aspect Ratio"
 msgstr "自定义宽高比"
 
@@ -4207,15 +4216,6 @@ msgstr "为活动镜头摄像机应用常用焦距预设"
 
 msgid "Lens"
 msgstr "镜头"
-
-msgid "Set Aspect"
-msgstr "设置宽高比"
-
-msgid "Apply a director-facing aspect preset to native render settings"
-msgstr "将面向导演的宽高比预设应用到原生渲染设置"
-
-msgid "Aspect"
-msgstr "宽高比"
 
 msgid "Set Lens Type"
 msgstr "设置镜头类型"
@@ -6272,6 +6272,69 @@ msgstr "场景生成失败"
 msgid "Skipping '{name}': exported file is {size:.1f}MB (max {limit}MB)"
 msgstr "跳过“{name}”：导出文件大小为 {size:.1f}MB（上限 {limit}MB）"
 
+msgid "Remove Background"
+msgstr ""
+
+msgid "Cut the subject out onto a transparent background"
+msgstr ""
+
+msgid "Cut Out…"
+msgstr ""
+
+msgid "Cut out what you describe onto a transparent background"
+msgstr ""
+
+msgid "Split into Layers"
+msgstr ""
+
+msgid "Separate the background and each element into full-size layers"
+msgstr ""
+
+msgid "Upscale to 2K"
+msgstr ""
+
+msgid "Upscale without changing the content"
+msgstr ""
+
+msgid "Upscale to 4K"
+msgstr ""
+
+msgid "Upscale to 8K"
+msgstr ""
+
+msgid "Upscale without changing the content (costs more)"
+msgstr ""
+
+msgid "Depth Map"
+msgstr "深度图"
+
+msgid "A grayscale depth map aligned to the image (near is white)"
+msgstr ""
+
+msgid "Normal Map"
+msgstr "法线贴图"
+
+msgid "A tangent-space normal map aligned to the image"
+msgstr ""
+
+msgid "Vectorize to SVG…"
+msgstr ""
+
+msgid "Redraw the image as a layered SVG you can save"
+msgstr ""
+
+msgid "Edit Masked Area…"
+msgstr ""
+
+msgid "Change only the active mask's area and keep every other pixel"
+msgstr ""
+
+msgid "Describe what you want first"
+msgstr ""
+
+msgid "Make a mask on this image first (Magic Select, Box or Lasso)"
+msgstr ""
+
 msgid "PBR generation failed"
 msgstr "PBR 生成失败"
 
@@ -6749,26 +6812,8 @@ msgstr "无法提交重建任务"
 msgid "No image provided"
 msgstr "未提供图像"
 
-msgid "Image not uploaded"
-msgstr "图像未上传"
-
-msgid "No request_id in response"
-msgstr "响应中没有 request_id"
-
-msgid "Segmentation timed out; please try again"
-msgstr "分割超时；请重试"
-
-msgid "Empty mask response"
-msgstr "遮罩响应为空"
-
-msgid "Segmentation timed out"
-msgstr "分割超时"
-
-msgid "Compression failed: {error}"
-msgstr "压缩失败：{error}"
-
-msgid "No job_id in response"
-msgstr "响应中没有 job_id"
+msgid "Couldn't prepare the image"
+msgstr ""
 
 msgid "Unsupported splat file type '{ext}' (expected .spz or .ply)"
 msgstr "不支持的泼溅文件类型“{ext}”（应为 .spz 或 .ply）"
@@ -7049,8 +7094,8 @@ msgstr "请选择支持 2 张及以上参考图的目录模型"
 msgid "Optional direction"
 msgstr "可选指导"
 
-msgid "Each component job generates the selected number of distinct views from its cutout and lossless SAM3 mask"
-msgstr "每个组件任务会根据其抠图和无损 SAM3 遮罩生成所选数量的不同视图"
+msgid "Each component job generates the selected number of distinct views from its cutout and lossless mask"
+msgstr ""
 
 msgid "Generate {components} Component(s) × {views} View(s)"
 msgstr "生成 {components} 个组件 × {views} 个视图"
@@ -7235,8 +7280,8 @@ msgstr "是否有框选分割 API 请求正在进行"
 msgid "Box Select Has Selection"
 msgstr "框选已有选区"
 
-msgid "Whether a valid box selection exists for SAM processing"
-msgstr "是否存在可供 SAM 处理的有效框选区"
+msgid "Whether a valid box selection exists for AI segmentation"
+msgstr ""
 
 msgid "Lasso Select SAM Pending"
 msgstr "套索选择 SAM 等待中"
@@ -7247,8 +7292,8 @@ msgstr "是否有套索/遮罩分割 API 请求正在进行"
 msgid "Lasso Select Has Selection"
 msgstr "套索选择已有选区"
 
-msgid "Whether a valid lasso selection exists for SAM refinement"
-msgstr "是否存在可供 SAM 细化的有效套索选区"
+msgid "Whether a valid lasso selection exists for AI refinement"
+msgstr ""
 
 msgid "Lasso Creates Nodes"
 msgstr "套索创建节点"
@@ -7763,6 +7808,12 @@ msgstr "释放的连线是否打开了后续菜单"
 msgid "Canvas position where the dragged link was released"
 msgstr "拖动的连线在画布上释放的位置"
 
+msgid "Image Tools"
+msgstr ""
+
+msgid "No image tools are available right now"
+msgstr ""
+
 msgid "Group name"
 msgstr "组名称"
 
@@ -8110,8 +8161,8 @@ msgstr "已应用分割区域叠加层的缓存图像"
 msgid "Compressed Image"
 msgstr "压缩图像"
 
-msgid "Compressed version of image used for SAM segmentation"
-msgstr "用于 SAM 分割的图像压缩版本"
+msgid "Compressed version of the image sent for AI segmentation"
+msgstr ""
 
 msgid "Scene Gen Job ID"
 msgstr "场景生成任务 ID"
@@ -8140,8 +8191,8 @@ msgstr "源角色参考图的持久情绪板项目 ID"
 msgid "Component Source Segment"
 msgstr "组件源分割区域"
 
-msgid "Persistent SAM3 segment ID that guided this detail image"
-msgstr "引导此细节图像的持久 SAM3 分割区域 ID"
+msgid "Persistent segment ID that guided this detail image"
+msgstr ""
 
 msgid "Component Name"
 msgstr "组件名称"
@@ -8806,8 +8857,8 @@ msgstr "已选中的活动分割区域数量"
 msgid "Character Component Details"
 msgstr "角色组件细节"
 
-msgid "Settings for SAM3-guided component detail images"
-msgstr "SAM3 引导的组件细节图像设置"
+msgid "Settings for mask-guided component detail images"
+msgstr ""
 
 msgid "Image to 3D Subtab"
 msgstr "图像转 3D 子选项卡"
@@ -9085,8 +9136,8 @@ msgstr "多重套索选择："
 msgid "Draw another loop or press Enter to finish"
 msgstr "再绘制一个闭环，或按 Enter 完成"
 
-msgid "Finish & Refine with SAM3"
-msgstr "完成并用 SAM3 优化"
+msgid "Finish & Refine with AI"
+msgstr ""
 
 msgid "No segments yet"
 msgstr "尚无分割区域"
@@ -9502,8 +9553,8 @@ msgstr "移除所选图像上的所有标注笔画。"
 msgid "Identify and Select"
 msgstr "识别并选择"
 
-msgid "Identify and select objects within box using SAM"
-msgstr "使用 SAM 识别并选择框内的物体"
+msgid "Cut out the object inside the box with AI"
+msgstr ""
 
 msgid "No target image"
 msgstr "没有目标图像"
@@ -9973,6 +10024,60 @@ msgstr "已从剪贴板粘贴图像"
 msgid "Failed to save clipboard image: {error}"
 msgstr "无法保存剪贴板图像：{error}"
 
+msgid "Save SVG"
+msgstr ""
+
+msgid "Save the selected Vectorize result as an SVG file"
+msgstr ""
+
+msgid "Select a Vectorize result first"
+msgstr ""
+
+msgid "Couldn't save the SVG: {error}"
+msgstr ""
+
+msgid "SVG saved"
+msgstr ""
+
+msgid "Image Tool"
+msgstr ""
+
+msgid "Run an image tool on the selected image"
+msgstr ""
+
+msgid "Describe"
+msgstr ""
+
+msgid "What to cut out, which elements to split, or what the masked area should become"
+msgstr ""
+
+msgid "Run"
+msgstr ""
+
+msgid "e.g. the red chair"
+msgstr ""
+
+msgid "Optional: which elements to separate"
+msgstr ""
+
+msgid "Optional: how the vector version should look"
+msgstr ""
+
+msgid "e.g. a blue ceramic mug"
+msgstr ""
+
+msgid "Select one image first"
+msgstr ""
+
+msgid "No image model offers this tool right now"
+msgstr ""
+
+msgid "This is already running"
+msgstr ""
+
+msgid "Image tool failed"
+msgstr ""
+
 msgid "Generate 3D Model"
 msgstr "生成 3D 模型"
 
@@ -10141,8 +10246,8 @@ msgstr "找不到参考图像"
 msgid "Refine Selection"
 msgstr "优化选区"
 
-msgid "Refine lasso selection using SAM"
-msgstr "使用 SAM 优化套索选区"
+msgid "Refine the lasso selection into a clean cut-out with AI"
+msgstr ""
 
 msgid "No valid lasso loops"
 msgstr "没有有效的套索闭环"
@@ -10297,8 +10402,8 @@ msgstr "删除分割区域"
 msgid "Upload for Segmentation"
 msgstr "上传以进行分割"
 
-msgid "Upload image for AI segmentation"
-msgstr "上传图像以进行 AI 分割"
+msgid "Prepare the image for AI segmentation"
+msgstr ""
 
 msgid "Image Index"
 msgstr "图像编号"
@@ -10683,6 +10788,9 @@ msgstr "分割转 3D"
 
 msgid "Open segment to 3D dialog for image segmentation and scene generation"
 msgstr "打开分割转 3D 对话框，进行图像分割和场景生成"
+
+msgid "Finish & Refine with SAM3"
+msgstr "完成并用 SAM3 优化"
 
 msgid "Segments ({count}):"
 msgstr ""
@@ -14696,9 +14804,6 @@ msgstr "全部通道"
 msgid "Bump Map"
 msgstr "凹凸贴图"
 
-msgid "Normal Map"
-msgstr "法线贴图"
-
 msgid "Bump + Normal Map"
 msgstr "凹凸 + 法线贴图"
 
@@ -15616,9 +15721,6 @@ msgid "Generate Mask with AI"
 msgstr ""
 
 msgid "Describe where the layer should show; AI generates a grayscale mask for it"
-msgstr ""
-
-msgid "Describe"
 msgstr ""
 
 msgid "What the mask shows, e.g. rust streaks, moss patches, chipped paint"
@@ -20283,9 +20385,6 @@ msgstr "生成的材质是否已应用"
 msgid "Last error message from Lookdev 360 generation"
 msgstr "Lookdev 360 生成的最后一条错误消息"
 
-msgid "Depth Map"
-msgstr "深度图"
-
 msgid "Depth map image for lookdev generation"
 msgstr "用于 Lookdev 生成的深度图图像"
 
@@ -21348,6 +21447,9 @@ msgstr "通过 WebSocket 发送对话消息"
 
 msgid "Send shortcut text while preserving the main composer draft"
 msgstr "发送快捷文本，同时保留主输入框中的草稿"
+
+msgid "Leave draft text, media, and viewport marks in the composer"
+msgstr ""
 
 msgid "Converting handwriting…"
 msgstr "正在转换手写内容…"

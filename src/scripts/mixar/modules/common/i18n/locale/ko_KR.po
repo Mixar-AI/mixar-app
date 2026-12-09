@@ -4109,6 +4109,15 @@ msgstr "조감 뷰 나가기"
 msgid "Return from the aerial view to the camera"
 msgstr "조감 뷰에서 카메라로 돌아갑니다"
 
+msgid "Set Aspect"
+msgstr "종횡비 설정"
+
+msgid "Apply a director-facing aspect preset to native render settings"
+msgstr "연출용 종횡비 프리셋을 기본 렌더 설정에 적용합니다"
+
+msgid "Aspect"
+msgstr "측면"
+
 msgid "Custom Aspect Ratio"
 msgstr "커스텀 종횡비"
 
@@ -4207,15 +4216,6 @@ msgstr "활성 샷 카메라에 익숙한 초점 거리 프리셋을 적용합�
 
 msgid "Lens"
 msgstr "렌즈"
-
-msgid "Set Aspect"
-msgstr "종횡비 설정"
-
-msgid "Apply a director-facing aspect preset to native render settings"
-msgstr "연출용 종횡비 프리셋을 기본 렌더 설정에 적용합니다"
-
-msgid "Aspect"
-msgstr "측면"
 
 msgid "Set Lens Type"
 msgstr "렌즈 유형 설정"
@@ -6272,6 +6272,69 @@ msgstr "씬 생성 실패"
 msgid "Skipping '{name}': exported file is {size:.1f}MB (max {limit}MB)"
 msgstr "'{name}' 건너뜀: 내보낸 파일 크기가 {size:.1f}MB입니다 (최대 {limit}MB)"
 
+msgid "Remove Background"
+msgstr ""
+
+msgid "Cut the subject out onto a transparent background"
+msgstr ""
+
+msgid "Cut Out…"
+msgstr ""
+
+msgid "Cut out what you describe onto a transparent background"
+msgstr ""
+
+msgid "Split into Layers"
+msgstr ""
+
+msgid "Separate the background and each element into full-size layers"
+msgstr ""
+
+msgid "Upscale to 2K"
+msgstr ""
+
+msgid "Upscale without changing the content"
+msgstr ""
+
+msgid "Upscale to 4K"
+msgstr ""
+
+msgid "Upscale to 8K"
+msgstr ""
+
+msgid "Upscale without changing the content (costs more)"
+msgstr ""
+
+msgid "Depth Map"
+msgstr "깊이 맵"
+
+msgid "A grayscale depth map aligned to the image (near is white)"
+msgstr ""
+
+msgid "Normal Map"
+msgstr "노멀 맵"
+
+msgid "A tangent-space normal map aligned to the image"
+msgstr ""
+
+msgid "Vectorize to SVG…"
+msgstr ""
+
+msgid "Redraw the image as a layered SVG you can save"
+msgstr ""
+
+msgid "Edit Masked Area…"
+msgstr ""
+
+msgid "Change only the active mask's area and keep every other pixel"
+msgstr ""
+
+msgid "Describe what you want first"
+msgstr ""
+
+msgid "Make a mask on this image first (Magic Select, Box or Lasso)"
+msgstr ""
+
 msgid "PBR generation failed"
 msgstr "PBR 생성 실패"
 
@@ -6749,26 +6812,8 @@ msgstr "복원 작업을 제출하지 못했습니다"
 msgid "No image provided"
 msgstr "제공된 이미지가 없습니다"
 
-msgid "Image not uploaded"
-msgstr "이미지가 업로드되지 않았습니다"
-
-msgid "No request_id in response"
-msgstr "응답에 request_id가 없습니다"
-
-msgid "Segmentation timed out; please try again"
-msgstr "분할 시간이 초과되었습니다. 다시 시도하세요"
-
-msgid "Empty mask response"
-msgstr "마스크 응답이 비어 있습니다"
-
-msgid "Segmentation timed out"
-msgstr "분할 시간이 초과되었습니다"
-
-msgid "Compression failed: {error}"
-msgstr "압축 실패: {error}"
-
-msgid "No job_id in response"
-msgstr "응답에 job_id가 없습니다"
+msgid "Couldn't prepare the image"
+msgstr ""
 
 msgid "Unsupported splat file type '{ext}' (expected .spz or .ply)"
 msgstr "지원되지 않는 스플랫 파일 유형 '{ext}' (.spz 또는 .ply 필요)"
@@ -7049,8 +7094,8 @@ msgstr "참조 이미지를 2개 이상 지원하는 카탈로그 모델을 선�
 msgid "Optional direction"
 msgstr "선택적 지시 사항"
 
-msgid "Each component job generates the selected number of distinct views from its cutout and lossless SAM3 mask"
-msgstr "각 구성 요소 작업은 잘라낸 이미지와 무손실 SAM3 마스크로부터 선택한 수만큼의 서로 다른 뷰를 생성합니다"
+msgid "Each component job generates the selected number of distinct views from its cutout and lossless mask"
+msgstr ""
 
 msgid "Generate {components} Component(s) × {views} View(s)"
 msgstr "구성 요소 {components}개 × 뷰 {views}개 생성"
@@ -7235,8 +7280,8 @@ msgstr "박스 분할 API 요청이 진행 중인지 여부입니다"
 msgid "Box Select Has Selection"
 msgstr "박스 선택 영역 있음"
 
-msgid "Whether a valid box selection exists for SAM processing"
-msgstr "SAM 처리를 위한 유효한 박스 선택 영역이 있는지 여부입니다"
+msgid "Whether a valid box selection exists for AI segmentation"
+msgstr ""
 
 msgid "Lasso Select SAM Pending"
 msgstr "올가미 선택 SAM 대기 중"
@@ -7247,8 +7292,8 @@ msgstr "올가미/마스크 분할 API 요청이 진행 중인지 여부입니�
 msgid "Lasso Select Has Selection"
 msgstr "올가미 선택 영역 있음"
 
-msgid "Whether a valid lasso selection exists for SAM refinement"
-msgstr "SAM 정제를 위한 유효한 올가미 선택 영역이 있는지 여부입니다"
+msgid "Whether a valid lasso selection exists for AI refinement"
+msgstr ""
 
 msgid "Lasso Creates Nodes"
 msgstr "올가미로 노드 생성"
@@ -7763,6 +7808,12 @@ msgstr "놓은 링크가 이어가기 메뉴를 열었는지 여부입니다"
 msgid "Canvas position where the dragged link was released"
 msgstr "드래그한 링크를 놓은 캔버스 위치입니다"
 
+msgid "Image Tools"
+msgstr ""
+
+msgid "No image tools are available right now"
+msgstr ""
+
 msgid "Group name"
 msgstr "그룹 이름입니다"
 
@@ -8110,8 +8161,8 @@ msgstr "세그먼트 오버레이가 적용된 캐시 이미지입니다"
 msgid "Compressed Image"
 msgstr "압축된 이미지"
 
-msgid "Compressed version of image used for SAM segmentation"
-msgstr "SAM 분할에 사용하는 압축된 이미지입니다"
+msgid "Compressed version of the image sent for AI segmentation"
+msgstr ""
 
 msgid "Scene Gen Job ID"
 msgstr "씬 생성 작업 ID"
@@ -8140,8 +8191,8 @@ msgstr "소스 캐릭터 참조의 영구 무드보드 항목 ID입니다"
 msgid "Component Source Segment"
 msgstr "구성 요소 소스 세그먼트"
 
-msgid "Persistent SAM3 segment ID that guided this detail image"
-msgstr "이 디테일 이미지를 안내한 영구 SAM3 세그먼트 ID입니다"
+msgid "Persistent segment ID that guided this detail image"
+msgstr ""
 
 msgid "Component Name"
 msgstr "구성 요소 이름"
@@ -8806,8 +8857,8 @@ msgstr "선택된 활성 세그먼트의 수"
 msgid "Character Component Details"
 msgstr "캐릭터 구성 요소 디테일"
 
-msgid "Settings for SAM3-guided component detail images"
-msgstr "SAM3 기반 구성 요소 디테일 이미지 설정"
+msgid "Settings for mask-guided component detail images"
+msgstr ""
 
 msgid "Image to 3D Subtab"
 msgstr "이미지 → 3D 하위 탭"
@@ -9085,8 +9136,8 @@ msgstr "다중 올가미 선택:"
 msgid "Draw another loop or press Enter to finish"
 msgstr "루프를 더 그리거나 Enter 키를 눌러 완료하세요"
 
-msgid "Finish & Refine with SAM3"
-msgstr "완료 후 SAM3로 다듬기"
+msgid "Finish & Refine with AI"
+msgstr ""
 
 msgid "No segments yet"
 msgstr "아직 세그먼트가 없습니다"
@@ -9502,8 +9553,8 @@ msgstr "선택한 이미지에서 모든 주석 스트로크를 제거합니다.
 msgid "Identify and Select"
 msgstr "식별 및 선택"
 
-msgid "Identify and select objects within box using SAM"
-msgstr "SAM을 사용하여 박스 안의 오브젝트를 식별하고 선택합니다"
+msgid "Cut out the object inside the box with AI"
+msgstr ""
 
 msgid "No target image"
 msgstr "대상 이미지가 없습니다"
@@ -9973,6 +10024,60 @@ msgstr "클립보드에서 이미지를 붙여 넣었습니다"
 msgid "Failed to save clipboard image: {error}"
 msgstr "클립보드 이미지를 저장하지 못했습니다: {error}"
 
+msgid "Save SVG"
+msgstr ""
+
+msgid "Save the selected Vectorize result as an SVG file"
+msgstr ""
+
+msgid "Select a Vectorize result first"
+msgstr ""
+
+msgid "Couldn't save the SVG: {error}"
+msgstr ""
+
+msgid "SVG saved"
+msgstr ""
+
+msgid "Image Tool"
+msgstr ""
+
+msgid "Run an image tool on the selected image"
+msgstr ""
+
+msgid "Describe"
+msgstr ""
+
+msgid "What to cut out, which elements to split, or what the masked area should become"
+msgstr ""
+
+msgid "Run"
+msgstr ""
+
+msgid "e.g. the red chair"
+msgstr ""
+
+msgid "Optional: which elements to separate"
+msgstr ""
+
+msgid "Optional: how the vector version should look"
+msgstr ""
+
+msgid "e.g. a blue ceramic mug"
+msgstr ""
+
+msgid "Select one image first"
+msgstr ""
+
+msgid "No image model offers this tool right now"
+msgstr ""
+
+msgid "This is already running"
+msgstr ""
+
+msgid "Image tool failed"
+msgstr ""
+
 msgid "Generate 3D Model"
 msgstr "3D 모델 생성"
 
@@ -10141,8 +10246,8 @@ msgstr "참조 이미지를 찾을 수 없습니다"
 msgid "Refine Selection"
 msgstr "선택 영역 다듬기"
 
-msgid "Refine lasso selection using SAM"
-msgstr "SAM을 사용하여 올가미 선택 영역을 다듬습니다"
+msgid "Refine the lasso selection into a clean cut-out with AI"
+msgstr ""
 
 msgid "No valid lasso loops"
 msgstr "유효한 올가미 루프가 없습니다"
@@ -10297,8 +10402,8 @@ msgstr "세그먼트를 삭제합니다"
 msgid "Upload for Segmentation"
 msgstr "세그멘테이션용 업로드"
 
-msgid "Upload image for AI segmentation"
-msgstr "AI 세그멘테이션을 위해 이미지를 업로드합니다"
+msgid "Prepare the image for AI segmentation"
+msgstr ""
 
 msgid "Image Index"
 msgstr "이미지 인덱스"
@@ -10683,6 +10788,9 @@ msgstr "세그먼트 → 3D"
 
 msgid "Open segment to 3D dialog for image segmentation and scene generation"
 msgstr "이미지 세그멘테이션 및 씬 생성을 위한 세그먼트 → 3D 대화 상자를 엽니다"
+
+msgid "Finish & Refine with SAM3"
+msgstr "완료 후 SAM3로 다듬기"
 
 msgid "Segments ({count}):"
 msgstr ""
@@ -14696,9 +14804,6 @@ msgstr "모든 체널"
 msgid "Bump Map"
 msgstr "범프 맵"
 
-msgid "Normal Map"
-msgstr "노멀 맵"
-
 msgid "Bump + Normal Map"
 msgstr "범프 + 노멀 맵"
 
@@ -15616,9 +15721,6 @@ msgid "Generate Mask with AI"
 msgstr ""
 
 msgid "Describe where the layer should show; AI generates a grayscale mask for it"
-msgstr ""
-
-msgid "Describe"
 msgstr ""
 
 msgid "What the mask shows, e.g. rust streaks, moss patches, chipped paint"
@@ -20283,9 +20385,6 @@ msgstr "생성된 머티리얼이 적용되었는지 여부"
 msgid "Last error message from Lookdev 360 generation"
 msgstr "Lookdev 360 생성의 마지막 오류 메시지"
 
-msgid "Depth Map"
-msgstr "깊이 맵"
-
 msgid "Depth map image for lookdev generation"
 msgstr "Lookdev 생성에 사용할 깊이 맵 이미지"
 
@@ -21348,6 +21447,9 @@ msgstr "WebSocket을 통해 채팅 메시지를 보냅니다"
 
 msgid "Send shortcut text while preserving the main composer draft"
 msgstr "기본 입력란의 초안을 유지하면서 단축 텍스트를 보냅니다"
+
+msgid "Leave draft text, media, and viewport marks in the composer"
+msgstr ""
 
 msgid "Converting handwriting…"
 msgstr "필기 변환 중…"

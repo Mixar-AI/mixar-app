@@ -4109,6 +4109,15 @@ msgstr "Išeiti iš vaizdo iš viršaus"
 msgid "Return from the aerial view to the camera"
 msgstr "Grįžta iš vaizdo iš viršaus prie kameros"
 
+msgid "Set Aspect"
+msgstr "Nustatyti kraštinių santykį"
+
+msgid "Apply a director-facing aspect preset to native render settings"
+msgstr "Saviesiems vaizdavimo nustatymams pritaiko režisieriui skirtą kraštinių santykio išankstinį nustatymą"
+
+msgid "Aspect"
+msgstr "Kraštinių santykis"
+
 msgid "Custom Aspect Ratio"
 msgstr "Pasirinktinis kraštinių santykis"
 
@@ -4207,15 +4216,6 @@ msgstr "Aktyvaus plano kamerai pritaiko įprastą židinio nuotolio išankstinį
 
 msgid "Lens"
 msgstr "Lęšis"
-
-msgid "Set Aspect"
-msgstr "Nustatyti kraštinių santykį"
-
-msgid "Apply a director-facing aspect preset to native render settings"
-msgstr "Saviesiems vaizdavimo nustatymams pritaiko režisieriui skirtą kraštinių santykio išankstinį nustatymą"
-
-msgid "Aspect"
-msgstr "Kraštinių santykis"
 
 msgid "Set Lens Type"
 msgstr "Nustatyti objektyvo tipą"
@@ -6272,6 +6272,69 @@ msgstr "Scenos generavimas nepavyko"
 msgid "Skipping '{name}': exported file is {size:.1f}MB (max {limit}MB)"
 msgstr "Praleidžiama „{name}“: eksportuotas failas yra {size:.1f} MB (daugiausia {limit} MB)"
 
+msgid "Remove Background"
+msgstr ""
+
+msgid "Cut the subject out onto a transparent background"
+msgstr ""
+
+msgid "Cut Out…"
+msgstr ""
+
+msgid "Cut out what you describe onto a transparent background"
+msgstr ""
+
+msgid "Split into Layers"
+msgstr ""
+
+msgid "Separate the background and each element into full-size layers"
+msgstr ""
+
+msgid "Upscale to 2K"
+msgstr ""
+
+msgid "Upscale without changing the content"
+msgstr ""
+
+msgid "Upscale to 4K"
+msgstr ""
+
+msgid "Upscale to 8K"
+msgstr ""
+
+msgid "Upscale without changing the content (costs more)"
+msgstr ""
+
+msgid "Depth Map"
+msgstr "Gylio žemėlapis"
+
+msgid "A grayscale depth map aligned to the image (near is white)"
+msgstr ""
+
+msgid "Normal Map"
+msgstr "Normalių žemėlapis"
+
+msgid "A tangent-space normal map aligned to the image"
+msgstr ""
+
+msgid "Vectorize to SVG…"
+msgstr ""
+
+msgid "Redraw the image as a layered SVG you can save"
+msgstr ""
+
+msgid "Edit Masked Area…"
+msgstr ""
+
+msgid "Change only the active mask's area and keep every other pixel"
+msgstr ""
+
+msgid "Describe what you want first"
+msgstr ""
+
+msgid "Make a mask on this image first (Magic Select, Box or Lasso)"
+msgstr ""
+
 msgid "PBR generation failed"
 msgstr "PBR generavimas nepavyko"
 
@@ -6749,26 +6812,8 @@ msgstr "Nepavyko pateikti atkūrimo užduoties"
 msgid "No image provided"
 msgstr "Paveikslas nepateiktas"
 
-msgid "Image not uploaded"
-msgstr "Paveikslas neįkeltas"
-
-msgid "No request_id in response"
-msgstr "Atsakyme nėra request_id"
-
-msgid "Segmentation timed out; please try again"
-msgstr "Baigėsi segmentavimo laikas; bandykite dar kartą"
-
-msgid "Empty mask response"
-msgstr "Tuščias kaukės atsakymas"
-
-msgid "Segmentation timed out"
-msgstr "Baigėsi segmentavimo laikas"
-
-msgid "Compression failed: {error}"
-msgstr "Suglaudinti nepavyko: {error}"
-
-msgid "No job_id in response"
-msgstr "Atsakyme nėra job_id"
+msgid "Couldn't prepare the image"
+msgstr ""
 
 msgid "Unsupported splat file type '{ext}' (expected .spz or .ply)"
 msgstr "Nepalaikomas splato failo tipas „{ext}“ (tikimasi .spz arba .ply)"
@@ -7049,8 +7094,8 @@ msgstr "Pasirinkite katalogo modelį, palaikantį 2 ar daugiau pavyzdinių pavei
 msgid "Optional direction"
 msgstr "Neprivaloma kryptis"
 
-msgid "Each component job generates the selected number of distinct views from its cutout and lossless SAM3 mask"
-msgstr "Kiekviena komponento užduotis iš jo iškarpos ir be nuostolių SAM3 kaukės sugeneruoja pasirinktą skaičių skirtingų vaizdų"
+msgid "Each component job generates the selected number of distinct views from its cutout and lossless mask"
+msgstr ""
 
 msgid "Generate {components} Component(s) × {views} View(s)"
 msgstr "Generuoti komponentų: {components} × vaizdų: {views}"
@@ -7235,8 +7280,8 @@ msgstr "Ar vykdoma stačiakampio segmentavimo API užklausa"
 msgid "Box Select Has Selection"
 msgstr "Stačiakampio pasirinkimas turi pažymėjimą"
 
-msgid "Whether a valid box selection exists for SAM processing"
-msgstr "Ar yra tinkamas stačiakampio pasirinkimas SAM apdorojimui"
+msgid "Whether a valid box selection exists for AI segmentation"
+msgstr ""
 
 msgid "Lasso Select SAM Pending"
 msgstr "Kilpos pasirinkimo SAM laukia"
@@ -7247,8 +7292,8 @@ msgstr "Ar vykdoma kilpos arba kaukės segmentavimo API užklausa"
 msgid "Lasso Select Has Selection"
 msgstr "Kilpos pasirinkimas turi pažymėjimą"
 
-msgid "Whether a valid lasso selection exists for SAM refinement"
-msgstr "Ar yra tinkamas kilpos pasirinkimas SAM tikslinimui"
+msgid "Whether a valid lasso selection exists for AI refinement"
+msgstr ""
 
 msgid "Lasso Creates Nodes"
 msgstr "Kilpa kuria mazgus"
@@ -7763,6 +7808,12 @@ msgstr "Ar atleistas ryšys atidarė tęsinio meniu"
 msgid "Canvas position where the dragged link was released"
 msgstr "Drobės padėtis, kurioje atleistas temptas ryšys"
 
+msgid "Image Tools"
+msgstr ""
+
+msgid "No image tools are available right now"
+msgstr ""
+
 msgid "Group name"
 msgstr "Grupės pavadinimas"
 
@@ -8110,8 +8161,8 @@ msgstr "Įsimintas paveikslas su pritaikytomis segmentų perdangomis"
 msgid "Compressed Image"
 msgstr "Suglaudintas paveikslas"
 
-msgid "Compressed version of image used for SAM segmentation"
-msgstr "Suglaudinta paveikslo versija, naudojama SAM segmentavimui"
+msgid "Compressed version of the image sent for AI segmentation"
+msgstr ""
 
 msgid "Scene Gen Job ID"
 msgstr "Scenos generavimo užduoties ID"
@@ -8140,8 +8191,8 @@ msgstr "Nuolatinis nuotaikų lentos elemento ID šaltinio veikėjo pavyzdžiui"
 msgid "Component Source Segment"
 msgstr "Komponento šaltinio segmentas"
 
-msgid "Persistent SAM3 segment ID that guided this detail image"
-msgstr "Nuolatinis SAM3 segmento ID, kuris vedė šį detalės paveikslą"
+msgid "Persistent segment ID that guided this detail image"
+msgstr ""
 
 msgid "Component Name"
 msgstr "Komponento pavadinimas"
@@ -8806,8 +8857,8 @@ msgstr "Pasirinktų aktyvių segmentų skaičius"
 msgid "Character Component Details"
 msgstr "Veikėjo komponentų detalės"
 
-msgid "Settings for SAM3-guided component detail images"
-msgstr "SAM3 valdomų komponentų detalių paveikslų nustatymai"
+msgid "Settings for mask-guided component detail images"
+msgstr ""
 
 msgid "Image to 3D Subtab"
 msgstr "Paveikslo į 3D poskirtis"
@@ -9085,8 +9136,8 @@ msgstr "Kelių lasų pasirinkimas:"
 msgid "Draw another loop or press Enter to finish"
 msgstr "Nubrėžkite kitą kilpą arba paspauskite Enter, kad baigtumėte"
 
-msgid "Finish & Refine with SAM3"
-msgstr "Baigti ir patikslinti su SAM3"
+msgid "Finish & Refine with AI"
+msgstr ""
 
 msgid "No segments yet"
 msgstr "Segmentų dar nėra"
@@ -9502,8 +9553,8 @@ msgstr "Pašalina visus anotacijos brūkšnius iš pasirinkto paveikslo."
 msgid "Identify and Select"
 msgstr "Atpažinti ir pasirinkti"
 
-msgid "Identify and select objects within box using SAM"
-msgstr "Atpažįsta ir pasirenka objektus dėžėje naudojant SAM"
+msgid "Cut out the object inside the box with AI"
+msgstr ""
 
 msgid "No target image"
 msgstr "Nėra paskirties paveikslo"
@@ -9973,6 +10024,60 @@ msgstr "Paveikslas įklijuotas iš iškarpinės"
 msgid "Failed to save clipboard image: {error}"
 msgstr "Nepavyko išsaugoti iškarpinės paveikslo: {error}"
 
+msgid "Save SVG"
+msgstr ""
+
+msgid "Save the selected Vectorize result as an SVG file"
+msgstr ""
+
+msgid "Select a Vectorize result first"
+msgstr ""
+
+msgid "Couldn't save the SVG: {error}"
+msgstr ""
+
+msgid "SVG saved"
+msgstr ""
+
+msgid "Image Tool"
+msgstr ""
+
+msgid "Run an image tool on the selected image"
+msgstr ""
+
+msgid "Describe"
+msgstr ""
+
+msgid "What to cut out, which elements to split, or what the masked area should become"
+msgstr ""
+
+msgid "Run"
+msgstr ""
+
+msgid "e.g. the red chair"
+msgstr ""
+
+msgid "Optional: which elements to separate"
+msgstr ""
+
+msgid "Optional: how the vector version should look"
+msgstr ""
+
+msgid "e.g. a blue ceramic mug"
+msgstr ""
+
+msgid "Select one image first"
+msgstr ""
+
+msgid "No image model offers this tool right now"
+msgstr ""
+
+msgid "This is already running"
+msgstr ""
+
+msgid "Image tool failed"
+msgstr ""
+
 msgid "Generate 3D Model"
 msgstr "Generuoti 3D modelį"
 
@@ -10141,8 +10246,8 @@ msgstr "Pavyzdinis paveikslas nerastas"
 msgid "Refine Selection"
 msgstr "Patikslinti pasirinkimą"
 
-msgid "Refine lasso selection using SAM"
-msgstr "Patikslina laso pasirinkimą naudojant SAM"
+msgid "Refine the lasso selection into a clean cut-out with AI"
+msgstr ""
 
 msgid "No valid lasso loops"
 msgstr "Nėra tinkamų laso kilpų"
@@ -10297,8 +10402,8 @@ msgstr "Ištrina segmentą"
 msgid "Upload for Segmentation"
 msgstr "Įkelti segmentavimui"
 
-msgid "Upload image for AI segmentation"
-msgstr "Įkelia paveikslą DI segmentavimui"
+msgid "Prepare the image for AI segmentation"
+msgstr ""
 
 msgid "Image Index"
 msgstr "Paveikslo indeksas"
@@ -10683,6 +10788,9 @@ msgstr "Segmentas į 3D"
 
 msgid "Open segment to 3D dialog for image segmentation and scene generation"
 msgstr "Atidaro segmento į 3D dialogą paveikslo segmentavimui ir scenos generavimui"
+
+msgid "Finish & Refine with SAM3"
+msgstr "Baigti ir patikslinti su SAM3"
 
 msgid "Segments ({count}):"
 msgstr "Segmentai ({count}):"
@@ -14696,9 +14804,6 @@ msgstr "Visi kanalai"
 msgid "Bump Map"
 msgstr "Nelygumų žemėlapis"
 
-msgid "Normal Map"
-msgstr "Normalių žemėlapis"
-
 msgid "Bump + Normal Map"
 msgstr "Nelygumų ir normalių žemėlapis"
 
@@ -15616,9 +15721,6 @@ msgid "Generate Mask with AI"
 msgstr ""
 
 msgid "Describe where the layer should show; AI generates a grayscale mask for it"
-msgstr ""
-
-msgid "Describe"
 msgstr ""
 
 msgid "What the mask shows, e.g. rust streaks, moss patches, chipped paint"
@@ -20283,9 +20385,6 @@ msgstr "Ar sugeneruotos medžiagos pritaikytos"
 msgid "Last error message from Lookdev 360 generation"
 msgstr "Paskutinis Lookdev 360 generavimo klaidos pranešimas"
 
-msgid "Depth Map"
-msgstr "Gylio žemėlapis"
-
 msgid "Depth map image for lookdev generation"
 msgstr "Gylio žemėlapio vaizdas Lookdev generavimui"
 
@@ -21348,6 +21447,9 @@ msgstr "Siunčia pokalbio žinutę per WebSocket"
 
 msgid "Send shortcut text while preserving the main composer draft"
 msgstr "Siunčia sparčiosios nuorodos tekstą išlaikydama pagrindinio rašymo lauko juodraštį"
+
+msgid "Leave draft text, media, and viewport marks in the composer"
+msgstr ""
 
 msgid "Converting handwriting…"
 msgstr "Konvertuojama rašysena…"

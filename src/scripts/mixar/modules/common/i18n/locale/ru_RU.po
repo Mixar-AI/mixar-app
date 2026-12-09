@@ -4109,6 +4109,15 @@ msgstr "Выйти из вида с воздуха"
 msgid "Return from the aerial view to the camera"
 msgstr "Вернуться из вида с воздуха к камере"
 
+msgid "Set Aspect"
+msgstr "Задать соотношение"
+
+msgid "Apply a director-facing aspect preset to native render settings"
+msgstr "Применить режиссёрский пресет соотношения сторон к стандартным настройкам рендеринга"
+
+msgid "Aspect"
+msgstr "Соотношение"
+
 msgid "Custom Aspect Ratio"
 msgstr "Своё соотношение сторон"
 
@@ -4207,15 +4216,6 @@ msgstr "Применить привычный пресет фокусного р
 
 msgid "Lens"
 msgstr "Объектив"
-
-msgid "Set Aspect"
-msgstr "Задать соотношение"
-
-msgid "Apply a director-facing aspect preset to native render settings"
-msgstr "Применить режиссёрский пресет соотношения сторон к стандартным настройкам рендеринга"
-
-msgid "Aspect"
-msgstr "Соотношение"
 
 msgid "Set Lens Type"
 msgstr "Задать тип объектива"
@@ -6272,6 +6272,69 @@ msgstr "Ошибка генерации сцены"
 msgid "Skipping '{name}': exported file is {size:.1f}MB (max {limit}MB)"
 msgstr "«{name}» пропущен: размер экспортированного файла — {size:.1f} МБ (макс. {limit} МБ)"
 
+msgid "Remove Background"
+msgstr ""
+
+msgid "Cut the subject out onto a transparent background"
+msgstr ""
+
+msgid "Cut Out…"
+msgstr ""
+
+msgid "Cut out what you describe onto a transparent background"
+msgstr ""
+
+msgid "Split into Layers"
+msgstr ""
+
+msgid "Separate the background and each element into full-size layers"
+msgstr ""
+
+msgid "Upscale to 2K"
+msgstr ""
+
+msgid "Upscale without changing the content"
+msgstr ""
+
+msgid "Upscale to 4K"
+msgstr ""
+
+msgid "Upscale to 8K"
+msgstr ""
+
+msgid "Upscale without changing the content (costs more)"
+msgstr ""
+
+msgid "Depth Map"
+msgstr "Карта глубины"
+
+msgid "A grayscale depth map aligned to the image (near is white)"
+msgstr ""
+
+msgid "Normal Map"
+msgstr "Карта нормалей"
+
+msgid "A tangent-space normal map aligned to the image"
+msgstr ""
+
+msgid "Vectorize to SVG…"
+msgstr ""
+
+msgid "Redraw the image as a layered SVG you can save"
+msgstr ""
+
+msgid "Edit Masked Area…"
+msgstr ""
+
+msgid "Change only the active mask's area and keep every other pixel"
+msgstr ""
+
+msgid "Describe what you want first"
+msgstr ""
+
+msgid "Make a mask on this image first (Magic Select, Box or Lasso)"
+msgstr ""
+
 msgid "PBR generation failed"
 msgstr "Ошибка генерации PBR"
 
@@ -6749,26 +6812,8 @@ msgstr "Не удалось отправить задачу реконструк
 msgid "No image provided"
 msgstr "Изображение не предоставлено"
 
-msgid "Image not uploaded"
-msgstr "Изображение не загружено"
-
-msgid "No request_id in response"
-msgstr "В ответе нет request_id"
-
-msgid "Segmentation timed out; please try again"
-msgstr "Время сегментации истекло; повторите попытку"
-
-msgid "Empty mask response"
-msgstr "Пустой ответ с маской"
-
-msgid "Segmentation timed out"
-msgstr "Время сегментации истекло"
-
-msgid "Compression failed: {error}"
-msgstr "Ошибка сжатия: {error}"
-
-msgid "No job_id in response"
-msgstr "В ответе нет job_id"
+msgid "Couldn't prepare the image"
+msgstr ""
 
 msgid "Unsupported splat file type '{ext}' (expected .spz or .ply)"
 msgstr "Неподдерживаемый тип файла сплата «{ext}» (ожидается .spz или .ply)"
@@ -7049,8 +7094,8 @@ msgstr "Выберите модель каталога, поддерживающ
 msgid "Optional direction"
 msgstr "Необязательное указание"
 
-msgid "Each component job generates the selected number of distinct views from its cutout and lossless SAM3 mask"
-msgstr "Каждая задача компонента генерирует выбранное число различных ракурсов по его вырезке и маске SAM3 без потерь"
+msgid "Each component job generates the selected number of distinct views from its cutout and lossless mask"
+msgstr ""
 
 msgid "Generate {components} Component(s) × {views} View(s)"
 msgstr "Генерировать {components} компонент(ов) × {views} ракурс(ов)"
@@ -7235,8 +7280,8 @@ msgstr "Выполняется ли API-запрос прямоугольной 
 msgid "Box Select Has Selection"
 msgstr "Есть прямоугольное выделение"
 
-msgid "Whether a valid box selection exists for SAM processing"
-msgstr "Существует ли допустимое прямоугольное выделение для обработки SAM"
+msgid "Whether a valid box selection exists for AI segmentation"
+msgstr ""
 
 msgid "Lasso Select SAM Pending"
 msgstr "Выделение лассо SAM ожидает"
@@ -7247,8 +7292,8 @@ msgstr "Выполняется ли API-запрос сегментации ла
 msgid "Lasso Select Has Selection"
 msgstr "Есть выделение лассо"
 
-msgid "Whether a valid lasso selection exists for SAM refinement"
-msgstr "Существует ли допустимое выделение лассо для уточнения SAM"
+msgid "Whether a valid lasso selection exists for AI refinement"
+msgstr ""
 
 msgid "Lasso Creates Nodes"
 msgstr "Лассо создаёт ноды"
@@ -7763,6 +7808,12 @@ msgstr "Открыло ли отпускание связи меню продо�
 msgid "Canvas position where the dragged link was released"
 msgstr "Позиция на холсте, где была отпущена перетаскиваемая связь"
 
+msgid "Image Tools"
+msgstr ""
+
+msgid "No image tools are available right now"
+msgstr ""
+
 msgid "Group name"
 msgstr "Имя группы"
 
@@ -8110,8 +8161,8 @@ msgstr "Кэшированное изображение с применённы�
 msgid "Compressed Image"
 msgstr "Сжатое изображение"
 
-msgid "Compressed version of image used for SAM segmentation"
-msgstr "Сжатая версия изображения для сегментации SAM"
+msgid "Compressed version of the image sent for AI segmentation"
+msgstr ""
 
 msgid "Scene Gen Job ID"
 msgstr "ID задачи генерации сцены"
@@ -8140,8 +8191,8 @@ msgstr "Постоянный ID элемента мудборда для исх�
 msgid "Component Source Segment"
 msgstr "Исходный сегмент компонента"
 
-msgid "Persistent SAM3 segment ID that guided this detail image"
-msgstr "Постоянный ID сегмента SAM3, по которому создано это изображение деталей"
+msgid "Persistent segment ID that guided this detail image"
+msgstr ""
 
 msgid "Component Name"
 msgstr "Имя компонента"
@@ -8806,8 +8857,8 @@ msgstr "Количество выбранных активных сегмент�
 msgid "Character Component Details"
 msgstr "Детали компонентов персонажа"
 
-msgid "Settings for SAM3-guided component detail images"
-msgstr "Настройки изображений деталей компонентов на основе SAM3"
+msgid "Settings for mask-guided component detail images"
+msgstr ""
 
 msgid "Image to 3D Subtab"
 msgstr "Подвкладка «Изображение в 3D»"
@@ -9085,8 +9136,8 @@ msgstr "Выделение мультилассо:"
 msgid "Draw another loop or press Enter to finish"
 msgstr "Нарисуйте ещё один контур или нажмите Enter для завершения"
 
-msgid "Finish & Refine with SAM3"
-msgstr "Завершить и уточнить с SAM3"
+msgid "Finish & Refine with AI"
+msgstr ""
 
 msgid "No segments yet"
 msgstr "Сегментов пока нет"
@@ -9502,8 +9553,8 @@ msgstr "Удаляет все штрихи аннотаций с выбранн�
 msgid "Identify and Select"
 msgstr "Распознать и выделить"
 
-msgid "Identify and select objects within box using SAM"
-msgstr "Распознаёт и выделяет объекты внутри рамки с помощью SAM"
+msgid "Cut out the object inside the box with AI"
+msgstr ""
 
 msgid "No target image"
 msgstr "Нет целевого изображения"
@@ -9973,6 +10024,60 @@ msgstr "Изображение вставлено из буфера обмена
 msgid "Failed to save clipboard image: {error}"
 msgstr "Не удалось сохранить изображение из буфера обмена: {error}"
 
+msgid "Save SVG"
+msgstr ""
+
+msgid "Save the selected Vectorize result as an SVG file"
+msgstr ""
+
+msgid "Select a Vectorize result first"
+msgstr ""
+
+msgid "Couldn't save the SVG: {error}"
+msgstr ""
+
+msgid "SVG saved"
+msgstr ""
+
+msgid "Image Tool"
+msgstr ""
+
+msgid "Run an image tool on the selected image"
+msgstr ""
+
+msgid "Describe"
+msgstr ""
+
+msgid "What to cut out, which elements to split, or what the masked area should become"
+msgstr ""
+
+msgid "Run"
+msgstr ""
+
+msgid "e.g. the red chair"
+msgstr ""
+
+msgid "Optional: which elements to separate"
+msgstr ""
+
+msgid "Optional: how the vector version should look"
+msgstr ""
+
+msgid "e.g. a blue ceramic mug"
+msgstr ""
+
+msgid "Select one image first"
+msgstr ""
+
+msgid "No image model offers this tool right now"
+msgstr ""
+
+msgid "This is already running"
+msgstr ""
+
+msgid "Image tool failed"
+msgstr ""
+
 msgid "Generate 3D Model"
 msgstr "Генерировать 3D-модель"
 
@@ -10141,8 +10246,8 @@ msgstr "Референсное изображение не найдено"
 msgid "Refine Selection"
 msgstr "Уточнить выделение"
 
-msgid "Refine lasso selection using SAM"
-msgstr "Уточняет выделение лассо с помощью SAM"
+msgid "Refine the lasso selection into a clean cut-out with AI"
+msgstr ""
 
 msgid "No valid lasso loops"
 msgstr "Нет допустимых контуров лассо"
@@ -10297,8 +10402,8 @@ msgstr "Удаляет сегмент"
 msgid "Upload for Segmentation"
 msgstr "Загрузить для сегментации"
 
-msgid "Upload image for AI segmentation"
-msgstr "Загружает изображение для ИИ-сегментации"
+msgid "Prepare the image for AI segmentation"
+msgstr ""
 
 msgid "Image Index"
 msgstr "Индекс изображения"
@@ -10683,6 +10788,9 @@ msgstr "Сегмент в 3D"
 
 msgid "Open segment to 3D dialog for image segmentation and scene generation"
 msgstr "Открывает диалог «Сегмент в 3D» для сегментации изображения и генерации сцены"
+
+msgid "Finish & Refine with SAM3"
+msgstr "Завершить и уточнить с SAM3"
 
 msgid "Segments ({count}):"
 msgstr ""
@@ -14696,9 +14804,6 @@ msgstr "Все каналы"
 msgid "Bump Map"
 msgstr "Карта неровностей"
 
-msgid "Normal Map"
-msgstr "Карта нормалей"
-
 msgid "Bump + Normal Map"
 msgstr "Неровности + карта нормалей"
 
@@ -15616,9 +15721,6 @@ msgid "Generate Mask with AI"
 msgstr ""
 
 msgid "Describe where the layer should show; AI generates a grayscale mask for it"
-msgstr ""
-
-msgid "Describe"
 msgstr ""
 
 msgid "What the mask shows, e.g. rust streaks, moss patches, chipped paint"
@@ -20283,9 +20385,6 @@ msgstr "Применены ли сгенерированные материал�
 msgid "Last error message from Lookdev 360 generation"
 msgstr "Последнее сообщение об ошибке генерации Lookdev 360"
 
-msgid "Depth Map"
-msgstr "Карта глубины"
-
 msgid "Depth map image for lookdev generation"
 msgstr "Изображение карты глубины для генерации Lookdev"
 
@@ -21348,6 +21447,9 @@ msgstr "Отправляет сообщение чата через WebSocket"
 
 msgid "Send shortcut text while preserving the main composer draft"
 msgstr "Отправляет текст быстрой команды, сохраняя черновик в основном поле ввода"
+
+msgid "Leave draft text, media, and viewport marks in the composer"
+msgstr ""
 
 msgid "Converting handwriting…"
 msgstr "Преобразование рукописного ввода…"

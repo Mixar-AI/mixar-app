@@ -3,7 +3,7 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 """Exercise Box, multi-loop Lasso and Magic Select from the shared mask popup.
 
-No credits: replace only the SAM manager boundary with deterministic PNG replies,
+No credits: replace only the segmentation manager boundary with deterministic PNG replies,
 restoring it in finally. Real toolbar clicks, canvas gestures, native mask creation,
 packed segments and compositing run in the app. Both drawer and editor are covered.
 Set QA_HARNESS, MIXAR_QA_PORT and QA_SCENARIO_OUT; inspect the resulting PNGs.

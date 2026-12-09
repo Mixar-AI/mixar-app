@@ -246,7 +246,7 @@ class MixieMoodboardImage(PropertyGroup):
     compressed_image: PointerProperty(
         type=bpy.types.Image,
         name="Compressed Image",
-        description="Compressed version of image used for SAM segmentation"
+        description="Compressed version of the image sent for AI segmentation"
     )
     # Scene generation job tracking
     scene_gen_job_id: StringProperty(
@@ -275,7 +275,7 @@ class MixieMoodboardImage(PropertyGroup):
     )
     component_source_segment_id: StringProperty(
         name="Component Source Segment",
-        description="Persistent SAM3 segment ID that guided this detail image",
+        description="Persistent segment ID that guided this detail image",
         default="",
     )
     component_name: StringProperty(

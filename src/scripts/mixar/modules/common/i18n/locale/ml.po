@@ -4109,6 +4109,15 @@ msgstr "ഏരിയൽ കാഴ്ച വിടുക"
 msgid "Return from the aerial view to the camera"
 msgstr "ഏരിയൽ കാഴ്ചയിൽ നിന്ന് ക്യാമറയിലേക്ക് മടങ്ങുക"
 
+msgid "Set Aspect"
+msgstr "ആസ്പെക്ട് സജ്ജമാക്കുക"
+
+msgid "Apply a director-facing aspect preset to native render settings"
+msgstr "നേറ്റീവ് റെൻഡർ ക്രമീകരണങ്ങൾക്ക് ഡയറക്ടർ-മുഖമായ ഒരു ആസ്പെക്ട് പ്രീസെറ്റ് പ്രയോഗിക്കുക"
+
+msgid "Aspect"
+msgstr "ആസ്പെക്ട്"
+
 msgid "Custom Aspect Ratio"
 msgstr "ഇഷ്ടാനുസൃത ആസ്പെക്ട് അനുപാതം"
 
@@ -4207,15 +4216,6 @@ msgstr "സജീവ ഷോട്ട് ക്യാമറയ്ക്ക് പ
 
 msgid "Lens"
 msgstr "ലെൻസ്"
-
-msgid "Set Aspect"
-msgstr "ആസ്പെക്ട് സജ്ജമാക്കുക"
-
-msgid "Apply a director-facing aspect preset to native render settings"
-msgstr "നേറ്റീവ് റെൻഡർ ക്രമീകരണങ്ങൾക്ക് ഡയറക്ടർ-മുഖമായ ഒരു ആസ്പെക്ട് പ്രീസെറ്റ് പ്രയോഗിക്കുക"
-
-msgid "Aspect"
-msgstr "ആസ്പെക്ട്"
 
 msgid "Set Lens Type"
 msgstr "ലെൻസ് തരം സജ്ജമാക്കുക"
@@ -6272,6 +6272,69 @@ msgstr "സീൻ ജനറേഷൻ പരാജയപ്പെട്ടു"
 msgid "Skipping '{name}': exported file is {size:.1f}MB (max {limit}MB)"
 msgstr "'{name}' ഒഴിവാക്കുന്നു: എക്സ്പോർട്ട് ചെയ്ത ഫയൽ {size:.1f}MB ആണ് (പരമാവധി {limit}MB)"
 
+msgid "Remove Background"
+msgstr ""
+
+msgid "Cut the subject out onto a transparent background"
+msgstr ""
+
+msgid "Cut Out…"
+msgstr ""
+
+msgid "Cut out what you describe onto a transparent background"
+msgstr ""
+
+msgid "Split into Layers"
+msgstr ""
+
+msgid "Separate the background and each element into full-size layers"
+msgstr ""
+
+msgid "Upscale to 2K"
+msgstr ""
+
+msgid "Upscale without changing the content"
+msgstr ""
+
+msgid "Upscale to 4K"
+msgstr ""
+
+msgid "Upscale to 8K"
+msgstr ""
+
+msgid "Upscale without changing the content (costs more)"
+msgstr ""
+
+msgid "Depth Map"
+msgstr "ഡെപ്ത് മാപ്പ്"
+
+msgid "A grayscale depth map aligned to the image (near is white)"
+msgstr ""
+
+msgid "Normal Map"
+msgstr "നോർമൽ മാപ്പ്"
+
+msgid "A tangent-space normal map aligned to the image"
+msgstr ""
+
+msgid "Vectorize to SVG…"
+msgstr ""
+
+msgid "Redraw the image as a layered SVG you can save"
+msgstr ""
+
+msgid "Edit Masked Area…"
+msgstr ""
+
+msgid "Change only the active mask's area and keep every other pixel"
+msgstr ""
+
+msgid "Describe what you want first"
+msgstr ""
+
+msgid "Make a mask on this image first (Magic Select, Box or Lasso)"
+msgstr ""
+
 msgid "PBR generation failed"
 msgstr "PBR ജനറേഷൻ പരാജയപ്പെട്ടു"
 
@@ -6749,26 +6812,8 @@ msgstr "പുനർനിർമാണ ജോലി സമർപ്പിക്�
 msgid "No image provided"
 msgstr "ചിത്രം നൽകിയിട്ടില്ല"
 
-msgid "Image not uploaded"
-msgstr "ചിത്രം അപ്‌ലോഡ് ചെയ്തിട്ടില്ല"
-
-msgid "No request_id in response"
-msgstr "പ്രതികരണത്തിൽ request_id ഇല്ല"
-
-msgid "Segmentation timed out; please try again"
-msgstr "സെഗ്മെന്റേഷൻ സമയം കഴിഞ്ഞു; ദയവായി വീണ്ടും ശ്രമിക്കുക"
-
-msgid "Empty mask response"
-msgstr "ശൂന്യ മാസ്ക് പ്രതികരണം"
-
-msgid "Segmentation timed out"
-msgstr "സെഗ്മെന്റേഷൻ സമയം കഴിഞ്ഞു"
-
-msgid "Compression failed: {error}"
-msgstr "കംപ്രഷൻ പരാജയപ്പെട്ടു: {error}"
-
-msgid "No job_id in response"
-msgstr "പ്രതികരണത്തിൽ job_id ഇല്ല"
+msgid "Couldn't prepare the image"
+msgstr ""
 
 msgid "Unsupported splat file type '{ext}' (expected .spz or .ply)"
 msgstr "പിന്തുണയില്ലാത്ത സ്പ്ലാറ്റ് ഫയൽ തരം '{ext}' (.spz അല്ലെങ്കിൽ .ply പ്രതീക്ഷിച്ചു)"
@@ -7049,8 +7094,8 @@ msgstr "2+ റഫറൻസ് ചിത്രങ്ങൾ പിന്തുണ�
 msgid "Optional direction"
 msgstr "ഐച്ഛിക ദിശ"
 
-msgid "Each component job generates the selected number of distinct views from its cutout and lossless SAM3 mask"
-msgstr "ഓരോ ഘടക ജോലിയും അതിന്റെ കട്ടൗട്ടിൽ നിന്നും നഷ്ടരഹിത SAM3 മാസ്കിൽ നിന്നും തിരഞ്ഞെടുത്ത എണ്ണം വ്യത്യസ്ത കാഴ്ചകൾ ജനറേറ്റ് ചെയ്യുന്നു"
+msgid "Each component job generates the selected number of distinct views from its cutout and lossless mask"
+msgstr ""
 
 msgid "Generate {components} Component(s) × {views} View(s)"
 msgstr "{components} ഘടകങ്ങൾ × {views} കാഴ്ചകൾ ജനറേറ്റ് ചെയ്യുക"
@@ -7235,8 +7280,8 @@ msgstr "ഒരു ബോക്സ് സെഗ്മെന്റേഷൻ API �
 msgid "Box Select Has Selection"
 msgstr "ബോക്സ് തിരഞ്ഞെടുപ്പിന് തിരഞ്ഞെടുപ്പ് ഉണ്ട്"
 
-msgid "Whether a valid box selection exists for SAM processing"
-msgstr "SAM പ്രോസസിംഗിന് സാധുവായ ബോക്സ് തിരഞ്ഞെടുപ്പ് ഉണ്ടോ"
+msgid "Whether a valid box selection exists for AI segmentation"
+msgstr ""
 
 msgid "Lasso Select SAM Pending"
 msgstr "ലാസോ തിരഞ്ഞെടുപ്പ് SAM കാത്തിരിക്കുന്നു"
@@ -7247,8 +7292,8 @@ msgstr "ഒരു ലാസോ/മാസ്ക് സെഗ്മെന്റേ
 msgid "Lasso Select Has Selection"
 msgstr "ലാസോ തിരഞ്ഞെടുപ്പിന് തിരഞ്ഞെടുപ്പ് ഉണ്ട്"
 
-msgid "Whether a valid lasso selection exists for SAM refinement"
-msgstr "SAM ശുദ്ധീകരണത്തിന് സാധുവായ ലാസോ തിരഞ്ഞെടുപ്പ് ഉണ്ടോ"
+msgid "Whether a valid lasso selection exists for AI refinement"
+msgstr ""
 
 msgid "Lasso Creates Nodes"
 msgstr "ലാസോ നോഡുകൾ സൃഷ്ടിക്കുന്നു"
@@ -7763,6 +7808,12 @@ msgstr "വിട്ട ലിങ്ക് തുടർ മെനു തുറ�
 msgid "Canvas position where the dragged link was released"
 msgstr "വലിച്ച ലിങ്ക് വിട്ട ക്യാൻവാസ് സ്ഥാനം"
 
+msgid "Image Tools"
+msgstr ""
+
+msgid "No image tools are available right now"
+msgstr ""
+
 msgid "Group name"
 msgstr "ഗ്രൂപ്പ് പേര്"
 
@@ -8110,8 +8161,8 @@ msgstr "സെഗ്മെന്റ് ഓവർലേകൾ പ്രയോഗ�
 msgid "Compressed Image"
 msgstr "കംപ്രസ് ചെയ്ത ചിത്രം"
 
-msgid "Compressed version of image used for SAM segmentation"
-msgstr "SAM സെഗ്മെന്റേഷന് ഉപയോഗിക്കുന്ന ചിത്രത്തിന്റെ കംപ്രസ് ചെയ്ത പതിപ്പ്"
+msgid "Compressed version of the image sent for AI segmentation"
+msgstr ""
 
 msgid "Scene Gen Job ID"
 msgstr "സീൻ ജനറേഷൻ ജോലി ID"
@@ -8140,8 +8191,8 @@ msgstr "ഉറവിട കഥാപാത്ര റഫറൻസിന്റെ 
 msgid "Component Source Segment"
 msgstr "ഘടക ഉറവിട സെഗ്മെന്റ്"
 
-msgid "Persistent SAM3 segment ID that guided this detail image"
-msgstr "ഈ വിശദ ചിത്രത്തെ നയിച്ച സ്ഥിര SAM3 സെഗ്മെന്റ് ID"
+msgid "Persistent segment ID that guided this detail image"
+msgstr ""
 
 msgid "Component Name"
 msgstr "ഘടക പേര്"
@@ -8806,8 +8857,8 @@ msgstr "തിരഞ്ഞെടുത്ത സജീവ സെഗ്‌മെ�
 msgid "Character Component Details"
 msgstr "കഥാപാത്ര ഘടക വിശദാംശങ്ങൾ"
 
-msgid "Settings for SAM3-guided component detail images"
-msgstr "SAM3 നയിക്കുന്ന ഘടക വിശദാംശ ചിത്രങ്ങളുടെ ക്രമീകരണങ്ങൾ"
+msgid "Settings for mask-guided component detail images"
+msgstr ""
 
 msgid "Image to 3D Subtab"
 msgstr "ഇമേജ് ടു 3D സബ്‌ടാബ്"
@@ -9085,8 +9136,8 @@ msgstr "മൾട്ടി-ലാസോ തിരഞ്ഞെടുപ്പ്:
 msgid "Draw another loop or press Enter to finish"
 msgstr "മറ്റൊരു ലൂപ്പ് വരയ്ക്കുക അല്ലെങ്കിൽ പൂർത്തിയാക്കാൻ Enter അമർത്തുക"
 
-msgid "Finish & Refine with SAM3"
-msgstr "പൂർത്തിയാക്കി SAM3 ഉപയോഗിച്ച് പരിഷ്കരിക്കുക"
+msgid "Finish & Refine with AI"
+msgstr ""
 
 msgid "No segments yet"
 msgstr "ഇതുവരെ സെഗ്‌മെന്റുകളില്ല"
@@ -9502,8 +9553,8 @@ msgstr "തിരഞ്ഞെടുത്ത ചിത്രത്തിൽ ന�
 msgid "Identify and Select"
 msgstr "തിരിച്ചറിഞ്ഞ് തിരഞ്ഞെടുക്കുക"
 
-msgid "Identify and select objects within box using SAM"
-msgstr "SAM ഉപയോഗിച്ച് ബോക്സിനുള്ളിലെ ഒബ്ജക്റ്റുകൾ തിരിച്ചറിഞ്ഞ് തിരഞ്ഞെടുക്കുക"
+msgid "Cut out the object inside the box with AI"
+msgstr ""
 
 msgid "No target image"
 msgstr "ലക്ഷ്യ ചിത്രമില്ല"
@@ -9973,6 +10024,60 @@ msgstr "ക്ലിപ്പ്ബോർഡിൽ നിന്ന് ചിത�
 msgid "Failed to save clipboard image: {error}"
 msgstr "ക്ലിപ്പ്ബോർഡ് ചിത്രം സംരക്ഷിക്കാൻ കഴിഞ്ഞില്ല: {error}"
 
+msgid "Save SVG"
+msgstr ""
+
+msgid "Save the selected Vectorize result as an SVG file"
+msgstr ""
+
+msgid "Select a Vectorize result first"
+msgstr ""
+
+msgid "Couldn't save the SVG: {error}"
+msgstr ""
+
+msgid "SVG saved"
+msgstr ""
+
+msgid "Image Tool"
+msgstr ""
+
+msgid "Run an image tool on the selected image"
+msgstr ""
+
+msgid "Describe"
+msgstr ""
+
+msgid "What to cut out, which elements to split, or what the masked area should become"
+msgstr ""
+
+msgid "Run"
+msgstr ""
+
+msgid "e.g. the red chair"
+msgstr ""
+
+msgid "Optional: which elements to separate"
+msgstr ""
+
+msgid "Optional: how the vector version should look"
+msgstr ""
+
+msgid "e.g. a blue ceramic mug"
+msgstr ""
+
+msgid "Select one image first"
+msgstr ""
+
+msgid "No image model offers this tool right now"
+msgstr ""
+
+msgid "This is already running"
+msgstr ""
+
+msgid "Image tool failed"
+msgstr ""
+
 msgid "Generate 3D Model"
 msgstr "3D മോഡൽ ജനറേറ്റ് ചെയ്യുക"
 
@@ -10141,8 +10246,8 @@ msgstr "റഫറൻസ് ചിത്രം കണ്ടെത്തിയി�
 msgid "Refine Selection"
 msgstr "തിരഞ്ഞെടുപ്പ് പരിഷ്കരിക്കുക"
 
-msgid "Refine lasso selection using SAM"
-msgstr "SAM ഉപയോഗിച്ച് ലാസോ തിരഞ്ഞെടുപ്പ് പരിഷ്കരിക്കുക"
+msgid "Refine the lasso selection into a clean cut-out with AI"
+msgstr ""
 
 msgid "No valid lasso loops"
 msgstr "സാധുവായ ലാസോ ലൂപ്പുകളില്ല"
@@ -10297,8 +10402,8 @@ msgstr "ഒരു സെഗ്‌മെന്റ് ഇല്ലാതാക്�
 msgid "Upload for Segmentation"
 msgstr "സെഗ്മെന്റേഷനായി അപ്‌ലോഡ് ചെയ്യുക"
 
-msgid "Upload image for AI segmentation"
-msgstr "AI സെഗ്മെന്റേഷനായി ചിത്രം അപ്‌ലോഡ് ചെയ്യുക"
+msgid "Prepare the image for AI segmentation"
+msgstr ""
 
 msgid "Image Index"
 msgstr "ചിത്ര സൂചിക"
@@ -10683,6 +10788,9 @@ msgstr "സെഗ്‌മെന്റ് ടു 3D"
 
 msgid "Open segment to 3D dialog for image segmentation and scene generation"
 msgstr "ചിത്ര സെഗ്മെന്റേഷനും സീൻ ജനറേഷനും വേണ്ടി സെഗ്‌മെന്റ് ടു 3D ഡയലോഗ് തുറക്കുക"
+
+msgid "Finish & Refine with SAM3"
+msgstr "പൂർത്തിയാക്കി SAM3 ഉപയോഗിച്ച് പരിഷ്കരിക്കുക"
 
 msgid "Segments ({count}):"
 msgstr "സെഗ്‌മെന്റുകൾ ({count}):"
@@ -14696,9 +14804,6 @@ msgstr "എല്ലാ ചാനലുകളും"
 msgid "Bump Map"
 msgstr "ബമ്പ് മാപ്പ്"
 
-msgid "Normal Map"
-msgstr "നോർമൽ മാപ്പ്"
-
 msgid "Bump + Normal Map"
 msgstr "ബമ്പ് + നോർമൽ മാപ്പ്"
 
@@ -15616,9 +15721,6 @@ msgid "Generate Mask with AI"
 msgstr ""
 
 msgid "Describe where the layer should show; AI generates a grayscale mask for it"
-msgstr ""
-
-msgid "Describe"
 msgstr ""
 
 msgid "What the mask shows, e.g. rust streaks, moss patches, chipped paint"
@@ -20283,9 +20385,6 @@ msgstr "ജനറേറ്റ് ചെയ്ത മെറ്റീരിയല�
 msgid "Last error message from Lookdev 360 generation"
 msgstr "ലുക്ക്ഡെവ് 360 ജനറേഷനിൽ നിന്നുള്ള അവസാന പിശക് സന്ദേശം"
 
-msgid "Depth Map"
-msgstr "ഡെപ്ത് മാപ്പ്"
-
 msgid "Depth map image for lookdev generation"
 msgstr "ലുക്ക്ഡെവ് ജനറേഷനുള്ള ഡെപ്ത് മാപ്പ് ചിത്രം"
 
@@ -21348,6 +21447,9 @@ msgstr "WebSocket വഴി ഒരു ചാറ്റ് സന്ദേശം �
 
 msgid "Send shortcut text while preserving the main composer draft"
 msgstr "പ്രധാന കമ്പോസർ ഡ്രാഫ്റ്റ് നിലനിർത്തി കുറുക്കുവഴി ടെക്സ്റ്റ് അയയ്ക്കുക"
+
+msgid "Leave draft text, media, and viewport marks in the composer"
+msgstr ""
 
 msgid "Converting handwriting…"
 msgstr "കൈയക്ഷരം പരിവർത്തനം ചെയ്യുന്നു…"
