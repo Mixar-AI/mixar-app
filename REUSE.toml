@@ -168,8 +168,16 @@ precedence = "override"
 SPDX-FileCopyrightText = "2012-2026 Blender Authors"
 SPDX-License-Identifier = "GPL-2.0-or-later"
 
+# The Python sign-in page and its generated C header embed Clash Grotesk
+# Regular and Medium WOFF2 data. Aggregate the font attribution with the
+# SPDX headers for the surrounding code.
 [[annotations]]
-path = "src/release/datafiles/fonts/ClashGrotesk-Regular.otf"
+path = [
+  "src/release/datafiles/fonts/ClashGrotesk-Regular.otf",
+  "src/scripts/mixar/modules/auth/core/sso_pages.py",
+  "src/source/creator/mixar_sso_success_page.h",
+]
+precedence = "aggregate"
 SPDX-FileCopyrightText = "Indian Type Foundry"
 SPDX-License-Identifier = "LicenseRef-ITF-FFL"
 
