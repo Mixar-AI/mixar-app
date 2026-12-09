@@ -160,3 +160,15 @@ def test_segment_submit_checks_the_connection_block_on_the_callers_thread():
     top = "\n".join(ast.unparse(n) for n in request.body if not isinstance(n, ast.FunctionDef))
     assert top.index("check_direct_submit()") < top.index("threading.Thread(")
     assert "persistent=True" in src
+
+
+def test_results_are_named_after_their_source_and_action():
+    # name_prefix alone loses to the server's file name ("generated_image_…").
+    src = (MOODBOARD / "ui/operators/image_task_ops.py").read_text(encoding="utf-8")
+    assert "base_name=result_base_name(item.image.name, action.name_prefix)" in src
+    tree = ast.parse(src)
+    fn = next(n for n in tree.body if isinstance(n, ast.FunctionDef) and n.name == "result_base_name")
+    ns = {}
+    exec(compile(ast.Module(body=[fn], type_ignores=[]), "x", "exec"), ns)
+    assert ns["result_base_name"]("apple.png", "cutout") == "apple_cutout"
+    assert ns["result_base_name"]("still", "depth") == "still_depth"

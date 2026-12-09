@@ -41,6 +41,12 @@ def available_task_models():
     return task_models(_catalog_models())
 
 
+def result_base_name(source_name: str, suffix: str) -> str:
+    """``apple.png`` + ``cutout`` → ``apple_cutout`` (Blender dedups repeats)."""
+    stem = source_name.rsplit(".", 1)[0] if "." in source_name else source_name
+    return f"{stem}_{suffix}"[:60]
+
+
 def selected_still(scene):
     """The one selected still on the board, or None."""
     items = [
@@ -150,6 +156,9 @@ class MIXIE_OT_moodboard_image_task(Operator):
             origin_capability_key="image_gen",
             fail_message=n_("Image tool failed"),
             name_prefix=action.name_prefix,
+            # Otherwise the server's file name wins and every result reads
+            # "generated_image_…"; this names it after its source and action.
+            base_name=result_base_name(item.image.name, action.name_prefix),
             prompt_text=payload.get("prompt", ""),
             undo_message=f"Image Tool: {action.key}",
             scene_flag="mixie_imagegen_is_generating",
