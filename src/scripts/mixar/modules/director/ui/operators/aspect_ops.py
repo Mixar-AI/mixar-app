@@ -2,11 +2,12 @@
 #
 # SPDX-License-Identifier: GPL-3.0-or-later
 
-"""A ratio the presets do not cover."""
+"""The aspect presets, and a ratio the presets do not cover."""
 
-from bpy.props import IntProperty
+from bpy.props import EnumProperty, IntProperty
 from bpy.types import Operator
 
+from ...constants import ASPECT_PRESET_TIPS, ASPECT_PRESETS
 from ...core.aspect import (
     apply_ratio,
     normalise_ratio,
@@ -22,6 +23,41 @@ def _editable_shot(context):
     if shot is None or shot.state != 'DRAFT' or shot.camera is None:
         return None
     return shot
+
+
+class MIXAR_OT_director_set_aspect(Operator):
+    """Apply a director-facing aspect preset to native render settings"""
+
+    bl_idname = "mixar.director_set_aspect"
+    bl_label = "Set Aspect"
+    bl_options = {'REGISTER', 'UNDO'}
+
+    preset: EnumProperty(
+        name="Aspect",
+        items=tuple(
+            (key, values[0], ASPECT_PRESET_TIPS[key], index)
+            for index, (key, values) in enumerate(ASPECT_PRESETS.items())
+        ),
+        default="WIDE",
+    )
+
+    def execute(self, context):
+        shot = _editable_shot(context)
+        if shot is None:
+            return {'CANCELLED'}
+        _label, ratio_w, ratio_h = ASPECT_PRESETS[self.preset]
+        # The ratio belongs to THIS camera. Blender has one render size and it
+        # is the scene's, so the choice is remembered on the camera and mirrored
+        # into the scene while that camera is live — otherwise picking 2.39:1
+        # for the hero shot silently reshaped the 9:16 cutdown beside it.
+        remember_camera_ratio(shot.camera, ratio_w, ratio_h)
+        # Applied over the scene's CURRENT short side: the aspect is the shape
+        # of the frame and the resolution segment is its quality, and writing a
+        # pixel size made the two fight.
+        apply_ratio(context.scene, ratio_w, ratio_h)
+        if shot.beats:
+            refresh_manifest(context.scene, shot)
+        return {'FINISHED'}
 
 
 class MIXAR_OT_director_set_custom_aspect(Operator):
@@ -88,4 +124,7 @@ class MIXAR_OT_director_set_custom_aspect(Operator):
         return {'FINISHED'}
 
 
-classes = (MIXAR_OT_director_set_custom_aspect,)
+classes = (
+    MIXAR_OT_director_set_aspect,
+    MIXAR_OT_director_set_custom_aspect,
+)

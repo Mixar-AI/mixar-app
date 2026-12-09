@@ -191,8 +191,9 @@ def test_a_timeline_move_is_not_undone_by_the_next_key():
     resync = _block(WALK, "bool walk_resync(")
     assert "data->matrix = camera->object_to_world();" in resync
     # Never through a stale pointer: the camera is re-resolved first.
-    assert "director_move_camera(CTX_data_scene(C), &locked)" in resync
-    assert resync.index("camera != data->camera") < resync.index("object_to_world()")
+    follow = "director_follow_move_camera(CTX_data_scene(C), data->camera, data->matrix)"
+    assert follow in resync
+    assert resync.index(follow) < resync.index("data->matrix = camera->object_to_world();")
     modal = _block(WALK, "wmOperatorStatus director_walk_modal(")
     assert "if (data->held == 0 && !walk_resync(C, data)) {" in modal
     assert "if (data->held == 0 && !data->looking && !walk_resync(C, data)) {" in modal
