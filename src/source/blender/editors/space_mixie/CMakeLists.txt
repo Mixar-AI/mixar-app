@@ -42,6 +42,8 @@ set(SRC
   mixie_moodboard_node_layout.cc
   mixie_moodboard_template_drag.cc
   mixie_moodboard_template_drag.hh
+  mixie_moodboard_template_strip.cc
+  mixie_moodboard_template_strip.hh
   mixie_draw_moodboard_images.cc
   mixie_draw_moodboard_texture_cache.cc
   mixie_draw_moodboard_textboxes.cc
