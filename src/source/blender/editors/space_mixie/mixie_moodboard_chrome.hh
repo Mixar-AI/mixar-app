@@ -16,5 +16,10 @@ inline ui::MixarDensityMetrics moodboard_chrome_metrics(const float unit)
 {
   return ui::mixar_density_metrics(ui::MixarDensity::Compact, unit);
 }
+/* How far the left add-tools rail sits below the template strip's top edge. */
+inline float moodboard_chrome_rail_drop(const float unit)
+{
+  return 8.0f * unit;
+}
 void mixie_moodboard_chrome_draw(const bContext *C, ARegion *region);
 }  // namespace blender::ed::mixie

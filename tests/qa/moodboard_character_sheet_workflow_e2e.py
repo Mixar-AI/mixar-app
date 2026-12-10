@@ -6,7 +6,7 @@
 Drags the real "Character Sheet to 3D" shortcut onto a sheet still, checks the
 framed draft graph (cards, labels, links, Assemble rows, frame membership and
 reveal), undoes it with one Ctrl+Z, repeats without Auto Rig, and confirms the
-+ menu hides the entry once the image model publishes no reference limit.
+Shift+A menu hides the entry once the image model publishes no reference limit.
 The catalog fixture replaces only the in-memory snapshot and is restored; no
 Generate is pressed and no job can be queued. The template ships hidden
 (`WORKFLOW_TEMPLATES[...]['hidden']`), so the replay lifts that in the app for
@@ -17,10 +17,10 @@ QA_SCENARIO_OUT; use a clean isolated QA app. Inspect the screenshots.
 import json
 import sys
 
+from moodboard_catalog_templates_e2e import open_add_menu
 from moodboard_drawer_e2e import OUT, SCENE, require, run_scenario
 
 ADD = 'MIXIE_OT_moodboard_add_template'
-MENU = 'Start with an editable node template'
 LABEL = 'Character Sheet to 3D'
 UNDO = {'oskey': True} if sys.platform == 'darwin' else {'ctrl': True}
 IMAGE_SPEC = {'inputs': [{'kind': 'image', 'name': 'reference_images', 'multiple': True}],
@@ -176,7 +176,7 @@ def undo_once(qa):
 
 
 def menu_hides_workflow(qa):
-    qa.click(text=MENU)
+    open_add_menu(qa, 'VIEW_3D')
     texts = {w['text'] for w in qa.find(op=ADD, popup=True)['widgets']}
     require('Generate Image' in texts and LABEL not in texts,
             f'Without a reference limit the workflow must be hidden: {texts}')

@@ -1,31 +1,11 @@
 # SPDX-FileCopyrightText: 2026 Adeveda Enterprises Private Limited
 # SPDX-License-Identifier: GPL-2.0-or-later
 
-"""Shared node template and board action menus."""
+"""Shared board action menu."""
 
 from bpy.types import Menu
 
 from ...core.canvas_context import has_moodboard_content
-from ...core.node_templates import available_templates
-from ..canvas_template_helpers import draw_template
-
-
-class MIXIE_MT_node_templates(Menu):
-    """Start with an editable node template"""
-
-    bl_idname = "MIXIE_MT_node_templates"
-    bl_label = "Node Templates"
-    bl_options = {'SEARCH_ON_KEY_PRESS'}
-
-    def draw(self, context):
-        layout = self.layout.mixar_surface(theme='ZEN', density='COMPACT')
-        layout.operator_context = 'INVOKE_DEFAULT'
-        items = available_templates()
-        for item in items:
-            draw_template(layout, item)
-        if not any(item[3] for item in items):
-            layout.separator()
-            layout.label(text="Connect to load generation models", icon='INFO')
 
 
 class MIXIE_MT_canvas_board(Menu):
@@ -46,4 +26,4 @@ class MIXIE_MT_canvas_board(Menu):
         row.mixar_style(component='ACTION', variant='DANGER')
 
 
-classes = (MIXIE_MT_node_templates, MIXIE_MT_canvas_board)
+classes = (MIXIE_MT_canvas_board,)
