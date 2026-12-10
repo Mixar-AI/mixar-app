@@ -431,8 +431,8 @@ FRAME_MIN_WIDTH = 220.0
 FRAME_MIN_HEIGHT = 160.0
 
 # Editable node templates: identity, label, icon, catalog capability.
-# The canvas strip prioritizes 3D, video and mesh, then reveals the rest in
-# this list order as width allows; every entry stays in the + menu.
+# The canvas strip leads with 3D, video and mesh, then lists the rest in this
+# order; the strip scrolls, so every available entry is on it.
 NODE_TEMPLATES = (
     ('IMAGE_GEN', n_("Generate Image"), 'IMAGE_DATA', 'image_gen'),
     ('MODEL_3D', n_("Image to 3D"), 'MESH_DATA', 'model_gen'),
