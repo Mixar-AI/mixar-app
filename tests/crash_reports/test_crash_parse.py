@@ -3,10 +3,11 @@
 
 """Parsers for Blender's crash.txt (macOS, Windows, Linux) and macOS .ips reports."""
 
+import json
 import textwrap
 
 from mixar.modules.common.crash_reports.core.parse_crash_txt import parse_crash_txt
-from mixar.modules.common.crash_reports.core.parse_ips import parse_ips
+from mixar.modules.common.crash_reports.core.parse_ips import parse_ips, raw_text as ips_raw_text
 
 
 def test_macos_render_crash(fixture_text):
@@ -84,6 +85,49 @@ def test_macos_abort_report(fixture_text):
     assert parsed["frames"][0]["module"] == "libsystem_kernel.dylib"
     assert parsed["crashed_at"].startswith("2026-10-23T15:24:01")
     assert parsed["report_key"]
+
+
+def test_macos_ips_carries_the_images_its_frames_run_in(fixture_text):
+    """backend#2266: an .ips report went out with no images, so the server
+    never symbolized it. Each frame now has its absolute address and every
+    image those frames use goes along with its Mach-O UUID."""
+    parsed = parse_ips(fixture_text("macos_abort.ips.json"))
+    images = {image["name"]: image for image in parsed["images"]}
+    assert images["Mixar"] == {"name": "Mixar", "id": "8061b8de1ba9340fa6af312e3b71dbc5",
+                               "base": 4372922368, "size": 127254528}
+    # caulk is loaded but no crashing-thread frame runs in it: not sent.
+    assert sorted(images) == ["Mixar", "libc++abi.dylib", "libobjc.A.dylib", "libsystem_c.dylib",
+                              "libsystem_kernel.dylib", "libsystem_pthread.dylib"]
+    for frame in parsed["frames"]:
+        assert frame["address"] == images[frame["module"]]["base"] + frame["offset"]
+    assert parsed["frames"][9]["address"] == 4372922368 + 59213176  # aud::FFMPEGReader::~FFMPEGReader
+    assert all("/" not in image["name"] for image in parsed["images"])
+
+
+def test_macos_ips_image_list_is_capped_and_odd_entries_are_safe():
+    header = json.dumps({"app_name": "Mixar", "bundleID": "com.mixar.mixar"})
+    used = [{"name": f"lib{index}.dylib", "base": 0x1000 * (index + 1), "size": 0x800,
+             "uuid": f"{index:032x}"} for index in range(40)]
+    used.append({"name": "nobase.dylib", "uuid": "not-hex!"})
+    frames = [{"imageIndex": index, "imageOffset": 4} for index in range(41)]
+    body = {"exception": {"type": "EXC_CRASH", "signal": "SIGABRT"}, "usedImages": used,
+            "threads": [{"triggered": True, "frames": frames}]}
+    parsed = parse_ips(header + "\n" + json.dumps(body))
+    assert len(parsed["images"]) == 32
+    assert parsed["frames"][31]["address"] == 0x1000 * 32 + 4
+    assert "address" not in parsed["frames"][32]  # past the cap: offset only
+    assert "address" not in parsed["frames"][40]
+
+
+def test_macos_ips_raw_text_keeps_the_report_but_not_the_machine_ids():
+    header = json.dumps({"app_name": "Mixar", "incident_id": "X"})
+    body = {"crashReporterKey": "K", "sleepWakeUUID": "S", "bootSessionUUID": "B", "userID": 501,
+            "exception": {"type": "EXC_BREAKPOINT", "signal": "SIGTRAP"}, "threads": []}
+    raw = ips_raw_text(header + "\n" + json.dumps(body, indent=2))
+    first, rest = raw.split("\n")
+    assert json.loads(first) == {"app_name": "Mixar", "incident_id": "X"}
+    assert json.loads(rest) == {"exception": {"type": "EXC_BREAKPOINT", "signal": "SIGTRAP"}, "threads": []}
+    assert ips_raw_text("not an ips") is None
 
 
 def test_macos_segv_report_is_skipped_because_crash_txt_has_it(fixture_text):
