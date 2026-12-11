@@ -42,6 +42,7 @@
 
 #include "view3d_moodboard_drawer.hh"
 #include "mixie_moodboard_canvas.hh"
+#include "mixie_moodboard_template_strip.hh"
 
 /* Mixar 5.2 port: namespace wrap. */
 namespace blender {
@@ -347,6 +348,8 @@ void view3d_moodboard_drawer_region_init(wmWindowManager *wm, ARegion *region)
   WM_event_add_keymap_handler_poll(&region->runtime->handlers,
                                    view2d_keymap,
                                    view3d_moodboard_drawer_canvas_handler_poll);
+  /* Shared template strip scroll, ahead of the canvas zoom/pan above. */
+  ed::mixie::moodboard_template_strip_handlers_add(wm, region);
 
   ListBaseT<wmDropBox> *dropboxes = WM_dropboxmap_find("Mixie", SPACE_MIXIE, RGN_TYPE_WINDOW);
   if (dropboxes != nullptr) {
