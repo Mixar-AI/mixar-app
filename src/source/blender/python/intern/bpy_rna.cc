@@ -455,6 +455,13 @@ static PyObject *pyrna_struct_get_nameprop_as_pyobject(
 
 void BPY_id_release(ID *id)
 {
+  /* MIXAR-2205 begin */
+  /* Every wrapper of data this ID owns (property and array wrappers, the wrappers behind
+   * `mathutils` views such as `ob.matrix_world`, wrappers of structs inside the ID and bound
+   * functions) is cleared, so a script that kept one across the free gets `ReferenceError`
+   * instead of reading or writing freed memory. Needs no GIL, see `bpy_rna_node_liveness.cc`. */
+  BPy_rna_node_liveness_release(id);
+  /* MIXAR-2205 end */
 #ifdef USE_PYRNA_INVALIDATE_GC
   id_release_gc(id);
 #endif
@@ -1299,6 +1306,13 @@ static PyObject *pyrna_prop_array_repr(BPy_PropertyArrayRNA *self)
 
 static PyObject *pyrna_func_repr(BPy_FunctionRNA *self)
 {
+  /* MIXAR-2205 begin */
+  if (self->ptr->type == nullptr) {
+    return PyUnicode_FromFormat("<%.200s %.200s(), invalid>",
+                                Py_TYPE(self)->tp_name,
+                                RNA_function_identifier(self->func));
+  }
+  /* MIXAR-2205 end */
   return PyUnicode_FromFormat("<%.200s %.200s.%.200s()>",
                               Py_TYPE(self)->tp_name,
                               RNA_struct_identifier(self->ptr->type),
@@ -3655,11 +3669,13 @@ static PyNumberMethods pyrna_prop_collection_as_number = {
 
 static int pyrna_prop_array_contains(BPy_PropertyRNA *self, PyObject *value)
 {
+  PYRNA_PROP_CHECK_INT(self); /* MIXAR-2205 */
   return pyrna_array_contains_py(&self->ptr.value(), self->prop, value);
 }
 
 static int pyrna_prop_collection_contains(BPy_PropertyRNA *self, PyObject *key)
 {
+  PYRNA_PROP_CHECK_INT(self); /* MIXAR-2205 */
   PointerRNA newptr; /* Not used, just so RNA_property_collection_lookup_string runs. */
 
   if (PyTuple_Check(key)) {
@@ -4329,6 +4345,7 @@ PyDoc_STRVAR(
     "         The incomplete path will be printed in the error message.\n");
 static PyObject *pyrna_prop_path_from_module(BPy_PropertyRNA *self)
 {
+  PYRNA_PROP_CHECK_OBJ(self); /* MIXAR-2205 */
   PropertyRNA *prop = self->prop;
 
   const std::optional<std::string> path = RNA_path_full_property_py_ex(
@@ -4431,6 +4448,7 @@ PyDoc_STRVAR(
     "   :rtype: str\n");
 static PyObject *pyrna_prop_path_from_id(BPy_PropertyRNA *self)
 {
+  PYRNA_PROP_CHECK_OBJ(self); /* MIXAR-2205 */
   PropertyRNA *prop = self->prop;
 
   const std::optional<std::string> path = RNA_path_from_ID_to_property(&self->ptr.value(),
@@ -4458,6 +4476,7 @@ PyDoc_STRVAR(
     "   :rtype: bytes\n");
 static PyObject *pyrna_prop_as_bytes(BPy_PropertyRNA *self)
 {
+  PYRNA_PROP_CHECK_OBJ(self); /* MIXAR-2205 */
 
   if (RNA_property_type(self->prop) != PROP_STRING) {
     PyErr_Format(PyExc_TypeError,
@@ -4495,6 +4514,7 @@ PyDoc_STRVAR(
     "      however in rare cases it's useful to call explicitly.\n");
 static PyObject *pyrna_prop_update(BPy_PropertyRNA *self)
 {
+  PYRNA_PROP_CHECK_OBJ(self); /* MIXAR-2205 */
   RNA_property_update(BPY_context_get(), &self->ptr.value(), self->prop);
   Py_RETURN_NONE;
 }
@@ -5290,6 +5310,7 @@ static int pyrna_struct_setattro(BPy_StructRNA *self, PyObject *pyname, PyObject
 
 static PyObject *pyrna_prop_dir(BPy_PropertyRNA *self)
 {
+  PYRNA_PROP_CHECK_OBJ(self); /* MIXAR-2205 */
   PyObject *ret;
 
   /* Include this in case this instance is a subtype of a Python class
@@ -5313,11 +5334,13 @@ static PyObject *pyrna_prop_dir(BPy_PropertyRNA *self)
 
 static PyObject *pyrna_prop_array_getattro(BPy_PropertyRNA *self, PyObject *pyname)
 {
+  PYRNA_PROP_CHECK_OBJ(self); /* MIXAR-2205 */
   return PyObject_GenericGetAttr(reinterpret_cast<PyObject *>(self), pyname);
 }
 
 static PyObject *pyrna_prop_collection_getattro(BPy_PropertyRNA *self, PyObject *pyname)
 {
+  PYRNA_PROP_CHECK_OBJ(self); /* MIXAR-2205 */
   const char *name = PyUnicode_AsUTF8(pyname);
 
   if (name == nullptr) {
@@ -5398,6 +5421,7 @@ static PyObject *pyrna_prop_collection_getattro(BPy_PropertyRNA *self, PyObject 
 /* --------------- setattr------------------------------------------- */
 static int pyrna_prop_collection_setattro(BPy_PropertyRNA *self, PyObject *pyname, PyObject *value)
 {
+  PYRNA_PROP_CHECK_INT(self); /* MIXAR-2205 */
   const char *name = PyUnicode_AsUTF8(pyname);
   PropertyRNA *prop;
 
@@ -7171,6 +7195,15 @@ static PyObject *pyrna_func_vectorcall(PyObject *callable,
                     "RNA functions internal RNA pointer is null, this is a bug. aborting");
     return nullptr;
   }
+  /* MIXAR-2205 begin */
+  /* A bound function kept across the removal of its data (`link = coll.objects.link`). */
+  if (self_ptr->type == nullptr) {
+    PyErr_Format(PyExc_ReferenceError,
+                 "RNA function %.200s() of data that has been removed",
+                 self_func ? RNA_function_identifier(self_func) : "<unknown>");
+    return nullptr;
+  }
+  /* MIXAR-2205 end */
 
   if (self_func == nullptr) {
     PyErr_Format(
@@ -7480,6 +7513,11 @@ static PyObject *pyrna_func_vectorcall(PyObject *callable,
 static PyObject *pyrna_func_doc_get(BPy_FunctionRNA *self, void * /*closure*/)
 {
   PyObject *ret;
+  /* MIXAR-2205 begin */
+  if (self->ptr->type == nullptr) {
+    Py_RETURN_NONE;
+  }
+  /* MIXAR-2205 end */
 
   std::string args = RNA_function_as_string_keywords(nullptr, self->func, true, true, INT_MAX);
 
@@ -8573,6 +8611,7 @@ static PyObject *pyrna_func_CreatePyObject(const PointerRNA *ptr, FunctionRNA *f
   if (pyfunc) {
     pyfunc->func = func;
     pyfunc->ptr = *ptr;
+    BPy_rna_node_liveness_track(&pyfunc->ptr.value()); /* MIXAR-2205 */
     pyfunc->vectorcall = pyrna_func_vectorcall;
   }
 
@@ -8600,6 +8639,11 @@ static void pyrna_func_dealloc(PyObject *self)
   }
 #endif
 
+  /* MIXAR-2205 begin */
+  if (self_func->ptr) {
+    BPy_rna_node_liveness_untrack(&self_func->ptr.value());
+  }
+  /* MIXAR-2205 end */
   self_func->ptr.~optional();
 
   Py_TYPE(self)->tp_free(self);
@@ -9143,6 +9187,7 @@ void BPY_rna_init()
 
 void BPY_rna_exit()
 {
+  BPy_rna_node_liveness_exit(); /* MIXAR-2205 */
 #ifdef USE_PYRNA_INVALIDATE_WEAKREF
   /* This can help track down which kinds of data were not released.
    * If they were in fact freed by Blender, printing their names

@@ -38,11 +38,12 @@ UPSTREAM_CANDIDATES = (
 )
 MIXAR_SPDX = " * SPDX-FileCopyrightText: 2026 Adeveda Enterprises Private Limited\n"
 MARKED = re.compile(r"[ \t]*/\* MIXAR-1978 begin \*/\n.*?[ \t]*/\* MIXAR-1978 end \*/\n", re.S)
-OTHER_TAGGED = re.compile(r"^[^\n]*/\* MIXAR-(?:2031|2232) \*/\r?\n", re.M)
-# The same file carries the MIXAR-2144 allocation checks (tests/test_rna_array_slice_oom_overlay.py)
-# and the MIXAR-2232 node/socket wrapper liveness hooks (tests/test_node_liveness_overlay.py).
+OTHER_TAGGED = re.compile(r"^[^\n]*/\* MIXAR-(?:2031|2232|2205) \*/\r?\n", re.M)
+# The same file carries the MIXAR-2144 allocation checks (tests/test_rna_array_slice_oom_overlay.py),
+# the MIXAR-2232 node/socket wrapper liveness hooks (tests/test_node_liveness_overlay.py) and the
+# MIXAR-2205 data-block wrapper liveness hooks (tests/test_id_liveness_overlay.py).
 OTHER_FENCED = re.compile(
-    r"[ \t]*/\* (MIXAR-(?:2144|2232)) begin \*/\n.*?[ \t]*/\* \1 end \*/\n",
+    r"[ \t]*/\* (MIXAR-(?:2144|2232|2205)) begin \*/\n.*?[ \t]*/\* \1 end \*/\n",
     re.S,
 )
 
@@ -87,8 +88,8 @@ def test_the_overlay_is_upstream_plus_the_marked_hunk():
     assert ov.count("/* MIXAR-1978 begin */") == ov.count("/* MIXAR-1978 end */") == 1
     assert MIXAR_SPDX in ov
     unpatched = MARKED.sub("", ov.replace(MIXAR_SPDX, "", 1))
-    # The file also carries the MIXAR-2031 / MIXAR-2232 wrapper-tracking lines and the
-    # MIXAR-2144 / MIXAR-2232 fenced hunks, pinned by their own overlay tests.
+    # The file also carries the MIXAR-2031 / MIXAR-2232 / MIXAR-2205 wrapper-tracking lines and
+    # the MIXAR-2144 / MIXAR-2232 / MIXAR-2205 fenced hunks, pinned by their own overlay tests.
     unpatched = OTHER_TAGGED.sub("", unpatched)
     unpatched = OTHER_FENCED.sub("", unpatched)
     if unpatched != upstream.read_text(encoding="utf-8"):
