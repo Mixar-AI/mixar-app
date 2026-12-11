@@ -91,3 +91,18 @@ def test_only_the_tools_rail_drops_below_the_strip_top():
     assert "rail_y = y - int(moodboard_chrome_rail_drop(UI_SCALE_FAC));" in chrome
     assert 'draw_panel(C, region, "MIXIE_PT_canvas_tools", x, rail_y, rail);' in chrome
     assert '"MIXIE_PT_canvas_templates", layout_x, y, 1 << 15, available' in chrome
+
+
+def test_every_strip_scroll_change_rehovers_the_buttons():
+    # Wheel, trackpad and each eased page step move the buttons under a still
+    # pointer; without a synthetic mouse-move (as upstream View2D pan posts)
+    # the UI handler keeps the old button active and a click adds the
+    # template that scrolled away.
+    source = _read(SPACE_MIXIE / "mixie_moodboard_template_strip.cc")
+    setter = source.split("static void strip_scroll_set(", 1)[1].split("\n}\n", 1)[0]
+    assert "WM_event_add_mousemove(CTX_wm_window(C));" in setter
+    ops = source.split("static wmOperatorStatus strip_scroll_exec(", 1)[1]
+    ops = ops.split("static void strip_scroll_cancel(", 1)[0]
+    # exec, the wheel/trackpad invoke and the ease timer all go through it.
+    assert ops.count("strip_scroll_set(C, region, *state,") == 3
+    assert "state->scroll =" not in ops and "state->scroll +=" not in ops

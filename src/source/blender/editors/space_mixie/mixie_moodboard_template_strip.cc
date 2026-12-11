@@ -245,11 +245,14 @@ static float strip_page_target(const StripState &state, const int direction)
   return template_strip_page_target(paging, direction);
 }
 
-static void strip_scroll_set(ARegion *region, StripState &state, const float scroll)
+static void strip_scroll_set(bContext *C, ARegion *region, StripState &state, const float scroll)
 {
   state.scroll = std::clamp(scroll, 0.0f, state.scroll_max);
   strip_view_update(state);
   ED_region_tag_redraw(region);
+  /* The buttons moved under a still pointer: re-run hover as View2D pan does,
+   * or a click would land on the template that scrolled away. */
+  WM_event_add_mousemove(CTX_wm_window(C));
 }
 
 struct StripScrollAnimation {
@@ -277,7 +280,7 @@ static wmOperatorStatus strip_scroll_exec(bContext *C, wmOperator *op)
   const float target = page != 0 ? strip_page_target(*state, page) :
                                    state->scroll + RNA_int_get(op->ptr, "delta") * 2.5f *
                                                        UI_UNIT_X;
-  strip_scroll_set(region, *state, target);
+  strip_scroll_set(C, region, *state, target);
   return OPERATOR_FINISHED;
 }
 
@@ -317,7 +320,7 @@ static wmOperatorStatus strip_scroll_invoke(bContext *C, wmOperator *op, const w
     }
     /* At an end the wheel is still the strip's: zooming the board from
      * over its toolbar would be a surprise. */
-    strip_scroll_set(region, *state, state->scroll + delta);
+    strip_scroll_set(C, region, *state, state->scroll + delta);
     return OPERATOR_FINISHED;
   }
 
@@ -348,7 +351,7 @@ static wmOperatorStatus strip_scroll_modal(bContext *C, wmOperator *op, const wm
   const float t = std::min(
       1.0f, float((BLI_time_now_seconds() - animation->start) / page_seconds));
   const float eased = 1.0f - (1.0f - t) * (1.0f - t) * (1.0f - t);
-  strip_scroll_set(region, *state, animation->from + (animation->to - animation->from) * eased);
+  strip_scroll_set(C, region, *state, animation->from + (animation->to - animation->from) * eased);
   if (t >= 1.0f) {
     strip_scroll_end(C, op);
     return OPERATOR_FINISHED;
