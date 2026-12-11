@@ -4,6 +4,7 @@
 /** Scrollable node-template strip: scroll state, paging, edge fades. */
 
 #include "mixie_moodboard_template_strip.hh"
+#include "mixie_moodboard_template_strip_paging.hh"
 #include "mixie_moodboard_ops_common.hh"
 #include "../interface/interface_intern.hh"
 
@@ -106,8 +107,8 @@ float moodboard_template_strip_scroll(const ARegion *region)
 
 static void strip_view_update(StripState &state)
 {
-  state.prev = state.scroll > 0.5f;
-  state.next = state.scroll < state.scroll_max - 0.5f;
+  state.prev = template_strip_prev_shows(state.scroll);
+  state.next = template_strip_next_shows(state.scroll, state.scroll_max);
   state.view = state.strip;
   if (state.prev) {
     state.view.xmin += state.arrow_w + state.gap;
@@ -232,39 +233,26 @@ void moodboard_template_strip_draw_fades(const ARegion *region)
 /** The scroll that brings the next cut-off button fully into view. */
 static float strip_page_target(const StripState &state, const int direction)
 {
-  /* Assume both arrows: a page lands mid-strip, where both show. */
-  const float left = float(state.strip.xmin + state.arrow_w + state.gap + state.fade_w);
-  const float right = float(state.strip.xmax - state.arrow_w - state.gap - state.fade_w);
-  const float page = std::max(right - left, float(state.arrow_w));
-  float target = state.scroll + direction * page;
-  if (direction > 0) {
-    for (const auto &[a, b] : state.edges) {
-      if (b - state.scroll > right + 1.0f) {
-        if (a - left > state.scroll + 1.0f) {
-          target = a - left;
-        }
-        break;
-      }
-    }
-  }
-  else {
-    for (auto it = state.edges.rbegin(); it != state.edges.rend(); ++it) {
-      if (it->first - state.scroll < left - 1.0f) {
-        if (it->second - right < state.scroll - 1.0f) {
-          target = it->second - right;
-        }
-        break;
-      }
-    }
-  }
-  return std::clamp(target, 0.0f, state.scroll_max);
+  TemplateStripPaging paging;
+  paging.strip_xmin = float(state.strip.xmin);
+  paging.strip_xmax = float(state.strip.xmax);
+  paging.arrow_w = float(state.arrow_w);
+  paging.gap = float(state.gap);
+  paging.fade_w = float(state.fade_w);
+  paging.scroll = state.scroll;
+  paging.scroll_max = state.scroll_max;
+  paging.edges = state.edges;
+  return template_strip_page_target(paging, direction);
 }
 
-static void strip_scroll_set(ARegion *region, StripState &state, const float scroll)
+static void strip_scroll_set(bContext *C, ARegion *region, StripState &state, const float scroll)
 {
   state.scroll = std::clamp(scroll, 0.0f, state.scroll_max);
   strip_view_update(state);
   ED_region_tag_redraw(region);
+  /* The buttons moved under a still pointer: re-run hover as View2D pan does,
+   * or a click would land on the template that scrolled away. */
+  WM_event_add_mousemove(CTX_wm_window(C));
 }
 
 struct StripScrollAnimation {
@@ -292,7 +280,7 @@ static wmOperatorStatus strip_scroll_exec(bContext *C, wmOperator *op)
   const float target = page != 0 ? strip_page_target(*state, page) :
                                    state->scroll + RNA_int_get(op->ptr, "delta") * 2.5f *
                                                        UI_UNIT_X;
-  strip_scroll_set(region, *state, target);
+  strip_scroll_set(C, region, *state, target);
   return OPERATOR_FINISHED;
 }
 
@@ -332,7 +320,7 @@ static wmOperatorStatus strip_scroll_invoke(bContext *C, wmOperator *op, const w
     }
     /* At an end the wheel is still the strip's: zooming the board from
      * over its toolbar would be a surprise. */
-    strip_scroll_set(region, *state, state->scroll + delta);
+    strip_scroll_set(C, region, *state, state->scroll + delta);
     return OPERATOR_FINISHED;
   }
 
@@ -363,7 +351,7 @@ static wmOperatorStatus strip_scroll_modal(bContext *C, wmOperator *op, const wm
   const float t = std::min(
       1.0f, float((BLI_time_now_seconds() - animation->start) / page_seconds));
   const float eased = 1.0f - (1.0f - t) * (1.0f - t) * (1.0f - t);
-  strip_scroll_set(region, *state, animation->from + (animation->to - animation->from) * eased);
+  strip_scroll_set(C, region, *state, animation->from + (animation->to - animation->from) * eased);
   if (t >= 1.0f) {
     strip_scroll_end(C, op);
     return OPERATOR_FINISHED;

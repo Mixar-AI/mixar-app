@@ -19992,23 +19992,26 @@ msgstr "Marka gehitu da {name} gainean"
 msgid "no 3D viewport is open"
 msgstr "ez dago 3D bistarik irekita"
 
-msgid "the viewport is in camera view"
-msgstr "3D bista kamera-bistan dago"
-
 msgid "the viewport could not be frozen"
 msgstr "ezin izan da 3D bista izoztu"
 
 msgid "Cannot sketch: {reason}"
 msgstr "Ezin da zirriborrorik egin: {reason}"
 
-msgid "Open a 3D viewport outside camera view (Numpad 0 leaves it), then try again."
-msgstr "Ireki 3D bista bat kamera-bistatik kanpo (Numpad 0-k uzten du), eta saiatu berriro."
+msgid "Open a 3D viewport, then try again."
+msgstr ""
 
 msgid "Sketch Viewport"
 msgstr "Zirriborroaren 3D bista"
 
 msgid "Draw what to build or circle what to change on the 3D view. The Agent minimizes and shows your typed instructions. Enter sends; Escape or Done opens the drawing preview"
 msgstr "Marraztu eraiki beharrekoa edo inguratu aldatu beharrekoa 3D bistan. Agentea txikitu egiten da eta idatzitako jarraibideak erakusten ditu. Enter-ek bidaltzen du; Escape edo Eginda aukerak marrazkiaren aurrebista irekitzen du"
+
+msgid "Finish Sketch"
+msgstr ""
+
+msgid "Finish sketching and show the drawing preview, keeping your instructions"
+msgstr ""
 
 msgid "Undo Last Mark"
 msgstr "Desegin azken marka"
@@ -20033,9 +20036,6 @@ msgstr "Izoztu 3D bista eta marraztu markak agenteari"
 
 msgid "No 3D viewport to mark"
 msgstr "Ez dago markatzeko 3D bista"
-
-msgid "Leave camera view (Numpad 0) before marking"
-msgstr "Utzi kamera-bista (Numpad 0) markatu aurretik"
 
 msgid "Could not freeze the viewport"
 msgstr "Ezin izan da 3D bista izoztu"

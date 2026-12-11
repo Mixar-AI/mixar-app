@@ -19992,23 +19992,26 @@ msgstr "Đã thêm dấu trên {name}"
 msgid "no 3D viewport is open"
 msgstr "không có cổng nhìn 3D nào đang mở"
 
-msgid "the viewport is in camera view"
-msgstr "cổng nhìn đang ở góc nhìn máy quay phim"
-
 msgid "the viewport could not be frozen"
 msgstr "không thể đóng băng cổng nhìn"
 
 msgid "Cannot sketch: {reason}"
 msgstr "Không thể phác thảo: {reason}"
 
-msgid "Open a 3D viewport outside camera view (Numpad 0 leaves it), then try again."
-msgstr "Hãy mở một cổng nhìn 3D không ở góc nhìn máy quay phim (Numpad 0 để thoát), rồi thử lại."
+msgid "Open a 3D viewport, then try again."
+msgstr ""
 
 msgid "Sketch Viewport"
 msgstr "Phác Thảo trên Cổng Nhìn"
 
 msgid "Draw what to build or circle what to change on the 3D view. The Agent minimizes and shows your typed instructions. Enter sends; Escape or Done opens the drawing preview"
 msgstr "Vẽ thứ cần dựng hoặc khoanh tròn chỗ cần thay đổi trên góc nhìn 3D. Tác Nhân thu nhỏ lại và hiển thị hướng dẫn đã nhập. Enter để gửi; Escape hoặc Xong để mở bản xem trước hình vẽ"
+
+msgid "Finish Sketch"
+msgstr ""
+
+msgid "Finish sketching and show the drawing preview, keeping your instructions"
+msgstr ""
 
 msgid "Undo Last Mark"
 msgstr "Hoàn Tác Dấu Cuối"
@@ -20033,9 +20036,6 @@ msgstr "Đóng băng cổng nhìn và vẽ dấu lên đó cho tác nhân"
 
 msgid "No 3D viewport to mark"
 msgstr "Không có cổng nhìn 3D để đánh dấu"
-
-msgid "Leave camera view (Numpad 0) before marking"
-msgstr "Hãy thoát góc nhìn máy quay phim (Numpad 0) trước khi đánh dấu"
 
 msgid "Could not freeze the viewport"
 msgstr "Không thể đóng băng cổng nhìn"

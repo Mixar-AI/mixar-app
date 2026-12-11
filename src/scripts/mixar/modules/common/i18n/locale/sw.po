@@ -19992,23 +19992,26 @@ msgstr "Alama imeongezwa kwenye {name}"
 msgid "no 3D viewport is open"
 msgstr "hakuna mtazamo wa kutazama wa 3D uliofunguliwa"
 
-msgid "the viewport is in camera view"
-msgstr "mtazamo wa kutazama uko katika mwonekano wa kamera"
-
 msgid "the viewport could not be frozen"
 msgstr "mtazamo wa kutazama haukuweza kugandishwa"
 
 msgid "Cannot sketch: {reason}"
 msgstr "Haiwezi kuchora: {reason}"
 
-msgid "Open a 3D viewport outside camera view (Numpad 0 leaves it), then try again."
-msgstr "Fungua mtazamo wa kutazama wa 3D nje ya mwonekano wa kamera (Numpad 0 huondoka), kisha jaribu tena."
+msgid "Open a 3D viewport, then try again."
+msgstr ""
 
 msgid "Sketch Viewport"
 msgstr "Mtazamo wa kutazama wa mchoro"
 
 msgid "Draw what to build or circle what to change on the 3D view. The Agent minimizes and shows your typed instructions. Enter sends; Escape or Done opens the drawing preview"
 msgstr "Chora cha kujenga au zungusha cha kubadilisha kwenye mwonekano wa 3D. Wakala hujikunja na kuonyesha maagizo yaliyoandikwa. Enter hutuma; Escape au Imekamilika hufungua hakiki ya mchoro"
+
+msgid "Finish Sketch"
+msgstr ""
+
+msgid "Finish sketching and show the drawing preview, keeping your instructions"
+msgstr ""
 
 msgid "Undo Last Mark"
 msgstr "Tendua alama ya mwisho"
@@ -20033,9 +20036,6 @@ msgstr "Huganda mtazamo wa kutazama na kuchora alama juu yake kwa wakala"
 
 msgid "No 3D viewport to mark"
 msgstr "Hakuna mtazamo wa kutazama wa 3D wa kualamisha"
-
-msgid "Leave camera view (Numpad 0) before marking"
-msgstr "Ondoka kwenye mwonekano wa kamera (Numpad 0) kabla ya kualamisha"
 
 msgid "Could not freeze the viewport"
 msgstr "Haikuweza kuganda mtazamo wa kutazama"

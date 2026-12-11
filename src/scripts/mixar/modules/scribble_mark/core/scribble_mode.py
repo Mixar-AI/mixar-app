@@ -105,9 +105,6 @@ def marking_unavailable_reason(context) -> str | None:
         return None
     if area is None or region is None:
         return n_("no 3D viewport is open")
-    rv3d = getattr(getattr(area.spaces, "active", None), "region_3d", None)
-    if getattr(rv3d, "view_perspective", "") == "CAMERA":
-        return n_("the viewport is in camera view")
     return None
 
 
@@ -123,7 +120,7 @@ def _warn_marking_unavailable(context, report=None) -> None:
         get_notification_store().push(
             "warning",
             message,
-            rpt_("Open a 3D viewport outside camera view (Numpad 0 leaves it), then try again."),
+            rpt_("Open a 3D viewport, then try again."),
             id="scribble_annotation_unavailable",
         )
     except Exception as exc:  # noqa: BLE001

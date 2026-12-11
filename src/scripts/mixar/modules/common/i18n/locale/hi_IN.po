@@ -19992,23 +19992,26 @@ msgstr "{name} पर चिह्न जोड़ा गया"
 msgid "no 3D viewport is open"
 msgstr "कोई 3D व्यूपोर्ट खुला नहीं है"
 
-msgid "the viewport is in camera view"
-msgstr "व्यूपोर्ट प्रतिबिंबक दृश्य में है"
-
 msgid "the viewport could not be frozen"
 msgstr "व्यूपोर्ट स्थिर नहीं किया जा सका"
 
 msgid "Cannot sketch: {reason}"
 msgstr "स्केच नहीं किया जा सकता: {reason}"
 
-msgid "Open a 3D viewport outside camera view (Numpad 0 leaves it), then try again."
-msgstr "प्रतिबिंबक दृश्य के बाहर एक 3D व्यूपोर्ट खोलें (Numpad 0 से बाहर निकलें), फिर पुनः प्रयास करें।"
+msgid "Open a 3D viewport, then try again."
+msgstr ""
 
 msgid "Sketch Viewport"
 msgstr "व्यूपोर्ट पर स्केच करें"
 
 msgid "Draw what to build or circle what to change on the 3D view. The Agent minimizes and shows your typed instructions. Enter sends; Escape or Done opens the drawing preview"
 msgstr "3D दृश्य पर जो बनाना है उसका चित्रण करें या जो बदलना है उस पर घेरा बनाएँ। एजेंट छोटा हो जाता है और आपके टाइप किए निर्देश दिखाता है। Enter भेजता है; Escape या पूर्ण चित्रण पूर्वावलोकन खोलता है"
+
+msgid "Finish Sketch"
+msgstr ""
+
+msgid "Finish sketching and show the drawing preview, keeping your instructions"
+msgstr ""
 
 msgid "Undo Last Mark"
 msgstr "अंतिम चिह्न पूर्ववत् करें"
@@ -20033,9 +20036,6 @@ msgstr "व्यूपोर्ट को स्थिर करता है �
 
 msgid "No 3D viewport to mark"
 msgstr "चिह्न लगाने के लिए कोई 3D व्यूपोर्ट नहीं"
-
-msgid "Leave camera view (Numpad 0) before marking"
-msgstr "चिह्न लगाने से पहले प्रतिबिंबक दृश्य से बाहर निकलें (Numpad 0)"
 
 msgid "Could not freeze the viewport"
 msgstr "व्यूपोर्ट स्थिर नहीं किया जा सका"

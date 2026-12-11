@@ -91,3 +91,36 @@ def test_only_the_tools_rail_drops_below_the_strip_top():
     assert "rail_y = y - int(moodboard_chrome_rail_drop(UI_SCALE_FAC));" in chrome
     assert 'draw_panel(C, region, "MIXIE_PT_canvas_tools", x, rail_y, rail);' in chrome
     assert '"MIXIE_PT_canvas_templates", layout_x, y, 1 << 15, available' in chrome
+
+
+def test_every_strip_scroll_change_rehovers_the_buttons():
+    # Wheel, trackpad and each eased page step move the buttons under a still
+    # pointer; without a synthetic mouse-move (as upstream View2D pan posts)
+    # the UI handler keeps the old button active and a click adds the
+    # template that scrolled away.
+    source = _read(SPACE_MIXIE / "mixie_moodboard_template_strip.cc")
+    setter = source.split("static void strip_scroll_set(", 1)[1].split("\n}\n", 1)[0]
+    assert "WM_event_add_mousemove(CTX_wm_window(C));" in setter
+    ops = source.split("static wmOperatorStatus strip_scroll_exec(", 1)[1]
+    ops = ops.split("static void strip_scroll_cancel(", 1)[0]
+    # exec, the wheel/trackpad invoke and the ease timer all go through it.
+    assert ops.count("strip_scroll_set(C, region, *state,") == 3
+    assert "state->scroll =" not in ops and "state->scroll +=" not in ops
+
+
+def test_qa_replays_reach_templates_the_strip_scrolled_away():
+    qa = ROOT / "tests/qa"
+    scroll = _read(qa / "moodboard_template_scroll_e2e.py")
+    # The QA dump leaves `tip` empty for an operator with get_description, so
+    # an arrow tooltip assertion could never pass: check the operator instead.
+    assert "['tip']" not in scroll
+    assert scroll.count("['op'] == SCROLL") == 2
+    # Character Sheet to 3D is the strip's last template, cut off in a 1280 px
+    # window: the replay pages the strip until it is whole before dragging it.
+    sheet = _read(qa / "moodboard_character_sheet_workflow_e2e.py")
+    drop = sheet.split("def drop_workflow(", 1)[1].split("\ndef ", 1)[0]
+    assert drop.index("reveal(qa, 'MIXIE', LABEL)") < drop.index("qa.cmd('drag'")
+    assert "def reveal(qa, host, label):" in scroll
+    # Shift+A goes over the board the replay restored (the MIXIE editor);
+    # over a plain 3D viewport it is Blender's Add menu.
+    assert "open_add_menu(qa, 'MIXIE')" in sheet.split("def menu_hides_workflow(", 1)[1]

@@ -19992,23 +19992,26 @@ msgstr "Megjelölés hozzáadva ezen: {name}"
 msgid "no 3D viewport is open"
 msgstr "nincs nyitva 3D nézetablak"
 
-msgid "the viewport is in camera view"
-msgstr "a nézetablak kameranézetben van"
-
 msgid "the viewport could not be frozen"
 msgstr "a nézetablakot nem lehetett kimerevíteni"
 
 msgid "Cannot sketch: {reason}"
 msgstr "Nem lehet vázlatot készíteni: {reason}"
 
-msgid "Open a 3D viewport outside camera view (Numpad 0 leaves it), then try again."
-msgstr "Nyisson egy 3D nézetablakot kameranézeten kívül (a numerikus 0 kilép belőle), majd próbálja meg újra."
+msgid "Open a 3D viewport, then try again."
+msgstr ""
 
 msgid "Sketch Viewport"
 msgstr "Vázlat a nézetablakon"
 
 msgid "Draw what to build or circle what to change on the 3D view. The Agent minimizes and shows your typed instructions. Enter sends; Escape or Done opens the drawing preview"
 msgstr "Rajzolja meg, mit kell megépíteni, vagy karikázza be a 3D nézeten, min kell változtatni. Az ügynök lekicsinyül, és megmutatja a beírt utasításokat. Az Enter elküldi; az Escape vagy a Kész megnyitja a rajz előnézetét"
+
+msgid "Finish Sketch"
+msgstr ""
+
+msgid "Finish sketching and show the drawing preview, keeping your instructions"
+msgstr ""
 
 msgid "Undo Last Mark"
 msgstr "Utolsó megjelölés visszavonása"
@@ -20033,9 +20036,6 @@ msgstr "A nézetablak kimerevítése, és megjelölések rajzolása rajta az üg
 
 msgid "No 3D viewport to mark"
 msgstr "Nincs megjelölhető 3D nézetablak"
-
-msgid "Leave camera view (Numpad 0) before marking"
-msgstr "Kilépés a kameranézetből (numerikus 0) a megjelölés előtt"
 
 msgid "Could not freeze the viewport"
 msgstr "A nézetablakot nem lehetett kimerevíteni"

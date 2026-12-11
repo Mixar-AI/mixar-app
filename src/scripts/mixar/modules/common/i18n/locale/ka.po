@@ -19992,23 +19992,26 @@ msgstr "აღნიშვნა დაემატა {name}-ზე"
 msgid "no 3D viewport is open"
 msgstr "3D სარკმელი გახსნილი არ არის"
 
-msgid "the viewport is in camera view"
-msgstr "სარკმელი კამერის ხედშია"
-
 msgid "the viewport could not be frozen"
 msgstr "სარკმლის გაყინვა ვერ მოხერხდა"
 
 msgid "Cannot sketch: {reason}"
 msgstr "ესკიზი შეუძლებელია: {reason}"
 
-msgid "Open a 3D viewport outside camera view (Numpad 0 leaves it), then try again."
-msgstr "გახსენით 3D სარკმელი კამერის ხედის გარეთ (Numpad 0 გამოდის მისგან), შემდეგ სცადეთ თავიდან."
+msgid "Open a 3D viewport, then try again."
+msgstr ""
 
 msgid "Sketch Viewport"
 msgstr "ესკიზის სარკმელი"
 
 msgid "Draw what to build or circle what to change on the 3D view. The Agent minimizes and shows your typed instructions. Enter sends; Escape or Done opens the drawing preview"
 msgstr "დახატეთ, რა უნდა აეწყოს, ან შემოხაზეთ, რა უნდა შეიცვალოს 3D ხედზე. აგენტი იკეცება და აჩვენებს აკრეფილ მითითებებს. Enter აგზავნის; Escape ან მზადაა ხატვის გადახედვას ხსნის"
+
+msgid "Finish Sketch"
+msgstr ""
+
+msgid "Finish sketching and show the drawing preview, keeping your instructions"
+msgstr ""
 
 msgid "Undo Last Mark"
 msgstr "უკანასკნელი აღნიშვნის ქმედების გაუქმება"
@@ -20033,9 +20036,6 @@ msgstr "სარკმლის გაყინვა და აგენტი
 
 msgid "No 3D viewport to mark"
 msgstr "აღსანიშნი 3D სარკმელი არ არის"
-
-msgid "Leave camera view (Numpad 0) before marking"
-msgstr "აღნიშვნამდე დატოვეთ კამერის ხედი (Numpad 0)"
 
 msgid "Could not freeze the viewport"
 msgstr "სარკმლის გაყინვა ვერ მოხერხდა"

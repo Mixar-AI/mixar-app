@@ -19992,23 +19992,26 @@ msgstr "Žymė pridėta ant {name}"
 msgid "no 3D viewport is open"
 msgstr "nėra atidaryto 3D peržiūros lango"
 
-msgid "the viewport is in camera view"
-msgstr "peržiūros langas yra kameros rodinyje"
-
 msgid "the viewport could not be frozen"
 msgstr "peržiūros lango nepavyko įšaldyti"
 
 msgid "Cannot sketch: {reason}"
 msgstr "Negalima eskizuoti: {reason}"
 
-msgid "Open a 3D viewport outside camera view (Numpad 0 leaves it), then try again."
-msgstr "Atidarykite 3D peržiūros langą ne kameros rodinyje (Numpad 0 iš jo išeina), tada bandykite dar kartą."
+msgid "Open a 3D viewport, then try again."
+msgstr ""
 
 msgid "Sketch Viewport"
 msgstr "Eskizo peržiūros langas"
 
 msgid "Draw what to build or circle what to change on the 3D view. The Agent minimizes and shows your typed instructions. Enter sends; Escape or Done opens the drawing preview"
 msgstr "Pieškite, ką sukurti, arba apibraukite, ką keisti 3D rodinyje. Agentas sumažinamas ir rodo jūsų įvestus nurodymus. Enter siunčia; Escape arba Atlikta atidaro piešinio peržiūrą"
+
+msgid "Finish Sketch"
+msgstr ""
+
+msgid "Finish sketching and show the drawing preview, keeping your instructions"
+msgstr ""
 
 msgid "Undo Last Mark"
 msgstr "Anuliuoti paskutinę žymę"
@@ -20033,9 +20036,6 @@ msgstr "Įšaldo peržiūros langą ir jame piešia žymes agentui"
 
 msgid "No 3D viewport to mark"
 msgstr "Nėra 3D peržiūros lango, kurį būtų galima žymėti"
-
-msgid "Leave camera view (Numpad 0) before marking"
-msgstr "Prieš žymėdami išeikite iš kameros rodinio (Numpad 0)"
 
 msgid "Could not freeze the viewport"
 msgstr "Nepavyko įšaldyti peržiūros lango"

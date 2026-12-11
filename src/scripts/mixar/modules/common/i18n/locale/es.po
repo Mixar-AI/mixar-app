@@ -19992,23 +19992,26 @@ msgstr "Marca agregada en {name}"
 msgid "no 3D viewport is open"
 msgstr "no hay ninguna vista 3D abierta"
 
-msgid "the viewport is in camera view"
-msgstr "la vista está en vista de cámara"
-
 msgid "the viewport could not be frozen"
 msgstr "no se pudo congelar la vista"
 
 msgid "Cannot sketch: {reason}"
 msgstr "No se puede bocetar: {reason}"
 
-msgid "Open a 3D viewport outside camera view (Numpad 0 leaves it), then try again."
-msgstr "Abra una vista 3D fuera de la vista de cámara (Numpad 0 la abandona) y vuelva a intentarlo."
+msgid "Open a 3D viewport, then try again."
+msgstr ""
 
 msgid "Sketch Viewport"
 msgstr "Bocetar en la vista"
 
 msgid "Draw what to build or circle what to change on the 3D view. The Agent minimizes and shows your typed instructions. Enter sends; Escape or Done opens the drawing preview"
 msgstr "Dibuje lo que desea construir o encierre en un círculo lo que desea cambiar en la vista 3D. El agente se minimiza y muestra las instrucciones que escribe. Enter envía; Escape o Listo abre la previsualización del dibujo"
+
+msgid "Finish Sketch"
+msgstr ""
+
+msgid "Finish sketching and show the drawing preview, keeping your instructions"
+msgstr ""
 
 msgid "Undo Last Mark"
 msgstr "Deshacer última marca"
@@ -20033,9 +20036,6 @@ msgstr "Congela la vista y dibuja marcas sobre ella para el agente"
 
 msgid "No 3D viewport to mark"
 msgstr "No hay ninguna vista 3D que marcar"
-
-msgid "Leave camera view (Numpad 0) before marking"
-msgstr "Salga de la vista de cámara (Numpad 0) antes de marcar"
 
 msgid "Could not freeze the viewport"
 msgstr "No se pudo congelar la vista"

@@ -19992,23 +19992,26 @@ msgstr "Позначку додано на {name}"
 msgid "no 3D viewport is open"
 msgstr "не відкрито жодного 3D-вікна огляду"
 
-msgid "the viewport is in camera view"
-msgstr "вікно огляду у вигляді з камери"
-
 msgid "the viewport could not be frozen"
 msgstr "не вдалося заморозити вікно огляду"
 
 msgid "Cannot sketch: {reason}"
 msgstr "Неможливо створити ескіз: {reason}"
 
-msgid "Open a 3D viewport outside camera view (Numpad 0 leaves it), then try again."
-msgstr "Відкрийте 3D-вікно огляду не у вигляді з камери (Numpad 0 виходить із нього) і спробуйте ще раз."
+msgid "Open a 3D viewport, then try again."
+msgstr ""
 
 msgid "Sketch Viewport"
 msgstr "Ескіз у вікні огляду"
 
 msgid "Draw what to build or circle what to change on the 3D view. The Agent minimizes and shows your typed instructions. Enter sends; Escape or Done opens the drawing preview"
 msgstr "Дає змогу намалювати, що побудувати, або обвести, що змінити, у 3D-вигляді. Агент згортається й показує введені вами інструкції. Enter надсилає; Escape або «Готово» відкриває передогляд малюнка"
+
+msgid "Finish Sketch"
+msgstr ""
+
+msgid "Finish sketching and show the drawing preview, keeping your instructions"
+msgstr ""
 
 msgid "Undo Last Mark"
 msgstr "Скасувати останню позначку"
@@ -20033,9 +20036,6 @@ msgstr "Заморожує вікно огляду, щоб малювати на
 
 msgid "No 3D viewport to mark"
 msgstr "Немає 3D-вікна огляду для позначання"
-
-msgid "Leave camera view (Numpad 0) before marking"
-msgstr "Перед позначанням вийдіть із вигляду з камери (Numpad 0)"
 
 msgid "Could not freeze the viewport"
 msgstr "Не вдалося заморозити вікно огляду"

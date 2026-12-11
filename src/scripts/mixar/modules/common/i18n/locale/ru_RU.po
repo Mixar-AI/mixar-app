@@ -19992,23 +19992,26 @@ msgstr "Отметка добавлена на {name}"
 msgid "no 3D viewport is open"
 msgstr "не открыт 3D-вьюпорт"
 
-msgid "the viewport is in camera view"
-msgstr "вьюпорт в режиме вида из камеры"
-
 msgid "the viewport could not be frozen"
 msgstr "не удалось заморозить вьюпорт"
 
 msgid "Cannot sketch: {reason}"
 msgstr "Невозможно нарисовать набросок: {reason}"
 
-msgid "Open a 3D viewport outside camera view (Numpad 0 leaves it), then try again."
-msgstr "Откройте 3D-вьюпорт не в виде из камеры (выход — Numpad 0) и повторите попытку."
+msgid "Open a 3D viewport, then try again."
+msgstr ""
 
 msgid "Sketch Viewport"
 msgstr "Набросок во вьюпорте"
 
 msgid "Draw what to build or circle what to change on the 3D view. The Agent minimizes and shows your typed instructions. Enter sends; Escape or Done opens the drawing preview"
 msgstr "Рисование того, что нужно создать, или обводка того, что нужно изменить, в 3D-виде. Агент сворачивается и показывает введённые инструкции. Enter отправляет; Escape или «Готово» открывает предпросмотр рисунка"
+
+msgid "Finish Sketch"
+msgstr ""
+
+msgid "Finish sketching and show the drawing preview, keeping your instructions"
+msgstr ""
 
 msgid "Undo Last Mark"
 msgstr "Отменить последнюю отметку"
@@ -20033,9 +20036,6 @@ msgstr "Замораживает вьюпорт, чтобы нанести на 
 
 msgid "No 3D viewport to mark"
 msgstr "Нет 3D-вьюпорта для отметок"
-
-msgid "Leave camera view (Numpad 0) before marking"
-msgstr "Перед нанесением отметок выйдите из вида из камеры (Numpad 0)"
 
 msgid "Could not freeze the viewport"
 msgstr "Не удалось заморозить вьюпорт"

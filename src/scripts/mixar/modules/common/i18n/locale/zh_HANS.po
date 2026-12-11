@@ -19992,23 +19992,26 @@ msgstr "已在 {name} 上添加标记"
 msgid "no 3D viewport is open"
 msgstr "没有打开的 3D 视图"
 
-msgid "the viewport is in camera view"
-msgstr "视图处于摄像机视角"
-
 msgid "the viewport could not be frozen"
 msgstr "无法冻结视图"
 
 msgid "Cannot sketch: {reason}"
 msgstr "无法绘制草图：{reason}"
 
-msgid "Open a 3D viewport outside camera view (Numpad 0 leaves it), then try again."
-msgstr "请打开一个不处于摄像机视角的 3D 视图（按 Numpad 0 可退出摄像机视角），然后重试。"
+msgid "Open a 3D viewport, then try again."
+msgstr ""
 
 msgid "Sketch Viewport"
 msgstr "草绘视图"
 
 msgid "Draw what to build or circle what to change on the 3D view. The Agent minimizes and shows your typed instructions. Enter sends; Escape or Done opens the drawing preview"
 msgstr "在 3D 视图中绘制要构建的内容，或圈出要修改的内容。智能体窗口会最小化并显示您输入的指令。按 Enter 发送；按 Esc 或“完成”打开绘图预览"
+
+msgid "Finish Sketch"
+msgstr ""
+
+msgid "Finish sketching and show the drawing preview, keeping your instructions"
+msgstr ""
 
 msgid "Undo Last Mark"
 msgstr "撤销上一个标记"
@@ -20033,9 +20036,6 @@ msgstr "冻结视图并在其上为智能体绘制标记"
 
 msgid "No 3D viewport to mark"
 msgstr "没有可标记的 3D 视图"
-
-msgid "Leave camera view (Numpad 0) before marking"
-msgstr "标记前请退出摄像机视角（Numpad 0）"
 
 msgid "Could not freeze the viewport"
 msgstr "无法冻结视图"

@@ -15,7 +15,8 @@ of that node or its sockets stayed dangling and read or wrote freed memory. The 
   (`BKE_node_mixar.hh`).
 - `python/intern/bpy_rna_node_liveness.{hh,cc}`: the listener; it clears `type`, `data`,
   and `owner_id` on every tracked `PointerRNA` slot holding that address so upstream's
-  existing validity checks raise `ReferenceError`.
+  existing validity checks raise `ReferenceError`. The same registry tracks every wrapper
+  of ID-owned data since MIXAR-2205 (`tests/test_id_liveness_overlay.py`).
 - `python/intern/bpy_rna.cc`: struct, property, and array wrappers are tracked in their
   `tp_init` (after untracking any pointer a re-run `__init__` overwrites), untracked in
   `tp_dealloc`, and the listener is installed in `BPY_rna_init`.
@@ -97,19 +98,29 @@ def test_listener_is_cheap_safe_and_untrack_uses_stored_key():
     assert "slot->type = nullptr;" in listener
     assert "slot->data = nullptr;" in listener
     assert "slot->owner_id = nullptr;" in listener
-    # `type` is cleared last: untrack skips the lock only for a non-null, non-node type.
-    assert listener.index("slot->data = nullptr;") < listener.index("slot->type = nullptr;")
-    assert listener.index("slot->owner_id = nullptr;") < listener.index("slot->type = nullptr;")
+    # `owner_id` is cleared last: untrack skips the lock only for a slot with a type and no
+    # owner ID, which a tracked slot (owner ID set, or a node/socket type) must never show.
+    assert listener.index("slot->data = nullptr;") < listener.index("slot->owner_id = nullptr;")
+    assert listener.index("slot->type = nullptr;") < listener.index("slot->owner_id = nullptr;")
     assert "bke::node_mixar_release_listener_set(release_listener);" in text
 
+    # Untrack finds the slot by its own address, never through the slot's (maybe cleared) fields.
     untrack = _body(text, "void BPy_rna_node_liveness_untrack(PointerRNA *slot)")
-    assert "by_slot" in untrack
+    assert "untrack_locked(reg, slot);" in untrack
     assert "slot->data" not in untrack
+    unlink = _body(text, "void untrack_locked(Registry &reg, PointerRNA *slot)")
+    assert "reg.by_slot.find(slot)" in unlink
+    assert "slot->" not in unlink
 
-    # Creating or freeing any wrapper that is not a node or socket never takes the lock.
+    # Nodes and sockets are keyed by their own address, whatever ID owns them.
+    key = _body(text, "const void *key_address(const PointerRNA &slot)")
+    assert "is_node_or_socket_type(slot.type) ? slot.data : slot.owner_id" in key
+
+    # Creating or freeing a wrapper of data no ID owns never takes the lock.
     track = _body(text, "void BPy_rna_node_liveness_track(PointerRNA *slot)")
-    for body in (track, untrack):
-        assert body.index("is_node_or_socket_type(") < body.index("std::scoped_lock")
+    assert track.index("key_address(*slot)") < track.index("return;") < track.index("std::scoped_lock")
+    fast = untrack[: untrack.index("std::scoped_lock")]
+    assert "slot->owner_id == nullptr && slot->type != nullptr && !is_node_or_socket_type(" in fast
 
 
 def test_bpy_rna_hooks_track_untrack_and_init():

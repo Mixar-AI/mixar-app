@@ -9,8 +9,9 @@ overflow the strip. In the drawer and the standalone editor the replay checks
 that the row runs to the strip's end with the cut button clipped under a fade,
 that the forward arrow sits at the extreme right and the back arrow appears on
 the left once scrolled, that arrow clicks and the wheel reach every template,
-that a scrolled button still creates its node, and that a wide host shows no
-arrows. Nothing is submitted.
+that a scrolled button still creates its node, that a click after a wheel
+scroll under a still pointer adds the template now under it (not the one
+hovered before), and that a wide host shows no arrows. Nothing is submitted.
 """
 
 import json
@@ -21,6 +22,7 @@ from moodboard_drawer_e2e import OUT, geometry, require, run_scenario, target, t
 from moodboard_drawer_tools_e2e import resize
 
 ADD = 'MIXIE_OT_moodboard_add_template'
+SCROLL = 'MIXIE_OT_moodboard_template_scroll'
 STRIP = 'MIXIE_PT_canvas_templates'
 PREV = 'MIXIE_PT_canvas_template_prev'
 NEXT = 'MIXIE_PT_canvas_template_next'
@@ -99,7 +101,9 @@ def page_through(qa, host, labels, name):
     templates, arrows = check(qa, host, labels)
     require(arrows['next'] and not arrows['prev'],
             f'Overflowing strip must start with only the forward arrow: {arrows}')
-    require(arrows['next']['tip'] == 'Show the next node templates', arrows['next'])
+    # The dump leaves `tip` empty for operators with get_description, so the
+    # arrow is checked by the operator it runs (descriptions: unit tests).
+    require(arrows['next']['op'] == SCROLL, arrows['next'])
     qa.cmd('snap', path=str(OUT / f'{name}-start.png'), area=host)
     seen = {w['text'] for w in templates}
     for page in range(len(labels) + 1):
@@ -124,7 +128,7 @@ def page_through(qa, host, labels, name):
     last = templates[-1]
     require(last['text'] == labels[-1] and last['rect'] == last['layout_rect'],
             f'At the end the last template must be whole: {last}')
-    require(arrows['prev']['tip'] == 'Show the previous node templates', arrows['prev'])
+    require(arrows['prev']['op'] == SCROLL, arrows['prev'])
     qa.cmd('snap', path=str(OUT / f'{name}-end.png'), area=host)
 
     # Wheel over the strip scrolls it, never zooms the board behind.
@@ -137,6 +141,20 @@ def page_through(qa, host, labels, name):
             f'Wheel did not scroll back to the start: {arrows}, {templates[:2]}')
     require(view(qa, host) == before, 'Wheel over the strip zoomed the board')
     return {'pages': page + 1, 'templates': len(labels)}
+
+
+def reveal(qa, host, label):
+    """Page the strip forward until `label` is drawn whole; returns its widget."""
+    for _page in range(12):
+        templates, arrows = strip(qa, host)
+        widget = next((w for w in templates if w['text'] == label), None)
+        if widget and widget['rect'] == widget['layout_rect']:
+            return widget
+        require(arrows['next'], f'{label!r} is not on the strip: {[w["text"] for w in templates]}')
+        x, y = arrow_center(arrows['next'])
+        qa.cmd('click_xy', x=x, y=y)
+        time.sleep(.4)  # Let the eased page scroll land.
+    require(False, f'{label!r} never came into view')
 
 
 def arrow_center(widget):
@@ -161,15 +179,74 @@ def scrolled_click_creates(qa, host, labels):
     time.sleep(.5)
     templates, _arrows = check(qa, host, labels)
     whole = next(w for w in templates if w['rect'] == w['layout_rect'] and w['text'] != labels[0])
-    before = qa.eval('result=len(drv.main_window().scene.mixie_moodboard_action_nodes)')
+    # Add Mesh makes an asset node; every other template an action node.
+    counts = ('s=drv.main_window().scene;'
+              'result=[len(s.mixie_moodboard_action_nodes),len(s.mixie_moodboard_asset_nodes)]')
+    before = qa.eval(counts)
     x, y = arrow_center(whole)
     qa.cmd('click_xy', x=x, y=y)
-    qa.wait(f'len(drv.main_window().scene.mixie_moodboard_action_nodes) == {before + 1}',
-            timeout=5)
+    qa.wait('(lambda s: len(s.mixie_moodboard_action_nodes) + len(s.mixie_moodboard_asset_nodes))'
+            f'(drv.main_window().scene) == {sum(before) + 1}', timeout=5)
+    after = qa.eval(counts)
+    if whole['text'] == 'Add Mesh':
+        require(after == [before[0], before[1] + 1], f'Add Mesh made no mesh node: {after}')
+        return whole['text']
+    require(after == [before[0] + 1, before[1]], f'Expected one action node: {after}')
     node = qa.eval('n=drv.main_window().scene.mixie_moodboard_action_nodes[-1];'
                    'result=[n.state, n.job_id]')
     require(node == ['DRAFT', ''], f'Scrolled template click submitted work: {node}')
     return whole['text']
+
+
+def _sim(qa, kind, x, y, value='PRESS'):
+    qa.eval(f"drv.main_window().event_simulate(type={kind!r}, value={value!r}, x={x}, y={y});"
+            "result=True")
+
+
+def wheel_then_click_hits_pointer(qa, host):
+    """Hover a template, wheel without moving, click: the node is the one now under the pointer.
+
+    Raw event_simulate at ONE fixed point (a single MOUSEMOVE to hover, then
+    wheel notches and press/release there): qa.cmd click/wheel post their own
+    MOUSEMOVE first, which would re-hover and hide a stale active button."""
+    templates, arrows = strip(qa, host)
+    if arrows['prev']:
+        qa.cmd('wheel', widget={'op': ADD, 'text': templates[-1]['text'], 'area_type': host},
+               clicks=40, up=True)
+        time.sleep(.3)
+        templates, arrows = strip(qa, host)
+    require(not arrows['prev'], f'Strip did not return to the start: {arrows}')
+    hovered = templates[0]
+    x, y = arrow_center(hovered)
+    _sim(qa, 'MOUSEMOVE', x, y, 'NOTHING')
+    time.sleep(.5)
+    under = None
+    for _notch in range(6):
+        _sim(qa, 'WHEELDOWNMOUSE', x, y)
+        time.sleep(.4)
+        templates, _arrows = strip(qa, host)
+        under = next((w for w in templates if w['rect'][0] <= x <= w['rect'][2]), None)
+        if under and under['text'] != hovered['text']:
+            break
+    require(under and under['text'] != hovered['text'],
+            f'The wheel never put another template under the pointer: {under}')
+    keys = qa.eval("""
+from mixar.modules.moodboard.core.canvas_template_fit import canvas_template_strip_items
+from mixar.modules.moodboard.core.node_templates import available_templates
+result = {item[1]: item[0] for item in canvas_template_strip_items(available_templates())}
+""")
+    require(keys[under['text']] != 'MESH_REFERENCE', 'Pick a generation template here')
+    before = qa.eval('result=len(drv.main_window().scene.mixie_moodboard_action_nodes)')
+    _sim(qa, 'LEFTMOUSE', x, y, 'PRESS')
+    time.sleep(.1)
+    _sim(qa, 'LEFTMOUSE', x, y, 'RELEASE')
+    qa.wait(f'len(drv.main_window().scene.mixie_moodboard_action_nodes) == {before + 1}',
+            timeout=5)
+    node = qa.eval('n=drv.main_window().scene.mixie_moodboard_action_nodes[-1];'
+                   'result=[n.action_type, n.state, n.job_id]')
+    require(node == [keys[under['text']], 'DRAFT', ''],
+            f'Click under {under["text"]!r} added {node} (hovered before: {hovered["text"]!r})')
+    return {'hovered': hovered['text'], 'clicked': under['text'], 'node': node[0]}
 
 
 def wide_has_no_arrows(qa, host, labels):
@@ -211,6 +288,8 @@ result = True
             'drawer_scrolled_click', scrolled_click_creates, qa, 'VIEW_3D', labels)
         qa.eval('bpy.context.preferences.view.ui_scale=1.0; result=True')
         time.sleep(.5)
+        results['drawer_wheel_click'] = qa.step(
+            'drawer_wheel_then_click', wheel_then_click_hits_pointer, qa, 'VIEW_3D')
         resize(qa, 1500)
         qa.step('drawer_wide', wide_has_no_arrows, qa, 'VIEW_3D', labels)
         qa.cmd('snap', path=str(OUT / 'drawer-wide.png'), area='VIEW_3D')

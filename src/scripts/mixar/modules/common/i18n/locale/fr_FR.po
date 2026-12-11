@@ -19992,23 +19992,26 @@ msgstr "Marque ajoutée sur {name}"
 msgid "no 3D viewport is open"
 msgstr "aucune vue 3D n’est ouverte"
 
-msgid "the viewport is in camera view"
-msgstr "la vue 3D est en vue caméra"
-
 msgid "the viewport could not be frozen"
 msgstr "la vue 3D n’a pas pu être figée"
 
 msgid "Cannot sketch: {reason}"
 msgstr "Impossible de dessiner : {reason}"
 
-msgid "Open a 3D viewport outside camera view (Numpad 0 leaves it), then try again."
-msgstr "Ouvrez une vue 3D hors de la vue caméra (Numpad 0 pour la quitter), puis réessayez."
+msgid "Open a 3D viewport, then try again."
+msgstr ""
 
 msgid "Sketch Viewport"
 msgstr "Dessiner sur la vue 3D"
 
 msgid "Draw what to build or circle what to change on the 3D view. The Agent minimizes and shows your typed instructions. Enter sends; Escape or Done opens the drawing preview"
 msgstr "Dessinez ce qu’il faut construire ou entourez ce qu’il faut modifier dans la vue 3D. L’agent se réduit et affiche vos instructions saisies. Enter envoie ; Escape ou Terminé ouvre la prévisualisation du dessin"
+
+msgid "Finish Sketch"
+msgstr ""
+
+msgid "Finish sketching and show the drawing preview, keeping your instructions"
+msgstr ""
 
 msgid "Undo Last Mark"
 msgstr "Annuler la dernière marque"
@@ -20033,9 +20036,6 @@ msgstr "Figer la vue 3D et y dessiner des marques pour l’agent"
 
 msgid "No 3D viewport to mark"
 msgstr "Aucune vue 3D à marquer"
-
-msgid "Leave camera view (Numpad 0) before marking"
-msgstr "Quittez la vue caméra (Numpad 0) avant de marquer"
 
 msgid "Could not freeze the viewport"
 msgstr "Impossible de figer la vue 3D"

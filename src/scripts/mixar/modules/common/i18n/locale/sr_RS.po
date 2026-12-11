@@ -19992,23 +19992,26 @@ msgstr "Ознака је додата на {name}"
 msgid "no 3D viewport is open"
 msgstr "није отворен ниједан 3D приказ"
 
-msgid "the viewport is in camera view"
-msgstr "приказ је у погледу камере"
-
 msgid "the viewport could not be frozen"
 msgstr "приказ није могао да се замрзне"
 
 msgid "Cannot sketch: {reason}"
 msgstr "Није могуће скицирати: {reason}"
 
-msgid "Open a 3D viewport outside camera view (Numpad 0 leaves it), then try again."
-msgstr "Отворите 3D приказ ван погледа камере (Numpad 0 излази из њега), па покушајте поново."
+msgid "Open a 3D viewport, then try again."
+msgstr ""
 
 msgid "Sketch Viewport"
 msgstr "Приказ скице"
 
 msgid "Draw what to build or circle what to change on the 3D view. The Agent minimizes and shows your typed instructions. Enter sends; Escape or Done opens the drawing preview"
 msgstr "Нацртајте шта треба изградити или заокружите шта треба променити у 3D погледу. Агент се умањује и приказује унета упутства. Enter шаље; Escape или Готово отвара преглед цртежа"
+
+msgid "Finish Sketch"
+msgstr ""
+
+msgid "Finish sketching and show the drawing preview, keeping your instructions"
+msgstr ""
 
 msgid "Undo Last Mark"
 msgstr "Опозови последњу ознаку"
@@ -20033,9 +20036,6 @@ msgstr "Замрзава приказ и црта ознаке на њему з�
 
 msgid "No 3D viewport to mark"
 msgstr "Нема 3D приказа за означавање"
-
-msgid "Leave camera view (Numpad 0) before marking"
-msgstr "Изађите из погледа камере (Numpad 0) пре означавања"
 
 msgid "Could not freeze the viewport"
 msgstr "Није било могуће замрзнути приказ"

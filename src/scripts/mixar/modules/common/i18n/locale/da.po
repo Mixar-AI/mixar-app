@@ -19992,23 +19992,26 @@ msgstr "Markering tilføjet på {name}"
 msgid "no 3D viewport is open"
 msgstr "ingen 3D-visning er åben"
 
-msgid "the viewport is in camera view"
-msgstr "3D-visningen er i kameravisning"
-
 msgid "the viewport could not be frozen"
 msgstr "3D-visningen kunne ikke fastfryses"
 
 msgid "Cannot sketch: {reason}"
 msgstr "Kan ikke skitsere: {reason}"
 
-msgid "Open a 3D viewport outside camera view (Numpad 0 leaves it), then try again."
-msgstr "Åbn en 3D-visning uden for kameravisning (Numpad 0 forlader den), og prøv igen."
+msgid "Open a 3D viewport, then try again."
+msgstr ""
 
 msgid "Sketch Viewport"
 msgstr "Skitsér 3D-visning"
 
 msgid "Draw what to build or circle what to change on the 3D view. The Agent minimizes and shows your typed instructions. Enter sends; Escape or Done opens the drawing preview"
 msgstr "Tegn det, der skal bygges, eller cirkel det, der skal ændres, i 3D-visningen. Agenten minimeres og viser dine indtastede instruktioner. Enter sender; Escape eller Færdig åbner forhåndsvisningen af tegningen"
+
+msgid "Finish Sketch"
+msgstr ""
+
+msgid "Finish sketching and show the drawing preview, keeping your instructions"
+msgstr ""
 
 msgid "Undo Last Mark"
 msgstr "Fortryd seneste markering"
@@ -20033,9 +20036,6 @@ msgstr "Fastfrys 3D-visningen, og tegn markeringer på den til agenten"
 
 msgid "No 3D viewport to mark"
 msgstr "Ingen 3D-visning at markere"
-
-msgid "Leave camera view (Numpad 0) before marking"
-msgstr "Forlad kameravisning (Numpad 0), før du markerer"
 
 msgid "Could not freeze the viewport"
 msgstr "Kunne ikke fastfryse 3D-visningen"

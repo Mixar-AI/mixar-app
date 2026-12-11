@@ -79,6 +79,18 @@ class MIXAR_OT_bubble_close(Operator):
         space = getattr(context, "space_data", None)
         return space is not None and space.type == 'AGENT_BUBBLE'
 
+    def invoke(self, context, event):
+        # Escape while Sketch is armed finishes Sketch (mixar.scribble_done,
+        # a later item in this same Window keymap). Whichever item registered
+        # first won, so over the pill or island Escape minimised the bubble
+        # (CANCELLED on the pill, which still ends the keymap) instead.
+        from mixar.modules.space_mixie_chat.core.sketch_escape import (
+            escape_belongs_to_sketch,
+        )
+        if escape_belongs_to_sketch(context, event):
+            return {'PASS_THROUGH'}
+        return self.execute(context)
+
     def execute(self, context):
         if _tour_wants_exit_dialog():
             return {'FINISHED'}

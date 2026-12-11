@@ -121,18 +121,9 @@ class MIXAR_OT_scribble_mark_draw(Operator):
             self.report({"WARNING"}, "No 3D viewport to mark")
             return {"CANCELLED"}
 
-        space = area.spaces.active
-        rv3d = getattr(space, "region_3d", None)
-        if getattr(rv3d, "view_perspective", "") == "CAMERA":
-            # In camera view the region shows the camera frame letterboxed
-            # inside it, and render.opengl captures only that frame — so a
-            # mark's region coordinates would not correspond to any position
-            # in the still, and every raycast would land somewhere the user
-            # did not point. Refusing is the honest option; silently marking
-            # the wrong place is not.
-            self.report({"WARNING"}, "Leave camera view (Numpad 0) before marking")
-            return {"CANCELLED"}
-
+        # Camera view freezes like any other: the capture renders the whole
+        # region, not just the letterboxed camera frame (freeze
+        # ._camera_view_matches_region), so ink, still and raycasts agree.
         self._session = FreezeSession()
         frame = self._session.take(context, window, area, region)
         if frame is None:
@@ -235,6 +226,19 @@ class MIXAR_OT_scribble_mark_draw(Operator):
             self._end_stroke(context)
             return {"RUNNING_MODAL"}
 
+        # Escape ends Sketch wherever the cursor is in this window — over the
+        # top bar, the Zen toolbar or the status bar as much as over the frozen
+        # frame. Checked before the viewport test below, which passes
+        # everything outside the frame through and so used to swallow it.
+        # Anything that owns Escape for itself (a text field being edited, an
+        # open menu or popup) is a handler ABOVE this window modal and gets it
+        # first; push-to-talk's cancel is handled above too.
+        if event.type == "ESC" and event.value == "PRESS":
+            self._commit_pending(context)
+            self._disarm(context)
+            self._finish(context)
+            return {"FINISHED"}
+
         inside = overlay.point_in_region(region, event.mouse_x, event.mouse_y)
         if not inside:
             # Outside the frozen viewport the app is entirely normal — the
@@ -247,13 +251,6 @@ class MIXAR_OT_scribble_mark_draw(Operator):
             # "Mark removed", and Tab in the Properties editor flipped the
             # ink reading instead of switching mode.
             return {"PASS_THROUGH"}
-
-        # Escape belongs to this drawing surface, not a docked composer or popup.
-        if event.type == "ESC" and event.value == "PRESS":
-            self._commit_pending(context)
-            self._disarm(context)
-            self._finish(context)
-            return {"FINISHED"}
 
         # Typing over the drawing surface goes straight into the Agent draft.
         # Backspace edits words; undoing ink has its own explicit chord.

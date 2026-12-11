@@ -19992,23 +19992,26 @@ msgstr "Značka přidána na {name}"
 msgid "no 3D viewport is open"
 msgstr "není otevřené žádné 3D zobrazení"
 
-msgid "the viewport is in camera view"
-msgstr "zobrazení je v pohledu kamery"
-
 msgid "the viewport could not be frozen"
 msgstr "zobrazení se nepodařilo zmrazit"
 
 msgid "Cannot sketch: {reason}"
 msgstr "Nelze kreslit skicu: {reason}"
 
-msgid "Open a 3D viewport outside camera view (Numpad 0 leaves it), then try again."
-msgstr "Otevřete 3D zobrazení mimo pohled kamery (opustíte ho klávesou Numpad 0) a zkuste to znovu."
+msgid "Open a 3D viewport, then try again."
+msgstr ""
 
 msgid "Sketch Viewport"
 msgstr "Skicovat do zobrazení"
 
 msgid "Draw what to build or circle what to change on the 3D view. The Agent minimizes and shows your typed instructions. Enter sends; Escape or Done opens the drawing preview"
 msgstr "Nakreslete, co vytvořit, nebo zakroužkujte, co změnit ve 3D zobrazení. Agent se minimalizuje a zobrazí vaše napsané pokyny. Enter odešle; Esc nebo Hotovo otevře náhled kresby"
+
+msgid "Finish Sketch"
+msgstr ""
+
+msgid "Finish sketching and show the drawing preview, keeping your instructions"
+msgstr ""
 
 msgid "Undo Last Mark"
 msgstr "Vrátit poslední značku"
@@ -20033,9 +20036,6 @@ msgstr "Zmrazí zobrazení a umožní do něj kreslit značky pro agenta"
 
 msgid "No 3D viewport to mark"
 msgstr "Žádné 3D zobrazení k označení"
-
-msgid "Leave camera view (Numpad 0) before marking"
-msgstr "Před označováním opusťte pohled kamery (Numpad 0)"
 
 msgid "Could not freeze the viewport"
 msgstr "Zobrazení se nepodařilo zmrazit"

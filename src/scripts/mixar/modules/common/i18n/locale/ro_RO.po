@@ -19992,23 +19992,26 @@ msgstr "Marcaj adăugat pe {name}"
 msgid "no 3D viewport is open"
 msgstr "nu este deschisă nicio fereastră de vizualizare 3D"
 
-msgid "the viewport is in camera view"
-msgstr "fereastra de vizualizare este în vederea camerei"
-
 msgid "the viewport could not be frozen"
 msgstr "fereastra de vizualizare nu a putut fi înghețată"
 
 msgid "Cannot sketch: {reason}"
 msgstr "Nu se poate schița: {reason}"
 
-msgid "Open a 3D viewport outside camera view (Numpad 0 leaves it), then try again."
-msgstr "Deschideți o fereastră de vizualizare 3D în afara vederii camerei (Numpad 0 iese din ea), apoi încercați din nou."
+msgid "Open a 3D viewport, then try again."
+msgstr ""
 
 msgid "Sketch Viewport"
 msgstr "Fereastră de vizualizare pentru schiță"
 
 msgid "Draw what to build or circle what to change on the 3D view. The Agent minimizes and shows your typed instructions. Enter sends; Escape or Done opens the drawing preview"
 msgstr "Desenați ce se construiește sau încercuiți ce se schimbă în vederea 3D. Agentul se minimizează și arată instrucțiunile scrise. Enter trimite; Escape sau Gata deschide previzualizarea desenului"
+
+msgid "Finish Sketch"
+msgstr ""
+
+msgid "Finish sketching and show the drawing preview, keeping your instructions"
+msgstr ""
 
 msgid "Undo Last Mark"
 msgstr "Anulare ultimul marcaj"
@@ -20033,9 +20036,6 @@ msgstr "Înghețare fereastră de vizualizare și desenare marcaje pe ea pentru 
 
 msgid "No 3D viewport to mark"
 msgstr "Nicio fereastră de vizualizare 3D de marcat"
-
-msgid "Leave camera view (Numpad 0) before marking"
-msgstr "Ieșiți din vederea camerei (Numpad 0) înainte de marcare"
 
 msgid "Could not freeze the viewport"
 msgstr "Nu s-a putut îngheța fereastra de vizualizare"

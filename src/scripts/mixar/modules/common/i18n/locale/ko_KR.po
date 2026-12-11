@@ -19992,23 +19992,26 @@ msgstr "{name}에 마크 추가됨"
 msgid "no 3D viewport is open"
 msgstr "열린 3D 뷰포트가 없습니다"
 
-msgid "the viewport is in camera view"
-msgstr "뷰포트가 카메라 뷰 상태입니다"
-
 msgid "the viewport could not be frozen"
 msgstr "뷰포트를 고정할 수 없습니다"
 
 msgid "Cannot sketch: {reason}"
 msgstr "스케치할 수 없음: {reason}"
 
-msgid "Open a 3D viewport outside camera view (Numpad 0 leaves it), then try again."
-msgstr "카메라 뷰가 아닌 3D 뷰포트를 연 후 다시 시도하세요 (Numpad 0으로 카메라 뷰를 나갈 수 있습니다)."
+msgid "Open a 3D viewport, then try again."
+msgstr ""
 
 msgid "Sketch Viewport"
 msgstr "뷰포트 스케치"
 
 msgid "Draw what to build or circle what to change on the 3D view. The Agent minimizes and shows your typed instructions. Enter sends; Escape or Done opens the drawing preview"
 msgstr "3D 뷰에 만들 것을 그리거나 변경할 부분에 동그라미를 그립니다. 에이전트 창이 최소화되고 입력한 지시 사항이 표시됩니다. Enter를 누르면 보내고, Escape 또는 완료를 누르면 그림 미리보기가 열립니다"
+
+msgid "Finish Sketch"
+msgstr ""
+
+msgid "Finish sketching and show the drawing preview, keeping your instructions"
+msgstr ""
 
 msgid "Undo Last Mark"
 msgstr "마지막 마크 실행 취소"
@@ -20033,9 +20036,6 @@ msgstr "뷰포트를 고정하고 에이전트를 위해 마크를 그립니다"
 
 msgid "No 3D viewport to mark"
 msgstr "마크할 3D 뷰포트가 없습니다"
-
-msgid "Leave camera view (Numpad 0) before marking"
-msgstr "마크하기 전에 카메라 뷰를 나가세요 (Numpad 0)"
 
 msgid "Could not freeze the viewport"
 msgstr "뷰포트를 고정할 수 없습니다"

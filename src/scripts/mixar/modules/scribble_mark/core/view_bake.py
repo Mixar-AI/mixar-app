@@ -85,8 +85,7 @@ def bake_view(context, area, region, serial):
 
     name = None
     try:
-        name = _create_camera(context, rv3d, serial, is_perspective,
-                              angle_x, ortho_scale, space)
+        name = _create_camera(context, rv3d, region, serial, space)
     except Exception as exc:  # noqa: BLE001 — a mark without a camera is
         # still a perfectly good mark; only re-rendering the exact view is lost
         logger.warning("Scribble mark: could not bake view camera: %s", exc,
@@ -128,27 +127,53 @@ def _projection_from_window_matrix(rv3d, is_perspective):
     return None, 2.0 / abs(scale_x)
 
 
-def _create_camera(context, rv3d, serial, is_perspective, angle_x, ortho_scale,
-                   space):
-    """Create the baked camera in the marks collection. Returns its name."""
-    name = camera_name(serial)
+def shift_from_window_matrix(matrix, is_perspective, width, height):
+    """Camera ``(shift_x, shift_y)`` reproducing an off-centre projection.
 
+    A free viewport is always centred, so both are 0. In CAMERA view the
+    region shows the camera frame panned and zoomed inside it, which is an
+    off-centre frustum. For a HORIZONTAL-fit camera Blender moves the frame by
+    ``shift * width`` pixels on both axes (``BKE_camera_params_compute_viewplane``),
+    so the projection carries ``2 * shift_x`` and ``2 * shift_y * width / height``:
+    in the third column for perspective, negated in the fourth for orthographic.
+    """
+    try:
+        if is_perspective:
+            off_x, off_y = float(matrix[0][2]), float(matrix[1][2])
+        else:
+            off_x, off_y = -float(matrix[0][3]), -float(matrix[1][3])
+    except Exception:  # noqa: BLE001
+        return 0.0, 0.0
+    if width <= 0 or height <= 0:
+        return 0.0, 0.0
+    return off_x / 2.0, off_y / 2.0 * (height / width)
+
+
+def camera_data_for_region(name, rv3d, region, space, clip=None):
+    """New camera data that frames *region* exactly as the viewport draws it.
+
+    ``clip`` overrides the clip range; by default it is widened from the
+    viewport's own (see ``_create_camera``)."""
+    is_perspective = bool(getattr(rv3d, "is_perspective", True))
+    angle_x, ortho_scale = _projection_from_window_matrix(rv3d, is_perspective)
     data = bpy.data.cameras.new(name)
-    # HORIZONTAL fit, because the values above were derived from the matrix's
-    # X scale. Under AUTO fit Blender switches the meaning of angle/ortho_scale
+    # HORIZONTAL fit, because the values were derived from the matrix's X
+    # scale. Under AUTO fit Blender switches the meaning of angle/ortho_scale
     # to the LONGER axis, so a portrait region would silently be framed by its
     # height and the mark's coordinates would no longer land where drawn.
     data.sensor_fit = "HORIZONTAL"
     data.sensor_width = 36.0
-
     if is_perspective and angle_x:
         data.type = "PERSP"
         data.angle_x = angle_x
     elif ortho_scale:
         data.type = "ORTHO"
         data.ortho_scale = ortho_scale
-
-    if space is not None:
+    data.shift_x, data.shift_y = shift_from_window_matrix(
+        rv3d.window_matrix, is_perspective, int(region.width), int(region.height))
+    if clip is not None:
+        data.clip_start, data.clip_end = clip
+    elif space is not None:
         # Generous, and clamped to something valid: the viewport's own near
         # plane can sit well in front of geometry the user marked, and a
         # render from this camera clipping away the marked object would defeat
@@ -156,7 +181,14 @@ def _create_camera(context, rv3d, serial, is_perspective, angle_x, ortho_scale,
         data.clip_start = max(1e-4, float(getattr(space, "clip_start", 0.1)) * 0.1)
         data.clip_end = max(data.clip_start * 10.0,
                             float(getattr(space, "clip_end", 1000.0)) * 10.0)
+    return data
 
+
+def _create_camera(context, rv3d, region, serial, space):
+    """Create the baked camera in the marks collection. Returns its name."""
+    name = camera_name(serial)
+
+    data = camera_data_for_region(name, rv3d, region, space)
     camera = bpy.data.objects.new(name, data)
     camera.matrix_world = rv3d.view_matrix.inverted_safe()
     # A baked view is a bookmark, not scenery: it must never appear in a

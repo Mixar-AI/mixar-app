@@ -19992,23 +19992,26 @@ msgstr "Markierung auf {name} hinzugefügt"
 msgid "no 3D viewport is open"
 msgstr "kein 3D-Ansichtsfenster geöffnet"
 
-msgid "the viewport is in camera view"
-msgstr "das Ansichtsfenster ist in der Kameraansicht"
-
 msgid "the viewport could not be frozen"
 msgstr "das Ansichtsfenster konnte nicht eingefroren werden"
 
 msgid "Cannot sketch: {reason}"
 msgstr "Skizzieren nicht möglich: {reason}"
 
-msgid "Open a 3D viewport outside camera view (Numpad 0 leaves it), then try again."
-msgstr "Öffnen Sie ein 3D-Ansichtsfenster außerhalb der Kameraansicht (Numpad 0 verlässt sie) und versuchen Sie es erneut."
+msgid "Open a 3D viewport, then try again."
+msgstr ""
 
 msgid "Sketch Viewport"
 msgstr "Im Ansichtsfenster skizzieren"
 
 msgid "Draw what to build or circle what to change on the 3D view. The Agent minimizes and shows your typed instructions. Enter sends; Escape or Done opens the drawing preview"
 msgstr "Zeichnen Sie in der 3D-Ansicht, was erstellt werden soll, oder kreisen Sie ein, was geändert werden soll. Der Agent wird minimiert und zeigt Ihre eingegebenen Anweisungen. Enter sendet; Escape oder Fertig öffnet die Zeichnungsvorschau"
+
+msgid "Finish Sketch"
+msgstr ""
+
+msgid "Finish sketching and show the drawing preview, keeping your instructions"
+msgstr ""
 
 msgid "Undo Last Mark"
 msgstr "Letzte Markierung rückgängig machen"
@@ -20033,9 +20036,6 @@ msgstr "Friert das Ansichtsfenster ein, um darauf Markierungen für den Agenten 
 
 msgid "No 3D viewport to mark"
 msgstr "Kein 3D-Ansichtsfenster zum Markieren"
-
-msgid "Leave camera view (Numpad 0) before marking"
-msgstr "Verlassen Sie vor dem Markieren die Kameraansicht (Numpad 0)"
 
 msgid "Could not freeze the viewport"
 msgstr "Das Ansichtsfenster konnte nicht eingefroren werden"

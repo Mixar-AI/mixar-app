@@ -19992,23 +19992,26 @@ msgstr "ﺪﺷ ﻪﻓﺎﺿﺍ {name} ﯼﻭﺭ ﻥﺎﺸﻧ"
 msgid "no 3D viewport is open"
 msgstr "ﺖﺴﯿﻧ ﺯﺎﺑ ﯼﺪﻌﺑ ﻪﺳ ﯼﺎﻤﻧ ﭻﯿﻫ"
 
-msgid "the viewport is in camera view"
-msgstr "ﺖﺳﺍ ﻦﯿﺑﺭﻭﺩ ﯼﺎﻤﻧ ﺭﺩ ﯼﺪﻌﺑ ﻪﺳ ﯼﺎﻤﻧ"
-
 msgid "the viewport could not be frozen"
 msgstr "ﺪﺸﻧ ﺖﺑﺎﺛ ﯼﺪﻌﺑ ﻪﺳ ﯼﺎﻤﻧ"
 
 msgid "Cannot sketch: {reason}"
 msgstr "{reason} :ﺖﺴﯿﻧ ﻦﮑﻤﻣ ﭻﮑﺳﺍ"
 
-msgid "Open a 3D viewport outside camera view (Numpad 0 leaves it), then try again."
-msgstr ".ﺪﯿﻨﮐ ﺵﻼ﻿ﺗ ﻩﺭﺎﺑﻭﺩ ﻭ (ﺩﻮﺷ‌ﯽﻣ ﺝﺭﺎﺧ ﻥﺁ ﺯﺍ Numpad 0) ﺪﯿﻨﮐ ﺯﺎﺑ ﻦﯿﺑﺭﻭﺩ ﯼﺎﻤﻧ ﺯﺍ ﻥﻭﺮﯿﺑ ﯼﺪﻌﺑ ﻪﺳ ﯼﺎﻤﻧ ﮏﯾ"
+msgid "Open a 3D viewport, then try again."
+msgstr ""
 
 msgid "Sketch Viewport"
 msgstr "ﭻﮑﺳﺍ ﯼﺪﻌﺑ ﻪﺳ ﯼﺎﻤﻧ"
 
 msgid "Draw what to build or circle what to change on the 3D view. The Agent minimizes and shows your typed instructions. Enter sends; Escape or Done opens the drawing preview"
 msgstr "ﺪﻨﮐ‌ﯽﻣ ﺯﺎﺑ ﺍﺭ ﯽﺷﺎﻘﻧ ﺶﯾﺎﻤﻨﺸﯿﭘ ﺪﺷ ﻡﺎﺠﻧﺍ ﺎﯾ Escape ؛ﺪﺘﺳﺮﻓ‌ﯽﻣ Enter .ﺪﻫﺩ‌ﯽﻣ ﻥﺎﺸﻧ ﺍﺭ ﺎﻤﺷ ﻩﺪﺷ‌ﭗﯾﺎﺗ ﺭﻮﺘﺳﺩ ﻭ ﺩﻮﺷ‌ﯽﻣ ﮏﭼﻮﮐ ﻞﻣﺎﻋ .ﺪﯿﻨﮐ ﻩﺮﯾﺍﺩ ﺪﻨﮐ ﺮﯿﯿﻐﺗ ﯼﺪﻌﺑ‌ﻪﺳ ﯼﺎﻤﻧ ﺭﺩ ﺪﯾﺎﺑ ﺍﺭ ﻪﭽﻧﺁ ﺎﯾ ﺪﯿﺸﮑﺑ ﺩﻮﺷ ﻪﺘﺧﺎﺳ ﺪﯾﺎﺑ ﺍﺭ ﻪﭽﻧﺁ"
+
+msgid "Finish Sketch"
+msgstr ""
+
+msgid "Finish sketching and show the drawing preview, keeping your instructions"
+msgstr ""
 
 msgid "Undo Last Mark"
 msgstr "ﻥﺎﺸﻧ ﻦﯾﺮﺧﺁ ﺩﺮﮔﺍﻭ"
@@ -20033,9 +20036,6 @@ msgstr "ﺪﺸﮐ‌ﯽﻣ ﻥﺎﺸﻧ ﻥﺁ ﯼﻭﺭ ﻞﻣﺎﻋ ﯼﺍﺮ�
 
 msgid "No 3D viewport to mark"
 msgstr "ﺖﺴﯿﻧ ﯼﺭﺍﺬﮔ‌ﻥﺎﺸﻧ ﯼﺍﺮﺑ ﯼﺪﻌﺑ ﻪﺳ ﯼﺎﻤﻧ"
-
-msgid "Leave camera view (Numpad 0) before marking"
-msgstr "(Numpad 0) ﺪﯾﻮﺷ ﺝﺭﺎﺧ ﻦﯿﺑﺭﻭﺩ ﯼﺎﻤﻧ ﺯﺍ ﯼﺭﺍﺬﮔ‌ﻥﺎﺸﻧ ﺯﺍ ﺶﯿﭘ"
 
 msgid "Could not freeze the viewport"
 msgstr "ﺪﺸﻧ ﻦﮑﻤﻣ ﯼﺪﻌﺑ ﻪﺳ ﯼﺎﻤﻧ ﻥﺩﺮﮐ ﺖﺑﺎﺛ"

@@ -19992,23 +19992,26 @@ msgstr "Segno aggiunto su {name}"
 msgid "no 3D viewport is open"
 msgstr "nessuna vista 3D è aperta"
 
-msgid "the viewport is in camera view"
-msgstr "la vista 3D è in vista camera"
-
 msgid "the viewport could not be frozen"
 msgstr "non è stato possibile bloccare la vista 3D"
 
 msgid "Cannot sketch: {reason}"
 msgstr "Impossibile disegnare lo schizzo: {reason}"
 
-msgid "Open a 3D viewport outside camera view (Numpad 0 leaves it), then try again."
-msgstr "Aprire una vista 3D fuori dalla vista camera (Numpad 0 per uscirne), quindi riprovare."
+msgid "Open a 3D viewport, then try again."
+msgstr ""
 
 msgid "Sketch Viewport"
 msgstr "Schizzo sulla vista 3D"
 
 msgid "Draw what to build or circle what to change on the 3D view. The Agent minimizes and shows your typed instructions. Enter sends; Escape or Done opens the drawing preview"
 msgstr "Disegna ciò che va costruito o cerchia ciò che va modificato nella vista 3D. L'agente si riduce a icona e mostra le istruzioni digitate. Invio invia; Esc o Fatto apre l'anteprima del disegno"
+
+msgid "Finish Sketch"
+msgstr ""
+
+msgid "Finish sketching and show the drawing preview, keeping your instructions"
+msgstr ""
 
 msgid "Undo Last Mark"
 msgstr "Annulla ultimo segno"
@@ -20033,9 +20036,6 @@ msgstr "Blocca la vista 3D e vi disegna segni per l'agente"
 
 msgid "No 3D viewport to mark"
 msgstr "Nessuna vista 3D da segnare"
-
-msgid "Leave camera view (Numpad 0) before marking"
-msgstr "Uscire dalla vista camera (Numpad 0) prima di segnare"
 
 msgid "Could not freeze the viewport"
 msgstr "Impossibile bloccare la vista 3D"

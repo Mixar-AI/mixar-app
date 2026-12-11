@@ -19992,23 +19992,26 @@ msgstr "Маркировка е добавена върху {name}"
 msgid "no 3D viewport is open"
 msgstr "няма отворен 3D изглед"
 
-msgid "the viewport is in camera view"
-msgstr "3D изгледът е в изглед от камерата"
-
 msgid "the viewport could not be frozen"
 msgstr "3D изгледът не можа да се замрази"
 
 msgid "Cannot sketch: {reason}"
 msgstr "Скицирането е невъзможно: {reason}"
 
-msgid "Open a 3D viewport outside camera view (Numpad 0 leaves it), then try again."
-msgstr "Отворете 3D изглед извън изгледа от камерата (Numpad 0 го напуска), после опитайте отново."
+msgid "Open a 3D viewport, then try again."
+msgstr ""
 
 msgid "Sketch Viewport"
 msgstr "Скицирай 3D изгледа"
 
 msgid "Draw what to build or circle what to change on the 3D view. The Agent minimizes and shows your typed instructions. Enter sends; Escape or Done opens the drawing preview"
 msgstr "Нарисувайте какво да се построи или оградете какво да се промени в 3D изгледа. Агентът се смалява и показва въведените указания. Enter изпраща; Escape или „Готово“ отваря прегледа на рисунката"
+
+msgid "Finish Sketch"
+msgstr ""
+
+msgid "Finish sketching and show the drawing preview, keeping your instructions"
+msgstr ""
 
 msgid "Undo Last Mark"
 msgstr "Отмени последната маркировка"
@@ -20033,9 +20036,6 @@ msgstr "Замразява 3D изгледа и рисува маркировк�
 
 msgid "No 3D viewport to mark"
 msgstr "Няма 3D изглед за маркиране"
-
-msgid "Leave camera view (Numpad 0) before marking"
-msgstr "Напуснете изгледа от камерата (Numpad 0), преди да маркирате"
 
 msgid "Could not freeze the viewport"
 msgstr "3D изгледът не можа да се замрази"

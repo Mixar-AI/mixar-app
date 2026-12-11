@@ -18,6 +18,7 @@ from ...core import get_connection_manager, get_session_manager
 from ...core import populate_dev_session, DevDataProvider
 from ...core.turn_transport import cleanup_turn_handler
 from ...core.main_thread_executor import cleanup as flush_executor_queue
+from ...core.sketch_escape import escape_belongs_to_sketch
 from ...constants import DEV_MODE, SessionState
 
 logger = get_logger(__name__)
@@ -300,6 +301,13 @@ class MIXIE_CHAT_OT_abort_session(Operator):
         if state == SessionState.IDLE:
             return bool(session.get_session_id(scene))
         return False
+
+    def invoke(self, context, event):
+        # Escape while Sketch is armed finishes Sketch (the Window keymap's
+        # mixar.scribble_done); this region keymap runs first, so step aside.
+        if escape_belongs_to_sketch(context, event):
+            return {'PASS_THROUGH'}
+        return self.execute(context)
 
     def execute(self, context):
         session = get_session_manager()
