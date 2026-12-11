@@ -4109,6 +4109,15 @@ msgstr "საჰაერო ხედის დატოვება"
 msgid "Return from the aerial view to the camera"
 msgstr "ბრუნდება საჰაერო ხედიდან კამერაზე"
 
+msgid "Set Aspect"
+msgstr "პროპორციის დაყენება"
+
+msgid "Apply a director-facing aspect preset to native render settings"
+msgstr "იყენებს რეჟისორისთვის განკუთვნილ პროპორციის წინასწარ კონფიგურაციას შიდა რენდერის ანაწყობებზე"
+
+msgid "Aspect"
+msgstr "პროპორცია"
+
 msgid "Custom Aspect Ratio"
 msgstr "მორგებული პროპორცია"
 
@@ -4207,15 +4216,6 @@ msgstr "იყენებს ნაცნობ ფოკუსური მა
 
 msgid "Lens"
 msgstr "ლინზა"
-
-msgid "Set Aspect"
-msgstr "პროპორციის დაყენება"
-
-msgid "Apply a director-facing aspect preset to native render settings"
-msgstr "იყენებს რეჟისორისთვის განკუთვნილ პროპორციის წინასწარ კონფიგურაციას შიდა რენდერის ანაწყობებზე"
-
-msgid "Aspect"
-msgstr "პროპორცია"
 
 msgid "Set Lens Type"
 msgstr "ობიექტივის ტიპის დაყენება"
@@ -6272,6 +6272,69 @@ msgstr "სცენის წარმოქმნა ჩავარდა"
 msgid "Skipping '{name}': exported file is {size:.1f}MB (max {limit}MB)"
 msgstr "გამოტოვებულია „{name}“: ექსპორტირებული ფაილია {size:.1f}MB (მაქს. {limit}MB)"
 
+msgid "Remove Background"
+msgstr ""
+
+msgid "Cut the subject out onto a transparent background"
+msgstr ""
+
+msgid "Cut Out…"
+msgstr ""
+
+msgid "Cut out what you describe onto a transparent background"
+msgstr ""
+
+msgid "Split into Layers"
+msgstr ""
+
+msgid "Separate the background and each element into full-size layers"
+msgstr ""
+
+msgid "Upscale to 2K"
+msgstr ""
+
+msgid "Upscale without changing the content"
+msgstr ""
+
+msgid "Upscale to 4K"
+msgstr ""
+
+msgid "Upscale to 8K"
+msgstr ""
+
+msgid "Upscale without changing the content (costs more)"
+msgstr ""
+
+msgid "Depth Map"
+msgstr "სიღრმის რუკა"
+
+msgid "A grayscale depth map aligned to the image (near is white)"
+msgstr ""
+
+msgid "Normal Map"
+msgstr "ნორმალების რუკა"
+
+msgid "A tangent-space normal map aligned to the image"
+msgstr ""
+
+msgid "Vectorize to SVG…"
+msgstr ""
+
+msgid "Redraw the image as a layered SVG you can save"
+msgstr ""
+
+msgid "Edit Masked Area…"
+msgstr ""
+
+msgid "Change only the active mask's area and keep every other pixel"
+msgstr ""
+
+msgid "Describe what you want first"
+msgstr ""
+
+msgid "Make a mask on this image first (Magic Select, Box or Lasso)"
+msgstr ""
+
 msgid "PBR generation failed"
 msgstr "PBR წარმოქმნა ჩავარდა"
 
@@ -6749,26 +6812,8 @@ msgstr "რეკონსტრუქციის დავალების �
 msgid "No image provided"
 msgstr "გამოსახულება არ არის მოწოდებული"
 
-msgid "Image not uploaded"
-msgstr "გამოსახულება არ არის ატვირთული"
-
-msgid "No request_id in response"
-msgstr "პასუხში request_id არ არის"
-
-msgid "Segmentation timed out; please try again"
-msgstr "სეგმენტაციას ვადა ამოეწურა; გთხოვთ, სცადოთ ხელახლა"
-
-msgid "Empty mask response"
-msgstr "ცარიელი ნიღბის პასუხი"
-
-msgid "Segmentation timed out"
-msgstr "სეგმენტაციას ვადა ამოეწურა"
-
-msgid "Compression failed: {error}"
-msgstr "შეკუმშვა ჩავარდა: {error}"
-
-msgid "No job_id in response"
-msgstr "პასუხში job_id არ არის"
+msgid "Couldn't prepare the image"
+msgstr ""
 
 msgid "Unsupported splat file type '{ext}' (expected .spz or .ply)"
 msgstr "მხარდაუჭერელი სპლატის ფაილის ტიპი „{ext}“ (მოსალოდნელია .spz ან .ply)"
@@ -7049,8 +7094,8 @@ msgstr "აირჩიეთ კატალოგის მოდელი, �
 msgid "Optional direction"
 msgstr "არასავალდებულო მიმართულება"
 
-msgid "Each component job generates the selected number of distinct views from its cutout and lossless SAM3 mask"
-msgstr "თითოეული კომპონენტის დავალება წარმოქმნის მონიშნული რაოდენობის განსხვავებულ ხედს მისი ამოჭრილიდან და უდანაკარგო SAM3 ნიღბიდან"
+msgid "Each component job generates the selected number of distinct views from its cutout and lossless mask"
+msgstr ""
 
 msgid "Generate {components} Component(s) × {views} View(s)"
 msgstr "{components} კომპონენტის წარმოქმნა × {views} ხედი"
@@ -7235,8 +7280,8 @@ msgstr "მიმდინარეობს თუ არა ყუთით �
 msgid "Box Select Has Selection"
 msgstr "ყუთით მონიშვნას აქვს მონიშვნა"
 
-msgid "Whether a valid box selection exists for SAM processing"
-msgstr "არსებობს თუ არა ვარგისი ყუთის მონიშვნა SAM დამუშავებისთვის"
+msgid "Whether a valid box selection exists for AI segmentation"
+msgstr ""
 
 msgid "Lasso Select SAM Pending"
 msgstr "ლასოთი მონიშვნის SAM მომლოდინეა"
@@ -7247,8 +7292,8 @@ msgstr "მიმდინარეობს თუ არა ლასოს/�
 msgid "Lasso Select Has Selection"
 msgstr "ლასოთი მონიშვნას აქვს მონიშვნა"
 
-msgid "Whether a valid lasso selection exists for SAM refinement"
-msgstr "არსებობს თუ არა ვარგისი ლასოს მონიშვნა SAM დაზუსტებისთვის"
+msgid "Whether a valid lasso selection exists for AI refinement"
+msgstr ""
 
 msgid "Lasso Creates Nodes"
 msgstr "ლასო კვანძებს ქმნის"
@@ -7763,6 +7808,12 @@ msgstr "გახსნა თუ არა გაშვებულმა ბ�
 msgid "Canvas position where the dragged link was released"
 msgstr "ტილოს პოზიცია, სადაც გადათრეული ბმული გაეშვა"
 
+msgid "Image Tools"
+msgstr ""
+
+msgid "No image tools are available right now"
+msgstr ""
+
 msgid "Group name"
 msgstr "ჯგუფის სახელი"
 
@@ -8110,8 +8161,8 @@ msgstr "ქეშირებული გამოსახულება ს�
 msgid "Compressed Image"
 msgstr "შეკუმშული გამოსახულება"
 
-msgid "Compressed version of image used for SAM segmentation"
-msgstr "გამოსახულების შეკუმშული ვერსია SAM სეგმენტაციისთვის"
+msgid "Compressed version of the image sent for AI segmentation"
+msgstr ""
 
 msgid "Scene Gen Job ID"
 msgstr "სცენის წარმოქმნის დავალების ID"
@@ -8140,8 +8191,8 @@ msgstr "წყარო პერსონაჟის რეფერენს�
 msgid "Component Source Segment"
 msgstr "კომპონენტის წყარო სეგმენტი"
 
-msgid "Persistent SAM3 segment ID that guided this detail image"
-msgstr "მუდმივი SAM3 სეგმენტის ID, რომელმაც ეს დეტალის გამოსახულება მართა"
+msgid "Persistent segment ID that guided this detail image"
+msgstr ""
 
 msgid "Component Name"
 msgstr "კომპონენტის სახელი"
@@ -8806,8 +8857,8 @@ msgstr "მონიშნული აქტიური სეგმენტ�
 msgid "Character Component Details"
 msgstr "პერსონაჟის კომპონენტის დეტალები"
 
-msgid "Settings for SAM3-guided component detail images"
-msgstr "ანაწყობები SAM3-ით მართული კომპონენტის დეტალის გამოსახულებებისთვის"
+msgid "Settings for mask-guided component detail images"
+msgstr ""
 
 msgid "Image to 3D Subtab"
 msgstr "გამოსახულებიდან 3D-ში ქვეჩანართი"
@@ -9085,8 +9136,8 @@ msgstr "მრავალ-ლასოს მონიშვნა:"
 msgid "Draw another loop or press Enter to finish"
 msgstr "დახატეთ კიდევ ერთი მარყუჟი ან დასასრულებლად დააჭირეთ Enter-ს"
 
-msgid "Finish & Refine with SAM3"
-msgstr "დასრულება და დახვეწა SAM3-ით"
+msgid "Finish & Refine with AI"
+msgstr ""
 
 msgid "No segments yet"
 msgstr "მონაკვეთები ჯერ არ არის"
@@ -9502,8 +9553,8 @@ msgstr "შლის მონიშნული გამოსახულე�
 msgid "Identify and Select"
 msgstr "ამოცნობა და მონიშვნა"
 
-msgid "Identify and select objects within box using SAM"
-msgstr "SAM-ით მართკუთხედში ობიექტების ამოცნობა და მონიშვნა"
+msgid "Cut out the object inside the box with AI"
+msgstr ""
 
 msgid "No target image"
 msgstr "სამიზნე გამოსახულება არ არის"
@@ -9973,6 +10024,60 @@ msgstr "გაცვლის ბუფერიდან გამოსახ�
 msgid "Failed to save clipboard image: {error}"
 msgstr "გაცვლის ბუფერის გამოსახულების შენახვა ვერ მოხერხდა: {error}"
 
+msgid "Save SVG"
+msgstr ""
+
+msgid "Save the selected Vectorize result as an SVG file"
+msgstr ""
+
+msgid "Select a Vectorize result first"
+msgstr ""
+
+msgid "Couldn't save the SVG: {error}"
+msgstr ""
+
+msgid "SVG saved"
+msgstr ""
+
+msgid "Image Tool"
+msgstr ""
+
+msgid "Run an image tool on the selected image"
+msgstr ""
+
+msgid "Describe"
+msgstr ""
+
+msgid "What to cut out, which elements to split, or what the masked area should become"
+msgstr ""
+
+msgid "Run"
+msgstr ""
+
+msgid "e.g. the red chair"
+msgstr ""
+
+msgid "Optional: which elements to separate"
+msgstr ""
+
+msgid "Optional: how the vector version should look"
+msgstr ""
+
+msgid "e.g. a blue ceramic mug"
+msgstr ""
+
+msgid "Select one image first"
+msgstr ""
+
+msgid "No image model offers this tool right now"
+msgstr ""
+
+msgid "This is already running"
+msgstr ""
+
+msgid "Image tool failed"
+msgstr ""
+
 msgid "Generate 3D Model"
 msgstr "3D მოდელის წარმოქმნა"
 
@@ -10141,8 +10246,8 @@ msgstr "რეფერენსის გამოსახულება ვ�
 msgid "Refine Selection"
 msgstr "მონიშვნის დახვეწა"
 
-msgid "Refine lasso selection using SAM"
-msgstr "ლასოს მონიშვნის დახვეწა SAM-ით"
+msgid "Refine the lasso selection into a clean cut-out with AI"
+msgstr ""
 
 msgid "No valid lasso loops"
 msgstr "ვარგისი ლასოს მარყუჟები არ არის"
@@ -10297,8 +10402,8 @@ msgstr "მონაკვეთის წაშლა"
 msgid "Upload for Segmentation"
 msgstr "ატვირთვა სეგმენტაციისთვის"
 
-msgid "Upload image for AI segmentation"
-msgstr "გამოსახულების ატვირთვა AI სეგმენტაციისთვის"
+msgid "Prepare the image for AI segmentation"
+msgstr ""
 
 msgid "Image Index"
 msgstr "გამოსახულების ინდექსი"
@@ -10683,6 +10788,9 @@ msgstr "სეგმენტიდან 3D-ში"
 
 msgid "Open segment to 3D dialog for image segmentation and scene generation"
 msgstr "სეგმენტიდან-3D დიალოგის გახსნა გამოსახულების სეგმენტაციისა და სცენის წარმოქმნისთვის"
+
+msgid "Finish & Refine with SAM3"
+msgstr "დასრულება და დახვეწა SAM3-ით"
 
 msgid "Segments ({count}):"
 msgstr "მონაკვეთები ({count}):"
@@ -14696,9 +14804,6 @@ msgstr "ყველა არხი"
 msgid "Bump Map"
 msgstr "ამობურცულობის რუკა"
 
-msgid "Normal Map"
-msgstr "ნორმალების რუკა"
-
 msgid "Bump + Normal Map"
 msgstr "ამობურცულობა + ნორმალების რუკა"
 
@@ -15616,9 +15721,6 @@ msgid "Generate Mask with AI"
 msgstr ""
 
 msgid "Describe where the layer should show; AI generates a grayscale mask for it"
-msgstr ""
-
-msgid "Describe"
 msgstr ""
 
 msgid "What the mask shows, e.g. rust streaks, moss patches, chipped paint"
@@ -19755,23 +19857,26 @@ msgstr "აღნიშვნა დაემატა {name}-ზე"
 msgid "no 3D viewport is open"
 msgstr "3D სარკმელი გახსნილი არ არის"
 
-msgid "the viewport is in camera view"
-msgstr "სარკმელი კამერის ხედშია"
-
 msgid "the viewport could not be frozen"
 msgstr "სარკმლის გაყინვა ვერ მოხერხდა"
 
 msgid "Cannot sketch: {reason}"
 msgstr "ესკიზი შეუძლებელია: {reason}"
 
-msgid "Open a 3D viewport outside camera view (Numpad 0 leaves it), then try again."
-msgstr "გახსენით 3D სარკმელი კამერის ხედის გარეთ (Numpad 0 გამოდის მისგან), შემდეგ სცადეთ თავიდან."
+msgid "Open a 3D viewport, then try again."
+msgstr ""
 
 msgid "Sketch Viewport"
 msgstr "ესკიზის სარკმელი"
 
 msgid "Draw what to build or circle what to change on the 3D view. The Agent minimizes and shows your typed instructions. Enter sends; Escape or Done opens the drawing preview"
 msgstr "დახატეთ, რა უნდა აეწყოს, ან შემოხაზეთ, რა უნდა შეიცვალოს 3D ხედზე. აგენტი იკეცება და აჩვენებს აკრეფილ მითითებებს. Enter აგზავნის; Escape ან მზადაა ხატვის გადახედვას ხსნის"
+
+msgid "Finish Sketch"
+msgstr ""
+
+msgid "Finish sketching and show the drawing preview, keeping your instructions"
+msgstr ""
 
 msgid "Undo Last Mark"
 msgstr "უკანასკნელი აღნიშვნის ქმედების გაუქმება"
@@ -19796,9 +19901,6 @@ msgstr "სარკმლის გაყინვა და აგენტი
 
 msgid "No 3D viewport to mark"
 msgstr "აღსანიშნი 3D სარკმელი არ არის"
-
-msgid "Leave camera view (Numpad 0) before marking"
-msgstr "აღნიშვნამდე დატოვეთ კამერის ხედი (Numpad 0)"
 
 msgid "Could not freeze the viewport"
 msgstr "სარკმლის გაყინვა ვერ მოხერხდა"
@@ -20282,9 +20384,6 @@ msgstr "გამოყენებულია თუ არა წარმო
 
 msgid "Last error message from Lookdev 360 generation"
 msgstr "უკანასკნელი შეცდომის შეტყობინება Lookdev 360 წარმოქმნიდან"
-
-msgid "Depth Map"
-msgstr "სიღრმის რუკა"
 
 msgid "Depth map image for lookdev generation"
 msgstr "სიღრმის რუკის გამოსახულება Lookdev წარმოქმნისთვის"
@@ -21348,6 +21447,9 @@ msgstr "ჩატის შეტყობინების გაგზავ�
 
 msgid "Send shortcut text while preserving the main composer draft"
 msgstr "მალსახმობის ტექსტის გაგზავნა მთავარი ამწყობის მონახაზის შენარჩუნებით"
+
+msgid "Leave draft text, media, and viewport marks in the composer"
+msgstr ""
 
 msgid "Converting handwriting…"
 msgstr "ხელნაწერი კონვერტირდება…"
@@ -26131,6 +26233,9 @@ msgid "Banner art to draw"
 msgstr ""
 
 msgid "The account has no plan: ask for a subscription instead of an upgrade"
+msgstr ""
+
+msgid "Not enough memory to allocate the bake pixel buffer"
 msgstr ""
 
 msgid "Add a Paint Layer in the Layers panel to start painting"

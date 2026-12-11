@@ -4109,6 +4109,15 @@ msgstr "வான் பார்வையை விட்டு வெளிய
 msgid "Return from the aerial view to the camera"
 msgstr "வான் பார்வையிலிருந்து கேமராவுக்குத் திரும்புகிறது"
 
+msgid "Set Aspect"
+msgstr "தோற்றத்தை அமை"
+
+msgid "Apply a director-facing aspect preset to native render settings"
+msgstr "சொந்த வழங்கல் அமைப்புகளுக்கு இயக்குநர் நோக்கிய தோற்ற முன்னமைவை இடுகிறது"
+
+msgid "Aspect"
+msgstr "நற்பொருத்தம்"
+
 msgid "Custom Aspect Ratio"
 msgstr "தனிப்பயன் தோற்ற விகிதம்"
 
@@ -4207,15 +4216,6 @@ msgstr "செயலில் உள்ள ஷாட் கேமராவுக
 
 msgid "Lens"
 msgstr "லென்ச்"
-
-msgid "Set Aspect"
-msgstr "தோற்றத்தை அமை"
-
-msgid "Apply a director-facing aspect preset to native render settings"
-msgstr "சொந்த வழங்கல் அமைப்புகளுக்கு இயக்குநர் நோக்கிய தோற்ற முன்னமைவை இடுகிறது"
-
-msgid "Aspect"
-msgstr "நற்பொருத்தம்"
 
 msgid "Set Lens Type"
 msgstr "வில்லை வகையை அமை"
@@ -6272,6 +6272,69 @@ msgstr "காட்சி உருவாக்கம் தோல்வி"
 msgid "Skipping '{name}': exported file is {size:.1f}MB (max {limit}MB)"
 msgstr "'{name}' தவிர்க்கப்படுகிறது: ஏற்றுமதிக் கோப்பு {size:.1f}MB (அதிகபட்சம் {limit}MB)"
 
+msgid "Remove Background"
+msgstr ""
+
+msgid "Cut the subject out onto a transparent background"
+msgstr ""
+
+msgid "Cut Out…"
+msgstr ""
+
+msgid "Cut out what you describe onto a transparent background"
+msgstr ""
+
+msgid "Split into Layers"
+msgstr ""
+
+msgid "Separate the background and each element into full-size layers"
+msgstr ""
+
+msgid "Upscale to 2K"
+msgstr ""
+
+msgid "Upscale without changing the content"
+msgstr ""
+
+msgid "Upscale to 4K"
+msgstr ""
+
+msgid "Upscale to 8K"
+msgstr ""
+
+msgid "Upscale without changing the content (costs more)"
+msgstr ""
+
+msgid "Depth Map"
+msgstr "ஆழ வரைபடம்"
+
+msgid "A grayscale depth map aligned to the image (near is white)"
+msgstr ""
+
+msgid "Normal Map"
+msgstr "சாதாரண வரைபடம்"
+
+msgid "A tangent-space normal map aligned to the image"
+msgstr ""
+
+msgid "Vectorize to SVG…"
+msgstr ""
+
+msgid "Redraw the image as a layered SVG you can save"
+msgstr ""
+
+msgid "Edit Masked Area…"
+msgstr ""
+
+msgid "Change only the active mask's area and keep every other pixel"
+msgstr ""
+
+msgid "Describe what you want first"
+msgstr ""
+
+msgid "Make a mask on this image first (Magic Select, Box or Lasso)"
+msgstr ""
+
 msgid "PBR generation failed"
 msgstr "PBR உருவாக்கம் தோல்வி"
 
@@ -6749,26 +6812,8 @@ msgstr "புனரமைப்புப் பணியைச் சமர்�
 msgid "No image provided"
 msgstr "படம் கொடுக்கப்படவில்லை"
 
-msgid "Image not uploaded"
-msgstr "படம் பதிவேற்றப்படவில்லை"
-
-msgid "No request_id in response"
-msgstr "பதிலில் request_id இல்லை"
-
-msgid "Segmentation timed out; please try again"
-msgstr "பிரிவாக்க நேரம் முடிந்தது; மீண்டும் முயலுங்கள்"
-
-msgid "Empty mask response"
-msgstr "காலி முகமூடிப் பதில்"
-
-msgid "Segmentation timed out"
-msgstr "பிரிவாக்க நேரம் முடிந்தது"
-
-msgid "Compression failed: {error}"
-msgstr "சுருக்கம் தோல்வி: {error}"
-
-msgid "No job_id in response"
-msgstr "பதிலில் job_id இல்லை"
+msgid "Couldn't prepare the image"
+msgstr ""
 
 msgid "Unsupported splat file type '{ext}' (expected .spz or .ply)"
 msgstr "ஆதரிக்கப்படாத ஸ்பிளாட் கோப்பு வகை '{ext}' (.spz அல்லது .ply எதிர்பார்க்கப்பட்டது)"
@@ -7049,8 +7094,8 @@ msgstr "2+ குறிப்புப் படங்களை ஆதரிக�
 msgid "Optional direction"
 msgstr "விருப்பத் திசை"
 
-msgid "Each component job generates the selected number of distinct views from its cutout and lossless SAM3 mask"
-msgstr "ஒவ்வொரு கூறுப் பணியும் அதன் வெட்டுத்துண்டிலிருந்தும் இழப்பில்லாத SAM3 முகமூடியிலிருந்தும் தேர்ந்தெடுத்த எண்ணிக்கையிலான தனிப் பார்வைகளை உருவாக்கும்"
+msgid "Each component job generates the selected number of distinct views from its cutout and lossless mask"
+msgstr ""
 
 msgid "Generate {components} Component(s) × {views} View(s)"
 msgstr "{components} கூறுகள் × {views} பார்வைகளை உருவாக்கு"
@@ -7235,8 +7280,8 @@ msgstr "ஒரு பெட்டிப் பிரிவாக்க API க�
 msgid "Box Select Has Selection"
 msgstr "பெட்டித் தேர்வில் தேர்வு உள்ளது"
 
-msgid "Whether a valid box selection exists for SAM processing"
-msgstr "SAM செயலாக்கத்துக்குச் செல்லுபடியாகும் பெட்டித் தேர்வு உள்ளதா"
+msgid "Whether a valid box selection exists for AI segmentation"
+msgstr ""
 
 msgid "Lasso Select SAM Pending"
 msgstr "லாசோ தேர்வு SAM நிலுவை"
@@ -7247,8 +7292,8 @@ msgstr "ஒரு லாசோ/முகமூடிப் பிரிவாக
 msgid "Lasso Select Has Selection"
 msgstr "லாசோ தேர்வில் தேர்வு உள்ளது"
 
-msgid "Whether a valid lasso selection exists for SAM refinement"
-msgstr "SAM செம்மைப்படுத்தலுக்குச் செல்லுபடியாகும் லாசோ தேர்வு உள்ளதா"
+msgid "Whether a valid lasso selection exists for AI refinement"
+msgstr ""
 
 msgid "Lasso Creates Nodes"
 msgstr "லாசோ முனைகளை உருவாக்கும்"
@@ -7763,6 +7808,12 @@ msgstr "விடுத்த இணைப்பு தொடர்ச்சி�
 msgid "Canvas position where the dragged link was released"
 msgstr "இழுத்த இணைப்பு விடப்பட்ட கேன்வாச் நிலை"
 
+msgid "Image Tools"
+msgstr ""
+
+msgid "No image tools are available right now"
+msgstr ""
+
 msgid "Group name"
 msgstr "குழுப் பெயர்"
 
@@ -8110,8 +8161,8 @@ msgstr "பிரிவு மேலடுக்குகள் இட்ட த
 msgid "Compressed Image"
 msgstr "சுருக்கப் படம்"
 
-msgid "Compressed version of image used for SAM segmentation"
-msgstr "SAM பிரிவாக்கத்துக்குப் பயன்படும் படத்தின் சுருக்கப் பதிப்பு"
+msgid "Compressed version of the image sent for AI segmentation"
+msgstr ""
 
 msgid "Scene Gen Job ID"
 msgstr "காட்சி உருவாக்கப் பணி அடையாளம்"
@@ -8140,8 +8191,8 @@ msgstr "மூலப் பாத்திரக் குறிப்பின�
 msgid "Component Source Segment"
 msgstr "கூறு மூலப் பிரிவு"
 
-msgid "Persistent SAM3 segment ID that guided this detail image"
-msgstr "இந்த விவரப் படத்தை வழிநடத்திய நிலையான SAM3 பிரிவு அடையாளம்"
+msgid "Persistent segment ID that guided this detail image"
+msgstr ""
 
 msgid "Component Name"
 msgstr "கூறுப் பெயர்"
@@ -8806,8 +8857,8 @@ msgstr "தேர்ந்தெடுத்த செயலில் உள்�
 msgid "Character Component Details"
 msgstr "பாத்திரக் கூறு விவரங்கள்"
 
-msgid "Settings for SAM3-guided component detail images"
-msgstr "SAM3-வழிகாட்டிய கூறு விவரப் படங்களுக்கான அமைவுகள்"
+msgid "Settings for mask-guided component detail images"
+msgstr ""
 
 msgid "Image to 3D Subtab"
 msgstr "படத்திலிருந்து 3D துணைத் தாவல்"
@@ -9085,8 +9136,8 @@ msgstr "பல லாசோ தேர்வு:"
 msgid "Draw another loop or press Enter to finish"
 msgstr "வேறு வளையம் வரையவும் அல்லது முடிக்க Enter அழுத்தவும்"
 
-msgid "Finish & Refine with SAM3"
-msgstr "முடித்து SAM3 உடன் செம்மைப்படுத்து"
+msgid "Finish & Refine with AI"
+msgstr ""
 
 msgid "No segments yet"
 msgstr "இன்னும் பிரிவுகள் இல்லை"
@@ -9502,8 +9553,8 @@ msgstr "தேர்ந்தெடுத்த படத்திலிரு�
 msgid "Identify and Select"
 msgstr "அடையாளம் கண்டு தேர்ந்தெடு"
 
-msgid "Identify and select objects within box using SAM"
-msgstr "SAM மூலம் பெட்டிக்குள் உள்ள பொருள்களை அடையாளம் கண்டு தேர்ந்தெடுக்கும்"
+msgid "Cut out the object inside the box with AI"
+msgstr ""
 
 msgid "No target image"
 msgstr "இலக்குப் படம் இல்லை"
@@ -9973,6 +10024,60 @@ msgstr "இடைநிலைப் பலகையிலிருந்து �
 msgid "Failed to save clipboard image: {error}"
 msgstr "இடைநிலைப் பலகைப் படத்தைச் சேமிக்க முடியவில்லை: {error}"
 
+msgid "Save SVG"
+msgstr ""
+
+msgid "Save the selected Vectorize result as an SVG file"
+msgstr ""
+
+msgid "Select a Vectorize result first"
+msgstr ""
+
+msgid "Couldn't save the SVG: {error}"
+msgstr ""
+
+msgid "SVG saved"
+msgstr ""
+
+msgid "Image Tool"
+msgstr ""
+
+msgid "Run an image tool on the selected image"
+msgstr ""
+
+msgid "Describe"
+msgstr ""
+
+msgid "What to cut out, which elements to split, or what the masked area should become"
+msgstr ""
+
+msgid "Run"
+msgstr ""
+
+msgid "e.g. the red chair"
+msgstr ""
+
+msgid "Optional: which elements to separate"
+msgstr ""
+
+msgid "Optional: how the vector version should look"
+msgstr ""
+
+msgid "e.g. a blue ceramic mug"
+msgstr ""
+
+msgid "Select one image first"
+msgstr ""
+
+msgid "No image model offers this tool right now"
+msgstr ""
+
+msgid "This is already running"
+msgstr ""
+
+msgid "Image tool failed"
+msgstr ""
+
 msgid "Generate 3D Model"
 msgstr "3D மாதிரியை உருவாக்கு"
 
@@ -10141,8 +10246,8 @@ msgstr "குறிப்புப் படம் இல்லை"
 msgid "Refine Selection"
 msgstr "தேர்வைச் செம்மைப்படுத்து"
 
-msgid "Refine lasso selection using SAM"
-msgstr "SAM மூலம் லாசோ தேர்வைச் செம்மைப்படுத்தும்"
+msgid "Refine the lasso selection into a clean cut-out with AI"
+msgstr ""
 
 msgid "No valid lasso loops"
 msgstr "செல்லுபடியாகும் லாசோ வளையங்கள் இல்லை"
@@ -10297,8 +10402,8 @@ msgstr "ஒரு பிரிவை அழி"
 msgid "Upload for Segmentation"
 msgstr "பிரிவாக்கத்திற்குப் பதிவேற்று"
 
-msgid "Upload image for AI segmentation"
-msgstr "AI பிரிவாக்கத்திற்குப் படத்தைப் பதிவேற்றும்"
+msgid "Prepare the image for AI segmentation"
+msgstr ""
 
 msgid "Image Index"
 msgstr "படக் குறியீடு"
@@ -10683,6 +10788,9 @@ msgstr "பிரிவிலிருந்து 3D"
 
 msgid "Open segment to 3D dialog for image segmentation and scene generation"
 msgstr "படப் பிரிவாக்கம் மற்றும் காட்சி உருவாக்கத்திற்கு பிரிவிலிருந்து 3D உரையாடலைத் திறக்கும்"
+
+msgid "Finish & Refine with SAM3"
+msgstr "முடித்து SAM3 உடன் செம்மைப்படுத்து"
 
 msgid "Segments ({count}):"
 msgstr "பிரிவுகள் ({count}):"
@@ -14696,9 +14804,6 @@ msgstr "அனைத்து சேனல்களும்"
 msgid "Bump Map"
 msgstr "வீக்க வரைபடம்"
 
-msgid "Normal Map"
-msgstr "சாதாரண வரைபடம்"
-
 msgid "Bump + Normal Map"
 msgstr "வீக்கம் + நார்மல் வரைபடம்"
 
@@ -15616,9 +15721,6 @@ msgid "Generate Mask with AI"
 msgstr ""
 
 msgid "Describe where the layer should show; AI generates a grayscale mask for it"
-msgstr ""
-
-msgid "Describe"
 msgstr ""
 
 msgid "What the mask shows, e.g. rust streaks, moss patches, chipped paint"
@@ -19755,23 +19857,26 @@ msgstr "{name}-இல் குறி சேர்க்கப்பட்டத
 msgid "no 3D viewport is open"
 msgstr "3D வியூபோர்ட் எதுவும் திறந்திருக்கவில்லை"
 
-msgid "the viewport is in camera view"
-msgstr "வியூபோர்ட் புகைப்பட கருவிப் பார்வையில் உள்ளது"
-
 msgid "the viewport could not be frozen"
 msgstr "வியூபோர்ட்டை உறைய வைக்க முடியவில்லை"
 
 msgid "Cannot sketch: {reason}"
 msgstr "வரைய முடியாது: {reason}"
 
-msgid "Open a 3D viewport outside camera view (Numpad 0 leaves it), then try again."
-msgstr "புகைப்பட கருவிப் பார்வைக்கு வெளியே ஒரு 3D வியூபோர்ட்டைத் திறக்கவும் (Numpad 0 அதிலிருந்து வெளியேறும்), பிறகு மீண்டும் முயலவும்."
+msgid "Open a 3D viewport, then try again."
+msgstr ""
 
 msgid "Sketch Viewport"
 msgstr "வரைவு வியூபோர்ட்"
 
 msgid "Draw what to build or circle what to change on the 3D view. The Agent minimizes and shows your typed instructions. Enter sends; Escape or Done opens the drawing preview"
 msgstr "3D பார்வையில் கட்ட வேண்டியதை வரையுங்கள் அல்லது மாற்ற வேண்டியதை வட்டமிடுங்கள். முகவர் சுருங்கி, நீங்கள் தட்டச்சு செய்த வழிமுறைகளைக் காட்டுகிறது. Enter அனுப்பும்; Escape அல்லது முடிந்தது வரைவு முன்னோட்டத்தைத் திறக்கும்"
+
+msgid "Finish Sketch"
+msgstr ""
+
+msgid "Finish sketching and show the drawing preview, keeping your instructions"
+msgstr ""
 
 msgid "Undo Last Mark"
 msgstr "கடைசிக் குறியைச் செயல்தவிர்"
@@ -19796,9 +19901,6 @@ msgstr "வியூபோர்ட்டை உறைய வைத்து, �
 
 msgid "No 3D viewport to mark"
 msgstr "குறிக்க 3D வியூபோர்ட் இல்லை"
-
-msgid "Leave camera view (Numpad 0) before marking"
-msgstr "குறிப்பதற்கு முன் புகைப்பட கருவிப் பார்வையிலிருந்து வெளியேறவும் (Numpad 0)"
 
 msgid "Could not freeze the viewport"
 msgstr "வியூபோர்ட்டை உறைய வைக்க முடியவில்லை"
@@ -20282,9 +20384,6 @@ msgstr "உருவாக்கப்பட்ட மூலப்பொரு�
 
 msgid "Last error message from Lookdev 360 generation"
 msgstr "Lookdev 360 உருவாக்கத்தின் கடைசிப் பிழைச் செய்தி"
-
-msgid "Depth Map"
-msgstr "ஆழ வரைபடம்"
 
 msgid "Depth map image for lookdev generation"
 msgstr "Lookdev உருவாக்கத்திற்கான ஆழ வரைபடப் படம்"
@@ -21348,6 +21447,9 @@ msgstr "WebSocket வழியாக அரட்டைச் செய்தி
 
 msgid "Send shortcut text while preserving the main composer draft"
 msgstr "முதன்மை எழுதுபலகை வரைவை வைத்துக்கொண்டு குறுக்குவழி உரையை அனுப்புகிறது"
+
+msgid "Leave draft text, media, and viewport marks in the composer"
+msgstr ""
 
 msgid "Converting handwriting…"
 msgstr "கையெழுத்து மாற்றப்படுகிறது…"
@@ -26131,6 +26233,9 @@ msgid "Banner art to draw"
 msgstr ""
 
 msgid "The account has no plan: ask for a subscription instead of an upgrade"
+msgstr ""
+
+msgid "Not enough memory to allocate the bake pixel buffer"
 msgstr ""
 
 msgid "Add a Paint Layer in the Layers panel to start painting"

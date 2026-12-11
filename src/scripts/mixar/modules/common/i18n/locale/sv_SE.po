@@ -4109,6 +4109,15 @@ msgstr "Lämna flygvy"
 msgid "Return from the aerial view to the camera"
 msgstr "Återgår från flygvyn till kameran"
 
+msgid "Set Aspect"
+msgstr "Ställ in bildförhållande"
+
+msgid "Apply a director-facing aspect preset to native render settings"
+msgstr "Tillämpar en förinställning för bildförhållande avsedd för regissörer på de inbyggda renderingsinställningarna"
+
+msgid "Aspect"
+msgstr "Aspekt"
+
 msgid "Custom Aspect Ratio"
 msgstr "Anpassat bildförhållande"
 
@@ -4207,15 +4216,6 @@ msgstr "Tillämpar en välkänd förinställning för brännvidd på den aktiva 
 
 msgid "Lens"
 msgstr "Lins"
-
-msgid "Set Aspect"
-msgstr "Ställ in bildförhållande"
-
-msgid "Apply a director-facing aspect preset to native render settings"
-msgstr "Tillämpar en förinställning för bildförhållande avsedd för regissörer på de inbyggda renderingsinställningarna"
-
-msgid "Aspect"
-msgstr "Aspekt"
 
 msgid "Set Lens Type"
 msgstr "Ställ in objektivtyp"
@@ -6272,6 +6272,69 @@ msgstr "Scengenereringen misslyckades"
 msgid "Skipping '{name}': exported file is {size:.1f}MB (max {limit}MB)"
 msgstr "Hoppar över '{name}': den exporterade filen är {size:.1f}MB (max {limit}MB)"
 
+msgid "Remove Background"
+msgstr ""
+
+msgid "Cut the subject out onto a transparent background"
+msgstr ""
+
+msgid "Cut Out…"
+msgstr ""
+
+msgid "Cut out what you describe onto a transparent background"
+msgstr ""
+
+msgid "Split into Layers"
+msgstr ""
+
+msgid "Separate the background and each element into full-size layers"
+msgstr ""
+
+msgid "Upscale to 2K"
+msgstr ""
+
+msgid "Upscale without changing the content"
+msgstr ""
+
+msgid "Upscale to 4K"
+msgstr ""
+
+msgid "Upscale to 8K"
+msgstr ""
+
+msgid "Upscale without changing the content (costs more)"
+msgstr ""
+
+msgid "Depth Map"
+msgstr "Djupkarta"
+
+msgid "A grayscale depth map aligned to the image (near is white)"
+msgstr ""
+
+msgid "Normal Map"
+msgstr "Normalkarta"
+
+msgid "A tangent-space normal map aligned to the image"
+msgstr ""
+
+msgid "Vectorize to SVG…"
+msgstr ""
+
+msgid "Redraw the image as a layered SVG you can save"
+msgstr ""
+
+msgid "Edit Masked Area…"
+msgstr ""
+
+msgid "Change only the active mask's area and keep every other pixel"
+msgstr ""
+
+msgid "Describe what you want first"
+msgstr ""
+
+msgid "Make a mask on this image first (Magic Select, Box or Lasso)"
+msgstr ""
+
 msgid "PBR generation failed"
 msgstr "PBR-genereringen misslyckades"
 
@@ -6749,26 +6812,8 @@ msgstr "Det gick inte att skicka rekonstruktionsjobbet"
 msgid "No image provided"
 msgstr "Ingen bild angavs"
 
-msgid "Image not uploaded"
-msgstr "Bilden har inte laddats upp"
-
-msgid "No request_id in response"
-msgstr "Inget request_id i svaret"
-
-msgid "Segmentation timed out; please try again"
-msgstr "Tidsgränsen för segmenteringen överskreds; försök igen"
-
-msgid "Empty mask response"
-msgstr "Tomt svar för masken"
-
-msgid "Segmentation timed out"
-msgstr "Tidsgränsen för segmenteringen överskreds"
-
-msgid "Compression failed: {error}"
-msgstr "Komprimeringen misslyckades: {error}"
-
-msgid "No job_id in response"
-msgstr "Inget job_id i svaret"
+msgid "Couldn't prepare the image"
+msgstr ""
 
 msgid "Unsupported splat file type '{ext}' (expected .spz or .ply)"
 msgstr "Splatfiltypen '{ext}' stöds inte (förväntade .spz eller .ply)"
@@ -7049,8 +7094,8 @@ msgstr "Välj en katalogmodell som stöder 2+ referensbilder"
 msgid "Optional direction"
 msgstr "Valfri instruktion"
 
-msgid "Each component job generates the selected number of distinct views from its cutout and lossless SAM3 mask"
-msgstr "Varje komponentjobb genererar det valda antalet distinkta vyer från sin utskärning och förlustfria SAM3-mask"
+msgid "Each component job generates the selected number of distinct views from its cutout and lossless mask"
+msgstr ""
 
 msgid "Generate {components} Component(s) × {views} View(s)"
 msgstr "Generera {components} komponent(er) × {views} vy(er)"
@@ -7235,8 +7280,8 @@ msgstr "Om en API-begäran för rektangelsegmentering pågår"
 msgid "Box Select Has Selection"
 msgstr "Rektangelval har markering"
 
-msgid "Whether a valid box selection exists for SAM processing"
-msgstr "Om det finns ett giltigt rektangelval för SAM-bearbetning"
+msgid "Whether a valid box selection exists for AI segmentation"
+msgstr ""
 
 msgid "Lasso Select SAM Pending"
 msgstr "SAM för lassoval väntar"
@@ -7247,8 +7292,8 @@ msgstr "Om en API-begäran för lasso-/masksegmentering pågår"
 msgid "Lasso Select Has Selection"
 msgstr "Lassoval har markering"
 
-msgid "Whether a valid lasso selection exists for SAM refinement"
-msgstr "Om det finns ett giltigt lassoval för SAM-förfining"
+msgid "Whether a valid lasso selection exists for AI refinement"
+msgstr ""
 
 msgid "Lasso Creates Nodes"
 msgstr "Lasso skapar noder"
@@ -7763,6 +7808,12 @@ msgstr "Om en släppt länk öppnade fortsättningsmenyn"
 msgid "Canvas position where the dragged link was released"
 msgstr "Position på canvasen där den dragna länken släpptes"
 
+msgid "Image Tools"
+msgstr ""
+
+msgid "No image tools are available right now"
+msgstr ""
+
 msgid "Group name"
 msgstr "Gruppnamn"
 
@@ -8110,8 +8161,8 @@ msgstr "Cachelagrad bild med segmentöverlägg tillämpade"
 msgid "Compressed Image"
 msgstr "Komprimerad bild"
 
-msgid "Compressed version of image used for SAM segmentation"
-msgstr "Komprimerad version av bilden som används för SAM-segmentering"
+msgid "Compressed version of the image sent for AI segmentation"
+msgstr ""
 
 msgid "Scene Gen Job ID"
 msgstr "Jobb-ID för scengenerering"
@@ -8140,8 +8191,8 @@ msgstr "Beständigt moodboardobjekt-ID för källkaraktärens referens"
 msgid "Component Source Segment"
 msgstr "Komponentens källsegment"
 
-msgid "Persistent SAM3 segment ID that guided this detail image"
-msgstr "Beständigt SAM3-segment-ID som styrde den här detaljbilden"
+msgid "Persistent segment ID that guided this detail image"
+msgstr ""
 
 msgid "Component Name"
 msgstr "Komponentnamn"
@@ -8806,8 +8857,8 @@ msgstr "Antal valda aktiva segment"
 msgid "Character Component Details"
 msgstr "Detaljer för karaktärskomponenter"
 
-msgid "Settings for SAM3-guided component detail images"
-msgstr "Inställningar för SAM3-styrda detaljbilder av komponenter"
+msgid "Settings for mask-guided component detail images"
+msgstr ""
 
 msgid "Image to 3D Subtab"
 msgstr "Underflik Bild till 3D"
@@ -9085,8 +9136,8 @@ msgstr "Multilassoval:"
 msgid "Draw another loop or press Enter to finish"
 msgstr "Rita en till slinga eller tryck på Enter för att slutföra"
 
-msgid "Finish & Refine with SAM3"
-msgstr "Slutför och förfina med SAM3"
+msgid "Finish & Refine with AI"
+msgstr ""
 
 msgid "No segments yet"
 msgstr "Inga segment än"
@@ -9502,8 +9553,8 @@ msgstr "Tar bort alla kommentarsstreck från den valda bilden."
 msgid "Identify and Select"
 msgstr "Identifiera och välj"
 
-msgid "Identify and select objects within box using SAM"
-msgstr "Identifierar och väljer objekt inom rektangeln med SAM"
+msgid "Cut out the object inside the box with AI"
+msgstr ""
 
 msgid "No target image"
 msgstr "Ingen målbild"
@@ -9973,6 +10024,60 @@ msgstr "Klistrade in bild från urklipp"
 msgid "Failed to save clipboard image: {error}"
 msgstr "Det gick inte att spara bilden från urklipp: {error}"
 
+msgid "Save SVG"
+msgstr ""
+
+msgid "Save the selected Vectorize result as an SVG file"
+msgstr ""
+
+msgid "Select a Vectorize result first"
+msgstr ""
+
+msgid "Couldn't save the SVG: {error}"
+msgstr ""
+
+msgid "SVG saved"
+msgstr ""
+
+msgid "Image Tool"
+msgstr ""
+
+msgid "Run an image tool on the selected image"
+msgstr ""
+
+msgid "Describe"
+msgstr ""
+
+msgid "What to cut out, which elements to split, or what the masked area should become"
+msgstr ""
+
+msgid "Run"
+msgstr ""
+
+msgid "e.g. the red chair"
+msgstr ""
+
+msgid "Optional: which elements to separate"
+msgstr ""
+
+msgid "Optional: how the vector version should look"
+msgstr ""
+
+msgid "e.g. a blue ceramic mug"
+msgstr ""
+
+msgid "Select one image first"
+msgstr ""
+
+msgid "No image model offers this tool right now"
+msgstr ""
+
+msgid "This is already running"
+msgstr ""
+
+msgid "Image tool failed"
+msgstr ""
+
 msgid "Generate 3D Model"
 msgstr "Generera 3D-modell"
 
@@ -10141,8 +10246,8 @@ msgstr "Referensbilden hittades inte"
 msgid "Refine Selection"
 msgstr "Förfina markering"
 
-msgid "Refine lasso selection using SAM"
-msgstr "Förfinar lassomarkeringen med SAM"
+msgid "Refine the lasso selection into a clean cut-out with AI"
+msgstr ""
 
 msgid "No valid lasso loops"
 msgstr "Inga giltiga lassoslingor"
@@ -10297,8 +10402,8 @@ msgstr "Raderar ett segment"
 msgid "Upload for Segmentation"
 msgstr "Ladda upp för segmentering"
 
-msgid "Upload image for AI segmentation"
-msgstr "Laddar upp en bild för AI-segmentering"
+msgid "Prepare the image for AI segmentation"
+msgstr ""
 
 msgid "Image Index"
 msgstr "Bildindex"
@@ -10683,6 +10788,9 @@ msgstr "Segment till 3D"
 
 msgid "Open segment to 3D dialog for image segmentation and scene generation"
 msgstr "Öppnar dialogrutan Segment till 3D för bildsegmentering och scengenerering"
+
+msgid "Finish & Refine with SAM3"
+msgstr "Slutför och förfina med SAM3"
 
 msgid "Segments ({count}):"
 msgstr ""
@@ -14696,9 +14804,6 @@ msgstr "Alla kanaler"
 msgid "Bump Map"
 msgstr "Bumpkarta"
 
-msgid "Normal Map"
-msgstr "Normalkarta"
-
 msgid "Bump + Normal Map"
 msgstr "Bump + normalkarta"
 
@@ -15616,9 +15721,6 @@ msgid "Generate Mask with AI"
 msgstr ""
 
 msgid "Describe where the layer should show; AI generates a grayscale mask for it"
-msgstr ""
-
-msgid "Describe"
 msgstr ""
 
 msgid "What the mask shows, e.g. rust streaks, moss patches, chipped paint"
@@ -19755,23 +19857,26 @@ msgstr "Markering tillagd på {name}"
 msgid "no 3D viewport is open"
 msgstr "ingen 3D-visningsvy är öppen"
 
-msgid "the viewport is in camera view"
-msgstr "visningsvyn är i kameravy"
-
 msgid "the viewport could not be frozen"
 msgstr "visningsvyn kunde inte frysas"
 
 msgid "Cannot sketch: {reason}"
 msgstr "Kan inte skissa: {reason}"
 
-msgid "Open a 3D viewport outside camera view (Numpad 0 leaves it), then try again."
-msgstr "Öppna en 3D-visningsvy utanför kameravyn (Numpad 0 lämnar den) och försök sedan igen."
+msgid "Open a 3D viewport, then try again."
+msgstr ""
 
 msgid "Sketch Viewport"
 msgstr "Skissa i visningsvyn"
 
 msgid "Draw what to build or circle what to change on the 3D view. The Agent minimizes and shows your typed instructions. Enter sends; Escape or Done opens the drawing preview"
 msgstr "Rita det som ska byggas eller ringa in det som ska ändras i 3D-vyn. Agenten minimeras och visar dina skrivna instruktioner. Enter skickar; Esc eller Klar öppnar förhandsgranskningen av ritningen"
+
+msgid "Finish Sketch"
+msgstr ""
+
+msgid "Finish sketching and show the drawing preview, keeping your instructions"
+msgstr ""
 
 msgid "Undo Last Mark"
 msgstr "Ångra senaste markering"
@@ -19796,9 +19901,6 @@ msgstr "Fryser visningsvyn och ritar markeringar på den åt agenten"
 
 msgid "No 3D viewport to mark"
 msgstr "Ingen 3D-visningsvy att markera"
-
-msgid "Leave camera view (Numpad 0) before marking"
-msgstr "Lämna kameravyn (Numpad 0) innan du markerar"
 
 msgid "Could not freeze the viewport"
 msgstr "Det gick inte att frysa visningsvyn"
@@ -20282,9 +20384,6 @@ msgstr "Om genererade material har tillämpats"
 
 msgid "Last error message from Lookdev 360 generation"
 msgstr "Senaste felmeddelandet från Lookdev 360-generering"
-
-msgid "Depth Map"
-msgstr "Djupkarta"
 
 msgid "Depth map image for lookdev generation"
 msgstr "Djupkartbild för Lookdev-generering"
@@ -21348,6 +21447,9 @@ msgstr "Skickar ett chattmeddelande via WebSocket"
 
 msgid "Send shortcut text while preserving the main composer draft"
 msgstr "Skickar genvägstext och bevarar utkastet i huvudskrivfältet"
+
+msgid "Leave draft text, media, and viewport marks in the composer"
+msgstr ""
 
 msgid "Converting handwriting…"
 msgstr "Konverterar handskrift…"
@@ -26131,6 +26233,9 @@ msgid "Banner art to draw"
 msgstr ""
 
 msgid "The account has no plan: ask for a subscription instead of an upgrade"
+msgstr ""
+
+msgid "Not enough memory to allocate the bake pixel buffer"
 msgstr ""
 
 msgid "Add a Paint Layer in the Layers panel to start painting"

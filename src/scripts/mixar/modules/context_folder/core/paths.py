@@ -16,9 +16,11 @@ from ..constants import (
     KIND_IMAGE,
     KIND_MODEL,
     KIND_OTHER,
+    KIND_SCENE,
     KIND_TEXT,
     KIND_VIDEO,
     MODEL_SUFFIXES,
+    SCENE_SUFFIXES,
     TEXT_SUFFIXES,
     VIDEO_SUFFIXES,
 )
@@ -32,6 +34,7 @@ _KIND_BY_SUFFIX = {
     **{suffix: KIND_DOCUMENT for suffix in DOCUMENT_SUFFIXES},
     **{suffix: KIND_VIDEO for suffix in VIDEO_SUFFIXES},
     **{suffix: KIND_AUDIO for suffix in AUDIO_SUFFIXES},
+    **{suffix: KIND_SCENE for suffix in SCENE_SUFFIXES},
 }
 
 

@@ -4109,6 +4109,15 @@ msgstr "Părăsire vedere aeriană"
 msgid "Return from the aerial view to the camera"
 msgstr "Revine de la vederea aeriană la cameră"
 
+msgid "Set Aspect"
+msgstr "Setare raport"
+
+msgid "Apply a director-facing aspect preset to native render settings"
+msgstr "Aplică o presetare de raport pentru regizor setărilor native de randare"
+
+msgid "Aspect"
+msgstr "Raport"
+
 msgid "Custom Aspect Ratio"
 msgstr "Raport de aspect personalizat"
 
@@ -4207,15 +4216,6 @@ msgstr "Aplică o presetare cunoscută de distanță focală camerei planului ac
 
 msgid "Lens"
 msgstr "Obiectiv"
-
-msgid "Set Aspect"
-msgstr "Setare raport"
-
-msgid "Apply a director-facing aspect preset to native render settings"
-msgstr "Aplică o presetare de raport pentru regizor setărilor native de randare"
-
-msgid "Aspect"
-msgstr "Raport"
 
 msgid "Set Lens Type"
 msgstr "Setare tip de obiectiv"
@@ -6272,6 +6272,69 @@ msgstr "Generarea scenei a eșuat"
 msgid "Skipping '{name}': exported file is {size:.1f}MB (max {limit}MB)"
 msgstr "Se omite '{name}': fișierul exportat are {size:.1f}MB (maxim {limit}MB)"
 
+msgid "Remove Background"
+msgstr ""
+
+msgid "Cut the subject out onto a transparent background"
+msgstr ""
+
+msgid "Cut Out…"
+msgstr ""
+
+msgid "Cut out what you describe onto a transparent background"
+msgstr ""
+
+msgid "Split into Layers"
+msgstr ""
+
+msgid "Separate the background and each element into full-size layers"
+msgstr ""
+
+msgid "Upscale to 2K"
+msgstr ""
+
+msgid "Upscale without changing the content"
+msgstr ""
+
+msgid "Upscale to 4K"
+msgstr ""
+
+msgid "Upscale to 8K"
+msgstr ""
+
+msgid "Upscale without changing the content (costs more)"
+msgstr ""
+
+msgid "Depth Map"
+msgstr "Hartă de adâncime"
+
+msgid "A grayscale depth map aligned to the image (near is white)"
+msgstr ""
+
+msgid "Normal Map"
+msgstr "Hartă de normale"
+
+msgid "A tangent-space normal map aligned to the image"
+msgstr ""
+
+msgid "Vectorize to SVG…"
+msgstr ""
+
+msgid "Redraw the image as a layered SVG you can save"
+msgstr ""
+
+msgid "Edit Masked Area…"
+msgstr ""
+
+msgid "Change only the active mask's area and keep every other pixel"
+msgstr ""
+
+msgid "Describe what you want first"
+msgstr ""
+
+msgid "Make a mask on this image first (Magic Select, Box or Lasso)"
+msgstr ""
+
 msgid "PBR generation failed"
 msgstr "Generarea PBR a eșuat"
 
@@ -6749,26 +6812,8 @@ msgstr "Sarcina de reconstrucție nu a putut fi trimisă"
 msgid "No image provided"
 msgstr "Nicio imagine furnizată"
 
-msgid "Image not uploaded"
-msgstr "Imaginea nu a fost încărcată"
-
-msgid "No request_id in response"
-msgstr "Niciun request_id în răspuns"
-
-msgid "Segmentation timed out; please try again"
-msgstr "Segmentarea a expirat; încercați din nou"
-
-msgid "Empty mask response"
-msgstr "Răspuns de mască gol"
-
-msgid "Segmentation timed out"
-msgstr "Segmentarea a expirat"
-
-msgid "Compression failed: {error}"
-msgstr "Compresia a eșuat: {error}"
-
-msgid "No job_id in response"
-msgstr "Niciun job_id în răspuns"
+msgid "Couldn't prepare the image"
+msgstr ""
 
 msgid "Unsupported splat file type '{ext}' (expected .spz or .ply)"
 msgstr "Tip de fișier splat neacceptat '{ext}' (se așteaptă .spz sau .ply)"
@@ -7049,8 +7094,8 @@ msgstr "Alegeți un model din catalog care acceptă 2+ imagini de referință"
 msgid "Optional direction"
 msgstr "Direcție opțională"
 
-msgid "Each component job generates the selected number of distinct views from its cutout and lossless SAM3 mask"
-msgstr "Fiecare sarcină de componentă generează numărul selectat de vederi distincte din decupaj și din masca SAM3 fără pierderi"
+msgid "Each component job generates the selected number of distinct views from its cutout and lossless mask"
+msgstr ""
 
 msgid "Generate {components} Component(s) × {views} View(s)"
 msgstr "Generare componente: {components} × vederi: {views}"
@@ -7235,8 +7280,8 @@ msgstr "Dacă o cerere API de segmentare pe dreptunghi este în curs"
 msgid "Box Select Has Selection"
 msgstr "Selectarea dreptunghi are selecție"
 
-msgid "Whether a valid box selection exists for SAM processing"
-msgstr "Dacă există o selecție dreptunghi validă pentru procesarea SAM"
+msgid "Whether a valid box selection exists for AI segmentation"
+msgstr ""
 
 msgid "Lasso Select SAM Pending"
 msgstr "Selectare lasou SAM în așteptare"
@@ -7247,8 +7292,8 @@ msgstr "Dacă o cerere API de segmentare lasou/mască este în curs"
 msgid "Lasso Select Has Selection"
 msgstr "Selectarea lasou are selecție"
 
-msgid "Whether a valid lasso selection exists for SAM refinement"
-msgstr "Dacă există o selecție lasou validă pentru rafinarea SAM"
+msgid "Whether a valid lasso selection exists for AI refinement"
+msgstr ""
 
 msgid "Lasso Creates Nodes"
 msgstr "Lasoul creează noduri"
@@ -7763,6 +7808,12 @@ msgstr "Dacă o legătură eliberată a deschis meniul de continuare"
 msgid "Canvas position where the dragged link was released"
 msgstr "Poziția pe Pânză unde a fost eliberată legătura trasă"
 
+msgid "Image Tools"
+msgstr ""
+
+msgid "No image tools are available right now"
+msgstr ""
+
 msgid "Group name"
 msgstr "Nume grup"
 
@@ -8110,8 +8161,8 @@ msgstr "Imagine din cache, cu suprapunerile de segmente aplicate"
 msgid "Compressed Image"
 msgstr "Imagine comprimată"
 
-msgid "Compressed version of image used for SAM segmentation"
-msgstr "Versiune comprimată a imaginii, folosită pentru segmentarea SAM"
+msgid "Compressed version of the image sent for AI segmentation"
+msgstr ""
 
 msgid "Scene Gen Job ID"
 msgstr "ID sarcină generare scenă"
@@ -8140,8 +8191,8 @@ msgstr "ID persistent de element Moodboard al referinței de personaj sursă"
 msgid "Component Source Segment"
 msgstr "Segment sursă componentă"
 
-msgid "Persistent SAM3 segment ID that guided this detail image"
-msgstr "ID persistent de segment SAM3 care a ghidat această imagine de detaliu"
+msgid "Persistent segment ID that guided this detail image"
+msgstr ""
 
 msgid "Component Name"
 msgstr "Nume componentă"
@@ -8806,8 +8857,8 @@ msgstr "Numărul de segmente active selectate"
 msgid "Character Component Details"
 msgstr "Detalii componente personaj"
 
-msgid "Settings for SAM3-guided component detail images"
-msgstr "Setări pentru imaginile de detaliu ale componentelor ghidate de SAM3"
+msgid "Settings for mask-guided component detail images"
+msgstr ""
 
 msgid "Image to 3D Subtab"
 msgstr "Subfilă Imagine în 3D"
@@ -9085,8 +9136,8 @@ msgstr "Selecție multi-lasou:"
 msgid "Draw another loop or press Enter to finish"
 msgstr "Desenați o altă buclă sau apăsați Enter pentru a termina"
 
-msgid "Finish & Refine with SAM3"
-msgstr "Terminare și rafinare cu SAM3"
+msgid "Finish & Refine with AI"
+msgstr ""
 
 msgid "No segments yet"
 msgstr "Niciun segment încă"
@@ -9502,8 +9553,8 @@ msgstr "Elimină toate trasările de adnotare de pe imaginea selectată."
 msgid "Identify and Select"
 msgstr "Identificare și selectare"
 
-msgid "Identify and select objects within box using SAM"
-msgstr "Identifică și selectează obiecte în casetă folosind SAM"
+msgid "Cut out the object inside the box with AI"
+msgstr ""
 
 msgid "No target image"
 msgstr "Nicio imagine țintă"
@@ -9973,6 +10024,60 @@ msgstr "Imagine lipită din clipboard"
 msgid "Failed to save clipboard image: {error}"
 msgstr "Nu s-a putut salva imaginea din clipboard: {error}"
 
+msgid "Save SVG"
+msgstr ""
+
+msgid "Save the selected Vectorize result as an SVG file"
+msgstr ""
+
+msgid "Select a Vectorize result first"
+msgstr ""
+
+msgid "Couldn't save the SVG: {error}"
+msgstr ""
+
+msgid "SVG saved"
+msgstr ""
+
+msgid "Image Tool"
+msgstr ""
+
+msgid "Run an image tool on the selected image"
+msgstr ""
+
+msgid "Describe"
+msgstr ""
+
+msgid "What to cut out, which elements to split, or what the masked area should become"
+msgstr ""
+
+msgid "Run"
+msgstr ""
+
+msgid "e.g. the red chair"
+msgstr ""
+
+msgid "Optional: which elements to separate"
+msgstr ""
+
+msgid "Optional: how the vector version should look"
+msgstr ""
+
+msgid "e.g. a blue ceramic mug"
+msgstr ""
+
+msgid "Select one image first"
+msgstr ""
+
+msgid "No image model offers this tool right now"
+msgstr ""
+
+msgid "This is already running"
+msgstr ""
+
+msgid "Image tool failed"
+msgstr ""
+
 msgid "Generate 3D Model"
 msgstr "Generare model 3D"
 
@@ -10141,8 +10246,8 @@ msgstr "Imaginea de referință nu a fost găsită"
 msgid "Refine Selection"
 msgstr "Rafinare selecție"
 
-msgid "Refine lasso selection using SAM"
-msgstr "Rafinează selecția lasou folosind SAM"
+msgid "Refine the lasso selection into a clean cut-out with AI"
+msgstr ""
 
 msgid "No valid lasso loops"
 msgstr "Nicio buclă lasou validă"
@@ -10297,8 +10402,8 @@ msgstr "Șterge un segment"
 msgid "Upload for Segmentation"
 msgstr "Încărcare pentru segmentare"
 
-msgid "Upload image for AI segmentation"
-msgstr "Încarcă imaginea pentru segmentarea IA"
+msgid "Prepare the image for AI segmentation"
+msgstr ""
 
 msgid "Image Index"
 msgstr "Index imagine"
@@ -10683,6 +10788,9 @@ msgstr "Segment în 3D"
 
 msgid "Open segment to 3D dialog for image segmentation and scene generation"
 msgstr "Deschide dialogul Segment în 3D pentru segmentarea imaginii și generarea scenei"
+
+msgid "Finish & Refine with SAM3"
+msgstr "Terminare și rafinare cu SAM3"
 
 msgid "Segments ({count}):"
 msgstr "Segmente ({count}):"
@@ -14696,9 +14804,6 @@ msgstr "Toate canalele"
 msgid "Bump Map"
 msgstr "Hartă de relief"
 
-msgid "Normal Map"
-msgstr "Hartă de normale"
-
 msgid "Bump + Normal Map"
 msgstr "Relief + hartă de normale"
 
@@ -15616,9 +15721,6 @@ msgid "Generate Mask with AI"
 msgstr ""
 
 msgid "Describe where the layer should show; AI generates a grayscale mask for it"
-msgstr ""
-
-msgid "Describe"
 msgstr ""
 
 msgid "What the mask shows, e.g. rust streaks, moss patches, chipped paint"
@@ -19755,23 +19857,26 @@ msgstr "Marcaj adăugat pe {name}"
 msgid "no 3D viewport is open"
 msgstr "nu este deschisă nicio fereastră de vizualizare 3D"
 
-msgid "the viewport is in camera view"
-msgstr "fereastra de vizualizare este în vederea camerei"
-
 msgid "the viewport could not be frozen"
 msgstr "fereastra de vizualizare nu a putut fi înghețată"
 
 msgid "Cannot sketch: {reason}"
 msgstr "Nu se poate schița: {reason}"
 
-msgid "Open a 3D viewport outside camera view (Numpad 0 leaves it), then try again."
-msgstr "Deschideți o fereastră de vizualizare 3D în afara vederii camerei (Numpad 0 iese din ea), apoi încercați din nou."
+msgid "Open a 3D viewport, then try again."
+msgstr ""
 
 msgid "Sketch Viewport"
 msgstr "Fereastră de vizualizare pentru schiță"
 
 msgid "Draw what to build or circle what to change on the 3D view. The Agent minimizes and shows your typed instructions. Enter sends; Escape or Done opens the drawing preview"
 msgstr "Desenați ce se construiește sau încercuiți ce se schimbă în vederea 3D. Agentul se minimizează și arată instrucțiunile scrise. Enter trimite; Escape sau Gata deschide previzualizarea desenului"
+
+msgid "Finish Sketch"
+msgstr ""
+
+msgid "Finish sketching and show the drawing preview, keeping your instructions"
+msgstr ""
 
 msgid "Undo Last Mark"
 msgstr "Anulare ultimul marcaj"
@@ -19796,9 +19901,6 @@ msgstr "Înghețare fereastră de vizualizare și desenare marcaje pe ea pentru 
 
 msgid "No 3D viewport to mark"
 msgstr "Nicio fereastră de vizualizare 3D de marcat"
-
-msgid "Leave camera view (Numpad 0) before marking"
-msgstr "Ieșiți din vederea camerei (Numpad 0) înainte de marcare"
 
 msgid "Could not freeze the viewport"
 msgstr "Nu s-a putut îngheța fereastra de vizualizare"
@@ -20282,9 +20384,6 @@ msgstr "Dacă materialele generate au fost aplicate"
 
 msgid "Last error message from Lookdev 360 generation"
 msgstr "Ultimul mesaj de eroare de la generarea Lookdev 360"
-
-msgid "Depth Map"
-msgstr "Hartă de adâncime"
 
 msgid "Depth map image for lookdev generation"
 msgstr "Imagine hartă de adâncime pentru generarea Lookdev"
@@ -21348,6 +21447,9 @@ msgstr "Trimitere mesaj de chat prin WebSocket"
 
 msgid "Send shortcut text while preserving the main composer draft"
 msgstr "Trimitere text de scurtătură, păstrând ciorna compozitorului principal"
+
+msgid "Leave draft text, media, and viewport marks in the composer"
+msgstr ""
 
 msgid "Converting handwriting…"
 msgstr "Se convertește scrisul de mână…"
@@ -26131,6 +26233,9 @@ msgid "Banner art to draw"
 msgstr ""
 
 msgid "The account has no plan: ask for a subscription instead of an upgrade"
+msgstr ""
+
+msgid "Not enough memory to allocate the bake pixel buffer"
 msgstr ""
 
 msgid "Add a Paint Layer in the Layers panel to start painting"

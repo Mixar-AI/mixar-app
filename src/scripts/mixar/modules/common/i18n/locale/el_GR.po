@@ -4109,6 +4109,15 @@ msgstr "Έξοδος από την εναέρια προβολή"
 msgid "Return from the aerial view to the camera"
 msgstr "Επιστρέφει από την εναέρια προβολή στην κάμερα"
 
+msgid "Set Aspect"
+msgstr "Ορισμός αναλογίας"
+
+msgid "Apply a director-facing aspect preset to native render settings"
+msgstr "Εφαρμόζει προρρύθμιση αναλογίας για σκηνοθεσία στις εγγενείς ρυθμίσεις απόδοσης"
+
+msgid "Aspect"
+msgstr "Αναλογία"
+
 msgid "Custom Aspect Ratio"
 msgstr "Προσαρμοσμένη αναλογία"
 
@@ -4207,15 +4216,6 @@ msgstr "Εφαρμόζει γνωστή προρρύθμιση εστιακής 
 
 msgid "Lens"
 msgstr "Φακός"
-
-msgid "Set Aspect"
-msgstr "Ορισμός αναλογίας"
-
-msgid "Apply a director-facing aspect preset to native render settings"
-msgstr "Εφαρμόζει προρρύθμιση αναλογίας για σκηνοθεσία στις εγγενείς ρυθμίσεις απόδοσης"
-
-msgid "Aspect"
-msgstr "Αναλογία"
 
 msgid "Set Lens Type"
 msgstr "Ορισμός τύπου φακού"
@@ -6272,6 +6272,69 @@ msgstr "Η παραγωγή σκηνής απέτυχε"
 msgid "Skipping '{name}': exported file is {size:.1f}MB (max {limit}MB)"
 msgstr "Παράλειψη «{name}»: το εξαγόμενο αρχείο είναι {size:.1f}MB (μέγ. {limit}MB)"
 
+msgid "Remove Background"
+msgstr ""
+
+msgid "Cut the subject out onto a transparent background"
+msgstr ""
+
+msgid "Cut Out…"
+msgstr ""
+
+msgid "Cut out what you describe onto a transparent background"
+msgstr ""
+
+msgid "Split into Layers"
+msgstr ""
+
+msgid "Separate the background and each element into full-size layers"
+msgstr ""
+
+msgid "Upscale to 2K"
+msgstr ""
+
+msgid "Upscale without changing the content"
+msgstr ""
+
+msgid "Upscale to 4K"
+msgstr ""
+
+msgid "Upscale to 8K"
+msgstr ""
+
+msgid "Upscale without changing the content (costs more)"
+msgstr ""
+
+msgid "Depth Map"
+msgstr "Χάρτης βάθους"
+
+msgid "A grayscale depth map aligned to the image (near is white)"
+msgstr ""
+
+msgid "Normal Map"
+msgstr "Χάρτης κανονικών"
+
+msgid "A tangent-space normal map aligned to the image"
+msgstr ""
+
+msgid "Vectorize to SVG…"
+msgstr ""
+
+msgid "Redraw the image as a layered SVG you can save"
+msgstr ""
+
+msgid "Edit Masked Area…"
+msgstr ""
+
+msgid "Change only the active mask's area and keep every other pixel"
+msgstr ""
+
+msgid "Describe what you want first"
+msgstr ""
+
+msgid "Make a mask on this image first (Magic Select, Box or Lasso)"
+msgstr ""
+
 msgid "PBR generation failed"
 msgstr "Η παραγωγή PBR απέτυχε"
 
@@ -6749,26 +6812,8 @@ msgstr "Αποτυχία υποβολής εργασίας ανακατασκε�
 msgid "No image provided"
 msgstr "Δεν δόθηκε εικόνα"
 
-msgid "Image not uploaded"
-msgstr "Η εικόνα δεν μεταφορτώθηκε"
-
-msgid "No request_id in response"
-msgstr "Δεν υπάρχει request_id στην απόκριση"
-
-msgid "Segmentation timed out; please try again"
-msgstr "Η τμηματοποίηση έληξε· δοκιμάστε ξανά"
-
-msgid "Empty mask response"
-msgstr "Κενή απόκριση μάσκας"
-
-msgid "Segmentation timed out"
-msgstr "Η τμηματοποίηση έληξε"
-
-msgid "Compression failed: {error}"
-msgstr "Η συμπίεση απέτυχε: {error}"
-
-msgid "No job_id in response"
-msgstr "Δεν υπάρχει job_id στην απόκριση"
+msgid "Couldn't prepare the image"
+msgstr ""
 
 msgid "Unsupported splat file type '{ext}' (expected .spz or .ply)"
 msgstr "Μη υποστηριζόμενος τύπος αρχείου splat «{ext}» (αναμένεται .spz ή .ply)"
@@ -7049,8 +7094,8 @@ msgstr "Επιλέξτε μοντέλο καταλόγου που υποστηρ
 msgid "Optional direction"
 msgstr "Προαιρετική κατεύθυνση"
 
-msgid "Each component job generates the selected number of distinct views from its cutout and lossless SAM3 mask"
-msgstr "Κάθε εργασία συστατικού δημιουργεί τον επιλεγμένο αριθμό διακριτών όψεων από την περικοπή του και τη μάσκα SAM3 χωρίς απώλειες"
+msgid "Each component job generates the selected number of distinct views from its cutout and lossless mask"
+msgstr ""
 
 msgid "Generate {components} Component(s) × {views} View(s)"
 msgstr "Δημιουργία {components} συστατικού/ών × {views} όψης/όψεων"
@@ -7235,8 +7280,8 @@ msgstr "Αν ένα αίτημα API τμηματοποίησης πλαισίο
 msgid "Box Select Has Selection"
 msgstr "Η επιλογή πλαισίου έχει επιλογή"
 
-msgid "Whether a valid box selection exists for SAM processing"
-msgstr "Αν υπάρχει έγκυρη επιλογή πλαισίου για επεξεργασία SAM"
+msgid "Whether a valid box selection exists for AI segmentation"
+msgstr ""
 
 msgid "Lasso Select SAM Pending"
 msgstr "Εκκρεμεί επιλογή λάσου SAM"
@@ -7247,8 +7292,8 @@ msgstr "Αν ένα αίτημα API τμηματοποίησης λάσου/μ�
 msgid "Lasso Select Has Selection"
 msgstr "Η επιλογή λάσου έχει επιλογή"
 
-msgid "Whether a valid lasso selection exists for SAM refinement"
-msgstr "Αν υπάρχει έγκυρη επιλογή λάσου για εκλέπτυνση SAM"
+msgid "Whether a valid lasso selection exists for AI refinement"
+msgstr ""
 
 msgid "Lasso Creates Nodes"
 msgstr "Το λάσο δημιουργεί κόμβους"
@@ -7763,6 +7808,12 @@ msgstr "Αν μια απελευθερωμένη σύνδεση άνοιξε τ�
 msgid "Canvas position where the dragged link was released"
 msgstr "Θέση καμβά όπου απελευθερώθηκε η συρόμενη σύνδεση"
 
+msgid "Image Tools"
+msgstr ""
+
+msgid "No image tools are available right now"
+msgstr ""
+
 msgid "Group name"
 msgstr "Όνομα γκρουπ"
 
@@ -8110,8 +8161,8 @@ msgstr "Αποθηκευμένη εικόνα με εφαρμοσμένες επ
 msgid "Compressed Image"
 msgstr "Συμπιεσμένη εικόνα"
 
-msgid "Compressed version of image used for SAM segmentation"
-msgstr "Συμπιεσμένη έκδοση εικόνας που χρησιμοποιείται για τμηματοποίηση SAM"
+msgid "Compressed version of the image sent for AI segmentation"
+msgstr ""
 
 msgid "Scene Gen Job ID"
 msgstr "Αναγνωριστικό εργασίας παραγωγής σκηνής"
@@ -8140,8 +8191,8 @@ msgstr "Μόνιμο αναγνωριστικό στοιχείου Moodboard τ�
 msgid "Component Source Segment"
 msgstr "Τμήμα πηγής συστατικού"
 
-msgid "Persistent SAM3 segment ID that guided this detail image"
-msgstr "Μόνιμο αναγνωριστικό τμήματος SAM3 που καθοδήγησε αυτή την εικόνα λεπτομέρειας"
+msgid "Persistent segment ID that guided this detail image"
+msgstr ""
 
 msgid "Component Name"
 msgstr "Όνομα συστατικού"
@@ -8806,8 +8857,8 @@ msgstr "Αριθμός επιλεγμένων ενεργών τμημάτων"
 msgid "Character Component Details"
 msgstr "Λεπτομέρειες στοιχείου χαρακτήρα"
 
-msgid "Settings for SAM3-guided component detail images"
-msgstr "Ρυθμίσεις για εικόνες λεπτομέρειας στοιχείων με καθοδήγηση SAM3"
+msgid "Settings for mask-guided component detail images"
+msgstr ""
 
 msgid "Image to 3D Subtab"
 msgstr "Υποκαρτέλα εικόνας σε 3D"
@@ -9085,8 +9136,8 @@ msgstr "Επιλογή πολλαπλού λάσου:"
 msgid "Draw another loop or press Enter to finish"
 msgstr "Σχεδιάστε άλλον βρόχο ή πατήστε Enter για ολοκλήρωση"
 
-msgid "Finish & Refine with SAM3"
-msgstr "Ολοκλήρωση και βελτίωση με SAM3"
+msgid "Finish & Refine with AI"
+msgstr ""
 
 msgid "No segments yet"
 msgstr "Δεν υπάρχουν ακόμη τμήματα"
@@ -9502,8 +9553,8 @@ msgstr "Αφαιρεί κάθε πινελιά σχολιασμού από τη�
 msgid "Identify and Select"
 msgstr "Αναγνώριση και επιλογή"
 
-msgid "Identify and select objects within box using SAM"
-msgstr "Αναγνώριση και επιλογή αντικειμένων μέσα στο πλαίσιο με SAM"
+msgid "Cut out the object inside the box with AI"
+msgstr ""
 
 msgid "No target image"
 msgstr "Δεν υπάρχει εικόνα προορισμού"
@@ -9973,6 +10024,60 @@ msgstr "Επικολλήθηκε εικόνα από το πρόχειρο"
 msgid "Failed to save clipboard image: {error}"
 msgstr "Αποτυχία αποθήκευσης εικόνας προχείρου: {error}"
 
+msgid "Save SVG"
+msgstr ""
+
+msgid "Save the selected Vectorize result as an SVG file"
+msgstr ""
+
+msgid "Select a Vectorize result first"
+msgstr ""
+
+msgid "Couldn't save the SVG: {error}"
+msgstr ""
+
+msgid "SVG saved"
+msgstr ""
+
+msgid "Image Tool"
+msgstr ""
+
+msgid "Run an image tool on the selected image"
+msgstr ""
+
+msgid "Describe"
+msgstr ""
+
+msgid "What to cut out, which elements to split, or what the masked area should become"
+msgstr ""
+
+msgid "Run"
+msgstr ""
+
+msgid "e.g. the red chair"
+msgstr ""
+
+msgid "Optional: which elements to separate"
+msgstr ""
+
+msgid "Optional: how the vector version should look"
+msgstr ""
+
+msgid "e.g. a blue ceramic mug"
+msgstr ""
+
+msgid "Select one image first"
+msgstr ""
+
+msgid "No image model offers this tool right now"
+msgstr ""
+
+msgid "This is already running"
+msgstr ""
+
+msgid "Image tool failed"
+msgstr ""
+
 msgid "Generate 3D Model"
 msgstr "Δημιουργία μοντέλου 3D"
 
@@ -10141,8 +10246,8 @@ msgstr "Η εικόνα αναφοράς δεν βρέθηκε"
 msgid "Refine Selection"
 msgstr "Βελτίωση επιλογής"
 
-msgid "Refine lasso selection using SAM"
-msgstr "Βελτιώνει την επιλογή λάσου με SAM"
+msgid "Refine the lasso selection into a clean cut-out with AI"
+msgstr ""
 
 msgid "No valid lasso loops"
 msgstr "Δεν υπάρχουν έγκυροι βρόχοι λάσου"
@@ -10297,8 +10402,8 @@ msgstr "Διαγράφει ένα τμήμα"
 msgid "Upload for Segmentation"
 msgstr "Μεταφόρτωση για τμηματοποίηση"
 
-msgid "Upload image for AI segmentation"
-msgstr "Μεταφορτώνει εικόνα για τμηματοποίηση AI"
+msgid "Prepare the image for AI segmentation"
+msgstr ""
 
 msgid "Image Index"
 msgstr "Δείκτης εικόνας"
@@ -10683,6 +10788,9 @@ msgstr "Τμήμα σε 3D"
 
 msgid "Open segment to 3D dialog for image segmentation and scene generation"
 msgstr "Ανοίγει τον διάλογο τμήματος σε 3D για τμηματοποίηση εικόνας και παραγωγή σκηνής"
+
+msgid "Finish & Refine with SAM3"
+msgstr "Ολοκλήρωση και βελτίωση με SAM3"
 
 msgid "Segments ({count}):"
 msgstr "Τμήματα ({count}):"
@@ -14696,9 +14804,6 @@ msgstr "Όλα τα κανάλια"
 msgid "Bump Map"
 msgstr "Χάρτης εξογκώματος"
 
-msgid "Normal Map"
-msgstr "Χάρτης κανονικών"
-
 msgid "Bump + Normal Map"
 msgstr "Εξόγκωμα + χάρτης κανονικών"
 
@@ -15616,9 +15721,6 @@ msgid "Generate Mask with AI"
 msgstr ""
 
 msgid "Describe where the layer should show; AI generates a grayscale mask for it"
-msgstr ""
-
-msgid "Describe"
 msgstr ""
 
 msgid "What the mask shows, e.g. rust streaks, moss patches, chipped paint"
@@ -19755,23 +19857,26 @@ msgstr "Προστέθηκε σημάδι στο {name}"
 msgid "no 3D viewport is open"
 msgstr "δεν είναι ανοιχτή προβολή 3D"
 
-msgid "the viewport is in camera view"
-msgstr "η προβολή 3D είναι σε προβολή κάμερας"
-
 msgid "the viewport could not be frozen"
 msgstr "η προβολή 3D δεν ήταν δυνατό να παγώσει"
 
 msgid "Cannot sketch: {reason}"
 msgstr "Δεν είναι δυνατό το σκίτσο: {reason}"
 
-msgid "Open a 3D viewport outside camera view (Numpad 0 leaves it), then try again."
-msgstr "Ανοίξτε μια προβολή 3D εκτός προβολής κάμερας (το Numpad 0 την εγκαταλείπει) και δοκιμάστε ξανά."
+msgid "Open a 3D viewport, then try again."
+msgstr ""
 
 msgid "Sketch Viewport"
 msgstr "Προβολή 3D σκίτσου"
 
 msgid "Draw what to build or circle what to change on the 3D view. The Agent minimizes and shows your typed instructions. Enter sends; Escape or Done opens the drawing preview"
 msgstr "Σχεδιάστε τι θα κατασκευαστεί ή κυκλώστε τι θα αλλάξει στην προβολή 3D. Ο πράκτορας ελαχιστοποιείται και δείχνει τις οδηγίες που πληκτρολογήσατε. Το Enter στέλνει· το Escape ή το Τέλος ανοίγει την προεπισκόπηση του σχεδίου."
+
+msgid "Finish Sketch"
+msgstr ""
+
+msgid "Finish sketching and show the drawing preview, keeping your instructions"
+msgstr ""
 
 msgid "Undo Last Mark"
 msgstr "Αναίρεση τελευταίου σημαδιού"
@@ -19796,9 +19901,6 @@ msgstr "Παγώνει την προβολή 3D και σχεδιάζει σημ
 
 msgid "No 3D viewport to mark"
 msgstr "Δεν υπάρχει προβολή 3D για σημάδεμα."
-
-msgid "Leave camera view (Numpad 0) before marking"
-msgstr "Αφήστε την προβολή κάμερας (Numpad 0) πριν από το σημάδεμα."
 
 msgid "Could not freeze the viewport"
 msgstr "Δεν ήταν δυνατό το πάγωμα της προβολής 3D."
@@ -20282,9 +20384,6 @@ msgstr "Αν τα παραγόμενα υλικά έχουν εφαρμοστε�
 
 msgid "Last error message from Lookdev 360 generation"
 msgstr "Τελευταίο μήνυμα σφάλματος από την παραγωγή Lookdev 360."
-
-msgid "Depth Map"
-msgstr "Χάρτης βάθους"
 
 msgid "Depth map image for lookdev generation"
 msgstr "Εικόνα χάρτη βάθους για παραγωγή Lookdev."
@@ -21348,6 +21447,9 @@ msgstr "Στέλνει μήνυμα συνομιλίας μέσω WebSocket."
 
 msgid "Send shortcut text while preserving the main composer draft"
 msgstr "Στέλνει κείμενο συντόμευσης διατηρώντας το πρόχειρο του κύριου συνθέτη."
+
+msgid "Leave draft text, media, and viewport marks in the composer"
+msgstr ""
 
 msgid "Converting handwriting…"
 msgstr "Μετατροπή χειρογράφου…"
@@ -26131,6 +26233,9 @@ msgid "Banner art to draw"
 msgstr ""
 
 msgid "The account has no plan: ask for a subscription instead of an upgrade"
+msgstr ""
+
+msgid "Not enough memory to allocate the bake pixel buffer"
 msgstr ""
 
 msgid "Add a Paint Layer in the Layers panel to start painting"

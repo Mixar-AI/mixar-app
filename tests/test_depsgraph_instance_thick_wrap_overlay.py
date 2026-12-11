@@ -29,7 +29,9 @@ UPSTREAM_CANDIDATES = (
     ROOT.parents[1] / "upstream/source/blender/makesrna/intern/rna_depsgraph.cc",
 )
 MIXAR_SPDX = " * SPDX-FileCopyrightText: 2026 Adeveda Enterprises Private Limited\n"
-MARKED = re.compile(r"[ \t]*/\* MIXAR-2146 begin \*/\n.*?[ \t]*/\* MIXAR-2146 end \*/\n", re.S)
+# The file also carries the MIXAR-2205 hunk that invalidates wrappers of the iterator's
+# temporary instance object (tests/test_id_liveness_overlay.py).
+MARKED = re.compile(r"[ \t]*/\* (MIXAR-(?:2146|2205)) begin \*/\n.*?[ \t]*/\* \1 end \*/\n", re.S)
 TAGGED = re.compile(r"^[^\n]*/\* MIXAR-2146 \*/\n", re.M)
 WRAPPED = ("persistent_id", "matrix_world", "orco", "uv")
 

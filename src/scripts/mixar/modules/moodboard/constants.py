@@ -263,17 +263,12 @@ LASSO_MIN_DISTANCE_THRESHOLD = 0.0001
 # Lasso tool minimum number of points required for mask
 LASSO_MIN_POINTS = 3
 
-# A server-side inference can become stranded in queued/generating state (for
-# example after a GPU worker failure). Never leave a moodboard tool pending
-# forever. Individual status/download HTTP calls have shorter transport
-# timeouts; this is the end-to-end lifecycle deadline.
-SCENE_SEGMENT_REQUEST_TIMEOUT_SECONDS = 120.0
-SCENE_SEGMENT_POLL_INTERVAL_SECONDS = 0.5
-SCENE_SEGMENT_HTTP_TIMEOUT_SECONDS = 30.0
-# The backend proxies the upload to SAM3 with its own 120s timeout
-# (SCENE_SEGMENT_API_TIMEOUT) and answers with the upstream error when that
-# expires; a client timeout equal to it fires first and hides that answer.
-SCENE_SEGMENT_UPLOAD_TIMEOUT_SECONDS = 135.0
+# Mask-tool cut-outs run as image_gen ``segment`` jobs (an image model, not a
+# GPU service). A job can sit queued behind other image work, and the model
+# can think for a minute on a busy image; this is the end-to-end deadline a
+# tool waits before it gives up, polling the job at the interval below.
+SCENE_SEGMENT_REQUEST_TIMEOUT_SECONDS = 300.0
+SCENE_SEGMENT_POLL_INTERVAL_SECONDS = 2.0
 SCENE_SEGMENT_CREDITS_ERROR = "insufficient_credits"  # 402 marker, like "expired"
 
 # Freehand annotation defaults. Width is measured in display pixels at the
@@ -431,13 +426,14 @@ FRAME_MIN_WIDTH = 220.0
 FRAME_MIN_HEIGHT = 160.0
 
 # Editable node templates: identity, label, icon, catalog capability.
-# The canvas strip prioritizes 3D, video and mesh, then reveals the rest in
-# this list order as width allows; every entry stays in the + menu.
+# The canvas strip leads with 3D, video and mesh, then lists the rest in this
+# order; the strip scrolls, so every available entry is on it.
 NODE_TEMPLATES = (
     ('IMAGE_GEN', n_("Generate Image"), 'IMAGE_DATA', 'image_gen'),
     ('MODEL_3D', n_("Image to 3D"), 'MESH_DATA', 'model_gen'),
     ('VIDEO_GEN', n_("Video Generation"), 'FILE_MOVIE', 'video_gen'),
     ('VIDEO_UPSCALE', n_("Upscale Video"), 'FULLSCREEN_ENTER', 'video_upscale'),
+    ('IMAGE_UPSCALE', n_("Upscale Image"), 'ZOOM_IN', 'image_upscale'),
     ('WORLD_LABS', n_("Generate Splat"), 'WORLD', 'world_labs'),
     ('PBR_GEN', n_("PBR Generation"), 'TEXTURE', 'pbr_generation'),
     ('RETOPOLOGY', n_("Retopology"), 'MOD_REMESH', 'retopology'),

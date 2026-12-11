@@ -4109,6 +4109,15 @@ msgstr "Luftansicht verlassen"
 msgid "Return from the aerial view to the camera"
 msgstr "Kehrt von der Luftansicht zur Kamera zurück"
 
+msgid "Set Aspect"
+msgstr "Seitenverhältnis festlegen"
+
+msgid "Apply a director-facing aspect preset to native render settings"
+msgstr "Wendet eine Seitenverhältnis-Voreinstellung für Regisseure auf die nativen Rendereinstellungen an"
+
+msgid "Aspect"
+msgstr "Aspekt"
+
 msgid "Custom Aspect Ratio"
 msgstr "Benutzerdefiniertes Seitenverhältnis"
 
@@ -4207,15 +4216,6 @@ msgstr "Wendet eine gängige Brennweiten-Voreinstellung auf die aktive Shot-Kame
 
 msgid "Lens"
 msgstr "Linse"
-
-msgid "Set Aspect"
-msgstr "Seitenverhältnis festlegen"
-
-msgid "Apply a director-facing aspect preset to native render settings"
-msgstr "Wendet eine Seitenverhältnis-Voreinstellung für Regisseure auf die nativen Rendereinstellungen an"
-
-msgid "Aspect"
-msgstr "Aspekt"
 
 msgid "Set Lens Type"
 msgstr "Objektivtyp festlegen"
@@ -6272,6 +6272,69 @@ msgstr "Szenengenerierung fehlgeschlagen"
 msgid "Skipping '{name}': exported file is {size:.1f}MB (max {limit}MB)"
 msgstr "„{name}“ wird übersprungen: Die exportierte Datei ist {size:.1f}MB groß (max. {limit}MB)"
 
+msgid "Remove Background"
+msgstr ""
+
+msgid "Cut the subject out onto a transparent background"
+msgstr ""
+
+msgid "Cut Out…"
+msgstr ""
+
+msgid "Cut out what you describe onto a transparent background"
+msgstr ""
+
+msgid "Split into Layers"
+msgstr ""
+
+msgid "Separate the background and each element into full-size layers"
+msgstr ""
+
+msgid "Upscale to 2K"
+msgstr ""
+
+msgid "Upscale without changing the content"
+msgstr ""
+
+msgid "Upscale to 4K"
+msgstr ""
+
+msgid "Upscale to 8K"
+msgstr ""
+
+msgid "Upscale without changing the content (costs more)"
+msgstr ""
+
+msgid "Depth Map"
+msgstr "Tiefenkarte"
+
+msgid "A grayscale depth map aligned to the image (near is white)"
+msgstr ""
+
+msgid "Normal Map"
+msgstr "Normalmap"
+
+msgid "A tangent-space normal map aligned to the image"
+msgstr ""
+
+msgid "Vectorize to SVG…"
+msgstr ""
+
+msgid "Redraw the image as a layered SVG you can save"
+msgstr ""
+
+msgid "Edit Masked Area…"
+msgstr ""
+
+msgid "Change only the active mask's area and keep every other pixel"
+msgstr ""
+
+msgid "Describe what you want first"
+msgstr ""
+
+msgid "Make a mask on this image first (Magic Select, Box or Lasso)"
+msgstr ""
+
 msgid "PBR generation failed"
 msgstr "PBR-Generierung fehlgeschlagen"
 
@@ -6749,26 +6812,8 @@ msgstr "Rekonstruktionsauftrag konnte nicht übermittelt werden"
 msgid "No image provided"
 msgstr "Kein Bild angegeben"
 
-msgid "Image not uploaded"
-msgstr "Bild nicht hochgeladen"
-
-msgid "No request_id in response"
-msgstr "Keine request_id in der Antwort"
-
-msgid "Segmentation timed out; please try again"
-msgstr "Zeitüberschreitung bei der Segmentierung; bitte versuchen Sie es erneut"
-
-msgid "Empty mask response"
-msgstr "Leere Maskenantwort"
-
-msgid "Segmentation timed out"
-msgstr "Zeitüberschreitung bei der Segmentierung"
-
-msgid "Compression failed: {error}"
-msgstr "Komprimierung fehlgeschlagen: {error}"
-
-msgid "No job_id in response"
-msgstr "Keine job_id in der Antwort"
+msgid "Couldn't prepare the image"
+msgstr ""
 
 msgid "Unsupported splat file type '{ext}' (expected .spz or .ply)"
 msgstr "Nicht unterstützter Splat-Dateityp „{ext}“ (erwartet: .spz oder .ply)"
@@ -7049,8 +7094,8 @@ msgstr "Wählen Sie ein Katalogmodell, das 2+ Referenzbilder unterstützt"
 msgid "Optional direction"
 msgstr "Optionale Anweisung"
 
-msgid "Each component job generates the selected number of distinct views from its cutout and lossless SAM3 mask"
-msgstr "Jeder Komponentenauftrag generiert die gewählte Anzahl unterschiedlicher Ansichten aus seinem Ausschnitt und seiner verlustfreien SAM3-Maske"
+msgid "Each component job generates the selected number of distinct views from its cutout and lossless mask"
+msgstr ""
 
 msgid "Generate {components} Component(s) × {views} View(s)"
 msgstr "{components} Komponente(n) × {views} Ansicht(en) generieren"
@@ -7235,8 +7280,8 @@ msgstr "Ob eine API-Anfrage zur Rechtecksegmentierung läuft"
 msgid "Box Select Has Selection"
 msgstr "Rechteckauswahl vorhanden"
 
-msgid "Whether a valid box selection exists for SAM processing"
-msgstr "Ob eine gültige Rechteckauswahl für die SAM-Verarbeitung vorhanden ist"
+msgid "Whether a valid box selection exists for AI segmentation"
+msgstr ""
 
 msgid "Lasso Select SAM Pending"
 msgstr "Lasso-Auswahl-SAM ausstehend"
@@ -7247,8 +7292,8 @@ msgstr "Ob eine API-Anfrage zur Lasso-/Maskensegmentierung läuft"
 msgid "Lasso Select Has Selection"
 msgstr "Lasso-Auswahl vorhanden"
 
-msgid "Whether a valid lasso selection exists for SAM refinement"
-msgstr "Ob eine gültige Lasso-Auswahl für die SAM-Verfeinerung vorhanden ist"
+msgid "Whether a valid lasso selection exists for AI refinement"
+msgstr ""
 
 msgid "Lasso Creates Nodes"
 msgstr "Lasso erstellt Knoten"
@@ -7763,6 +7808,12 @@ msgstr "Ob eine losgelassene Verbindung das Fortsetzungsmenü geöffnet hat"
 msgid "Canvas position where the dragged link was released"
 msgstr "Position auf der Leinwand, an der die gezogene Verbindung losgelassen wurde"
 
+msgid "Image Tools"
+msgstr ""
+
+msgid "No image tools are available right now"
+msgstr ""
+
 msgid "Group name"
 msgstr "Gruppenname"
 
@@ -8110,8 +8161,8 @@ msgstr "Zwischengespeichertes Bild mit angewendeten Segmentüberlagerungen"
 msgid "Compressed Image"
 msgstr "Komprimiertes Bild"
 
-msgid "Compressed version of image used for SAM segmentation"
-msgstr "Komprimierte Version des Bildes für die SAM-Segmentierung"
+msgid "Compressed version of the image sent for AI segmentation"
+msgstr ""
 
 msgid "Scene Gen Job ID"
 msgstr "Auftrags-ID der Szenengenerierung"
@@ -8140,8 +8191,8 @@ msgstr "Dauerhafte Moodboard-Element-ID der Quell-Figurenreferenz"
 msgid "Component Source Segment"
 msgstr "Quellsegment der Komponente"
 
-msgid "Persistent SAM3 segment ID that guided this detail image"
-msgstr "Dauerhafte SAM3-Segment-ID, die dieses Detailbild gesteuert hat"
+msgid "Persistent segment ID that guided this detail image"
+msgstr ""
 
 msgid "Component Name"
 msgstr "Komponentenname"
@@ -8806,8 +8857,8 @@ msgstr "Anzahl der ausgewählten aktiven Segmente"
 msgid "Character Component Details"
 msgstr "Details der Charakterkomponenten"
 
-msgid "Settings for SAM3-guided component detail images"
-msgstr "Einstellungen für SAM3-gestützte Detailbilder von Komponenten"
+msgid "Settings for mask-guided component detail images"
+msgstr ""
 
 msgid "Image to 3D Subtab"
 msgstr "Unter-Tab „Bild zu 3D“"
@@ -9085,8 +9136,8 @@ msgstr "Multi-Lasso-Auswahl:"
 msgid "Draw another loop or press Enter to finish"
 msgstr "Weitere Schleife zeichnen oder zum Abschließen Enter drücken"
 
-msgid "Finish & Refine with SAM3"
-msgstr "Abschließen & mit SAM3 verfeinern"
+msgid "Finish & Refine with AI"
+msgstr ""
 
 msgid "No segments yet"
 msgstr "Noch keine Segmente"
@@ -9502,8 +9553,8 @@ msgstr "Entfernt alle Anmerkungsstriche aus dem ausgewählten Bild."
 msgid "Identify and Select"
 msgstr "Erkennen und auswählen"
 
-msgid "Identify and select objects within box using SAM"
-msgstr "Erkennt und wählt Objekte innerhalb des Rechtecks mit SAM aus"
+msgid "Cut out the object inside the box with AI"
+msgstr ""
 
 msgid "No target image"
 msgstr "Kein Zielbild"
@@ -9973,6 +10024,60 @@ msgstr "Bild aus der Zwischenablage eingefügt"
 msgid "Failed to save clipboard image: {error}"
 msgstr "Bild aus der Zwischenablage konnte nicht gespeichert werden: {error}"
 
+msgid "Save SVG"
+msgstr ""
+
+msgid "Save the selected Vectorize result as an SVG file"
+msgstr ""
+
+msgid "Select a Vectorize result first"
+msgstr ""
+
+msgid "Couldn't save the SVG: {error}"
+msgstr ""
+
+msgid "SVG saved"
+msgstr ""
+
+msgid "Image Tool"
+msgstr ""
+
+msgid "Run an image tool on the selected image"
+msgstr ""
+
+msgid "Describe"
+msgstr ""
+
+msgid "What to cut out, which elements to split, or what the masked area should become"
+msgstr ""
+
+msgid "Run"
+msgstr ""
+
+msgid "e.g. the red chair"
+msgstr ""
+
+msgid "Optional: which elements to separate"
+msgstr ""
+
+msgid "Optional: how the vector version should look"
+msgstr ""
+
+msgid "e.g. a blue ceramic mug"
+msgstr ""
+
+msgid "Select one image first"
+msgstr ""
+
+msgid "No image model offers this tool right now"
+msgstr ""
+
+msgid "This is already running"
+msgstr ""
+
+msgid "Image tool failed"
+msgstr ""
+
 msgid "Generate 3D Model"
 msgstr "3D-Modell generieren"
 
@@ -10141,8 +10246,8 @@ msgstr "Referenzbild nicht gefunden"
 msgid "Refine Selection"
 msgstr "Auswahl verfeinern"
 
-msgid "Refine lasso selection using SAM"
-msgstr "Verfeinert die Lasso-Auswahl mit SAM"
+msgid "Refine the lasso selection into a clean cut-out with AI"
+msgstr ""
 
 msgid "No valid lasso loops"
 msgstr "Keine gültigen Lasso-Schleifen"
@@ -10297,8 +10402,8 @@ msgstr "Löscht ein Segment"
 msgid "Upload for Segmentation"
 msgstr "Für Segmentierung hochladen"
 
-msgid "Upload image for AI segmentation"
-msgstr "Lädt das Bild für die KI-Segmentierung hoch"
+msgid "Prepare the image for AI segmentation"
+msgstr ""
 
 msgid "Image Index"
 msgstr "Bildindex"
@@ -10683,6 +10788,9 @@ msgstr "Segment zu 3D"
 
 msgid "Open segment to 3D dialog for image segmentation and scene generation"
 msgstr "Öffnet den Segment-zu-3D-Dialog zur Bildsegmentierung und Szenengenerierung"
+
+msgid "Finish & Refine with SAM3"
+msgstr "Abschließen & mit SAM3 verfeinern"
 
 msgid "Segments ({count}):"
 msgstr ""
@@ -14696,9 +14804,6 @@ msgstr "Alle Kanäle"
 msgid "Bump Map"
 msgstr "Bump-Map"
 
-msgid "Normal Map"
-msgstr "Normalmap"
-
 msgid "Bump + Normal Map"
 msgstr "Bump- + Normalmap"
 
@@ -15616,9 +15721,6 @@ msgid "Generate Mask with AI"
 msgstr ""
 
 msgid "Describe where the layer should show; AI generates a grayscale mask for it"
-msgstr ""
-
-msgid "Describe"
 msgstr ""
 
 msgid "What the mask shows, e.g. rust streaks, moss patches, chipped paint"
@@ -19755,23 +19857,26 @@ msgstr "Markierung auf {name} hinzugefügt"
 msgid "no 3D viewport is open"
 msgstr "kein 3D-Ansichtsfenster geöffnet"
 
-msgid "the viewport is in camera view"
-msgstr "das Ansichtsfenster ist in der Kameraansicht"
-
 msgid "the viewport could not be frozen"
 msgstr "das Ansichtsfenster konnte nicht eingefroren werden"
 
 msgid "Cannot sketch: {reason}"
 msgstr "Skizzieren nicht möglich: {reason}"
 
-msgid "Open a 3D viewport outside camera view (Numpad 0 leaves it), then try again."
-msgstr "Öffnen Sie ein 3D-Ansichtsfenster außerhalb der Kameraansicht (Numpad 0 verlässt sie) und versuchen Sie es erneut."
+msgid "Open a 3D viewport, then try again."
+msgstr ""
 
 msgid "Sketch Viewport"
 msgstr "Im Ansichtsfenster skizzieren"
 
 msgid "Draw what to build or circle what to change on the 3D view. The Agent minimizes and shows your typed instructions. Enter sends; Escape or Done opens the drawing preview"
 msgstr "Zeichnen Sie in der 3D-Ansicht, was erstellt werden soll, oder kreisen Sie ein, was geändert werden soll. Der Agent wird minimiert und zeigt Ihre eingegebenen Anweisungen. Enter sendet; Escape oder Fertig öffnet die Zeichnungsvorschau"
+
+msgid "Finish Sketch"
+msgstr ""
+
+msgid "Finish sketching and show the drawing preview, keeping your instructions"
+msgstr ""
 
 msgid "Undo Last Mark"
 msgstr "Letzte Markierung rückgängig machen"
@@ -19796,9 +19901,6 @@ msgstr "Friert das Ansichtsfenster ein, um darauf Markierungen für den Agenten 
 
 msgid "No 3D viewport to mark"
 msgstr "Kein 3D-Ansichtsfenster zum Markieren"
-
-msgid "Leave camera view (Numpad 0) before marking"
-msgstr "Verlassen Sie vor dem Markieren die Kameraansicht (Numpad 0)"
 
 msgid "Could not freeze the viewport"
 msgstr "Das Ansichtsfenster konnte nicht eingefroren werden"
@@ -20282,9 +20384,6 @@ msgstr "Ob generierte Materialien angewendet wurden"
 
 msgid "Last error message from Lookdev 360 generation"
 msgstr "Letzte Fehlermeldung der Lookdev-360-Generierung"
-
-msgid "Depth Map"
-msgstr "Tiefenkarte"
 
 msgid "Depth map image for lookdev generation"
 msgstr "Tiefenkartenbild für die Lookdev-Generierung"
@@ -21348,6 +21447,9 @@ msgstr "Sendet eine Chatnachricht über WebSocket"
 
 msgid "Send shortcut text while preserving the main composer draft"
 msgstr "Sendet Kurzbefehlstext und behält den Entwurf im Haupteingabefeld bei"
+
+msgid "Leave draft text, media, and viewport marks in the composer"
+msgstr ""
 
 msgid "Converting handwriting…"
 msgstr "Handschrift wird umgewandelt…"
@@ -26131,6 +26233,9 @@ msgid "Banner art to draw"
 msgstr ""
 
 msgid "The account has no plan: ask for a subscription instead of an upgrade"
+msgstr ""
+
+msgid "Not enough memory to allocate the bake pixel buffer"
 msgstr ""
 
 msgid "Add a Paint Layer in the Layers panel to start painting"

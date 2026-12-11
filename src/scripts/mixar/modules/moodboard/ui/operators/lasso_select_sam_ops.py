@@ -284,7 +284,7 @@ def _build_lasso_mask(img_item, points):
 
 
 class MIXIE_OT_lasso_select_sam(Operator):
-    """Refine lasso selection using SAM"""
+    """Refine the lasso selection into a clean cut-out with AI"""
     bl_idname = "mixie.lasso_select_sam"
     bl_label = "Refine Selection"
     bl_options = {'REGISTER'}

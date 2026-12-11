@@ -4109,6 +4109,15 @@ msgstr "Forlasi aeran vidon"
 msgid "Return from the aerial view to the camera"
 msgstr "Reveni de la aera vido al la kamerao"
 
+msgid "Set Aspect"
+msgstr "Agordi bildformaton"
+
+msgid "Apply a director-facing aspect preset to native render settings"
+msgstr "Aplikas reĝisoran antaŭagordon de bildformato al la denaskaj redonaj agordoj"
+
+msgid "Aspect"
+msgstr "Bildformato"
+
 msgid "Custom Aspect Ratio"
 msgstr "Propra bildformato"
 
@@ -4207,15 +4216,6 @@ msgstr "Aplikas konatan antaŭagordon de fokusa distanco al la aktiva kamerao de
 
 msgid "Lens"
 msgstr "Objektivo"
-
-msgid "Set Aspect"
-msgstr "Agordi bildformaton"
-
-msgid "Apply a director-facing aspect preset to native render settings"
-msgstr "Aplikas reĝisoran antaŭagordon de bildformato al la denaskaj redonaj agordoj"
-
-msgid "Aspect"
-msgstr "Bildformato"
 
 msgid "Set Lens Type"
 msgstr "Agordi tipon de objektivo"
@@ -6272,6 +6272,69 @@ msgstr "Scena generado malsukcesis"
 msgid "Skipping '{name}': exported file is {size:.1f}MB (max {limit}MB)"
 msgstr "Preterlasante '{name}': eksportita dosiero estas {size:.1f}MB (maks. {limit}MB)"
 
+msgid "Remove Background"
+msgstr ""
+
+msgid "Cut the subject out onto a transparent background"
+msgstr ""
+
+msgid "Cut Out…"
+msgstr ""
+
+msgid "Cut out what you describe onto a transparent background"
+msgstr ""
+
+msgid "Split into Layers"
+msgstr ""
+
+msgid "Separate the background and each element into full-size layers"
+msgstr ""
+
+msgid "Upscale to 2K"
+msgstr ""
+
+msgid "Upscale without changing the content"
+msgstr ""
+
+msgid "Upscale to 4K"
+msgstr ""
+
+msgid "Upscale to 8K"
+msgstr ""
+
+msgid "Upscale without changing the content (costs more)"
+msgstr ""
+
+msgid "Depth Map"
+msgstr "Profundeca mapo"
+
+msgid "A grayscale depth map aligned to the image (near is white)"
+msgstr ""
+
+msgid "Normal Map"
+msgstr "Normala mapo"
+
+msgid "A tangent-space normal map aligned to the image"
+msgstr ""
+
+msgid "Vectorize to SVG…"
+msgstr ""
+
+msgid "Redraw the image as a layered SVG you can save"
+msgstr ""
+
+msgid "Edit Masked Area…"
+msgstr ""
+
+msgid "Change only the active mask's area and keep every other pixel"
+msgstr ""
+
+msgid "Describe what you want first"
+msgstr ""
+
+msgid "Make a mask on this image first (Magic Select, Box or Lasso)"
+msgstr ""
+
 msgid "PBR generation failed"
 msgstr "PBR-generado malsukcesis"
 
@@ -6749,26 +6812,8 @@ msgstr "Malsukcesis sendi taskon de rekonstruo"
 msgid "No image provided"
 msgstr "Neniu bildo donita"
 
-msgid "Image not uploaded"
-msgstr "Bildo ne alŝutita"
-
-msgid "No request_id in response"
-msgstr "Neniu request_id en la respondo"
-
-msgid "Segmentation timed out; please try again"
-msgstr "Segmentado eltempiĝis; bonvolu provi denove"
-
-msgid "Empty mask response"
-msgstr "Malplena maska respondo"
-
-msgid "Segmentation timed out"
-msgstr "Segmentado eltempiĝis"
-
-msgid "Compression failed: {error}"
-msgstr "Kunpremo malsukcesis: {error}"
-
-msgid "No job_id in response"
-msgstr "Neniu job_id en la respondo"
+msgid "Couldn't prepare the image"
+msgstr ""
 
 msgid "Unsupported splat file type '{ext}' (expected .spz or .ply)"
 msgstr "Nesubtenata tipo de splata dosiero '{ext}' (atenditaj .spz aŭ .ply)"
@@ -7049,8 +7094,8 @@ msgstr "Elektu katalogan modelon, kiu subtenas 2+ referencajn bildojn"
 msgid "Optional direction"
 msgstr "Nedeviga direkto"
 
-msgid "Each component job generates the selected number of distinct views from its cutout and lossless SAM3 mask"
-msgstr "Ĉiu tasko de komponanto generas la elektitan nombron de apartaj vidoj el sia eltondaĵo kaj senperda masko de SAM3"
+msgid "Each component job generates the selected number of distinct views from its cutout and lossless mask"
+msgstr ""
 
 msgid "Generate {components} Component(s) × {views} View(s)"
 msgstr "Generi komponantojn: {components} × vidojn: {views}"
@@ -7235,8 +7280,8 @@ msgstr "Ĉu API-peto de kesta segmentado estas en kurso"
 msgid "Box Select Has Selection"
 msgstr "Kesta elekto havas elekton"
 
-msgid "Whether a valid box selection exists for SAM processing"
-msgstr "Ĉu valida kesta elekto ekzistas por prilaboro de SAM"
+msgid "Whether a valid box selection exists for AI segmentation"
+msgstr ""
 
 msgid "Lasso Select SAM Pending"
 msgstr "Lasa elekto de SAM atendanta"
@@ -7247,8 +7292,8 @@ msgstr "Ĉu API-peto de lasa/maska segmentado estas en kurso"
 msgid "Lasso Select Has Selection"
 msgstr "Lasa elekto havas elekton"
 
-msgid "Whether a valid lasso selection exists for SAM refinement"
-msgstr "Ĉu valida lasa elekto ekzistas por rafinigo de SAM"
+msgid "Whether a valid lasso selection exists for AI refinement"
+msgstr ""
 
 msgid "Lasso Creates Nodes"
 msgstr "Laso kreas nodojn"
@@ -7763,6 +7808,12 @@ msgstr "Ĉu liberigita ligo malfermis la menuon de daŭrigo"
 msgid "Canvas position where the dragged link was released"
 msgstr "Kanvasa pozicio, kie la trenita ligo estis liberigita"
 
+msgid "Image Tools"
+msgstr ""
+
+msgid "No image tools are available right now"
+msgstr ""
+
 msgid "Group name"
 msgstr "Nomo de grupo"
 
@@ -8110,8 +8161,8 @@ msgstr "Kaŝmemorigita bildo kun aplikitaj superkovroj de segmentoj"
 msgid "Compressed Image"
 msgstr "Kunpremita bildo"
 
-msgid "Compressed version of image used for SAM segmentation"
-msgstr "Kunpremita versio de bildo uzata por segmentado de SAM"
+msgid "Compressed version of the image sent for AI segmentation"
+msgstr ""
 
 msgid "Scene Gen Job ID"
 msgstr "Identigilo de tasko de scena generado"
@@ -8140,8 +8191,8 @@ msgstr "Daŭra identigilo de ero de inspirtabulo de la fonta rolula referenco"
 msgid "Component Source Segment"
 msgstr "Fonta segmento de komponanto"
 
-msgid "Persistent SAM3 segment ID that guided this detail image"
-msgstr "Daŭra identigilo de segmento de SAM3, kiu gvidis ĉi tiun detalan bildon"
+msgid "Persistent segment ID that guided this detail image"
+msgstr ""
 
 msgid "Component Name"
 msgstr "Nomo de komponanto"
@@ -8806,8 +8857,8 @@ msgstr "Nombro de elektitaj aktivaj segmentoj"
 msgid "Character Component Details"
 msgstr "Detaloj de rolulaj komponantoj"
 
-msgid "Settings for SAM3-guided component detail images"
-msgstr "Agordoj por detalaj bildoj de komponantoj gvidataj de SAM3"
+msgid "Settings for mask-guided component detail images"
+msgstr ""
 
 msgid "Image to 3D Subtab"
 msgstr "Sublangeto Bildo al 3D"
@@ -9085,8 +9136,8 @@ msgstr "Plurlasa elekto:"
 msgid "Draw another loop or press Enter to finish"
 msgstr "Desegnu alian maŝon aŭ premu Enter por fini"
 
-msgid "Finish & Refine with SAM3"
-msgstr "Fini kaj rafini per SAM3"
+msgid "Finish & Refine with AI"
+msgstr ""
 
 msgid "No segments yet"
 msgstr "Ankoraŭ neniuj segmentoj"
@@ -9502,8 +9553,8 @@ msgstr "Forigi ĉiun prinotan strekon de la elektita bildo."
 msgid "Identify and Select"
 msgstr "Identigi kaj elekti"
 
-msgid "Identify and select objects within box using SAM"
-msgstr "Identigi kaj elekti objektojn en la skatolo per SAM"
+msgid "Cut out the object inside the box with AI"
+msgstr ""
 
 msgid "No target image"
 msgstr "Neniu celbildo"
@@ -9973,6 +10024,60 @@ msgstr "Algluis bildon el la tondejo"
 msgid "Failed to save clipboard image: {error}"
 msgstr "Malsukcesis konservi la bildon el la tondejo: {error}"
 
+msgid "Save SVG"
+msgstr ""
+
+msgid "Save the selected Vectorize result as an SVG file"
+msgstr ""
+
+msgid "Select a Vectorize result first"
+msgstr ""
+
+msgid "Couldn't save the SVG: {error}"
+msgstr ""
+
+msgid "SVG saved"
+msgstr ""
+
+msgid "Image Tool"
+msgstr ""
+
+msgid "Run an image tool on the selected image"
+msgstr ""
+
+msgid "Describe"
+msgstr ""
+
+msgid "What to cut out, which elements to split, or what the masked area should become"
+msgstr ""
+
+msgid "Run"
+msgstr ""
+
+msgid "e.g. the red chair"
+msgstr ""
+
+msgid "Optional: which elements to separate"
+msgstr ""
+
+msgid "Optional: how the vector version should look"
+msgstr ""
+
+msgid "e.g. a blue ceramic mug"
+msgstr ""
+
+msgid "Select one image first"
+msgstr ""
+
+msgid "No image model offers this tool right now"
+msgstr ""
+
+msgid "This is already running"
+msgstr ""
+
+msgid "Image tool failed"
+msgstr ""
+
 msgid "Generate 3D Model"
 msgstr "Generi 3D-modelon"
 
@@ -10141,8 +10246,8 @@ msgstr "Referenca bildo ne troviĝis"
 msgid "Refine Selection"
 msgstr "Rafini la elekton"
 
-msgid "Refine lasso selection using SAM"
-msgstr "Rafini la lasan elekton per SAM"
+msgid "Refine the lasso selection into a clean cut-out with AI"
+msgstr ""
 
 msgid "No valid lasso loops"
 msgstr "Neniuj validaj lasaj maŝoj"
@@ -10297,8 +10402,8 @@ msgstr "Forigi segmenton"
 msgid "Upload for Segmentation"
 msgstr "Alŝuti por segmentado"
 
-msgid "Upload image for AI segmentation"
-msgstr "Alŝuti bildon por AI-segmentado"
+msgid "Prepare the image for AI segmentation"
+msgstr ""
 
 msgid "Image Index"
 msgstr "Bilda indekso"
@@ -10683,6 +10788,9 @@ msgstr "Segmento al 3D"
 
 msgid "Open segment to 3D dialog for image segmentation and scene generation"
 msgstr "Malfermi la dialogon Segmento al 3D por bilda segmentado kaj scena generado"
+
+msgid "Finish & Refine with SAM3"
+msgstr "Fini kaj rafini per SAM3"
 
 msgid "Segments ({count}):"
 msgstr "Segmentoj ({count}):"
@@ -14696,9 +14804,6 @@ msgstr "Ĉiuj kanaloj"
 msgid "Bump Map"
 msgstr "Reliefa mapo"
 
-msgid "Normal Map"
-msgstr "Normala mapo"
-
 msgid "Bump + Normal Map"
 msgstr "Reliefo + normala mapo"
 
@@ -15616,9 +15721,6 @@ msgid "Generate Mask with AI"
 msgstr ""
 
 msgid "Describe where the layer should show; AI generates a grayscale mask for it"
-msgstr ""
-
-msgid "Describe"
 msgstr ""
 
 msgid "What the mask shows, e.g. rust streaks, moss patches, chipped paint"
@@ -19755,23 +19857,26 @@ msgstr "Marko aldonita sur {name}"
 msgid "no 3D viewport is open"
 msgstr "neniu 3D-vidujo estas malfermita"
 
-msgid "the viewport is in camera view"
-msgstr "la vidujo estas en fotila vido"
-
 msgid "the viewport could not be frozen"
 msgstr "la vidujo ne povis esti frostigita"
 
 msgid "Cannot sketch: {reason}"
 msgstr "Ne eblas skizi: {reason}"
 
-msgid "Open a 3D viewport outside camera view (Numpad 0 leaves it), then try again."
-msgstr "Malfermu 3D-vidujon ekster fotila vido (Ciferbloko 0 forlasas ĝin), poste provu denove."
+msgid "Open a 3D viewport, then try again."
+msgstr ""
 
 msgid "Sketch Viewport"
 msgstr "Skiza vidujo"
 
 msgid "Draw what to build or circle what to change on the 3D view. The Agent minimizes and shows your typed instructions. Enter sends; Escape or Done opens the drawing preview"
 msgstr "Desegnu tion, kion konstrui, aŭ ĉirkaŭigu tion, kion ŝanĝi, sur la 3D-vido. La agento minimumiĝas kaj montras viajn tajpitajn instrukciojn. Enter sendas; Escape aŭ Farite malfermas la antaŭrigardon de la desegno"
+
+msgid "Finish Sketch"
+msgstr ""
+
+msgid "Finish sketching and show the drawing preview, keeping your instructions"
+msgstr ""
 
 msgid "Undo Last Mark"
 msgstr "Malfari la lastan markon"
@@ -19796,9 +19901,6 @@ msgstr "Frostigi la vidujon kaj desegni markojn sur ĝi por la agento"
 
 msgid "No 3D viewport to mark"
 msgstr "Neniu 3D-vidujo por marki"
-
-msgid "Leave camera view (Numpad 0) before marking"
-msgstr "Forlasu la fotilan vidon (Ciferbloko 0) antaŭ markado"
 
 msgid "Could not freeze the viewport"
 msgstr "Ne eblis frostigi la vidujon"
@@ -20282,9 +20384,6 @@ msgstr "Ĉu generitaj materialoj estas aplikitaj"
 
 msgid "Last error message from Lookdev 360 generation"
 msgstr "Lasta erarmesaĝo de generado de Aspektigo 360"
-
-msgid "Depth Map"
-msgstr "Profundeca mapo"
 
 msgid "Depth map image for lookdev generation"
 msgstr "Bildo de profundeca mapo por aspektiga generado"
@@ -21348,6 +21447,9 @@ msgstr "Sendi babil-mesaĝon per WebSocket"
 
 msgid "Send shortcut text while preserving the main composer draft"
 msgstr "Sendi ŝparvojan tekston konservante la malneton de la ĉefa skribkampo"
+
+msgid "Leave draft text, media, and viewport marks in the composer"
+msgstr ""
 
 msgid "Converting handwriting…"
 msgstr "Konvertado de manskribo…"
@@ -26131,6 +26233,9 @@ msgid "Banner art to draw"
 msgstr ""
 
 msgid "The account has no plan: ask for a subscription instead of an upgrade"
+msgstr ""
+
+msgid "Not enough memory to allocate the bake pixel buffer"
 msgstr ""
 
 msgid "Add a Paint Layer in the Layers panel to start painting"

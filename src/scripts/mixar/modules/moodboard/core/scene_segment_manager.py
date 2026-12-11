@@ -2,94 +2,271 @@
 # SPDX-FileCopyrightText: 2026 Adeveda Enterprises Private Limited
 #
 # SPDX-License-Identifier: GPL-3.0-or-later
+"""Mask-tool segmentation on an image model's ``segment`` task.
 
-"""Bounded, main-thread-safe Scene Segment (SAM3) coordination."""
+Magic Select, Box and Lasso keep the call shape they had on the retired GPU
+(SAM3) service: ``queue_upload`` prepares an image once, then each
+``request_*`` call returns ``(success, mask_png, message)`` to its callback
+on the main thread. Preparing is local now (the source bytes are kept, nothing
+is uploaded ahead of a request), and each request is one ``image_gen`` job with
+task ``segment`` on the catalog model that offers it, run on a worker thread by
+:mod:`model_segment_runner`.
+"""
 
+import queue
 import threading
-from typing import Dict, Optional
+from dataclasses import dataclass
+from typing import Callable, Dict, List, Mapping, Optional, Tuple
 
 import bpy
 
-from ...common.api.services.scene_segment_service import get_scene_segment_service
-from ..constants import SCENE_SEGMENT_POLL_INTERVAL_SECONDS
-from .scene_segment_poll_guard import SceneSegmentPollGuard
-from .scene_segment_requests import SceneSegmentRequestMixin
-from .scene_segment_types import JobState, JobStatus
-from .scene_segment_upload import SceneSegmentUploadMixin
+from mixar.config.logging_config import get_logger
+from mixar.modules.common.i18n import rpt_
+
+from ..constants import (
+    SCENE_SEGMENT_POLL_INTERVAL_SECONDS,
+    SCENE_SEGMENT_REQUEST_TIMEOUT_SECONDS,
+)
+from . import model_segment
+from .model_segment_runner import Collaborators, SegmentRequest, run_segment
+
+logger = get_logger(__name__)
+
+SegmentCallback = Callable[[bool, Optional[bytes], str], None]
+UploadCallback = Callable[[bool, str], None]
+UNAVAILABLE = "Segmentation is unavailable right now: no image model offers it"
 
 
-class SceneSegmentManager(SceneSegmentUploadMixin, SceneSegmentRequestMixin):
-    """Coordinate uploads and segmentation without touching Blender in workers.
+@dataclass
+class _Prepared:
+    source: bytes
+    size: Tuple[int, int]
+    generation: int
 
-    The shared HTTP client delivers callbacks on Blender's main thread. A
-    per-image lease prevents overlapping status calls, while the request mixin
-    applies an end-to-end deadline so a stalled GPU worker cannot leave a
-    moodboard tool pending forever.
-    """
+
+def segment_model_slug() -> str:
+    """The catalog ``image_gen`` model that runs ``segment`` ("" if none)."""
+    try:
+        from mixar.bootstrap.generation_catalog_cache import get_models
+
+        return model_segment.pick_task_model(
+            get_models(model_segment.SERVICE_KEY), model_segment.SEGMENT_TASK
+        )
+    except Exception as exc:  # noqa: BLE001 — a missing catalog fails closed
+        logger.debug("[ModelSegment] catalog lookup failed: %s", exc)
+        return ""
+
+
+def _download(url: str) -> bytes:
+    from .result_fetch import fetch
+
+    return fetch(url)
+
+
+_PUMP_INTERVAL_SECONDS = 0.25
+
+
+def _call(callback: Callable, *args) -> None:
+    try:
+        callback(*args)
+    except Exception as exc:  # noqa: BLE001 — a tool callback must not kill the timer
+        logger.error("[ModelSegment] callback failed: %s", exc, exc_info=True)
+
+
+def _defer(callback: Callable, *args) -> None:
+    """Main thread only: run ``callback(*args)`` at the next timer pass."""
+    def _run():
+        _call(callback, *args)
+        return None
+
+    bpy.app.timers.register(_run, first_interval=0.0)
+
+
+class SceneSegmentManager:
+    """Prepared sources per image and in-flight cut-outs, main thread only."""
 
     def __init__(self):
-        self._jobs: Dict[str, JobState] = {}
-        self._pending_api_requests: Dict[str, str] = {}
-        self._poll_timer_running = False
-        self._poll_interval = SCENE_SEGMENT_POLL_INTERVAL_SECONDS
-        self._jobs_lock = threading.RLock()
-        self._poll_guard = SceneSegmentPollGuard()
+        self._prepared: Dict[str, _Prepared] = {}
+        self._generation: Dict[str, int] = {}
+        self._lock = threading.RLock()
+        # Worker threads never touch bpy (timers included): they post the
+        # outcome here and a timer the MAIN thread registered drains it.
+        self._outcomes: "queue.SimpleQueue[tuple]" = queue.SimpleQueue()
+        self._in_flight = 0
+        self._pumping = False
 
-    def get_job_state(self, image: bpy.types.Image) -> Optional[JobState]:
-        """Return the tracked state for *image*."""
+    def _start_pump(self) -> None:
+        """Main thread: keep one drain timer alive while cut-outs run."""
+        self._in_flight += 1
+        if not self._pumping:
+            self._pumping = True
+            # Persistent: a file load mid-request must not drop the pump and
+            # leave _pumping stuck True (no tool would ever call back again).
+            bpy.app.timers.register(
+                self._pump, first_interval=_PUMP_INTERVAL_SECONDS, persistent=True
+            )
+
+    def _pump(self) -> Optional[float]:
+        while True:
+            try:
+                callback, name, args = self._outcomes.get_nowait()
+            except queue.Empty:
+                break
+            self._in_flight = max(0, self._in_flight - 1)
+            # A file load can free the image while the cut-out ran.
+            if callback is not None and bpy.data.images.get(name) is not None:
+                _call(callback, *args)
+        if self._in_flight == 0:
+            self._pumping = False
+            return None
+        return _PUMP_INTERVAL_SECONDS
+
+    # -- preparation -----------------------------------------------------
+
+    def is_ready(self, image) -> bool:
+        if image is None:
+            return False
+        with self._lock:
+            return image.name in self._prepared
+
+    def is_uploading(self, image) -> bool:
+        return False
+
+    def get_uploaded_image_size(self, image) -> Optional[Tuple[int, int]]:
+        """``(width, height)`` of the prepared source; masks match it."""
         if image is None:
             return None
-        with self._jobs_lock:
-            return self._jobs.get(image.name)
+        with self._lock:
+            prepared = self._prepared.get(image.name)
+        return prepared.size if prepared else None
 
-    def is_ready(self, image: bpy.types.Image) -> bool:
-        """Whether *image* has an active server upload."""
-        state = self.get_job_state(image)
-        return state is not None and state.status == JobStatus.READY
+    def queue_upload(self, image, img_item=None, on_complete: Optional[UploadCallback] = None) -> bool:
+        """Prepare *image* for cut-outs; ``on_complete(ok, message)`` follows."""
+        if image is None:
+            if on_complete:
+                _defer(on_complete, False, rpt_("No image provided"))
+            return False
+        if not segment_model_slug():
+            if on_complete:
+                _defer(on_complete, False, UNAVAILABLE)
+            return False
+        if not self.is_ready(image):
+            try:
+                from .scene_segment_image import compress_image_for_scene_segment
 
-    def is_uploading(self, image: bpy.types.Image) -> bool:
-        """Whether *image* is currently uploading."""
-        state = self.get_job_state(image)
-        return state is not None and state.status == JobStatus.UPLOADING
+                source = compress_image_for_scene_segment(image, img_item)
+                size = model_segment.image_size(source)
+            except Exception as exc:  # noqa: BLE001
+                logger.warning("[ModelSegment] could not prepare %s: %s", image.name, exc)
+                if on_complete:
+                    _defer(on_complete, False, str(exc) or rpt_("Couldn't prepare the image"))
+                return False
+            with self._lock:
+                generation = self._generation.get(image.name, 0)
+                self._prepared[image.name] = _Prepared(source, size, generation)
+        if on_complete:
+            _defer(on_complete, True, "")
+        return True
 
-    def get_job_id(self, image: bpy.types.Image) -> Optional[str]:
-        """Return the active server job identifier for *image*."""
-        state = self.get_job_state(image)
-        return state.job_id if state else None
-
-    def get_uploaded_image_size(self, image: bpy.types.Image):
-        """Return ``(width, height)`` reported by the upload endpoint."""
-        state = self.get_job_state(image)
-        size = state.image_size if state else None
-        if not isinstance(size, dict):
-            return None
-        width = size.get("width")
-        height = size.get("height")
-        if not width or not height:
-            return None
-        return int(width), int(height)
-
-    def reset_image(self, image: bpy.types.Image):
-        """Forget one image and asynchronously release its server job."""
+    def reset_image(self, image) -> None:
+        """Forget *image*; results still in flight for it are dropped."""
         if image is None:
             return
-        with self._jobs_lock:
-            state = self._jobs.pop(image.name, None)
-            self._pending_api_requests.pop(image.name, None)
-        self._poll_guard.clear(image.name)
-        if state and state.job_id:
-            try:
-                get_scene_segment_service().delete_job_async(state.job_id)
-            except Exception:
-                pass
+        with self._lock:
+            self._prepared.pop(image.name, None)
+            self._generation[image.name] = self._generation.get(image.name, 0) + 1
 
-    def clear_all(self):
-        """Clear local tracking during module teardown."""
-        with self._jobs_lock:
-            self._jobs.clear()
-            self._pending_api_requests.clear()
-        self._poll_guard.clear()
-        self._poll_timer_running = False
+    def clear_all(self) -> None:
+        with self._lock:
+            for name in list(self._prepared) + list(self._generation):
+                self._generation[name] = self._generation.get(name, 0) + 1
+            self._prepared.clear()
+
+    # -- requests --------------------------------------------------------
+
+    def request_segmentation(self, image, points: List[Mapping], on_complete: Optional[SegmentCallback] = None) -> bool:
+        return self._request(image, on_complete, points=list(points or ()))
+
+    def request_box_segmentation(self, image, box: Mapping, on_complete: Optional[SegmentCallback] = None) -> bool:
+        return self._request(image, on_complete, box=dict(box))
+
+    def request_mask_segmentation(self, image, mask_bytes: bytes, on_complete: Optional[SegmentCallback] = None) -> bool:
+        return self._request(image, on_complete, mask=mask_bytes)
+
+    def _request(self, image, on_complete, **selection) -> bool:
+        def finish(success, mask, message):
+            if on_complete:
+                _defer(on_complete, success, mask, message)
+
+        if image is None:
+            finish(False, None, rpt_("No image provided"))
+            return False
+        with self._lock:
+            prepared = self._prepared.get(image.name)
+        if prepared is None:
+            # Same marker the tools already re-prepare on.
+            finish(False, None, "expired")
+            return False
+        model = segment_model_slug()
+        if not model:
+            finish(False, None, UNAVAILABLE)
+            return False
+        # The restricted-connection block is per thread: read it HERE, on the
+        # caller's thread, before handing the submit to a worker.
+        from ...common.job_queue.core.blocked_features import check_direct_submit
+
+        try:
+            check_direct_submit()
+        except PermissionError as exc:
+            finish(False, None, str(exc))
+            return False
+        name = image.name
+        request = SegmentRequest(source=prepared.source, model=model, **selection)
+
+        def cancelled() -> bool:
+            with self._lock:
+                return self._generation.get(name, 0) != prepared.generation
+
+        def run() -> tuple:
+            from ...common.api.services.job_queue_service import get_job_queue_service
+
+            service = get_job_queue_service()
+
+            def enqueue(*args, **kwargs):
+                return service.enqueue_sync(
+                    *args, timeout=SCENE_SEGMENT_REQUEST_TIMEOUT_SECONDS, **kwargs
+                )
+
+            io = Collaborators(
+                enqueue=enqueue,
+                status=service.get_job_status_sync,
+                download=_download,
+                is_cancelled=cancelled,
+            )
+            return run_segment(
+                request, io,
+                timeout_s=SCENE_SEGMENT_REQUEST_TIMEOUT_SECONDS,
+                poll_interval_s=SCENE_SEGMENT_POLL_INTERVAL_SECONDS,
+            )
+
+        def work():
+            # Exactly one outcome per request, whatever happens, so the
+            # main-thread pump always winds down.
+            outcome = (None, name, ())
+            try:
+                success, mask, message = run()
+                if message != "cancelled" and not cancelled():
+                    outcome = (on_complete, name, (success, mask, message))
+            except Exception as exc:  # noqa: BLE001
+                from .mask_tool_feedback import error_message
+
+                outcome = (on_complete, name, (False, None, error_message(exc)))
+            finally:
+                self._outcomes.put(outcome)
+
+        self._start_pump()
+        threading.Thread(target=work, name="mixar-model-segment", daemon=True).start()
+        return True
 
 
 _scene_segment_manager: Optional[SceneSegmentManager] = None

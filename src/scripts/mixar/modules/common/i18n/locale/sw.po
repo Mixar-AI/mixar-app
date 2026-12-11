@@ -4109,6 +4109,15 @@ msgstr "Ondoka kwenye mtazamo wa angani"
 msgid "Return from the aerial view to the camera"
 msgstr "Rudi kutoka mtazamo wa angani hadi kamera"
 
+msgid "Set Aspect"
+msgstr "Weka kipengele"
+
+msgid "Apply a director-facing aspect preset to native render settings"
+msgstr "Tumia mpangilio mapema wa kipengele unaoelekea uongozaji kwenye mipangilio asili ya utoaji"
+
+msgid "Aspect"
+msgstr "Kipengele"
+
 msgid "Custom Aspect Ratio"
 msgstr "Uwiano maalum wa kipengele"
 
@@ -4207,15 +4216,6 @@ msgstr "Tumia mpangilio mapema unaojulikana wa urefu wa fokasi kwenye kamera ya 
 
 msgid "Lens"
 msgstr "Lenzi"
-
-msgid "Set Aspect"
-msgstr "Weka kipengele"
-
-msgid "Apply a director-facing aspect preset to native render settings"
-msgstr "Tumia mpangilio mapema wa kipengele unaoelekea uongozaji kwenye mipangilio asili ya utoaji"
-
-msgid "Aspect"
-msgstr "Kipengele"
 
 msgid "Set Lens Type"
 msgstr "Weka aina ya lenzi"
@@ -6272,6 +6272,69 @@ msgstr "Utengenezaji wa mandhari umeshindwa"
 msgid "Skipping '{name}': exported file is {size:.1f}MB (max {limit}MB)"
 msgstr "Inaruka '{name}': faili iliyohamishwa ni {size:.1f}MB (upeo {limit}MB)"
 
+msgid "Remove Background"
+msgstr ""
+
+msgid "Cut the subject out onto a transparent background"
+msgstr ""
+
+msgid "Cut Out…"
+msgstr ""
+
+msgid "Cut out what you describe onto a transparent background"
+msgstr ""
+
+msgid "Split into Layers"
+msgstr ""
+
+msgid "Separate the background and each element into full-size layers"
+msgstr ""
+
+msgid "Upscale to 2K"
+msgstr ""
+
+msgid "Upscale without changing the content"
+msgstr ""
+
+msgid "Upscale to 4K"
+msgstr ""
+
+msgid "Upscale to 8K"
+msgstr ""
+
+msgid "Upscale without changing the content (costs more)"
+msgstr ""
+
+msgid "Depth Map"
+msgstr "Ramani ya kina"
+
+msgid "A grayscale depth map aligned to the image (near is white)"
+msgstr ""
+
+msgid "Normal Map"
+msgstr "Ramani ya Kawaida"
+
+msgid "A tangent-space normal map aligned to the image"
+msgstr ""
+
+msgid "Vectorize to SVG…"
+msgstr ""
+
+msgid "Redraw the image as a layered SVG you can save"
+msgstr ""
+
+msgid "Edit Masked Area…"
+msgstr ""
+
+msgid "Change only the active mask's area and keep every other pixel"
+msgstr ""
+
+msgid "Describe what you want first"
+msgstr ""
+
+msgid "Make a mask on this image first (Magic Select, Box or Lasso)"
+msgstr ""
+
 msgid "PBR generation failed"
 msgstr "Utengenezaji wa PBR umeshindwa"
 
@@ -6749,26 +6812,8 @@ msgstr "Imeshindwa kuwasilisha kazi ya ujenzi upya"
 msgid "No image provided"
 msgstr "Hakuna taswira iliyotolewa"
 
-msgid "Image not uploaded"
-msgstr "Taswira haijapakiwa"
-
-msgid "No request_id in response"
-msgstr "Hakuna request_id katika jibu"
-
-msgid "Segmentation timed out; please try again"
-msgstr "Muda wa ugawaji umeisha; tafadhali jaribu tena"
-
-msgid "Empty mask response"
-msgstr "Jibu la kinyago tupu"
-
-msgid "Segmentation timed out"
-msgstr "Muda wa ugawaji umeisha"
-
-msgid "Compression failed: {error}"
-msgstr "Ugandamizaji umeshindwa: {error}"
-
-msgid "No job_id in response"
-msgstr "Hakuna job_id katika jibu"
+msgid "Couldn't prepare the image"
+msgstr ""
 
 msgid "Unsupported splat file type '{ext}' (expected .spz or .ply)"
 msgstr "Aina ya faili ya splat isiyotumika '{ext}' (inatarajiwa .spz au .ply)"
@@ -7049,8 +7094,8 @@ msgstr "Chagua modeli ya katalogi inayotumia taswira za rejeleo 2 au zaidi"
 msgid "Optional direction"
 msgstr "Mwelekeo si lazima"
 
-msgid "Each component job generates the selected number of distinct views from its cutout and lossless SAM3 mask"
-msgstr "Kila kazi ya kijenzi hutengeneza idadi iliyochaguliwa ya mitazamo tofauti kutoka kipande chake kilichokatwa na kinyago cha SAM3 bila hasara"
+msgid "Each component job generates the selected number of distinct views from its cutout and lossless mask"
+msgstr ""
 
 msgid "Generate {components} Component(s) × {views} View(s)"
 msgstr "Tengeneza vijenzi {components} × mitazamo {views}"
@@ -7235,8 +7280,8 @@ msgstr "Kama ombi la API ya ugawaji wa sanduku linaendelea"
 msgid "Box Select Has Selection"
 msgstr "Uchaguzi wa sanduku una uteuzi"
 
-msgid "Whether a valid box selection exists for SAM processing"
-msgstr "Kama uteuzi halali wa sanduku upo kwa uchakataji wa SAM"
+msgid "Whether a valid box selection exists for AI segmentation"
+msgstr ""
 
 msgid "Lasso Select SAM Pending"
 msgstr "Uchaguzi wa lasso wa SAM unasubiri"
@@ -7247,8 +7292,8 @@ msgstr "Kama ombi la API ya ugawaji wa lasso/kinyago linaendelea"
 msgid "Lasso Select Has Selection"
 msgstr "Uchaguzi wa lasso una uteuzi"
 
-msgid "Whether a valid lasso selection exists for SAM refinement"
-msgstr "Kama uteuzi halali wa lasso upo kwa uboreshaji wa SAM"
+msgid "Whether a valid lasso selection exists for AI refinement"
+msgstr ""
 
 msgid "Lasso Creates Nodes"
 msgstr "Lasso huunda nodi"
@@ -7763,6 +7808,12 @@ msgstr "Kama kiungo kilichoachiliwa kilifungua menyu ya kuendelea"
 msgid "Canvas position where the dragged link was released"
 msgstr "Nafasi ya turubai ambapo kiungo kilichoburutwa kiliachiliwa"
 
+msgid "Image Tools"
+msgstr ""
+
+msgid "No image tools are available right now"
+msgstr ""
+
 msgid "Group name"
 msgstr "Jina la kundi"
 
@@ -8110,8 +8161,8 @@ msgstr "Taswira iliyohifadhiwa akiba yenye uwekeleaji wa sehemu"
 msgid "Compressed Image"
 msgstr "Taswira iliyogandamizwa"
 
-msgid "Compressed version of image used for SAM segmentation"
-msgstr "Toleo lililogandamizwa la taswira linalotumika kwa ugawaji wa SAM"
+msgid "Compressed version of the image sent for AI segmentation"
+msgstr ""
 
 msgid "Scene Gen Job ID"
 msgstr "Kitambulisho cha kazi ya utengenezaji wa mandhari"
@@ -8140,8 +8191,8 @@ msgstr "Kitambulisho thabiti cha kipengee cha ubao wa hisia cha rejeleo la mhusi
 msgid "Component Source Segment"
 msgstr "Sehemu ya chanzo cha kijenzi"
 
-msgid "Persistent SAM3 segment ID that guided this detail image"
-msgstr "Kitambulisho thabiti cha sehemu ya SAM3 kilichoongoza taswira hii ya maelezo"
+msgid "Persistent segment ID that guided this detail image"
+msgstr ""
 
 msgid "Component Name"
 msgstr "Jina la kijenzi"
@@ -8806,8 +8857,8 @@ msgstr "Idadi ya sehemu zinazotumika zilizochaguliwa"
 msgid "Character Component Details"
 msgstr "Maelezo ya Sehemu za Mhusika"
 
-msgid "Settings for SAM3-guided component detail images"
-msgstr "Mipangilio ya picha za maelezo ya sehemu zinazoongozwa na SAM3"
+msgid "Settings for mask-guided component detail images"
+msgstr ""
 
 msgid "Image to 3D Subtab"
 msgstr "Kichupo Kidogo cha Picha hadi 3D"
@@ -9085,8 +9136,8 @@ msgstr "Uteuzi wa Lasso Nyingi:"
 msgid "Draw another loop or press Enter to finish"
 msgstr "Chora kitanzi kingine au bonyeza Enter kumaliza"
 
-msgid "Finish & Refine with SAM3"
-msgstr "Maliza na Uboreshe kwa SAM3"
+msgid "Finish & Refine with AI"
+msgstr ""
 
 msgid "No segments yet"
 msgstr "Bado hakuna sehemu"
@@ -9502,8 +9553,8 @@ msgstr "Huondoa kila kiharusi cha maelezo kutoka picha iliyochaguliwa."
 msgid "Identify and Select"
 msgstr "Tambua na Uchague"
 
-msgid "Identify and select objects within box using SAM"
-msgstr "Tambua na uchague vitu ndani ya sanduku kwa SAM"
+msgid "Cut out the object inside the box with AI"
+msgstr ""
 
 msgid "No target image"
 msgstr "Hakuna picha lengwa"
@@ -9973,6 +10024,60 @@ msgstr "Picha imebandikwa kutoka ubao wa kunakili"
 msgid "Failed to save clipboard image: {error}"
 msgstr "Imeshindwa kuhifadhi picha ya ubao wa kunakili: {error}"
 
+msgid "Save SVG"
+msgstr ""
+
+msgid "Save the selected Vectorize result as an SVG file"
+msgstr ""
+
+msgid "Select a Vectorize result first"
+msgstr ""
+
+msgid "Couldn't save the SVG: {error}"
+msgstr ""
+
+msgid "SVG saved"
+msgstr ""
+
+msgid "Image Tool"
+msgstr ""
+
+msgid "Run an image tool on the selected image"
+msgstr ""
+
+msgid "Describe"
+msgstr ""
+
+msgid "What to cut out, which elements to split, or what the masked area should become"
+msgstr ""
+
+msgid "Run"
+msgstr ""
+
+msgid "e.g. the red chair"
+msgstr ""
+
+msgid "Optional: which elements to separate"
+msgstr ""
+
+msgid "Optional: how the vector version should look"
+msgstr ""
+
+msgid "e.g. a blue ceramic mug"
+msgstr ""
+
+msgid "Select one image first"
+msgstr ""
+
+msgid "No image model offers this tool right now"
+msgstr ""
+
+msgid "This is already running"
+msgstr ""
+
+msgid "Image tool failed"
+msgstr ""
+
 msgid "Generate 3D Model"
 msgstr "Tengeneza Modeli ya 3D"
 
@@ -10141,8 +10246,8 @@ msgstr "Picha ya rejeleo haipatikani"
 msgid "Refine Selection"
 msgstr "Boresha Uteuzi"
 
-msgid "Refine lasso selection using SAM"
-msgstr "Boresha uteuzi wa lasso kwa SAM"
+msgid "Refine the lasso selection into a clean cut-out with AI"
+msgstr ""
 
 msgid "No valid lasso loops"
 msgstr "Hakuna vitanzi sahihi vya lasso"
@@ -10297,8 +10402,8 @@ msgstr "Futa sehemu"
 msgid "Upload for Segmentation"
 msgstr "Pakia kwa Ugawaji"
 
-msgid "Upload image for AI segmentation"
-msgstr "Pakia picha kwa ugawaji wa AI"
+msgid "Prepare the image for AI segmentation"
+msgstr ""
 
 msgid "Image Index"
 msgstr "Fahirisi ya Picha"
@@ -10683,6 +10788,9 @@ msgstr "Sehemu hadi 3D"
 
 msgid "Open segment to 3D dialog for image segmentation and scene generation"
 msgstr "Fungua kidirisha cha sehemu hadi 3D kwa ugawaji wa picha na utengenezaji wa mandhari"
+
+msgid "Finish & Refine with SAM3"
+msgstr "Maliza na Uboreshe kwa SAM3"
 
 msgid "Segments ({count}):"
 msgstr "Sehemu ({count}):"
@@ -14696,9 +14804,6 @@ msgstr "Njia Zote"
 msgid "Bump Map"
 msgstr "Ramani ya Uvimbe"
 
-msgid "Normal Map"
-msgstr "Ramani ya Kawaida"
-
 msgid "Bump + Normal Map"
 msgstr "Uvimbe + Ramani ya Kawaida"
 
@@ -15616,9 +15721,6 @@ msgid "Generate Mask with AI"
 msgstr ""
 
 msgid "Describe where the layer should show; AI generates a grayscale mask for it"
-msgstr ""
-
-msgid "Describe"
 msgstr ""
 
 msgid "What the mask shows, e.g. rust streaks, moss patches, chipped paint"
@@ -19755,23 +19857,26 @@ msgstr "Alama imeongezwa kwenye {name}"
 msgid "no 3D viewport is open"
 msgstr "hakuna mtazamo wa kutazama wa 3D uliofunguliwa"
 
-msgid "the viewport is in camera view"
-msgstr "mtazamo wa kutazama uko katika mwonekano wa kamera"
-
 msgid "the viewport could not be frozen"
 msgstr "mtazamo wa kutazama haukuweza kugandishwa"
 
 msgid "Cannot sketch: {reason}"
 msgstr "Haiwezi kuchora: {reason}"
 
-msgid "Open a 3D viewport outside camera view (Numpad 0 leaves it), then try again."
-msgstr "Fungua mtazamo wa kutazama wa 3D nje ya mwonekano wa kamera (Numpad 0 huondoka), kisha jaribu tena."
+msgid "Open a 3D viewport, then try again."
+msgstr ""
 
 msgid "Sketch Viewport"
 msgstr "Mtazamo wa kutazama wa mchoro"
 
 msgid "Draw what to build or circle what to change on the 3D view. The Agent minimizes and shows your typed instructions. Enter sends; Escape or Done opens the drawing preview"
 msgstr "Chora cha kujenga au zungusha cha kubadilisha kwenye mwonekano wa 3D. Wakala hujikunja na kuonyesha maagizo yaliyoandikwa. Enter hutuma; Escape au Imekamilika hufungua hakiki ya mchoro"
+
+msgid "Finish Sketch"
+msgstr ""
+
+msgid "Finish sketching and show the drawing preview, keeping your instructions"
+msgstr ""
 
 msgid "Undo Last Mark"
 msgstr "Tendua alama ya mwisho"
@@ -19796,9 +19901,6 @@ msgstr "Huganda mtazamo wa kutazama na kuchora alama juu yake kwa wakala"
 
 msgid "No 3D viewport to mark"
 msgstr "Hakuna mtazamo wa kutazama wa 3D wa kualamisha"
-
-msgid "Leave camera view (Numpad 0) before marking"
-msgstr "Ondoka kwenye mwonekano wa kamera (Numpad 0) kabla ya kualamisha"
 
 msgid "Could not freeze the viewport"
 msgstr "Haikuweza kuganda mtazamo wa kutazama"
@@ -20282,9 +20384,6 @@ msgstr "Kama nyenzo zilizotengenezwa zimetumika"
 
 msgid "Last error message from Lookdev 360 generation"
 msgstr "Ujumbe wa mwisho wa hitilafu kutoka utengenezaji wa Lookdev 360"
-
-msgid "Depth Map"
-msgstr "Ramani ya kina"
 
 msgid "Depth map image for lookdev generation"
 msgstr "Taswira ya ramani ya kina kwa utengenezaji wa Lookdev"
@@ -21348,6 +21447,9 @@ msgstr "Hutuma ujumbe wa mazungumzo kupitia WebSocket"
 
 msgid "Send shortcut text while preserving the main composer draft"
 msgstr "Hutuma maandishi ya njia mkato huku ikihifadhi rasimu ya mwandishi mkuu"
+
+msgid "Leave draft text, media, and viewport marks in the composer"
+msgstr ""
 
 msgid "Converting handwriting…"
 msgstr "Inabadilisha mwandiko…"
@@ -26131,6 +26233,9 @@ msgid "Banner art to draw"
 msgstr ""
 
 msgid "The account has no plan: ask for a subscription instead of an upgrade"
+msgstr ""
+
+msgid "Not enough memory to allocate the bake pixel buffer"
 msgstr ""
 
 msgid "Add a Paint Layer in the Layers panel to start painting"

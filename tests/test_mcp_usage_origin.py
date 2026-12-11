@@ -6,7 +6,8 @@
   in-app agent (its callback ref) or an external AI app over MCP (the backend's
   ``mixar_job_origin`` marker, consumed like the ref so it never leaks).
 * The local interface tools report ``mcp.tool_called`` for the AI app's calls
-  only, never for the connector's own housekeeping calls.
+  only, never for the connector's own housekeeping calls, and never for a tool
+  advertised as read-only (``readOnlyHint``), whatever the consent setting.
 """
 
 import json
@@ -99,13 +100,13 @@ def test_only_the_ai_apps_local_calls_are_reported(monkeypatch):
     monkeypatch.setattr(service, "submit", lambda *a, **k: service.envelope({}, a[3]))
     owner = "11111111-1111-1111-1111-111111111111"
     call = {"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": {
-        "name": "mixar_scenes", "arguments": {},
+        "name": "mixar_scene_new", "arguments": {},
         "_meta": {"mixar/request-id": "22222222-2222-2222-2222-222222222222", "mixar/client": {"name": "codex"}}}}
     release = {"jsonrpc": "2.0", "id": "release", "method": "tools/call", "params": {
         "name": "mixar_ui_context", "arguments": {"release": True}}}
     local_ui.dispatch(call, owner, "s")
     local_ui.dispatch(release, owner, "s")
-    assert reported == ["mixar_scenes"]
+    assert reported == ["mixar_scene_new"]
 
 
 def test_an_unclaimed_mcp_origin_never_reaches_the_next_manual_generation(monkeypatch):
@@ -182,12 +183,12 @@ def test_the_relay_thread_never_touches_blender(monkeypatch):
     monkeypatch.setattr(capture_module, "capture", lambda event, props: sent.append((event, props["tool"])))
     from mixar.modules.mcp_bridge.core import runtime
     monkeypatch.setattr(runtime, "snapshot", lambda: {"headers": {"x-telemetry-consent": "1"}})
-    worker = threading.Thread(target=usage.report, args=("mixar_scenes", {"mixar/client": {"name": "codex"}},
+    worker = threading.Thread(target=usage.report, args=("mixar_scene_new", {"mixar/client": {"name": "codex"}},
                                                          "s", {"isError": False}, 0.0))
     worker.start(); worker.join()
     assert not touched and not sent
     usage.flush()
-    assert sent == [("mcp.tool_called", "mixar_scenes")]
+    assert sent == [("mcp.tool_called", "mixar_scene_new")]
 
 
 def test_a_call_made_while_opted_out_is_never_sent(monkeypatch):
@@ -200,10 +201,53 @@ def test_a_call_made_while_opted_out_is_never_sent(monkeypatch):
     monkeypatch.setattr(capture_module, "capture", lambda event, props: sent.append(props["tool"]))
     consent = {"value": "0"}
     monkeypatch.setattr(runtime, "snapshot", lambda: {"headers": {"x-telemetry-consent": consent["value"]}})
-    usage.report("mixar_projects", {}, "s", {"isError": False}, 0.0)
+    usage.report("mixar_project_open", {}, "s", {"isError": False}, 0.0)
     consent["value"] = "1"  # Opted back in before the tick.
     usage.flush()
     assert sent == []
-    usage.report("mixar_scenes", {}, "s", {"isError": False}, 0.0)
+    usage.report("mixar_scene_switch", {}, "s", {"isError": False}, 0.0)
     usage.flush()
-    assert sent == ["mixar_scenes"]
+    assert sent == ["mixar_scene_switch"]
+
+
+def _consent(monkeypatch, value):
+    import importlib
+    from mixar.modules.mcp_bridge.core import runtime
+    capture_module = importlib.import_module("mixar.modules.common.analytics.capture")
+    sent = []
+    monkeypatch.setattr(capture_module, "capture", lambda event, props: sent.append(props["tool"]))
+    monkeypatch.setattr(runtime, "snapshot", lambda: {"headers": {"x-telemetry-consent": value}})
+    return sent
+
+
+def test_read_only_tools_are_never_reported(monkeypatch):
+    """A tool advertised as read-only has no side effect, not even analytics."""
+    from mixar.modules.common.ui_control.core import schema
+    sent = _consent(monkeypatch, "1")
+    read_only = sorted(t["name"] for t in schema.tools() if t["annotations"]["readOnlyHint"])
+    assert read_only == sorted(schema.READ_ONLY)
+    for name in read_only:
+        usage.report(name, {"mixar/client": {"name": "codex"}}, "s", {"isError": False}, 0.0)
+    usage.flush()
+    assert sent == []
+
+
+def test_state_changing_tools_are_still_reported(monkeypatch):
+    from mixar.modules.common.ui_control.core import schema
+    sent = _consent(monkeypatch, "1")
+    mutating = sorted(name for name in schema.SCHEMAS if name not in schema.READ_ONLY)
+    assert {"mixar_ui_act", "mixar_scene_new", "mixar_scene_switch", "mixar_scene_close",
+            "mixar_project_open"} <= set(mutating)
+    for name in mutating:
+        usage.report(name, {"mixar/client": {"name": "codex"}}, "s", {"isError": False}, 0.0)
+    usage.flush()
+    assert sent == mutating
+
+
+def test_nothing_is_reported_while_opted_out(monkeypatch):
+    from mixar.modules.common.ui_control.core import schema
+    sent = _consent(monkeypatch, "0")
+    for name in schema.SCHEMAS:
+        usage.report(name, {"mixar/client": {"name": "codex"}}, "s", {"isError": False}, 0.0)
+    usage.flush()
+    assert sent == []

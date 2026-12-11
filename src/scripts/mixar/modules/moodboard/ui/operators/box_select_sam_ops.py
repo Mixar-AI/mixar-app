@@ -90,7 +90,7 @@ def _create_segment_from_mask(image_index, mask_bytes, base_name):
 
 
 class MIXIE_OT_box_select_sam(Operator):
-    """Identify and select objects within box using SAM"""
+    """Cut out the object inside the box with AI"""
     bl_idname = "mixie.box_select_sam"
     bl_label = "Identify and Select"
     bl_options = {'REGISTER'}
