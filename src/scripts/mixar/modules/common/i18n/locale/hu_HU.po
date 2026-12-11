@@ -26286,6 +26286,9 @@ msgstr ""
 msgid "The account has no plan: ask for a subscription instead of an upgrade"
 msgstr ""
 
+msgid "Not enough memory to allocate the bake pixel buffer"
+msgstr ""
+
 msgid "Add a Paint Layer in the Layers panel to start painting"
 msgstr "Adjon hozzá egy festőréteget a Rétegek panelen a festés megkezdéséhez"
 

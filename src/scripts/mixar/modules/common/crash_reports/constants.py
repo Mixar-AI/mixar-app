@@ -37,6 +37,9 @@ PYFAULT_MATCH_S = 120
 # Windows also dumps on first-chance exceptions that are then handled: past
 # this size the running session's file is emptied.
 PYFAULT_MAX_BYTES = 1024 * 1024
+# An .ips of a SIGSEGV / SIGBUS whose crash log was written within this long of
+# the crash is the same crash (harvest.is_twin): the crash log is sent, not both.
+TWIN_MATCH_S = 60
 MACOS_REPORTS_DIR = "~/Library/Logs/DiagnosticReports"
 MACOS_REPORT_GLOB = "Mixar*.ips"
 MAX_FILE_AGE_DAYS = 30

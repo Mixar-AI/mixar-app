@@ -46,6 +46,14 @@ Chaining with Blender's own handlers (``creator_signals.cc``, installed by
   harvester takes the last dump and checks its exception against the crash
   log's, and the reporter empties the file past ``PYFAULT_MAX_BYTES``.
 
+- ``SIGTRAP`` (POSIX) is not one of faulthandler's fatal signals, yet it is how
+  macOS's allocator ends a bad free on macOS 26+ (``EXC_BREAKPOINT`` in
+  ``_xzm_free_abort``) and how ``__builtin_trap`` ends. It is registered as
+  a user signal (:func:`_register_trap`) with ``chain=True``: after the dump
+  the previous disposition (the default: terminate) runs, so the process
+  still dies by ``SIGTRAP``. That dump has no ``Fatal Python error`` line;
+  ``parse_pyfault`` reads it as the trap's.
+
 Nothing is enabled when faulthandler already is (``-X faulthandler``,
 ``PYTHONFAULTHANDLER``): that owner keeps it. A clean exit disables it and
 deletes the file (:func:`disable`).
@@ -98,6 +106,7 @@ def enable(directory: str, pid: int | None = None) -> str | None:
         handle.close()
         _unlink(target)
         return None
+    _register_trap(handle)
     _file, _path = handle, target
     _keep_mmap_recovery_first(sigbus)
     _restore_alt_stack(alt_stack)
@@ -116,12 +125,40 @@ def disable(remove: bool = True) -> None:
         faulthandler.disable()
     except Exception:  # noqa: BLE001
         pass
+    _unregister_trap()
     try:
         handle.close()
     except OSError:
         pass
     if remove and target:
         _unlink(target)
+
+
+def _trap_signal():
+    import signal
+
+    return getattr(signal, "SIGTRAP", None) if os.name != "nt" else None
+
+
+def _register_trap(handle) -> None:
+    """Dump on ``SIGTRAP`` too, then let it end the process as before."""
+    trap = _trap_signal()
+    if trap is None:
+        return
+    try:
+        faulthandler.register(trap, file=handle, all_threads=True, chain=True)
+    except Exception:  # noqa: BLE001 - no Python stack for a trap, nothing else lost
+        pass
+
+
+def _unregister_trap() -> None:
+    trap = _trap_signal()
+    if trap is None:
+        return
+    try:
+        faulthandler.unregister(trap)
+    except Exception:  # noqa: BLE001
+        pass
 
 
 def _unlink(target: str) -> None:

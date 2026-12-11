@@ -26286,6 +26286,9 @@ msgstr ""
 msgid "The account has no plan: ask for a subscription instead of an upgrade"
 msgstr ""
 
+msgid "Not enough memory to allocate the bake pixel buffer"
+msgstr ""
+
 msgid "Add a Paint Layer in the Layers panel to start painting"
 msgstr "칠하기를 시작하려면 레이어 패널에서 페인트 레이어를 추가하세요"
 

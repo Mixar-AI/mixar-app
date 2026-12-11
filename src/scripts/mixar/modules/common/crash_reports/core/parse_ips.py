@@ -16,6 +16,12 @@ A ``SIGSEGV`` / ``SIGBUS`` that Mixar raised on itself is the re-raise at the
 end of Blender's handler: the real stack is in ``mixar.crash.txt`` and the
 ``.ips`` "triggered" thread is whichever thread received the re-raise, so such
 reports are skipped (``None``).
+
+The images the crashing thread's frames run in go out as ``images`` (name,
+Mach-O UUID, load address, size) and every frame gets its absolute
+``address``: the server symbolizes them against the build's dSYM, as it does
+the crash log's symbolication block. The ``.ips`` has no link-time address
+(``vmaddr``); the server reads it from the dSYM.
 """
 
 from __future__ import annotations
@@ -24,8 +30,12 @@ import json
 from datetime import datetime
 
 from ..constants import MAX_FRAMES
+from .parse_crash_txt import MAX_IMAGES
 
 HANDLED_SIGNALS = ("SIGSEGV", "SIGBUS")
+# Identifiers of the machine, boot or account: no use for a crash, never sent.
+PRIVATE_KEYS = ("crashReporterKey", "sleepWakeUUID", "bootSessionUUID", "userID",
+                "deviceIdentifierForVendor", "deviceIdentifierForAdvertising")
 
 
 def _crashed_at(header: dict) -> str | None:
@@ -36,6 +46,36 @@ def _crashed_at(header: dict) -> str | None:
         except ValueError:
             continue
     return None
+
+
+def _image(image: dict) -> dict | None:
+    """A wire image (``docs/api/frontend/crash-reports.md``), or None without a load address."""
+    base = image.get("base")
+    if not isinstance(base, int) or base < 0:
+        return None
+    debug_id = str(image.get("uuid") or "").replace("-", "").lower()
+    size = image.get("size")
+    return {
+        "name": str(image.get("name") or "")[:128],
+        "id": debug_id if debug_id and all(c in "0123456789abcdef" for c in debug_id) else "",
+        "base": base,
+        "size": size if isinstance(size, int) and size > 0 else 0,
+    }
+
+
+def raw_text(text: str) -> str | None:
+    """The ``.ips`` to send as ``raw_text``: its header line and its body on one
+    line, without ``PRIVATE_KEYS``. None when it is not an ``.ips``."""
+    try:
+        first, rest = text.split("\n", 1)
+        json.loads(first)
+        body = json.loads(rest)
+    except (ValueError, AttributeError):
+        return None
+    if isinstance(body, dict):
+        for key in PRIVATE_KEYS:
+            body.pop(key, None)
+    return first.strip() + "\n" + json.dumps(body, separators=(",", ":"))
 
 
 def parse_ips(text: str) -> dict | None:
@@ -60,14 +100,22 @@ def parse_ips(text: str) -> dict | None:
     if thread is None and isinstance(index, int) and 0 <= index < len(threads):
         thread = threads[index]
     frames = []
+    used: dict[int, dict] = {}
     for frame in (thread or {}).get("frames", [])[:MAX_FRAMES]:
         image_index = frame.get("imageIndex")
         image = images[image_index] if isinstance(image_index, int) and 0 <= image_index < len(images) else {}
-        frames.append({
+        offset = frame.get("imageOffset") if isinstance(frame.get("imageOffset"), int) else None
+        entry = {
             "module": str(image.get("name") or "")[:128] or None,
             "function": str(frame.get("symbol") or "")[:512],
-            "offset": frame.get("imageOffset") if isinstance(frame.get("imageOffset"), int) else None,
-        })
+            "offset": offset,
+        }
+        wire = used.get(image_index) if image else None
+        if image and image_index not in used and len(used) < MAX_IMAGES:
+            wire = used[image_index] = _image(image)
+        if wire is not None and offset is not None:
+            entry["address"] = wire["base"] + offset
+        frames.append(entry)
     os_version = (body.get("osVersion") or {}).get("train") or header.get("os_version")
     crash_type = signal or exception.get("type") or "unknown"
     thread_name = (thread or {}).get("queue") or (thread or {}).get("name")
@@ -89,6 +137,8 @@ def parse_ips(text: str) -> dict | None:
         "python_frames": [],
         "operators": [],
         "pid": body.get("pid") if isinstance(body.get("pid"), int) else None,
+        "parent_pid": body.get("parentPid") if isinstance(body.get("parentPid"), int) else None,
         "cpu_arch": body.get("cpuType"),
         "model": body.get("modelCode"),
+        "images": [image for image in used.values() if image is not None],
     }
