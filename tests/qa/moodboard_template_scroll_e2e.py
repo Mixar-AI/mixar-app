@@ -9,8 +9,9 @@ overflow the strip. In the drawer and the standalone editor the replay checks
 that the row runs to the strip's end with the cut button clipped under a fade,
 that the forward arrow sits at the extreme right and the back arrow appears on
 the left once scrolled, that arrow clicks and the wheel reach every template,
-that a scrolled button still creates its node, and that a wide host shows no
-arrows. Nothing is submitted.
+that a scrolled button still creates its node, that a click after a wheel
+scroll under a still pointer adds the template now under it (not the one
+hovered before), and that a wide host shows no arrows. Nothing is submitted.
 """
 
 import json
@@ -197,6 +198,57 @@ def scrolled_click_creates(qa, host, labels):
     return whole['text']
 
 
+def _sim(qa, kind, x, y, value='PRESS'):
+    qa.eval(f"drv.main_window().event_simulate(type={kind!r}, value={value!r}, x={x}, y={y});"
+            "result=True")
+
+
+def wheel_then_click_hits_pointer(qa, host):
+    """Hover a template, wheel without moving, click: the node is the one now under the pointer.
+
+    Raw event_simulate at ONE fixed point (a single MOUSEMOVE to hover, then
+    wheel notches and press/release there): qa.cmd click/wheel post their own
+    MOUSEMOVE first, which would re-hover and hide a stale active button."""
+    templates, arrows = strip(qa, host)
+    if arrows['prev']:
+        qa.cmd('wheel', widget={'op': ADD, 'text': templates[-1]['text'], 'area_type': host},
+               clicks=40, up=True)
+        time.sleep(.3)
+        templates, arrows = strip(qa, host)
+    require(not arrows['prev'], f'Strip did not return to the start: {arrows}')
+    hovered = templates[0]
+    x, y = arrow_center(hovered)
+    _sim(qa, 'MOUSEMOVE', x, y, 'NOTHING')
+    time.sleep(.5)
+    under = None
+    for _notch in range(6):
+        _sim(qa, 'WHEELDOWNMOUSE', x, y)
+        time.sleep(.4)
+        templates, _arrows = strip(qa, host)
+        under = next((w for w in templates if w['rect'][0] <= x <= w['rect'][2]), None)
+        if under and under['text'] != hovered['text']:
+            break
+    require(under and under['text'] != hovered['text'],
+            f'The wheel never put another template under the pointer: {under}')
+    keys = qa.eval("""
+from mixar.modules.moodboard.core.canvas_template_fit import canvas_template_strip_items
+from mixar.modules.moodboard.core.node_templates import available_templates
+result = {item[1]: item[0] for item in canvas_template_strip_items(available_templates())}
+""")
+    require(keys[under['text']] != 'MESH_REFERENCE', 'Pick a generation template here')
+    before = qa.eval('result=len(drv.main_window().scene.mixie_moodboard_action_nodes)')
+    _sim(qa, 'LEFTMOUSE', x, y, 'PRESS')
+    time.sleep(.1)
+    _sim(qa, 'LEFTMOUSE', x, y, 'RELEASE')
+    qa.wait(f'len(drv.main_window().scene.mixie_moodboard_action_nodes) == {before + 1}',
+            timeout=5)
+    node = qa.eval('n=drv.main_window().scene.mixie_moodboard_action_nodes[-1];'
+                   'result=[n.action_type, n.state, n.job_id]')
+    require(node == [keys[under['text']], 'DRAFT', ''],
+            f'Click under {under["text"]!r} added {node} (hovered before: {hovered["text"]!r})')
+    return {'hovered': hovered['text'], 'clicked': under['text'], 'node': node[0]}
+
+
 def wide_has_no_arrows(qa, host, labels):
     templates, arrows = check(qa, host, labels)
     require(not arrows['prev'] and not arrows['next'], f'Arrows on a strip that fits: {arrows}')
@@ -236,6 +288,8 @@ result = True
             'drawer_scrolled_click', scrolled_click_creates, qa, 'VIEW_3D', labels)
         qa.eval('bpy.context.preferences.view.ui_scale=1.0; result=True')
         time.sleep(.5)
+        results['drawer_wheel_click'] = qa.step(
+            'drawer_wheel_then_click', wheel_then_click_hits_pointer, qa, 'VIEW_3D')
         resize(qa, 1500)
         qa.step('drawer_wide', wide_has_no_arrows, qa, 'VIEW_3D', labels)
         qa.cmd('snap', path=str(OUT / 'drawer-wide.png'), area='VIEW_3D')
