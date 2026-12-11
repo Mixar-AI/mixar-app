@@ -17,7 +17,6 @@ from .generation_metadata_service import GenerationMetadataService, get_generati
 from .generation_catalog_service import GenerationCatalogService, get_generation_catalog_service
 from .model_3d_service import Model3DService, get_model_3d_service
 from .scene_recon_service import SceneReconService, get_scene_recon_service
-from .scene_segment_service import SceneSegmentService, get_scene_segment_service
 from .update_service import UpdateService, get_update_service
 from .job_queue_service import JobQueueService, get_job_queue_service
 from .subscription_service import SubscriptionService, get_subscription_service
@@ -52,9 +51,6 @@ __all__ = [
     # Scene Reconstruction
     "SceneReconService",
     "get_scene_recon_service",
-    # Scene Segment (SAM3)
-    "SceneSegmentService",
-    "get_scene_segment_service",
     # Updates
     "UpdateService",
     "get_update_service",

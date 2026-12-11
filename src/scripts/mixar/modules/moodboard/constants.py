@@ -263,17 +263,12 @@ LASSO_MIN_DISTANCE_THRESHOLD = 0.0001
 # Lasso tool minimum number of points required for mask
 LASSO_MIN_POINTS = 3
 
-# A server-side inference can become stranded in queued/generating state (for
-# example after a GPU worker failure). Never leave a moodboard tool pending
-# forever. Individual status/download HTTP calls have shorter transport
-# timeouts; this is the end-to-end lifecycle deadline.
-SCENE_SEGMENT_REQUEST_TIMEOUT_SECONDS = 120.0
-SCENE_SEGMENT_POLL_INTERVAL_SECONDS = 0.5
-SCENE_SEGMENT_HTTP_TIMEOUT_SECONDS = 30.0
-# The backend proxies the upload to SAM3 with its own 120s timeout
-# (SCENE_SEGMENT_API_TIMEOUT) and answers with the upstream error when that
-# expires; a client timeout equal to it fires first and hides that answer.
-SCENE_SEGMENT_UPLOAD_TIMEOUT_SECONDS = 135.0
+# Mask-tool cut-outs run as image_gen ``segment`` jobs (an image model, not a
+# GPU service). A job can sit queued behind other image work, and the model
+# can think for a minute on a busy image; this is the end-to-end deadline a
+# tool waits before it gives up, polling the job at the interval below.
+SCENE_SEGMENT_REQUEST_TIMEOUT_SECONDS = 300.0
+SCENE_SEGMENT_POLL_INTERVAL_SECONDS = 2.0
 SCENE_SEGMENT_CREDITS_ERROR = "insufficient_credits"  # 402 marker, like "expired"
 
 # Freehand annotation defaults. Width is measured in display pixels at the

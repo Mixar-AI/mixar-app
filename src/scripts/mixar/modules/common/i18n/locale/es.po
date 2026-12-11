@@ -4109,6 +4109,15 @@ msgstr "Salir de la vista aérea"
 msgid "Return from the aerial view to the camera"
 msgstr "Vuelve de la vista aérea a la cámara"
 
+msgid "Set Aspect"
+msgstr "Definir proporción"
+
+msgid "Apply a director-facing aspect preset to native render settings"
+msgstr "Aplica un preajuste de proporción de dirección a las opciones de procesamiento nativas"
+
+msgid "Aspect"
+msgstr "Proporción"
+
 msgid "Custom Aspect Ratio"
 msgstr "Proporción personalizada"
 
@@ -4207,15 +4216,6 @@ msgstr "Aplica un preajuste de distancia focal habitual a la cámara del plano a
 
 msgid "Lens"
 msgstr "Lente"
-
-msgid "Set Aspect"
-msgstr "Definir proporción"
-
-msgid "Apply a director-facing aspect preset to native render settings"
-msgstr "Aplica un preajuste de proporción de dirección a las opciones de procesamiento nativas"
-
-msgid "Aspect"
-msgstr "Proporción"
 
 msgid "Set Lens Type"
 msgstr "Definir tipo de lente"
@@ -6272,6 +6272,69 @@ msgstr "Falló la generación de la escena"
 msgid "Skipping '{name}': exported file is {size:.1f}MB (max {limit}MB)"
 msgstr "Omitiendo '{name}': el archivo exportado ocupa {size:.1f}MB (máx. {limit}MB)"
 
+msgid "Remove Background"
+msgstr ""
+
+msgid "Cut the subject out onto a transparent background"
+msgstr ""
+
+msgid "Cut Out…"
+msgstr ""
+
+msgid "Cut out what you describe onto a transparent background"
+msgstr ""
+
+msgid "Split into Layers"
+msgstr ""
+
+msgid "Separate the background and each element into full-size layers"
+msgstr ""
+
+msgid "Upscale to 2K"
+msgstr ""
+
+msgid "Upscale without changing the content"
+msgstr ""
+
+msgid "Upscale to 4K"
+msgstr ""
+
+msgid "Upscale to 8K"
+msgstr ""
+
+msgid "Upscale without changing the content (costs more)"
+msgstr ""
+
+msgid "Depth Map"
+msgstr "Mapa de profundidad"
+
+msgid "A grayscale depth map aligned to the image (near is white)"
+msgstr ""
+
+msgid "Normal Map"
+msgstr "Mapa de normales"
+
+msgid "A tangent-space normal map aligned to the image"
+msgstr ""
+
+msgid "Vectorize to SVG…"
+msgstr ""
+
+msgid "Redraw the image as a layered SVG you can save"
+msgstr ""
+
+msgid "Edit Masked Area…"
+msgstr ""
+
+msgid "Change only the active mask's area and keep every other pixel"
+msgstr ""
+
+msgid "Describe what you want first"
+msgstr ""
+
+msgid "Make a mask on this image first (Magic Select, Box or Lasso)"
+msgstr ""
+
 msgid "PBR generation failed"
 msgstr "Falló la generación PBR"
 
@@ -6749,26 +6812,8 @@ msgstr "No se pudo enviar el trabajo de reconstrucción"
 msgid "No image provided"
 msgstr "No se proporcionó ninguna imagen"
 
-msgid "Image not uploaded"
-msgstr "La imagen no se subió"
-
-msgid "No request_id in response"
-msgstr "No hay request_id en la respuesta"
-
-msgid "Segmentation timed out; please try again"
-msgstr "Se agotó el tiempo de la segmentación; inténtalo de nuevo"
-
-msgid "Empty mask response"
-msgstr "Respuesta de máscara vacía"
-
-msgid "Segmentation timed out"
-msgstr "Se agotó el tiempo de la segmentación"
-
-msgid "Compression failed: {error}"
-msgstr "Falló la compresión: {error}"
-
-msgid "No job_id in response"
-msgstr "No hay job_id en la respuesta"
+msgid "Couldn't prepare the image"
+msgstr ""
 
 msgid "Unsupported splat file type '{ext}' (expected .spz or .ply)"
 msgstr "Tipo de archivo de splat no compatible '{ext}' (se esperaba .spz o .ply)"
@@ -7049,8 +7094,8 @@ msgstr "Elige un modelo del catálogo compatible con 2 o más imágenes de refer
 msgid "Optional direction"
 msgstr "Indicación opcional"
 
-msgid "Each component job generates the selected number of distinct views from its cutout and lossless SAM3 mask"
-msgstr "Cada trabajo de componente genera el número seleccionado de vistas distintas a partir de su recorte y su máscara de SAM3 sin pérdidas"
+msgid "Each component job generates the selected number of distinct views from its cutout and lossless mask"
+msgstr ""
 
 msgid "Generate {components} Component(s) × {views} View(s)"
 msgstr "Generar {components} componente(s) × {views} vista(s)"
@@ -7235,8 +7280,8 @@ msgstr "Indica si hay una solicitud de API de segmentación con marco en curso"
 msgid "Box Select Has Selection"
 msgstr "La selección rectangular tiene selección"
 
-msgid "Whether a valid box selection exists for SAM processing"
-msgstr "Indica si existe una selección con marco válida para el procesamiento de SAM"
+msgid "Whether a valid box selection exists for AI segmentation"
+msgstr ""
 
 msgid "Lasso Select SAM Pending"
 msgstr "Selección con lazo de SAM pendiente"
@@ -7247,8 +7292,8 @@ msgstr "Indica si hay una solicitud de API de segmentación con lazo/máscara en
 msgid "Lasso Select Has Selection"
 msgstr "La selección con lazo tiene selección"
 
-msgid "Whether a valid lasso selection exists for SAM refinement"
-msgstr "Indica si existe una selección con lazo válida para el refinamiento de SAM"
+msgid "Whether a valid lasso selection exists for AI refinement"
+msgstr ""
 
 msgid "Lasso Creates Nodes"
 msgstr "El lazo crea nodos"
@@ -7763,6 +7808,12 @@ msgstr "Indica si un enlace soltado abrió el menú de continuación"
 msgid "Canvas position where the dragged link was released"
 msgstr "Posición en el lienzo donde se soltó el enlace arrastrado"
 
+msgid "Image Tools"
+msgstr ""
+
+msgid "No image tools are available right now"
+msgstr ""
+
 msgid "Group name"
 msgstr "Nombre del grupo"
 
@@ -8110,8 +8161,8 @@ msgstr "Imagen en caché con las superposiciones de segmentos aplicadas"
 msgid "Compressed Image"
 msgstr "Imagen comprimida"
 
-msgid "Compressed version of image used for SAM segmentation"
-msgstr "Versión comprimida de la imagen usada para la segmentación con SAM"
+msgid "Compressed version of the image sent for AI segmentation"
+msgstr ""
 
 msgid "Scene Gen Job ID"
 msgstr "ID del trabajo de generación de escena"
@@ -8140,8 +8191,8 @@ msgstr "ID persistente del elemento del moodboard de la referencia del personaje
 msgid "Component Source Segment"
 msgstr "Segmento de origen del componente"
 
-msgid "Persistent SAM3 segment ID that guided this detail image"
-msgstr "ID persistente del segmento de SAM3 que guió esta imagen de detalle"
+msgid "Persistent segment ID that guided this detail image"
+msgstr ""
 
 msgid "Component Name"
 msgstr "Nombre del componente"
@@ -8806,8 +8857,8 @@ msgstr "Cantidad de segmentos activos seleccionados"
 msgid "Character Component Details"
 msgstr "Detalles de componentes del personaje"
 
-msgid "Settings for SAM3-guided component detail images"
-msgstr "Opciones para las imágenes de detalle de componentes guiadas por SAM3"
+msgid "Settings for mask-guided component detail images"
+msgstr ""
 
 msgid "Image to 3D Subtab"
 msgstr "Subsolapa Imagen a 3D"
@@ -9085,8 +9136,8 @@ msgstr "Selección de lazo múltiple:"
 msgid "Draw another loop or press Enter to finish"
 msgstr "Dibuje otro lazo o presione Enter para terminar"
 
-msgid "Finish & Refine with SAM3"
-msgstr "Terminar y refinar con SAM3"
+msgid "Finish & Refine with AI"
+msgstr ""
 
 msgid "No segments yet"
 msgstr "Aún no hay segmentos"
@@ -9502,8 +9553,8 @@ msgstr "Elimina todos los trazos de anotación de la imagen seleccionada."
 msgid "Identify and Select"
 msgstr "Identificar y seleccionar"
 
-msgid "Identify and select objects within box using SAM"
-msgstr "Identifica y selecciona objetos dentro del rectángulo usando SAM"
+msgid "Cut out the object inside the box with AI"
+msgstr ""
 
 msgid "No target image"
 msgstr "No hay imagen objetivo"
@@ -9973,6 +10024,60 @@ msgstr "Imagen pegada desde el portapapeles"
 msgid "Failed to save clipboard image: {error}"
 msgstr "No se pudo guardar la imagen del portapapeles: {error}"
 
+msgid "Save SVG"
+msgstr ""
+
+msgid "Save the selected Vectorize result as an SVG file"
+msgstr ""
+
+msgid "Select a Vectorize result first"
+msgstr ""
+
+msgid "Couldn't save the SVG: {error}"
+msgstr ""
+
+msgid "SVG saved"
+msgstr ""
+
+msgid "Image Tool"
+msgstr ""
+
+msgid "Run an image tool on the selected image"
+msgstr ""
+
+msgid "Describe"
+msgstr ""
+
+msgid "What to cut out, which elements to split, or what the masked area should become"
+msgstr ""
+
+msgid "Run"
+msgstr ""
+
+msgid "e.g. the red chair"
+msgstr ""
+
+msgid "Optional: which elements to separate"
+msgstr ""
+
+msgid "Optional: how the vector version should look"
+msgstr ""
+
+msgid "e.g. a blue ceramic mug"
+msgstr ""
+
+msgid "Select one image first"
+msgstr ""
+
+msgid "No image model offers this tool right now"
+msgstr ""
+
+msgid "This is already running"
+msgstr ""
+
+msgid "Image tool failed"
+msgstr ""
+
 msgid "Generate 3D Model"
 msgstr "Generar modelo 3D"
 
@@ -10141,8 +10246,8 @@ msgstr "Imagen de referencia no encontrada"
 msgid "Refine Selection"
 msgstr "Refinar selección"
 
-msgid "Refine lasso selection using SAM"
-msgstr "Refina la selección de lazo usando SAM"
+msgid "Refine the lasso selection into a clean cut-out with AI"
+msgstr ""
 
 msgid "No valid lasso loops"
 msgstr "No hay lazos válidos"
@@ -10297,8 +10402,8 @@ msgstr "Borra un segmento"
 msgid "Upload for Segmentation"
 msgstr "Subir para segmentar"
 
-msgid "Upload image for AI segmentation"
-msgstr "Sube la imagen para la segmentación con IA"
+msgid "Prepare the image for AI segmentation"
+msgstr ""
 
 msgid "Image Index"
 msgstr "Identificador de imagen"
@@ -10683,6 +10788,9 @@ msgstr "Segmento a 3D"
 
 msgid "Open segment to 3D dialog for image segmentation and scene generation"
 msgstr "Abre el diálogo de segmento a 3D para segmentar imágenes y generar escenas"
+
+msgid "Finish & Refine with SAM3"
+msgstr "Terminar y refinar con SAM3"
 
 msgid "Segments ({count}):"
 msgstr ""
@@ -14696,9 +14804,6 @@ msgstr "Todos los canales"
 msgid "Bump Map"
 msgstr "Mapa de relieve"
 
-msgid "Normal Map"
-msgstr "Mapa de normales"
-
 msgid "Bump + Normal Map"
 msgstr "Mapa de relieve + normales"
 
@@ -15616,9 +15721,6 @@ msgid "Generate Mask with AI"
 msgstr ""
 
 msgid "Describe where the layer should show; AI generates a grayscale mask for it"
-msgstr ""
-
-msgid "Describe"
 msgstr ""
 
 msgid "What the mask shows, e.g. rust streaks, moss patches, chipped paint"
@@ -20283,9 +20385,6 @@ msgstr "Indica si se aplicaron los materiales generados"
 msgid "Last error message from Lookdev 360 generation"
 msgstr "Último mensaje de error de la generación Lookdev 360"
 
-msgid "Depth Map"
-msgstr "Mapa de profundidad"
-
 msgid "Depth map image for lookdev generation"
 msgstr "Imagen del mapa de profundidad para la generación Lookdev"
 
@@ -21348,6 +21447,9 @@ msgstr "Envía un mensaje de chat mediante WebSocket"
 
 msgid "Send shortcut text while preserving the main composer draft"
 msgstr "Envía el texto del atajo conservando el borrador principal del editor de mensajes"
+
+msgid "Leave draft text, media, and viewport marks in the composer"
+msgstr ""
 
 msgid "Converting handwriting…"
 msgstr "Convirtiendo la escritura a mano…"

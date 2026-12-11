@@ -4109,6 +4109,15 @@ msgstr "Poistu ilmanäkymästä"
 msgid "Return from the aerial view to the camera"
 msgstr "Palaa ilmanäkymästä kameraan"
 
+msgid "Set Aspect"
+msgstr "Aseta kuvasuhde"
+
+msgid "Apply a director-facing aspect preset to native render settings"
+msgstr "Soveltaa ohjaajalle tarkoitetun kuvasuhteen esiasetuksen natiiveihin renderöintiasetuksiin"
+
+msgid "Aspect"
+msgstr "Kuvasuhde"
+
 msgid "Custom Aspect Ratio"
 msgstr "Mukautettu kuvasuhde"
 
@@ -4207,15 +4216,6 @@ msgstr "Soveltaa tuttua polttovälin esiasetusta aktiiviseen otoskameraan"
 
 msgid "Lens"
 msgstr "Linssi"
-
-msgid "Set Aspect"
-msgstr "Aseta kuvasuhde"
-
-msgid "Apply a director-facing aspect preset to native render settings"
-msgstr "Soveltaa ohjaajalle tarkoitetun kuvasuhteen esiasetuksen natiiveihin renderöintiasetuksiin"
-
-msgid "Aspect"
-msgstr "Kuvasuhde"
 
 msgid "Set Lens Type"
 msgstr "Aseta objektiivityyppi"
@@ -6272,6 +6272,69 @@ msgstr "Kohtauksen luonti epäonnistui"
 msgid "Skipping '{name}': exported file is {size:.1f}MB (max {limit}MB)"
 msgstr "Ohitetaan '{name}': viety tiedosto on {size:.1f} MB (enintään {limit} MB)"
 
+msgid "Remove Background"
+msgstr ""
+
+msgid "Cut the subject out onto a transparent background"
+msgstr ""
+
+msgid "Cut Out…"
+msgstr ""
+
+msgid "Cut out what you describe onto a transparent background"
+msgstr ""
+
+msgid "Split into Layers"
+msgstr ""
+
+msgid "Separate the background and each element into full-size layers"
+msgstr ""
+
+msgid "Upscale to 2K"
+msgstr ""
+
+msgid "Upscale without changing the content"
+msgstr ""
+
+msgid "Upscale to 4K"
+msgstr ""
+
+msgid "Upscale to 8K"
+msgstr ""
+
+msgid "Upscale without changing the content (costs more)"
+msgstr ""
+
+msgid "Depth Map"
+msgstr "Syvyyskartta"
+
+msgid "A grayscale depth map aligned to the image (near is white)"
+msgstr ""
+
+msgid "Normal Map"
+msgstr "Normaalikartta"
+
+msgid "A tangent-space normal map aligned to the image"
+msgstr ""
+
+msgid "Vectorize to SVG…"
+msgstr ""
+
+msgid "Redraw the image as a layered SVG you can save"
+msgstr ""
+
+msgid "Edit Masked Area…"
+msgstr ""
+
+msgid "Change only the active mask's area and keep every other pixel"
+msgstr ""
+
+msgid "Describe what you want first"
+msgstr ""
+
+msgid "Make a mask on this image first (Magic Select, Box or Lasso)"
+msgstr ""
+
 msgid "PBR generation failed"
 msgstr "PBR-luonti epäonnistui"
 
@@ -6749,26 +6812,8 @@ msgstr "Rekonstruktiotyön lähetys epäonnistui"
 msgid "No image provided"
 msgstr "Kuvaa ei annettu"
 
-msgid "Image not uploaded"
-msgstr "Kuvaa ei lähetetty"
-
-msgid "No request_id in response"
-msgstr "Vastauksessa ei ole request_id-tunnusta"
-
-msgid "Segmentation timed out; please try again"
-msgstr "Segmentointi aikakatkaistiin; yrittäkää uudelleen"
-
-msgid "Empty mask response"
-msgstr "Tyhjä maskivastaus"
-
-msgid "Segmentation timed out"
-msgstr "Segmentointi aikakatkaistiin"
-
-msgid "Compression failed: {error}"
-msgstr "Pakkaus epäonnistui: {error}"
-
-msgid "No job_id in response"
-msgstr "Vastauksessa ei ole job_id-tunnusta"
+msgid "Couldn't prepare the image"
+msgstr ""
 
 msgid "Unsupported splat file type '{ext}' (expected .spz or .ply)"
 msgstr "Splat-tiedostotyyppiä '{ext}' ei tueta (odotettiin .spz tai .ply)"
@@ -7049,8 +7094,8 @@ msgstr "Valitkaa luettelomalli, joka tukee vähintään kahta referenssikuvaa"
 msgid "Optional direction"
 msgstr "Valinnainen ohje"
 
-msgid "Each component job generates the selected number of distinct views from its cutout and lossless SAM3 mask"
-msgstr "Jokainen komponenttityö luo valitun määrän erillisiä näkymiä rajauksestaan ja häviöttömästä SAM3-maskista"
+msgid "Each component job generates the selected number of distinct views from its cutout and lossless mask"
+msgstr ""
 
 msgid "Generate {components} Component(s) × {views} View(s)"
 msgstr "Luo komponentteja {components} × näkymiä {views}"
@@ -7235,8 +7280,8 @@ msgstr "Onko laatikkosegmentoinnin API-pyyntö käynnissä"
 msgid "Box Select Has Selection"
 msgstr "Laatikkovalinnassa on valinta"
 
-msgid "Whether a valid box selection exists for SAM processing"
-msgstr "Onko SAM-käsittelylle kelvollinen laatikkovalinta"
+msgid "Whether a valid box selection exists for AI segmentation"
+msgstr ""
 
 msgid "Lasso Select SAM Pending"
 msgstr "Lassovalinnan SAM kesken"
@@ -7247,8 +7292,8 @@ msgstr "Onko lasso- tai maskisegmentoinnin API-pyyntö käynnissä"
 msgid "Lasso Select Has Selection"
 msgstr "Lassovalinnassa on valinta"
 
-msgid "Whether a valid lasso selection exists for SAM refinement"
-msgstr "Onko SAM-tarkennukselle kelvollinen lassovalinta"
+msgid "Whether a valid lasso selection exists for AI refinement"
+msgstr ""
 
 msgid "Lasso Creates Nodes"
 msgstr "Lasso luo noodeja"
@@ -7763,6 +7808,12 @@ msgstr "Avasiko irrotettu linkki jatkovalikon"
 msgid "Canvas position where the dragged link was released"
 msgstr "Kankaan kohta, johon vedetty linkki irrotettiin"
 
+msgid "Image Tools"
+msgstr ""
+
+msgid "No image tools are available right now"
+msgstr ""
+
 msgid "Group name"
 msgstr "Ryhmän nimi"
 
@@ -8110,8 +8161,8 @@ msgstr "Välimuistikuva, johon segmenttien peitot on sovellettu"
 msgid "Compressed Image"
 msgstr "Pakattu kuva"
 
-msgid "Compressed version of image used for SAM segmentation"
-msgstr "SAM-segmentointiin käytetty kuvan pakattu versio"
+msgid "Compressed version of the image sent for AI segmentation"
+msgstr ""
 
 msgid "Scene Gen Job ID"
 msgstr "Kohtausluonnin työn tunnus"
@@ -8140,8 +8191,8 @@ msgstr "Lähdehahmoreferenssin pysyvä tunnelmataulun kohteen tunnus"
 msgid "Component Source Segment"
 msgstr "Komponentin lähdesegmentti"
 
-msgid "Persistent SAM3 segment ID that guided this detail image"
-msgstr "Tätä yksityiskohtakuvaa ohjanneen SAM3-segmentin pysyvä tunnus"
+msgid "Persistent segment ID that guided this detail image"
+msgstr ""
 
 msgid "Component Name"
 msgstr "Komponentin nimi"
@@ -8806,8 +8857,8 @@ msgstr "Valittujen aktiivisten segmenttien määrä."
 msgid "Character Component Details"
 msgstr "Hahmokomponentin yksityiskohdat"
 
-msgid "Settings for SAM3-guided component detail images"
-msgstr "SAM3-ohjattujen komponentin yksityiskohtakuvien asetukset."
+msgid "Settings for mask-guided component detail images"
+msgstr ""
 
 msgid "Image to 3D Subtab"
 msgstr "Kuvasta 3D:ksi -alivälilehti"
@@ -9085,8 +9136,8 @@ msgstr "Monilassovalinta:"
 msgid "Draw another loop or press Enter to finish"
 msgstr "Piirtäkää toinen silmukka tai painakaa Enter lopettaaksenne."
 
-msgid "Finish & Refine with SAM3"
-msgstr "Viimeistele ja tarkenna SAM3:lla"
+msgid "Finish & Refine with AI"
+msgstr ""
 
 msgid "No segments yet"
 msgstr "Ei vielä segmenttejä"
@@ -9502,8 +9553,8 @@ msgstr "Poistaa kaikki huomiointivedot valitusta kuvasta."
 msgid "Identify and Select"
 msgstr "Tunnista ja valitse"
 
-msgid "Identify and select objects within box using SAM"
-msgstr "Tunnistaa ja valitsee objektit laatikon sisältä SAM:lla."
+msgid "Cut out the object inside the box with AI"
+msgstr ""
 
 msgid "No target image"
 msgstr "Ei kohdekuvaa"
@@ -9973,6 +10024,60 @@ msgstr "Kuva liitettiin leikepöydältä."
 msgid "Failed to save clipboard image: {error}"
 msgstr "Leikepöydän kuvan tallennus epäonnistui: {error}"
 
+msgid "Save SVG"
+msgstr ""
+
+msgid "Save the selected Vectorize result as an SVG file"
+msgstr ""
+
+msgid "Select a Vectorize result first"
+msgstr ""
+
+msgid "Couldn't save the SVG: {error}"
+msgstr ""
+
+msgid "SVG saved"
+msgstr ""
+
+msgid "Image Tool"
+msgstr ""
+
+msgid "Run an image tool on the selected image"
+msgstr ""
+
+msgid "Describe"
+msgstr ""
+
+msgid "What to cut out, which elements to split, or what the masked area should become"
+msgstr ""
+
+msgid "Run"
+msgstr ""
+
+msgid "e.g. the red chair"
+msgstr ""
+
+msgid "Optional: which elements to separate"
+msgstr ""
+
+msgid "Optional: how the vector version should look"
+msgstr ""
+
+msgid "e.g. a blue ceramic mug"
+msgstr ""
+
+msgid "Select one image first"
+msgstr ""
+
+msgid "No image model offers this tool right now"
+msgstr ""
+
+msgid "This is already running"
+msgstr ""
+
+msgid "Image tool failed"
+msgstr ""
+
 msgid "Generate 3D Model"
 msgstr "Luo 3D-malli"
 
@@ -10141,8 +10246,8 @@ msgstr "Referenssikuvaa ei löydy."
 msgid "Refine Selection"
 msgstr "Tarkenna valinta"
 
-msgid "Refine lasso selection using SAM"
-msgstr "Tarkentaa lassovalinnan SAM:lla."
+msgid "Refine the lasso selection into a clean cut-out with AI"
+msgstr ""
 
 msgid "No valid lasso loops"
 msgstr "Ei kelvollisia lassosilmukoita."
@@ -10297,8 +10402,8 @@ msgstr "Poistaa segmentin."
 msgid "Upload for Segmentation"
 msgstr "Lähetä segmentointia varten"
 
-msgid "Upload image for AI segmentation"
-msgstr "Lähettää kuvan AI-segmentointia varten."
+msgid "Prepare the image for AI segmentation"
+msgstr ""
 
 msgid "Image Index"
 msgstr "Kuvaindeksi"
@@ -10683,6 +10788,9 @@ msgstr "Segmentistä 3D:ksi"
 
 msgid "Open segment to 3D dialog for image segmentation and scene generation"
 msgstr "Avaa segmentistä 3D:ksi -valintaikkunan kuvan segmentointia ja kohtauksen luontia varten."
+
+msgid "Finish & Refine with SAM3"
+msgstr "Viimeistele ja tarkenna SAM3:lla"
 
 msgid "Segments ({count}):"
 msgstr "Segmentit ({count}):"
@@ -14696,9 +14804,6 @@ msgstr "Kaikki kanavat"
 msgid "Bump Map"
 msgstr "Kohoumakartta"
 
-msgid "Normal Map"
-msgstr "Normaalikartta"
-
 msgid "Bump + Normal Map"
 msgstr "Kohouma + normaalikartta"
 
@@ -15616,9 +15721,6 @@ msgid "Generate Mask with AI"
 msgstr ""
 
 msgid "Describe where the layer should show; AI generates a grayscale mask for it"
-msgstr ""
-
-msgid "Describe"
 msgstr ""
 
 msgid "What the mask shows, e.g. rust streaks, moss patches, chipped paint"
@@ -20283,9 +20385,6 @@ msgstr "Onko luodut materiaalit otettu käyttöön"
 msgid "Last error message from Lookdev 360 generation"
 msgstr "Viimeisin virheilmoitus Lookdev 360 -luonnista"
 
-msgid "Depth Map"
-msgstr "Syvyyskartta"
-
 msgid "Depth map image for lookdev generation"
 msgstr "Syvyyskarttakuva Lookdev-luontia varten"
 
@@ -21348,6 +21447,9 @@ msgstr "Lähettää keskusteluviestin WebSocketin kautta"
 
 msgid "Send shortcut text while preserving the main composer draft"
 msgstr "Lähettää pikatekstin ja säilyttää pääkirjoittimen luonnoksen"
+
+msgid "Leave draft text, media, and viewport marks in the composer"
+msgstr ""
 
 msgid "Converting handwriting…"
 msgstr "Muunnetaan käsinkirjoitusta…"

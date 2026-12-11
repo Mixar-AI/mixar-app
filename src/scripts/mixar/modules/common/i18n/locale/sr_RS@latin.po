@@ -5042,6 +5042,18 @@ msgid "Return from the aerial view to the camera"
 msgstr "Vraća se sa pogleda odozgo na kameru"
 
 # derived
+msgid "Set Aspect"
+msgstr "Postavi odnos"
+
+# derived
+msgid "Apply a director-facing aspect preset to native render settings"
+msgstr "Primenjuje postavku odnosa stranice za režiju na izvorna podešavanja renderinga"
+
+# derived
+msgid "Aspect"
+msgstr "Odnos"
+
+# derived
 msgid "Custom Aspect Ratio"
 msgstr "Prilagođeni odnos stranice"
 
@@ -5168,18 +5180,6 @@ msgstr "Primenjuje poznatu postavku žižne daljine na kameru aktivnog snimka"
 
 msgid "Lens"
 msgstr "Sočiva"
-
-# derived
-msgid "Set Aspect"
-msgstr "Postavi odnos"
-
-# derived
-msgid "Apply a director-facing aspect preset to native render settings"
-msgstr "Primenjuje postavku odnosa stranice za režiju na izvorna podešavanja renderinga"
-
-# derived
-msgid "Aspect"
-msgstr "Odnos"
 
 # derived
 msgid "Set Lens Type"
@@ -7730,6 +7730,70 @@ msgstr "Generisanje scene nije uspelo"
 msgid "Skipping '{name}': exported file is {size:.1f}MB (max {limit}MB)"
 msgstr "Preskakanje „{name}“: izvezena datoteka je {size:.1f}MB (najviše {limit}MB)"
 
+msgid "Remove Background"
+msgstr ""
+
+msgid "Cut the subject out onto a transparent background"
+msgstr ""
+
+msgid "Cut Out…"
+msgstr ""
+
+msgid "Cut out what you describe onto a transparent background"
+msgstr ""
+
+msgid "Split into Layers"
+msgstr ""
+
+msgid "Separate the background and each element into full-size layers"
+msgstr ""
+
+msgid "Upscale to 2K"
+msgstr ""
+
+msgid "Upscale without changing the content"
+msgstr ""
+
+msgid "Upscale to 4K"
+msgstr ""
+
+msgid "Upscale to 8K"
+msgstr ""
+
+msgid "Upscale without changing the content (costs more)"
+msgstr ""
+
+# derived
+msgid "Depth Map"
+msgstr "Mapa dubine"
+
+msgid "A grayscale depth map aligned to the image (near is white)"
+msgstr ""
+
+msgid "Normal Map"
+msgstr "Mapa normala"
+
+msgid "A tangent-space normal map aligned to the image"
+msgstr ""
+
+msgid "Vectorize to SVG…"
+msgstr ""
+
+msgid "Redraw the image as a layered SVG you can save"
+msgstr ""
+
+msgid "Edit Masked Area…"
+msgstr ""
+
+msgid "Change only the active mask's area and keep every other pixel"
+msgstr ""
+
+msgid "Describe what you want first"
+msgstr ""
+
+msgid "Make a mask on this image first (Magic Select, Box or Lasso)"
+msgstr ""
+
 # derived
 msgid "PBR generation failed"
 msgstr "PBR generisanje nije uspelo"
@@ -8357,33 +8421,8 @@ msgstr "Slanje zadatka rekonstrukcije nije uspelo"
 msgid "No image provided"
 msgstr "Nije data slika"
 
-# derived
-msgid "Image not uploaded"
-msgstr "Slika nije otpremljena"
-
-# derived
-msgid "No request_id in response"
-msgstr "Nema request_id u odgovoru"
-
-# derived
-msgid "Segmentation timed out; please try again"
-msgstr "Isteklo je vreme segmentacije; pokušajte ponovo"
-
-# derived
-msgid "Empty mask response"
-msgstr "Prazan odgovor maske"
-
-# derived
-msgid "Segmentation timed out"
-msgstr "Isteklo je vreme segmentacije"
-
-# derived
-msgid "Compression failed: {error}"
-msgstr "Kompresija nije uspela: {error}"
-
-# derived
-msgid "No job_id in response"
-msgstr "Nema job_id u odgovoru"
+msgid "Couldn't prepare the image"
+msgstr ""
 
 # derived
 msgid "Unsupported splat file type '{ext}' (expected .spz or .ply)"
@@ -8751,9 +8790,8 @@ msgstr "Izaberite model iz kataloga koji podržava 2+ referentne slike"
 msgid "Optional direction"
 msgstr "Opcioni smer"
 
-# derived
-msgid "Each component job generates the selected number of distinct views from its cutout and lossless SAM3 mask"
-msgstr "Svaki zadatak komponente generiše izabrani broj različitih pogleda iz svog isečka i SAM3 maske bez gubitka"
+msgid "Each component job generates the selected number of distinct views from its cutout and lossless mask"
+msgstr ""
 
 # derived
 msgid "Generate {components} Component(s) × {views} View(s)"
@@ -8993,9 +9031,8 @@ msgstr "Da li je API zahtev za segmentaciju kutijom u toku"
 msgid "Box Select Has Selection"
 msgstr "Izbor kutijom ima izbor"
 
-# derived
-msgid "Whether a valid box selection exists for SAM processing"
-msgstr "Da li postoji ispravan izbor kutijom za SAM obradu"
+msgid "Whether a valid box selection exists for AI segmentation"
+msgstr ""
 
 # derived
 msgid "Lasso Select SAM Pending"
@@ -9009,9 +9046,8 @@ msgstr "Da li je API zahtev za segmentaciju lasom/maskom u toku"
 msgid "Lasso Select Has Selection"
 msgstr "Izbor lasom ima izbor"
 
-# derived
-msgid "Whether a valid lasso selection exists for SAM refinement"
-msgstr "Da li postoji ispravan izbor lasom za SAM doradu"
+msgid "Whether a valid lasso selection exists for AI refinement"
+msgstr ""
 
 # derived
 msgid "Lasso Creates Nodes"
@@ -9673,6 +9709,12 @@ msgstr "Da li je otpuštena veza otvorila meni za nastavak"
 msgid "Canvas position where the dragged link was released"
 msgstr "Pozicija na platnu gde je prevučena veza otpuštena"
 
+msgid "Image Tools"
+msgstr ""
+
+msgid "No image tools are available right now"
+msgstr ""
+
 # derived
 msgid "Group name"
 msgstr "Ime grupe"
@@ -10115,9 +10157,8 @@ msgstr "Keširana slika sa primenjenim preklapanjima segmenata"
 msgid "Compressed Image"
 msgstr "Kompresovana slika"
 
-# derived
-msgid "Compressed version of image used for SAM segmentation"
-msgstr "Kompresovana verzija slike za SAM segmentaciju"
+msgid "Compressed version of the image sent for AI segmentation"
+msgstr ""
 
 # derived
 msgid "Scene Gen Job ID"
@@ -10155,9 +10196,8 @@ msgstr "Trajni ID stavke mudborda izvorne reference lika"
 msgid "Component Source Segment"
 msgstr "Izvorni segment komponente"
 
-# derived
-msgid "Persistent SAM3 segment ID that guided this detail image"
-msgstr "Trajni SAM3 ID segmenta koji je vodio ovu sliku detalja"
+msgid "Persistent segment ID that guided this detail image"
+msgstr ""
 
 # derived
 msgid "Component Name"
@@ -11030,9 +11070,8 @@ msgstr "Broj izabranih aktivnih segmenata"
 msgid "Character Component Details"
 msgstr "Detalji komponenti lika"
 
-# derived
-msgid "Settings for SAM3-guided component detail images"
-msgstr "Podešavanja za slike detalja komponenti vođene pomoću SAM3"
+msgid "Settings for mask-guided component detail images"
+msgstr ""
 
 # derived
 msgid "Image to 3D Subtab"
@@ -11398,9 +11437,8 @@ msgstr "Izbor više lasa:"
 msgid "Draw another loop or press Enter to finish"
 msgstr "Nacrtajte još jednu petlju ili pritisnite Enter da završite"
 
-# derived
-msgid "Finish & Refine with SAM3"
-msgstr "Završi i doradi pomoću SAM3"
+msgid "Finish & Refine with AI"
+msgstr ""
 
 # derived
 msgid "No segments yet"
@@ -11921,9 +11959,8 @@ msgstr "Uklanja svaki potez anotacije sa izabrane slike."
 msgid "Identify and Select"
 msgstr "Prepoznaj i izaberi"
 
-# derived
-msgid "Identify and select objects within box using SAM"
-msgstr "Prepoznaj i izaberi objekte unutar kutije pomoću SAM"
+msgid "Cut out the object inside the box with AI"
+msgstr ""
 
 # derived
 msgid "No target image"
@@ -12542,6 +12579,60 @@ msgstr "Nalepljena slika iz ostave"
 msgid "Failed to save clipboard image: {error}"
 msgstr "Čuvanje slike iz ostave nije uspelo: {error}"
 
+msgid "Save SVG"
+msgstr ""
+
+msgid "Save the selected Vectorize result as an SVG file"
+msgstr ""
+
+msgid "Select a Vectorize result first"
+msgstr ""
+
+msgid "Couldn't save the SVG: {error}"
+msgstr ""
+
+msgid "SVG saved"
+msgstr ""
+
+msgid "Image Tool"
+msgstr ""
+
+msgid "Run an image tool on the selected image"
+msgstr ""
+
+msgid "Describe"
+msgstr ""
+
+msgid "What to cut out, which elements to split, or what the masked area should become"
+msgstr ""
+
+msgid "Run"
+msgstr ""
+
+msgid "e.g. the red chair"
+msgstr ""
+
+msgid "Optional: which elements to separate"
+msgstr ""
+
+msgid "Optional: how the vector version should look"
+msgstr ""
+
+msgid "e.g. a blue ceramic mug"
+msgstr ""
+
+msgid "Select one image first"
+msgstr ""
+
+msgid "No image model offers this tool right now"
+msgstr ""
+
+msgid "This is already running"
+msgstr ""
+
+msgid "Image tool failed"
+msgstr ""
+
 # derived
 msgid "Generate 3D Model"
 msgstr "Generiši 3D model"
@@ -12765,9 +12856,8 @@ msgstr "Referentna slika nije pronađena"
 msgid "Refine Selection"
 msgstr "Doradi izbor"
 
-# derived
-msgid "Refine lasso selection using SAM"
-msgstr "Doradi izbor lasom pomoću SAM"
+msgid "Refine the lasso selection into a clean cut-out with AI"
+msgstr ""
 
 # derived
 msgid "No valid lasso loops"
@@ -12973,9 +13063,8 @@ msgstr "Obriši segment"
 msgid "Upload for Segmentation"
 msgstr "Otpremi za segmentaciju"
 
-# derived
-msgid "Upload image for AI segmentation"
-msgstr "Otpremi sliku za VI segmentaciju"
+msgid "Prepare the image for AI segmentation"
+msgstr ""
 
 # derived
 msgid "Image Index"
@@ -13483,6 +13572,10 @@ msgstr "Segment u 3D"
 # derived
 msgid "Open segment to 3D dialog for image segmentation and scene generation"
 msgstr "Otvori dijalog segmenta u 3D za segmentaciju slike i generisanje scene"
+
+# derived
+msgid "Finish & Refine with SAM3"
+msgstr "Završi i doradi pomoću SAM3"
 
 # derived
 msgid "Segments ({count}):"
@@ -18634,9 +18727,6 @@ msgstr "Svi kanali"
 msgid "Bump Map"
 msgstr "Mapa ispupčenja"
 
-msgid "Normal Map"
-msgstr "Mapa normala"
-
 # derived
 msgid "Bump + Normal Map"
 msgstr "Ispupčenje + mapa normala"
@@ -19843,9 +19933,6 @@ msgid "Generate Mask with AI"
 msgstr ""
 
 msgid "Describe where the layer should show; AI generates a grayscale mask for it"
-msgstr ""
-
-msgid "Describe"
 msgstr ""
 
 msgid "What the mask shows, e.g. rust streaks, moss patches, chipped paint"
@@ -25880,10 +25967,6 @@ msgid "Last error message from Lookdev 360 generation"
 msgstr "Poslednja poruka o grešci generisanja Lukdev 360"
 
 # derived
-msgid "Depth Map"
-msgstr "Mapa dubine"
-
-# derived
 msgid "Depth map image for lookdev generation"
 msgstr "Slika mape dubine za generisanje lukdeva"
 
@@ -27192,6 +27275,9 @@ msgstr "Šalje poruku ćaskanja preko WebSocket-a"
 # derived
 msgid "Send shortcut text while preserving the main composer draft"
 msgstr "Šalje tekst prečice i čuva nacrt glavnog polja za unos"
+
+msgid "Leave draft text, media, and viewport marks in the composer"
+msgstr ""
 
 # derived
 msgid "Converting handwriting…"

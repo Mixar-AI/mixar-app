@@ -4109,6 +4109,15 @@ msgstr "ﯽﯾﺍﻮﻫ ﯼﺎﻤﻧ ﺯﺍ ﺝﻭﺮﺧ"
 msgid "Return from the aerial view to the camera"
 msgstr "ﺩﺩﺮﮔ‌ﯽﻣﺮﺑ ﻦﯿﺑﺭﻭﺩ ﻪﺑ ﯽﯾﺍﻮﻫ ﯼﺎﻤﻧ ﺯﺍ"
 
+msgid "Set Aspect"
+msgstr "ﺖﺒﺴﻧ ﻢﯿﻈﻨﺗ"
+
+msgid "Apply a director-facing aspect preset to native render settings"
+msgstr "ﺪﻨﮐ‌ﯽﻣ ﻝﺎﻤﻋﺍ ﯽﻣﻮﺑ ﺭﺪﻧﺭ ﺕﺎﻤﯿﻈﻨﺗ ﯼﻭﺭ ﺍﺭ ﻥﺍﺩﺮﮔﺭﺎﮐ ﺐﺳﺎﻨﻣ ﺖﺒﺴﻧ ﻢﯿﻈﻨﺗ‌ﺶﯿﭘ ﮏﯾ"
+
+msgid "Aspect"
+msgstr "ﺖﺒﺴﻧ"
+
 msgid "Custom Aspect Ratio"
 msgstr "ﯽﺷﺭﺎﻔﺳ ﺮﯾﻮﺼﺗ ﺖﺒﺴﻧ"
 
@@ -4207,15 +4216,6 @@ msgstr "ﺪﻨﮐ‌ﯽﻣ ﻝﺎﻤﻋﺍ ﻝﺎﻌﻓ ﯼﺎﻤﻧ ﻦﯿﺑ�
 
 msgid "Lens"
 msgstr "ﺰﻨﻟ"
-
-msgid "Set Aspect"
-msgstr "ﺖﺒﺴﻧ ﻢﯿﻈﻨﺗ"
-
-msgid "Apply a director-facing aspect preset to native render settings"
-msgstr "ﺪﻨﮐ‌ﯽﻣ ﻝﺎﻤﻋﺍ ﯽﻣﻮﺑ ﺭﺪﻧﺭ ﺕﺎﻤﯿﻈﻨﺗ ﯼﻭﺭ ﺍﺭ ﻥﺍﺩﺮﮔﺭﺎﮐ ﺐﺳﺎﻨﻣ ﺖﺒﺴﻧ ﻢﯿﻈﻨﺗ‌ﺶﯿﭘ ﮏﯾ"
-
-msgid "Aspect"
-msgstr "ﺖﺒﺴﻧ"
 
 msgid "Set Lens Type"
 msgstr "ﺰﻨﻟ ﻉﻮﻧ ﻢﯿﻈﻨﺗ"
@@ -6272,6 +6272,69 @@ msgstr "ﺩﻮﺑ ﻖﻓﻮﻣﺎﻧ ﻪﻨﺤﺻ ﺪﯿﻟﻮﺗ"
 msgid "Skipping '{name}': exported file is {size:.1f}MB (max {limit}MB)"
 msgstr "({limit}MB ﻪﻨﯿﺸﯿﺑ) ﺖﺳﺍ {size:.1f}MB ﻩﺪﺷﺭﺩﺎﺻ ﻞﯾﺎﻓ :«{name}» ﻥﺪﺷ ﺩﺭ"
 
+msgid "Remove Background"
+msgstr ""
+
+msgid "Cut the subject out onto a transparent background"
+msgstr ""
+
+msgid "Cut Out…"
+msgstr ""
+
+msgid "Cut out what you describe onto a transparent background"
+msgstr ""
+
+msgid "Split into Layers"
+msgstr ""
+
+msgid "Separate the background and each element into full-size layers"
+msgstr ""
+
+msgid "Upscale to 2K"
+msgstr ""
+
+msgid "Upscale without changing the content"
+msgstr ""
+
+msgid "Upscale to 4K"
+msgstr ""
+
+msgid "Upscale to 8K"
+msgstr ""
+
+msgid "Upscale without changing the content (costs more)"
+msgstr ""
+
+msgid "Depth Map"
+msgstr "ﻖﻤﻋ ﻪﺸﻘﻧ"
+
+msgid "A grayscale depth map aligned to the image (near is white)"
+msgstr ""
+
+msgid "Normal Map"
+msgstr "ﻝﺎﻣﺮﻧ ﻪﺸﻘﻧ"
+
+msgid "A tangent-space normal map aligned to the image"
+msgstr ""
+
+msgid "Vectorize to SVG…"
+msgstr ""
+
+msgid "Redraw the image as a layered SVG you can save"
+msgstr ""
+
+msgid "Edit Masked Area…"
+msgstr ""
+
+msgid "Change only the active mask's area and keep every other pixel"
+msgstr ""
+
+msgid "Describe what you want first"
+msgstr ""
+
+msgid "Make a mask on this image first (Magic Select, Box or Lasso)"
+msgstr ""
+
 msgid "PBR generation failed"
 msgstr "ﺩﻮﺑ ﻖﻓﻮﻣﺎﻧ PBR ﺪﯿﻟﻮﺗ"
 
@@ -6749,26 +6812,8 @@ msgstr "ﺩﻮﺑ ﻖﻓﻮﻣﺎﻧ ﯼﺯﺎﺳﺯﺎﺑ ﺭﺎﮐ ﻝﺎﺳ�
 msgid "No image provided"
 msgstr "ﻩﺪﺸﻧ ﻩﺩﺍﺩ ﯼﺮﯾﻮﺼﺗ"
 
-msgid "Image not uploaded"
-msgstr "ﻩﺪﺸﻧ ﯼﺭﺍﺬﮔﺭﺎﺑ ﺮﯾﻮﺼﺗ"
-
-msgid "No request_id in response"
-msgstr "request_id ﺖﺴﯿﻧ ﺦﺳﺎﭘ ﺭﺩ"
-
-msgid "Segmentation timed out; please try again"
-msgstr "ﺪﯿﻨﮐ ﺵﻼ﻿ﺗ ﻩﺭﺎﺑﻭﺩ ﺎًﻔﻄﻟ ؛ﺪﺷ ﻡﺎﻤﺗ ﯼﺪﻨﺑ‌ﺶﺨﺑ ﺖﻠﻬﻣ"
-
-msgid "Empty mask response"
-msgstr "ﺖﺳﺍ ﯽﻟﺎﺧ ﮏﺳﺎﻣ ﺦﺳﺎﭘ"
-
-msgid "Segmentation timed out"
-msgstr "ﺪﺷ ﻡﺎﻤﺗ ﯼﺪﻨﺑ‌ﺶﺨﺑ ﺖﻠﻬﻣ"
-
-msgid "Compression failed: {error}"
-msgstr "{error} :ﺩﻮﺑ ﻖﻓﻮﻣﺎﻧ ﯼﺯﺎﺳ‌ﻩﺩﺮﺸﻓ"
-
-msgid "No job_id in response"
-msgstr "job_id ﺖﺴﯿﻧ ﺦﺳﺎﭘ ﺭﺩ"
+msgid "Couldn't prepare the image"
+msgstr ""
 
 msgid "Unsupported splat file type '{ext}' (expected .spz or .ply)"
 msgstr "(ply. ﺎﯾ spz. ﺭﺎﻈﺘﻧﺍ) ﺩﻮﺷ‌ﯽﻤﻧ ﯽﻧﺎﺒﯿﺘﺸﭘ «{ext}» ﺖﻠﭙﺳﺍ ﻞﯾﺎﻓ ﻉﻮﻧ"
@@ -7049,8 +7094,8 @@ msgstr "ﺪﯿﻨﮐ ﺏﺎﺨﺘﻧﺍ ﺪﻨﮐ ﯽﻧﺎﺒﯿﺘﺸﭘ ﺍ�
 msgid "Optional direction"
 msgstr "ﯼﺭﺎﯿﺘﺧﺍ ﺖﻬﺟ"
 
-msgid "Each component job generates the selected number of distinct views from its cutout and lossless SAM3 mask"
-msgstr "ﺪﻨﮐ‌ﯽﻣ ﺪﯿﻟﻮﺗ SAM3 ﻑﻼ﻿ﺗﺍ ﻥﻭﺪﺑ ﮏﺳﺎﻣ ﻭ ﺩﻮﺧ ﺵﺮﺑ ﺯﺍ ﺍﺭ ﺰﯾﺎﻤﺘﻣ ﯼﺎﻫﺪﯾﺩ ﻩﺪﺷ‌ﺏﺎﺨﺘﻧﺍ ﺭﺎﻤﺷ ءﺰﺟ ﺭﺎﮐ ﺮﻫ"
+msgid "Each component job generates the selected number of distinct views from its cutout and lossless mask"
+msgstr ""
 
 msgid "Generate {components} Component(s) × {views} View(s)"
 msgstr "ﺪﯾﺩ {views} × ءﺰﺟ {components} ﺪﯿﻟﻮﺗ"
@@ -7235,8 +7280,8 @@ msgstr "ﺖﺳﺍ ﻥﺎﯾﺮﺟ ﺭﺩ ﯼﺍ‌ﻪﺒﻌﺟ ﯼﺪﻨﺑ‌�
 msgid "Box Select Has Selection"
 msgstr "ﺩﺭﺍﺩ ﺏﺎﺨﺘﻧﺍ ﻪﺒﻌﺟ ﺏﺎﺨﺘﻧﺍ"
 
-msgid "Whether a valid box selection exists for SAM processing"
-msgstr "ﺩﺭﺍﺩ ﺩﻮﺟﻭ SAM ﺵﺯﺍﺩﺮﭘ ﯼﺍﺮﺑ ﺮﺒﺘﻌﻣ ﻪﺒﻌﺟ ﺏﺎﺨﺘﻧﺍ ﮏﯾ ﺎﯾﺁ"
+msgid "Whether a valid box selection exists for AI segmentation"
+msgstr ""
 
 msgid "Lasso Select SAM Pending"
 msgstr "ﺭﺎﻈﺘﻧﺍ ﺭﺩ SAM ﺪﻨﻤﮐ ﺏﺎﺨﺘﻧﺍ"
@@ -7247,8 +7292,8 @@ msgstr "ﺖﺳﺍ ﻥﺎﯾﺮﺟ ﺭﺩ ﮏﺳﺎﻣ/ﺪﻨﻤﮐ ﯼﺪﻨﺑ�
 msgid "Lasso Select Has Selection"
 msgstr "ﺩﺭﺍﺩ ﺏﺎﺨﺘﻧﺍ ﺪﻨﻤﮐ ﺏﺎﺨﺘﻧﺍ"
 
-msgid "Whether a valid lasso selection exists for SAM refinement"
-msgstr "ﺩﺭﺍﺩ ﺩﻮﺟﻭ SAM ﺶﯾﻻ﻿ﺎﭘ ﯼﺍﺮﺑ ﺮﺒﺘﻌﻣ ﺪﻨﻤﮐ ﺏﺎﺨﺘﻧﺍ ﮏﯾ ﺎﯾﺁ"
+msgid "Whether a valid lasso selection exists for AI refinement"
+msgstr ""
 
 msgid "Lasso Creates Nodes"
 msgstr "ﺩﺯﺎﺳ‌ﯽﻣ ﻩﺮﮔ ﺪﻨﻤﮐ"
@@ -7763,6 +7808,12 @@ msgstr "ﺩﺮﮐ ﺯﺎﺑ ﺍﺭ ﻪﻣﺍﺩﺍ ﯼﻮﻨﻣ ﻩﺪﺷﺎﻫ�
 msgid "Canvas position where the dragged link was released"
 msgstr "ﺪﺷ ﺎﻫﺭ ﺎﺠﻧﺁ ﻩﺪﺷ‌ﻩﺪﯿﺸﮐ ﺪﻧﻮﯿﭘ ﻪﮐ ﻡﻮﺑ ﺖﯿﻌﻗﻮﻣ"
 
+msgid "Image Tools"
+msgstr ""
+
+msgid "No image tools are available right now"
+msgstr ""
+
 msgid "Group name"
 msgstr "ﻩﻭﺮﮔ ﻡﺎﻧ"
 
@@ -8110,8 +8161,8 @@ msgstr "ﻩﺪﺷ ﻝﺎﻤﻋﺍ ﻥﺁ ﯼﻭﺭ ﺎﻫ‌ﺶﺨﺑ ﻢﻬﯾ�
 msgid "Compressed Image"
 msgstr "ﻩﺩﺮﺸﻓ ﺮﯾﻮﺼﺗ"
 
-msgid "Compressed version of image used for SAM segmentation"
-msgstr "ﺩﻭﺭ‌ﯽﻣ ﺭﺎﮐ ﻪﺑ SAM ﯼﺪﻨﺑ‌ﺶﺨﺑ ﯼﺍﺮﺑ ﻪﮐ ﺮﯾﻮﺼﺗ ﻩﺩﺮﺸﻓ ﻪﺨﺴﻧ"
+msgid "Compressed version of the image sent for AI segmentation"
+msgstr ""
 
 msgid "Scene Gen Job ID"
 msgstr "ﻪﻨﺤﺻ ﺪﯿﻟﻮﺗ ﺭﺎﮐ ﻪﺳﺎﻨﺷ"
@@ -8140,8 +8191,8 @@ msgstr "ﺃﺪﺒﻣ ﺖﯿﺼﺨﺷ ﻊﺟﺮﻣ ﯼﺍﺮﺑ ﺩﺭﻮﺑﺩ�
 msgid "Component Source Segment"
 msgstr "ءﺰﺟ ﺃﺪﺒﻣ ﺶﺨﺑ"
 
-msgid "Persistent SAM3 segment ID that guided this detail image"
-msgstr "ﺩﺮﮐ ﯽﯾﺎﻤﻨﻫﺍﺭ ﺍﺭ ﺕﺎﯿﺋﺰﺟ ﺮﯾﻮﺼﺗ ﻦﯾﺍ ﻪﮐ SAM3 ﺶﺨﺑ ﺭﺍﺪﯾﺎﭘ ﻪﺳﺎﻨﺷ"
+msgid "Persistent segment ID that guided this detail image"
+msgstr ""
 
 msgid "Component Name"
 msgstr "ءﺰﺟ ﻡﺎﻧ"
@@ -8806,8 +8857,8 @@ msgstr "ﻩﺪﺷ‌ﺏﺎﺨﺘﻧﺍ ﻝﺎﻌﻓ ﯼﺎﻫ‌ﺶﺨﺑ ﺩﺍ
 msgid "Character Component Details"
 msgstr "ﺖﯿﺼﺨﺷ ﯼﺍﺰﺟﺍ ﺕﺎﯿﺋﺰﺟ"
 
-msgid "Settings for SAM3-guided component detail images"
-msgstr "SAM3 ﯽﯾﺎﻤﻨﻫﺍﺭ ﺎﺑ ﺍﺰﺟﺍ ﺕﺎﯿﺋﺰﺟ ﺮﯾﻭﺎﺼﺗ ﺕﺎﻤﯿﻈﻨﺗ"
+msgid "Settings for mask-guided component detail images"
+msgstr ""
 
 msgid "Image to 3D Subtab"
 msgstr "ﯼﺪﻌﺑ‌ﻪﺳ ﻪﺑ ﺮﯾﻮﺼﺗ ﻪﻧﺎﺑﺯﺮﯾﺯ"
@@ -9085,8 +9136,8 @@ msgstr ":ﻪﻧﺎﮔﺪﻨﭼ ﯼﺪﻨﻤﮐ ﺏﺎﺨﺘﻧﺍ"
 msgid "Draw another loop or press Enter to finish"
 msgstr "ﺪﯿﻫﺩ ﺭﺎﺸﻓ ﺍﺭ Enter ﻥﺎﯾﺎﭘ ﯼﺍﺮﺑ ﺎﯾ ﺪﯿﺸﮑﺑ ﯼﺮﮕﯾﺩ ﻪﻘﻠﺣ"
 
-msgid "Finish & Refine with SAM3"
-msgstr "SAM3 ﺎﺑ ﺡﻼ﻿ﺻﺍ ﻭ ﻥﺎﯾﺎﭘ"
+msgid "Finish & Refine with AI"
+msgstr ""
 
 msgid "No segments yet"
 msgstr "ﺖﺴﯿﻧ ﯽﺸﺨﺑ ﺯﻮﻨﻫ"
@@ -9502,8 +9553,8 @@ msgstr ".ﺪﻨﮐ‌ﯽﻣ ﻑﺬﺣ ﻩﺪﺷ‌ﺏﺎﺨﺘﻧﺍ ﺮﯾﻮ�
 msgid "Identify and Select"
 msgstr "ﺏﺎﺨﺘﻧﺍ ﻭ ﯽﯾﺎﺳﺎﻨﺷ"
 
-msgid "Identify and select objects within box using SAM"
-msgstr "ﺪﻨﮐ‌ﯽﻣ ﺏﺎﺨﺘﻧﺍ ﻭ ﯽﯾﺎﺳﺎﻨﺷ SAM ﺎﺑ ﺍﺭ ﻪﺒﻌﺟ ﻞﺧﺍﺩ ءﺎﯿﺷﺍ"
+msgid "Cut out the object inside the box with AI"
+msgstr ""
 
 msgid "No target image"
 msgstr "ﺖﺴﯿﻧ ﯽﻓﺪﻫ ﺮﯾﻮﺼﺗ"
@@ -9973,6 +10024,60 @@ msgstr "ﺪﺷ ﻩﺪﻧﺎﺒﺴﭼ ﺩﺭﻮﺒﭙﯿﻠﮐ ﺯﺍ ﺮﯾﻮ�
 msgid "Failed to save clipboard image: {error}"
 msgstr "{error} :ﺩﻮﺑ ﻖﻓﻮﻣﺎﻧ ﺩﺭﻮﺒﭙﯿﻠﮐ ﺮﯾﻮﺼﺗ ﻩﺮﯿﺧﺫ"
 
+msgid "Save SVG"
+msgstr ""
+
+msgid "Save the selected Vectorize result as an SVG file"
+msgstr ""
+
+msgid "Select a Vectorize result first"
+msgstr ""
+
+msgid "Couldn't save the SVG: {error}"
+msgstr ""
+
+msgid "SVG saved"
+msgstr ""
+
+msgid "Image Tool"
+msgstr ""
+
+msgid "Run an image tool on the selected image"
+msgstr ""
+
+msgid "Describe"
+msgstr ""
+
+msgid "What to cut out, which elements to split, or what the masked area should become"
+msgstr ""
+
+msgid "Run"
+msgstr ""
+
+msgid "e.g. the red chair"
+msgstr ""
+
+msgid "Optional: which elements to separate"
+msgstr ""
+
+msgid "Optional: how the vector version should look"
+msgstr ""
+
+msgid "e.g. a blue ceramic mug"
+msgstr ""
+
+msgid "Select one image first"
+msgstr ""
+
+msgid "No image model offers this tool right now"
+msgstr ""
+
+msgid "This is already running"
+msgstr ""
+
+msgid "Image tool failed"
+msgstr ""
+
 msgid "Generate 3D Model"
 msgstr "ﯼﺪﻌﺑ‌ﻪﺳ ﻝﺪﻣ ﺪﯿﻟﻮﺗ"
 
@@ -10141,8 +10246,8 @@ msgstr "ﺪﺸﻧ ﺍﺪﯿﭘ ﻊﺟﺮﻣ ﺮﯾﻮﺼﺗ"
 msgid "Refine Selection"
 msgstr "ﺏﺎﺨﺘﻧﺍ ﺡﻼ﻿ﺻﺍ"
 
-msgid "Refine lasso selection using SAM"
-msgstr "ﺪﻨﮐ‌ﯽﻣ ﺡﻼ﻿ﺻﺍ SAM ﺎﺑ ﺍﺭ ﯼﺪﻨﻤﮐ ﺏﺎﺨﺘﻧﺍ"
+msgid "Refine the lasso selection into a clean cut-out with AI"
+msgstr ""
 
 msgid "No valid lasso loops"
 msgstr "ﺖﺴﯿﻧ ﯼﺮﺒﺘﻌﻣ ﯼﺪﻨﻤﮐ ﻪﻘﻠﺣ"
@@ -10297,8 +10402,8 @@ msgstr "ﺪﻨﮐ‌ﯽﻣ ﻑﺬﺣ ﺍﺭ ﺶﺨﺑ ﮏﯾ"
 msgid "Upload for Segmentation"
 msgstr "ﯼﺪﻨﺑ‌ﺶﺨﺑ ﯼﺍﺮﺑ ﯼﺭﺍﺬﮔﺭﺎﺑ"
 
-msgid "Upload image for AI segmentation"
-msgstr "ﺪﻨﮐ‌ﯽﻣ ﯼﺭﺍﺬﮔﺭﺎﺑ ﯽﻋﻮﻨﺼﻣ ﺵﻮﻫ ﯼﺪﻨﺑ‌ﺶﺨﺑ ﯼﺍﺮﺑ ﺍﺭ ﺮﯾﻮﺼﺗ"
+msgid "Prepare the image for AI segmentation"
+msgstr ""
 
 msgid "Image Index"
 msgstr "ﺮﯾﻮﺼﺗ ﻪﯾﺎﻤﻧ"
@@ -10683,6 +10788,9 @@ msgstr "ﯼﺪﻌﺑ‌ﻪﺳ ﻪﺑ ﺶﺨﺑ"
 
 msgid "Open segment to 3D dialog for image segmentation and scene generation"
 msgstr "ﺪﻨﮐ‌ﯽﻣ ﺯﺎﺑ ﻪﻨﺤﺻ ﺪﯿﻟﻮﺗ ﻭ ﺮﯾﻮﺼﺗ ﯼﺪﻨﺑ‌ﺶﺨﺑ ﯼﺍﺮﺑ ﺍﺭ ﯼﺪﻌﺑ‌ﻪﺳ ﻪﺑ ﺶﺨﺑ ﺭﺩﺎﮐ"
+
+msgid "Finish & Refine with SAM3"
+msgstr "SAM3 ﺎﺑ ﺡﻼ﻿ﺻﺍ ﻭ ﻥﺎﯾﺎﭘ"
 
 msgid "Segments ({count}):"
 msgstr ":({count}) ﺎﻫ‌ﺶﺨﺑ"
@@ -14696,9 +14804,6 @@ msgstr "ﺎﻫ‌ﻝﺎﻧﺎﮐ ﻪﻤﻫ"
 msgid "Bump Map"
 msgstr "ﯽﮕﺘﺴﺟﺮﺑ ﻪﺸﻘﻧ"
 
-msgid "Normal Map"
-msgstr "ﻝﺎﻣﺮﻧ ﻪﺸﻘﻧ"
-
 msgid "Bump + Normal Map"
 msgstr "ﻝﺎﻣﺮﻧ ﻪﺸﻘﻧ + ﯽﮕﺘﺴﺟﺮﺑ"
 
@@ -15616,9 +15721,6 @@ msgid "Generate Mask with AI"
 msgstr ""
 
 msgid "Describe where the layer should show; AI generates a grayscale mask for it"
-msgstr ""
-
-msgid "Describe"
 msgstr ""
 
 msgid "What the mask shows, e.g. rust streaks, moss patches, chipped paint"
@@ -20283,9 +20385,6 @@ msgstr "ﺪﻧﺍ‌ﻩﺪﺷ ﻝﺎﻤﻋﺍ ﻩﺪﺷﺪﯿﻟﻮﺗ ﺩﺍﻮ
 msgid "Last error message from Lookdev 360 generation"
 msgstr "360 ﺮﻫﺎﻇ ﻪﻌﺳﻮﺗ ﺪﯿﻟﻮﺗ ﯼﺎﻄﺧ ﻡﺎﯿﭘ ﻦﯾﺮﺧﺁ"
 
-msgid "Depth Map"
-msgstr "ﻖﻤﻋ ﻪﺸﻘﻧ"
-
 msgid "Depth map image for lookdev generation"
 msgstr "ﺮﻫﺎﻇ ﻪﻌﺳﻮﺗ ﺪﯿﻟﻮﺗ ﯼﺍﺮﺑ ﻖﻤﻋ ﻪﺸﻘﻧ ﺮﯾﻮﺼﺗ"
 
@@ -21348,6 +21447,9 @@ msgstr "ﺪﺘﺳﺮﻓ‌ﯽﻣ WebSocket ﻩﺍﺭ ﺯﺍ ﺍﺭ ﻮﮕﺘﻔ�
 
 msgid "Send shortcut text while preserving the main composer draft"
 msgstr "ﺪﻨﮐ‌ﯽﻣ ﻆﻔﺣ ﺍﺭ ﯽﻠﺻﺍ ﺭﺎﺘﺷﻮﻧ ﻪﺒﻌﺟ ﺲﯾﻮﻧ‌ﺶﯿﭘ ﻭ ﺪﺘﺳﺮﻓ‌ﯽﻣ ﺍﺭ ﺮﺒﻧﺎﯿﻣ ﻦﺘﻣ"
+
+msgid "Leave draft text, media, and viewport marks in the composer"
+msgstr ""
 
 msgid "Converting handwriting…"
 msgstr "…ﻂﺧ‌ﺖﺳﺩ ﻞﯾﺪﺒﺗ ﻝﺎﺣ ﺭﺩ"

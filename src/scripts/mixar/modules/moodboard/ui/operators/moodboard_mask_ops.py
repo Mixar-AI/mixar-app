@@ -270,7 +270,7 @@ class MIXIE_OT_moodboard_apply_box_mask(Operator):
 
 
 class MIXIE_OT_moodboard_lasso_tool(Operator):
-    """Capture one or more freeform loops for SAM3 refinement."""
+    """Capture one or more freeform loops to refine into cut-outs with AI."""
     bl_idname = "mixie.moodboard_lasso_tool"
     bl_label = "Multi-Lasso Mask"
     bl_description = "Draw loops, release after each one, then press Enter to refine with SAM3 (L)"

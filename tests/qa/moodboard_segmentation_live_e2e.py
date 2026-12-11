@@ -1,16 +1,16 @@
 #!/usr/bin/env python3
 # SPDX-FileCopyrightText: 2026 Adeveda Enterprises Private Limited
 # SPDX-License-Identifier: GPL-2.0-or-later
-"""Magic Select against the REAL backend and SAM3 GPU service (spends credits).
+"""Magic Select against the REAL backend's ``segment`` image task (spends credits).
 
-Opt-in companion to ``moodboard_segmentation_e2e.py`` (which replaces the SAM manager with
+Opt-in companion to ``moodboard_segmentation_e2e.py`` (which replaces the segmentation manager with
 a fixture): this one keeps the real ``SceneSegmentManager`` so the whole transport is
-exercised — JPEG upload, ``/segment/point``, polling, mask download, compositing. It draws
+exercised — local JPEG prep, the ``image_gen`` submit, polling, cut-out download, compositing. It draws
 its own reference (an apple and a mug on a table, rendered in-app with PIL so nothing
 personal leaves the machine), clicks the apple, the mug and the bare wall, and records the
 wall-clock time and state transitions of each click plus the toasts on screen.
 
-Cost: three ``scene_segment_point`` credits on the account the build logs in with.
+Cost: three ``image_gen`` charges (one per click) on the account the build logs in with.
 Set QA_HARNESS, MIXAR_QA_PORT and QA_SCENARIO_OUT; inspect ``probe.json`` and the PNGs.
 """
 

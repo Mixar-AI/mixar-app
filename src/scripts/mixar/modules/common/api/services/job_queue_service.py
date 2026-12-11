@@ -187,6 +187,34 @@ class JobQueueService(BaseService):
             timeout=timeout,
         )
 
+    def enqueue_sync(
+        self,
+        job_type: str,
+        model: str,
+        payload: dict,
+        idempotency_key: Optional[str] = None,
+        timeout: float = 120.0,
+    ) -> APIResponse:
+        """POST /job-queue/jobs (synchronous).
+
+        Background threads only — for a tool that owns its own small job
+        lifecycle (the mask tools' cut-outs) rather than a queue card.
+        """
+        from mixar.modules.common.job_queue.core.blocked_features import check_direct_submit
+        check_direct_submit()
+        _require_auth()
+        body = {
+            "service": job_type,
+            "model": model,
+            "payload": payload,
+            "idempotency_key": idempotency_key or str(uuid.uuid4()),
+        }
+        origin = _submit_origin.get()
+        extra = {"headers": {ORIGIN_HEADER: origin}} if origin else {}
+        return self._normalize_response(
+            self.post("jobs", json=body, timeout=timeout, **extra)
+        )
+
     def stage_media(
         self,
         *,

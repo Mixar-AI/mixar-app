@@ -4109,6 +4109,15 @@ msgstr "हवाई दृश्य छोड़ें"
 msgid "Return from the aerial view to the camera"
 msgstr "हवाई दृश्य से प्रतिबिंबक पर लौटता है"
 
+msgid "Set Aspect"
+msgstr "पक्षानुपात सेट करें"
+
+msgid "Apply a director-facing aspect preset to native render settings"
+msgstr "मूल प्रतिपादन सेटिंग्स पर निर्देशक-उन्मुख पक्षानुपात प्रीसेट लागू करता है"
+
+msgid "Aspect"
+msgstr "पक्षानुपात"
+
 msgid "Custom Aspect Ratio"
 msgstr "कस्टम पक्षानुपात"
 
@@ -4207,15 +4216,6 @@ msgstr "सक्रिय शॉट प्रतिबिंबक पर ए�
 
 msgid "Lens"
 msgstr "केन्द्रण-वीक्ष"
-
-msgid "Set Aspect"
-msgstr "पक्षानुपात सेट करें"
-
-msgid "Apply a director-facing aspect preset to native render settings"
-msgstr "मूल प्रतिपादन सेटिंग्स पर निर्देशक-उन्मुख पक्षानुपात प्रीसेट लागू करता है"
-
-msgid "Aspect"
-msgstr "पक्षानुपात"
 
 msgid "Set Lens Type"
 msgstr "लेंस प्रकार सेट करें"
@@ -6272,6 +6272,69 @@ msgstr "दृश्य जनरेशन विफल"
 msgid "Skipping '{name}': exported file is {size:.1f}MB (max {limit}MB)"
 msgstr "'{name}' छोड़ा जा रहा है: निर्यात की गई संचिका {size:.1f}MB है (अधिकतम {limit}MB)"
 
+msgid "Remove Background"
+msgstr ""
+
+msgid "Cut the subject out onto a transparent background"
+msgstr ""
+
+msgid "Cut Out…"
+msgstr ""
+
+msgid "Cut out what you describe onto a transparent background"
+msgstr ""
+
+msgid "Split into Layers"
+msgstr ""
+
+msgid "Separate the background and each element into full-size layers"
+msgstr ""
+
+msgid "Upscale to 2K"
+msgstr ""
+
+msgid "Upscale without changing the content"
+msgstr ""
+
+msgid "Upscale to 4K"
+msgstr ""
+
+msgid "Upscale to 8K"
+msgstr ""
+
+msgid "Upscale without changing the content (costs more)"
+msgstr ""
+
+msgid "Depth Map"
+msgstr "गहनता मैप"
+
+msgid "A grayscale depth map aligned to the image (near is white)"
+msgstr ""
+
+msgid "Normal Map"
+msgstr "नॉर्मल मैप"
+
+msgid "A tangent-space normal map aligned to the image"
+msgstr ""
+
+msgid "Vectorize to SVG…"
+msgstr ""
+
+msgid "Redraw the image as a layered SVG you can save"
+msgstr ""
+
+msgid "Edit Masked Area…"
+msgstr ""
+
+msgid "Change only the active mask's area and keep every other pixel"
+msgstr ""
+
+msgid "Describe what you want first"
+msgstr ""
+
+msgid "Make a mask on this image first (Magic Select, Box or Lasso)"
+msgstr ""
+
 msgid "PBR generation failed"
 msgstr "PBR जनरेशन विफल"
 
@@ -6749,26 +6812,8 @@ msgstr "पुनर्निर्माण जॉब सबमिट नही
 msgid "No image provided"
 msgstr "कोई छवि नहीं दी गई"
 
-msgid "Image not uploaded"
-msgstr "छवि अपलोड नहीं हुई"
-
-msgid "No request_id in response"
-msgstr "प्रतिक्रिया में request_id नहीं है"
-
-msgid "Segmentation timed out; please try again"
-msgstr "विभाजन का समय समाप्त; कृपया पुनः प्रयास करें"
-
-msgid "Empty mask response"
-msgstr "खाली आवरण प्रतिक्रिया"
-
-msgid "Segmentation timed out"
-msgstr "विभाजन का समय समाप्त"
-
-msgid "Compression failed: {error}"
-msgstr "संपीड़न विफल: {error}"
-
-msgid "No job_id in response"
-msgstr "प्रतिक्रिया में job_id नहीं है"
+msgid "Couldn't prepare the image"
+msgstr ""
 
 msgid "Unsupported splat file type '{ext}' (expected .spz or .ply)"
 msgstr "असमर्थित स्प्लैट संचिका प्रकार '{ext}' (.spz या .ply अपेक्षित)"
@@ -7049,8 +7094,8 @@ msgstr "2+ संदर्भ छवियों का समर्थन क�
 msgid "Optional direction"
 msgstr "वैकल्पिक दिशा"
 
-msgid "Each component job generates the selected number of distinct views from its cutout and lossless SAM3 mask"
-msgstr "हर घटक जॉब अपने कटआउट और दोषरहित SAM3 आवरण से चयनित संख्या में अलग दृश्य उत्पन्न करता है"
+msgid "Each component job generates the selected number of distinct views from its cutout and lossless mask"
+msgstr ""
 
 msgid "Generate {components} Component(s) × {views} View(s)"
 msgstr "{components} घटक × {views} दृश्य उत्पन्न करें"
@@ -7235,8 +7280,8 @@ msgstr "क्या सन्दूक विभाजन API अनुरो�
 msgid "Box Select Has Selection"
 msgstr "सन्दूक चयन में चयन है"
 
-msgid "Whether a valid box selection exists for SAM processing"
-msgstr "क्या SAM प्रोसेसिंग के लिए मान्य सन्दूक चयन मौजूद है"
+msgid "Whether a valid box selection exists for AI segmentation"
+msgstr ""
 
 msgid "Lasso Select SAM Pending"
 msgstr "लैसो चयन SAM लंबित"
@@ -7247,8 +7292,8 @@ msgstr "क्या लैसो/आवरण विभाजन API अनु�
 msgid "Lasso Select Has Selection"
 msgstr "लैसो चयन में चयन है"
 
-msgid "Whether a valid lasso selection exists for SAM refinement"
-msgstr "क्या SAM परिष्करण के लिए मान्य लैसो चयन मौजूद है"
+msgid "Whether a valid lasso selection exists for AI refinement"
+msgstr ""
 
 msgid "Lasso Creates Nodes"
 msgstr "लैसो ग्रन्थियाँ बनाता है"
@@ -7763,6 +7808,12 @@ msgstr "क्या छोड़ा गया लिंक जारी-रख�
 msgid "Canvas position where the dragged link was released"
 msgstr "चित्रपटी पर वह स्थिति जहाँ खींचा गया लिंक छोड़ा गया"
 
+msgid "Image Tools"
+msgstr ""
+
+msgid "No image tools are available right now"
+msgstr ""
+
 msgid "Group name"
 msgstr "समूह नाम"
 
@@ -8110,8 +8161,8 @@ msgstr "खंड ओवरले लगी कैश की गई छवि"
 msgid "Compressed Image"
 msgstr "संपीड़ित छवि"
 
-msgid "Compressed version of image used for SAM segmentation"
-msgstr "SAM विभाजन के लिए प्रयुक्त छवि का संपीड़ित संस्करण"
+msgid "Compressed version of the image sent for AI segmentation"
+msgstr ""
 
 msgid "Scene Gen Job ID"
 msgstr "दृश्य जनरेशन जॉब ID"
@@ -8140,8 +8191,8 @@ msgstr "स्रोत पात्र संदर्भ का स्था�
 msgid "Component Source Segment"
 msgstr "घटक स्रोत खंड"
 
-msgid "Persistent SAM3 segment ID that guided this detail image"
-msgstr "इस डिटेल छवि का मार्गदर्शन करने वाला स्थायी SAM3 खंड ID"
+msgid "Persistent segment ID that guided this detail image"
+msgstr ""
 
 msgid "Component Name"
 msgstr "घटक नाम"
@@ -8806,8 +8857,8 @@ msgstr "चयनित सक्रिय खंडों की संख्�
 msgid "Character Component Details"
 msgstr "पात्र घटक विवरण"
 
-msgid "Settings for SAM3-guided component detail images"
-msgstr "SAM3-निर्देशित घटक विवरण छवियों की सेटिंग्स"
+msgid "Settings for mask-guided component detail images"
+msgstr ""
 
 msgid "Image to 3D Subtab"
 msgstr "छवि से 3D उप-टैब"
@@ -9085,8 +9136,8 @@ msgstr "बहु-लैसो चयन:"
 msgid "Draw another loop or press Enter to finish"
 msgstr "एक और लूप बनाएँ या समाप्त करने के लिए Enter दबाएँ"
 
-msgid "Finish & Refine with SAM3"
-msgstr "समाप्त करें और SAM3 से परिष्कृत करें"
+msgid "Finish & Refine with AI"
+msgstr ""
 
 msgid "No segments yet"
 msgstr "अभी कोई खंड नहीं"
@@ -9502,8 +9553,8 @@ msgstr "चयनित छवि से सभी एनोटेशन स्�
 msgid "Identify and Select"
 msgstr "पहचानें और चुनें"
 
-msgid "Identify and select objects within box using SAM"
-msgstr "SAM का उपयोग करके सन्दूक के भीतर वस्तुओं को पहचानें और चुनें"
+msgid "Cut out the object inside the box with AI"
+msgstr ""
 
 msgid "No target image"
 msgstr "कोई लक्ष्य छवि नहीं"
@@ -9973,6 +10024,60 @@ msgstr "क्लिपबोर्ड से छवि चिपकाई ग�
 msgid "Failed to save clipboard image: {error}"
 msgstr "क्लिपबोर्ड छवि सहेजने में विफल: {error}"
 
+msgid "Save SVG"
+msgstr ""
+
+msgid "Save the selected Vectorize result as an SVG file"
+msgstr ""
+
+msgid "Select a Vectorize result first"
+msgstr ""
+
+msgid "Couldn't save the SVG: {error}"
+msgstr ""
+
+msgid "SVG saved"
+msgstr ""
+
+msgid "Image Tool"
+msgstr ""
+
+msgid "Run an image tool on the selected image"
+msgstr ""
+
+msgid "Describe"
+msgstr ""
+
+msgid "What to cut out, which elements to split, or what the masked area should become"
+msgstr ""
+
+msgid "Run"
+msgstr ""
+
+msgid "e.g. the red chair"
+msgstr ""
+
+msgid "Optional: which elements to separate"
+msgstr ""
+
+msgid "Optional: how the vector version should look"
+msgstr ""
+
+msgid "e.g. a blue ceramic mug"
+msgstr ""
+
+msgid "Select one image first"
+msgstr ""
+
+msgid "No image model offers this tool right now"
+msgstr ""
+
+msgid "This is already running"
+msgstr ""
+
+msgid "Image tool failed"
+msgstr ""
+
 msgid "Generate 3D Model"
 msgstr "3D मॉडल उत्पन्न करें"
 
@@ -10141,8 +10246,8 @@ msgstr "संदर्भ छवि नहीं मिली"
 msgid "Refine Selection"
 msgstr "चयन परिष्कृत करें"
 
-msgid "Refine lasso selection using SAM"
-msgstr "SAM का उपयोग करके लैसो चयन परिष्कृत करें"
+msgid "Refine the lasso selection into a clean cut-out with AI"
+msgstr ""
 
 msgid "No valid lasso loops"
 msgstr "कोई मान्य लैसो लूप नहीं"
@@ -10297,8 +10402,8 @@ msgstr "एक खंड मिटाएँ"
 msgid "Upload for Segmentation"
 msgstr "विभाजन के लिए अपलोड करें"
 
-msgid "Upload image for AI segmentation"
-msgstr "AI विभाजन के लिए छवि अपलोड करें"
+msgid "Prepare the image for AI segmentation"
+msgstr ""
 
 msgid "Image Index"
 msgstr "छवि सूचकांक"
@@ -10683,6 +10788,9 @@ msgstr "खंड से 3D"
 
 msgid "Open segment to 3D dialog for image segmentation and scene generation"
 msgstr "छवि विभाजन और दृश्य जनरेशन के लिए 'खंड से 3D' संवाद खोलें"
+
+msgid "Finish & Refine with SAM3"
+msgstr "समाप्त करें और SAM3 से परिष्कृत करें"
 
 msgid "Segments ({count}):"
 msgstr "खंड ({count}):"
@@ -14696,9 +14804,6 @@ msgstr "सभी सरणियाँ"
 msgid "Bump Map"
 msgstr "उभार मानचित्र"
 
-msgid "Normal Map"
-msgstr "नॉर्मल मैप"
-
 msgid "Bump + Normal Map"
 msgstr "उभार + नॉर्मल मैप"
 
@@ -15616,9 +15721,6 @@ msgid "Generate Mask with AI"
 msgstr ""
 
 msgid "Describe where the layer should show; AI generates a grayscale mask for it"
-msgstr ""
-
-msgid "Describe"
 msgstr ""
 
 msgid "What the mask shows, e.g. rust streaks, moss patches, chipped paint"
@@ -20283,9 +20385,6 @@ msgstr "क्या उत्पन्न पदार्थ लागू क�
 msgid "Last error message from Lookdev 360 generation"
 msgstr "Lookdev 360 जनरेशन का अंतिम त्रुटि संदेश"
 
-msgid "Depth Map"
-msgstr "गहनता मैप"
-
 msgid "Depth map image for lookdev generation"
 msgstr "Lookdev जनरेशन के लिए गहनता मैप छवि"
 
@@ -21348,6 +21447,9 @@ msgstr "WebSocket के ज़रिए चैट संदेश भेजत�
 
 msgid "Send shortcut text while preserving the main composer draft"
 msgstr "मुख्य कंपोज़र ड्राफ़्ट सुरक्षित रखते हुए शॉर्टकट पाठ भेजता है"
+
+msgid "Leave draft text, media, and viewport marks in the composer"
+msgstr ""
 
 msgid "Converting handwriting…"
 msgstr "हस्तलेखन रूपांतरित हो रहा है…"
