@@ -23,6 +23,7 @@ from contextlib import contextmanager
 from datetime import datetime, timezone
 
 from mixar.config.logging_config import get_logger
+from .png_encode import PNG_SIGNATURE, encode_rgba_png, float_pixels_to_rgba
 
 logger = get_logger(__name__)
 
@@ -33,7 +34,7 @@ IMAGE_SPACING = 50.0  # Gap between images
 
 
 def _png_signature() -> bytes:
-    return b'\x89PNG\r\n\x1a\n'
+    return PNG_SIGNATURE
 
 
 def image_to_rgba_array(image: bpy.types.Image):
@@ -51,21 +52,26 @@ def image_to_rgba_array(image: bpy.types.Image):
     single memcpy-style bulk read, and the conversion below matches the old
     ``int()`` truncation semantics exactly.
     """
+    width, height = image.size
+    return float_pixels_to_rgba(read_image_pixels(image), width, height)
+
+
+def read_image_pixels(image: bpy.types.Image):
+    """The image's float RGBA pixels as one flat numpy buffer (main thread).
+
+    One ``foreach_get`` bulk read; everything after it (convert, encode) is
+    ``bpy``-free and may run on a worker thread (``png_encode``).
+    """
     import numpy as np
 
     width, height = image.size
     flat = np.empty(width * height * 4, dtype=np.float32)
     image.pixels.foreach_get(flat)
-    rgba = np.clip(flat * 255.0, 0.0, 255.0).astype(np.uint8)
-    return rgba.reshape(height, width, 4)[::-1]
+    return flat
 
 
-def image_to_png_bytes(image: bpy.types.Image) -> bytes:
-    """Convert a Blender Image to PNG bytes."""
-    import struct
-    import zlib
-
-    # Ensure image has pixels loaded
+def ensure_pixels_loaded(image: bpy.types.Image) -> bool:
+    """Whether the image has pixel data, loading it first when it can."""
     if image.pixels is None or len(image.pixels) == 0:
         # Try to force pixel data to load (packed images may not be decoded yet).
         # Skip reload for generated images — they have no file source, and
@@ -75,8 +81,12 @@ def image_to_png_bytes(image: bpy.types.Image) -> bytes:
                 image.reload()
             except Exception:
                 pass
+    return image.pixels is not None and len(image.pixels) > 0
 
-    if image.pixels is None or len(image.pixels) == 0:
+
+def image_to_png_bytes(image: bpy.types.Image) -> bytes:
+    """Convert a Blender Image to PNG bytes."""
+    if not ensure_pixels_loaded(image):
         # Fall back to packed file data if available
         if image.packed_file and image.packed_file.data:
             packed_data = bytes(image.packed_file.data)
@@ -84,39 +94,7 @@ def image_to_png_bytes(image: bpy.types.Image) -> bytes:
                 return packed_data
         raise ValueError(f"Image '{image.name}' has no pixel data")
 
-    # Get image dimensions
-    width, height = image.size
-
-    import numpy as np
-
-    # Already top-down; PNG needs top-to-bottom scanlines.
-    rgba = image_to_rgba_array(image).reshape(height, width * 4)
-
-    def png_chunk(chunk_type: bytes, data: bytes) -> bytes:
-        chunk = chunk_type + data
-        crc = zlib.crc32(chunk) & 0xffffffff
-        return struct.pack('>I', len(data)) + chunk + struct.pack('>I', crc)
-
-    # PNG signature
-    png_signature = b'\x89PNG\r\n\x1a\n'
-
-    # IHDR chunk
-    ihdr_data = struct.pack('>IIBBBBB', width, height, 8, 6, 0, 0, 0)
-    ihdr_chunk = png_chunk(b'IHDR', ihdr_data)
-
-    # IDAT chunk - raw scanlines, filter byte 0 (None) per row.
-    raw = np.zeros((height, 1 + width * 4), dtype=np.uint8)
-    raw[:, 1:] = rgba
-
-    # Level 6 instead of 9: the payload is a network upload, and level 9
-    # costs several times the CPU for a few percent smaller output.
-    compressed = zlib.compress(raw.tobytes(), 6)
-    idat_chunk = png_chunk(b'IDAT', compressed)
-
-    # IEND chunk
-    iend_chunk = png_chunk(b'IEND', b'')
-
-    return png_signature + ihdr_chunk + idat_chunk + iend_chunk
+    return encode_rgba_png(image_to_rgba_array(image))
 
 
 # Upload compression constants
