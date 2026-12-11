@@ -21,6 +21,7 @@ import re
 
 from mixar.modules.common.i18n import iface_, n_, rpt_
 from mixar.modules.common.job_queue.constants import FEATURE_IMAGE_UPSCALE
+from mixar.modules.common.job_queue.core.staged_image_job import too_large_error
 
 from .image_upscale_catalog import (
     CAPABILITY_KEY,
@@ -82,17 +83,26 @@ def _safe_stem(name: str) -> str:
     return stem[:64] or "image"
 
 
+def _too_large_message() -> str:
+    """The translated over-limit sentence; ``{size}`` / ``{limit}`` filled later."""
+    return rpt_("The image file is {size} MB; Image Upscale takes files up to {limit} MB")
+
+
 def build_source_input(image, limits: dict) -> dict:
     """The upload description for one Blender image, cheapest path first.
 
     A packed image uploads its original file bytes (a memory copy); an
     unmodified image on disk streams from its file on the upload thread; only
     a generated, edited or non-uploadable format (EXR, HDR, ...) is re-encoded
-    as a lossless PNG here.
+    as a lossless PNG — and only its pixel READ happens here (one
+    ``foreach_get``). The convert + zlib encode, which takes seconds on a large
+    image, runs on the upload worker thread (``StagedImageJob``), which also
+    refuses a PNG over ``max_bytes`` there, before sending a byte.
     """
     import bpy
 
     stem = _safe_stem(getattr(image, "name", "") or "image")
+    max_bytes = limits["max_bytes"]
     source = None
     packed = getattr(image, "packed_file", None)
     if packed is not None and not image.is_dirty:
@@ -111,17 +121,23 @@ def build_source_input(image, limits: dict) -> dict:
                 "file_size_bytes": os.path.getsize(path),
             }
     if source is None:
-        from mixar.modules.common.utils.image_utils import image_to_png_bytes
+        from mixar.modules.common.utils.image_utils import (
+            ensure_pixels_loaded,
+            read_image_pixels,
+        )
 
-        data = image_to_png_bytes(image)
-        source = {"filename": f"{stem}.png", "mime_type": "image/png", "bytes": data}
+        if not ensure_pixels_loaded(image):
+            raise ValueError(rpt_("The image has no pixels to upscale"))
+        width, height = (int(v) for v in tuple(image.size)[:2])
+        return {
+            "filename": f"{stem}.png", "mime_type": "image/png",
+            "pixels": read_image_pixels(image), "width": width, "height": height,
+            "max_bytes": max_bytes, "too_large_message": _too_large_message(),
+        }
 
     size = len(source["bytes"]) if "bytes" in source else source["file_size_bytes"]
-    if size > limits["max_bytes"]:
-        raise ValueError(rpt_(
-            "The image file is {size} MB; Image Upscale takes files up to {limit} MB"
-        ).format(size=f"{size / (1024 * 1024):.1f}",
-                 limit=limits["max_bytes"] // (1024 * 1024)))
+    if size > max_bytes:
+        raise ValueError(too_large_error(size, max_bytes, _too_large_message()))
     return source
 
 
