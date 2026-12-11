@@ -4,6 +4,7 @@
 /** Scrollable node-template strip: scroll state, paging, edge fades. */
 
 #include "mixie_moodboard_template_strip.hh"
+#include "mixie_moodboard_template_strip_paging.hh"
 #include "mixie_moodboard_ops_common.hh"
 #include "../interface/interface_intern.hh"
 
@@ -106,8 +107,8 @@ float moodboard_template_strip_scroll(const ARegion *region)
 
 static void strip_view_update(StripState &state)
 {
-  state.prev = state.scroll > 0.5f;
-  state.next = state.scroll < state.scroll_max - 0.5f;
+  state.prev = template_strip_prev_shows(state.scroll);
+  state.next = template_strip_next_shows(state.scroll, state.scroll_max);
   state.view = state.strip;
   if (state.prev) {
     state.view.xmin += state.arrow_w + state.gap;
@@ -232,32 +233,16 @@ void moodboard_template_strip_draw_fades(const ARegion *region)
 /** The scroll that brings the next cut-off button fully into view. */
 static float strip_page_target(const StripState &state, const int direction)
 {
-  /* Assume both arrows: a page lands mid-strip, where both show. */
-  const float left = float(state.strip.xmin + state.arrow_w + state.gap + state.fade_w);
-  const float right = float(state.strip.xmax - state.arrow_w - state.gap - state.fade_w);
-  const float page = std::max(right - left, float(state.arrow_w));
-  float target = state.scroll + direction * page;
-  if (direction > 0) {
-    for (const auto &[a, b] : state.edges) {
-      if (b - state.scroll > right + 1.0f) {
-        if (a - left > state.scroll + 1.0f) {
-          target = a - left;
-        }
-        break;
-      }
-    }
-  }
-  else {
-    for (auto it = state.edges.rbegin(); it != state.edges.rend(); ++it) {
-      if (it->first - state.scroll < left - 1.0f) {
-        if (it->second - right < state.scroll - 1.0f) {
-          target = it->second - right;
-        }
-        break;
-      }
-    }
-  }
-  return std::clamp(target, 0.0f, state.scroll_max);
+  TemplateStripPaging paging;
+  paging.strip_xmin = float(state.strip.xmin);
+  paging.strip_xmax = float(state.strip.xmax);
+  paging.arrow_w = float(state.arrow_w);
+  paging.gap = float(state.gap);
+  paging.fade_w = float(state.fade_w);
+  paging.scroll = state.scroll;
+  paging.scroll_max = state.scroll_max;
+  paging.edges = state.edges;
+  return template_strip_page_target(paging, direction);
 }
 
 static void strip_scroll_set(ARegion *region, StripState &state, const float scroll)
