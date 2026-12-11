@@ -32,10 +32,12 @@ def too_large_error(size: int, max_bytes: int, template: str) -> str:
     """Why a ``size``-byte source is refused, naming the limit (bpy-free).
 
     ``template`` is translated by the caller on the main thread and carries
-    ``{size}`` / ``{limit}`` placeholders (both in MB).
+    ``{size}`` / ``{limit}`` placeholders (both in MB). The limit is the
+    catalog's ``max_size_mb`` as published (bytes were truncated from it, so
+    round back instead of showing 15.99999 or flooring 2.5 to 2).
     """
     return template.format(size=f"{size / (1024 * 1024):.1f}",
-                           limit=f"{max_bytes / (1024 * 1024):g}")
+                           limit=f"{round(max_bytes / (1024 * 1024), 2):g}")
 
 
 def _png_body_factory(source: dict):

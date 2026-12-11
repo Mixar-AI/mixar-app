@@ -55,7 +55,7 @@ def _stub(service):
 def _service(**overrides):
     image = {
         "name": "image", "kind": "image", "required": True, "multiple": False,
-        "max_count": 1, "max_size_mb": 30, "max_pixels": 96_000_000,
+        "max_count": 1, "max_size_mb": 16, "max_pixels": 96_000_000,
         "max_output_pixels": 96_000_000, "upload_purpose": "image_upscale",
     }
     image.update(overrides)
@@ -63,7 +63,7 @@ def _service(**overrides):
 
 
 LIMITS = {
-    "max_bytes": 30 * 1024 * 1024, "max_pixels": 96_000_000,
+    "max_bytes": 16 * 1024 * 1024, "max_pixels": 96_000_000,
     "max_output_pixels": 96_000_000, "upload_purpose": "image_upscale",
 }
 

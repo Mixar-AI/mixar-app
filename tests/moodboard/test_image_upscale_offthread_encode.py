@@ -171,7 +171,7 @@ def test_an_oversize_png_is_refused_before_upload_and_reaches_the_job(monkeypatc
     assert sent == []
     (error,) = errors
     assert isinstance(error, ValueError)
-    assert "Image Upscale takes files up to 0.0078125 MB" in str(error)
+    assert "Image Upscale takes files up to 0.01 MB" in str(error)
     apply_client_failure(job, error, stage="submit")
     assert job.user_message == str(error)  # what the node and the agent show
 

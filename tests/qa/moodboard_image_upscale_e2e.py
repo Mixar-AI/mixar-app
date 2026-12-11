@@ -62,7 +62,7 @@ def _catalog(max_output_pixels=96_000_000):
         'output_kind': 'image', 'feature_key': 'image_upscale',
         'input_spec': {'inputs': [{
             'name': 'image', 'kind': 'image', 'required': True, 'multiple': False,
-            'max_count': 1, 'max_size_mb': 30, 'max_pixels': 96_000_000,
+            'max_count': 1, 'max_size_mb': 16, 'max_pixels': 96_000_000,
             'max_output_pixels': max_output_pixels, 'upload_purpose': 'image_upscale',
         }], 'max_materials': 1},
         'models': _models()}]}
