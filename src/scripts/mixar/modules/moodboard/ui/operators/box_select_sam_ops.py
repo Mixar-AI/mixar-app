@@ -68,13 +68,14 @@ def _create_segment_from_mask(image_index, mask_bytes, base_name):
         segment = img_item.segments.add()
         segment.mask_image = mask_img
         segment.active = True
+        segment.on_result_card = True
         segment.index = next_index
         segment.name = segment_name
 
         recomposite_display_image(img_item)
-        from ...core.component_debug import add_sam3_mask_preview
+        from ...core.mask_result_card import add_mask_result_card
 
-        add_sam3_mask_preview(scene, image_index, mask_img, segment_name)
+        add_mask_result_card(scene, img_item, mask_bytes)
         logger.debug("[BoxSelectSAM] Added %s", segment_name)
         return True
 

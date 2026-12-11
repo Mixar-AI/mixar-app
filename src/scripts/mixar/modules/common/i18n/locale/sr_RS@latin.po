@@ -7829,6 +7829,9 @@ msgstr "Potrebne su i dorađena i vođeća maska"
 msgid "SAM3 result does not overlap the original lasso"
 msgstr "SAM3 rezultat se ne preklapa sa originalnim lasom"
 
+msgid "Mask Result"
+msgstr ""
+
 # derived
 msgid "Cannot decode media preview"
 msgstr "Nije moguće dekodirati pregled medija"
@@ -10009,6 +10012,12 @@ msgstr "Kontura izbora"
 msgid "Original lasso polygon stored as normalized JSON coordinates"
 msgstr "Originalni poligon lasa sačuvan kao normalizovane JSON koordinate"
 
+msgid "On Result Card"
+msgstr ""
+
+msgid "Shown on its own result card, so the source image stays clean"
+msgstr ""
+
 # derived
 msgid "Include Detail"
 msgstr "Uključi detalj"
@@ -10152,6 +10161,36 @@ msgstr "Slika za prikaz"
 # derived
 msgid "Cached image with segment overlays applied"
 msgstr "Keširana slika sa primenjenim preklapanjima segmenata"
+
+msgid "Mask View"
+msgstr ""
+
+msgid "Cut-out"
+msgstr ""
+
+msgid "Only the masked object, on transparency"
+msgstr ""
+
+msgid "Mask"
+msgstr "Maska"
+
+msgid "The mask in black and white"
+msgstr ""
+
+msgid "Overlay"
+msgstr "Preklapanje"
+
+msgid "The source image with the mask drawn over it"
+msgstr ""
+
+msgid "Cut-out View"
+msgstr ""
+
+msgid "Mask View Image"
+msgstr ""
+
+msgid "Overlay View"
+msgstr ""
 
 # derived
 msgid "Compressed Image"
@@ -13105,6 +13144,24 @@ msgstr "Alatka magičnog izbora"
 # derived
 msgid "Activate Magic Select - click on image to segment object with AI"
 msgstr "Uključi magični izbor — kliknite na sliku da segmentirate objekat pomoću VI"
+
+msgid "Original + Overlay"
+msgstr ""
+
+msgid "Result View"
+msgstr ""
+
+msgid "Show this result as the cut-out, the black-and-white mask, or the original with the mask over it"
+msgstr ""
+
+msgid "Show"
+msgstr ""
+
+msgid "Set Result View"
+msgstr ""
+
+msgid "Change what this mask result card shows"
+msgstr ""
 
 # derived
 msgid "Select Mesh"
@@ -16988,9 +17045,6 @@ msgstr "Sloj"
 # derived
 msgid "Create new layer with baked image"
 msgstr "Napravi novi sloj sa ispečenom slikom"
-
-msgid "Mask"
-msgstr "Maska"
 
 # derived
 msgid "Create new mask with baked image"
@@ -22577,9 +22631,6 @@ msgstr "Oduzimanje"
 
 msgid "Screen"
 msgstr "Ekran"
-
-msgid "Overlay"
-msgstr "Preklapanje"
 
 msgid "Darken"
 msgstr "Tamnije"
@@ -34453,6 +34504,12 @@ msgstr ""
 "Preimenuj\n"
 "\n"
 "Uredite ime ove slike ili videa na mestu, ovde iznad nje. Enter primenjuje, Escape zadržava staro ime."
+
+msgid ""
+"Result View\n"
+"\n"
+"Show this result as the cut-out, the mask in black and white, or the original image with the mask drawn over it."
+msgstr ""
 
 msgid "Model unavailable"
 msgstr ""

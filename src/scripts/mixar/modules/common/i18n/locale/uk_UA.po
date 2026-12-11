@@ -6362,6 +6362,9 @@ msgstr "Потрібні і уточнена, і напрямна маски"
 msgid "SAM3 result does not overlap the original lasso"
 msgstr "Результат SAM3 не перекривається з початковим ласо"
 
+msgid "Mask Result"
+msgstr ""
+
 msgid "Cannot decode media preview"
 msgstr "Не вдалося декодувати передогляд медіа"
 
@@ -8047,6 +8050,12 @@ msgstr "Контур вибору"
 msgid "Original lasso polygon stored as normalized JSON coordinates"
 msgstr "Початковий полігон ласо, збережений як нормалізовані координати JSON"
 
+msgid "On Result Card"
+msgstr ""
+
+msgid "Shown on its own result card, so the source image stays clean"
+msgstr ""
+
 msgid "Include Detail"
 msgstr "Включити деталі"
 
@@ -8157,6 +8166,36 @@ msgstr "Показуване зображення"
 
 msgid "Cached image with segment overlays applied"
 msgstr "Кешоване зображення із застосованими накладками сегментів"
+
+msgid "Mask View"
+msgstr ""
+
+msgid "Cut-out"
+msgstr ""
+
+msgid "Only the masked object, on transparency"
+msgstr ""
+
+msgid "Mask"
+msgstr "Маска"
+
+msgid "The mask in black and white"
+msgstr ""
+
+msgid "Overlay"
+msgstr "Накладання"
+
+msgid "The source image with the mask drawn over it"
+msgstr ""
+
+msgid "Cut-out View"
+msgstr ""
+
+msgid "Mask View Image"
+msgstr ""
+
+msgid "Overlay View"
+msgstr ""
 
 msgid "Compressed Image"
 msgstr "Стиснене зображення"
@@ -10434,6 +10473,24 @@ msgstr "Інструмент «Магічний вибір»"
 
 msgid "Activate Magic Select - click on image to segment object with AI"
 msgstr "Активує «Магічний вибір» — клацніть на зображенні, щоб сегментувати об'єкт за допомогою ШІ"
+
+msgid "Original + Overlay"
+msgstr ""
+
+msgid "Result View"
+msgstr ""
+
+msgid "Show this result as the cut-out, the black-and-white mask, or the original with the mask over it"
+msgstr ""
+
+msgid "Show"
+msgstr ""
+
+msgid "Set Result View"
+msgstr ""
+
+msgid "Change what this mask result card shows"
+msgstr ""
 
 msgid "Select Mesh"
 msgstr "Вибрати сіть"
@@ -13458,9 +13515,6 @@ msgstr "Шар"
 
 msgid "Create new layer with baked image"
 msgstr "Створює новий шар із запеченим зображенням"
-
-msgid "Mask"
-msgstr "Маска"
 
 msgid "Create new mask with baked image"
 msgstr "Створює нову маску із запеченим зображенням"
@@ -17754,9 +17808,6 @@ msgstr "Відняти"
 
 msgid "Screen"
 msgstr "Екран"
-
-msgid "Overlay"
-msgstr "Накладання"
 
 msgid "Darken"
 msgstr "Лише темне"
@@ -27272,6 +27323,12 @@ msgstr ""
 "Перейменувати\n"
 "\n"
 "Редагування назви цього зображення або відео на місці, просто над ним. Enter застосовує, Escape залишає стару назву."
+
+msgid ""
+"Result View\n"
+"\n"
+"Show this result as the cut-out, the mask in black and white, or the original image with the mask drawn over it."
+msgstr ""
 
 msgid "Model unavailable"
 msgstr ""

@@ -6362,6 +6362,9 @@ msgstr "Απαιτούνται και η εκλεπτυσμένη μάσκα κ�
 msgid "SAM3 result does not overlap the original lasso"
 msgstr "Το αποτέλεσμα SAM3 δεν επικαλύπτει το αρχικό λάσο"
 
+msgid "Mask Result"
+msgstr ""
+
 msgid "Cannot decode media preview"
 msgstr "Δεν είναι δυνατή η αποκωδικοποίηση της προεπισκόπησης μέσου"
 
@@ -8047,6 +8050,12 @@ msgstr "Περίγραμμα επιλογής"
 msgid "Original lasso polygon stored as normalized JSON coordinates"
 msgstr "Αρχικό πολύγωνο λάσου αποθηκευμένο ως κανονικοποιημένες συντεταγμένες JSON"
 
+msgid "On Result Card"
+msgstr ""
+
+msgid "Shown on its own result card, so the source image stays clean"
+msgstr ""
+
 msgid "Include Detail"
 msgstr "Συμπερίληψη λεπτομέρειας"
 
@@ -8157,6 +8166,36 @@ msgstr "Εικόνα εμφάνισης"
 
 msgid "Cached image with segment overlays applied"
 msgstr "Αποθηκευμένη εικόνα με εφαρμοσμένες επικαλύψεις τμημάτων"
+
+msgid "Mask View"
+msgstr ""
+
+msgid "Cut-out"
+msgstr ""
+
+msgid "Only the masked object, on transparency"
+msgstr ""
+
+msgid "Mask"
+msgstr "Μάσκα"
+
+msgid "The mask in black and white"
+msgstr ""
+
+msgid "Overlay"
+msgstr "Επικάλυψη"
+
+msgid "The source image with the mask drawn over it"
+msgstr ""
+
+msgid "Cut-out View"
+msgstr ""
+
+msgid "Mask View Image"
+msgstr ""
+
+msgid "Overlay View"
+msgstr ""
 
 msgid "Compressed Image"
 msgstr "Συμπιεσμένη εικόνα"
@@ -10434,6 +10473,24 @@ msgstr "Εργαλείο μαγικής επιλογής"
 
 msgid "Activate Magic Select - click on image to segment object with AI"
 msgstr "Ενεργοποιεί τη μαγική επιλογή - κάντε κλικ στην εικόνα για τμηματοποίηση αντικειμένου με AI"
+
+msgid "Original + Overlay"
+msgstr ""
+
+msgid "Result View"
+msgstr ""
+
+msgid "Show this result as the cut-out, the black-and-white mask, or the original with the mask over it"
+msgstr ""
+
+msgid "Show"
+msgstr ""
+
+msgid "Set Result View"
+msgstr ""
+
+msgid "Change what this mask result card shows"
+msgstr ""
 
 msgid "Select Mesh"
 msgstr "Επιλογή πολυγώνων"
@@ -13458,9 +13515,6 @@ msgstr "Στρώμα"
 
 msgid "Create new layer with baked image"
 msgstr "Δημιουργία νέου στρώματος με τη φτιαγμένη εικόνα"
-
-msgid "Mask"
-msgstr "Μάσκα"
 
 msgid "Create new mask with baked image"
 msgstr "Δημιουργία νέας μάσκας με τη φτιαγμένη εικόνα"
@@ -17754,9 +17808,6 @@ msgstr "Αφαίρεση"
 
 msgid "Screen"
 msgstr "Οθόνη"
-
-msgid "Overlay"
-msgstr "Επικάλυψη"
 
 msgid "Darken"
 msgstr "Σκούρεμα"
@@ -27272,6 +27323,12 @@ msgstr ""
 "Μετονομασία\n"
 "\n"
 "Επεξεργασία του ονόματος αυτής της εικόνας ή του βίντεο επιτόπου, εδώ από πάνω του. Το Enter εφαρμόζει, το Escape κρατά το παλιό όνομα."
+
+msgid ""
+"Result View\n"
+"\n"
+"Show this result as the cut-out, the mask in black and white, or the original image with the mask drawn over it."
+msgstr ""
 
 msgid "Model unavailable"
 msgstr ""

@@ -6362,6 +6362,9 @@ msgstr "Hem iyileştirilmiş hem de kılavuz maskeler gereklidir"
 msgid "SAM3 result does not overlap the original lasso"
 msgstr "SAM3 sonucu özgün kementle örtüşmüyor"
 
+msgid "Mask Result"
+msgstr ""
+
 msgid "Cannot decode media preview"
 msgstr "Medya önizlemesi çözülemiyor"
 
@@ -8047,6 +8050,12 @@ msgstr "Seçim Dış Hattı"
 msgid "Original lasso polygon stored as normalized JSON coordinates"
 msgstr "Normalize JSON koordinatları olarak saklanan özgün kement çokgeni"
 
+msgid "On Result Card"
+msgstr ""
+
+msgid "Shown on its own result card, so the source image stays clean"
+msgstr ""
+
 msgid "Include Detail"
 msgstr "Ayrıntıyı Dahil Et"
 
@@ -8157,6 +8166,36 @@ msgstr "Görüntüleme Görseli"
 
 msgid "Cached image with segment overlays applied"
 msgstr "Bölüm kaplamaları uygulanmış önbellekteki görsel"
+
+msgid "Mask View"
+msgstr ""
+
+msgid "Cut-out"
+msgstr ""
+
+msgid "Only the masked object, on transparency"
+msgstr ""
+
+msgid "Mask"
+msgstr "Maske"
+
+msgid "The mask in black and white"
+msgstr ""
+
+msgid "Overlay"
+msgstr "Kaplama"
+
+msgid "The source image with the mask drawn over it"
+msgstr ""
+
+msgid "Cut-out View"
+msgstr ""
+
+msgid "Mask View Image"
+msgstr ""
+
+msgid "Overlay View"
+msgstr ""
 
 msgid "Compressed Image"
 msgstr "Sıkıştırılmış Görsel"
@@ -10434,6 +10473,24 @@ msgstr "Sihirli Seçim Aracı"
 
 msgid "Activate Magic Select - click on image to segment object with AI"
 msgstr "Sihirli Seçim'i etkinleştirir - nesneyi YZ ile bölütlemek için görsele tıklayın"
+
+msgid "Original + Overlay"
+msgstr ""
+
+msgid "Result View"
+msgstr ""
+
+msgid "Show this result as the cut-out, the black-and-white mask, or the original with the mask over it"
+msgstr ""
+
+msgid "Show"
+msgstr ""
+
+msgid "Set Result View"
+msgstr ""
+
+msgid "Change what this mask result card shows"
+msgstr ""
 
 msgid "Select Mesh"
 msgstr "Örgü Seç"
@@ -13458,9 +13515,6 @@ msgstr "Katman"
 
 msgid "Create new layer with baked image"
 msgstr "Pişirilmiş görselle yeni katman oluşturur"
-
-msgid "Mask"
-msgstr "Maske"
 
 msgid "Create new mask with baked image"
 msgstr "Pişirilmiş görselle yeni maske oluşturur"
@@ -17754,9 +17808,6 @@ msgstr "Çıkar"
 
 msgid "Screen"
 msgstr "Ekran"
-
-msgid "Overlay"
-msgstr "Kaplama"
 
 msgid "Darken"
 msgstr "Karartmak"
@@ -27272,6 +27323,12 @@ msgstr ""
 "Yeniden Adlandır\n"
 "\n"
 "Bu görselin veya videonun adını yerinde, hemen üstünde düzenler. Enter uygular, Escape eski adı korur."
+
+msgid ""
+"Result View\n"
+"\n"
+"Show this result as the cut-out, the mask in black and white, or the original image with the mask drawn over it."
+msgstr ""
 
 msgid "Model unavailable"
 msgstr ""

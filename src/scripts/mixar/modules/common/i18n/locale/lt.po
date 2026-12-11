@@ -6362,6 +6362,9 @@ msgstr "Reikia ir patikslintos, ir vedlio kaukės"
 msgid "SAM3 result does not overlap the original lasso"
 msgstr "SAM3 rezultatas nepersidengia su pradine kilpa"
 
+msgid "Mask Result"
+msgstr ""
+
 msgid "Cannot decode media preview"
 msgstr "Nepavyksta iškoduoti medijos peržiūros"
 
@@ -8047,6 +8050,12 @@ msgstr "Pasirinkimo kontūras"
 msgid "Original lasso polygon stored as normalized JSON coordinates"
 msgstr "Pradinės kilpos daugiakampis, saugomas kaip normalizuotos JSON koordinatės"
 
+msgid "On Result Card"
+msgstr ""
+
+msgid "Shown on its own result card, so the source image stays clean"
+msgstr ""
+
 msgid "Include Detail"
 msgstr "Įtraukti detalę"
 
@@ -8157,6 +8166,36 @@ msgstr "Rodomas paveikslas"
 
 msgid "Cached image with segment overlays applied"
 msgstr "Įsimintas paveikslas su pritaikytomis segmentų perdangomis"
+
+msgid "Mask View"
+msgstr ""
+
+msgid "Cut-out"
+msgstr ""
+
+msgid "Only the masked object, on transparency"
+msgstr ""
+
+msgid "Mask"
+msgstr "Kaukė"
+
+msgid "The mask in black and white"
+msgstr ""
+
+msgid "Overlay"
+msgstr "Perdanga"
+
+msgid "The source image with the mask drawn over it"
+msgstr ""
+
+msgid "Cut-out View"
+msgstr ""
+
+msgid "Mask View Image"
+msgstr ""
+
+msgid "Overlay View"
+msgstr ""
 
 msgid "Compressed Image"
 msgstr "Suglaudintas paveikslas"
@@ -10434,6 +10473,24 @@ msgstr "Magiškojo pasirinkimo įrankis"
 
 msgid "Activate Magic Select - click on image to segment object with AI"
 msgstr "Įjungia magiškąjį pasirinkimą – spustelėkite paveikslą, kad segmentuotumėte objektą su DI"
+
+msgid "Original + Overlay"
+msgstr ""
+
+msgid "Result View"
+msgstr ""
+
+msgid "Show this result as the cut-out, the black-and-white mask, or the original with the mask over it"
+msgstr ""
+
+msgid "Show"
+msgstr ""
+
+msgid "Set Result View"
+msgstr ""
+
+msgid "Change what this mask result card shows"
+msgstr ""
 
 msgid "Select Mesh"
 msgstr "Pasirinkti tinklą"
@@ -13458,9 +13515,6 @@ msgstr "Sluoksnis"
 
 msgid "Create new layer with baked image"
 msgstr "Sukuria naują sluoksnį su iškeptu paveikslu"
-
-msgid "Mask"
-msgstr "Kaukė"
 
 msgid "Create new mask with baked image"
 msgstr "Sukuria naują kaukę su iškeptu paveikslu"
@@ -17754,9 +17808,6 @@ msgstr "Atimti"
 
 msgid "Screen"
 msgstr "Ekranas"
-
-msgid "Overlay"
-msgstr "Perdanga"
 
 msgid "Darken"
 msgstr "Tamsinti"
@@ -27272,6 +27323,12 @@ msgstr ""
 "Pervadinti\n"
 "\n"
 "Redaguokite šio paveikslo arba vaizdo įrašo pavadinimą vietoje, čia virš jo. Enter pritaiko, Escape palieka seną pavadinimą."
+
+msgid ""
+"Result View\n"
+"\n"
+"Show this result as the cut-out, the mask in black and white, or the original image with the mask drawn over it."
+msgstr ""
 
 msgid "Model unavailable"
 msgstr ""

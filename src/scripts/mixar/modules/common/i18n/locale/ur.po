@@ -6362,6 +6362,9 @@ msgstr "ﮟﯿﮨ ﺭﺎﮐﺭﺩ ﮏﺳﺎﻣ ﮞﻮﻧﻭﺩ ﺎﻤﻨﮨﺭ �
 msgid "SAM3 result does not overlap the original lasso"
 msgstr "SAM3 ﺎﺘﻠﻣ ﮟﯿﮩﻧ ﮯﺳ ﻮﺳﻻ﻿ ﻞﺻﺍ ﮧﺠﯿﺘﻧ"
 
+msgid "Mask Result"
+msgstr ""
+
 msgid "Cannot decode media preview"
 msgstr "ﺎﺘﮑﺳ ﻮﮨ ﮟﯿﮩﻧ ﮈﻮﮐ ﯼﮈ ﻮﯾﻮﯾﺮﭘ ﺎﯾﮉﯿﻣ"
 
@@ -8047,6 +8050,12 @@ msgstr "ﮧﮐﺎﺧ ﺎﮐ ﺏﺎﺨﺘﻧﺍ"
 msgid "Original lasso polygon stored as normalized JSON coordinates"
 msgstr "ﻅﻮﻔﺤﻣ ﺮﭘ ﺭﻮﻃ ﮯﮐ ﻁﺎﻘﻧ JSON ﮈﺰﺋﻼ﻿ﻣﺭﺎﻧ ﻉﻼ﻿ﺿﻻ﻿ﺍﺮﯿﺜﮐ ﻮﺳﻻ﻿ ﻞﺻﺍ"
 
+msgid "On Result Card"
+msgstr ""
+
+msgid "Shown on its own result card, so the source image stays clean"
+msgstr ""
+
 msgid "Include Detail"
 msgstr "ﮟﯾﺮﮐ ﻞﻣﺎﺷ ﻞﯿﺼﻔﺗ"
 
@@ -8157,6 +8166,36 @@ msgstr "ﺮﯾﻮﺼﺗ ﮯﻠﭙﺳﮈ"
 
 msgid "Cached image with segment overlays applied"
 msgstr "ﺮﯾﻮﺼﺗ ﺶﯿﮐ ﯽﮕﻟ ﮯﻟﺭﻭﻭﺍ ﮧﻘﺒﻃ"
+
+msgid "Mask View"
+msgstr ""
+
+msgid "Cut-out"
+msgstr ""
+
+msgid "Only the masked object, on transparency"
+msgstr ""
+
+msgid "Mask"
+msgstr "ﮏﺳﺎﻣ"
+
+msgid "The mask in black and white"
+msgstr ""
+
+msgid "Overlay"
+msgstr "ﮯﻟﺭﻭﻭﺍ"
+
+msgid "The source image with the mask drawn over it"
+msgstr ""
+
+msgid "Cut-out View"
+msgstr ""
+
+msgid "Mask View Image"
+msgstr ""
+
+msgid "Overlay View"
+msgstr ""
 
 msgid "Compressed Image"
 msgstr "ﺮﯾﻮﺼﺗ ﯼﮍﯿﮑﺳ"
@@ -10434,6 +10473,24 @@ msgstr "ﻝﻮﭨ ﺏﺎﺨﺘﻧﺍ ﯽﺋﻭﺩﺎﺟ"
 
 msgid "Activate Magic Select - click on image to segment object with AI"
 msgstr "ﮟﯾﺮﮐ ﮏﻠﮐ ﺮﭘ ﺮﯾﻮﺼﺗ ﮯﯿﻟ ﮯﮐ ﮯﻧﺮﮐ ﻢﯿﺴﻘﺗ ﺰﯿﭼ ﮯﺳ AI - ﮯﮨ ﺎﺗﺮﮐ ﻝﺎﻌﻓ ﺏﺎﺨﺘﻧﺍ ﯽﺋﻭﺩﺎﺟ"
+
+msgid "Original + Overlay"
+msgstr ""
+
+msgid "Result View"
+msgstr ""
+
+msgid "Show this result as the cut-out, the black-and-white mask, or the original with the mask over it"
+msgstr ""
+
+msgid "Show"
+msgstr ""
+
+msgid "Set Result View"
+msgstr ""
+
+msgid "Change what this mask result card shows"
+msgstr ""
 
 msgid "Select Mesh"
 msgstr "ﮟﯾﺮﮐ ﺐﺨﺘﻨﻣ ﻝﺎﺟ"
@@ -13458,9 +13515,6 @@ msgstr "ﮧﮩﺗ"
 
 msgid "Create new layer with baked image"
 msgstr "ﮯﮨ ﺎﺗﺎﻨﺑ ﮧﮩﺗ ﯽﺌﻧ ﮫﺗﺎﺳ ﮯﮐ ﺮﯾﻮﺼﺗ ﯽﺋﻮﮨ ﯽﮑﭘ"
-
-msgid "Mask"
-msgstr "ﮏﺳﺎﻣ"
 
 msgid "Create new mask with baked image"
 msgstr "ﮯﮨ ﺎﺗﺎﻨﺑ ﮏﺳﺎﻣ ﺎﯿﻧ ﮫﺗﺎﺳ ﮯﮐ ﺮﯾﻮﺼﺗ ﯽﺋﻮﮨ ﯽﮑﭘ"
@@ -17754,9 +17808,6 @@ msgstr "ﮟﯿﺋﺎﭩﮭﮔ"
 
 msgid "Screen"
 msgstr "ﻦﯾﺮﮑﺳ"
-
-msgid "Overlay"
-msgstr "ﮯﻟﺭﻭﻭﺍ"
 
 msgid "Darken"
 msgstr "ﺎﻧﺮﮐ ﺍﺮﯿﮬﺪﻧﺍ"
@@ -27272,6 +27323,12 @@ msgstr ""
 "ﮟﯾﺮﮐ ﻞﯾﺪﺒﺗ ﻡﺎﻧ\n"
 "\n"
 "۔ﮯﮨ ﺎﺘﮭﮐﺭ ﻡﺎﻧ ﺎﻧﺍﺮﭘ Escape ،ﮯﮨ ﺎﺗﺎﮕﻟ Enter ۔ﮟﯾﺮﮐ ﻢﯿﻣﺮﺗ ﺮﭘ ﮧﮕﺟ ﺮﭘﻭﺍ ﮯﮐ ﺱﺍ ﮟﯿﮩﯾ ﻡﺎﻧ ﺎﮐ ﻮﯾﮉﯾﻭ ﺎﯾ ﺮﯾﻮﺼﺗ ﺱﺍ"
+
+msgid ""
+"Result View\n"
+"\n"
+"Show this result as the cut-out, the mask in black and white, or the original image with the mask drawn over it."
+msgstr ""
 
 msgid "Model unavailable"
 msgstr ""

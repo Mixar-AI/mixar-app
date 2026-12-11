@@ -6362,6 +6362,9 @@ msgstr "Иашатәу анапхгаратәи амаскақәеи иаҭах�
 msgid "SAM3 result does not overlap the original lasso"
 msgstr "SAM3 алҵшәа ахалагаратә лассо еиқәыршәаӡам"
 
+msgid "Mask Result"
+msgstr ""
+
 msgid "Cannot decode media preview"
 msgstr "Амедиа аԥхьаԥшра адекод алымшеит"
 
@@ -8047,6 +8050,12 @@ msgstr "Алхра аконтур"
 msgid "Original lasso polygon stored as normalized JSON coordinates"
 msgstr "Ахалагаратә лассо аполигон инормалтәу JSON акоординатақәа рыла иеиқәырхоуп"
 
+msgid "On Result Card"
+msgstr ""
+
+msgid "Shown on its own result card, so the source image stays clean"
+msgstr ""
+
 msgid "Include Detail"
 msgstr "Адеталь алаҵара"
 
@@ -8157,6 +8166,36 @@ msgstr "Аарԥштә сахьанҵа"
 
 msgid "Cached image with segment overlays applied"
 msgstr "Асегмент ахақәи иларҵаны икештәу асахьанҵа"
+
+msgid "Mask View"
+msgstr ""
+
+msgid "Cut-out"
+msgstr ""
+
+msgid "Only the masked object, on transparency"
+msgstr ""
+
+msgid "Mask"
+msgstr "Амаска"
+
+msgid "The mask in black and white"
+msgstr ""
+
+msgid "Overlay"
+msgstr "Аоверлеи"
+
+msgid "The source image with the mask drawn over it"
+msgstr ""
+
+msgid "Cut-out View"
+msgstr ""
+
+msgid "Mask View Image"
+msgstr ""
+
+msgid "Overlay View"
+msgstr ""
 
 msgid "Compressed Image"
 msgstr "Иеиқәырԥшу асахьанҵа"
@@ -10434,6 +10473,24 @@ msgstr "Амагиатә Алхра Аинструмент"
 
 msgid "Activate Magic Select - click on image to segment object with AI"
 msgstr "Амагиатә Алхра аҿартәра — асахьанҵа аҟны шәақәыӷәӷәа, АИ ала амаҭәар асегментациазы"
+
+msgid "Original + Overlay"
+msgstr ""
+
+msgid "Result View"
+msgstr ""
+
+msgid "Show this result as the cut-out, the black-and-white mask, or the original with the mask over it"
+msgstr ""
+
+msgid "Show"
+msgstr ""
+
+msgid "Set Result View"
+msgstr ""
+
+msgid "Change what this mask result card shows"
+msgstr ""
 
 msgid "Select Mesh"
 msgstr "Аҿарҧага Алхра"
@@ -13458,9 +13515,6 @@ msgstr "Аслои"
 
 msgid "Create new layer with baked image"
 msgstr "Изапекан асахьанҵа змоу аҿыц аслои аԥҵара"
-
-msgid "Mask"
-msgstr "Амаска"
 
 msgid "Create new mask with baked image"
 msgstr "Изапекан асахьанҵа змоу аҿыц амаска аԥҵара"
@@ -17754,9 +17808,6 @@ msgstr "Ацхра"
 
 msgid "Screen"
 msgstr "Аекран"
-
-msgid "Overlay"
-msgstr "Аоверлеи"
 
 msgid "Darken"
 msgstr "Аиқәатәра"
@@ -27272,6 +27323,12 @@ msgstr ""
 "Ахьӡ аԥсахра\n"
 "\n"
 "Ари асахьанҵа ма авидео ахьӡ ара, ахахь, аҭыԥ аҿы шәиҭак. Enter ахархәоит, Escape ажәытә ахьӡ еиқәнархоит."
+
+msgid ""
+"Result View\n"
+"\n"
+"Show this result as the cut-out, the mask in black and white, or the original image with the mask drawn over it."
+msgstr ""
 
 msgid "Model unavailable"
 msgstr ""

@@ -6362,6 +6362,9 @@ msgstr "改良マスクとガイドマスクの両方が必要です"
 msgid "SAM3 result does not overlap the original lasso"
 msgstr "SAM3の結果が元のなげなわと重なっていません"
 
+msgid "Mask Result"
+msgstr ""
+
 msgid "Cannot decode media preview"
 msgstr "メディアのプレビューをデコードできません"
 
@@ -8047,6 +8050,12 @@ msgstr "選択範囲のアウトライン"
 msgid "Original lasso polygon stored as normalized JSON coordinates"
 msgstr "正規化されたJSON座標として保存された、元のなげなわポリゴン"
 
+msgid "On Result Card"
+msgstr ""
+
+msgid "Shown on its own result card, so the source image stays clean"
+msgstr ""
+
 msgid "Include Detail"
 msgstr "詳細を含める"
 
@@ -8157,6 +8166,36 @@ msgstr "表示画像"
 
 msgid "Cached image with segment overlays applied"
 msgstr "セグメントのオーバーレイを適用したキャッシュ画像"
+
+msgid "Mask View"
+msgstr ""
+
+msgid "Cut-out"
+msgstr ""
+
+msgid "Only the masked object, on transparency"
+msgstr ""
+
+msgid "Mask"
+msgstr "マスク"
+
+msgid "The mask in black and white"
+msgstr ""
+
+msgid "Overlay"
+msgstr "オーバーレイ"
+
+msgid "The source image with the mask drawn over it"
+msgstr ""
+
+msgid "Cut-out View"
+msgstr ""
+
+msgid "Mask View Image"
+msgstr ""
+
+msgid "Overlay View"
+msgstr ""
 
 msgid "Compressed Image"
 msgstr "圧縮画像"
@@ -10434,6 +10473,24 @@ msgstr "マジック選択ツール"
 
 msgid "Activate Magic Select - click on image to segment object with AI"
 msgstr "マジック選択を有効化 - 画像をクリックしてAIでオブジェクトをセグメント化します"
+
+msgid "Original + Overlay"
+msgstr ""
+
+msgid "Result View"
+msgstr ""
+
+msgid "Show this result as the cut-out, the black-and-white mask, or the original with the mask over it"
+msgstr ""
+
+msgid "Show"
+msgstr ""
+
+msgid "Set Result View"
+msgstr ""
+
+msgid "Change what this mask result card shows"
+msgstr ""
 
 msgid "Select Mesh"
 msgstr "メッシュを選択"
@@ -13462,9 +13519,6 @@ msgstr "レイヤー"
 
 msgid "Create new layer with baked image"
 msgstr "ベイクした画像で新規レイヤーを作成します"
-
-msgid "Mask"
-msgstr "マスク"
 
 msgid "Create new mask with baked image"
 msgstr "ベイクした画像で新規マスクを作成します"
@@ -17758,9 +17812,6 @@ msgstr "減算"
 
 msgid "Screen"
 msgstr "スクリーン"
-
-msgid "Overlay"
-msgstr "オーバーレイ"
 
 msgid "Darken"
 msgstr "暗い方"
@@ -27276,6 +27327,12 @@ msgstr ""
 "名前を変更\n"
 "\n"
 "この画像または動画のすぐ上で名前をその場で編集します。Enterで適用、Escapeで元の名前を維持します。"
+
+msgid ""
+"Result View\n"
+"\n"
+"Show this result as the cut-out, the mask in black and white, or the original image with the mask drawn over it."
+msgstr ""
 
 msgid "Model unavailable"
 msgstr ""

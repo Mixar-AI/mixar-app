@@ -94,7 +94,8 @@ def test_every_button_is_scoped_to_the_tile_it_sits_on():
     """With several references selected the button on one tile must act on
     THAT tile, so each button carries the media's own graph id."""
     actions = _read(SPACE_MIXIE / "mixie_draw_moodboard_media_actions.cc")
-    assert actions.count('"media_id", media_id)') == 3
+    # Export, Preview, Rename, and the Result View button on a mask result.
+    assert actions.count('"media_id", media_id)') == 4
     # And never the node-result field: a reference is addressed by its own id.
     assert '"node_id", media_id)' not in actions
 
@@ -113,7 +114,7 @@ def test_the_row_is_only_for_selected_standalone_media():
     assert "cache->outputs.lookup_ptr(media_id)" in body
     # Culled on the ROW's own footprint: it hangs above the tile, so a tile
     # just below the viewport still has its buttons on screen.
-    assert "moodboard_media_action_row_rect(media_pixels, &row_rect)" in body
+    assert "moodboard_media_action_row_rect(media_pixels, has_views, &row_rect)" in body
     assert "moodboard_view_rect_to_region(v2d, region, *media_rect, &media_region)" in body
     assert "row_rect.ymax > 0" in body
 
@@ -126,8 +127,11 @@ def test_the_media_name_never_lands_under_the_buttons():
 
     assert "void moodboard_media_action_row_rect(" in header
     assert "void moodboard_media_action_row_rect(" in actions
-    assert "moodboard_node_card_actions_width(true)" in labels
+    # A mask result card's row has a fourth button; the title reserves it.
+    assert "moodboard_media_card_actions_width(" in labels
+    assert "moodboard_media_has_result_views(&media)" in labels
     assert "moodboard_node_card_actions_width(true)" in actions
+    assert "moodboard_media_card_actions_width(has_result_views)" in actions
 
 
 # --------------------------------------------------------------------------- #
@@ -251,12 +255,9 @@ def test_rename_is_in_place_not_a_dialog():
     assert "if (moodboard_media_rename_is_active(scene, media_id)) {" in loop
     renaming = loop.split("if (moodboard_media_rename_is_active(scene, media_id)) {")[1]
     assert "moodboard_media_rename_end();" in renaming.split("else {")[0]
-    assert "moodboard_add_media_card_actions(block, media_region, media_id);" in renaming.split(
-        "else {"
-    )[0]
-    assert "moodboard_add_media_card_actions(block, media_region, media_id);" in renaming.split(
-        "else {"
-    )[1]
+    restore = "moodboard_add_media_card_actions(block, media_region, media_id, has_views);"
+    assert restore in renaming.split("else {")[0]
+    assert restore in renaming.split("else {")[1]
     # The pencil execs the operator (nothing to invoke: the field appears on
     # the next redraw and focuses itself).
     pencil = actions.split('"MIXIE_OT_moodboard_rename_media"')[1].split(";")[0]

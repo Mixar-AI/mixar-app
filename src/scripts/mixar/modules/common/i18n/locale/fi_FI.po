@@ -6362,6 +6362,9 @@ msgstr "Sekä tarkennettu maski että ohjausmaski vaaditaan"
 msgid "SAM3 result does not overlap the original lasso"
 msgstr "SAM3-tulos ei ole päällekkäin alkuperäisen lasson kanssa"
 
+msgid "Mask Result"
+msgstr ""
+
 msgid "Cannot decode media preview"
 msgstr "Median esikatselua ei voi purkaa"
 
@@ -8047,6 +8050,12 @@ msgstr "Valinnan ääriviiva"
 msgid "Original lasso polygon stored as normalized JSON coordinates"
 msgstr "Alkuperäinen lassopolygoni normalisoituina JSON-koordinaatteina"
 
+msgid "On Result Card"
+msgstr ""
+
+msgid "Shown on its own result card, so the source image stays clean"
+msgstr ""
+
 msgid "Include Detail"
 msgstr "Sisällytä yksityiskohta"
 
@@ -8157,6 +8166,36 @@ msgstr "Näyttökuva"
 
 msgid "Cached image with segment overlays applied"
 msgstr "Välimuistikuva, johon segmenttien peitot on sovellettu"
+
+msgid "Mask View"
+msgstr ""
+
+msgid "Cut-out"
+msgstr ""
+
+msgid "Only the masked object, on transparency"
+msgstr ""
+
+msgid "Mask"
+msgstr "Maski"
+
+msgid "The mask in black and white"
+msgstr ""
+
+msgid "Overlay"
+msgstr "Peitto"
+
+msgid "The source image with the mask drawn over it"
+msgstr ""
+
+msgid "Cut-out View"
+msgstr ""
+
+msgid "Mask View Image"
+msgstr ""
+
+msgid "Overlay View"
+msgstr ""
 
 msgid "Compressed Image"
 msgstr "Pakattu kuva"
@@ -10434,6 +10473,24 @@ msgstr "Taikavalintatyökalu"
 
 msgid "Activate Magic Select - click on image to segment object with AI"
 msgstr "Aktivoi taikavalinnan - napsauttakaa kuvaa segmentoidaksenne objektin AI:lla."
+
+msgid "Original + Overlay"
+msgstr ""
+
+msgid "Result View"
+msgstr ""
+
+msgid "Show this result as the cut-out, the black-and-white mask, or the original with the mask over it"
+msgstr ""
+
+msgid "Show"
+msgstr ""
+
+msgid "Set Result View"
+msgstr ""
+
+msgid "Change what this mask result card shows"
+msgstr ""
 
 msgid "Select Mesh"
 msgstr "Valitse muoto"
@@ -13458,9 +13515,6 @@ msgstr "Taso"
 
 msgid "Create new layer with baked image"
 msgstr "Luo uusi taso paistetulla kuvalla"
-
-msgid "Mask"
-msgstr "Maski"
 
 msgid "Create new mask with baked image"
 msgstr "Luo uusi maski paistetulla kuvalla"
@@ -17754,9 +17808,6 @@ msgstr "Vähennä"
 
 msgid "Screen"
 msgstr "Näyttö"
-
-msgid "Overlay"
-msgstr "Peitto"
 
 msgid "Darken"
 msgstr "Tummenna"
@@ -27272,6 +27323,12 @@ msgstr ""
 "Nimeä uudelleen\n"
 "\n"
 "Muokkaa tämän kuvan tai videon nimeä paikan päällä, tässä sen yläpuolella. Enter hyväksyy, Esc säilyttää vanhan nimen."
+
+msgid ""
+"Result View\n"
+"\n"
+"Show this result as the cut-out, the mask in black and white, or the original image with the mask drawn over it."
+msgstr ""
 
 msgid "Model unavailable"
 msgstr ""

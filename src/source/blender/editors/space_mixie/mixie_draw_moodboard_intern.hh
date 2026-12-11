@@ -312,7 +312,14 @@ void moodboard_add_node_card_actions(ui::Block *block,
  */
 void moodboard_add_media_card_actions(ui::Block *block,
                                       const rcti &media_region,
-                                      const char *media_id);
+                                      const char *media_id,
+                                      bool has_result_views);
+/** True for a mask-tool result card, whose row also carries the view button
+ * (Cut-out / Mask / Overlay, `mask_view_ops.py`). */
+bool moodboard_media_has_result_views(PointerRNA *media);
+/** Width of a selected media's action row: three buttons, four on a mask
+ * result card. Titles reserve exactly this. */
+float moodboard_media_card_actions_width(bool has_result_views);
 /** One row per selected standalone media, added to the canvas block -- or,
  * for the media being renamed, the in-place name field in the row's place. */
 void moodboard_add_selected_media_actions(const bContext *C,
@@ -323,7 +330,9 @@ void moodboard_add_selected_media_actions(const bContext *C,
                                           const MoodboardGraphCache *cache);
 /** Screen-space rect the row above `media_rect` occupies -- the ONE definition,
  * shared with the selected-media label so the name never lands under it. */
-void moodboard_media_action_row_rect(const rctf &media_rect, rctf *r_row);
+void moodboard_media_action_row_rect(const rctf &media_rect,
+                                     bool has_result_views,
+                                     rctf *r_row);
 
 /* Shared by the node-UI toolbar and the selected-media name
  * (mixie_draw_moodboard_node_ui.cc / mixie_draw_moodboard_media_labels.cc). */

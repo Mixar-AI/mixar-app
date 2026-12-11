@@ -6362,6 +6362,9 @@ msgstr "Calen la màscara refinada i la màscara de guia"
 msgid "SAM3 result does not overlap the original lasso"
 msgstr "El resultat de SAM3 no se superposa al llaç original"
 
+msgid "Mask Result"
+msgstr ""
+
 msgid "Cannot decode media preview"
 msgstr "No es pot descodificar la previsualització del mitjà"
 
@@ -8047,6 +8050,12 @@ msgstr "Contorn de la selecció"
 msgid "Original lasso polygon stored as normalized JSON coordinates"
 msgstr "Polígon de llaç original desat com a coordenades JSON normalitzades"
 
+msgid "On Result Card"
+msgstr ""
+
+msgid "Shown on its own result card, so the source image stays clean"
+msgstr ""
+
 msgid "Include Detail"
 msgstr "Incloure el detall"
 
@@ -8157,6 +8166,36 @@ msgstr "Imatge de visualització"
 
 msgid "Cached image with segment overlays applied"
 msgstr "Imatge en memòria cau amb les superposicions de segment aplicades"
+
+msgid "Mask View"
+msgstr ""
+
+msgid "Cut-out"
+msgstr ""
+
+msgid "Only the masked object, on transparency"
+msgstr ""
+
+msgid "Mask"
+msgstr "Màscara"
+
+msgid "The mask in black and white"
+msgstr ""
+
+msgid "Overlay"
+msgstr "Superposició"
+
+msgid "The source image with the mask drawn over it"
+msgstr ""
+
+msgid "Cut-out View"
+msgstr ""
+
+msgid "Mask View Image"
+msgstr ""
+
+msgid "Overlay View"
+msgstr ""
 
 msgid "Compressed Image"
 msgstr "Imatge comprimida"
@@ -10434,6 +10473,24 @@ msgstr "Eina de selecció màgica"
 
 msgid "Activate Magic Select - click on image to segment object with AI"
 msgstr "Activa la selecció màgica - feu clic a la imatge per segmentar un objecte amb IA"
+
+msgid "Original + Overlay"
+msgstr ""
+
+msgid "Result View"
+msgstr ""
+
+msgid "Show this result as the cut-out, the black-and-white mask, or the original with the mask over it"
+msgstr ""
+
+msgid "Show"
+msgstr ""
+
+msgid "Set Result View"
+msgstr ""
+
+msgid "Change what this mask result card shows"
+msgstr ""
 
 msgid "Select Mesh"
 msgstr "Seleccionar malla"
@@ -13458,9 +13515,6 @@ msgstr "Capa"
 
 msgid "Create new layer with baked image"
 msgstr "Crea una capa nova amb la imatge precuinada"
-
-msgid "Mask"
-msgstr "Màscara"
 
 msgid "Create new mask with baked image"
 msgstr "Crea una màscara nova amb la imatge precuinada"
@@ -17754,9 +17808,6 @@ msgstr "Restar"
 
 msgid "Screen"
 msgstr "Filtrar"
-
-msgid "Overlay"
-msgstr "Superposició"
 
 msgid "Darken"
 msgstr "Enfosquir"
@@ -27272,6 +27323,12 @@ msgstr ""
 "Canviar el nom\n"
 "\n"
 "Editar el nom d'aquesta imatge o vídeo in situ, just aquí a sobre. Enter aplica el canvi, Escape conserva el nom anterior."
+
+msgid ""
+"Result View\n"
+"\n"
+"Show this result as the cut-out, the mask in black and white, or the original image with the mask drawn over it."
+msgstr ""
 
 msgid "Model unavailable"
 msgstr ""

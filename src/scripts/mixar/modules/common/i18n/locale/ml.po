@@ -6362,6 +6362,9 @@ msgstr "ശുദ്ധീകരിച്ച മാസ്കും ഗൈഡ് 
 msgid "SAM3 result does not overlap the original lasso"
 msgstr "SAM3 ഫലം യഥാർത്ഥ ലാസോയുമായി ഓവർലാപ്പ് ചെയ്യുന്നില്ല"
 
+msgid "Mask Result"
+msgstr ""
+
 msgid "Cannot decode media preview"
 msgstr "മീഡിയ പ്രിവ്യൂ ഡീകോഡ് ചെയ്യാനാകില്ല"
 
@@ -8047,6 +8050,12 @@ msgstr "തിരഞ്ഞെടുപ്പ് ഔട്ട്ലൈൻ"
 msgid "Original lasso polygon stored as normalized JSON coordinates"
 msgstr "നോർമലൈസ്ഡ് JSON കോർഡിനേറ്റുകളായി സൂക്ഷിച്ച യഥാർത്ഥ ലാസോ പോളിഗൺ"
 
+msgid "On Result Card"
+msgstr ""
+
+msgid "Shown on its own result card, so the source image stays clean"
+msgstr ""
+
 msgid "Include Detail"
 msgstr "വിശദാംശം ഉൾപ്പെടുത്തുക"
 
@@ -8157,6 +8166,36 @@ msgstr "പ്രദർശന ചിത്രം"
 
 msgid "Cached image with segment overlays applied"
 msgstr "സെഗ്മെന്റ് ഓവർലേകൾ പ്രയോഗിച്ച കാഷ് ചെയ്ത ചിത്രം"
+
+msgid "Mask View"
+msgstr ""
+
+msgid "Cut-out"
+msgstr ""
+
+msgid "Only the masked object, on transparency"
+msgstr ""
+
+msgid "Mask"
+msgstr "മാസ്ക്"
+
+msgid "The mask in black and white"
+msgstr ""
+
+msgid "Overlay"
+msgstr "ഓവർലേ"
+
+msgid "The source image with the mask drawn over it"
+msgstr ""
+
+msgid "Cut-out View"
+msgstr ""
+
+msgid "Mask View Image"
+msgstr ""
+
+msgid "Overlay View"
+msgstr ""
 
 msgid "Compressed Image"
 msgstr "കംപ്രസ് ചെയ്ത ചിത്രം"
@@ -10434,6 +10473,24 @@ msgstr "മാജിക് തിരഞ്ഞെടുപ്പ് ഉപകര�
 
 msgid "Activate Magic Select - click on image to segment object with AI"
 msgstr "മാജിക് തിരഞ്ഞെടുപ്പ് സജീവമാക്കുക - AI ഉപയോഗിച്ച് ഒബ്ജക്റ്റ് സെഗ്‌മെന്റ് ചെയ്യാൻ ചിത്രത്തിൽ ക്ലിക്ക് ചെയ്യുക"
+
+msgid "Original + Overlay"
+msgstr ""
+
+msgid "Result View"
+msgstr ""
+
+msgid "Show this result as the cut-out, the black-and-white mask, or the original with the mask over it"
+msgstr ""
+
+msgid "Show"
+msgstr ""
+
+msgid "Set Result View"
+msgstr ""
+
+msgid "Change what this mask result card shows"
+msgstr ""
 
 msgid "Select Mesh"
 msgstr "മെഷ് തിരഞ്ഞെടുക്കുക"
@@ -13458,9 +13515,6 @@ msgstr "ലെയർ"
 
 msgid "Create new layer with baked image"
 msgstr "ബേക്ക് ചെയ്ത ചിത്രത്തോടെ പുതിയ ലെയർ സൃഷ്ടിക്കുക"
-
-msgid "Mask"
-msgstr "മാസ്ക്"
 
 msgid "Create new mask with baked image"
 msgstr "ബേക്ക് ചെയ്ത ചിത്രത്തോടെ പുതിയ മാസ്ക് സൃഷ്ടിക്കുക"
@@ -17754,9 +17808,6 @@ msgstr "കുറയ്ക്കുക"
 
 msgid "Screen"
 msgstr "സ്ക്രീൻ"
-
-msgid "Overlay"
-msgstr "ഓവർലേ"
 
 msgid "Darken"
 msgstr "ഇരുണ്ടതാക്കുക"
@@ -27272,6 +27323,12 @@ msgstr ""
 "പേര് മാറ്റുക\n"
 "\n"
 "ഈ ചിത്രത്തിന്റെയോ വീഡിയോയുടെയോ പേര് ഇവിടെ തന്നെ, അതിന് മുകളിൽ തിരുത്തുക. Enter പ്രയോഗിക്കും, Escape പഴയ പേര് നിലനിർത്തും."
+
+msgid ""
+"Result View\n"
+"\n"
+"Show this result as the cut-out, the mask in black and white, or the original image with the mask drawn over it."
+msgstr ""
 
 msgid "Model unavailable"
 msgstr ""

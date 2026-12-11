@@ -44,8 +44,11 @@ void mixie_draw_moodboard_selected_media_labels(const bContext * /*C*/,
         moodboard_view_rect_to_region(v2d, region, *rect, &projected);
         rctf card;
         BLI_rctf_rcti_copy(&card, &projected);
-        moodboard_draw_card_title(
-            image->id.name + 2, card, true, moodboard_node_card_actions_width(true));
+        moodboard_draw_card_title(image->id.name + 2,
+                                  card,
+                                  true,
+                                  moodboard_media_card_actions_width(
+                                      moodboard_media_has_result_views(&media)));
       }
     }
     RNA_property_collection_next(&iter);

@@ -6362,6 +6362,9 @@ msgstr "செம்மைப்படுத்திய முகமூடி�
 msgid "SAM3 result does not overlap the original lasso"
 msgstr "SAM3 முடிவு அசல் லாசோவுடன் ஒன்றவில்லை"
 
+msgid "Mask Result"
+msgstr ""
+
 msgid "Cannot decode media preview"
 msgstr "ஊடக முன்னோட்டத்தை குறியீடு நீக்க முடியவில்லை"
 
@@ -8047,6 +8050,12 @@ msgstr "தேர்வு வெளிக்கோடு"
 msgid "Original lasso polygon stored as normalized JSON coordinates"
 msgstr "இயல்பாக்கிய JSON ஆயங்களாகச் சேமித்த அசல் லாசோ பலகோணம்"
 
+msgid "On Result Card"
+msgstr ""
+
+msgid "Shown on its own result card, so the source image stays clean"
+msgstr ""
+
 msgid "Include Detail"
 msgstr "விவரத்தைச் சேர்"
 
@@ -8157,6 +8166,36 @@ msgstr "காட்சிப் படம்"
 
 msgid "Cached image with segment overlays applied"
 msgstr "பிரிவு மேலடுக்குகள் இட்ட தேக்கப் படம்"
+
+msgid "Mask View"
+msgstr ""
+
+msgid "Cut-out"
+msgstr ""
+
+msgid "Only the masked object, on transparency"
+msgstr ""
+
+msgid "Mask"
+msgstr "முகமூடி"
+
+msgid "The mask in black and white"
+msgstr ""
+
+msgid "Overlay"
+msgstr "மேலடுக்கு"
+
+msgid "The source image with the mask drawn over it"
+msgstr ""
+
+msgid "Cut-out View"
+msgstr ""
+
+msgid "Mask View Image"
+msgstr ""
+
+msgid "Overlay View"
+msgstr ""
 
 msgid "Compressed Image"
 msgstr "சுருக்கப் படம்"
@@ -10434,6 +10473,24 @@ msgstr "மாயத் தேர்வுக் கருவி"
 
 msgid "Activate Magic Select - click on image to segment object with AI"
 msgstr "மாயத் தேர்வை இயக்கும் - AI மூலம் பொருளைப் பிரிக்க படத்தின் மீது சொடுக்கவும்"
+
+msgid "Original + Overlay"
+msgstr ""
+
+msgid "Result View"
+msgstr ""
+
+msgid "Show this result as the cut-out, the black-and-white mask, or the original with the mask over it"
+msgstr ""
+
+msgid "Show"
+msgstr ""
+
+msgid "Set Result View"
+msgstr ""
+
+msgid "Change what this mask result card shows"
+msgstr ""
 
 msgid "Select Mesh"
 msgstr "கண்ணியைத் தேர்ந்தெடு"
@@ -13458,9 +13515,6 @@ msgstr "அடுக்கு"
 
 msgid "Create new layer with baked image"
 msgstr "சுட்ட படத்துடன் புதிய அடுக்கை உருவாக்கும்"
-
-msgid "Mask"
-msgstr "முகமூடி"
 
 msgid "Create new mask with baked image"
 msgstr "சுட்ட படத்துடன் புதிய முகமூடியை உருவாக்கும்"
@@ -17754,9 +17808,6 @@ msgstr "கழி"
 
 msgid "Screen"
 msgstr "திரை"
-
-msgid "Overlay"
-msgstr "மேலடுக்கு"
 
 msgid "Darken"
 msgstr "இருட்டடி"
@@ -27272,6 +27323,12 @@ msgstr ""
 "மறுபெயரிடு\n"
 "\n"
 "இந்தப் படம் அல்லது காணொளியின் பெயரை இங்கேயே, அதற்கு மேலே தொகுக்கவும். Enter இடும், Escape பழைய பெயரை வைக்கும்."
+
+msgid ""
+"Result View\n"
+"\n"
+"Show this result as the cut-out, the mask in black and white, or the original image with the mask drawn over it."
+msgstr ""
 
 msgid "Model unavailable"
 msgstr ""

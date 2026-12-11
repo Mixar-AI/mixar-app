@@ -6362,6 +6362,9 @@ msgstr "Wymagane są zarówno maska udoskonalona, jak i maska pomocnicza"
 msgid "SAM3 result does not overlap the original lasso"
 msgstr "Wynik SAM3 nie pokrywa się z oryginalnym lassem"
 
+msgid "Mask Result"
+msgstr ""
+
 msgid "Cannot decode media preview"
 msgstr "Nie można zdekodować podglądu multimediów"
 
@@ -8047,6 +8050,12 @@ msgstr "Kontur zaznaczenia"
 msgid "Original lasso polygon stored as normalized JSON coordinates"
 msgstr "Oryginalny wielokąt lassa zapisany jako znormalizowane współrzędne JSON"
 
+msgid "On Result Card"
+msgstr ""
+
+msgid "Shown on its own result card, so the source image stays clean"
+msgstr ""
+
 msgid "Include Detail"
 msgstr "Uwzględnij szczegóły"
 
@@ -8157,6 +8166,36 @@ msgstr "Obraz wyświetlany"
 
 msgid "Cached image with segment overlays applied"
 msgstr "Obraz w pamięci podręcznej z nałożonymi nakładkami segmentów"
+
+msgid "Mask View"
+msgstr ""
+
+msgid "Cut-out"
+msgstr ""
+
+msgid "Only the masked object, on transparency"
+msgstr ""
+
+msgid "Mask"
+msgstr "Maska"
+
+msgid "The mask in black and white"
+msgstr ""
+
+msgid "Overlay"
+msgstr "Nakładka"
+
+msgid "The source image with the mask drawn over it"
+msgstr ""
+
+msgid "Cut-out View"
+msgstr ""
+
+msgid "Mask View Image"
+msgstr ""
+
+msgid "Overlay View"
+msgstr ""
 
 msgid "Compressed Image"
 msgstr "Obraz skompresowany"
@@ -10434,6 +10473,24 @@ msgstr "Narzędzie Magiczne zaznaczanie"
 
 msgid "Activate Magic Select - click on image to segment object with AI"
 msgstr "Aktywuje magiczne zaznaczanie - kliknięcie obrazu segmentuje obiekt za pomocą AI"
+
+msgid "Original + Overlay"
+msgstr ""
+
+msgid "Result View"
+msgstr ""
+
+msgid "Show this result as the cut-out, the black-and-white mask, or the original with the mask over it"
+msgstr ""
+
+msgid "Show"
+msgstr ""
+
+msgid "Set Result View"
+msgstr ""
+
+msgid "Change what this mask result card shows"
+msgstr ""
 
 msgid "Select Mesh"
 msgstr "Wybierz siatkę"
@@ -13458,9 +13515,6 @@ msgstr "Warstwa"
 
 msgid "Create new layer with baked image"
 msgstr "Tworzy nową warstwę z wypieczonym obrazem"
-
-msgid "Mask"
-msgstr "Maska"
 
 msgid "Create new mask with baked image"
 msgstr "Tworzy nową maskę z wypieczonym obrazem"
@@ -17754,9 +17808,6 @@ msgstr "Odejmij"
 
 msgid "Screen"
 msgstr "Ekran"
-
-msgid "Overlay"
-msgstr "Nakładka"
 
 msgid "Darken"
 msgstr "Przyciemnij"
@@ -27273,6 +27324,12 @@ msgstr ""
 "Zmień nazwę\n"
 "\n"
 "Edytuje nazwę tego obrazu lub filmu bezpośrednio nad nim. Enter zatwierdza, Escape zachowuje starą nazwę."
+
+msgid ""
+"Result View\n"
+"\n"
+"Show this result as the cut-out, the mask in black and white, or the original image with the mask drawn over it."
+msgstr ""
 
 msgid "Model unavailable"
 msgstr ""

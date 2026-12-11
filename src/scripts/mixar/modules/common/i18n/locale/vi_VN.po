@@ -6362,6 +6362,9 @@ msgstr "Cần cả màn chắn lọc đã tinh chỉnh và màn chắn lọc hư
 msgid "SAM3 result does not overlap the original lasso"
 msgstr "Kết quả SAM3 không chồng lên vùng thòng lọng ban đầu"
 
+msgid "Mask Result"
+msgstr ""
+
 msgid "Cannot decode media preview"
 msgstr "Không thể giải mã bản xem trước phương tiện"
 
@@ -8047,6 +8050,12 @@ msgstr "Đường Viền Lựa Chọn"
 msgid "Original lasso polygon stored as normalized JSON coordinates"
 msgstr "Đa giác thòng lọng gốc được lưu dưới dạng tọa độ JSON đã chuẩn hóa"
 
+msgid "On Result Card"
+msgstr ""
+
+msgid "Shown on its own result card, so the source image stays clean"
+msgstr ""
+
 msgid "Include Detail"
 msgstr "Bao Gồm Chi Tiết"
 
@@ -8157,6 +8166,36 @@ msgstr "Hình Ảnh Hiển Thị"
 
 msgid "Cached image with segment overlays applied"
 msgstr "Hình ảnh lưu đệm đã áp dụng lớp phủ phân đoạn"
+
+msgid "Mask View"
+msgstr ""
+
+msgid "Cut-out"
+msgstr ""
+
+msgid "Only the masked object, on transparency"
+msgstr ""
+
+msgid "Mask"
+msgstr "Màn Chắn Lọc"
+
+msgid "The mask in black and white"
+msgstr ""
+
+msgid "Overlay"
+msgstr "Vẽ Lồng"
+
+msgid "The source image with the mask drawn over it"
+msgstr ""
+
+msgid "Cut-out View"
+msgstr ""
+
+msgid "Mask View Image"
+msgstr ""
+
+msgid "Overlay View"
+msgstr ""
 
 msgid "Compressed Image"
 msgstr "Hình Ảnh Đã Nén"
@@ -10434,6 +10473,24 @@ msgstr "Công Cụ Chọn Thần Kỳ"
 
 msgid "Activate Magic Select - click on image to segment object with AI"
 msgstr "Kích hoạt Chọn Thần Kỳ - bấm chuột lên hình ảnh để phân đoạn đối tượng bằng AI"
+
+msgid "Original + Overlay"
+msgstr ""
+
+msgid "Result View"
+msgstr ""
+
+msgid "Show this result as the cut-out, the black-and-white mask, or the original with the mask over it"
+msgstr ""
+
+msgid "Show"
+msgstr ""
+
+msgid "Set Result View"
+msgstr ""
+
+msgid "Change what this mask result card shows"
+msgstr ""
 
 msgid "Select Mesh"
 msgstr "Chọn Khung Lưới"
@@ -13458,9 +13515,6 @@ msgstr "Tầng Lớp"
 
 msgid "Create new layer with baked image"
 msgstr "Tạo tầng lớp mới với hình ảnh đã nướng"
-
-msgid "Mask"
-msgstr "Màn Chắn Lọc"
 
 msgid "Create new mask with baked image"
 msgstr "Tạo màn chắn lọc mới với hình ảnh đã nướng"
@@ -17754,9 +17808,6 @@ msgstr "Trừ"
 
 msgid "Screen"
 msgstr "Màn Hình"
-
-msgid "Overlay"
-msgstr "Vẽ Lồng"
 
 msgid "Darken"
 msgstr "Làm Tối"
@@ -27272,6 +27323,12 @@ msgstr ""
 "Đổi tên\n"
 "\n"
 "Sửa tên của hình ảnh hoặc video này tại chỗ, ngay phía trên nó. Enter để áp dụng, Escape để giữ tên cũ."
+
+msgid ""
+"Result View\n"
+"\n"
+"Show this result as the cut-out, the mask in black and white, or the original image with the mask drawn over it."
+msgstr ""
 
 msgid "Model unavailable"
 msgstr ""

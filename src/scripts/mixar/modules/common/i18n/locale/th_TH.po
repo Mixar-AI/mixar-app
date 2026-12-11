@@ -6362,6 +6362,9 @@ msgstr "ต้องมีทั้งหน้ากากที่ปรับ
 msgid "SAM3 result does not overlap the original lasso"
 msgstr "ผลลัพธ์ SAM3 ไม่ทับซ้อนกับบ่วงบาศเดิม"
 
+msgid "Mask Result"
+msgstr ""
+
 msgid "Cannot decode media preview"
 msgstr "ไม่สามารถถอดรหัสภาพตัวอย่างสื่อได้"
 
@@ -8047,6 +8050,12 @@ msgstr "เส้นขอบการเลือก"
 msgid "Original lasso polygon stored as normalized JSON coordinates"
 msgstr "รูปหลายเหลี่ยมบ่วงบาศเดิมที่เก็บเป็นพิกัด JSON แบบนอร์มัลไลซ์"
 
+msgid "On Result Card"
+msgstr ""
+
+msgid "Shown on its own result card, so the source image stays clean"
+msgstr ""
+
 msgid "Include Detail"
 msgstr "รวมรายละเอียด"
 
@@ -8157,6 +8166,36 @@ msgstr "ภาพที่แสดง"
 
 msgid "Cached image with segment overlays applied"
 msgstr "ภาพที่แคชไว้พร้อมโอเวอร์เลย์ของส่วนต่างๆ"
+
+msgid "Mask View"
+msgstr ""
+
+msgid "Cut-out"
+msgstr ""
+
+msgid "Only the masked object, on transparency"
+msgstr ""
+
+msgid "Mask"
+msgstr "หน้ากาก"
+
+msgid "The mask in black and white"
+msgstr ""
+
+msgid "Overlay"
+msgstr "ซ้อนทับ"
+
+msgid "The source image with the mask drawn over it"
+msgstr ""
+
+msgid "Cut-out View"
+msgstr ""
+
+msgid "Mask View Image"
+msgstr ""
+
+msgid "Overlay View"
+msgstr ""
 
 msgid "Compressed Image"
 msgstr "ภาพที่บีบอัด"
@@ -10434,6 +10473,24 @@ msgstr "เครื่องมือเลือกอัจฉริยะ"
 
 msgid "Activate Magic Select - click on image to segment object with AI"
 msgstr "เปิดใช้การเลือกอัจฉริยะ - คลิกบนภาพเพื่อแบ่งส่วนวัตถุด้วย AI"
+
+msgid "Original + Overlay"
+msgstr ""
+
+msgid "Result View"
+msgstr ""
+
+msgid "Show this result as the cut-out, the black-and-white mask, or the original with the mask over it"
+msgstr ""
+
+msgid "Show"
+msgstr ""
+
+msgid "Set Result View"
+msgstr ""
+
+msgid "Change what this mask result card shows"
+msgstr ""
 
 msgid "Select Mesh"
 msgstr "เลือกเมช"
@@ -13458,9 +13515,6 @@ msgstr "ชั้นภาพ"
 
 msgid "Create new layer with baked image"
 msgstr "สร้างชั้นภาพใหม่ด้วยภาพที่อบ"
-
-msgid "Mask"
-msgstr "หน้ากาก"
 
 msgid "Create new mask with baked image"
 msgstr "สร้างหน้ากากใหม่ด้วยภาพที่อบ"
@@ -17754,9 +17808,6 @@ msgstr "ลบ"
 
 msgid "Screen"
 msgstr "จอภาพ"
-
-msgid "Overlay"
-msgstr "ซ้อนทับ"
 
 msgid "Darken"
 msgstr "มืดลง"
@@ -27272,6 +27323,12 @@ msgstr ""
 "เปลี่ยนชื่อ\n"
 "\n"
 "แก้ไขชื่อภาพหรือวิดีโอนี้ตรงนี้ เหนือรายการพอดี Enter ใช้ชื่อใหม่ Escape คงชื่อเดิม"
+
+msgid ""
+"Result View\n"
+"\n"
+"Show this result as the cut-out, the mask in black and white, or the original image with the mask drawn over it."
+msgstr ""
 
 msgid "Model unavailable"
 msgstr ""

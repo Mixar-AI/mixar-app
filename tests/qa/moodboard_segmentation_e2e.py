@@ -5,7 +5,9 @@
 
 No credits: replace only the segmentation manager boundary with deterministic PNG replies,
 restoring it in finally. Real toolbar clicks, canvas gestures, native mask creation,
-packed segments and compositing run in the app. Both drawer and editor are covered.
+packed segments and result cards run in the app. Every mask lands as its own card
+(the source stays clean); the card's view button switches it between Cut-out, Mask and
+Original + Overlay through real clicks. Both drawer and editor are covered.
 Set QA_HARNESS, MIXAR_QA_PORT and QA_SCENARIO_OUT; inspect the resulting PNGs.
 """
 
@@ -37,6 +39,7 @@ class FixtureSAM:
         # Simulates a slow upload: the tool must accept a click meanwhile and
         # run it once the upload lands (one action, one wait).
         self.upload_delay = 0.0
+        self.answer_delay = .35
         self.uploads = 0
     def is_ready(self, image): return self.upload_delay == 0.0
     def is_uploading(self, image): return False
@@ -69,7 +72,7 @@ class FixtureSAM:
             callback(not failed, None if failed else data,
                      'No object detected in QA failure fixture' if failed else '')
             return None
-        bpy.app.timers.register(done, first_interval=.35)
+        bpy.app.timers.register(done, first_interval=self.answer_delay)
         return True
     def request_box_segmentation(self, image, box, on_complete=None):
         return self.answer('box', image, box, on_complete)
@@ -100,6 +103,20 @@ def image_pixels(qa, node_id, host, name):
     qa.cmd('snap', path=str(path), margin=0,
            target={'surface':'moodboard_media', 'text':node_id, 'area_type':host})
     return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def green_overlay_share(path):
+    """Share of a crop's pixels carrying the old green mask tint (0 = clean source).
+
+    Size-independent: landing a result card can zoom the board out, so crops of
+    the same clean source differ in size and their hashes cannot be compared.
+    """
+    from PIL import Image
+
+    with Image.open(path) as image:
+        pixels = list(image.convert('RGB').getdata())
+    tinted = sum(1 for r, g, b in pixels if g > r + 40 and g > b + 40)
+    return tinted / max(1, len(pixels))
 
 
 def activate(qa, tool, host):
@@ -138,12 +155,41 @@ result=draw()
 ''')
 
 
-def assert_segments(qa, node_id, count):
+CARDS = f'[i for i in {IMAGES} if i.mask_view_mask]'
+
+
+def card_count(qa):
+    return qa.eval(f'result=len({CARDS})')
+
+
+def assert_segments(qa, node_id, count, cards=None):
     item = image_expr(node_id)
     qa.wait(f'len({item}.segments) == {count}', timeout=8)
     if count:
         assert qa.eval(f'result=all(s.mask_image and s.mask_image.packed_file for s in {item}.segments)')
-        assert qa.eval(f'result=bool({item}.display_image)')
+        # Results show on their own cards, never painted over the source.
+        assert qa.eval(f'result=all(s.on_result_card for s in {item}.segments)')
+        assert qa.eval(f'result=not {item}.display_image')
+    if cards is not None:
+        qa.wait(f'len({CARDS}) == {cards}', timeout=8)
+        assert qa.eval(f"result=all(c.image == c.mask_view_cutout and c.mask_view_cutout.packed_file "
+                       f"and c.mask_view_overlay for c in {CARDS})")
+
+
+def switch_view(qa, host):
+    """Select the newest result card and walk its view button through all three views."""
+    card = f'{CARDS}[-1]'
+    card_id = qa.eval(f'result={card}.node_id')
+    qa.press('HOME')
+    time.sleep(.35)
+    qa.click(surface='moodboard_media', text=card_id, area_type=host)
+    qa.wait(f'{card}.selected', timeout=4)
+    for label, view in (('Mask', 'mask'), ('Original + Overlay', 'overlay'), ('Cut-out', 'cutout')):
+        qa.click(area_type=host, op='MIXIE_OT_moodboard_mask_view_menu')
+        qa.wait("bool(drv.find(popup=True, op='MIXIE_OT_moodboard_set_mask_view'))", timeout=4)
+        qa.click(popup=True, text=label)
+        qa.wait(f'{card}.image == {card}.mask_view_{view}', timeout=4)
+        snapshot(qa, f'{host}-card-{view}', host)
 
 
 def exercise(qa, node_id, host):
@@ -153,16 +199,17 @@ def exercise(qa, node_id, host):
     item = image_expr(node_id)
     original = qa.eval(f'import hashlib; result=hashlib.sha256(bytes(int(v*255) for v in {item}.image.pixels)).hexdigest()')
     count = qa.eval(f'result=len({item}.segments)')
+    cards = card_count(qa)
     snapshot(qa, f'{host}-before', host)
 
     activate(qa, 'box_mask', host)
     gesture(qa, node_id, host, [(.2,.2),(.3,.3),(.45,.45),(.7,.7)])
-    assert_segments(qa, node_id, count+1)
+    assert_segments(qa, node_id, count+1, cards+1)
     qa.wait(f"{STATE}.active_tool == 'NONE'", timeout=4)
     box = qa.eval("result=drv._qa_sam.calls[-1]")
     assert box['kind'] == 'box', box
     snapshot(qa, f'{host}-box-result', host)
-    box_pixels = image_pixels(qa, node_id, host, 'box')
+    image_pixels(qa, node_id, host, 'box')
 
     activate(qa, 'lasso', host)
     gesture(qa, node_id, host, [(.2,.2),(.4,.2),(.4,.4),(.2,.4),(.2,.2)])
@@ -171,19 +218,19 @@ def exercise(qa, node_id, host):
     qa.wait(f'len({STATE}.lasso_loops) == 2', timeout=4)
     snapshot(qa, f'{host}-lasso-loops', host)
     qa.press('RET')
-    assert_segments(qa, node_id, count+3)
+    assert_segments(qa, node_id, count+3, cards+3)
     qa.wait(f"{STATE}.active_tool == 'NONE'", timeout=4)
     snapshot(qa, f'{host}-lasso-result', host)
-    lasso_pixels = image_pixels(qa, node_id, host, 'lasso')
-    assert lasso_pixels != box_pixels, 'Lasso masks exist but the canvas texture stayed stale'
+    image_pixels(qa, node_id, host, 'lasso')
+    for name in ('box', 'lasso'):
+        share = green_overlay_share(OUT / f'{host}-{name}-image.png')
+        assert share < .01, f'A mask was painted over the source image ({name}: {share:.1%})'
 
     activate(qa, 'magic_select', host)
     qa.click(surface='moodboard_media', text=node_id, area_type=host)
-    assert_segments(qa, node_id, count+4)
+    assert_segments(qa, node_id, count+4, cards+4)
     qa.wait(f'not {STATE}.magic_select_pending', timeout=4)
     snapshot(qa, f'{host}-magic-result', host)
-    magic_pixels = image_pixels(qa, node_id, host, 'magic')
-    assert magic_pixels != lasso_pixels, 'Magic mask exists but the canvas texture stayed stale'
     qa.eval('drv._qa_sam.fail_next=True; result=True')
     qa.click(surface='moodboard_media', text=node_id, area_type=host)
     qa.wait(f'not {STATE}.magic_select_pending', timeout=4)
@@ -203,13 +250,28 @@ def exercise(qa, node_id, host):
     assert qa.eval(f'result={STATE}.magic_select_pending'), 'click during upload was dropped'
     assert qa.eval(f'result={STATE}.magic_select_has_point'), 'queued click has no marker'
     snapshot(qa, f'{host}-magic-queued-click', host)
-    assert_segments(qa, node_id, count+5)
+    assert_segments(qa, node_id, count+5, cards+5)
     qa.wait(f'not {STATE}.magic_select_pending', timeout=6)
     assert not qa.eval(f'result={STATE}.magic_select_has_point')
     snapshot(qa, f'{host}-magic-queued-result', host)
     qa.press('ESC')
     qa.wait(f"{STATE}.active_tool == 'NONE'", timeout=4)
     qa.eval('drv._qa_sam.upload_delay=0.0; result=True')
+
+    # A click off the image exits Magic Select, but the cut-out already in
+    # flight still lands (it was paid for).
+    qa.eval('drv._qa_sam.answer_delay=2.5; result=True')
+    activate(qa, 'magic_select', host)
+    qa.click(surface='moodboard_media', text=node_id, area_type=host)
+    assert qa.eval(f'result={STATE}.magic_select_pending')
+    x0, y0, x1, y1 = qa.eval(f"result=drv.find_one(surface='moodboard_media', "
+                             f"text={node_id!r}, area_type={host!r})['rect']")
+    qa.cmd('click_xy', x=max(2, x0 - 60), y=(y0 + y1) // 2)
+    qa.wait(f"{STATE}.active_tool == 'NONE'", timeout=4)
+    assert len(qa.eval(f'result=[0 for s in {image_expr(node_id)}.segments]')) == count + 5,         'the click off the image should exit before the cut-out lands'
+    assert_segments(qa, node_id, count+6, cards+6)
+    qa.eval('drv._qa_sam.answer_delay=.35; result=True')
+    count, cards = count + 1, cards + 1
 
     activate(qa, 'box_mask', host)
     gesture(qa, node_id, host, [(.3,.3),(.5,.5)], cancel=True)
@@ -223,6 +285,7 @@ def exercise(qa, node_id, host):
     assert not qa.eval(f'result={STATE}.box_select_has_selection')
     after = qa.eval(f'import hashlib; result=hashlib.sha256(bytes(int(v*255) for v in {item}.image.pixels)).hexdigest()')
     assert after == original, 'Segmentation mutated the original artwork'
+    switch_view(qa, host)
 
 
 def run(qa):

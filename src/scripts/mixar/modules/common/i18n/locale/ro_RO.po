@@ -6362,6 +6362,9 @@ msgstr "Sunt necesare atât masca rafinată, cât și masca ghid"
 msgid "SAM3 result does not overlap the original lasso"
 msgstr "Rezultatul SAM3 nu se suprapune peste lasoul original"
 
+msgid "Mask Result"
+msgstr ""
+
 msgid "Cannot decode media preview"
 msgstr "Previzualizarea media nu poate fi decodată"
 
@@ -8047,6 +8050,12 @@ msgstr "Contur selecție"
 msgid "Original lasso polygon stored as normalized JSON coordinates"
 msgstr "Poligonul lasou original, stocat ca coordonate JSON normalizate"
 
+msgid "On Result Card"
+msgstr ""
+
+msgid "Shown on its own result card, so the source image stays clean"
+msgstr ""
+
 msgid "Include Detail"
 msgstr "Includere detaliu"
 
@@ -8157,6 +8166,36 @@ msgstr "Imagine de afișare"
 
 msgid "Cached image with segment overlays applied"
 msgstr "Imagine din cache, cu suprapunerile de segmente aplicate"
+
+msgid "Mask View"
+msgstr ""
+
+msgid "Cut-out"
+msgstr ""
+
+msgid "Only the masked object, on transparency"
+msgstr ""
+
+msgid "Mask"
+msgstr "Mască"
+
+msgid "The mask in black and white"
+msgstr ""
+
+msgid "Overlay"
+msgstr "Suprapunere"
+
+msgid "The source image with the mask drawn over it"
+msgstr ""
+
+msgid "Cut-out View"
+msgstr ""
+
+msgid "Mask View Image"
+msgstr ""
+
+msgid "Overlay View"
+msgstr ""
 
 msgid "Compressed Image"
 msgstr "Imagine comprimată"
@@ -10434,6 +10473,24 @@ msgstr "Instrument selecție magică"
 
 msgid "Activate Magic Select - click on image to segment object with AI"
 msgstr "Activează Selecția magică - faceți clic pe imagine pentru a segmenta obiectul cu IA"
+
+msgid "Original + Overlay"
+msgstr ""
+
+msgid "Result View"
+msgstr ""
+
+msgid "Show this result as the cut-out, the black-and-white mask, or the original with the mask over it"
+msgstr ""
+
+msgid "Show"
+msgstr ""
+
+msgid "Set Result View"
+msgstr ""
+
+msgid "Change what this mask result card shows"
+msgstr ""
 
 msgid "Select Mesh"
 msgstr "Selectare plasă"
@@ -13458,9 +13515,6 @@ msgstr "Strat"
 
 msgid "Create new layer with baked image"
 msgstr "Creează un strat nou cu imaginea coaptă"
-
-msgid "Mask"
-msgstr "Mască"
 
 msgid "Create new mask with baked image"
 msgstr "Creează o mască nouă cu imaginea coaptă"
@@ -17754,9 +17808,6 @@ msgstr "Scădere"
 
 msgid "Screen"
 msgstr "Ecran"
-
-msgid "Overlay"
-msgstr "Suprapunere"
 
 msgid "Darken"
 msgstr "Întunecare"
@@ -27272,6 +27323,12 @@ msgstr ""
 "Redenumire\n"
 "\n"
 "Editați numele acestei imagini sau al acestui video pe loc, chiar aici deasupra. Enter aplică, Escape păstrează numele vechi."
+
+msgid ""
+"Result View\n"
+"\n"
+"Show this result as the cut-out, the mask in black and white, or the original image with the mask drawn over it."
+msgstr ""
 
 msgid "Model unavailable"
 msgstr ""

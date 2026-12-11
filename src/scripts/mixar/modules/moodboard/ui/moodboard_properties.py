@@ -39,6 +39,12 @@ from mixar.modules.moodboard.constants import (
 from .moodboard_annotation_props import MixieMoodboardAnnotationStroke
 
 
+def _mask_view_update(self, _context):
+    image = getattr(self, f"mask_view_{self.mask_view_mode.lower()}", None)
+    if image is not None and self.image != image:
+        self.image = image
+
+
 class MixieMoodboardSegment(PropertyGroup):
     """Individual segment for an image (Magic Select results)"""
 
@@ -72,6 +78,11 @@ class MixieMoodboardSegment(PropertyGroup):
         name="Selection Outline",
         description="Original lasso polygon stored as normalized JSON coordinates",
         default="",
+    )
+    on_result_card: BoolProperty(
+        name="On Result Card",
+        description="Shown on its own result card, so the source image stays clean",
+        default=False,
     )
     include_for_detail: BoolProperty(
         name="Include Detail",
@@ -242,6 +253,17 @@ class MixieMoodboardImage(PropertyGroup):
         name="Display Image",
         description="Cached image with segment overlays applied"
     )
+    # A mask-tool result card (core/mask_result_card.py) keeps its three
+    # views; the mode picks which one the card's `image` shows.
+    mask_view_mode: EnumProperty(
+        name="Mask View", update=_mask_view_update, default='CUTOUT',
+        items=[('CUTOUT', "Cut-out", "Only the masked object, on transparency"),
+               ('MASK', "Mask", "The mask in black and white"),
+               ('OVERLAY', "Overlay", "The source image with the mask drawn over it")],
+    )
+    mask_view_cutout: PointerProperty(type=bpy.types.Image, name="Cut-out View")
+    mask_view_mask: PointerProperty(type=bpy.types.Image, name="Mask View Image")
+    mask_view_overlay: PointerProperty(type=bpy.types.Image, name="Overlay View")
     # Compressed image for SAM upload (max 2048px, JPEG)
     compressed_image: PointerProperty(
         type=bpy.types.Image,

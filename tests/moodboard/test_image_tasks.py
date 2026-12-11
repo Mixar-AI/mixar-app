@@ -121,7 +121,8 @@ def test_segment_workers_never_register_timers():
     body = ast.unparse(work)
     assert "bpy" not in body and "_defer(" not in body
     assert "self._outcomes.put(outcome)" in body
-    assert "timeout=SCENE_SEGMENT_REQUEST_TIMEOUT_SECONDS" in src
+    # The cut-out is submitted to the image queue from the main-thread pump.
+    assert "queue.submit(job)" in src
 
 
 @pytest.mark.parametrize("path", [
@@ -136,7 +137,9 @@ def test_client_names_no_vendor(path):
 
 def test_new_files_stay_under_the_line_limit():
     for path in ("core/image_tasks.py", "core/model_segment.py", "core/model_segment_runner.py",
-                 "core/scene_segment_manager.py", "ui/operators/image_task_ops.py",
+                 "core/scene_segment_manager.py", "core/segment_mask_job.py",
+                 "core/mask_result_images.py", "core/mask_result_card.py",
+                 "ui/operators/mask_view_ops.py", "ui/operators/image_task_ops.py",
                  "ui/operators/image_svg_ops.py", "ui/moodboard_image_tools_menu.py",
                  "ui/moodboard_menus.py"):
         assert len((MOODBOARD / path).read_text(encoding="utf-8").splitlines()) <= 500, path
