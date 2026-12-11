@@ -6272,22 +6272,109 @@ msgstr "場景生成失敗"
 msgid "Skipping '{name}': exported file is {size:.1f}MB (max {limit}MB)"
 msgstr "略過「{name}」：匯出的檔案為 {size:.1f}MB（上限 {limit}MB）"
 
+msgid "Create a new image from the prompt"
+msgstr ""
+
+msgid "Describe your idea…"
+msgstr "描述你的構想…"
+
+msgid "Split into Layers"
+msgstr ""
+
+msgid "Separate the background and each element into full-size layers"
+msgstr ""
+
+msgid "Optional: which elements to separate"
+msgstr ""
+
+msgid "Cut Out"
+msgstr ""
+
+msgid "Cut out what you describe onto a transparent background"
+msgstr ""
+
+msgid "What to cut out, e.g. the red chair"
+msgstr ""
+
 msgid "Remove Background"
 msgstr ""
 
 msgid "Cut the subject out onto a transparent background"
 msgstr ""
 
+msgid "Optional: which subject to keep"
+msgstr ""
+
+msgid "Edit Masked Area"
+msgstr ""
+
+msgid "Change only the white area of the connected mask and keep every other pixel"
+msgstr ""
+
+msgid "What the masked area should become"
+msgstr ""
+
+msgid "Upscale"
+msgstr ""
+
+msgid "Upscale without changing the content, at the chosen resolution"
+msgstr ""
+
+msgid "Vectorize to SVG"
+msgstr ""
+
+msgid "Redraw as a layered SVG with editable text"
+msgstr ""
+
+msgid "Optional: how the vector version should look"
+msgstr ""
+
+msgid "Depth Map"
+msgstr "深度圖"
+
+msgid "A depth map aligned to the image"
+msgstr ""
+
+msgid "Optional: what to focus on"
+msgstr ""
+
+msgid "Normal Map"
+msgstr "法線映射"
+
+msgid "A camera-space normal map aligned to the image"
+msgstr ""
+
+msgid "Instance Segmentation"
+msgstr ""
+
+msgid "Each object in its own flat colour, everything else black"
+msgstr ""
+
+msgid "Optional: which objects, e.g. each person"
+msgstr ""
+
+msgid "Describe what you want first"
+msgstr ""
+
+msgid "Connect an image to this node first"
+msgstr ""
+
+msgid "This purpose takes one image: connect only the image to work on"
+msgstr ""
+
+msgid "Too many images are connected for this purpose"
+msgstr ""
+
+msgid "Connect a mask to the Mask input (white = the area to change)"
+msgstr ""
+
+msgid "No enabled image model is available"
+msgstr "沒有可用的已啟用影像模型"
+
+msgid "Image generation failed"
+msgstr "影像生成失敗"
+
 msgid "Cut Out…"
-msgstr ""
-
-msgid "Cut out what you describe onto a transparent background"
-msgstr ""
-
-msgid "Split into Layers"
-msgstr ""
-
-msgid "Separate the background and each element into full-size layers"
 msgstr ""
 
 msgid "Upscale to 2K"
@@ -6305,14 +6392,8 @@ msgstr ""
 msgid "Upscale without changing the content (costs more)"
 msgstr ""
 
-msgid "Depth Map"
-msgstr "深度圖"
-
 msgid "A grayscale depth map aligned to the image (near is white)"
 msgstr ""
-
-msgid "Normal Map"
-msgstr "法線映射"
 
 msgid "A tangent-space normal map aligned to the image"
 msgstr ""
@@ -6327,9 +6408,6 @@ msgid "Edit Masked Area…"
 msgstr ""
 
 msgid "Change only the active mask's area and keep every other pixel"
-msgstr ""
-
-msgid "Describe what you want first"
 msgstr ""
 
 msgid "Make a mask on this image first (Magic Select, Box or Lasso)"
@@ -6458,9 +6536,6 @@ msgstr "請在影像節點中輸入提示詞"
 msgid "The selected image service needs a newer app version"
 msgstr "所選的影像服務需要較新的應用程式版本"
 
-msgid "No enabled image model is available"
-msgstr "沒有可用的已啟用影像模型"
-
 msgid "Connect your character sheet to this card first"
 msgstr "請先將你的角色設定圖連接至此卡片"
 
@@ -6469,9 +6544,6 @@ msgstr "此模型最多接受 {count} 張參考影像"
 
 msgid "This model does not accept reference images"
 msgstr "此模型不接受參考影像"
-
-msgid "Image generation failed"
-msgstr "影像生成失敗"
 
 msgid "Model Gen is unavailable in the generation catalog"
 msgstr "生成編目中無法使用「模型生成」"
@@ -7729,6 +7801,30 @@ msgstr "模型代稱"
 
 msgid "Saved catalog model slug backing the Model dropdown"
 msgstr "支撐「模型」下拉選單的已儲存編目模型代稱"
+
+msgid "What this node asks the image model to do"
+msgstr ""
+
+msgid "Purpose ID"
+msgstr ""
+
+msgid "Saved purpose (an image task name) backing the Purpose dropdown"
+msgstr ""
+
+msgid "Purpose Label"
+msgstr ""
+
+msgid "Show Purpose"
+msgstr ""
+
+msgid "The selected model offers purposes besides Generate"
+msgstr ""
+
+msgid "Prompt Placeholder"
+msgstr ""
+
+msgid "Untranslated hint the native prompt shows while empty"
+msgstr ""
 
 msgid "Node Schema"
 msgstr "節點結構描述"
@@ -9367,15 +9463,6 @@ msgstr "復原上一筆畫"
 msgid "Clear Annotations"
 msgstr "清除註解"
 
-msgid "Node Templates"
-msgstr "節點範本"
-
-msgid "Start with an editable node template"
-msgstr "從可編輯的節點範本開始"
-
-msgid "Connect to load generation models"
-msgstr "連線以載入生成模型"
-
 msgid "Board"
 msgstr "畫板"
 
@@ -10096,12 +10183,6 @@ msgstr ""
 msgid "e.g. the red chair"
 msgstr ""
 
-msgid "Optional: which elements to separate"
-msgstr ""
-
-msgid "Optional: how the vector version should look"
-msgstr ""
-
 msgid "e.g. a blue ceramic mug"
 msgstr ""
 
@@ -10794,6 +10875,9 @@ msgstr "沒有可整理的項目"
 
 msgid "Tidied {moved} item(s)"
 msgstr "已整理 {moved} 個項目"
+
+msgid "What this node asks the model to do: generate a new image, or work on the connected image (split into layers, cut out, upscale and more)."
+msgstr ""
 
 msgid "Node Settings"
 msgstr "節點設定"
@@ -27369,9 +27453,6 @@ msgstr ""
 "\n"
 "顯示此節點的設定與提示詞，以便調整後再次執行。"
 
-msgid "Describe your idea…"
-msgstr "描述你的構想…"
-
 msgid ""
 "Prompt\n"
 "\n"
@@ -27720,6 +27801,27 @@ msgstr "在範本拖放處放置可編輯的節點"
 msgid "Template to place"
 msgstr "要放置的範本"
 
+msgid "Show the next node templates"
+msgstr ""
+
+msgid "Show the previous node templates"
+msgstr ""
+
+msgid "Scroll the node templates"
+msgstr ""
+
+msgid "Scroll Node Templates"
+msgstr ""
+
+msgid "Delta"
+msgstr "變化量"
+
+msgid "Wheel notches, positive scrolls toward the end"
+msgstr ""
+
+msgid "Bring the next cut-off template into view: 1 forward, -1 back"
+msgstr ""
+
 msgid "Nothing to play: not a video"
 msgstr ""
 
@@ -27983,9 +28085,6 @@ msgstr "捲動智慧代理面板"
 
 msgid "Scroll the parallel agent cards"
 msgstr "捲動平行智慧代理卡片"
-
-msgid "Delta"
-msgstr "變化量"
 
 msgid "Scroll steps; positive scrolls towards later agents"
 msgstr "捲動步數；正值會捲向較後面的智慧代理"

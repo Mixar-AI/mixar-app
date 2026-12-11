@@ -7730,22 +7730,113 @@ msgstr "Generisanje scene nije uspelo"
 msgid "Skipping '{name}': exported file is {size:.1f}MB (max {limit}MB)"
 msgstr "Preskakanje „{name}“: izvezena datoteka je {size:.1f}MB (najviše {limit}MB)"
 
+msgid "Create a new image from the prompt"
+msgstr ""
+
+# derived
+msgid "Describe your idea…"
+msgstr "Opišite ideju…"
+
+msgid "Split into Layers"
+msgstr ""
+
+msgid "Separate the background and each element into full-size layers"
+msgstr ""
+
+msgid "Optional: which elements to separate"
+msgstr ""
+
+msgid "Cut Out"
+msgstr ""
+
+msgid "Cut out what you describe onto a transparent background"
+msgstr ""
+
+msgid "What to cut out, e.g. the red chair"
+msgstr ""
+
 msgid "Remove Background"
 msgstr ""
 
 msgid "Cut the subject out onto a transparent background"
 msgstr ""
 
+msgid "Optional: which subject to keep"
+msgstr ""
+
+msgid "Edit Masked Area"
+msgstr ""
+
+msgid "Change only the white area of the connected mask and keep every other pixel"
+msgstr ""
+
+msgid "What the masked area should become"
+msgstr ""
+
+msgid "Upscale"
+msgstr ""
+
+msgid "Upscale without changing the content, at the chosen resolution"
+msgstr ""
+
+msgid "Vectorize to SVG"
+msgstr ""
+
+msgid "Redraw as a layered SVG with editable text"
+msgstr ""
+
+msgid "Optional: how the vector version should look"
+msgstr ""
+
+# derived
+msgid "Depth Map"
+msgstr "Mapa dubine"
+
+msgid "A depth map aligned to the image"
+msgstr ""
+
+msgid "Optional: what to focus on"
+msgstr ""
+
+msgid "Normal Map"
+msgstr "Mapa normala"
+
+msgid "A camera-space normal map aligned to the image"
+msgstr ""
+
+msgid "Instance Segmentation"
+msgstr ""
+
+msgid "Each object in its own flat colour, everything else black"
+msgstr ""
+
+msgid "Optional: which objects, e.g. each person"
+msgstr ""
+
+msgid "Describe what you want first"
+msgstr ""
+
+msgid "Connect an image to this node first"
+msgstr ""
+
+msgid "This purpose takes one image: connect only the image to work on"
+msgstr ""
+
+msgid "Too many images are connected for this purpose"
+msgstr ""
+
+msgid "Connect a mask to the Mask input (white = the area to change)"
+msgstr ""
+
+# derived
+msgid "No enabled image model is available"
+msgstr "Nema dostupnog omogućenog modela slike"
+
+# derived
+msgid "Image generation failed"
+msgstr "Generisanje slike nije uspelo"
+
 msgid "Cut Out…"
-msgstr ""
-
-msgid "Cut out what you describe onto a transparent background"
-msgstr ""
-
-msgid "Split into Layers"
-msgstr ""
-
-msgid "Separate the background and each element into full-size layers"
 msgstr ""
 
 msgid "Upscale to 2K"
@@ -7763,15 +7854,8 @@ msgstr ""
 msgid "Upscale without changing the content (costs more)"
 msgstr ""
 
-# derived
-msgid "Depth Map"
-msgstr "Mapa dubine"
-
 msgid "A grayscale depth map aligned to the image (near is white)"
 msgstr ""
-
-msgid "Normal Map"
-msgstr "Mapa normala"
 
 msgid "A tangent-space normal map aligned to the image"
 msgstr ""
@@ -7786,9 +7870,6 @@ msgid "Edit Masked Area…"
 msgstr ""
 
 msgid "Change only the active mask's area and keep every other pixel"
-msgstr ""
-
-msgid "Describe what you want first"
 msgstr ""
 
 msgid "Make a mask on this image first (Magic Select, Box or Lasso)"
@@ -7955,10 +8036,6 @@ msgid "The selected image service needs a newer app version"
 msgstr "Izabranoj usluzi slike treba novija verzija aplikacije"
 
 # derived
-msgid "No enabled image model is available"
-msgstr "Nema dostupnog omogućenog modela slike"
-
-# derived
 msgid "Connect your character sheet to this card first"
 msgstr "Prvo povežite list lika sa ovom karticom"
 
@@ -7969,10 +8046,6 @@ msgstr "Ovaj model prihvata najviše referentnih slika: {count}"
 # derived
 msgid "This model does not accept reference images"
 msgstr "Ovaj model ne prihvata referentne slike"
-
-# derived
-msgid "Image generation failed"
-msgstr "Generisanje slike nije uspelo"
 
 # derived
 msgid "Model Gen is unavailable in the generation catalog"
@@ -9604,6 +9677,30 @@ msgstr "Oznaka modela"
 # derived
 msgid "Saved catalog model slug backing the Model dropdown"
 msgstr "Sačuvana oznaka modela kataloga iza padajućeg menija Model"
+
+msgid "What this node asks the image model to do"
+msgstr ""
+
+msgid "Purpose ID"
+msgstr ""
+
+msgid "Saved purpose (an image task name) backing the Purpose dropdown"
+msgstr ""
+
+msgid "Purpose Label"
+msgstr ""
+
+msgid "Show Purpose"
+msgstr ""
+
+msgid "The selected model offers purposes besides Generate"
+msgstr ""
+
+msgid "Prompt Placeholder"
+msgstr ""
+
+msgid "Untranslated hint the native prompt shows while empty"
+msgstr ""
 
 # derived
 msgid "Node Schema"
@@ -11729,18 +11826,6 @@ msgid "Clear Annotations"
 msgstr "Očisti anotacije"
 
 # derived
-msgid "Node Templates"
-msgstr "Šabloni čvorova"
-
-# derived
-msgid "Start with an editable node template"
-msgstr "Počnite od uredivog šablona čvorova"
-
-# derived
-msgid "Connect to load generation models"
-msgstr "Povežite se da biste učitali modele za generisanje"
-
-# derived
 msgid "Board"
 msgstr "Tabla"
 
@@ -12651,12 +12736,6 @@ msgstr ""
 msgid "e.g. the red chair"
 msgstr ""
 
-msgid "Optional: which elements to separate"
-msgstr ""
-
-msgid "Optional: how the vector version should look"
-msgstr ""
-
 msgid "e.g. a blue ceramic mug"
 msgstr ""
 
@@ -13561,6 +13640,9 @@ msgstr "Nema šta da se sredi"
 # derived
 msgid "Tidied {moved} item(s)"
 msgstr "Sređeno stavki: {moved}"
+
+msgid "What this node asks the model to do: generate a new image, or work on the connected image (split into layers, cut out, upscale and more)."
+msgstr ""
 
 # derived
 msgid "Node Settings"
@@ -34554,10 +34636,6 @@ msgstr ""
 "Prikazuje podešavanja i prompt ovog čvora da bi se mogli podesiti i ponovo pokrenuti."
 
 # derived
-msgid "Describe your idea…"
-msgstr "Opišite ideju…"
-
-# derived
 msgid ""
 "Prompt\n"
 "\n"
@@ -35009,6 +35087,27 @@ msgstr "Postavlja uredljiv čvor tamo gde je šablon otpušten"
 msgid "Template to place"
 msgstr "Šablon za postavljanje"
 
+msgid "Show the next node templates"
+msgstr ""
+
+msgid "Show the previous node templates"
+msgstr ""
+
+msgid "Scroll the node templates"
+msgstr ""
+
+msgid "Scroll Node Templates"
+msgstr ""
+
+msgid "Delta"
+msgstr "Delta"
+
+msgid "Wheel notches, positive scrolls toward the end"
+msgstr ""
+
+msgid "Bring the next cut-off template into view: 1 forward, -1 back"
+msgstr ""
+
 msgid "Nothing to play: not a video"
 msgstr ""
 
@@ -35347,9 +35446,6 @@ msgstr "Pomeraj panel agenta"
 # derived
 msgid "Scroll the parallel agent cards"
 msgstr "Pomera kartice paralelnih agenata"
-
-msgid "Delta"
-msgstr "Delta"
 
 # derived
 msgid "Scroll steps; positive scrolls towards later agents"

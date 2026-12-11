@@ -591,6 +591,9 @@ def sync_node_schema(_scene, node) -> None:
     if node.action_type == 'CHARACTER_PARTS':
         from .character_parts_schema import require_character_image
         require_character_image(input_contract)
+    if node.action_type == 'IMAGE_GEN':
+        from .image_purpose_node import apply_node_purpose
+        apply_node_purpose(node, model, input_contract)
     parameters = model.get("parameters") or {}
     if not isinstance(parameters, dict):
         parameters = {}
@@ -602,6 +605,7 @@ def sync_node_schema(_scene, node) -> None:
             "model": model_slug,
             "parameters": parameters,
             "inputs": input_contract,
+            "purpose": getattr(node, "purpose_id", ""),
         },
         separators=(",", ":"),
         sort_keys=True,

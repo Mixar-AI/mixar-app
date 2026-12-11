@@ -109,7 +109,7 @@ def _function_source(name: str) -> str:
 def test_execution_applies_the_run_rules():
     run = _function_source("run_action_node")
     assert run.index("node.error = ''") < run.index(
-        "require_upstream_results(context.scene, node)") < run.index("_run_image(")
+        "require_upstream_results(context.scene, node)") < run.index("run_image_node(")
 
     image = _function_source("_run_image")
     guard = image.index("getattr(node, 'requires_reference', False) and (not references)")

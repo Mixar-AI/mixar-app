@@ -108,6 +108,25 @@ void moodboard_add_node_settings(ui::Block *block,
   settings_button(block, node_id, "", left + width - settings_width,
                   top - height, settings_width, height);
   controls.ymax = top - height - gap;
+
+  /* Generate Image with a model that offers image tasks: what the run does
+   * (core/image_purpose.py), between the model and the prompt. The label is
+   * the cached English name, translated here at display. */
+  if (RNA_struct_find_property(node, "show_purpose") && RNA_boolean_get(node, "show_purpose")) {
+    char purpose[MIXIE_GRAPH_LABEL_BUF];
+    mixie_rna_string_get_clamped(node, "purpose_label", purpose, sizeof(purpose));
+    const int purpose_top = controls.ymax;
+    ui::Button *purpose_button = moodboard_screen_prop_button(block, node, "purpose",
+        purpose[0] ? IFACE_(purpose) : IFACE_("Generate"), ui::ButtonType::Menu,
+        left, purpose_top - height, width, height);
+    moodboard_set_node_tooltip(purpose_button,
+        "Purpose\n\nGenerate a new image, or work on the connected image: split it into "
+        "layers, cut out, upscale and more.");
+    if (running) {
+      ui::button_disable(purpose_button, "Settings are locked while generating");
+    }
+    controls.ymax = purpose_top - height - gap;
+  }
 }
 
 }  // namespace blender::ed::mixie

@@ -6272,22 +6272,109 @@ msgstr "Falló la generación de la escena"
 msgid "Skipping '{name}': exported file is {size:.1f}MB (max {limit}MB)"
 msgstr "Omitiendo '{name}': el archivo exportado ocupa {size:.1f}MB (máx. {limit}MB)"
 
+msgid "Create a new image from the prompt"
+msgstr ""
+
+msgid "Describe your idea…"
+msgstr "Describa su idea…"
+
+msgid "Split into Layers"
+msgstr ""
+
+msgid "Separate the background and each element into full-size layers"
+msgstr ""
+
+msgid "Optional: which elements to separate"
+msgstr ""
+
+msgid "Cut Out"
+msgstr ""
+
+msgid "Cut out what you describe onto a transparent background"
+msgstr ""
+
+msgid "What to cut out, e.g. the red chair"
+msgstr ""
+
 msgid "Remove Background"
 msgstr ""
 
 msgid "Cut the subject out onto a transparent background"
 msgstr ""
 
+msgid "Optional: which subject to keep"
+msgstr ""
+
+msgid "Edit Masked Area"
+msgstr ""
+
+msgid "Change only the white area of the connected mask and keep every other pixel"
+msgstr ""
+
+msgid "What the masked area should become"
+msgstr ""
+
+msgid "Upscale"
+msgstr ""
+
+msgid "Upscale without changing the content, at the chosen resolution"
+msgstr ""
+
+msgid "Vectorize to SVG"
+msgstr ""
+
+msgid "Redraw as a layered SVG with editable text"
+msgstr ""
+
+msgid "Optional: how the vector version should look"
+msgstr ""
+
+msgid "Depth Map"
+msgstr "Mapa de profundidad"
+
+msgid "A depth map aligned to the image"
+msgstr ""
+
+msgid "Optional: what to focus on"
+msgstr ""
+
+msgid "Normal Map"
+msgstr "Mapa de normales"
+
+msgid "A camera-space normal map aligned to the image"
+msgstr ""
+
+msgid "Instance Segmentation"
+msgstr ""
+
+msgid "Each object in its own flat colour, everything else black"
+msgstr ""
+
+msgid "Optional: which objects, e.g. each person"
+msgstr ""
+
+msgid "Describe what you want first"
+msgstr ""
+
+msgid "Connect an image to this node first"
+msgstr ""
+
+msgid "This purpose takes one image: connect only the image to work on"
+msgstr ""
+
+msgid "Too many images are connected for this purpose"
+msgstr ""
+
+msgid "Connect a mask to the Mask input (white = the area to change)"
+msgstr ""
+
+msgid "No enabled image model is available"
+msgstr "No hay ningún modelo de imagen habilitado disponible"
+
+msgid "Image generation failed"
+msgstr "Falló la generación de imágenes"
+
 msgid "Cut Out…"
-msgstr ""
-
-msgid "Cut out what you describe onto a transparent background"
-msgstr ""
-
-msgid "Split into Layers"
-msgstr ""
-
-msgid "Separate the background and each element into full-size layers"
 msgstr ""
 
 msgid "Upscale to 2K"
@@ -6305,14 +6392,8 @@ msgstr ""
 msgid "Upscale without changing the content (costs more)"
 msgstr ""
 
-msgid "Depth Map"
-msgstr "Mapa de profundidad"
-
 msgid "A grayscale depth map aligned to the image (near is white)"
 msgstr ""
-
-msgid "Normal Map"
-msgstr "Mapa de normales"
 
 msgid "A tangent-space normal map aligned to the image"
 msgstr ""
@@ -6327,9 +6408,6 @@ msgid "Edit Masked Area…"
 msgstr ""
 
 msgid "Change only the active mask's area and keep every other pixel"
-msgstr ""
-
-msgid "Describe what you want first"
 msgstr ""
 
 msgid "Make a mask on this image first (Magic Select, Box or Lasso)"
@@ -6458,9 +6536,6 @@ msgstr "Introduce un prompt en el nodo de imagen"
 msgid "The selected image service needs a newer app version"
 msgstr "El servicio de imagen seleccionado necesita una versión más reciente de la aplicación"
 
-msgid "No enabled image model is available"
-msgstr "No hay ningún modelo de imagen habilitado disponible"
-
 msgid "Connect your character sheet to this card first"
 msgstr "Conecte primero su hoja de personaje a esta tarjeta"
 
@@ -6469,9 +6544,6 @@ msgstr "Este modelo acepta como máximo {count} imágenes de referencia"
 
 msgid "This model does not accept reference images"
 msgstr "Este modelo no acepta imágenes de referencia"
-
-msgid "Image generation failed"
-msgstr "Falló la generación de imágenes"
 
 msgid "Model Gen is unavailable in the generation catalog"
 msgstr "Generación de modelos no está disponible en el catálogo de generación"
@@ -7729,6 +7801,30 @@ msgstr "Identificador del modelo"
 
 msgid "Saved catalog model slug backing the Model dropdown"
 msgstr "Identificador del modelo del catálogo guardado que respalda la lista desplegable Modelo"
+
+msgid "What this node asks the image model to do"
+msgstr ""
+
+msgid "Purpose ID"
+msgstr ""
+
+msgid "Saved purpose (an image task name) backing the Purpose dropdown"
+msgstr ""
+
+msgid "Purpose Label"
+msgstr ""
+
+msgid "Show Purpose"
+msgstr ""
+
+msgid "The selected model offers purposes besides Generate"
+msgstr ""
+
+msgid "Prompt Placeholder"
+msgstr ""
+
+msgid "Untranslated hint the native prompt shows while empty"
+msgstr ""
 
 msgid "Node Schema"
 msgstr "Esquema del nodo"
@@ -9367,15 +9463,6 @@ msgstr "Deshacer último trazo"
 msgid "Clear Annotations"
 msgstr "Borrar anotaciones"
 
-msgid "Node Templates"
-msgstr "Plantillas de nodos"
-
-msgid "Start with an editable node template"
-msgstr "Empiece con una plantilla de nodos editable"
-
-msgid "Connect to load generation models"
-msgstr "Conéctese para cargar los modelos de generación"
-
 msgid "Board"
 msgstr "Tablero"
 
@@ -10096,12 +10183,6 @@ msgstr ""
 msgid "e.g. the red chair"
 msgstr ""
 
-msgid "Optional: which elements to separate"
-msgstr ""
-
-msgid "Optional: how the vector version should look"
-msgstr ""
-
 msgid "e.g. a blue ceramic mug"
 msgstr ""
 
@@ -10794,6 +10875,9 @@ msgstr "Nada que ordenar"
 
 msgid "Tidied {moved} item(s)"
 msgstr "Se ordenaron {moved} elemento(s)"
+
+msgid "What this node asks the model to do: generate a new image, or work on the connected image (split into layers, cut out, upscale and more)."
+msgstr ""
 
 msgid "Node Settings"
 msgstr "Opciones del nodo"
@@ -27369,9 +27453,6 @@ msgstr ""
 "\n"
 "Muestra las opciones y el prompt de este nodo para ajustarlo y volver a ejecutarlo."
 
-msgid "Describe your idea…"
-msgstr "Describa su idea…"
-
 msgid ""
 "Prompt\n"
 "\n"
@@ -27720,6 +27801,27 @@ msgstr "Ubica un nodo editable donde se suelta la plantilla"
 msgid "Template to place"
 msgstr "Plantilla a ubicar"
 
+msgid "Show the next node templates"
+msgstr ""
+
+msgid "Show the previous node templates"
+msgstr ""
+
+msgid "Scroll the node templates"
+msgstr ""
+
+msgid "Scroll Node Templates"
+msgstr ""
+
+msgid "Delta"
+msgstr "Variación"
+
+msgid "Wheel notches, positive scrolls toward the end"
+msgstr ""
+
+msgid "Bring the next cut-off template into view: 1 forward, -1 back"
+msgstr ""
+
 msgid "Nothing to play: not a video"
 msgstr ""
 
@@ -27983,9 +28085,6 @@ msgstr "Desplazar panel de agentes"
 
 msgid "Scroll the parallel agent cards"
 msgstr "Desplaza las tarjetas de agentes en paralelo"
-
-msgid "Delta"
-msgstr "Variación"
 
 msgid "Scroll steps; positive scrolls towards later agents"
 msgstr "Pasos de desplazamiento; un valor positivo desplaza hacia los agentes posteriores"

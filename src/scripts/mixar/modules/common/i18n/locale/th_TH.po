@@ -6272,22 +6272,109 @@ msgstr "การสร้างฉากล้มเหลว"
 msgid "Skipping '{name}': exported file is {size:.1f}MB (max {limit}MB)"
 msgstr "ข้าม '{name}': ไฟล์ที่ส่งออกมีขนาด {size:.1f}MB (สูงสุด {limit}MB)"
 
+msgid "Create a new image from the prompt"
+msgstr ""
+
+msgid "Describe your idea…"
+msgstr "อธิบายไอเดียของคุณ…"
+
+msgid "Split into Layers"
+msgstr ""
+
+msgid "Separate the background and each element into full-size layers"
+msgstr ""
+
+msgid "Optional: which elements to separate"
+msgstr ""
+
+msgid "Cut Out"
+msgstr ""
+
+msgid "Cut out what you describe onto a transparent background"
+msgstr ""
+
+msgid "What to cut out, e.g. the red chair"
+msgstr ""
+
 msgid "Remove Background"
 msgstr ""
 
 msgid "Cut the subject out onto a transparent background"
 msgstr ""
 
+msgid "Optional: which subject to keep"
+msgstr ""
+
+msgid "Edit Masked Area"
+msgstr ""
+
+msgid "Change only the white area of the connected mask and keep every other pixel"
+msgstr ""
+
+msgid "What the masked area should become"
+msgstr ""
+
+msgid "Upscale"
+msgstr ""
+
+msgid "Upscale without changing the content, at the chosen resolution"
+msgstr ""
+
+msgid "Vectorize to SVG"
+msgstr ""
+
+msgid "Redraw as a layered SVG with editable text"
+msgstr ""
+
+msgid "Optional: how the vector version should look"
+msgstr ""
+
+msgid "Depth Map"
+msgstr "แผนที่ความลึก"
+
+msgid "A depth map aligned to the image"
+msgstr ""
+
+msgid "Optional: what to focus on"
+msgstr ""
+
+msgid "Normal Map"
+msgstr "แมปแนวฉาก"
+
+msgid "A camera-space normal map aligned to the image"
+msgstr ""
+
+msgid "Instance Segmentation"
+msgstr ""
+
+msgid "Each object in its own flat colour, everything else black"
+msgstr ""
+
+msgid "Optional: which objects, e.g. each person"
+msgstr ""
+
+msgid "Describe what you want first"
+msgstr ""
+
+msgid "Connect an image to this node first"
+msgstr ""
+
+msgid "This purpose takes one image: connect only the image to work on"
+msgstr ""
+
+msgid "Too many images are connected for this purpose"
+msgstr ""
+
+msgid "Connect a mask to the Mask input (white = the area to change)"
+msgstr ""
+
+msgid "No enabled image model is available"
+msgstr "ไม่มีโมเดลภาพที่เปิดใช้งาน"
+
+msgid "Image generation failed"
+msgstr "การสร้างภาพล้มเหลว"
+
 msgid "Cut Out…"
-msgstr ""
-
-msgid "Cut out what you describe onto a transparent background"
-msgstr ""
-
-msgid "Split into Layers"
-msgstr ""
-
-msgid "Separate the background and each element into full-size layers"
 msgstr ""
 
 msgid "Upscale to 2K"
@@ -6305,14 +6392,8 @@ msgstr ""
 msgid "Upscale without changing the content (costs more)"
 msgstr ""
 
-msgid "Depth Map"
-msgstr "แผนที่ความลึก"
-
 msgid "A grayscale depth map aligned to the image (near is white)"
 msgstr ""
-
-msgid "Normal Map"
-msgstr "แมปแนวฉาก"
 
 msgid "A tangent-space normal map aligned to the image"
 msgstr ""
@@ -6327,9 +6408,6 @@ msgid "Edit Masked Area…"
 msgstr ""
 
 msgid "Change only the active mask's area and keep every other pixel"
-msgstr ""
-
-msgid "Describe what you want first"
 msgstr ""
 
 msgid "Make a mask on this image first (Magic Select, Box or Lasso)"
@@ -6458,9 +6536,6 @@ msgstr "โปรดป้อนพรอมต์ในจุดต่อภา
 msgid "The selected image service needs a newer app version"
 msgstr "บริการภาพที่เลือกต้องใช้แอปรุ่นใหม่กว่า"
 
-msgid "No enabled image model is available"
-msgstr "ไม่มีโมเดลภาพที่เปิดใช้งาน"
-
 msgid "Connect your character sheet to this card first"
 msgstr "โปรดเชื่อมต่อชีตตัวละครของคุณเข้ากับการ์ดนี้ก่อน"
 
@@ -6469,9 +6544,6 @@ msgstr "โมเดลนี้รับภาพอ้างอิงได้
 
 msgid "This model does not accept reference images"
 msgstr "โมเดลนี้ไม่รับภาพอ้างอิง"
-
-msgid "Image generation failed"
-msgstr "การสร้างภาพล้มเหลว"
 
 msgid "Model Gen is unavailable in the generation catalog"
 msgstr "Model Gen ไม่มีในแค็ตตาล็อกการสร้าง"
@@ -7729,6 +7801,30 @@ msgstr "slug ของโมเดล"
 
 msgid "Saved catalog model slug backing the Model dropdown"
 msgstr "slug โมเดลในแค็ตตาล็อกที่บันทึกไว้ซึ่งใช้กับเมนูดรอปดาวน์โมเดล"
+
+msgid "What this node asks the image model to do"
+msgstr ""
+
+msgid "Purpose ID"
+msgstr ""
+
+msgid "Saved purpose (an image task name) backing the Purpose dropdown"
+msgstr ""
+
+msgid "Purpose Label"
+msgstr ""
+
+msgid "Show Purpose"
+msgstr ""
+
+msgid "The selected model offers purposes besides Generate"
+msgstr ""
+
+msgid "Prompt Placeholder"
+msgstr ""
+
+msgid "Untranslated hint the native prompt shows while empty"
+msgstr ""
 
 msgid "Node Schema"
 msgstr "สคีมาของจุดต่อ"
@@ -9367,15 +9463,6 @@ msgstr "เลิกทำเส้นล่าสุด"
 msgid "Clear Annotations"
 msgstr "ล้างบรรณนิทัศน์"
 
-msgid "Node Templates"
-msgstr "เทมเพลตจุดต่อ"
-
-msgid "Start with an editable node template"
-msgstr "เริ่มจากเทมเพลตจุดต่อที่แก้ไขได้"
-
-msgid "Connect to load generation models"
-msgstr "เชื่อมต่อเพื่อโหลดโมเดลการสร้าง"
-
 msgid "Board"
 msgstr "บอร์ด"
 
@@ -10096,12 +10183,6 @@ msgstr ""
 msgid "e.g. the red chair"
 msgstr ""
 
-msgid "Optional: which elements to separate"
-msgstr ""
-
-msgid "Optional: how the vector version should look"
-msgstr ""
-
 msgid "e.g. a blue ceramic mug"
 msgstr ""
 
@@ -10794,6 +10875,9 @@ msgstr "ไม่มีสิ่งที่จะจัดระเบียบ
 
 msgid "Tidied {moved} item(s)"
 msgstr "จัดระเบียบแล้ว {moved} รายการ"
+
+msgid "What this node asks the model to do: generate a new image, or work on the connected image (split into layers, cut out, upscale and more)."
+msgstr ""
 
 msgid "Node Settings"
 msgstr "การตั้งค่าจุดต่อ"
@@ -27369,9 +27453,6 @@ msgstr ""
 "\n"
 "แสดงการตั้งค่าและพรอมต์ของจุดต่อนี้ เพื่อปรับแล้วเรียกใช้อีกครั้ง"
 
-msgid "Describe your idea…"
-msgstr "อธิบายไอเดียของคุณ…"
-
 msgid ""
 "Prompt\n"
 "\n"
@@ -27720,6 +27801,27 @@ msgstr "วางจุดต่อที่แก้ไขได้ตรงจ
 msgid "Template to place"
 msgstr "เทมเพลตที่จะวาง"
 
+msgid "Show the next node templates"
+msgstr ""
+
+msgid "Show the previous node templates"
+msgstr ""
+
+msgid "Scroll the node templates"
+msgstr ""
+
+msgid "Scroll Node Templates"
+msgstr ""
+
+msgid "Delta"
+msgstr "เดลตา"
+
+msgid "Wheel notches, positive scrolls toward the end"
+msgstr ""
+
+msgid "Bring the next cut-off template into view: 1 forward, -1 back"
+msgstr ""
+
 msgid "Nothing to play: not a video"
 msgstr ""
 
@@ -27983,9 +28085,6 @@ msgstr "เลื่อนแผงเอเจนต์"
 
 msgid "Scroll the parallel agent cards"
 msgstr "เลื่อนการ์ดเอเจนต์คู่ขนาน"
-
-msgid "Delta"
-msgstr "เดลตา"
 
 msgid "Scroll steps; positive scrolls towards later agents"
 msgstr "จำนวนขั้นการเลื่อน ค่าบวกเลื่อนไปยังเอเจนต์ถัดไป"

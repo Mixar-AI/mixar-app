@@ -6272,22 +6272,109 @@ msgstr "காட்சி உருவாக்கம் தோல்வி"
 msgid "Skipping '{name}': exported file is {size:.1f}MB (max {limit}MB)"
 msgstr "'{name}' தவிர்க்கப்படுகிறது: ஏற்றுமதிக் கோப்பு {size:.1f}MB (அதிகபட்சம் {limit}MB)"
 
+msgid "Create a new image from the prompt"
+msgstr ""
+
+msgid "Describe your idea…"
+msgstr "உங்கள் எண்ணத்தை விவரிக்கவும்…"
+
+msgid "Split into Layers"
+msgstr ""
+
+msgid "Separate the background and each element into full-size layers"
+msgstr ""
+
+msgid "Optional: which elements to separate"
+msgstr ""
+
+msgid "Cut Out"
+msgstr ""
+
+msgid "Cut out what you describe onto a transparent background"
+msgstr ""
+
+msgid "What to cut out, e.g. the red chair"
+msgstr ""
+
 msgid "Remove Background"
 msgstr ""
 
 msgid "Cut the subject out onto a transparent background"
 msgstr ""
 
+msgid "Optional: which subject to keep"
+msgstr ""
+
+msgid "Edit Masked Area"
+msgstr ""
+
+msgid "Change only the white area of the connected mask and keep every other pixel"
+msgstr ""
+
+msgid "What the masked area should become"
+msgstr ""
+
+msgid "Upscale"
+msgstr ""
+
+msgid "Upscale without changing the content, at the chosen resolution"
+msgstr ""
+
+msgid "Vectorize to SVG"
+msgstr ""
+
+msgid "Redraw as a layered SVG with editable text"
+msgstr ""
+
+msgid "Optional: how the vector version should look"
+msgstr ""
+
+msgid "Depth Map"
+msgstr "ஆழ வரைபடம்"
+
+msgid "A depth map aligned to the image"
+msgstr ""
+
+msgid "Optional: what to focus on"
+msgstr ""
+
+msgid "Normal Map"
+msgstr "சாதாரண வரைபடம்"
+
+msgid "A camera-space normal map aligned to the image"
+msgstr ""
+
+msgid "Instance Segmentation"
+msgstr ""
+
+msgid "Each object in its own flat colour, everything else black"
+msgstr ""
+
+msgid "Optional: which objects, e.g. each person"
+msgstr ""
+
+msgid "Describe what you want first"
+msgstr ""
+
+msgid "Connect an image to this node first"
+msgstr ""
+
+msgid "This purpose takes one image: connect only the image to work on"
+msgstr ""
+
+msgid "Too many images are connected for this purpose"
+msgstr ""
+
+msgid "Connect a mask to the Mask input (white = the area to change)"
+msgstr ""
+
+msgid "No enabled image model is available"
+msgstr "இயக்கப்பட்ட பட மாதிரி எதுவும் இல்லை"
+
+msgid "Image generation failed"
+msgstr "பட உருவாக்கம் தோல்வி"
+
 msgid "Cut Out…"
-msgstr ""
-
-msgid "Cut out what you describe onto a transparent background"
-msgstr ""
-
-msgid "Split into Layers"
-msgstr ""
-
-msgid "Separate the background and each element into full-size layers"
 msgstr ""
 
 msgid "Upscale to 2K"
@@ -6305,14 +6392,8 @@ msgstr ""
 msgid "Upscale without changing the content (costs more)"
 msgstr ""
 
-msgid "Depth Map"
-msgstr "ஆழ வரைபடம்"
-
 msgid "A grayscale depth map aligned to the image (near is white)"
 msgstr ""
-
-msgid "Normal Map"
-msgstr "சாதாரண வரைபடம்"
 
 msgid "A tangent-space normal map aligned to the image"
 msgstr ""
@@ -6327,9 +6408,6 @@ msgid "Edit Masked Area…"
 msgstr ""
 
 msgid "Change only the active mask's area and keep every other pixel"
-msgstr ""
-
-msgid "Describe what you want first"
 msgstr ""
 
 msgid "Make a mask on this image first (Magic Select, Box or Lasso)"
@@ -6458,9 +6536,6 @@ msgstr "பட முனையில் ஒரு ப்ராம்ப்ட்
 msgid "The selected image service needs a newer app version"
 msgstr "தேர்ந்தெடுத்த படச் சேவைக்குப் புதிய பயன்பாட்டுப் பதிப்பு தேவை"
 
-msgid "No enabled image model is available"
-msgstr "இயக்கப்பட்ட பட மாதிரி எதுவும் இல்லை"
-
 msgid "Connect your character sheet to this card first"
 msgstr "முதலில் உங்கள் பாத்திரத் தாளை இந்த அட்டையுடன் இணைக்கவும்"
 
@@ -6469,9 +6544,6 @@ msgstr "இந்த மாதிரி அதிகபட்சம் {count} �
 
 msgid "This model does not accept reference images"
 msgstr "இந்த மாதிரி குறிப்புப் படங்களை ஏற்பதில்லை"
-
-msgid "Image generation failed"
-msgstr "பட உருவாக்கம் தோல்வி"
 
 msgid "Model Gen is unavailable in the generation catalog"
 msgstr "உருவாக்க அட்டவணையில் மாதிரி உருவாக்கம் கிடைக்கவில்லை"
@@ -7729,6 +7801,30 @@ msgstr "மாதிரி ஸ்லக்"
 
 msgid "Saved catalog model slug backing the Model dropdown"
 msgstr "மாதிரி கீழ்விரிவைத் தாங்கும் சேமித்த அட்டவணை மாதிரி ஸ்லக்"
+
+msgid "What this node asks the image model to do"
+msgstr ""
+
+msgid "Purpose ID"
+msgstr ""
+
+msgid "Saved purpose (an image task name) backing the Purpose dropdown"
+msgstr ""
+
+msgid "Purpose Label"
+msgstr ""
+
+msgid "Show Purpose"
+msgstr ""
+
+msgid "The selected model offers purposes besides Generate"
+msgstr ""
+
+msgid "Prompt Placeholder"
+msgstr ""
+
+msgid "Untranslated hint the native prompt shows while empty"
+msgstr ""
 
 msgid "Node Schema"
 msgstr "முனைத் திட்டம்"
@@ -9367,15 +9463,6 @@ msgstr "கடைசி தீற்றலைச் செயல்தவிர�
 msgid "Clear Annotations"
 msgstr "சிறுகுறிகளைத் துடை"
 
-msgid "Node Templates"
-msgstr "முனை வார்ப்புருக்கள்"
-
-msgid "Start with an editable node template"
-msgstr "திருத்தக்கூடிய முனை வார்ப்புருவுடன் தொடங்கவும்"
-
-msgid "Connect to load generation models"
-msgstr "உருவாக்க மாதிரிகளை ஏற்ற இணைக்கவும்"
-
 msgid "Board"
 msgstr "பலகை"
 
@@ -10096,12 +10183,6 @@ msgstr ""
 msgid "e.g. the red chair"
 msgstr ""
 
-msgid "Optional: which elements to separate"
-msgstr ""
-
-msgid "Optional: how the vector version should look"
-msgstr ""
-
 msgid "e.g. a blue ceramic mug"
 msgstr ""
 
@@ -10794,6 +10875,9 @@ msgstr "ஒழுங்காக்க ஒன்றுமில்லை"
 
 msgid "Tidied {moved} item(s)"
 msgstr "{moved} உருப்படி ஒழுங்காக்கப்பட்டது"
+
+msgid "What this node asks the model to do: generate a new image, or work on the connected image (split into layers, cut out, upscale and more)."
+msgstr ""
 
 msgid "Node Settings"
 msgstr "முனை அமைப்புகள்"
@@ -27369,9 +27453,6 @@ msgstr ""
 "\n"
 "சரிசெய்து மீண்டும் இயக்க இந்த முனையின் அமைப்புகளையும் ப்ராம்ப்டையும் காட்டுகிறது."
 
-msgid "Describe your idea…"
-msgstr "உங்கள் எண்ணத்தை விவரிக்கவும்…"
-
 msgid ""
 "Prompt\n"
 "\n"
@@ -27720,6 +27801,27 @@ msgstr "வார்ப்புரு விடப்படும் இடத�
 msgid "Template to place"
 msgstr "வைக்க வேண்டிய வார்ப்புரு"
 
+msgid "Show the next node templates"
+msgstr ""
+
+msgid "Show the previous node templates"
+msgstr ""
+
+msgid "Scroll the node templates"
+msgstr ""
+
+msgid "Scroll Node Templates"
+msgstr ""
+
+msgid "Delta"
+msgstr "டெல்டா"
+
+msgid "Wheel notches, positive scrolls toward the end"
+msgstr ""
+
+msgid "Bring the next cut-off template into view: 1 forward, -1 back"
+msgstr ""
+
 msgid "Nothing to play: not a video"
 msgstr ""
 
@@ -27983,9 +28085,6 @@ msgstr "முகவர் பேனலை உருட்டு"
 
 msgid "Scroll the parallel agent cards"
 msgstr "இணை முகவர் அட்டைகளை உருட்டுகிறது"
-
-msgid "Delta"
-msgstr "டெல்டா"
 
 msgid "Scroll steps; positive scrolls towards later agents"
 msgstr "உருட்டல் படிகள்; நேர்மறை பிந்தைய முகவர்களை நோக்கி உருட்டும்"

@@ -6272,22 +6272,109 @@ msgstr "Генерацыя сцэны не ўдалася"
 msgid "Skipping '{name}': exported file is {size:.1f}MB (max {limit}MB)"
 msgstr "«{name}» прапушчана: экспартаваны файл {size:.1f}MB (максімум {limit}MB)"
 
+msgid "Create a new image from the prompt"
+msgstr ""
+
+msgid "Describe your idea…"
+msgstr "Апішыце сваю ідэю…"
+
+msgid "Split into Layers"
+msgstr ""
+
+msgid "Separate the background and each element into full-size layers"
+msgstr ""
+
+msgid "Optional: which elements to separate"
+msgstr ""
+
+msgid "Cut Out"
+msgstr ""
+
+msgid "Cut out what you describe onto a transparent background"
+msgstr ""
+
+msgid "What to cut out, e.g. the red chair"
+msgstr ""
+
 msgid "Remove Background"
 msgstr ""
 
 msgid "Cut the subject out onto a transparent background"
 msgstr ""
 
+msgid "Optional: which subject to keep"
+msgstr ""
+
+msgid "Edit Masked Area"
+msgstr ""
+
+msgid "Change only the white area of the connected mask and keep every other pixel"
+msgstr ""
+
+msgid "What the masked area should become"
+msgstr ""
+
+msgid "Upscale"
+msgstr ""
+
+msgid "Upscale without changing the content, at the chosen resolution"
+msgstr ""
+
+msgid "Vectorize to SVG"
+msgstr ""
+
+msgid "Redraw as a layered SVG with editable text"
+msgstr ""
+
+msgid "Optional: how the vector version should look"
+msgstr ""
+
+msgid "Depth Map"
+msgstr "Карта глыбіні"
+
+msgid "A depth map aligned to the image"
+msgstr ""
+
+msgid "Optional: what to focus on"
+msgstr ""
+
+msgid "Normal Map"
+msgstr "Карта нормаляў"
+
+msgid "A camera-space normal map aligned to the image"
+msgstr ""
+
+msgid "Instance Segmentation"
+msgstr ""
+
+msgid "Each object in its own flat colour, everything else black"
+msgstr ""
+
+msgid "Optional: which objects, e.g. each person"
+msgstr ""
+
+msgid "Describe what you want first"
+msgstr ""
+
+msgid "Connect an image to this node first"
+msgstr ""
+
+msgid "This purpose takes one image: connect only the image to work on"
+msgstr ""
+
+msgid "Too many images are connected for this purpose"
+msgstr ""
+
+msgid "Connect a mask to the Mask input (white = the area to change)"
+msgstr ""
+
+msgid "No enabled image model is available"
+msgstr "Няма даступнай уключанай мадэлі выявы"
+
+msgid "Image generation failed"
+msgstr "Генерацыя выявы не ўдалася"
+
 msgid "Cut Out…"
-msgstr ""
-
-msgid "Cut out what you describe onto a transparent background"
-msgstr ""
-
-msgid "Split into Layers"
-msgstr ""
-
-msgid "Separate the background and each element into full-size layers"
 msgstr ""
 
 msgid "Upscale to 2K"
@@ -6305,14 +6392,8 @@ msgstr ""
 msgid "Upscale without changing the content (costs more)"
 msgstr ""
 
-msgid "Depth Map"
-msgstr "Карта глыбіні"
-
 msgid "A grayscale depth map aligned to the image (near is white)"
 msgstr ""
-
-msgid "Normal Map"
-msgstr "Карта нормаляў"
 
 msgid "A tangent-space normal map aligned to the image"
 msgstr ""
@@ -6327,9 +6408,6 @@ msgid "Edit Masked Area…"
 msgstr ""
 
 msgid "Change only the active mask's area and keep every other pixel"
-msgstr ""
-
-msgid "Describe what you want first"
 msgstr ""
 
 msgid "Make a mask on this image first (Magic Select, Box or Lasso)"
@@ -6458,9 +6536,6 @@ msgstr "Увядзіце промпт у вузле выявы"
 msgid "The selected image service needs a newer app version"
 msgstr "Выбранай службе выяў патрэбна навейшая версія праграмы"
 
-msgid "No enabled image model is available"
-msgstr "Няма даступнай уключанай мадэлі выявы"
-
 msgid "Connect your character sheet to this card first"
 msgstr "Спачатку падключыце аркуш персанажа да гэтай карткі"
 
@@ -6469,9 +6544,6 @@ msgstr "Гэтая мадэль прымае рэферэнсаў-выяў не 
 
 msgid "This model does not accept reference images"
 msgstr "Гэтая мадэль не прымае выявы-рэферэнсы"
-
-msgid "Image generation failed"
-msgstr "Генерацыя выявы не ўдалася"
 
 msgid "Model Gen is unavailable in the generation catalog"
 msgstr "Генерацыя мадэлі недаступная ў каталогу генерацыі"
@@ -7729,6 +7801,30 @@ msgstr "Slug мадэлі"
 
 msgid "Saved catalog model slug backing the Model dropdown"
 msgstr "Захаваны slug мадэлі каталога для спіса «Мадэль»"
+
+msgid "What this node asks the image model to do"
+msgstr ""
+
+msgid "Purpose ID"
+msgstr ""
+
+msgid "Saved purpose (an image task name) backing the Purpose dropdown"
+msgstr ""
+
+msgid "Purpose Label"
+msgstr ""
+
+msgid "Show Purpose"
+msgstr ""
+
+msgid "The selected model offers purposes besides Generate"
+msgstr ""
+
+msgid "Prompt Placeholder"
+msgstr ""
+
+msgid "Untranslated hint the native prompt shows while empty"
+msgstr ""
 
 msgid "Node Schema"
 msgstr "Схема вузла"
@@ -9367,15 +9463,6 @@ msgstr "Адрабіць апошні мазок"
 msgid "Clear Annotations"
 msgstr "Ачысціць анатацыі"
 
-msgid "Node Templates"
-msgstr "Шаблоны вузлоў"
-
-msgid "Start with an editable node template"
-msgstr "Пачаць з рэдагаванага шаблону вузла"
-
-msgid "Connect to load generation models"
-msgstr "Падключыцеся, каб загрузіць мадэлі генерацыі"
-
 msgid "Board"
 msgstr "Дошка"
 
@@ -10096,12 +10183,6 @@ msgstr ""
 msgid "e.g. the red chair"
 msgstr ""
 
-msgid "Optional: which elements to separate"
-msgstr ""
-
-msgid "Optional: how the vector version should look"
-msgstr ""
-
 msgid "e.g. a blue ceramic mug"
 msgstr ""
 
@@ -10794,6 +10875,9 @@ msgstr "Няма чаго ўпарадкоўваць"
 
 msgid "Tidied {moved} item(s)"
 msgstr "Упарадкавана элементаў: {moved}"
+
+msgid "What this node asks the model to do: generate a new image, or work on the connected image (split into layers, cut out, upscale and more)."
+msgstr ""
 
 msgid "Node Settings"
 msgstr "Налады вузла"
@@ -27369,9 +27453,6 @@ msgstr ""
 "\n"
 "Паказвае налады і промпт гэтага вузла, каб іх можна было змяніць і запусціць зноў."
 
-msgid "Describe your idea…"
-msgstr "Апішыце сваю ідэю…"
-
 msgid ""
 "Prompt\n"
 "\n"
@@ -27720,6 +27801,27 @@ msgstr "Размяшчае рэдагуемы вузел там, куды пер
 msgid "Template to place"
 msgstr "Шаблон для размяшчэння"
 
+msgid "Show the next node templates"
+msgstr ""
+
+msgid "Show the previous node templates"
+msgstr ""
+
+msgid "Scroll the node templates"
+msgstr ""
+
+msgid "Scroll Node Templates"
+msgstr ""
+
+msgid "Delta"
+msgstr "Дэльта"
+
+msgid "Wheel notches, positive scrolls toward the end"
+msgstr ""
+
+msgid "Bring the next cut-off template into view: 1 forward, -1 back"
+msgstr ""
+
 msgid "Nothing to play: not a video"
 msgstr ""
 
@@ -27983,9 +28085,6 @@ msgstr "Пракруціць панэль агента"
 
 msgid "Scroll the parallel agent cards"
 msgstr "Пракручвае карткі паралельных агентаў"
-
-msgid "Delta"
-msgstr "Дэльта"
 
 msgid "Scroll steps; positive scrolls towards later agents"
 msgstr "Крокі пракруткі; дадатнае значэнне пракручвае да пазнейшых агентаў"

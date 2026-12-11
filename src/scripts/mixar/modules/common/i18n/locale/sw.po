@@ -6272,22 +6272,109 @@ msgstr "Utengenezaji wa mandhari umeshindwa"
 msgid "Skipping '{name}': exported file is {size:.1f}MB (max {limit}MB)"
 msgstr "Inaruka '{name}': faili iliyohamishwa ni {size:.1f}MB (upeo {limit}MB)"
 
+msgid "Create a new image from the prompt"
+msgstr ""
+
+msgid "Describe your idea…"
+msgstr "Eleza wazo…"
+
+msgid "Split into Layers"
+msgstr ""
+
+msgid "Separate the background and each element into full-size layers"
+msgstr ""
+
+msgid "Optional: which elements to separate"
+msgstr ""
+
+msgid "Cut Out"
+msgstr ""
+
+msgid "Cut out what you describe onto a transparent background"
+msgstr ""
+
+msgid "What to cut out, e.g. the red chair"
+msgstr ""
+
 msgid "Remove Background"
 msgstr ""
 
 msgid "Cut the subject out onto a transparent background"
 msgstr ""
 
+msgid "Optional: which subject to keep"
+msgstr ""
+
+msgid "Edit Masked Area"
+msgstr ""
+
+msgid "Change only the white area of the connected mask and keep every other pixel"
+msgstr ""
+
+msgid "What the masked area should become"
+msgstr ""
+
+msgid "Upscale"
+msgstr ""
+
+msgid "Upscale without changing the content, at the chosen resolution"
+msgstr ""
+
+msgid "Vectorize to SVG"
+msgstr ""
+
+msgid "Redraw as a layered SVG with editable text"
+msgstr ""
+
+msgid "Optional: how the vector version should look"
+msgstr ""
+
+msgid "Depth Map"
+msgstr "Ramani ya kina"
+
+msgid "A depth map aligned to the image"
+msgstr ""
+
+msgid "Optional: what to focus on"
+msgstr ""
+
+msgid "Normal Map"
+msgstr "Ramani ya Kawaida"
+
+msgid "A camera-space normal map aligned to the image"
+msgstr ""
+
+msgid "Instance Segmentation"
+msgstr ""
+
+msgid "Each object in its own flat colour, everything else black"
+msgstr ""
+
+msgid "Optional: which objects, e.g. each person"
+msgstr ""
+
+msgid "Describe what you want first"
+msgstr ""
+
+msgid "Connect an image to this node first"
+msgstr ""
+
+msgid "This purpose takes one image: connect only the image to work on"
+msgstr ""
+
+msgid "Too many images are connected for this purpose"
+msgstr ""
+
+msgid "Connect a mask to the Mask input (white = the area to change)"
+msgstr ""
+
+msgid "No enabled image model is available"
+msgstr "Hakuna modeli ya taswira iliyowezeshwa"
+
+msgid "Image generation failed"
+msgstr "Utengenezaji wa taswira umeshindwa"
+
 msgid "Cut Out…"
-msgstr ""
-
-msgid "Cut out what you describe onto a transparent background"
-msgstr ""
-
-msgid "Split into Layers"
-msgstr ""
-
-msgid "Separate the background and each element into full-size layers"
 msgstr ""
 
 msgid "Upscale to 2K"
@@ -6305,14 +6392,8 @@ msgstr ""
 msgid "Upscale without changing the content (costs more)"
 msgstr ""
 
-msgid "Depth Map"
-msgstr "Ramani ya kina"
-
 msgid "A grayscale depth map aligned to the image (near is white)"
 msgstr ""
-
-msgid "Normal Map"
-msgstr "Ramani ya Kawaida"
 
 msgid "A tangent-space normal map aligned to the image"
 msgstr ""
@@ -6327,9 +6408,6 @@ msgid "Edit Masked Area…"
 msgstr ""
 
 msgid "Change only the active mask's area and keep every other pixel"
-msgstr ""
-
-msgid "Describe what you want first"
 msgstr ""
 
 msgid "Make a mask on this image first (Magic Select, Box or Lasso)"
@@ -6458,9 +6536,6 @@ msgstr "Ingiza maagizo katika nodi ya taswira"
 msgid "The selected image service needs a newer app version"
 msgstr "Huduma ya taswira iliyochaguliwa inahitaji toleo jipya la programu"
 
-msgid "No enabled image model is available"
-msgstr "Hakuna modeli ya taswira iliyowezeshwa"
-
 msgid "Connect your character sheet to this card first"
 msgstr "Unganisha laha yako ya mhusika na kadi hii kwanza"
 
@@ -6469,9 +6544,6 @@ msgstr "Modeli hii inakubali taswira za rejeleo {count} kwa wingi"
 
 msgid "This model does not accept reference images"
 msgstr "Modeli hii haikubali taswira za rejeleo"
-
-msgid "Image generation failed"
-msgstr "Utengenezaji wa taswira umeshindwa"
 
 msgid "Model Gen is unavailable in the generation catalog"
 msgstr "Utengenezaji wa modeli haupatikani katika katalogi ya utengenezaji"
@@ -7729,6 +7801,30 @@ msgstr "Slug ya modeli"
 
 msgid "Saved catalog model slug backing the Model dropdown"
 msgstr "Slug iliyohifadhiwa ya modeli ya katalogi inayounga menyu kunjuzi ya Modeli"
+
+msgid "What this node asks the image model to do"
+msgstr ""
+
+msgid "Purpose ID"
+msgstr ""
+
+msgid "Saved purpose (an image task name) backing the Purpose dropdown"
+msgstr ""
+
+msgid "Purpose Label"
+msgstr ""
+
+msgid "Show Purpose"
+msgstr ""
+
+msgid "The selected model offers purposes besides Generate"
+msgstr ""
+
+msgid "Prompt Placeholder"
+msgstr ""
+
+msgid "Untranslated hint the native prompt shows while empty"
+msgstr ""
 
 msgid "Node Schema"
 msgstr "Skima ya nodi"
@@ -9367,15 +9463,6 @@ msgstr "Tendua Kiharusi cha Mwisho"
 msgid "Clear Annotations"
 msgstr "Futa Maelezo"
 
-msgid "Node Templates"
-msgstr "Violezo vya Nodi"
-
-msgid "Start with an editable node template"
-msgstr "Anza na kiolezo cha nodi kinachohaririwa"
-
-msgid "Connect to load generation models"
-msgstr "Unganisha ili kupakia modeli za utengenezaji"
-
 msgid "Board"
 msgstr "Ubao"
 
@@ -10096,12 +10183,6 @@ msgstr ""
 msgid "e.g. the red chair"
 msgstr ""
 
-msgid "Optional: which elements to separate"
-msgstr ""
-
-msgid "Optional: how the vector version should look"
-msgstr ""
-
 msgid "e.g. a blue ceramic mug"
 msgstr ""
 
@@ -10794,6 +10875,9 @@ msgstr "Hakuna cha kupanga"
 
 msgid "Tidied {moved} item(s)"
 msgstr "Vipengee {moved} vimepangwa"
+
+msgid "What this node asks the model to do: generate a new image, or work on the connected image (split into layers, cut out, upscale and more)."
+msgstr ""
 
 msgid "Node Settings"
 msgstr "Mipangilio ya Nodi"
@@ -27369,9 +27453,6 @@ msgstr ""
 "\n"
 "Huonyesha mipangilio na maagizo ya nodi hii ili iweze kurekebishwa na kuendeshwa tena."
 
-msgid "Describe your idea…"
-msgstr "Eleza wazo…"
-
 msgid ""
 "Prompt\n"
 "\n"
@@ -27720,6 +27801,27 @@ msgstr "Weka nodi inayoweza kuhaririwa mahali kiolezo kinapodondoshwa"
 msgid "Template to place"
 msgstr "Kiolezo cha kuweka"
 
+msgid "Show the next node templates"
+msgstr ""
+
+msgid "Show the previous node templates"
+msgstr ""
+
+msgid "Scroll the node templates"
+msgstr ""
+
+msgid "Scroll Node Templates"
+msgstr ""
+
+msgid "Delta"
+msgstr "Delta"
+
+msgid "Wheel notches, positive scrolls toward the end"
+msgstr ""
+
+msgid "Bring the next cut-off template into view: 1 forward, -1 back"
+msgstr ""
+
 msgid "Nothing to play: not a video"
 msgstr ""
 
@@ -27983,9 +28085,6 @@ msgstr "Sukuma jopo la wakala"
 
 msgid "Scroll the parallel agent cards"
 msgstr "Sukuma kadi za wakala sambamba"
-
-msgid "Delta"
-msgstr "Delta"
 
 msgid "Scroll steps; positive scrolls towards later agents"
 msgstr "Hatua za kusukuma; chanya husukuma kuelekea mawakala wa baadaye"

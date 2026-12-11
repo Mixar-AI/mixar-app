@@ -220,7 +220,12 @@ void moodboard_add_node_tile_controls(ui::Block *block,
                                                         BLI_rcti_size_x(&tile) - margin * 2,
                                                         prompt_height);
       if (prompt) {
-        ui::button_placeholder_set(prompt, IFACE_("Describe your idea…"));
+        /* The purpose sets the hint (core/image_purpose.py); stored untranslated. */
+        char hint[MIXIE_GRAPH_LABEL_BUF] = "";
+        if (RNA_struct_find_property(node, "prompt_placeholder")) {
+          mixie_rna_string_get_clamped(node, "prompt_placeholder", hint, sizeof(hint));
+        }
+        ui::button_placeholder_set(prompt, hint[0] ? IFACE_(hint) : IFACE_("Describe your idea…"));
         ui::button_flag_enable(prompt, ui::BUT_TEXTEDIT_UPDATE);
         moodboard_set_node_tooltip(
             prompt,

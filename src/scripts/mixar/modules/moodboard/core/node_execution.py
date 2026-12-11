@@ -461,7 +461,8 @@ def run_action_node(context, node, operator):
     node.error = ""
     require_upstream_results(context.scene, node)
     if node.action_type == 'IMAGE_GEN':
-        job, params = _run_image(context, node, operator)
+        from .image_purpose_run import run_image_node  # Generate, or a task
+        job, params = run_image_node(context, node, operator, _run_image)
     elif node.action_type == 'VIDEO_GEN':
         job, params = _run_video(context, node, operator)
     elif node.action_type == 'VIDEO_UPSCALE':

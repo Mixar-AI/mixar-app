@@ -152,3 +152,38 @@ def _model_changed(self, context):
         sync_node_schema(context.scene, self)
     except Exception:
         pass
+
+
+# Generate Image purposes. Blender keeps only the item strings Python holds a
+# reference to, so the last list is cached per node schema (no dangling labels).
+_PURPOSE_ITEMS_CACHE = {}
+
+
+def _purpose_items(self, _context):
+    try:
+        from mixar.bootstrap.generation_catalog_cache import get_model
+        from mixar.modules.moodboard.core.image_purpose import offered_purposes
+
+        keys = tuple(offered_purposes(get_model(self.service_key_id, self.model_slug)))
+    except Exception:
+        keys = ("generate",)
+    items = _PURPOSE_ITEMS_CACHE.get(keys)
+    if items is None:
+        from mixar.modules.moodboard.core.image_purpose import purpose_items
+
+        items = _PURPOSE_ITEMS_CACHE[keys] = purpose_items(keys)
+    return items
+
+
+def _purpose_changed(self, context):
+    if _SUPPRESS_ENUM_MIRROR:
+        return
+    self.purpose_id = str(self.purpose or "generate")
+    if context is None or getattr(context, "scene", None) is None:
+        return
+    try:
+        from mixar.modules.moodboard.core.node_schema import sync_node_schema
+
+        sync_node_schema(context.scene, self)
+    except Exception:
+        pass
