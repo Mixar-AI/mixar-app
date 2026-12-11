@@ -19857,23 +19857,26 @@ msgstr "İşaret {name} üzerine eklendi"
 msgid "no 3D viewport is open"
 msgstr "açık bir 3B görüş alanı yok"
 
-msgid "the viewport is in camera view"
-msgstr "görüş alanı kamera görünümünde"
-
 msgid "the viewport could not be frozen"
 msgstr "görüş alanı dondurulamadı"
 
 msgid "Cannot sketch: {reason}"
 msgstr "Eskiz çizilemiyor: {reason}"
 
-msgid "Open a 3D viewport outside camera view (Numpad 0 leaves it), then try again."
-msgstr "Kamera görünümü dışında bir 3B görüş alanı açın (Numpad 0 ile çıkılır) ve yeniden deneyin."
+msgid "Open a 3D viewport, then try again."
+msgstr ""
 
 msgid "Sketch Viewport"
 msgstr "Görüş Alanına Eskiz Çiz"
 
 msgid "Draw what to build or circle what to change on the 3D view. The Agent minimizes and shows your typed instructions. Enter sends; Escape or Done opens the drawing preview"
 msgstr "3B görünüm üzerinde inşa edilecek şeyi çizin veya değiştirilecek yeri daire içine alın. Ajan küçülür ve yazdığınız talimatları gösterir. Enter gönderir; Escape veya Bitti çizim önizlemesini açar"
+
+msgid "Finish Sketch"
+msgstr ""
+
+msgid "Finish sketching and show the drawing preview, keeping your instructions"
+msgstr ""
 
 msgid "Undo Last Mark"
 msgstr "Son İşareti Geri Al"
@@ -19898,9 +19901,6 @@ msgstr "Görüş alanını dondurur ve ajan için üzerine işaretler çizer"
 
 msgid "No 3D viewport to mark"
 msgstr "İşaretlenecek 3B görüş alanı yok"
-
-msgid "Leave camera view (Numpad 0) before marking"
-msgstr "İşaretlemeden önce kamera görünümünden çıkın (Numpad 0)"
 
 msgid "Could not freeze the viewport"
 msgstr "Görüş alanı dondurulamadı"

@@ -19857,23 +19857,26 @@ msgstr "Dodano znacznik na {name}"
 msgid "no 3D viewport is open"
 msgstr "nie jest otwarta żadna rzutnia 3D"
 
-msgid "the viewport is in camera view"
-msgstr "rzutnia jest w widoku kamery"
-
 msgid "the viewport could not be frozen"
 msgstr "nie można zamrozić rzutni"
 
 msgid "Cannot sketch: {reason}"
 msgstr "Nie można szkicować: {reason}"
 
-msgid "Open a 3D viewport outside camera view (Numpad 0 leaves it), then try again."
-msgstr "Należy otworzyć rzutnię 3D poza widokiem kamery (Numpad 0 go opuszcza), a następnie spróbować ponownie."
+msgid "Open a 3D viewport, then try again."
+msgstr ""
 
 msgid "Sketch Viewport"
 msgstr "Szkicuj w rzutni"
 
 msgid "Draw what to build or circle what to change on the 3D view. The Agent minimizes and shows your typed instructions. Enter sends; Escape or Done opens the drawing preview"
 msgstr "Rysuje w widoku 3D to, co ma zostać zbudowane, lub zakreśla to, co ma zostać zmienione. Agent minimalizuje się i pokazuje wpisane instrukcje. Enter wysyła; Escape lub Gotowe otwiera podgląd rysunku"
+
+msgid "Finish Sketch"
+msgstr ""
+
+msgid "Finish sketching and show the drawing preview, keeping your instructions"
+msgstr ""
 
 msgid "Undo Last Mark"
 msgstr "Cofnij ostatni znacznik"
@@ -19898,9 +19901,6 @@ msgstr "Zamraża rzutnię i pozwala rysować na niej znaczniki dla agenta"
 
 msgid "No 3D viewport to mark"
 msgstr "Brak rzutni 3D do oznaczenia"
-
-msgid "Leave camera view (Numpad 0) before marking"
-msgstr "Przed oznaczaniem należy opuścić widok kamery (Numpad 0)"
 
 msgid "Could not freeze the viewport"
 msgstr "Nie można zamrozić rzutni"

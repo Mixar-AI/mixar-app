@@ -19857,23 +19857,26 @@ msgstr "{name} ﻰﻠﻋ ﺔﻣﻼ﻿ﻌﻟﺍ ﺖﻔﻴﺿﺃُ"
 msgid "no 3D viewport is open"
 msgstr "ﺡﻮﺘﻔﻣ ﺩﺎﻌﺑﻷ﻿ﺍ ﻲﺛﻼ﻿ﺛ ﺬﻔﻨﻣ ﺪﺟﻮﻳ ﻻ﻿"
 
-msgid "the viewport is in camera view"
-msgstr "ﺍﺮﻴﻣﺎﻜﻟﺍ ﺮﻈﻨﻣ ﻲﻓ ﺬﻔﻨﻤﻟﺍ"
-
 msgid "the viewport could not be frozen"
 msgstr "ﺬﻔﻨﻤﻟﺍ ﺪﻴﻤﺠﺗ ﺭﺬﻌﺗ"
 
 msgid "Cannot sketch: {reason}"
 msgstr "{reason} :ﻲﻄﻴﻄﺨﺘﻟﺍ ﻢﺳﺮﻟﺍ ﺭﺬﻌﺗ"
 
-msgid "Open a 3D viewport outside camera view (Numpad 0 leaves it), then try again."
-msgstr ".ﺔﻟﻭﺎﺤﻤﻟﺍ ﺪﻋﺃ ﻢﺛ ،(ﻪﻨﻣ ﺝﺮﺨﻳ Numpad 0) ﺍﺮﻴﻣﺎﻜﻟﺍ ﺮﻈﻨﻣ ﺝﺭﺎﺧ ﺩﺎﻌﺑﻷ﻿ﺍ ﻲﺛﻼ﻿ﺛ ﺍﺬًﻔﻨﻣ ﺢﺘﻓﺍ"
+msgid "Open a 3D viewport, then try again."
+msgstr ""
 
 msgid "Sketch Viewport"
 msgstr "ﺬﻔﻨﻤﻟﺍ ﻰﻠﻋ ﻲﻄﻴﻄﺨﺗ ﻢﺳﺭ"
 
 msgid "Draw what to build or circle what to change on the 3D view. The Agent minimizes and shows your typed instructions. Enter sends; Escape or Done opens the drawing preview"
 msgstr "ﻢﺳﺮﻟﺍ ﺔﻨﻳﺎﻌﻣ ﺢﺘﻔﻳ «ﻢﺗ» ﻭﺃ Escapeﻭ ؛ﻞﺳﺮﻳ Enter .ﺎﻬﺒﺘﻜﺗ ﻲﺘﻟﺍ ﺕﺎﻤﻴﻠﻌﺘﻟﺍ ﺽﺮﻌﻳﻭ ﻞﻴﻛﻮﻟﺍ ﺮﻐَّﺼﻳُ .ﺩﺎﻌﺑﻷ﻿ﺍ ﻲﺛﻼ﻿ﺛ ﺽﺮﻌﻟﺍ ﻲﻓ ﻩﺮﻴﻴﻐﺗ ﺪﻳﺮﺗ ﺎﻣ ﻝﻮﺣ ﺓﺮﺋﺍﺩ ﻊﺿ ﻭﺃ ﻩءﺎﻨﺑ ﺪﻳﺮﺗ ﺎﻣ ﻢﺳﺭﺍ"
+
+msgid "Finish Sketch"
+msgstr ""
+
+msgid "Finish sketching and show the drawing preview, keeping your instructions"
+msgstr ""
 
 msgid "Undo Last Mark"
 msgstr "ﺔﻣﻼ﻿ﻋ ﺮﺧﺁ ﻦﻋ ﻊﺟﺍﺮﺗ"
@@ -19898,9 +19901,6 @@ msgstr "ﻞﻴﻛﻮﻠﻟ ﺕﺎﻣﻼ﻿ﻋ ﻪﻴﻠﻋ ﻢﺳﺮﻳﻭ ﺬ�
 
 msgid "No 3D viewport to mark"
 msgstr "ﻪﻴﻠﻋ ﺕﺎﻣﻼ﻿ﻌﻟﺍ ﻊﺿﻮﻟ ﺩﺎﻌﺑﻷ﻿ﺍ ﻲﺛﻼ﻿ﺛ ﺬﻔﻨﻣ ﺪﺟﻮﻳ ﻻ﻿"
-
-msgid "Leave camera view (Numpad 0) before marking"
-msgstr "ﺕﺎﻣﻼ﻿ﻌﻟﺍ ﻊﺿﻭ ﻞﺒﻗ (Numpad 0) ﺍﺮﻴﻣﺎﻜﻟﺍ ﺮﻈﻨﻣ ﻦﻣ ﺝﺮﺧﺍ"
 
 msgid "Could not freeze the viewport"
 msgstr "ﺬﻔﻨﻤﻟﺍ ﺪﻴﻤﺠﺗ ﺭﺬﻌﺗ"

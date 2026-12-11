@@ -19857,23 +19857,26 @@ msgstr "S'ha afegit la marca a {name}"
 msgid "no 3D viewport is open"
 msgstr "no hi ha cap mirador 3D obert"
 
-msgid "the viewport is in camera view"
-msgstr "el mirador és en vista de càmera"
-
 msgid "the viewport could not be frozen"
 msgstr "no s'ha pogut congelar el mirador"
 
 msgid "Cannot sketch: {reason}"
 msgstr "No es pot esbossar: {reason}"
 
-msgid "Open a 3D viewport outside camera view (Numpad 0 leaves it), then try again."
-msgstr "Obri un mirador 3D fora de la vista de càmera (el Numpad 0 en surt) i torni-ho a provar."
+msgid "Open a 3D viewport, then try again."
+msgstr ""
 
 msgid "Sketch Viewport"
 msgstr "Esbossar el mirador"
 
 msgid "Draw what to build or circle what to change on the 3D view. The Agent minimizes and shows your typed instructions. Enter sends; Escape or Done opens the drawing preview"
 msgstr "Dibuixi què cal construir o encercli què cal canviar a la vista 3D. L'agent es minimitza i mostra les instruccions escrites. Enter envia; Escape o Fet obre la previsualització del dibuix"
+
+msgid "Finish Sketch"
+msgstr ""
+
+msgid "Finish sketching and show the drawing preview, keeping your instructions"
+msgstr ""
 
 msgid "Undo Last Mark"
 msgstr "Desfer l'última marca"
@@ -19898,9 +19901,6 @@ msgstr "Congela el mirador i hi dibuixa marques per a l'agent"
 
 msgid "No 3D viewport to mark"
 msgstr "No hi ha cap mirador 3D per marcar"
-
-msgid "Leave camera view (Numpad 0) before marking"
-msgstr "Surti de la vista de càmera (Numpad 0) abans de marcar"
 
 msgid "Could not freeze the viewport"
 msgstr "No s'ha pogut congelar el mirador"

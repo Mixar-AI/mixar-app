@@ -408,14 +408,22 @@ class TestReviewFindings:
         text = source(self.FREEZE)
         assert "temp_override(window=window, area=area, region=region)" in text
 
-    def test_arming_refuses_in_camera_view(self):
-        """In camera view the region shows the camera frame letterboxed inside
-        it while render.opengl captures only that frame, so a mark's region
-        coordinates correspond to no position in the still."""
+    def test_camera_view_arms_and_captures_the_whole_region(self):
+        """Camera view used to be refused because render.opengl captures only
+        the letterboxed camera frame. The capture now swaps the view's camera
+        for one framing the region, so arming is allowed there."""
         invoke = source(self.MODAL)
         invoke = invoke[invoke.index("def invoke"):invoke.index("def modal")]
-        assert "CAMERA" in invoke
-        assert "CANCELLED" in invoke
+        assert "view_perspective" not in invoke
+        text = source(self.FREEZE)
+        assert "_camera_view_matches_region(scene, area, region)" in text
+        # The view's camera is what render.opengl reads; the scene camera and
+        # the user's camera object are restored, the stand-in removed
+        # (behaviour pinned in test_sketch_capture_camera_swap.py).
+        assert "space.camera = temp" in text
+        assert '_quietly(setattr, space, "camera", previous)' in text
+        assert "_quietly(bpy.data.objects.remove, temp, do_unlink=True)" in text
+        assert "_quietly(source.hide_set, False" in text
 
     def test_media_type_is_set_before_and_restored_after_the_format(self):
         """Blender 5 rejects PNG on a scene whose output is FFMPEG until the
@@ -546,8 +554,11 @@ class TestIndependentScribbleTools:
         text = source(self.MODAL)
         modal = text[text.index("def modal"):text.index("def cancel")]
         gate = modal.index('if not inside:')
-        for key in ('prompt_input.handle', '"TAB"', '"ESC"'):
+        for key in ('prompt_input.handle', '"TAB"'):
             assert modal.index(key) > gate
+        # Escape ends Sketch wherever the cursor is in the window, so it is
+        # handled BEFORE the viewport gate that passes everything else through.
+        assert modal.index('event.type == "ESC"') < gate
         assert modal.index('and self._ink.drawing') < gate
 
     def test_freeze_lifetime_does_not_follow_handwriting(self):

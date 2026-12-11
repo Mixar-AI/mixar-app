@@ -19857,23 +19857,26 @@ msgstr "{name} үстүнө белги кошулду"
 msgid "no 3D viewport is open"
 msgstr "3D көрүү терезеси ачык эмес"
 
-msgid "the viewport is in camera view"
-msgstr "көрүү терезеси камера көрүнүшүндө"
-
 msgid "the viewport could not be frozen"
 msgstr "көрүү терезеси тоңдурулган жок"
 
 msgid "Cannot sketch: {reason}"
 msgstr "Эскиз тартууга болбойт: {reason}"
 
-msgid "Open a 3D viewport outside camera view (Numpad 0 leaves it), then try again."
-msgstr "Камера көрүнүшүнөн тышкары 3D көрүү терезесин ачыңыз (Numpad 0 андан чыгарат), анан кайра аракет кылыңыз."
+msgid "Open a 3D viewport, then try again."
+msgstr ""
 
 msgid "Sketch Viewport"
 msgstr "Көрүү терезесин эскиздөө"
 
 msgid "Draw what to build or circle what to change on the 3D view. The Agent minimizes and shows your typed instructions. Enter sends; Escape or Done opens the drawing preview"
 msgstr "3D көрүнүштө эмнени курууну тартыңыз же эмнени өзгөртүүнү тегеректеңиз. Агент кичирейип, терген нускамаларыңызды көрсөтөт. Enter жөнөтөт; Escape же Бүттү тартылганды алдын ала көрүүнү ачат"
+
+msgid "Finish Sketch"
+msgstr ""
+
+msgid "Finish sketching and show the drawing preview, keeping your instructions"
+msgstr ""
 
 msgid "Undo Last Mark"
 msgstr "Акыркы белгини артка кайтаруу"
@@ -19898,9 +19901,6 @@ msgstr "Көрүү терезесин тоңдуруп, агент үчүн аг
 
 msgid "No 3D viewport to mark"
 msgstr "Белгилей турган 3D көрүү терезеси жок"
-
-msgid "Leave camera view (Numpad 0) before marking"
-msgstr "Белгилөөдөн мурун камера көрүнүшүнөн чыгыңыз (Numpad 0)"
 
 msgid "Could not freeze the viewport"
 msgstr "Көрүү терезеси тоңдурулган жок"

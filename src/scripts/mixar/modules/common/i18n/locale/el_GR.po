@@ -19857,23 +19857,26 @@ msgstr "Προστέθηκε σημάδι στο {name}"
 msgid "no 3D viewport is open"
 msgstr "δεν είναι ανοιχτή προβολή 3D"
 
-msgid "the viewport is in camera view"
-msgstr "η προβολή 3D είναι σε προβολή κάμερας"
-
 msgid "the viewport could not be frozen"
 msgstr "η προβολή 3D δεν ήταν δυνατό να παγώσει"
 
 msgid "Cannot sketch: {reason}"
 msgstr "Δεν είναι δυνατό το σκίτσο: {reason}"
 
-msgid "Open a 3D viewport outside camera view (Numpad 0 leaves it), then try again."
-msgstr "Ανοίξτε μια προβολή 3D εκτός προβολής κάμερας (το Numpad 0 την εγκαταλείπει) και δοκιμάστε ξανά."
+msgid "Open a 3D viewport, then try again."
+msgstr ""
 
 msgid "Sketch Viewport"
 msgstr "Προβολή 3D σκίτσου"
 
 msgid "Draw what to build or circle what to change on the 3D view. The Agent minimizes and shows your typed instructions. Enter sends; Escape or Done opens the drawing preview"
 msgstr "Σχεδιάστε τι θα κατασκευαστεί ή κυκλώστε τι θα αλλάξει στην προβολή 3D. Ο πράκτορας ελαχιστοποιείται και δείχνει τις οδηγίες που πληκτρολογήσατε. Το Enter στέλνει· το Escape ή το Τέλος ανοίγει την προεπισκόπηση του σχεδίου."
+
+msgid "Finish Sketch"
+msgstr ""
+
+msgid "Finish sketching and show the drawing preview, keeping your instructions"
+msgstr ""
 
 msgid "Undo Last Mark"
 msgstr "Αναίρεση τελευταίου σημαδιού"
@@ -19898,9 +19901,6 @@ msgstr "Παγώνει την προβολή 3D και σχεδιάζει σημ
 
 msgid "No 3D viewport to mark"
 msgstr "Δεν υπάρχει προβολή 3D για σημάδεμα."
-
-msgid "Leave camera view (Numpad 0) before marking"
-msgstr "Αφήστε την προβολή κάμερας (Numpad 0) πριν από το σημάδεμα."
 
 msgid "Could not freeze the viewport"
 msgstr "Δεν ήταν δυνατό το πάγωμα της προβολής 3D."

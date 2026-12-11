@@ -19861,23 +19861,26 @@ msgstr "{name} にマークを追加しました"
 msgid "no 3D viewport is open"
 msgstr "3Dビューポートが開いていません"
 
-msgid "the viewport is in camera view"
-msgstr "ビューポートがカメラビューになっています"
-
 msgid "the viewport could not be frozen"
 msgstr "ビューポートを固定できませんでした"
 
 msgid "Cannot sketch: {reason}"
 msgstr "スケッチできません: {reason}"
 
-msgid "Open a 3D viewport outside camera view (Numpad 0 leaves it), then try again."
-msgstr "カメラビュー以外の3Dビューポートを開いて（テンキー0 で解除できます）、もう一度お試しください。"
+msgid "Open a 3D viewport, then try again."
+msgstr ""
 
 msgid "Sketch Viewport"
 msgstr "ビューポートにスケッチ"
 
 msgid "Draw what to build or circle what to change on the 3D view. The Agent minimizes and shows your typed instructions. Enter sends; Escape or Done opens the drawing preview"
 msgstr "3Dビュー上に作りたいものを描くか、変更したい箇所を丸で囲みます。エージェントは最小化され、入力した指示が表示されます。Enter で送信、Esc または「完了」で描画のプレビューを開きます"
+
+msgid "Finish Sketch"
+msgstr ""
+
+msgid "Finish sketching and show the drawing preview, keeping your instructions"
+msgstr ""
 
 msgid "Undo Last Mark"
 msgstr "最後のマークを元に戻す"
@@ -19902,9 +19905,6 @@ msgstr "ビューポートを固定し、エージェント向けにマークを
 
 msgid "No 3D viewport to mark"
 msgstr "マークできる3Dビューポートがありません"
-
-msgid "Leave camera view (Numpad 0) before marking"
-msgstr "マークする前にカメラビューを解除してください（テンキー0）"
 
 msgid "Could not freeze the viewport"
 msgstr "ビューポートを固定できませんでした"

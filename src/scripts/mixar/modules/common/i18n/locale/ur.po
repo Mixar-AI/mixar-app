@@ -19857,23 +19857,26 @@ msgstr "{name} ﻞﻣﺎﺷ ﻥﺎﺸﻧ ﺮﭘ"
 msgid "no 3D viewport is open"
 msgstr "ﮟﯿﮩﻧ ﻼ﻿ﮭﮐ ﭦﺭﻮﭘ ﻮﯾﻭ 3D ﯽﺋﻮﮐ"
 
-msgid "the viewport is in camera view"
-msgstr "ﮯﮨ ﮟﯿﻣ ﺮﻈﻨﻣ ﮦﺮﻤﯿﮐ ﭦﺭﻮﭘ ﻮﯾﻭ"
-
 msgid "the viewport could not be frozen"
 msgstr "ﺎﮑﺳ ﻮﮨ ﮟﯿﮩﻧ ﺪﻤﺠﻨﻣ ﭦﺭﻮﭘ ﻮﯾﻭ"
 
 msgid "Cannot sketch: {reason}"
 msgstr "{reason} :ﺎﺘﮑﺳ ﻦﺑ ﮟﯿﮩﻧ ﮧﮐﺎﺧ"
 
-msgid "Open a 3D viewport outside camera view (Numpad 0 leaves it), then try again."
-msgstr "۔ﮟﯾﺮﮐ ﺶﺷﻮﮐ ﮦﺭﺎﺑﻭﺩ ﺮﮭﭘ ،(ﮯﮨ ﺎﺗﮌﻮﮭﭼ ﮯﺳﺍ Numpad 0) ﮟﯿﻟﻮﮭﮐ ﭦﺭﻮﭘ ﻮﯾﻭ 3D ﺮﮨﺎﺑ ﮯﮐ ﺮﻈﻨﻣ ﮦﺮﻤﯿﮐ"
+msgid "Open a 3D viewport, then try again."
+msgstr ""
 
 msgid "Sketch Viewport"
 msgstr "ﮧﮐﺎﺧ ﭦﺭﻮﭘ ﻮﯾﻭ"
 
 msgid "Draw what to build or circle what to change on the 3D view. The Agent minimizes and shows your typed instructions. Enter sends; Escape or Done opens the drawing preview"
 msgstr "3D ۔ﮯﮨ ﺎﺗﺎﮭﮐﺩ ﺕﺎﯾﺍﺪﮨ ﯽﮭﮑﻟ ﯽﮐ ﭖﺁ ﺭﻭﺍ ﮯﮨ ﺎﺗﺎﺟ ﻮﮨ ﺎﭨﻮﮭﭼ ﭧﻨﺠﯾﺍ ۔ﮟﯿﺋﺎﮕﻟ ﺍﺮﯿﮭﮔ ﻮﮨ ﺎﻨﻟﺪﺑ ﻮﺟ ﺎﯾ ﮟﯿﭽﻨﯿﮭﮐ ﻮﮨ ﺎﻧﺎﻨﺑ ﻮﺟ ﺮﭘ ﺮﻈﻨﻣ Enter ؛ﮯﮨ ﺎﺘﺠﯿﮭﺑ Escape ﮯﮨ ﺎﺘﻟﻮﮭﮐ ﻮﯾﻮﯾﺮﭘ ﮓﻨﺋﺍﺭﮈ ﺎﯿﮔ ﻮﮨ ﺎﯾ"
+
+msgid "Finish Sketch"
+msgstr ""
+
+msgid "Finish sketching and show the drawing preview, keeping your instructions"
+msgstr ""
 
 msgid "Undo Last Mark"
 msgstr "ﻡﺪﻌﻟﺎﮐ ﻥﺎﺸﻧ ﯼﺮﺧﺁ"
@@ -19898,9 +19901,6 @@ msgstr "ﮟﯿﺋﺎﻨﺑ ﻥﺎﺸﻧ ﺮﭘ ﺱﺍ ﮯﯿﻟ ﮯﮐ ﭧﻨﺠ
 
 msgid "No 3D viewport to mark"
 msgstr "ﮟﯿﮩﻧ ﭦﺭﻮﭘ ﻮﯾﻭ 3D ﯽﺋﻮﮐ ﮯﯿﻟ ﮯﮐ ﻥﺎﺸﻧ"
-
-msgid "Leave camera view (Numpad 0) before marking"
-msgstr "(Numpad 0) ﮟﯾﮌﻮﮭﭼ ﺮﻈﻨﻣ ﮦﺮﻤﯿﮐ ﮯﻠﮩﭘ ﮯﺳ ﻥﺎﺸﻧ"
 
 msgid "Could not freeze the viewport"
 msgstr "ﺎﮑﺳ ﻮﮨ ﮟﯿﮩﻧ ﺪﻤﺠﻨﻣ ﭦﺭﻮﭘ ﻮﯾﻭ"

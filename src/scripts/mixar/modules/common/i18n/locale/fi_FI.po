@@ -19857,23 +19857,26 @@ msgstr "Merkki lisättiin kohteeseen {name}"
 msgid "no 3D viewport is open"
 msgstr "3D-näkymää ei ole auki"
 
-msgid "the viewport is in camera view"
-msgstr "näkymä on kameranäkymässä"
-
 msgid "the viewport could not be frozen"
 msgstr "näkymää ei voitu jäädyttää"
 
 msgid "Cannot sketch: {reason}"
 msgstr "Luonnosta ei voi tehdä: {reason}"
 
-msgid "Open a 3D viewport outside camera view (Numpad 0 leaves it), then try again."
-msgstr "Avaa 3D-näkymä kameranäkymän ulkopuolella (Numpad 0 poistuu siitä) ja yritä uudelleen."
+msgid "Open a 3D viewport, then try again."
+msgstr ""
 
 msgid "Sketch Viewport"
 msgstr "Luonnosnäkymä"
 
 msgid "Draw what to build or circle what to change on the 3D view. The Agent minimizes and shows your typed instructions. Enter sends; Escape or Done opens the drawing preview"
 msgstr "Piirrä rakennettava tai ympyröi muutettava 3D-näkymässä. Agentti pienenee ja näyttää kirjoittamasi ohjeet. Enter lähettää; Escape tai Valmis avaa piirroksen esikatselun"
+
+msgid "Finish Sketch"
+msgstr ""
+
+msgid "Finish sketching and show the drawing preview, keeping your instructions"
+msgstr ""
 
 msgid "Undo Last Mark"
 msgstr "Kumoa viimeisin merkki"
@@ -19898,9 +19901,6 @@ msgstr "Jäädyttää näkymän ja piirtää siihen merkkejä agenttia varten"
 
 msgid "No 3D viewport to mark"
 msgstr "Ei 3D-näkymää merkittäväksi"
-
-msgid "Leave camera view (Numpad 0) before marking"
-msgstr "Poistu kameranäkymästä (Numpad 0) ennen merkitsemistä"
 
 msgid "Could not freeze the viewport"
 msgstr "Näkymää ei voitu jäädyttää"

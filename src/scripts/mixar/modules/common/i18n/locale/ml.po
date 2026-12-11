@@ -19857,23 +19857,26 @@ msgstr "{name}-ൽ മാർക്ക് ചേർത്തു"
 msgid "no 3D viewport is open"
 msgstr "3D വ്യൂപോർട്ട് തുറന്നിട്ടില്ല"
 
-msgid "the viewport is in camera view"
-msgstr "വ്യൂപോർട്ട് ക്യാമറ കാഴ്ചയിലാണ്"
-
 msgid "the viewport could not be frozen"
 msgstr "വ്യൂപോർട്ട് മരവിപ്പിക്കാനായില്ല"
 
 msgid "Cannot sketch: {reason}"
 msgstr "സ്കെച്ച് ചെയ്യാനാവില്ല: {reason}"
 
-msgid "Open a 3D viewport outside camera view (Numpad 0 leaves it), then try again."
-msgstr "ക്യാമറ കാഴ്ചയ്ക്ക് പുറത്ത് ഒരു 3D വ്യൂപോർട്ട് തുറക്കുക (Numpad 0 അത് വിടുന്നു), തുടർന്ന് വീണ്ടും ശ്രമിക്കുക."
+msgid "Open a 3D viewport, then try again."
+msgstr ""
 
 msgid "Sketch Viewport"
 msgstr "വ്യൂപോർട്ട് സ്കെച്ച് ചെയ്യുക"
 
 msgid "Draw what to build or circle what to change on the 3D view. The Agent minimizes and shows your typed instructions. Enter sends; Escape or Done opens the drawing preview"
 msgstr "3D കാഴ്ചയിൽ നിർമിക്കേണ്ടത് വരയ്ക്കുകയോ മാറ്റേണ്ടത് വട്ടമിടുകയോ ചെയ്യുക. ഏജന്റ് ചെറുതാകുകയും ടൈപ്പ് ചെയ്ത നിർദ്ദേശങ്ങൾ കാണിക്കുകയും ചെയ്യും. Enter അയയ്ക്കുന്നു; Escape അല്ലെങ്കിൽ പൂർത്തി വരപ്പ് പ്രിവ്യൂ തുറക്കുന്നു"
+
+msgid "Finish Sketch"
+msgstr ""
+
+msgid "Finish sketching and show the drawing preview, keeping your instructions"
+msgstr ""
 
 msgid "Undo Last Mark"
 msgstr "അവസാന മാർക്ക് പഴയപടിയാക്കുക"
@@ -19898,9 +19901,6 @@ msgstr "വ്യൂപോർട്ട് മരവിപ്പിച്ച് �
 
 msgid "No 3D viewport to mark"
 msgstr "അടയാളപ്പെടുത്താൻ 3D വ്യൂപോർട്ട് ഇല്ല"
-
-msgid "Leave camera view (Numpad 0) before marking"
-msgstr "അടയാളപ്പെടുത്തുന്നതിന് മുമ്പ് ക്യാമറ കാഴ്ച വിടുക (Numpad 0)"
 
 msgid "Could not freeze the viewport"
 msgstr "വ്യൂപോർട്ട് മരവിപ്പിക്കാനായില്ല"

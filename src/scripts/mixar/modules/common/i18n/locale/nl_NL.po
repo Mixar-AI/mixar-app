@@ -19857,23 +19857,26 @@ msgstr "Markering toegevoegd op {name}"
 msgid "no 3D viewport is open"
 msgstr "er is geen 3D-viewport geopend"
 
-msgid "the viewport is in camera view"
-msgstr "de viewport staat in cameraweergave"
-
 msgid "the viewport could not be frozen"
 msgstr "de viewport kon niet worden bevroren"
 
 msgid "Cannot sketch: {reason}"
 msgstr "Kan niet schetsen: {reason}"
 
-msgid "Open a 3D viewport outside camera view (Numpad 0 leaves it), then try again."
-msgstr "Open een 3D-viewport buiten de cameraweergave (Numpad 0 verlaat deze) en probeer het opnieuw."
+msgid "Open a 3D viewport, then try again."
+msgstr ""
 
 msgid "Sketch Viewport"
 msgstr "Schetsen in viewport"
 
 msgid "Draw what to build or circle what to change on the 3D view. The Agent minimizes and shows your typed instructions. Enter sends; Escape or Done opens the drawing preview"
 msgstr "Teken wat er gebouwd moet worden of omcirkel wat er moet veranderen in de 3D-weergave. De agent wordt geminimaliseerd en toont uw getypte instructies. Enter verzendt; Escape of Gereed opent het tekeningvoorbeeld"
+
+msgid "Finish Sketch"
+msgstr ""
+
+msgid "Finish sketching and show the drawing preview, keeping your instructions"
+msgstr ""
 
 msgid "Undo Last Mark"
 msgstr "Laatste markering ongedaan maken"
@@ -19898,9 +19901,6 @@ msgstr "Bevriest de viewport en tekent er markeringen op voor de agent"
 
 msgid "No 3D viewport to mark"
 msgstr "Geen 3D-viewport om te markeren"
-
-msgid "Leave camera view (Numpad 0) before marking"
-msgstr "Verlaat de cameraweergave (Numpad 0) voordat u markeert"
 
 msgid "Could not freeze the viewport"
 msgstr "Kon de viewport niet bevriezen"

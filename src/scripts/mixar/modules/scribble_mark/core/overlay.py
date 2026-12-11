@@ -237,7 +237,8 @@ def _draw_still(region, texture):
     verts = ((0.0, 0.0), (width, 0.0), (width, height), (0.0, height))
     uvs = ((0.0, 0.0), (1.0, 0.0), (1.0, 1.0), (0.0, 1.0))
 
-    shader = gpu.shader.from_builtin('IMAGE')
+    # sRGB still samples linear; plain IMAGE showed it far darker (scribble.md).
+    shader = gpu.shader.from_builtin('IMAGE_SCENE_LINEAR_TO_REC709_SRGB')
     batch = batch_for_shader(
         shader, 'TRIS',
         {"pos": verts, "texCoord": uvs},

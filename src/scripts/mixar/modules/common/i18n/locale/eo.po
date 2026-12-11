@@ -19857,23 +19857,26 @@ msgstr "Marko aldonita sur {name}"
 msgid "no 3D viewport is open"
 msgstr "neniu 3D-vidujo estas malfermita"
 
-msgid "the viewport is in camera view"
-msgstr "la vidujo estas en fotila vido"
-
 msgid "the viewport could not be frozen"
 msgstr "la vidujo ne povis esti frostigita"
 
 msgid "Cannot sketch: {reason}"
 msgstr "Ne eblas skizi: {reason}"
 
-msgid "Open a 3D viewport outside camera view (Numpad 0 leaves it), then try again."
-msgstr "Malfermu 3D-vidujon ekster fotila vido (Ciferbloko 0 forlasas ĝin), poste provu denove."
+msgid "Open a 3D viewport, then try again."
+msgstr ""
 
 msgid "Sketch Viewport"
 msgstr "Skiza vidujo"
 
 msgid "Draw what to build or circle what to change on the 3D view. The Agent minimizes and shows your typed instructions. Enter sends; Escape or Done opens the drawing preview"
 msgstr "Desegnu tion, kion konstrui, aŭ ĉirkaŭigu tion, kion ŝanĝi, sur la 3D-vido. La agento minimumiĝas kaj montras viajn tajpitajn instrukciojn. Enter sendas; Escape aŭ Farite malfermas la antaŭrigardon de la desegno"
+
+msgid "Finish Sketch"
+msgstr ""
+
+msgid "Finish sketching and show the drawing preview, keeping your instructions"
+msgstr ""
 
 msgid "Undo Last Mark"
 msgstr "Malfari la lastan markon"
@@ -19898,9 +19901,6 @@ msgstr "Frostigi la vidujon kaj desegni markojn sur ĝi por la agento"
 
 msgid "No 3D viewport to mark"
 msgstr "Neniu 3D-vidujo por marki"
-
-msgid "Leave camera view (Numpad 0) before marking"
-msgstr "Forlasu la fotilan vidon (Ciferbloko 0) antaŭ markado"
 
 msgid "Could not freeze the viewport"
 msgstr "Ne eblis frostigi la vidujon"

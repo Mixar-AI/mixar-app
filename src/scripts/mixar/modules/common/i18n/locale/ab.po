@@ -19857,23 +19857,26 @@ msgstr "{name} аҿы адырга иацҵан"
 msgid "no 3D viewport is open"
 msgstr "3Д аԥшра аартӡам"
 
-msgid "the viewport is in camera view"
-msgstr "3Д аԥшра акамера аԥшра аҿы иҟоуп"
-
 msgid "the viewport could not be frozen"
 msgstr "3Д аԥшра ақәыршара алымшеит"
 
 msgid "Cannot sketch: {reason}"
 msgstr "Аескиз алымшаӡом: {reason}"
 
-msgid "Open a 3D viewport outside camera view (Numpad 0 leaves it), then try again."
-msgstr "Акамера аԥшра анҭыҵ 3Д аԥшра шәарт (Numpad 0 уи ақәыргоит), нас еиҭа шәыԥышәа."
+msgid "Open a 3D viewport, then try again."
+msgstr ""
 
 msgid "Sketch Viewport"
 msgstr "Аескиз 3Д аԥшра"
 
 msgid "Draw what to build or circle what to change on the 3D view. The Agent minimizes and shows your typed instructions. Enter sends; Escape or Done opens the drawing preview"
 msgstr "3Д аԥшра аҿы аргылара зызу шәырхәа, мамзаргьы аԥсахра зызу агәыргьын шәырхәа. Агент ихәыҷхоит, шәыҩыз аинструкциа иарбоит. Enter ашьҭоит; Escape ма Алгара асахьа аԥхьаԥшра иаартоит"
+
+msgid "Finish Sketch"
+msgstr ""
+
+msgid "Finish sketching and show the drawing preview, keeping your instructions"
+msgstr ""
 
 msgid "Undo Last Mark"
 msgstr "Аҵыхәтәантәи адырга ахынҳәра"
@@ -19898,9 +19901,6 @@ msgstr "3Д аԥшра ақәыршара, агент азы адыргақәа 
 
 msgid "No 3D viewport to mark"
 msgstr "Адыргаразы 3Д аԥшра ыҟаӡам"
-
-msgid "Leave camera view (Numpad 0) before marking"
-msgstr "Адыргара аԥхьа акамера аԥшра шәықәырӷәӷәа (Numpad 0)"
 
 msgid "Could not freeze the viewport"
 msgstr "3Д аԥшра ақәыршара алымшеит"

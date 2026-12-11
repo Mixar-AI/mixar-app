@@ -19857,23 +19857,26 @@ msgstr "เพิ่มเครื่องหมายบน {name} แล้�
 msgid "no 3D viewport is open"
 msgstr "ไม่มีวิวพอร์ต 3D ที่เปิดอยู่"
 
-msgid "the viewport is in camera view"
-msgstr "วิวพอร์ตอยู่ในมุมมองกล้อง"
-
 msgid "the viewport could not be frozen"
 msgstr "ไม่สามารถตรึงวิวพอร์ตได้"
 
 msgid "Cannot sketch: {reason}"
 msgstr "ไม่สามารถวาดภาพร่างได้: {reason}"
 
-msgid "Open a 3D viewport outside camera view (Numpad 0 leaves it), then try again."
-msgstr "โปรดเปิดวิวพอร์ต 3D ที่ไม่ได้อยู่ในมุมมองกล้อง (กด Numpad 0 เพื่อออก) แล้วลองอีกครั้ง"
+msgid "Open a 3D viewport, then try again."
+msgstr ""
 
 msgid "Sketch Viewport"
 msgstr "วาดภาพร่างบนวิวพอร์ต"
 
 msgid "Draw what to build or circle what to change on the 3D view. The Agent minimizes and shows your typed instructions. Enter sends; Escape or Done opens the drawing preview"
 msgstr "วาดสิ่งที่ต้องการสร้างหรือวงสิ่งที่ต้องการเปลี่ยนบนมุมมอง 3D เอเจนต์จะย่อลงและแสดงคำสั่งที่คุณพิมพ์ Enter เพื่อส่ง ส่วน Escape หรือ เสร็จ จะเปิดภาพตัวอย่างของภาพวาด"
+
+msgid "Finish Sketch"
+msgstr ""
+
+msgid "Finish sketching and show the drawing preview, keeping your instructions"
+msgstr ""
 
 msgid "Undo Last Mark"
 msgstr "เลิกทำเครื่องหมายล่าสุด"
@@ -19898,9 +19901,6 @@ msgstr "ตรึงวิวพอร์ตและวาดเครื่อ
 
 msgid "No 3D viewport to mark"
 msgstr "ไม่มีวิวพอร์ต 3D ให้ทำเครื่องหมาย"
-
-msgid "Leave camera view (Numpad 0) before marking"
-msgstr "โปรดออกจากมุมมองกล้อง (Numpad 0) ก่อนทำเครื่องหมาย"
 
 msgid "Could not freeze the viewport"
 msgstr "ไม่สามารถตรึงวิวพอร์ตได้"
