@@ -156,7 +156,11 @@ def test_purpose_sits_between_model_and_settings_in_both_surfaces():
     params = popup.index("for parameter in node.parameters:", model)
     assert model < purpose < params
     card = _read(SPACE_MIXIE / "mixie_draw_moodboard_node_settings.cc")
-    assert card.index('"model",') < card.index('"purpose",')
+    assert card.index('"model",') < card.index('"purpose",') < card.index(
+        'settings_button(block, node_id, "", left + width - settings_width,')
     assert 'RNA_boolean_get(node, "show_purpose")' in card
+    # Same row as Model and Settings: one top, and the dropdowns share the width.
+    assert "purpose_left, top - height, dropdowns_width - model_width - gap, height);" in card
+    assert "const int model_width = show_purpose ? (dropdowns_width - gap) / 2 : dropdowns_width;" in card
     tile = _read(SPACE_MIXIE / "mixie_draw_moodboard_node_tile_controls.cc")
     assert '"prompt_placeholder"' in tile

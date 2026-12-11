@@ -97,36 +97,39 @@ void moodboard_add_node_settings(ui::Block *block,
   char model[MIXIE_GRAPH_LABEL_BUF];
   mixie_rna_string_get_clamped(node, "model_label", model, sizeof(model));
   const int settings_width = height;
+  /* One row: [Model] [Purpose] [Settings]. Purpose shows only for Generate
+   * Image with a model that offers image tasks (core/image_purpose.py); the
+   * two dropdowns then share the width left of the settings button. */
+  const bool show_purpose = RNA_struct_find_property(node, "show_purpose") &&
+                            RNA_boolean_get(node, "show_purpose");
+  const int dropdowns_width = width - settings_width - gap;
+  const int model_width = show_purpose ? (dropdowns_width - gap) / 2 : dropdowns_width;
   ui::Button *model_button = moodboard_screen_prop_button(block, node, "model",
       model[0] ? model : IFACE_("Model unavailable"), ui::ButtonType::Menu,
-      left, top - height, width - settings_width - gap, height);
+      left, top - height, model_width, height);
   moodboard_set_node_tooltip(model_button, "Model\n\nChoose this node's model directly. Changing models restores that model's parameter defaults.");
   if (running || !model[0]) {
     ui::button_disable(model_button, running ? "Settings are locked while generating" :
                                               "No compatible model is available");
   }
-  settings_button(block, node_id, "", left + width - settings_width,
-                  top - height, settings_width, height);
-  controls.ymax = top - height - gap;
-
-  /* Generate Image with a model that offers image tasks: what the run does
-   * (core/image_purpose.py), between the model and the prompt. The label is
-   * the cached English name, translated here at display. */
-  if (RNA_struct_find_property(node, "show_purpose") && RNA_boolean_get(node, "show_purpose")) {
+  if (show_purpose) {
+    /* The label is the cached English name, translated here at display. */
     char purpose[MIXIE_GRAPH_LABEL_BUF];
     mixie_rna_string_get_clamped(node, "purpose_label", purpose, sizeof(purpose));
-    const int purpose_top = controls.ymax;
+    const int purpose_left = left + model_width + gap;
     ui::Button *purpose_button = moodboard_screen_prop_button(block, node, "purpose",
         purpose[0] ? IFACE_(purpose) : IFACE_("Generate"), ui::ButtonType::Menu,
-        left, purpose_top - height, width, height);
+        purpose_left, top - height, dropdowns_width - model_width - gap, height);
     moodboard_set_node_tooltip(purpose_button,
         "Purpose\n\nGenerate a new image, or work on the connected image: split it into "
         "layers, cut out, upscale and more.");
     if (running) {
       ui::button_disable(purpose_button, "Settings are locked while generating");
     }
-    controls.ymax = purpose_top - height - gap;
   }
+  settings_button(block, node_id, "", left + width - settings_width,
+                  top - height, settings_width, height);
+  controls.ymax = top - height - gap;
 }
 
 }  // namespace blender::ed::mixie

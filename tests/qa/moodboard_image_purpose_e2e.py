@@ -6,8 +6,8 @@
 QA_HARNESS points at mixar-qa-harness. A local catalog fixture (restored
 afterwards) publishes two image models: one plain, one with image tasks.
 Through real clicks on a card in the Zen Moodboard drawer, the replay
-checks that the Purpose dropdown appears only for the task model, between
-the model row and the prompt; that picking purposes changes the prompt field
+checks that the Purpose dropdown appears only for the task model, on the
+model row between Model and the settings button; that picking purposes changes the prompt field
 and adds the Mask input for Edit Masked Area; that a missing input is refused
 before anything is queued; and that a run sends the purpose's task with the
 connected image, captured by a stand-in for the queue so nothing is
@@ -118,9 +118,12 @@ result=True
         qa.wait(f"{NODE}.show_purpose", timeout=5)
         model_row = card_widgets(qa, 'model')[0]['rect']
         purpose_row = card_widgets(qa, 'purpose')[0]['rect']
-        prompt = card_widgets(qa, 'prompt')[0]['rect']
-        require(model_row[1] > purpose_row[3] - 1 and purpose_row[1] > prompt[3] - 1,
-                f'Purpose must sit between Model and the prompt: {model_row}, {purpose_row}, {prompt}')
+        settings = qa.find(op='MIXIE_OT_moodboard_node_settings', area_type=HOST)['widgets'][0]['rect']
+        # One row: [Model] [Purpose] [Settings], left to right, same height.
+        require(abs(model_row[1] - purpose_row[1]) <= 2 and abs(purpose_row[1] - settings[1]) <= 2,
+                f'Purpose must share the model row: {model_row}, {purpose_row}, {settings}')
+        require(model_row[2] <= purpose_row[0] and purpose_row[2] <= settings[0],
+                f'Expected Model, Purpose, Settings left to right: {model_row}, {purpose_row}, {settings}')
         qa.snap(str(OUT / '01-purpose-generate.png'))
         evidence['generate'] = node_state(qa)
 
