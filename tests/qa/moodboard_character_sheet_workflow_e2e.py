@@ -19,6 +19,7 @@ import sys
 
 from moodboard_catalog_templates_e2e import open_add_menu
 from moodboard_drawer_e2e import OUT, SCENE, require, run_scenario
+from moodboard_template_scroll_e2e import reveal
 
 ADD = 'MIXIE_OT_moodboard_add_template'
 LABEL = 'Character Sheet to 3D'
@@ -121,9 +122,9 @@ result={{
 def drop_workflow(qa, rig):
     before = graph(qa)
     require(not before['cards'] and not before['frames'], f'Use a clean board: {before}')
-    shortcut = [w for w in qa.find(op=ADD, text=LABEL, area_type='MIXIE')['widgets']
-                if w.get('block', '').startswith('MIXIE_PT_canvas_templates')]
-    require(shortcut, 'The Character Sheet to 3D shortcut is not on the canvas strip')
+    # The workflow is the strip's last template, cut off in a narrow window:
+    # page the strip until it is drawn whole, as a user would.
+    reveal(qa, 'MIXIE', LABEL)
     qa.cmd('drag', **{'from': {'op': ADD, 'text': LABEL, 'area_type': 'MIXIE',
                                'region_type': 'WINDOW'},
                      'to': sheet_point(qa), 'steps': 18})

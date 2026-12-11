@@ -21,6 +21,7 @@ from moodboard_drawer_e2e import OUT, geometry, require, run_scenario, target, t
 from moodboard_drawer_tools_e2e import resize
 
 ADD = 'MIXIE_OT_moodboard_add_template'
+SCROLL = 'MIXIE_OT_moodboard_template_scroll'
 STRIP = 'MIXIE_PT_canvas_templates'
 PREV = 'MIXIE_PT_canvas_template_prev'
 NEXT = 'MIXIE_PT_canvas_template_next'
@@ -99,7 +100,9 @@ def page_through(qa, host, labels, name):
     templates, arrows = check(qa, host, labels)
     require(arrows['next'] and not arrows['prev'],
             f'Overflowing strip must start with only the forward arrow: {arrows}')
-    require(arrows['next']['tip'] == 'Show the next node templates', arrows['next'])
+    # The dump leaves `tip` empty for operators with get_description, so the
+    # arrow is checked by the operator it runs (descriptions: unit tests).
+    require(arrows['next']['op'] == SCROLL, arrows['next'])
     qa.cmd('snap', path=str(OUT / f'{name}-start.png'), area=host)
     seen = {w['text'] for w in templates}
     for page in range(len(labels) + 1):
@@ -124,7 +127,7 @@ def page_through(qa, host, labels, name):
     last = templates[-1]
     require(last['text'] == labels[-1] and last['rect'] == last['layout_rect'],
             f'At the end the last template must be whole: {last}')
-    require(arrows['prev']['tip'] == 'Show the previous node templates', arrows['prev'])
+    require(arrows['prev']['op'] == SCROLL, arrows['prev'])
     qa.cmd('snap', path=str(OUT / f'{name}-end.png'), area=host)
 
     # Wheel over the strip scrolls it, never zooms the board behind.
@@ -137,6 +140,20 @@ def page_through(qa, host, labels, name):
             f'Wheel did not scroll back to the start: {arrows}, {templates[:2]}')
     require(view(qa, host) == before, 'Wheel over the strip zoomed the board')
     return {'pages': page + 1, 'templates': len(labels)}
+
+
+def reveal(qa, host, label):
+    """Page the strip forward until `label` is drawn whole; returns its widget."""
+    for _page in range(12):
+        templates, arrows = strip(qa, host)
+        widget = next((w for w in templates if w['text'] == label), None)
+        if widget and widget['rect'] == widget['layout_rect']:
+            return widget
+        require(arrows['next'], f'{label!r} is not on the strip: {[w["text"] for w in templates]}')
+        x, y = arrow_center(arrows['next'])
+        qa.cmd('click_xy', x=x, y=y)
+        time.sleep(.4)  # Let the eased page scroll land.
+    require(False, f'{label!r} never came into view')
 
 
 def arrow_center(widget):

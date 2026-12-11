@@ -106,3 +106,18 @@ def test_every_strip_scroll_change_rehovers_the_buttons():
     # exec, the wheel/trackpad invoke and the ease timer all go through it.
     assert ops.count("strip_scroll_set(C, region, *state,") == 3
     assert "state->scroll =" not in ops and "state->scroll +=" not in ops
+
+
+def test_qa_replays_reach_templates_the_strip_scrolled_away():
+    qa = ROOT / "tests/qa"
+    scroll = _read(qa / "moodboard_template_scroll_e2e.py")
+    # The QA dump leaves `tip` empty for an operator with get_description, so
+    # an arrow tooltip assertion could never pass: check the operator instead.
+    assert "['tip']" not in scroll
+    assert scroll.count("['op'] == SCROLL") == 2
+    # Character Sheet to 3D is the strip's last template, cut off in a 1280 px
+    # window: the replay pages the strip until it is whole before dragging it.
+    sheet = _read(qa / "moodboard_character_sheet_workflow_e2e.py")
+    drop = sheet.split("def drop_workflow(", 1)[1].split("\ndef ", 1)[0]
+    assert drop.index("reveal(qa, 'MIXIE', LABEL)") < drop.index("qa.cmd('drag'")
+    assert "def reveal(qa, host, label):" in scroll
