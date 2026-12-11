@@ -4109,6 +4109,15 @@ msgstr "Napusti zračni pogled"
 msgid "Return from the aerial view to the camera"
 msgstr "Vraća se sa zračnog pogleda na kameru"
 
+msgid "Set Aspect"
+msgstr "Postavi omjer"
+
+msgid "Apply a director-facing aspect preset to native render settings"
+msgstr "Primjenjuje unaprijed zadani omjer za režiju na izvorne postavke renderiranja"
+
+msgid "Aspect"
+msgstr "Omjer"
+
 msgid "Custom Aspect Ratio"
 msgstr "Prilagođeni omjer stranica"
 
@@ -4207,15 +4216,6 @@ msgstr "Primjenjuje poznatu unaprijed zadanu žarišnu duljinu na aktivnu kameru
 
 msgid "Lens"
 msgstr "Objektiv"
-
-msgid "Set Aspect"
-msgstr "Postavi omjer"
-
-msgid "Apply a director-facing aspect preset to native render settings"
-msgstr "Primjenjuje unaprijed zadani omjer za režiju na izvorne postavke renderiranja"
-
-msgid "Aspect"
-msgstr "Omjer"
 
 msgid "Set Lens Type"
 msgstr "Postavi vrstu objektiva"
@@ -6272,6 +6272,69 @@ msgstr "Generiranje scene nije uspjelo"
 msgid "Skipping '{name}': exported file is {size:.1f}MB (max {limit}MB)"
 msgstr "Preskače se '{name}': izvezena datoteka je {size:.1f}MB (najviše {limit}MB)"
 
+msgid "Remove Background"
+msgstr ""
+
+msgid "Cut the subject out onto a transparent background"
+msgstr ""
+
+msgid "Cut Out…"
+msgstr ""
+
+msgid "Cut out what you describe onto a transparent background"
+msgstr ""
+
+msgid "Split into Layers"
+msgstr ""
+
+msgid "Separate the background and each element into full-size layers"
+msgstr ""
+
+msgid "Upscale to 2K"
+msgstr ""
+
+msgid "Upscale without changing the content"
+msgstr ""
+
+msgid "Upscale to 4K"
+msgstr ""
+
+msgid "Upscale to 8K"
+msgstr ""
+
+msgid "Upscale without changing the content (costs more)"
+msgstr ""
+
+msgid "Depth Map"
+msgstr "Mapa dubine"
+
+msgid "A grayscale depth map aligned to the image (near is white)"
+msgstr ""
+
+msgid "Normal Map"
+msgstr "Mapa normala"
+
+msgid "A tangent-space normal map aligned to the image"
+msgstr ""
+
+msgid "Vectorize to SVG…"
+msgstr ""
+
+msgid "Redraw the image as a layered SVG you can save"
+msgstr ""
+
+msgid "Edit Masked Area…"
+msgstr ""
+
+msgid "Change only the active mask's area and keep every other pixel"
+msgstr ""
+
+msgid "Describe what you want first"
+msgstr ""
+
+msgid "Make a mask on this image first (Magic Select, Box or Lasso)"
+msgstr ""
+
 msgid "PBR generation failed"
 msgstr "PBR generiranje nije uspjelo"
 
@@ -6749,26 +6812,8 @@ msgstr "Zadatak rekonstrukcije nije bilo moguće poslati"
 msgid "No image provided"
 msgstr "Slika nije navedena"
 
-msgid "Image not uploaded"
-msgstr "Slika nije prenesena"
-
-msgid "No request_id in response"
-msgstr "U odgovoru nema request_id"
-
-msgid "Segmentation timed out; please try again"
-msgstr "Segmentacija je istekla; pokušajte ponovno"
-
-msgid "Empty mask response"
-msgstr "Prazan odgovor maske"
-
-msgid "Segmentation timed out"
-msgstr "Segmentacija je istekla"
-
-msgid "Compression failed: {error}"
-msgstr "Sažimanje nije uspjelo: {error}"
-
-msgid "No job_id in response"
-msgstr "U odgovoru nema job_id"
+msgid "Couldn't prepare the image"
+msgstr ""
 
 msgid "Unsupported splat file type '{ext}' (expected .spz or .ply)"
 msgstr "Nepodržana vrsta datoteke splata '{ext}' (očekuje se .spz ili .ply)"
@@ -7049,8 +7094,8 @@ msgstr "Odaberite model iz kataloga koji podržava 2+ referentne slike"
 msgid "Optional direction"
 msgstr "Neobavezna uputa"
 
-msgid "Each component job generates the selected number of distinct views from its cutout and lossless SAM3 mask"
-msgstr "Svaki zadatak komponente generira odabrani broj različitih pogleda iz njezina isječka i bezgubitne SAM3 maske"
+msgid "Each component job generates the selected number of distinct views from its cutout and lossless mask"
+msgstr ""
 
 msgid "Generate {components} Component(s) × {views} View(s)"
 msgstr "Generiraj komponenti: {components} × pogleda: {views}"
@@ -7235,8 +7280,8 @@ msgstr "Je li API zahtjev segmentacije pravokutnikom u tijeku"
 msgid "Box Select Has Selection"
 msgstr "Odabir pravokutnikom ima odabir"
 
-msgid "Whether a valid box selection exists for SAM processing"
-msgstr "Postoji li valjan odabir pravokutnikom za SAM obradu"
+msgid "Whether a valid box selection exists for AI segmentation"
+msgstr ""
 
 msgid "Lasso Select SAM Pending"
 msgstr "SAM odabir lasom na čekanju"
@@ -7247,8 +7292,8 @@ msgstr "Je li API zahtjev segmentacije lasom/maskom u tijeku"
 msgid "Lasso Select Has Selection"
 msgstr "Odabir lasom ima odabir"
 
-msgid "Whether a valid lasso selection exists for SAM refinement"
-msgstr "Postoji li valjan odabir lasom za SAM doradu"
+msgid "Whether a valid lasso selection exists for AI refinement"
+msgstr ""
 
 msgid "Lasso Creates Nodes"
 msgstr "Laso stvara čvorove"
@@ -7763,6 +7808,12 @@ msgstr "Je li otpuštena veza otvorila izbornik nastavka"
 msgid "Canvas position where the dragged link was released"
 msgstr "Položaj na platnu gdje je povučena veza otpuštena"
 
+msgid "Image Tools"
+msgstr ""
+
+msgid "No image tools are available right now"
+msgstr ""
+
 msgid "Group name"
 msgstr "Ime grupe"
 
@@ -8110,8 +8161,8 @@ msgstr "Predmemorirana slika s primijenjenim prekrivanjima segmenata"
 msgid "Compressed Image"
 msgstr "Sažeta slika"
 
-msgid "Compressed version of image used for SAM segmentation"
-msgstr "Sažeta inačica slike za SAM segmentaciju"
+msgid "Compressed version of the image sent for AI segmentation"
+msgstr ""
 
 msgid "Scene Gen Job ID"
 msgstr "ID zadatka generiranja scene"
@@ -8140,8 +8191,8 @@ msgstr "Trajni ID stavke moodboarda izvorne reference lika"
 msgid "Component Source Segment"
 msgstr "Izvorni segment komponente"
 
-msgid "Persistent SAM3 segment ID that guided this detail image"
-msgstr "Trajni ID SAM3 segmenta koji je vodio ovu sliku pojedinosti"
+msgid "Persistent segment ID that guided this detail image"
+msgstr ""
 
 msgid "Component Name"
 msgstr "Ime komponente"
@@ -8806,8 +8857,8 @@ msgstr "Broj odabranih aktivnih segmenata"
 msgid "Character Component Details"
 msgstr "Pojedinosti sastavnica lika"
 
-msgid "Settings for SAM3-guided component detail images"
-msgstr "Postavke slika pojedinosti sastavnica vođenih SAM3-om"
+msgid "Settings for mask-guided component detail images"
+msgstr ""
 
 msgid "Image to 3D Subtab"
 msgstr "Podkartica Slika u 3D"
@@ -9085,8 +9136,8 @@ msgstr "Višestruki laso odabir:"
 msgid "Draw another loop or press Enter to finish"
 msgstr "Nacrtajte još jednu petlju ili pritisnite Enter za završetak"
 
-msgid "Finish & Refine with SAM3"
-msgstr "Završi i profini pomoću SAM3"
+msgid "Finish & Refine with AI"
+msgstr ""
 
 msgid "No segments yet"
 msgstr "Još nema segmenata"
@@ -9502,8 +9553,8 @@ msgstr "Uklanja sve poteze anotacije s odabrane slike."
 msgid "Identify and Select"
 msgstr "Prepoznaj i odaberi"
 
-msgid "Identify and select objects within box using SAM"
-msgstr "Prepoznaje i odabire objekte unutar pravokutnika pomoću SAM-a"
+msgid "Cut out the object inside the box with AI"
+msgstr ""
 
 msgid "No target image"
 msgstr "Nema ciljne slike"
@@ -9973,6 +10024,60 @@ msgstr "Zalijepljena je slika iz međuspremnika"
 msgid "Failed to save clipboard image: {error}"
 msgstr "Spremanje slike iz međuspremnika nije uspjelo: {error}"
 
+msgid "Save SVG"
+msgstr ""
+
+msgid "Save the selected Vectorize result as an SVG file"
+msgstr ""
+
+msgid "Select a Vectorize result first"
+msgstr ""
+
+msgid "Couldn't save the SVG: {error}"
+msgstr ""
+
+msgid "SVG saved"
+msgstr ""
+
+msgid "Image Tool"
+msgstr ""
+
+msgid "Run an image tool on the selected image"
+msgstr ""
+
+msgid "Describe"
+msgstr ""
+
+msgid "What to cut out, which elements to split, or what the masked area should become"
+msgstr ""
+
+msgid "Run"
+msgstr ""
+
+msgid "e.g. the red chair"
+msgstr ""
+
+msgid "Optional: which elements to separate"
+msgstr ""
+
+msgid "Optional: how the vector version should look"
+msgstr ""
+
+msgid "e.g. a blue ceramic mug"
+msgstr ""
+
+msgid "Select one image first"
+msgstr ""
+
+msgid "No image model offers this tool right now"
+msgstr ""
+
+msgid "This is already running"
+msgstr ""
+
+msgid "Image tool failed"
+msgstr ""
+
 msgid "Generate 3D Model"
 msgstr "Generiraj 3D model"
 
@@ -10141,8 +10246,8 @@ msgstr "Referentna slika nije pronađena"
 msgid "Refine Selection"
 msgstr "Profini odabir"
 
-msgid "Refine lasso selection using SAM"
-msgstr "Profinjuje laso odabir pomoću SAM-a"
+msgid "Refine the lasso selection into a clean cut-out with AI"
+msgstr ""
 
 msgid "No valid lasso loops"
 msgstr "Nema valjanih laso petlji"
@@ -10297,8 +10402,8 @@ msgstr "Briše segment"
 msgid "Upload for Segmentation"
 msgstr "Prenesi za segmentaciju"
 
-msgid "Upload image for AI segmentation"
-msgstr "Prenosi sliku za AI segmentaciju"
+msgid "Prepare the image for AI segmentation"
+msgstr ""
 
 msgid "Image Index"
 msgstr "Indeks slike"
@@ -10683,6 +10788,9 @@ msgstr "Segment u 3D"
 
 msgid "Open segment to 3D dialog for image segmentation and scene generation"
 msgstr "Otvara dijalog Segment u 3D za segmentaciju slike i generiranje scene"
+
+msgid "Finish & Refine with SAM3"
+msgstr "Završi i profini pomoću SAM3"
 
 msgid "Segments ({count}):"
 msgstr "Segmenti ({count}):"
@@ -14696,9 +14804,6 @@ msgstr "Svi kanali"
 msgid "Bump Map"
 msgstr "Mapa reljefa"
 
-msgid "Normal Map"
-msgstr "Mapa normala"
-
 msgid "Bump + Normal Map"
 msgstr "Reljef + mapa normala"
 
@@ -15616,9 +15721,6 @@ msgid "Generate Mask with AI"
 msgstr ""
 
 msgid "Describe where the layer should show; AI generates a grayscale mask for it"
-msgstr ""
-
-msgid "Describe"
 msgstr ""
 
 msgid "What the mask shows, e.g. rust streaks, moss patches, chipped paint"
@@ -19755,23 +19857,26 @@ msgstr "Oznaka dodana na {name}"
 msgid "no 3D viewport is open"
 msgstr "nije otvoren nijedan prozor 3D pogleda"
 
-msgid "the viewport is in camera view"
-msgstr "prozor pogleda je u pogledu kamere"
-
 msgid "the viewport could not be frozen"
 msgstr "prozor pogleda nije bilo moguće zamrznuti"
 
 msgid "Cannot sketch: {reason}"
 msgstr "Skiciranje nije moguće: {reason}"
 
-msgid "Open a 3D viewport outside camera view (Numpad 0 leaves it), then try again."
-msgstr "Otvorite prozor 3D pogleda izvan pogleda kamere (Numpad 0 izlazi iz njega), pa pokušajte ponovno."
+msgid "Open a 3D viewport, then try again."
+msgstr ""
 
 msgid "Sketch Viewport"
 msgstr "Prozor pogleda za skicu"
 
 msgid "Draw what to build or circle what to change on the 3D view. The Agent minimizes and shows your typed instructions. Enter sends; Escape or Done opens the drawing preview"
 msgstr "Nacrtajte što treba izgraditi ili zaokružite što treba promijeniti u 3D pogledu. Agent se smanjuje i prikazuje upisane upute. Enter šalje; Escape ili Gotovo otvara pretpregled crteža"
+
+msgid "Finish Sketch"
+msgstr ""
+
+msgid "Finish sketching and show the drawing preview, keeping your instructions"
+msgstr ""
 
 msgid "Undo Last Mark"
 msgstr "Poništi posljednju oznaku"
@@ -19796,9 +19901,6 @@ msgstr "Zamrzava prozor pogleda i crta oznake na njemu za agenta"
 
 msgid "No 3D viewport to mark"
 msgstr "Nema prozora 3D pogleda za označavanje"
-
-msgid "Leave camera view (Numpad 0) before marking"
-msgstr "Izađite iz pogleda kamere (Numpad 0) prije označavanja"
 
 msgid "Could not freeze the viewport"
 msgstr "Prozor pogleda nije bilo moguće zamrznuti"
@@ -20282,9 +20384,6 @@ msgstr "Jesu li generirani materijali primijenjeni"
 
 msgid "Last error message from Lookdev 360 generation"
 msgstr "Posljednja poruka o pogrešci generiranja Lookdev 360"
-
-msgid "Depth Map"
-msgstr "Mapa dubine"
 
 msgid "Depth map image for lookdev generation"
 msgstr "Slika mape dubine za Lookdev generiranje"
@@ -21348,6 +21447,9 @@ msgstr "Šalje poruku razgovora putem WebSocketa"
 
 msgid "Send shortcut text while preserving the main composer draft"
 msgstr "Šalje tekst prečaca i čuva nacrt glavnog sastavljača"
+
+msgid "Leave draft text, media, and viewport marks in the composer"
+msgstr ""
 
 msgid "Converting handwriting…"
 msgstr "Pretvaranje rukopisa…"
@@ -26131,6 +26233,9 @@ msgid "Banner art to draw"
 msgstr ""
 
 msgid "The account has no plan: ask for a subscription instead of an upgrade"
+msgstr ""
+
+msgid "Not enough memory to allocate the bake pixel buffer"
 msgstr ""
 
 msgid "Add a Paint Layer in the Layers panel to start painting"

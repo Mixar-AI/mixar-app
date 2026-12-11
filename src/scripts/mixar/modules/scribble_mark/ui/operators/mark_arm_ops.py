@@ -31,14 +31,38 @@ class MIXAR_OT_scribble_toggle(Operator):
     def execute(self, context):
         wm = context.window_manager
         if scribble_mode.is_armed(wm):
-            from mixar.modules.scribble_mark.core import pending
-            pending.flush(context)
-            scribble_mode.disarm_marks(wm)
-            overlay.tag_redraw()
+            _finish_sketch(context)
             return {"FINISHED"}
 
         if not scribble_mode.arm(context, report=self.report):
             return {"CANCELLED"}
+        return {"FINISHED"}
+
+
+def _finish_sketch(context):
+    """Done: commit pending ink and end the freeze, keeping the draft."""
+    from mixar.modules.scribble_mark.core import pending
+    pending.flush(context)
+    scribble_mode.disarm_marks(context.window_manager)
+    overlay.tag_redraw()
+
+
+class MIXAR_OT_scribble_done(Operator):
+    """Finish sketching and show the drawing preview"""
+
+    bl_idname = "mixar.scribble_done"
+    bl_label = "Finish Sketch"
+    bl_description = "Finish sketching and show the drawing preview, keeping your instructions"
+    bl_options = {"REGISTER", "INTERNAL"}
+
+    @classmethod
+    def poll(cls, context):
+        # Only while Sketch is armed, so Escape in the Agent keeps its other
+        # meaning (abort a running turn) the rest of the time.
+        return scribble_mode.is_armed(context.window_manager)
+
+    def execute(self, context):
+        _finish_sketch(context)
         return {"FINISHED"}
 
 
@@ -109,6 +133,7 @@ def _live_view_name():
 
 classes = (
     MIXAR_OT_scribble_toggle,
+    MIXAR_OT_scribble_done,
     MIXAR_OT_scribble_mark_undo,
     MIXAR_OT_scribble_mark_clear,
 )

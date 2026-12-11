@@ -4109,6 +4109,15 @@ msgstr "Keluar dari Tampilan Udara"
 msgid "Return from the aerial view to the camera"
 msgstr "Kembali dari tampilan udara ke kamera"
 
+msgid "Set Aspect"
+msgstr "Atur Aspek"
+
+msgid "Apply a director-facing aspect preset to native render settings"
+msgstr "Menerapkan preset aspek bagi sutradara ke pengaturan render native"
+
+msgid "Aspect"
+msgstr "Aspek"
+
 msgid "Custom Aspect Ratio"
 msgstr "Rasio Aspek Kustom"
 
@@ -4207,15 +4216,6 @@ msgstr "Menerapkan preset panjang fokus umum ke kamera bidikan aktif"
 
 msgid "Lens"
 msgstr "Lensa"
-
-msgid "Set Aspect"
-msgstr "Atur Aspek"
-
-msgid "Apply a director-facing aspect preset to native render settings"
-msgstr "Menerapkan preset aspek bagi sutradara ke pengaturan render native"
-
-msgid "Aspect"
-msgstr "Aspek"
 
 msgid "Set Lens Type"
 msgstr "Atur Tipe Lensa"
@@ -6272,6 +6272,69 @@ msgstr "Generasi adegan gagal"
 msgid "Skipping '{name}': exported file is {size:.1f}MB (max {limit}MB)"
 msgstr "Melewati '{name}': berkas yang diekspor berukuran {size:.1f}MB (maks {limit}MB)"
 
+msgid "Remove Background"
+msgstr ""
+
+msgid "Cut the subject out onto a transparent background"
+msgstr ""
+
+msgid "Cut Out…"
+msgstr ""
+
+msgid "Cut out what you describe onto a transparent background"
+msgstr ""
+
+msgid "Split into Layers"
+msgstr ""
+
+msgid "Separate the background and each element into full-size layers"
+msgstr ""
+
+msgid "Upscale to 2K"
+msgstr ""
+
+msgid "Upscale without changing the content"
+msgstr ""
+
+msgid "Upscale to 4K"
+msgstr ""
+
+msgid "Upscale to 8K"
+msgstr ""
+
+msgid "Upscale without changing the content (costs more)"
+msgstr ""
+
+msgid "Depth Map"
+msgstr "Peta Kedalaman"
+
+msgid "A grayscale depth map aligned to the image (near is white)"
+msgstr ""
+
+msgid "Normal Map"
+msgstr "Peta Normal"
+
+msgid "A tangent-space normal map aligned to the image"
+msgstr ""
+
+msgid "Vectorize to SVG…"
+msgstr ""
+
+msgid "Redraw the image as a layered SVG you can save"
+msgstr ""
+
+msgid "Edit Masked Area…"
+msgstr ""
+
+msgid "Change only the active mask's area and keep every other pixel"
+msgstr ""
+
+msgid "Describe what you want first"
+msgstr ""
+
+msgid "Make a mask on this image first (Magic Select, Box or Lasso)"
+msgstr ""
+
 msgid "PBR generation failed"
 msgstr "Generasi PBR gagal"
 
@@ -6749,26 +6812,8 @@ msgstr "Gagal mengirim tugas rekonstruksi"
 msgid "No image provided"
 msgstr "Tidak ada gambar yang diberikan"
 
-msgid "Image not uploaded"
-msgstr "Gambar belum diunggah"
-
-msgid "No request_id in response"
-msgstr "Tidak ada request_id dalam respons"
-
-msgid "Segmentation timed out; please try again"
-msgstr "Waktu segmentasi habis; silakan coba lagi"
-
-msgid "Empty mask response"
-msgstr "Respons masker kosong"
-
-msgid "Segmentation timed out"
-msgstr "Waktu segmentasi habis"
-
-msgid "Compression failed: {error}"
-msgstr "Kompresi gagal: {error}"
-
-msgid "No job_id in response"
-msgstr "Tidak ada job_id dalam respons"
+msgid "Couldn't prepare the image"
+msgstr ""
 
 msgid "Unsupported splat file type '{ext}' (expected .spz or .ply)"
 msgstr "Tipe berkas splat '{ext}' tidak didukung (seharusnya .spz atau .ply)"
@@ -7049,8 +7094,8 @@ msgstr "Pilih model katalog yang mendukung 2+ gambar referensi"
 msgid "Optional direction"
 msgstr "Arahan opsional"
 
-msgid "Each component job generates the selected number of distinct views from its cutout and lossless SAM3 mask"
-msgstr "Setiap tugas komponen menghasilkan sejumlah tampilan berbeda sesuai pilihan dari potongan dan masker SAM3 lossless-nya"
+msgid "Each component job generates the selected number of distinct views from its cutout and lossless mask"
+msgstr ""
 
 msgid "Generate {components} Component(s) × {views} View(s)"
 msgstr "Hasilkan {components} Komponen × {views} Tampilan"
@@ -7235,8 +7280,8 @@ msgstr "Apakah permintaan API segmentasi kotak sedang berlangsung"
 msgid "Box Select Has Selection"
 msgstr "Seleksi Kotak Memiliki Seleksi"
 
-msgid "Whether a valid box selection exists for SAM processing"
-msgstr "Apakah ada seleksi kotak yang valid untuk pemrosesan SAM"
+msgid "Whether a valid box selection exists for AI segmentation"
+msgstr ""
 
 msgid "Lasso Select SAM Pending"
 msgstr "Seleksi Laso SAM Tertunda"
@@ -7247,8 +7292,8 @@ msgstr "Apakah permintaan API segmentasi laso/masker sedang berlangsung"
 msgid "Lasso Select Has Selection"
 msgstr "Seleksi Laso Memiliki Seleksi"
 
-msgid "Whether a valid lasso selection exists for SAM refinement"
-msgstr "Apakah ada seleksi laso yang valid untuk penyempurnaan SAM"
+msgid "Whether a valid lasso selection exists for AI refinement"
+msgstr ""
 
 msgid "Lasso Creates Nodes"
 msgstr "Laso Membuat Simpul"
@@ -7763,6 +7808,12 @@ msgstr "Apakah tautan yang dilepas membuka menu lanjutan"
 msgid "Canvas position where the dragged link was released"
 msgstr "Posisi kanvas tempat tautan yang diseret dilepas"
 
+msgid "Image Tools"
+msgstr ""
+
+msgid "No image tools are available right now"
+msgstr ""
+
 msgid "Group name"
 msgstr "Nama kelompok"
 
@@ -8110,8 +8161,8 @@ msgstr "Gambar cache dengan hamparan segmen yang diterapkan"
 msgid "Compressed Image"
 msgstr "Gambar Terkompresi"
 
-msgid "Compressed version of image used for SAM segmentation"
-msgstr "Versi gambar terkompresi yang digunakan untuk segmentasi SAM"
+msgid "Compressed version of the image sent for AI segmentation"
+msgstr ""
 
 msgid "Scene Gen Job ID"
 msgstr "ID Tugas Generasi Adegan"
@@ -8140,8 +8191,8 @@ msgstr "ID item moodboard persisten dari referensi karakter sumber"
 msgid "Component Source Segment"
 msgstr "Segmen Sumber Komponen"
 
-msgid "Persistent SAM3 segment ID that guided this detail image"
-msgstr "ID segmen SAM3 persisten yang memandu gambar detail ini"
+msgid "Persistent segment ID that guided this detail image"
+msgstr ""
 
 msgid "Component Name"
 msgstr "Nama Komponen"
@@ -8806,8 +8857,8 @@ msgstr "Jumlah segmen aktif yang terseleksi"
 msgid "Character Component Details"
 msgstr "Detail Komponen Karakter"
 
-msgid "Settings for SAM3-guided component detail images"
-msgstr "Pengaturan untuk gambar detail komponen yang dipandu SAM3"
+msgid "Settings for mask-guided component detail images"
+msgstr ""
 
 msgid "Image to 3D Subtab"
 msgstr "Subtab Gambar ke 3D"
@@ -9085,8 +9136,8 @@ msgstr "Seleksi Multi-Laso:"
 msgid "Draw another loop or press Enter to finish"
 msgstr "Gambar loop lain atau tekan Enter untuk selesai"
 
-msgid "Finish & Refine with SAM3"
-msgstr "Selesai & Sempurnakan dengan SAM3"
+msgid "Finish & Refine with AI"
+msgstr ""
 
 msgid "No segments yet"
 msgstr "Belum ada segmen"
@@ -9502,8 +9553,8 @@ msgstr "Menghapus semua goresan anotasi dari gambar terseleksi."
 msgid "Identify and Select"
 msgstr "Identifikasi dan Seleksi"
 
-msgid "Identify and select objects within box using SAM"
-msgstr "Mengidentifikasi dan menyeleksi objek di dalam kotak menggunakan SAM"
+msgid "Cut out the object inside the box with AI"
+msgstr ""
 
 msgid "No target image"
 msgstr "Tidak ada gambar sasaran"
@@ -9973,6 +10024,60 @@ msgstr "Gambar ditempel dari papan klip"
 msgid "Failed to save clipboard image: {error}"
 msgstr "Gagal menyimpan gambar papan klip: {error}"
 
+msgid "Save SVG"
+msgstr ""
+
+msgid "Save the selected Vectorize result as an SVG file"
+msgstr ""
+
+msgid "Select a Vectorize result first"
+msgstr ""
+
+msgid "Couldn't save the SVG: {error}"
+msgstr ""
+
+msgid "SVG saved"
+msgstr ""
+
+msgid "Image Tool"
+msgstr ""
+
+msgid "Run an image tool on the selected image"
+msgstr ""
+
+msgid "Describe"
+msgstr ""
+
+msgid "What to cut out, which elements to split, or what the masked area should become"
+msgstr ""
+
+msgid "Run"
+msgstr ""
+
+msgid "e.g. the red chair"
+msgstr ""
+
+msgid "Optional: which elements to separate"
+msgstr ""
+
+msgid "Optional: how the vector version should look"
+msgstr ""
+
+msgid "e.g. a blue ceramic mug"
+msgstr ""
+
+msgid "Select one image first"
+msgstr ""
+
+msgid "No image model offers this tool right now"
+msgstr ""
+
+msgid "This is already running"
+msgstr ""
+
+msgid "Image tool failed"
+msgstr ""
+
 msgid "Generate 3D Model"
 msgstr "Hasilkan Model 3D"
 
@@ -10141,8 +10246,8 @@ msgstr "Gambar referensi tidak ditemukan"
 msgid "Refine Selection"
 msgstr "Sempurnakan Seleksi"
 
-msgid "Refine lasso selection using SAM"
-msgstr "Menyempurnakan seleksi laso menggunakan SAM"
+msgid "Refine the lasso selection into a clean cut-out with AI"
+msgstr ""
 
 msgid "No valid lasso loops"
 msgstr "Tidak ada loop laso yang valid"
@@ -10297,8 +10402,8 @@ msgstr "Menghapus segmen"
 msgid "Upload for Segmentation"
 msgstr "Unggah untuk Segmentasi"
 
-msgid "Upload image for AI segmentation"
-msgstr "Mengunggah gambar untuk segmentasi AI"
+msgid "Prepare the image for AI segmentation"
+msgstr ""
 
 msgid "Image Index"
 msgstr "Indeks Gambar"
@@ -10683,6 +10788,9 @@ msgstr "Segmen ke 3D"
 
 msgid "Open segment to 3D dialog for image segmentation and scene generation"
 msgstr "Membuka dialog segmen ke 3D untuk segmentasi gambar dan generasi adegan"
+
+msgid "Finish & Refine with SAM3"
+msgstr "Selesai & Sempurnakan dengan SAM3"
 
 msgid "Segments ({count}):"
 msgstr ""
@@ -14696,9 +14804,6 @@ msgstr "Semua Saluran"
 msgid "Bump Map"
 msgstr "Peta Bump"
 
-msgid "Normal Map"
-msgstr "Peta Normal"
-
 msgid "Bump + Normal Map"
 msgstr "Bump + Peta Normal"
 
@@ -15616,9 +15721,6 @@ msgid "Generate Mask with AI"
 msgstr ""
 
 msgid "Describe where the layer should show; AI generates a grayscale mask for it"
-msgstr ""
-
-msgid "Describe"
 msgstr ""
 
 msgid "What the mask shows, e.g. rust streaks, moss patches, chipped paint"
@@ -19755,23 +19857,26 @@ msgstr "Tanda ditambahkan pada {name}"
 msgid "no 3D viewport is open"
 msgstr "tidak ada jendela tampilan 3D yang terbuka"
 
-msgid "the viewport is in camera view"
-msgstr "jendela tampilan sedang dalam pandangan kamera"
-
 msgid "the viewport could not be frozen"
 msgstr "jendela tampilan tidak dapat dibekukan"
 
 msgid "Cannot sketch: {reason}"
 msgstr "Tidak dapat membuat sketsa: {reason}"
 
-msgid "Open a 3D viewport outside camera view (Numpad 0 leaves it), then try again."
-msgstr "Buka jendela tampilan 3D di luar pandangan kamera (Numpad 0 untuk keluar), lalu coba lagi."
+msgid "Open a 3D viewport, then try again."
+msgstr ""
 
 msgid "Sketch Viewport"
 msgstr "Sketsa di Jendela Tampilan"
 
 msgid "Draw what to build or circle what to change on the 3D view. The Agent minimizes and shows your typed instructions. Enter sends; Escape or Done opens the drawing preview"
 msgstr "Menggambar yang ingin dibangun atau melingkari yang ingin diubah pada tampilan 3D. Agen akan diperkecil dan menampilkan instruksi yang Anda ketik. Enter untuk mengirim; Escape atau Selesai membuka pratinjau gambar"
+
+msgid "Finish Sketch"
+msgstr ""
+
+msgid "Finish sketching and show the drawing preview, keeping your instructions"
+msgstr ""
 
 msgid "Undo Last Mark"
 msgstr "Urungkan Tanda Terakhir"
@@ -19796,9 +19901,6 @@ msgstr "Membekukan jendela tampilan dan menggambar tanda di atasnya untuk agen"
 
 msgid "No 3D viewport to mark"
 msgstr "Tidak ada jendela tampilan 3D untuk ditandai"
-
-msgid "Leave camera view (Numpad 0) before marking"
-msgstr "Keluar dari pandangan kamera (Numpad 0) sebelum menandai"
 
 msgid "Could not freeze the viewport"
 msgstr "Tidak dapat membekukan jendela tampilan"
@@ -20282,9 +20384,6 @@ msgstr "Menunjukkan apakah bahan yang dihasilkan telah ditetapkan"
 
 msgid "Last error message from Lookdev 360 generation"
 msgstr "Pesan kesalahan terakhir dari generasi Lookdev 360"
-
-msgid "Depth Map"
-msgstr "Peta Kedalaman"
 
 msgid "Depth map image for lookdev generation"
 msgstr "Gambar peta kedalaman untuk generasi lookdev"
@@ -21348,6 +21447,9 @@ msgstr "Mengirim pesan obrolan melalui WebSocket"
 
 msgid "Send shortcut text while preserving the main composer draft"
 msgstr "Mengirim teks pintasan sambil mempertahankan draf di kotak tulis utama"
+
+msgid "Leave draft text, media, and viewport marks in the composer"
+msgstr ""
 
 msgid "Converting handwriting…"
 msgstr "Mengonversi tulisan tangan…"
@@ -26131,6 +26233,9 @@ msgid "Banner art to draw"
 msgstr ""
 
 msgid "The account has no plan: ask for a subscription instead of an upgrade"
+msgstr ""
+
+msgid "Not enough memory to allocate the bake pixel buffer"
 msgstr ""
 
 msgid "Add a Paint Layer in the Layers panel to start painting"

@@ -15,6 +15,7 @@ from bpy.props import StringProperty
 
 from ....common.utils.file_select_utils import file_select_guard, mark_file_select_executed
 from mixar.modules.common.analytics.export_events import capture_export
+from mixar.modules.common.utils.image_save import save_image_unchanged
 from mixar.modules.common.i18n import rpt_
 from ...core.media_utils import (
     describe_moodboard_media,
@@ -67,7 +68,9 @@ def _default_export_name(item, fallback_index=0):
 def _export_media_item(item, filepath, scene):
     """Export one item, copying original movie bytes without re-encoding."""
     if not is_video_item(item):
-        item.image.save_render(filepath, scene=scene)
+        # Never through the user's scene: its AgX view transform washed out
+        # every exported picture (see common/utils/image_save.py).
+        save_image_unchanged(item.image, filepath)
         return
 
     import os

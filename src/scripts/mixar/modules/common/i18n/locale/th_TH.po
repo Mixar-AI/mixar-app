@@ -4109,6 +4109,15 @@ msgstr "ออกจากมุมมองทางอากาศ"
 msgid "Return from the aerial view to the camera"
 msgstr "กลับจากมุมมองทางอากาศไปยังกล้อง"
 
+msgid "Set Aspect"
+msgstr "ตั้งสัดส่วนภาพ"
+
+msgid "Apply a director-facing aspect preset to native render settings"
+msgstr "ใช้ค่าสัดส่วนภาพสำเร็จรูปสำหรับผู้กำกับกับการตั้งค่าเรนเดอร์เนทีฟ"
+
+msgid "Aspect"
+msgstr "สัดส่วนภาพ"
+
 msgid "Custom Aspect Ratio"
 msgstr "อัตราส่วนภาพแบบกำหนดเอง"
 
@@ -4207,15 +4216,6 @@ msgstr "ใช้ค่าความยาวโฟกัสสำเร็จ
 
 msgid "Lens"
 msgstr "เลนส์"
-
-msgid "Set Aspect"
-msgstr "ตั้งสัดส่วนภาพ"
-
-msgid "Apply a director-facing aspect preset to native render settings"
-msgstr "ใช้ค่าสัดส่วนภาพสำเร็จรูปสำหรับผู้กำกับกับการตั้งค่าเรนเดอร์เนทีฟ"
-
-msgid "Aspect"
-msgstr "สัดส่วนภาพ"
 
 msgid "Set Lens Type"
 msgstr "ตั้งชนิดเลนส์"
@@ -6272,6 +6272,69 @@ msgstr "การสร้างฉากล้มเหลว"
 msgid "Skipping '{name}': exported file is {size:.1f}MB (max {limit}MB)"
 msgstr "ข้าม '{name}': ไฟล์ที่ส่งออกมีขนาด {size:.1f}MB (สูงสุด {limit}MB)"
 
+msgid "Remove Background"
+msgstr ""
+
+msgid "Cut the subject out onto a transparent background"
+msgstr ""
+
+msgid "Cut Out…"
+msgstr ""
+
+msgid "Cut out what you describe onto a transparent background"
+msgstr ""
+
+msgid "Split into Layers"
+msgstr ""
+
+msgid "Separate the background and each element into full-size layers"
+msgstr ""
+
+msgid "Upscale to 2K"
+msgstr ""
+
+msgid "Upscale without changing the content"
+msgstr ""
+
+msgid "Upscale to 4K"
+msgstr ""
+
+msgid "Upscale to 8K"
+msgstr ""
+
+msgid "Upscale without changing the content (costs more)"
+msgstr ""
+
+msgid "Depth Map"
+msgstr "แผนที่ความลึก"
+
+msgid "A grayscale depth map aligned to the image (near is white)"
+msgstr ""
+
+msgid "Normal Map"
+msgstr "แมปแนวฉาก"
+
+msgid "A tangent-space normal map aligned to the image"
+msgstr ""
+
+msgid "Vectorize to SVG…"
+msgstr ""
+
+msgid "Redraw the image as a layered SVG you can save"
+msgstr ""
+
+msgid "Edit Masked Area…"
+msgstr ""
+
+msgid "Change only the active mask's area and keep every other pixel"
+msgstr ""
+
+msgid "Describe what you want first"
+msgstr ""
+
+msgid "Make a mask on this image first (Magic Select, Box or Lasso)"
+msgstr ""
+
 msgid "PBR generation failed"
 msgstr "การสร้าง PBR ล้มเหลว"
 
@@ -6749,26 +6812,8 @@ msgstr "ส่งงานสร้างใหม่ไม่สำเร็จ
 msgid "No image provided"
 msgstr "ไม่ได้ระบุภาพ"
 
-msgid "Image not uploaded"
-msgstr "ยังไม่ได้อัปโหลดภาพ"
-
-msgid "No request_id in response"
-msgstr "ไม่มี request_id ในการตอบกลับ"
-
-msgid "Segmentation timed out; please try again"
-msgstr "การแบ่งส่วนหมดเวลา โปรดลองอีกครั้ง"
-
-msgid "Empty mask response"
-msgstr "การตอบกลับหน้ากากว่างเปล่า"
-
-msgid "Segmentation timed out"
-msgstr "การแบ่งส่วนหมดเวลา"
-
-msgid "Compression failed: {error}"
-msgstr "การบีบอัดล้มเหลว: {error}"
-
-msgid "No job_id in response"
-msgstr "ไม่มี job_id ในการตอบกลับ"
+msgid "Couldn't prepare the image"
+msgstr ""
 
 msgid "Unsupported splat file type '{ext}' (expected .spz or .ply)"
 msgstr "ไม่รองรับไฟล์สแปลตชนิด '{ext}' (ต้องเป็น .spz หรือ .ply)"
@@ -7049,8 +7094,8 @@ msgstr "โปรดเลือกโมเดลในแค็ตตาล็
 msgid "Optional direction"
 msgstr "คำกำกับเพิ่มเติม (ไม่บังคับ)"
 
-msgid "Each component job generates the selected number of distinct views from its cutout and lossless SAM3 mask"
-msgstr "งานของแต่ละส่วนประกอบจะสร้างมุมมองที่แตกต่างกันตามจำนวนที่เลือก จากภาพตัดและหน้ากาก SAM3 แบบไม่สูญเสียข้อมูล"
+msgid "Each component job generates the selected number of distinct views from its cutout and lossless mask"
+msgstr ""
 
 msgid "Generate {components} Component(s) × {views} View(s)"
 msgstr "สร้าง {components} ส่วนประกอบ × {views} มุมมอง"
@@ -7235,8 +7280,8 @@ msgstr "มีคำขอ API การแบ่งส่วนแบบกล�
 msgid "Box Select Has Selection"
 msgstr "การเลือกกล่องมีส่วนที่เลือก"
 
-msgid "Whether a valid box selection exists for SAM processing"
-msgstr "มีการเลือกแบบกล่องที่ถูกต้องสำหรับการประมวลผล SAM หรือไม่"
+msgid "Whether a valid box selection exists for AI segmentation"
+msgstr ""
 
 msgid "Lasso Select SAM Pending"
 msgstr "การเลือกบ่วงบาศ SAM รอดำเนินการ"
@@ -7247,8 +7292,8 @@ msgstr "มีคำขอ API การแบ่งส่วนแบบบ่�
 msgid "Lasso Select Has Selection"
 msgstr "การเลือกบ่วงบาศมีส่วนที่เลือก"
 
-msgid "Whether a valid lasso selection exists for SAM refinement"
-msgstr "มีการเลือกแบบบ่วงบาศที่ถูกต้องสำหรับการปรับแต่งด้วย SAM หรือไม่"
+msgid "Whether a valid lasso selection exists for AI refinement"
+msgstr ""
 
 msgid "Lasso Creates Nodes"
 msgstr "บ่วงบาศสร้างจุดต่อ"
@@ -7763,6 +7808,12 @@ msgstr "ลิงก์ที่ปล่อยได้เปิดเมนู
 msgid "Canvas position where the dragged link was released"
 msgstr "ตำแหน่งบนผืนผ้าใบที่ปล่อยลิงก์ที่ลาก"
 
+msgid "Image Tools"
+msgstr ""
+
+msgid "No image tools are available right now"
+msgstr ""
+
 msgid "Group name"
 msgstr "ชื่อกลุ่ม"
 
@@ -8110,8 +8161,8 @@ msgstr "ภาพที่แคชไว้พร้อมโอเวอร์
 msgid "Compressed Image"
 msgstr "ภาพที่บีบอัด"
 
-msgid "Compressed version of image used for SAM segmentation"
-msgstr "ภาพรุ่นที่บีบอัดซึ่งใช้สำหรับการแบ่งส่วนด้วย SAM"
+msgid "Compressed version of the image sent for AI segmentation"
+msgstr ""
 
 msgid "Scene Gen Job ID"
 msgstr "ID งานสร้างฉาก"
@@ -8140,8 +8191,8 @@ msgstr "ID รายการมู้ดบอร์ดถาวรของภ
 msgid "Component Source Segment"
 msgstr "ส่วนต้นทางของส่วนประกอบ"
 
-msgid "Persistent SAM3 segment ID that guided this detail image"
-msgstr "ID ส่วน SAM3 ถาวรที่ใช้นำทางภาพรายละเอียดนี้"
+msgid "Persistent segment ID that guided this detail image"
+msgstr ""
 
 msgid "Component Name"
 msgstr "ชื่อส่วนประกอบ"
@@ -8806,8 +8857,8 @@ msgstr "จำนวนส่วนที่ใช้งานซึ่งถู
 msgid "Character Component Details"
 msgstr "รายละเอียดส่วนประกอบตัวละคร"
 
-msgid "Settings for SAM3-guided component detail images"
-msgstr "การตั้งค่าสำหรับภาพรายละเอียดส่วนประกอบที่ใช้ SAM3 นำทาง"
+msgid "Settings for mask-guided component detail images"
+msgstr ""
 
 msgid "Image to 3D Subtab"
 msgstr "แท็บย่อยภาพเป็น 3D"
@@ -9085,8 +9136,8 @@ msgstr "การเลือกแบบบ่วงบาศหลายวง
 msgid "Draw another loop or press Enter to finish"
 msgstr "วาดวงเพิ่ม หรือกด Enter เพื่อเสร็จสิ้น"
 
-msgid "Finish & Refine with SAM3"
-msgstr "เสร็จสิ้นและปรับแต่งด้วย SAM3"
+msgid "Finish & Refine with AI"
+msgstr ""
 
 msgid "No segments yet"
 msgstr "ยังไม่มีส่วน"
@@ -9502,8 +9553,8 @@ msgstr "ลบเส้นบรรณนิทัศน์ทั้งหมด
 msgid "Identify and Select"
 msgstr "ระบุและเลือก"
 
-msgid "Identify and select objects within box using SAM"
-msgstr "ระบุและเลือกวัตถุภายในกล่องด้วย SAM"
+msgid "Cut out the object inside the box with AI"
+msgstr ""
 
 msgid "No target image"
 msgstr "ไม่มีภาพเป้าหมาย"
@@ -9973,6 +10024,60 @@ msgstr "วางภาพจากคลิปบอร์ดแล้ว"
 msgid "Failed to save clipboard image: {error}"
 msgstr "บันทึกภาพจากคลิปบอร์ดไม่สำเร็จ: {error}"
 
+msgid "Save SVG"
+msgstr ""
+
+msgid "Save the selected Vectorize result as an SVG file"
+msgstr ""
+
+msgid "Select a Vectorize result first"
+msgstr ""
+
+msgid "Couldn't save the SVG: {error}"
+msgstr ""
+
+msgid "SVG saved"
+msgstr ""
+
+msgid "Image Tool"
+msgstr ""
+
+msgid "Run an image tool on the selected image"
+msgstr ""
+
+msgid "Describe"
+msgstr ""
+
+msgid "What to cut out, which elements to split, or what the masked area should become"
+msgstr ""
+
+msgid "Run"
+msgstr ""
+
+msgid "e.g. the red chair"
+msgstr ""
+
+msgid "Optional: which elements to separate"
+msgstr ""
+
+msgid "Optional: how the vector version should look"
+msgstr ""
+
+msgid "e.g. a blue ceramic mug"
+msgstr ""
+
+msgid "Select one image first"
+msgstr ""
+
+msgid "No image model offers this tool right now"
+msgstr ""
+
+msgid "This is already running"
+msgstr ""
+
+msgid "Image tool failed"
+msgstr ""
+
 msgid "Generate 3D Model"
 msgstr "สร้างโมเดล 3D"
 
@@ -10141,8 +10246,8 @@ msgstr "ไม่พบภาพอ้างอิง"
 msgid "Refine Selection"
 msgstr "ปรับแต่งการเลือก"
 
-msgid "Refine lasso selection using SAM"
-msgstr "ปรับแต่งการเลือกแบบบ่วงบาศด้วย SAM"
+msgid "Refine the lasso selection into a clean cut-out with AI"
+msgstr ""
 
 msgid "No valid lasso loops"
 msgstr "ไม่มีวงบ่วงบาศที่ถูกต้อง"
@@ -10297,8 +10402,8 @@ msgstr "ลบส่วน"
 msgid "Upload for Segmentation"
 msgstr "อัปโหลดเพื่อแบ่งส่วน"
 
-msgid "Upload image for AI segmentation"
-msgstr "อัปโหลดภาพเพื่อแบ่งส่วนด้วย AI"
+msgid "Prepare the image for AI segmentation"
+msgstr ""
 
 msgid "Image Index"
 msgstr "ดัชนีภาพ"
@@ -10683,6 +10788,9 @@ msgstr "ส่วนเป็น 3D"
 
 msgid "Open segment to 3D dialog for image segmentation and scene generation"
 msgstr "เปิดกล่องโต้ตอบส่วนเป็น 3D สำหรับการแบ่งส่วนภาพและการสร้างฉาก"
+
+msgid "Finish & Refine with SAM3"
+msgstr "เสร็จสิ้นและปรับแต่งด้วย SAM3"
 
 msgid "Segments ({count}):"
 msgstr "ส่วน ({count}):"
@@ -14696,9 +14804,6 @@ msgstr "ทุกช่อง"
 msgid "Bump Map"
 msgstr "แมปบัมป์"
 
-msgid "Normal Map"
-msgstr "แมปแนวฉาก"
-
 msgid "Bump + Normal Map"
 msgstr "บัมป์ + แมปแนวฉาก"
 
@@ -15616,9 +15721,6 @@ msgid "Generate Mask with AI"
 msgstr ""
 
 msgid "Describe where the layer should show; AI generates a grayscale mask for it"
-msgstr ""
-
-msgid "Describe"
 msgstr ""
 
 msgid "What the mask shows, e.g. rust streaks, moss patches, chipped paint"
@@ -19755,23 +19857,26 @@ msgstr "เพิ่มเครื่องหมายบน {name} แล้�
 msgid "no 3D viewport is open"
 msgstr "ไม่มีวิวพอร์ต 3D ที่เปิดอยู่"
 
-msgid "the viewport is in camera view"
-msgstr "วิวพอร์ตอยู่ในมุมมองกล้อง"
-
 msgid "the viewport could not be frozen"
 msgstr "ไม่สามารถตรึงวิวพอร์ตได้"
 
 msgid "Cannot sketch: {reason}"
 msgstr "ไม่สามารถวาดภาพร่างได้: {reason}"
 
-msgid "Open a 3D viewport outside camera view (Numpad 0 leaves it), then try again."
-msgstr "โปรดเปิดวิวพอร์ต 3D ที่ไม่ได้อยู่ในมุมมองกล้อง (กด Numpad 0 เพื่อออก) แล้วลองอีกครั้ง"
+msgid "Open a 3D viewport, then try again."
+msgstr ""
 
 msgid "Sketch Viewport"
 msgstr "วาดภาพร่างบนวิวพอร์ต"
 
 msgid "Draw what to build or circle what to change on the 3D view. The Agent minimizes and shows your typed instructions. Enter sends; Escape or Done opens the drawing preview"
 msgstr "วาดสิ่งที่ต้องการสร้างหรือวงสิ่งที่ต้องการเปลี่ยนบนมุมมอง 3D เอเจนต์จะย่อลงและแสดงคำสั่งที่คุณพิมพ์ Enter เพื่อส่ง ส่วน Escape หรือ เสร็จ จะเปิดภาพตัวอย่างของภาพวาด"
+
+msgid "Finish Sketch"
+msgstr ""
+
+msgid "Finish sketching and show the drawing preview, keeping your instructions"
+msgstr ""
 
 msgid "Undo Last Mark"
 msgstr "เลิกทำเครื่องหมายล่าสุด"
@@ -19796,9 +19901,6 @@ msgstr "ตรึงวิวพอร์ตและวาดเครื่อ
 
 msgid "No 3D viewport to mark"
 msgstr "ไม่มีวิวพอร์ต 3D ให้ทำเครื่องหมาย"
-
-msgid "Leave camera view (Numpad 0) before marking"
-msgstr "โปรดออกจากมุมมองกล้อง (Numpad 0) ก่อนทำเครื่องหมาย"
 
 msgid "Could not freeze the viewport"
 msgstr "ไม่สามารถตรึงวิวพอร์ตได้"
@@ -20282,9 +20384,6 @@ msgstr "ระบุว่าได้นำวัสดุที่สร้า
 
 msgid "Last error message from Lookdev 360 generation"
 msgstr "ข้อความแสดงข้อผิดพลาดล่าสุดจากการสร้าง Lookdev 360"
-
-msgid "Depth Map"
-msgstr "แผนที่ความลึก"
 
 msgid "Depth map image for lookdev generation"
 msgstr "ภาพแผนที่ความลึกสำหรับการสร้าง Lookdev"
@@ -21348,6 +21447,9 @@ msgstr "ส่งข้อความแชทผ่าน WebSocket"
 
 msgid "Send shortcut text while preserving the main composer draft"
 msgstr "ส่งข้อความทางลัดโดยยังคงข้อความร่างในช่องเขียนหลักไว้"
+
+msgid "Leave draft text, media, and viewport marks in the composer"
+msgstr ""
 
 msgid "Converting handwriting…"
 msgstr "กำลังแปลงลายมือ…"
@@ -26131,6 +26233,9 @@ msgid "Banner art to draw"
 msgstr ""
 
 msgid "The account has no plan: ask for a subscription instead of an upgrade"
+msgstr ""
+
+msgid "Not enough memory to allocate the bake pixel buffer"
 msgstr ""
 
 msgid "Add a Paint Layer in the Layers panel to start painting"

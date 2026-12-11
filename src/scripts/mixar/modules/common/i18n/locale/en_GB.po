@@ -117,6 +117,10 @@ msgid "Character Parts is unavailable in the generation catalog"
 msgstr "Character Parts is unavailable in the generation catalogue"
 
 # derived
+msgid "A grayscale depth map aligned to the image (near is white)"
+msgstr "A greyscale depth map aligned to the image (near is white)"
+
+# derived
 msgid "Model Gen is unavailable in the generation catalog"
 msgstr "Model Gen is unavailable in the generation catalogue"
 

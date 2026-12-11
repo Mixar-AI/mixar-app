@@ -4042,11 +4042,28 @@ static void wm_paintcursor_test(bContext *C, const wmEvent *event)
     ARegion *region = screen ? screen->active_region : nullptr;
 
     if (region) {
-      ARegion *prev_region = CTX_wm_region(C);
+      /* MIXAR-2197 begin: poll with the area that owns the active region, never the area under
+       * the cursor. A modifier key pressed with the cursor outside every area (or inside a
+       * window resize) left the context area null beside a stale active region, and the 3D
+       * cursor-snap poll (Measure, Add Primitive tools) read `CTX_wm_area(C)->spacetype`. */
+      ScrArea *region_area = nullptr;
+      ED_screen_areas_iter (CTX_wm_window(C), screen, area_iter) {
+        if (BLI_findindex(&area_iter->regionbase, region) != -1) {
+          region_area = area_iter;
+          break;
+        }
+      }
+      if (region_area) {
+        ScrArea *prev_area = CTX_wm_area(C);
+        ARegion *prev_region = CTX_wm_region(C);
 
-      CTX_wm_region_set(C, region);
-      wm_paintcursor_tag(C, wm, region);
-      CTX_wm_region_set(C, prev_region);
+        CTX_wm_area_set(C, region_area);
+        CTX_wm_region_set(C, region);
+        wm_paintcursor_tag(C, wm, region);
+        CTX_wm_area_set(C, prev_area);
+        CTX_wm_region_set(C, prev_region);
+      }
+      /* MIXAR-2197 end */
     }
 
     /* If previous position was not in current region, we have to set a temp new context. */

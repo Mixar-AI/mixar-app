@@ -2773,6 +2773,7 @@ static bool wm_autosave_modal_op_is_passive(const wmOperator *op)
       "MIXAR_OT_agent_engine_card",
       "VIEW3D_OT_workspace_viewer",
       "MIXIE_OT_moodboard_video_player",
+      "MIXIE_OT_moodboard_template_scroll",
   };
   for (const char *idname : passive_idnames) {
     if (STREQ(op->idname, idname)) {

@@ -811,14 +811,33 @@ static void wm_draw_region_buffer_create(Scene *scene,
   }
 }
 
-static void wm_draw_region_bind(ARegion *region, int view)
+/* MIXAR-2231: returns false when the region's viewport textures could not be allocated. The
+ * region's draw buffer is freed then and the caller must not draw the region this time. */
+static bool wm_draw_region_bind(ARegion *region, int view)
 {
   if (!region->runtime->draw_buffer) {
-    return;
+    return true;
   }
 
   if (region->runtime->draw_buffer->viewport) {
     GPU_viewport_bind(region->runtime->draw_buffer->viewport, view, &region->winrct);
+    /* MIXAR-2231 begin */
+    /* A viewport texture failed to allocate (Vulkan out of device memory, or a size the device
+     * rejects): drawing the region would hand null textures to the draw manager. Release the
+     * region's GPU resources, which may let the retry on the next redraw succeed, and report it
+     * once per streak instead of every frame. */
+    static bool alloc_failure_reported = false;
+    if (GPU_viewport_color_texture(region->runtime->draw_buffer->viewport, 0) == nullptr) {
+      GPU_viewport_unbind(region->runtime->draw_buffer->viewport);
+      wm_draw_region_buffer_free(region);
+      if (!alloc_failure_reported) {
+        alloc_failure_reported = true;
+        WM_global_report(RPT_ERROR, "Region could not be drawn!");
+      }
+      return false;
+    }
+    alloc_failure_reported = false;
+    /* MIXAR-2231 end */
   }
   else {
     GPU_offscreen_bind(region->runtime->draw_buffer->offscreen, false);
@@ -830,6 +849,7 @@ static void wm_draw_region_bind(ARegion *region, int view)
   }
 
   region->runtime->draw_buffer->bound_view = view;
+  return true;
 }
 
 static void wm_draw_region_unbind(ARegion *region)
@@ -1167,11 +1187,15 @@ static void wm_draw_area_offscreen(bContext *C, wmWindow *win, ScrArea *area, bo
           wm_draw_region_stereo_set(bmain, area, &region, sview);
         }
 
-        wm_draw_region_bind(&region, view);
+        /* MIXAR-2231: skip a region whose viewport textures failed to allocate. Its draw buffer
+         * is gone then, so the other eye must not draw either. */
+        if (!wm_draw_region_bind(&region, view)) {
+          break;
+        }
         ED_region_do_draw(C, &region);
         wm_draw_region_unbind(&region);
       }
-      if (use_viewport) {
+      if (use_viewport && region.runtime->draw_buffer) {
         GPUViewport *viewport = region.runtime->draw_buffer->viewport;
         GPU_viewport_stereo_composite(viewport, win->stereo3d_format);
       }
@@ -1180,9 +1204,11 @@ static void wm_draw_area_offscreen(bContext *C, wmWindow *win, ScrArea *area, bo
       wm_draw_region_stereo_set(bmain, area, &region, STEREO_LEFT_ID);
       Scene *scene = WM_window_get_active_scene(win);
       wm_draw_region_buffer_create(scene, &region, false, use_viewport);
-      wm_draw_region_bind(&region, 0);
-      ED_region_do_draw(C, &region);
-      wm_draw_region_unbind(&region);
+      /* MIXAR-2231: skip a region whose viewport textures failed to allocate. */
+      if (wm_draw_region_bind(&region, 0)) {
+        ED_region_do_draw(C, &region);
+        wm_draw_region_unbind(&region);
+      }
     }
 
     GPU_debug_group_end();
@@ -1963,9 +1989,11 @@ void wm_draw_region_test(bContext *C, ScrArea *area, ARegion *region)
   wmWindow *win = CTX_wm_window(C);
   Scene *scene = WM_window_get_active_scene(win);
   wm_draw_region_buffer_create(scene, region, false, use_viewport);
-  wm_draw_region_bind(region, 0);
-  ED_region_do_draw(C, region);
-  wm_draw_region_unbind(region);
+  /* MIXAR-2231: skip a region whose viewport textures failed to allocate. */
+  if (wm_draw_region_bind(region, 0)) {
+    ED_region_do_draw(C, region);
+    wm_draw_region_unbind(region);
+  }
   region->runtime->do_draw = 0;
 }
 

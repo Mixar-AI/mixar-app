@@ -4109,6 +4109,15 @@ msgstr "Havadan Görünümden Çık"
 msgid "Return from the aerial view to the camera"
 msgstr "Havadan görünümden kameraya döner"
 
+msgid "Set Aspect"
+msgstr "En Boy Oranını Ayarla"
+
+msgid "Apply a director-facing aspect preset to native render settings"
+msgstr "Yönetmene yönelik bir en boy oranı ön ayarını yerel sunum ayarlarına uygular"
+
+msgid "Aspect"
+msgstr "Bakış"
+
 msgid "Custom Aspect Ratio"
 msgstr "Özel En Boy Oranı"
 
@@ -4207,15 +4216,6 @@ msgstr "Etkin çekim kamerasına bilindik bir odak uzaklığı ön ayarı uygula
 
 msgid "Lens"
 msgstr "Mercek"
-
-msgid "Set Aspect"
-msgstr "En Boy Oranını Ayarla"
-
-msgid "Apply a director-facing aspect preset to native render settings"
-msgstr "Yönetmene yönelik bir en boy oranı ön ayarını yerel sunum ayarlarına uygular"
-
-msgid "Aspect"
-msgstr "Bakış"
 
 msgid "Set Lens Type"
 msgstr "Mercek Türünü Ayarla"
@@ -6272,6 +6272,69 @@ msgstr "Sahne oluşturma başarısız"
 msgid "Skipping '{name}': exported file is {size:.1f}MB (max {limit}MB)"
 msgstr "'{name}' atlanıyor: dışa aktarılan dosya {size:.1f}MB (en fazla {limit}MB)"
 
+msgid "Remove Background"
+msgstr ""
+
+msgid "Cut the subject out onto a transparent background"
+msgstr ""
+
+msgid "Cut Out…"
+msgstr ""
+
+msgid "Cut out what you describe onto a transparent background"
+msgstr ""
+
+msgid "Split into Layers"
+msgstr ""
+
+msgid "Separate the background and each element into full-size layers"
+msgstr ""
+
+msgid "Upscale to 2K"
+msgstr ""
+
+msgid "Upscale without changing the content"
+msgstr ""
+
+msgid "Upscale to 4K"
+msgstr ""
+
+msgid "Upscale to 8K"
+msgstr ""
+
+msgid "Upscale without changing the content (costs more)"
+msgstr ""
+
+msgid "Depth Map"
+msgstr "Derinlik Haritası"
+
+msgid "A grayscale depth map aligned to the image (near is white)"
+msgstr ""
+
+msgid "Normal Map"
+msgstr "Normal Harita"
+
+msgid "A tangent-space normal map aligned to the image"
+msgstr ""
+
+msgid "Vectorize to SVG…"
+msgstr ""
+
+msgid "Redraw the image as a layered SVG you can save"
+msgstr ""
+
+msgid "Edit Masked Area…"
+msgstr ""
+
+msgid "Change only the active mask's area and keep every other pixel"
+msgstr ""
+
+msgid "Describe what you want first"
+msgstr ""
+
+msgid "Make a mask on this image first (Magic Select, Box or Lasso)"
+msgstr ""
+
 msgid "PBR generation failed"
 msgstr "PBR oluşturma başarısız"
 
@@ -6749,26 +6812,8 @@ msgstr "Yeniden yapılandırma işi gönderilemedi"
 msgid "No image provided"
 msgstr "Görsel sağlanmadı"
 
-msgid "Image not uploaded"
-msgstr "Görsel yüklenmedi"
-
-msgid "No request_id in response"
-msgstr "Yanıtta request_id yok"
-
-msgid "Segmentation timed out; please try again"
-msgstr "Bölütleme zaman aşımına uğradı; lütfen tekrar deneyin"
-
-msgid "Empty mask response"
-msgstr "Boş maske yanıtı"
-
-msgid "Segmentation timed out"
-msgstr "Bölütleme zaman aşımına uğradı"
-
-msgid "Compression failed: {error}"
-msgstr "Sıkıştırma başarısız: {error}"
-
-msgid "No job_id in response"
-msgstr "Yanıtta job_id yok"
+msgid "Couldn't prepare the image"
+msgstr ""
 
 msgid "Unsupported splat file type '{ext}' (expected .spz or .ply)"
 msgstr "Desteklenmeyen splat dosya türü '{ext}' (.spz veya .ply bekleniyordu)"
@@ -7049,8 +7094,8 @@ msgstr "2+ referans görseli destekleyen bir katalog modeli seçin"
 msgid "Optional direction"
 msgstr "İsteğe bağlı yönerge"
 
-msgid "Each component job generates the selected number of distinct views from its cutout and lossless SAM3 mask"
-msgstr "Her bileşen işi, kesiti ve kayıpsız SAM3 maskesinden seçilen sayıda farklı görünüm oluşturur"
+msgid "Each component job generates the selected number of distinct views from its cutout and lossless mask"
+msgstr ""
 
 msgid "Generate {components} Component(s) × {views} View(s)"
 msgstr "{components} Bileşen × {views} Görünüm Oluştur"
@@ -7235,8 +7280,8 @@ msgstr "Bir kutu bölütleme API isteğinin sürüp sürmediği"
 msgid "Box Select Has Selection"
 msgstr "Kutu Seçiminde Seçim Var"
 
-msgid "Whether a valid box selection exists for SAM processing"
-msgstr "SAM işleme için geçerli bir kutu seçiminin olup olmadığı"
+msgid "Whether a valid box selection exists for AI segmentation"
+msgstr ""
 
 msgid "Lasso Select SAM Pending"
 msgstr "Kement Seçimi SAM Beklemede"
@@ -7247,8 +7292,8 @@ msgstr "Bir kement/maske bölütleme API isteğinin sürüp sürmediği"
 msgid "Lasso Select Has Selection"
 msgstr "Kement Seçiminde Seçim Var"
 
-msgid "Whether a valid lasso selection exists for SAM refinement"
-msgstr "SAM iyileştirmesi için geçerli bir kement seçiminin olup olmadığı"
+msgid "Whether a valid lasso selection exists for AI refinement"
+msgstr ""
 
 msgid "Lasso Creates Nodes"
 msgstr "Kement Düğüm Oluşturur"
@@ -7763,6 +7808,12 @@ msgstr "Bırakılan bir bağlantının devam menüsünü açıp açmadığı"
 msgid "Canvas position where the dragged link was released"
 msgstr "Sürüklenen bağlantının bırakıldığı tuval konumu"
 
+msgid "Image Tools"
+msgstr ""
+
+msgid "No image tools are available right now"
+msgstr ""
+
 msgid "Group name"
 msgstr "Grup adı"
 
@@ -8110,8 +8161,8 @@ msgstr "Bölüm kaplamaları uygulanmış önbellekteki görsel"
 msgid "Compressed Image"
 msgstr "Sıkıştırılmış Görsel"
 
-msgid "Compressed version of image used for SAM segmentation"
-msgstr "SAM bölütleme için kullanılan görselin sıkıştırılmış sürümü"
+msgid "Compressed version of the image sent for AI segmentation"
+msgstr ""
 
 msgid "Scene Gen Job ID"
 msgstr "Sahne Oluşturma İş Kimliği"
@@ -8140,8 +8191,8 @@ msgstr "Kaynak karakter referansının kalıcı moodboard öğe kimliği"
 msgid "Component Source Segment"
 msgstr "Bileşen Kaynak Bölümü"
 
-msgid "Persistent SAM3 segment ID that guided this detail image"
-msgstr "Bu ayrıntı görselini yönlendiren kalıcı SAM3 bölüm kimliği"
+msgid "Persistent segment ID that guided this detail image"
+msgstr ""
 
 msgid "Component Name"
 msgstr "Bileşen Adı"
@@ -8806,8 +8857,8 @@ msgstr "Seçili etkin segment sayısı"
 msgid "Character Component Details"
 msgstr "Karakter Bileşeni Ayrıntıları"
 
-msgid "Settings for SAM3-guided component detail images"
-msgstr "SAM3 destekli bileşen ayrıntı görselleri için ayarlar"
+msgid "Settings for mask-guided component detail images"
+msgstr ""
 
 msgid "Image to 3D Subtab"
 msgstr "Görselden 3D Alt Sekmesi"
@@ -9085,8 +9136,8 @@ msgstr "Çoklu Kement Seçimi:"
 msgid "Draw another loop or press Enter to finish"
 msgstr "Başka bir döngü çizin veya bitirmek için Enter'a basın"
 
-msgid "Finish & Refine with SAM3"
-msgstr "Bitir ve SAM3 ile İyileştir"
+msgid "Finish & Refine with AI"
+msgstr ""
 
 msgid "No segments yet"
 msgstr "Henüz segment yok"
@@ -9502,8 +9553,8 @@ msgstr "Seçili görseldeki tüm dipnot vuruşlarını kaldırır."
 msgid "Identify and Select"
 msgstr "Tanımla ve Seç"
 
-msgid "Identify and select objects within box using SAM"
-msgstr "SAM kullanarak kutu içindeki nesneleri tanımlar ve seçer"
+msgid "Cut out the object inside the box with AI"
+msgstr ""
 
 msgid "No target image"
 msgstr "Hedef görsel yok"
@@ -9973,6 +10024,60 @@ msgstr "Görsel panodan yapıştırıldı"
 msgid "Failed to save clipboard image: {error}"
 msgstr "Panodaki görsel kaydedilemedi: {error}"
 
+msgid "Save SVG"
+msgstr ""
+
+msgid "Save the selected Vectorize result as an SVG file"
+msgstr ""
+
+msgid "Select a Vectorize result first"
+msgstr ""
+
+msgid "Couldn't save the SVG: {error}"
+msgstr ""
+
+msgid "SVG saved"
+msgstr ""
+
+msgid "Image Tool"
+msgstr ""
+
+msgid "Run an image tool on the selected image"
+msgstr ""
+
+msgid "Describe"
+msgstr ""
+
+msgid "What to cut out, which elements to split, or what the masked area should become"
+msgstr ""
+
+msgid "Run"
+msgstr ""
+
+msgid "e.g. the red chair"
+msgstr ""
+
+msgid "Optional: which elements to separate"
+msgstr ""
+
+msgid "Optional: how the vector version should look"
+msgstr ""
+
+msgid "e.g. a blue ceramic mug"
+msgstr ""
+
+msgid "Select one image first"
+msgstr ""
+
+msgid "No image model offers this tool right now"
+msgstr ""
+
+msgid "This is already running"
+msgstr ""
+
+msgid "Image tool failed"
+msgstr ""
+
 msgid "Generate 3D Model"
 msgstr "3D Model Oluştur"
 
@@ -10141,8 +10246,8 @@ msgstr "Referans görsel bulunamadı"
 msgid "Refine Selection"
 msgstr "Seçimi İyileştir"
 
-msgid "Refine lasso selection using SAM"
-msgstr "Kement seçimini SAM ile iyileştirir"
+msgid "Refine the lasso selection into a clean cut-out with AI"
+msgstr ""
 
 msgid "No valid lasso loops"
 msgstr "Geçerli kement döngüsü yok"
@@ -10297,8 +10402,8 @@ msgstr "Bir segmenti siler"
 msgid "Upload for Segmentation"
 msgstr "Bölütleme için Yükle"
 
-msgid "Upload image for AI segmentation"
-msgstr "Görseli YZ bölütleme için yükler"
+msgid "Prepare the image for AI segmentation"
+msgstr ""
 
 msgid "Image Index"
 msgstr "Görsel Dizini"
@@ -10683,6 +10788,9 @@ msgstr "Segmentten 3D"
 
 msgid "Open segment to 3D dialog for image segmentation and scene generation"
 msgstr "Görsel bölütleme ve sahne oluşturma için Segmentten 3D iletişim kutusunu açar"
+
+msgid "Finish & Refine with SAM3"
+msgstr "Bitir ve SAM3 ile İyileştir"
 
 msgid "Segments ({count}):"
 msgstr ""
@@ -14696,9 +14804,6 @@ msgstr "Tüm Kanallar"
 msgid "Bump Map"
 msgstr "Tümsek Haritası"
 
-msgid "Normal Map"
-msgstr "Normal Harita"
-
 msgid "Bump + Normal Map"
 msgstr "Tümsek + Normal Harita"
 
@@ -15616,9 +15721,6 @@ msgid "Generate Mask with AI"
 msgstr ""
 
 msgid "Describe where the layer should show; AI generates a grayscale mask for it"
-msgstr ""
-
-msgid "Describe"
 msgstr ""
 
 msgid "What the mask shows, e.g. rust streaks, moss patches, chipped paint"
@@ -19755,23 +19857,26 @@ msgstr "İşaret {name} üzerine eklendi"
 msgid "no 3D viewport is open"
 msgstr "açık bir 3B görüş alanı yok"
 
-msgid "the viewport is in camera view"
-msgstr "görüş alanı kamera görünümünde"
-
 msgid "the viewport could not be frozen"
 msgstr "görüş alanı dondurulamadı"
 
 msgid "Cannot sketch: {reason}"
 msgstr "Eskiz çizilemiyor: {reason}"
 
-msgid "Open a 3D viewport outside camera view (Numpad 0 leaves it), then try again."
-msgstr "Kamera görünümü dışında bir 3B görüş alanı açın (Numpad 0 ile çıkılır) ve yeniden deneyin."
+msgid "Open a 3D viewport, then try again."
+msgstr ""
 
 msgid "Sketch Viewport"
 msgstr "Görüş Alanına Eskiz Çiz"
 
 msgid "Draw what to build or circle what to change on the 3D view. The Agent minimizes and shows your typed instructions. Enter sends; Escape or Done opens the drawing preview"
 msgstr "3B görünüm üzerinde inşa edilecek şeyi çizin veya değiştirilecek yeri daire içine alın. Ajan küçülür ve yazdığınız talimatları gösterir. Enter gönderir; Escape veya Bitti çizim önizlemesini açar"
+
+msgid "Finish Sketch"
+msgstr ""
+
+msgid "Finish sketching and show the drawing preview, keeping your instructions"
+msgstr ""
 
 msgid "Undo Last Mark"
 msgstr "Son İşareti Geri Al"
@@ -19796,9 +19901,6 @@ msgstr "Görüş alanını dondurur ve ajan için üzerine işaretler çizer"
 
 msgid "No 3D viewport to mark"
 msgstr "İşaretlenecek 3B görüş alanı yok"
-
-msgid "Leave camera view (Numpad 0) before marking"
-msgstr "İşaretlemeden önce kamera görünümünden çıkın (Numpad 0)"
 
 msgid "Could not freeze the viewport"
 msgstr "Görüş alanı dondurulamadı"
@@ -20282,9 +20384,6 @@ msgstr "Oluşturulan malzemelerin uygulanıp uygulanmadığı"
 
 msgid "Last error message from Lookdev 360 generation"
 msgstr "Lookdev 360 oluşturmadan gelen son hata mesajı"
-
-msgid "Depth Map"
-msgstr "Derinlik Haritası"
 
 msgid "Depth map image for lookdev generation"
 msgstr "Lookdev oluşturma için derinlik haritası görseli"
@@ -21348,6 +21447,9 @@ msgstr "WebSocket üzerinden bir sohbet mesajı gönderir"
 
 msgid "Send shortcut text while preserving the main composer draft"
 msgstr "Ana yazım alanındaki taslağı koruyarak kısayol metnini gönderir"
+
+msgid "Leave draft text, media, and viewport marks in the composer"
+msgstr ""
 
 msgid "Converting handwriting…"
 msgstr "El yazısı dönüştürülüyor…"
@@ -26131,6 +26233,9 @@ msgid "Banner art to draw"
 msgstr ""
 
 msgid "The account has no plan: ask for a subscription instead of an upgrade"
+msgstr ""
+
+msgid "Not enough memory to allocate the bake pixel buffer"
 msgstr ""
 
 msgid "Add a Paint Layer in the Layers panel to start painting"

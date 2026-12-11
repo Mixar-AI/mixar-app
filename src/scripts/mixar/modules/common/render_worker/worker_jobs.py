@@ -13,6 +13,9 @@ snapshot's copy of the user's scene as the context scene:
   applies them; one synchronous render; the PNG).
 - ``export``: ``export_package._export_in_process`` with the user's project
   folder standing in for the snapshot's.
+- ``reference``: not a snapshot. ``reference_job`` opens another scene file
+  read-only and inspects, renders or queries it (the context folder's
+  scene references).
 
 The result is a JSON file in the job folder; the protocol line only names it.
 Errors leave as fixed codes or the exporter's own message, as in-process.
@@ -176,26 +179,35 @@ def release_document() -> float:
     return round(time.perf_counter() - started, 3)
 
 
+def _run_snapshot_job(job, started, seconds):
+    bpy.ops.wm.open_mainfile(filepath=str(job["snapshot"]), load_ui=False)
+    restore_images(str(job.get("images") or ""))
+    seconds["load"] = round(time.perf_counter() - started, 3)
+    scene, view_layer = _context(job)
+    if job.get("crash") == "segv":
+        _crash_now()
+    phase = time.perf_counter()
+    if job.get("kind") == "preview":
+        result = _run_preview(job, scene, view_layer)
+    elif job.get("kind") == "export":
+        result = _run_export(job, scene, view_layer)
+    else:
+        raise ValueError("unknown_job_kind")
+    seconds["run"] = round(time.perf_counter() - phase, 3)
+    return result
+
+
 def run(job: dict) -> dict:
     """Run one job; returns ``{"ok", "out", "error", "seconds"}``."""
     started = time.perf_counter()
     seconds = {}
     out = str(job.get("out") or "")
     try:
-        bpy.ops.wm.open_mainfile(filepath=str(job["snapshot"]), load_ui=False)
-        restore_images(str(job.get("images") or ""))
-        seconds["load"] = round(time.perf_counter() - started, 3)
-        scene, view_layer = _context(job)
-        if job.get("crash") == "segv":
-            _crash_now()
-        phase = time.perf_counter()
-        if job.get("kind") == "preview":
-            result = _run_preview(job, scene, view_layer)
-        elif job.get("kind") == "export":
-            result = _run_export(job, scene, view_layer)
+        if job.get("kind") == "reference":
+            from . import reference_job
+            result = reference_job.run(job, seconds, _crash_now)
         else:
-            raise ValueError("unknown_job_kind")
-        seconds["run"] = round(time.perf_counter() - phase, 3)
+            result = _run_snapshot_job(job, started, seconds)
         with open(out, "w", encoding="utf-8") as handle:
             json.dump(result, handle)
         seconds["total"] = round(time.perf_counter() - started, 3)

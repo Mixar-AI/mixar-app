@@ -17,6 +17,10 @@ One dump per fatal signal / Windows exception::
 
     Extension modules: numpy.core._multiarray_umath, ... (total: 12)
 
+A ``SIGTRAP`` dump (``faulthandler.register``, see ``pyfault.py``) has no
+``Fatal Python error`` line: thread blocks with no header before them are
+read as one dump with the header ``Fatal Python error: Trace/breakpoint trap``.
+
 Python 3.14 adds the thread name: ``Current thread 0x… [MainThread] (…)``.
 Only the last dump counts (Windows also dumps first-chance exceptions that are
 then handled; the crash is the last thing written), and only the crashing
@@ -67,6 +71,8 @@ _WINDOWS_CODES = {
     "EXCEPTION_GUARD_PAGE": 0x80000001,
     "EXCEPTION_INVALID_HANDLE": 0xC0000008,
 }
+# The header a dump with none gets: faulthandler.register's dump (SIGTRAP).
+TRAP_HEADER = "Fatal Python error: Trace/breakpoint trap"
 # POSIX signals: the crash type, faulthandler's names. crash.txt calls SIGBUS SIGSEGV.
 _SIGNALS = {
     "SIGSEGV": ("Segmentation fault", "Bus error"),
@@ -74,7 +80,7 @@ _SIGNALS = {
     "SIGABRT": ("Aborted",),
     "SIGILL": ("Illegal instruction",),
     "SIGFPE": ("Floating-point exception",),
-    "SIGTRAP": (),
+    "SIGTRAP": ("Trace/breakpoint trap",),
     "SIGKILL": (),
 }
 
@@ -86,6 +92,8 @@ def _blocks(text: str) -> list[list[str]]:
             blocks.append([line])
         elif blocks:
             blocks[-1].append(line)
+        elif _THREAD.match(line) or _STACK.match(line):
+            blocks.append([TRAP_HEADER, line])
     return blocks
 
 

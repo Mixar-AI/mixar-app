@@ -4109,6 +4109,15 @@ msgstr "Rời Góc Nhìn Trên Không"
 msgid "Return from the aerial view to the camera"
 msgstr "Quay lại máy quay phim từ góc nhìn trên không"
 
+msgid "Set Aspect"
+msgstr "Đặt Tỷ Lệ Khung Hình"
+
+msgid "Apply a director-facing aspect preset to native render settings"
+msgstr "Áp dụng tỷ lệ khung hình đặt sẵn dành cho đạo diễn vào sắp đặt kết xuất gốc"
+
+msgid "Aspect"
+msgstr "Tỷ Lệ Tương Quan"
+
 msgid "Custom Aspect Ratio"
 msgstr "Tỷ Lệ Khung Hình Tùy Chỉnh"
 
@@ -4207,15 +4216,6 @@ msgstr "Áp dụng một tiêu cự đặt sẵn quen thuộc cho máy quay phim
 
 msgid "Lens"
 msgstr "Lăng Kính"
-
-msgid "Set Aspect"
-msgstr "Đặt Tỷ Lệ Khung Hình"
-
-msgid "Apply a director-facing aspect preset to native render settings"
-msgstr "Áp dụng tỷ lệ khung hình đặt sẵn dành cho đạo diễn vào sắp đặt kết xuất gốc"
-
-msgid "Aspect"
-msgstr "Tỷ Lệ Tương Quan"
 
 msgid "Set Lens Type"
 msgstr "Đặt Loại Ống Kính"
@@ -6272,6 +6272,69 @@ msgstr "Sinh tạo cảnh thất bại"
 msgid "Skipping '{name}': exported file is {size:.1f}MB (max {limit}MB)"
 msgstr "Bỏ qua '{name}': tập tin xuất khẩu có dung lượng {size:.1f}MB (tối đa {limit}MB)"
 
+msgid "Remove Background"
+msgstr ""
+
+msgid "Cut the subject out onto a transparent background"
+msgstr ""
+
+msgid "Cut Out…"
+msgstr ""
+
+msgid "Cut out what you describe onto a transparent background"
+msgstr ""
+
+msgid "Split into Layers"
+msgstr ""
+
+msgid "Separate the background and each element into full-size layers"
+msgstr ""
+
+msgid "Upscale to 2K"
+msgstr ""
+
+msgid "Upscale without changing the content"
+msgstr ""
+
+msgid "Upscale to 4K"
+msgstr ""
+
+msgid "Upscale to 8K"
+msgstr ""
+
+msgid "Upscale without changing the content (costs more)"
+msgstr ""
+
+msgid "Depth Map"
+msgstr "Ánh Xạ Chiều Sâu"
+
+msgid "A grayscale depth map aligned to the image (near is white)"
+msgstr ""
+
+msgid "Normal Map"
+msgstr "Ánh Xạ Pháp Tuyến"
+
+msgid "A tangent-space normal map aligned to the image"
+msgstr ""
+
+msgid "Vectorize to SVG…"
+msgstr ""
+
+msgid "Redraw the image as a layered SVG you can save"
+msgstr ""
+
+msgid "Edit Masked Area…"
+msgstr ""
+
+msgid "Change only the active mask's area and keep every other pixel"
+msgstr ""
+
+msgid "Describe what you want first"
+msgstr ""
+
+msgid "Make a mask on this image first (Magic Select, Box or Lasso)"
+msgstr ""
+
 msgid "PBR generation failed"
 msgstr "Sinh tạo PBR thất bại"
 
@@ -6749,26 +6812,8 @@ msgstr "Không thể gửi tác vụ tái tạo"
 msgid "No image provided"
 msgstr "Chưa cung cấp hình ảnh"
 
-msgid "Image not uploaded"
-msgstr "Hình ảnh chưa được tải lên"
-
-msgid "No request_id in response"
-msgstr "Không có request_id trong phản hồi"
-
-msgid "Segmentation timed out; please try again"
-msgstr "Phân đoạn hết thời gian chờ; vui lòng thử lại"
-
-msgid "Empty mask response"
-msgstr "Phản hồi màn chắn lọc trống"
-
-msgid "Segmentation timed out"
-msgstr "Phân đoạn hết thời gian chờ"
-
-msgid "Compression failed: {error}"
-msgstr "Nén thất bại: {error}"
-
-msgid "No job_id in response"
-msgstr "Không có job_id trong phản hồi"
+msgid "Couldn't prepare the image"
+msgstr ""
 
 msgid "Unsupported splat file type '{ext}' (expected .spz or .ply)"
 msgstr "Loại tập tin splat không được hỗ trợ '{ext}' (cần .spz hoặc .ply)"
@@ -7049,8 +7094,8 @@ msgstr "Hãy chọn một mô hình trong danh mục hỗ trợ từ 2 hình ả
 msgid "Optional direction"
 msgstr "Chỉ dẫn tùy chọn"
 
-msgid "Each component job generates the selected number of distinct views from its cutout and lossless SAM3 mask"
-msgstr "Mỗi tác vụ thành phần sinh tạo số góc nhìn riêng biệt đã chọn từ phần cắt và màn chắn lọc SAM3 không mất dữ liệu của nó"
+msgid "Each component job generates the selected number of distinct views from its cutout and lossless mask"
+msgstr ""
 
 msgid "Generate {components} Component(s) × {views} View(s)"
 msgstr "Sinh Tạo {components} Thành Phần × {views} Góc Nhìn"
@@ -7235,8 +7280,8 @@ msgstr "Liệu có yêu cầu API phân đoạn hộp nào đang diễn ra khôn
 msgid "Box Select Has Selection"
 msgstr "Chọn Hộp Có Lựa Chọn"
 
-msgid "Whether a valid box selection exists for SAM processing"
-msgstr "Liệu có lựa chọn hộp hợp lệ để SAM xử lý không"
+msgid "Whether a valid box selection exists for AI segmentation"
+msgstr ""
 
 msgid "Lasso Select SAM Pending"
 msgstr "Chọn Thòng Lọng SAM Đang Chờ"
@@ -7247,8 +7292,8 @@ msgstr "Liệu có yêu cầu API phân đoạn thòng lọng/màn chắn lọc 
 msgid "Lasso Select Has Selection"
 msgstr "Chọn Thòng Lọng Có Lựa Chọn"
 
-msgid "Whether a valid lasso selection exists for SAM refinement"
-msgstr "Liệu có lựa chọn thòng lọng hợp lệ để SAM tinh chỉnh không"
+msgid "Whether a valid lasso selection exists for AI refinement"
+msgstr ""
 
 msgid "Lasso Creates Nodes"
 msgstr "Thòng Lọng Tạo Nút"
@@ -7763,6 +7808,12 @@ msgstr "Liệu liên kết được thả có mở trình đơn tiếp nối kh�
 msgid "Canvas position where the dragged link was released"
 msgstr "Vị trí trên khung vẽ nơi liên kết được kéo đã được thả"
 
+msgid "Image Tools"
+msgstr ""
+
+msgid "No image tools are available right now"
+msgstr ""
+
 msgid "Group name"
 msgstr "Tên nhóm"
 
@@ -8110,8 +8161,8 @@ msgstr "Hình ảnh lưu đệm đã áp dụng lớp phủ phân đoạn"
 msgid "Compressed Image"
 msgstr "Hình Ảnh Đã Nén"
 
-msgid "Compressed version of image used for SAM segmentation"
-msgstr "Phiên bản nén của hình ảnh dùng cho phân đoạn SAM"
+msgid "Compressed version of the image sent for AI segmentation"
+msgstr ""
 
 msgid "Scene Gen Job ID"
 msgstr "ID Tác Vụ Sinh Tạo Cảnh"
@@ -8140,8 +8191,8 @@ msgstr "ID lâu dài của mục bảng cảm hứng chứa tham chiếu nhân v
 msgid "Component Source Segment"
 msgstr "Phân Đoạn Nguồn Thành Phần"
 
-msgid "Persistent SAM3 segment ID that guided this detail image"
-msgstr "ID phân đoạn SAM3 lâu dài đã dẫn hướng hình ảnh chi tiết này"
+msgid "Persistent segment ID that guided this detail image"
+msgstr ""
 
 msgid "Component Name"
 msgstr "Tên Thành Phần"
@@ -8806,8 +8857,8 @@ msgstr "Số phân đoạn đang hoạt động được chọn"
 msgid "Character Component Details"
 msgstr "Chi Tiết Thành Phần Nhân Vật"
 
-msgid "Settings for SAM3-guided component detail images"
-msgstr "Sắp đặt cho các hình ảnh chi tiết thành phần được SAM3 hướng dẫn"
+msgid "Settings for mask-guided component detail images"
+msgstr ""
 
 msgid "Image to 3D Subtab"
 msgstr "Thẻ Phụ Hình Ảnh Sang 3D"
@@ -9085,8 +9136,8 @@ msgstr "Lựa Chọn Đa Thòng Lọng:"
 msgid "Draw another loop or press Enter to finish"
 msgstr "Vẽ thêm vòng khác hoặc bấm Enter để hoàn tất"
 
-msgid "Finish & Refine with SAM3"
-msgstr "Hoàn Tất & Tinh Chỉnh Bằng SAM3"
+msgid "Finish & Refine with AI"
+msgstr ""
 
 msgid "No segments yet"
 msgstr "Chưa có phân đoạn nào"
@@ -9502,8 +9553,8 @@ msgstr "Xóa mọi nét chú thích khỏi hình ảnh đã chọn."
 msgid "Identify and Select"
 msgstr "Nhận Diện và Chọn"
 
-msgid "Identify and select objects within box using SAM"
-msgstr "Nhận diện và chọn các đối tượng trong hình hộp bằng SAM"
+msgid "Cut out the object inside the box with AI"
+msgstr ""
 
 msgid "No target image"
 msgstr "Không có hình ảnh mục tiêu"
@@ -9973,6 +10024,60 @@ msgstr "Đã dán hình ảnh từ bảng nhớ tạm"
 msgid "Failed to save clipboard image: {error}"
 msgstr "Không thể lưu hình ảnh từ bảng nhớ tạm: {error}"
 
+msgid "Save SVG"
+msgstr ""
+
+msgid "Save the selected Vectorize result as an SVG file"
+msgstr ""
+
+msgid "Select a Vectorize result first"
+msgstr ""
+
+msgid "Couldn't save the SVG: {error}"
+msgstr ""
+
+msgid "SVG saved"
+msgstr ""
+
+msgid "Image Tool"
+msgstr ""
+
+msgid "Run an image tool on the selected image"
+msgstr ""
+
+msgid "Describe"
+msgstr ""
+
+msgid "What to cut out, which elements to split, or what the masked area should become"
+msgstr ""
+
+msgid "Run"
+msgstr ""
+
+msgid "e.g. the red chair"
+msgstr ""
+
+msgid "Optional: which elements to separate"
+msgstr ""
+
+msgid "Optional: how the vector version should look"
+msgstr ""
+
+msgid "e.g. a blue ceramic mug"
+msgstr ""
+
+msgid "Select one image first"
+msgstr ""
+
+msgid "No image model offers this tool right now"
+msgstr ""
+
+msgid "This is already running"
+msgstr ""
+
+msgid "Image tool failed"
+msgstr ""
+
 msgid "Generate 3D Model"
 msgstr "Sinh Tạo Mô Hình 3D"
 
@@ -10141,8 +10246,8 @@ msgstr "Không tìm thấy hình ảnh tham chiếu"
 msgid "Refine Selection"
 msgstr "Tinh Chỉnh Lựa Chọn"
 
-msgid "Refine lasso selection using SAM"
-msgstr "Tinh chỉnh lựa chọn thòng lọng bằng SAM"
+msgid "Refine the lasso selection into a clean cut-out with AI"
+msgstr ""
 
 msgid "No valid lasso loops"
 msgstr "Không có vòng thòng lọng hợp lệ"
@@ -10297,8 +10402,8 @@ msgstr "Xóa một phân đoạn"
 msgid "Upload for Segmentation"
 msgstr "Tải Lên Để Phân Đoạn"
 
-msgid "Upload image for AI segmentation"
-msgstr "Tải lên hình ảnh để phân đoạn bằng AI"
+msgid "Prepare the image for AI segmentation"
+msgstr ""
 
 msgid "Image Index"
 msgstr "Chỉ Số Hình Ảnh"
@@ -10683,6 +10788,9 @@ msgstr "Phân Đoạn Sang 3D"
 
 msgid "Open segment to 3D dialog for image segmentation and scene generation"
 msgstr "Mở hộp thoại phân đoạn sang 3D để phân đoạn hình ảnh và sinh tạo cảnh"
+
+msgid "Finish & Refine with SAM3"
+msgstr "Hoàn Tất & Tinh Chỉnh Bằng SAM3"
 
 msgid "Segments ({count}):"
 msgstr ""
@@ -14696,9 +14804,6 @@ msgstr "Toàn Bộ các Kênh"
 msgid "Bump Map"
 msgstr "Ánh Xạ Độ Gồ Ghề"
 
-msgid "Normal Map"
-msgstr "Ánh Xạ Pháp Tuyến"
-
 msgid "Bump + Normal Map"
 msgstr "Ánh Xạ Độ Gồ Ghề + Pháp Tuyến"
 
@@ -15616,9 +15721,6 @@ msgid "Generate Mask with AI"
 msgstr ""
 
 msgid "Describe where the layer should show; AI generates a grayscale mask for it"
-msgstr ""
-
-msgid "Describe"
 msgstr ""
 
 msgid "What the mask shows, e.g. rust streaks, moss patches, chipped paint"
@@ -19755,23 +19857,26 @@ msgstr "Đã thêm dấu trên {name}"
 msgid "no 3D viewport is open"
 msgstr "không có cổng nhìn 3D nào đang mở"
 
-msgid "the viewport is in camera view"
-msgstr "cổng nhìn đang ở góc nhìn máy quay phim"
-
 msgid "the viewport could not be frozen"
 msgstr "không thể đóng băng cổng nhìn"
 
 msgid "Cannot sketch: {reason}"
 msgstr "Không thể phác thảo: {reason}"
 
-msgid "Open a 3D viewport outside camera view (Numpad 0 leaves it), then try again."
-msgstr "Hãy mở một cổng nhìn 3D không ở góc nhìn máy quay phim (Numpad 0 để thoát), rồi thử lại."
+msgid "Open a 3D viewport, then try again."
+msgstr ""
 
 msgid "Sketch Viewport"
 msgstr "Phác Thảo trên Cổng Nhìn"
 
 msgid "Draw what to build or circle what to change on the 3D view. The Agent minimizes and shows your typed instructions. Enter sends; Escape or Done opens the drawing preview"
 msgstr "Vẽ thứ cần dựng hoặc khoanh tròn chỗ cần thay đổi trên góc nhìn 3D. Tác Nhân thu nhỏ lại và hiển thị hướng dẫn đã nhập. Enter để gửi; Escape hoặc Xong để mở bản xem trước hình vẽ"
+
+msgid "Finish Sketch"
+msgstr ""
+
+msgid "Finish sketching and show the drawing preview, keeping your instructions"
+msgstr ""
 
 msgid "Undo Last Mark"
 msgstr "Hoàn Tác Dấu Cuối"
@@ -19796,9 +19901,6 @@ msgstr "Đóng băng cổng nhìn và vẽ dấu lên đó cho tác nhân"
 
 msgid "No 3D viewport to mark"
 msgstr "Không có cổng nhìn 3D để đánh dấu"
-
-msgid "Leave camera view (Numpad 0) before marking"
-msgstr "Hãy thoát góc nhìn máy quay phim (Numpad 0) trước khi đánh dấu"
 
 msgid "Could not freeze the viewport"
 msgstr "Không thể đóng băng cổng nhìn"
@@ -20282,9 +20384,6 @@ msgstr "Cho biết nguyên vật liệu đã sinh tạo đã được áp dụng
 
 msgid "Last error message from Lookdev 360 generation"
 msgstr "Thông điệp lỗi gần nhất của quá trình sinh tạo Lookdev 360"
-
-msgid "Depth Map"
-msgstr "Ánh Xạ Chiều Sâu"
 
 msgid "Depth map image for lookdev generation"
 msgstr "Hình ảnh ánh xạ chiều sâu để sinh tạo lookdev"
@@ -21348,6 +21447,9 @@ msgstr "Gửi tin nhắn trò chuyện qua WebSocket"
 
 msgid "Send shortcut text while preserving the main composer draft"
 msgstr "Gửi văn bản lối tắt trong khi vẫn giữ bản nháp trong ô soạn tin nhắn chính"
+
+msgid "Leave draft text, media, and viewport marks in the composer"
+msgstr ""
 
 msgid "Converting handwriting…"
 msgstr "Đang chuyển đổi chữ viết tay…"
@@ -26131,6 +26233,9 @@ msgid "Banner art to draw"
 msgstr ""
 
 msgid "The account has no plan: ask for a subscription instead of an upgrade"
+msgstr ""
+
+msgid "Not enough memory to allocate the bake pixel buffer"
 msgstr ""
 
 msgid "Add a Paint Layer in the Layers panel to start painting"

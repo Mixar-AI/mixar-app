@@ -23,6 +23,7 @@ from ..constants import (
     RPC_VIEW_IMAGE,
     RPC_VIEW_PDF_PAGES,
     RPC_VIEW_VIDEO,
+    SCENE_RPC_METHODS,
 )
 from . import grants, pdf, reader, video
 from .errors import ContextFolderError, public_error
@@ -71,7 +72,13 @@ def dispatch(method: str, params: dict) -> dict:
 
 
 def handle_request(method: str, params: dict, respond) -> None:
-    """Answer on a worker thread; ``respond(result)`` queues the reply."""
+    """Answer on a worker thread; ``respond(result)`` queues the reply. A scene
+    file read answers when its background worker job ends (``reference``)."""
+    if method in SCENE_RPC_METHODS:
+        from . import reference
+
+        reference.handle_rpc(method, params, respond)
+        return
 
     def _worker():
         respond(dispatch(method, params))

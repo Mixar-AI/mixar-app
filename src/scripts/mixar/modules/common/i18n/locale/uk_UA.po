@@ -4109,6 +4109,15 @@ msgstr "Вийти з вигляду з висоти"
 msgid "Return from the aerial view to the camera"
 msgstr "Повернутися з вигляду з висоти до камери"
 
+msgid "Set Aspect"
+msgstr "Задати співвідношення сторін"
+
+msgid "Apply a director-facing aspect preset to native render settings"
+msgstr "Застосувати режисерську передуставу співвідношення сторін до нативних устав рендера"
+
+msgid "Aspect"
+msgstr "Бік"
+
 msgid "Custom Aspect Ratio"
 msgstr "Нетипове співвідношення сторін"
 
@@ -4207,15 +4216,6 @@ msgstr "Застосувати звичну передуставу фокусн�
 
 msgid "Lens"
 msgstr "Об'єктив"
-
-msgid "Set Aspect"
-msgstr "Задати співвідношення сторін"
-
-msgid "Apply a director-facing aspect preset to native render settings"
-msgstr "Застосувати режисерську передуставу співвідношення сторін до нативних устав рендера"
-
-msgid "Aspect"
-msgstr "Бік"
 
 msgid "Set Lens Type"
 msgstr "Задати тип об'єктива"
@@ -6272,6 +6272,69 @@ msgstr "Генерація сцени не вдалася"
 msgid "Skipping '{name}': exported file is {size:.1f}MB (max {limit}MB)"
 msgstr "Пропуск «{name}»: експортований файл має {size:.1f}MB (макс. {limit}MB)"
 
+msgid "Remove Background"
+msgstr ""
+
+msgid "Cut the subject out onto a transparent background"
+msgstr ""
+
+msgid "Cut Out…"
+msgstr ""
+
+msgid "Cut out what you describe onto a transparent background"
+msgstr ""
+
+msgid "Split into Layers"
+msgstr ""
+
+msgid "Separate the background and each element into full-size layers"
+msgstr ""
+
+msgid "Upscale to 2K"
+msgstr ""
+
+msgid "Upscale without changing the content"
+msgstr ""
+
+msgid "Upscale to 4K"
+msgstr ""
+
+msgid "Upscale to 8K"
+msgstr ""
+
+msgid "Upscale without changing the content (costs more)"
+msgstr ""
+
+msgid "Depth Map"
+msgstr "Карта глибини"
+
+msgid "A grayscale depth map aligned to the image (near is white)"
+msgstr ""
+
+msgid "Normal Map"
+msgstr "Карта нормалей"
+
+msgid "A tangent-space normal map aligned to the image"
+msgstr ""
+
+msgid "Vectorize to SVG…"
+msgstr ""
+
+msgid "Redraw the image as a layered SVG you can save"
+msgstr ""
+
+msgid "Edit Masked Area…"
+msgstr ""
+
+msgid "Change only the active mask's area and keep every other pixel"
+msgstr ""
+
+msgid "Describe what you want first"
+msgstr ""
+
+msgid "Make a mask on this image first (Magic Select, Box or Lasso)"
+msgstr ""
+
 msgid "PBR generation failed"
 msgstr "Генерація PBR не вдалася"
 
@@ -6749,26 +6812,8 @@ msgstr "Не вдалося надіслати завдання реконстр
 msgid "No image provided"
 msgstr "Зображення не надано"
 
-msgid "Image not uploaded"
-msgstr "Зображення не завантажено"
-
-msgid "No request_id in response"
-msgstr "У відповіді немає request_id"
-
-msgid "Segmentation timed out; please try again"
-msgstr "Час очікування сегментації минув; спробуйте ще раз"
-
-msgid "Empty mask response"
-msgstr "Порожня відповідь маски"
-
-msgid "Segmentation timed out"
-msgstr "Час очікування сегментації минув"
-
-msgid "Compression failed: {error}"
-msgstr "Стиснення не вдалося: {error}"
-
-msgid "No job_id in response"
-msgstr "У відповіді немає job_id"
+msgid "Couldn't prepare the image"
+msgstr ""
 
 msgid "Unsupported splat file type '{ext}' (expected .spz or .ply)"
 msgstr "Непідтримуваний тип файлу сплату «{ext}» (очікувався .spz або .ply)"
@@ -7049,8 +7094,8 @@ msgstr "Виберіть модель каталогу з підтримкою 2
 msgid "Optional direction"
 msgstr "Необов'язкова вказівка"
 
-msgid "Each component job generates the selected number of distinct views from its cutout and lossless SAM3 mask"
-msgstr "Кожне завдання компонента генерує вибрану кількість різних виглядів з його вирізу та маски SAM3 без втрат"
+msgid "Each component job generates the selected number of distinct views from its cutout and lossless mask"
+msgstr ""
 
 msgid "Generate {components} Component(s) × {views} View(s)"
 msgstr "Згенерувати компоненти ({components}) × вигляди ({views})"
@@ -7235,8 +7280,8 @@ msgstr "Чи триває запит API сегментації рамкою"
 msgid "Box Select Has Selection"
 msgstr "Вибір рамкою має виділення"
 
-msgid "Whether a valid box selection exists for SAM processing"
-msgstr "Чи існує дійсний вибір рамкою для обробки SAM"
+msgid "Whether a valid box selection exists for AI segmentation"
+msgstr ""
 
 msgid "Lasso Select SAM Pending"
 msgstr "SAM вибору ласо очікує"
@@ -7247,8 +7292,8 @@ msgstr "Чи триває запит API сегментації ласо/мас�
 msgid "Lasso Select Has Selection"
 msgstr "Вибір ласо має виділення"
 
-msgid "Whether a valid lasso selection exists for SAM refinement"
-msgstr "Чи існує дійсний вибір ласо для уточнення SAM"
+msgid "Whether a valid lasso selection exists for AI refinement"
+msgstr ""
 
 msgid "Lasso Creates Nodes"
 msgstr "Ласо створює вузли"
@@ -7763,6 +7808,12 @@ msgstr "Чи відкрив відпущений зв'язок меню прод
 msgid "Canvas position where the dragged link was released"
 msgstr "Позиція на полотні, де відпущено перетягуваний зв'язок"
 
+msgid "Image Tools"
+msgstr ""
+
+msgid "No image tools are available right now"
+msgstr ""
+
 msgid "Group name"
 msgstr "Назва групи"
 
@@ -8110,8 +8161,8 @@ msgstr "Кешоване зображення із застосованими н
 msgid "Compressed Image"
 msgstr "Стиснене зображення"
 
-msgid "Compressed version of image used for SAM segmentation"
-msgstr "Стиснена версія зображення для сегментації SAM"
+msgid "Compressed version of the image sent for AI segmentation"
+msgstr ""
 
 msgid "Scene Gen Job ID"
 msgstr "ID завдання генерації сцени"
@@ -8140,8 +8191,8 @@ msgstr "Постійний ID елемента мудборду вихідног
 msgid "Component Source Segment"
 msgstr "Вихідний сегмент компонента"
 
-msgid "Persistent SAM3 segment ID that guided this detail image"
-msgstr "Постійний ID сегмента SAM3, що керував цим деталізованим зображенням"
+msgid "Persistent segment ID that guided this detail image"
+msgstr ""
 
 msgid "Component Name"
 msgstr "Назва компонента"
@@ -8806,8 +8857,8 @@ msgstr "Кількість вибраних активних сегментів"
 msgid "Character Component Details"
 msgstr "Деталі компонентів персонажа"
 
-msgid "Settings for SAM3-guided component detail images"
-msgstr "Устави для деталізованих зображень компонентів, керованих SAM3"
+msgid "Settings for mask-guided component detail images"
+msgstr ""
 
 msgid "Image to 3D Subtab"
 msgstr "Підвкладка «Зображення у 3D»"
@@ -9085,8 +9136,8 @@ msgstr "Вибір мульти-ласо:"
 msgid "Draw another loop or press Enter to finish"
 msgstr "Намалюйте ще одну петлю або натисніть Enter, щоб завершити"
 
-msgid "Finish & Refine with SAM3"
-msgstr "Завершити й уточнити з SAM3"
+msgid "Finish & Refine with AI"
+msgstr ""
 
 msgid "No segments yet"
 msgstr "Сегментів ще немає"
@@ -9502,8 +9553,8 @@ msgstr "Видаляє всі штрихи анотацій з вибраног�
 msgid "Identify and Select"
 msgstr "Розпізнати й вибрати"
 
-msgid "Identify and select objects within box using SAM"
-msgstr "Розпізнає та вибирає об'єкти в межах коробки за допомогою SAM"
+msgid "Cut out the object inside the box with AI"
+msgstr ""
 
 msgid "No target image"
 msgstr "Немає цільового зображення"
@@ -9973,6 +10024,60 @@ msgstr "Зображення вставлено з буфера обміну"
 msgid "Failed to save clipboard image: {error}"
 msgstr "Не вдалося зберегти зображення з буфера обміну: {error}"
 
+msgid "Save SVG"
+msgstr ""
+
+msgid "Save the selected Vectorize result as an SVG file"
+msgstr ""
+
+msgid "Select a Vectorize result first"
+msgstr ""
+
+msgid "Couldn't save the SVG: {error}"
+msgstr ""
+
+msgid "SVG saved"
+msgstr ""
+
+msgid "Image Tool"
+msgstr ""
+
+msgid "Run an image tool on the selected image"
+msgstr ""
+
+msgid "Describe"
+msgstr ""
+
+msgid "What to cut out, which elements to split, or what the masked area should become"
+msgstr ""
+
+msgid "Run"
+msgstr ""
+
+msgid "e.g. the red chair"
+msgstr ""
+
+msgid "Optional: which elements to separate"
+msgstr ""
+
+msgid "Optional: how the vector version should look"
+msgstr ""
+
+msgid "e.g. a blue ceramic mug"
+msgstr ""
+
+msgid "Select one image first"
+msgstr ""
+
+msgid "No image model offers this tool right now"
+msgstr ""
+
+msgid "This is already running"
+msgstr ""
+
+msgid "Image tool failed"
+msgstr ""
+
 msgid "Generate 3D Model"
 msgstr "Генерування 3D-моделі"
 
@@ -10141,8 +10246,8 @@ msgstr "Референсне зображення не знайдено"
 msgid "Refine Selection"
 msgstr "Уточнити вибір"
 
-msgid "Refine lasso selection using SAM"
-msgstr "Уточнює вибір ласо за допомогою SAM"
+msgid "Refine the lasso selection into a clean cut-out with AI"
+msgstr ""
 
 msgid "No valid lasso loops"
 msgstr "Немає дійсних петель ласо"
@@ -10297,8 +10402,8 @@ msgstr "Видаляє сегмент"
 msgid "Upload for Segmentation"
 msgstr "Завантажити для сегментації"
 
-msgid "Upload image for AI segmentation"
-msgstr "Завантажує зображення для ШІ-сегментації"
+msgid "Prepare the image for AI segmentation"
+msgstr ""
 
 msgid "Image Index"
 msgstr "Індекс зображення"
@@ -10683,6 +10788,9 @@ msgstr "Сегмент у 3D"
 
 msgid "Open segment to 3D dialog for image segmentation and scene generation"
 msgstr "Відкриває діалог «Сегмент у 3D» для сегментації зображення та генерації сцени"
+
+msgid "Finish & Refine with SAM3"
+msgstr "Завершити й уточнити з SAM3"
 
 msgid "Segments ({count}):"
 msgstr ""
@@ -14696,9 +14804,6 @@ msgstr "Всі Канали"
 msgid "Bump Map"
 msgstr "Карта вигинів"
 
-msgid "Normal Map"
-msgstr "Карта нормалей"
-
 msgid "Bump + Normal Map"
 msgstr "Карта вигинів + нормалей"
 
@@ -15616,9 +15721,6 @@ msgid "Generate Mask with AI"
 msgstr ""
 
 msgid "Describe where the layer should show; AI generates a grayscale mask for it"
-msgstr ""
-
-msgid "Describe"
 msgstr ""
 
 msgid "What the mask shows, e.g. rust streaks, moss patches, chipped paint"
@@ -19755,23 +19857,26 @@ msgstr "Позначку додано на {name}"
 msgid "no 3D viewport is open"
 msgstr "не відкрито жодного 3D-вікна огляду"
 
-msgid "the viewport is in camera view"
-msgstr "вікно огляду у вигляді з камери"
-
 msgid "the viewport could not be frozen"
 msgstr "не вдалося заморозити вікно огляду"
 
 msgid "Cannot sketch: {reason}"
 msgstr "Неможливо створити ескіз: {reason}"
 
-msgid "Open a 3D viewport outside camera view (Numpad 0 leaves it), then try again."
-msgstr "Відкрийте 3D-вікно огляду не у вигляді з камери (Numpad 0 виходить із нього) і спробуйте ще раз."
+msgid "Open a 3D viewport, then try again."
+msgstr ""
 
 msgid "Sketch Viewport"
 msgstr "Ескіз у вікні огляду"
 
 msgid "Draw what to build or circle what to change on the 3D view. The Agent minimizes and shows your typed instructions. Enter sends; Escape or Done opens the drawing preview"
 msgstr "Дає змогу намалювати, що побудувати, або обвести, що змінити, у 3D-вигляді. Агент згортається й показує введені вами інструкції. Enter надсилає; Escape або «Готово» відкриває передогляд малюнка"
+
+msgid "Finish Sketch"
+msgstr ""
+
+msgid "Finish sketching and show the drawing preview, keeping your instructions"
+msgstr ""
 
 msgid "Undo Last Mark"
 msgstr "Скасувати останню позначку"
@@ -19796,9 +19901,6 @@ msgstr "Заморожує вікно огляду, щоб малювати на
 
 msgid "No 3D viewport to mark"
 msgstr "Немає 3D-вікна огляду для позначання"
-
-msgid "Leave camera view (Numpad 0) before marking"
-msgstr "Перед позначанням вийдіть із вигляду з камери (Numpad 0)"
 
 msgid "Could not freeze the viewport"
 msgstr "Не вдалося заморозити вікно огляду"
@@ -20282,9 +20384,6 @@ msgstr "Чи застосовано згенеровані матеріали"
 
 msgid "Last error message from Lookdev 360 generation"
 msgstr "Останнє повідомлення про помилку генерації Lookdev 360"
-
-msgid "Depth Map"
-msgstr "Карта глибини"
 
 msgid "Depth map image for lookdev generation"
 msgstr "Зображення карти глибини для генерації Lookdev"
@@ -21348,6 +21447,9 @@ msgstr "Надсилає повідомлення чату через WebSocket"
 
 msgid "Send shortcut text while preserving the main composer draft"
 msgstr "Надсилає текст швидкої команди, зберігаючи чернетку в основному полі введення"
+
+msgid "Leave draft text, media, and viewport marks in the composer"
+msgstr ""
 
 msgid "Converting handwriting…"
 msgstr "Перетворення рукописного введення…"
@@ -26131,6 +26233,9 @@ msgid "Banner art to draw"
 msgstr ""
 
 msgid "The account has no plan: ask for a subscription instead of an upgrade"
+msgstr ""
+
+msgid "Not enough memory to allocate the bake pixel buffer"
 msgstr ""
 
 msgid "Add a Paint Layer in the Layers panel to start painting"

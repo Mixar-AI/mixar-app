@@ -27,6 +27,7 @@ would lose the one thing a VLM can actually read.
 
 from __future__ import annotations
 
+import contextlib
 import os
 import time
 
@@ -127,7 +128,8 @@ def capture_region_still(context, window, area, region, name):
         # operator was invoked in (the Agent Bubble is its own window), and an
         # area/region override that disagrees with the context window is not a
         # coherent context.
-        with context.temp_override(window=window, area=area, region=region):
+        with context.temp_override(window=window, area=area, region=region), \
+                _camera_view_matches_region(scene, area, region):
             bpy.ops.render.opengl(write_still=True, view_context=True)
     except Exception as exc:  # noqa: BLE001
         logger.warning("Scribble mark: viewport capture failed: %s", exc, exc_info=True)
@@ -149,6 +151,97 @@ def capture_region_still(context, window, area, region, name):
         return None
 
     return _load_packed(path, name)
+
+
+@contextlib.contextmanager
+def _camera_view_matches_region(scene, area, region):
+    """In CAMERA view, render the whole region rather than the camera frame.
+
+    The region shows the view camera's frame letterboxed, panned and zoomed
+    inside it, while ``render.opengl`` in camera view renders only that
+    frame — so the still would not line up with what the user draws on. For
+    the capture, the view looks through a stand-in camera that frames the
+    region exactly (same position and lens, wider field, shift for the pan;
+    ``view_bake.camera_data_for_region``), at the region's resolution. The
+    still is then the region pixel for pixel, as in any other view, and
+    everything downstream (normalized ink, live-region raycasts, the baked
+    view camera) is unchanged. Outside camera view this does nothing.
+    """
+    space = area.spaces.active
+    rv3d = getattr(space, "region_3d", None)
+    if getattr(rv3d, "view_perspective", "") != "CAMERA":
+        yield
+        return
+    # render.opengl reads the VIEW's camera (``v3d->camera``, RNA
+    # ``space.camera``). It can be any object — Ctrl+Numpad0 looks through a
+    # light or a mesh — and the region letterboxes its frame all the same.
+    source = space.camera or scene.camera
+    if source is None:
+        yield
+        return
+
+    from .view_bake import camera_data_for_region
+
+    if getattr(source, "type", "") == "CAMERA":
+        clip = (source.data.clip_start, source.data.clip_end)
+    else:
+        clip = (space.clip_start, space.clip_end)
+    previous, previous_scene_camera = space.camera, scene.camera
+    # Looking through the stand-in turns a real camera into an object in
+    # front of it; its wireframe would land in the still the agent reads.
+    # Anything else (a light, a mesh) stays: it shows in the live view too,
+    # and hiding a light would change the shading.
+    layer = getattr(bpy.context, "view_layer", None)
+    hidden = (getattr(source, "type", "") == "CAMERA"
+              and _hide_in_view_layer(source, layer))
+    data = temp = None
+    try:
+        data = camera_data_for_region(
+            "mixar_mark_capture_cam", rv3d, region, space, clip=clip)
+        temp = bpy.data.objects.new("mixar_mark_capture_cam", data)
+        temp.matrix_world = rv3d.view_matrix.inverted_safe()
+        scene.collection.objects.link(temp)
+        space.camera = temp
+        yield
+    finally:
+        # The view (and, when it follows the scene camera, the scene) first,
+        # before anything that can raise: with ``use_local_camera`` off,
+        # writing space.camera also writes scene.camera, so the stand-in was
+        # the scene camera for the capture.
+        _quietly(setattr, space, "camera", previous)
+        if scene.camera != previous_scene_camera:
+            _quietly(setattr, scene, "camera", previous_scene_camera)
+        if hidden:
+            _quietly(source.hide_set, False, view_layer=layer)
+        if temp is not None:
+            _quietly(bpy.data.objects.remove, temp, do_unlink=True)
+        if data is not None:
+            _quietly(bpy.data.cameras.remove, data)
+
+
+def _hide_in_view_layer(obj, layer):
+    """Hide *obj* in *layer* for the capture. True only if it was hidden now.
+
+    ``hide_set(True)`` raises for an object with no Base in the layer (its
+    collection excluded, say), and that used to fail the whole capture."""
+    if layer is None:
+        return False
+    try:
+        if layer.objects.get(obj.name) != obj or obj.hide_get(view_layer=layer):
+            return False
+        obj.hide_set(True, view_layer=layer)
+        return True
+    except Exception as exc:  # noqa: BLE001 — a visible wireframe beats no still
+        logger.debug("Scribble mark: could not hide %s for the capture: %s", obj.name, exc)
+        return False
+
+
+def _quietly(func, *args, **kwargs):
+    """One restore step; a failure is logged and never skips the next one."""
+    try:
+        func(*args, **kwargs)
+    except Exception as exc:  # noqa: BLE001
+        logger.warning("Scribble mark: capture camera restore step failed: %s", exc)
 
 
 def _load_packed(path, name):

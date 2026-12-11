@@ -125,7 +125,7 @@ class Offline:
 
     def __init__(self, hide_media, state="absent", tools=None):
         self.hide_media, self.state, self.live = hide_media, state, tools
-        self.tasks, self.health, self.record, self.instance = set(), {}, None, None
+        self.tasks, self.health, self.record, self.instance = set(), {"ui_control": True}, None, None
 
     def readiness(self):
         return self.state, ""

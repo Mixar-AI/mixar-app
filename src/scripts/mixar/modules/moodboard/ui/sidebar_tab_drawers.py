@@ -67,7 +67,7 @@ def _draw_segment_to_3d(layout, context):
             row.scale_y = GENERATE_BUTTON_SCALE_Y
             row.operator(
                 "mixie.lasso_select_sam",
-                text="Finish & Refine with SAM3",
+                text="Finish & Refine with AI",
                 icon='MOD_MASK',
             )
 

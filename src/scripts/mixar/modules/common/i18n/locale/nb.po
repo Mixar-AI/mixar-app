@@ -4109,6 +4109,15 @@ msgstr "Forlat luftvisning"
 msgid "Return from the aerial view to the camera"
 msgstr "Gå tilbake fra luftvisningen til kameraet"
 
+msgid "Set Aspect"
+msgstr "Sett bildeformat"
+
+msgid "Apply a director-facing aspect preset to native render settings"
+msgstr "Bruk en regi-rettet forhåndsinnstilling for bildeformat på de innebygde gjengivelsesinnstillingene"
+
+msgid "Aspect"
+msgstr "Bildeformat"
+
 msgid "Custom Aspect Ratio"
 msgstr "Tilpasset bildeformat"
 
@@ -4207,15 +4216,6 @@ msgstr "Bruk en kjent forhåndsinnstilling for brennvidde på det gjeldende klip
 
 msgid "Lens"
 msgstr "Objektiv"
-
-msgid "Set Aspect"
-msgstr "Sett bildeformat"
-
-msgid "Apply a director-facing aspect preset to native render settings"
-msgstr "Bruk en regi-rettet forhåndsinnstilling for bildeformat på de innebygde gjengivelsesinnstillingene"
-
-msgid "Aspect"
-msgstr "Bildeformat"
 
 msgid "Set Lens Type"
 msgstr "Sett objektivtype"
@@ -6272,6 +6272,69 @@ msgstr "Scenegenerering mislyktes"
 msgid "Skipping '{name}': exported file is {size:.1f}MB (max {limit}MB)"
 msgstr "Hopper over '{name}': eksportert fil er {size:.1f}MB (maks. {limit}MB)"
 
+msgid "Remove Background"
+msgstr ""
+
+msgid "Cut the subject out onto a transparent background"
+msgstr ""
+
+msgid "Cut Out…"
+msgstr ""
+
+msgid "Cut out what you describe onto a transparent background"
+msgstr ""
+
+msgid "Split into Layers"
+msgstr ""
+
+msgid "Separate the background and each element into full-size layers"
+msgstr ""
+
+msgid "Upscale to 2K"
+msgstr ""
+
+msgid "Upscale without changing the content"
+msgstr ""
+
+msgid "Upscale to 4K"
+msgstr ""
+
+msgid "Upscale to 8K"
+msgstr ""
+
+msgid "Upscale without changing the content (costs more)"
+msgstr ""
+
+msgid "Depth Map"
+msgstr "Dybdekart"
+
+msgid "A grayscale depth map aligned to the image (near is white)"
+msgstr ""
+
+msgid "Normal Map"
+msgstr "Normalkart"
+
+msgid "A tangent-space normal map aligned to the image"
+msgstr ""
+
+msgid "Vectorize to SVG…"
+msgstr ""
+
+msgid "Redraw the image as a layered SVG you can save"
+msgstr ""
+
+msgid "Edit Masked Area…"
+msgstr ""
+
+msgid "Change only the active mask's area and keep every other pixel"
+msgstr ""
+
+msgid "Describe what you want first"
+msgstr ""
+
+msgid "Make a mask on this image first (Magic Select, Box or Lasso)"
+msgstr ""
+
 msgid "PBR generation failed"
 msgstr "PBR-generering mislyktes"
 
@@ -6749,26 +6812,8 @@ msgstr "Kunne ikke sende inn oppbyggingsjobben"
 msgid "No image provided"
 msgstr "Ingen bilde oppgitt"
 
-msgid "Image not uploaded"
-msgstr "Bildet er ikke lastet opp"
-
-msgid "No request_id in response"
-msgstr "Ingen request_id i svaret"
-
-msgid "Segmentation timed out; please try again"
-msgstr "Segmentering fikk tidsavbrudd. Prøv igjen"
-
-msgid "Empty mask response"
-msgstr "Tomt maskesvar"
-
-msgid "Segmentation timed out"
-msgstr "Segmentering fikk tidsavbrudd"
-
-msgid "Compression failed: {error}"
-msgstr "Komprimering mislyktes: {error}"
-
-msgid "No job_id in response"
-msgstr "Ingen job_id i svaret"
+msgid "Couldn't prepare the image"
+msgstr ""
 
 msgid "Unsupported splat file type '{ext}' (expected .spz or .ply)"
 msgstr "Splat-filtypen '{ext}' støttes ikke (forventet .spz eller .ply)"
@@ -7049,8 +7094,8 @@ msgstr "Velg en katalogmodell som støtter 2+ referansebilder"
 msgid "Optional direction"
 msgstr "Valgfri retning"
 
-msgid "Each component job generates the selected number of distinct views from its cutout and lossless SAM3 mask"
-msgstr "Hver komponentjobb genererer det valgte antallet ulike visninger fra utklippet og den tapsfrie SAM3-masken"
+msgid "Each component job generates the selected number of distinct views from its cutout and lossless mask"
+msgstr ""
 
 msgid "Generate {components} Component(s) × {views} View(s)"
 msgstr "Generer komponenter: {components} × visninger: {views}"
@@ -7235,8 +7280,8 @@ msgstr "Om en API-forespørsel for bokssegmentering pågår"
 msgid "Box Select Has Selection"
 msgstr "Boksvalg har utvalg"
 
-msgid "Whether a valid box selection exists for SAM processing"
-msgstr "Om et gyldig boksutvalg finnes for SAM-behandling"
+msgid "Whether a valid box selection exists for AI segmentation"
+msgstr ""
 
 msgid "Lasso Select SAM Pending"
 msgstr "Lassovalg SAM venter"
@@ -7247,8 +7292,8 @@ msgstr "Om en API-forespørsel for lasso-/maskesegmentering pågår"
 msgid "Lasso Select Has Selection"
 msgstr "Lassovalg har utvalg"
 
-msgid "Whether a valid lasso selection exists for SAM refinement"
-msgstr "Om et gyldig lassoutvalg finnes for SAM-forfining"
+msgid "Whether a valid lasso selection exists for AI refinement"
+msgstr ""
 
 msgid "Lasso Creates Nodes"
 msgstr "Lasso oppretter noder"
@@ -7763,6 +7808,12 @@ msgstr "Om en sluppet kobling åpnet fortsettelsesmenyen"
 msgid "Canvas position where the dragged link was released"
 msgstr "Lerretposisjon der den dratte koblingen ble sluppet"
 
+msgid "Image Tools"
+msgstr ""
+
+msgid "No image tools are available right now"
+msgstr ""
+
 msgid "Group name"
 msgstr "Gruppenavn"
 
@@ -8110,8 +8161,8 @@ msgstr "Bufret bilde med segmentoverlegg"
 msgid "Compressed Image"
 msgstr "Komprimert bilde"
 
-msgid "Compressed version of image used for SAM segmentation"
-msgstr "Komprimert versjon av bildet som brukes til SAM-segmentering"
+msgid "Compressed version of the image sent for AI segmentation"
+msgstr ""
 
 msgid "Scene Gen Job ID"
 msgstr "Scenegenereringsjobb-ID"
@@ -8140,8 +8191,8 @@ msgstr "Vedvarende moodboard-element-ID for kildefigurreferansen"
 msgid "Component Source Segment"
 msgstr "Kildesegment for komponent"
 
-msgid "Persistent SAM3 segment ID that guided this detail image"
-msgstr "Vedvarende SAM3-segment-ID som styrte dette detaljbildet"
+msgid "Persistent segment ID that guided this detail image"
+msgstr ""
 
 msgid "Component Name"
 msgstr "Komponentnavn"
@@ -8806,8 +8857,8 @@ msgstr "Antall valgte gjeldende segmenter"
 msgid "Character Component Details"
 msgstr "Detaljer for figurkomponenter"
 
-msgid "Settings for SAM3-guided component detail images"
-msgstr "Innstillinger for SAM3-styrte komponentdetaljbilder"
+msgid "Settings for mask-guided component detail images"
+msgstr ""
 
 msgid "Image to 3D Subtab"
 msgstr "Underfane for bilde til 3D"
@@ -9085,8 +9136,8 @@ msgstr "Flerlasso-utvalg:"
 msgid "Draw another loop or press Enter to finish"
 msgstr "Tegn en ny løkke, eller trykk Enter for å fullføre"
 
-msgid "Finish & Refine with SAM3"
-msgstr "Fullfør og finjuster med SAM3"
+msgid "Finish & Refine with AI"
+msgstr ""
 
 msgid "No segments yet"
 msgstr "Ingen segmenter ennå"
@@ -9502,8 +9553,8 @@ msgstr "Fjern alle merknadsstrøk fra det valgte bildet."
 msgid "Identify and Select"
 msgstr "Identifiser og velg"
 
-msgid "Identify and select objects within box using SAM"
-msgstr "Identifiser og velg objekter i boksen med SAM"
+msgid "Cut out the object inside the box with AI"
+msgstr ""
 
 msgid "No target image"
 msgstr "Ingen målbilde"
@@ -9973,6 +10024,60 @@ msgstr "Limte inn bilde fra utklippstavlen"
 msgid "Failed to save clipboard image: {error}"
 msgstr "Kunne ikke lagre bildet fra utklippstavlen: {error}"
 
+msgid "Save SVG"
+msgstr ""
+
+msgid "Save the selected Vectorize result as an SVG file"
+msgstr ""
+
+msgid "Select a Vectorize result first"
+msgstr ""
+
+msgid "Couldn't save the SVG: {error}"
+msgstr ""
+
+msgid "SVG saved"
+msgstr ""
+
+msgid "Image Tool"
+msgstr ""
+
+msgid "Run an image tool on the selected image"
+msgstr ""
+
+msgid "Describe"
+msgstr ""
+
+msgid "What to cut out, which elements to split, or what the masked area should become"
+msgstr ""
+
+msgid "Run"
+msgstr ""
+
+msgid "e.g. the red chair"
+msgstr ""
+
+msgid "Optional: which elements to separate"
+msgstr ""
+
+msgid "Optional: how the vector version should look"
+msgstr ""
+
+msgid "e.g. a blue ceramic mug"
+msgstr ""
+
+msgid "Select one image first"
+msgstr ""
+
+msgid "No image model offers this tool right now"
+msgstr ""
+
+msgid "This is already running"
+msgstr ""
+
+msgid "Image tool failed"
+msgstr ""
+
 msgid "Generate 3D Model"
 msgstr "Generer 3D-modell"
 
@@ -10141,8 +10246,8 @@ msgstr "Fant ikke referansebildet"
 msgid "Refine Selection"
 msgstr "Finjuster utvalg"
 
-msgid "Refine lasso selection using SAM"
-msgstr "Finjuster lassoutvalg med SAM"
+msgid "Refine the lasso selection into a clean cut-out with AI"
+msgstr ""
 
 msgid "No valid lasso loops"
 msgstr "Ingen gyldige lassoløkker"
@@ -10297,8 +10402,8 @@ msgstr "Slett et segment"
 msgid "Upload for Segmentation"
 msgstr "Last opp for segmentering"
 
-msgid "Upload image for AI segmentation"
-msgstr "Last opp bilde for KI-segmentering"
+msgid "Prepare the image for AI segmentation"
+msgstr ""
 
 msgid "Image Index"
 msgstr "Bildeindeks"
@@ -10683,6 +10788,9 @@ msgstr "Segment til 3D"
 
 msgid "Open segment to 3D dialog for image segmentation and scene generation"
 msgstr "Åpne dialog for segment til 3D for bildesegmentering og scenegenerering"
+
+msgid "Finish & Refine with SAM3"
+msgstr "Fullfør og finjuster med SAM3"
 
 msgid "Segments ({count}):"
 msgstr "Segmenter ({count}):"
@@ -14696,9 +14804,6 @@ msgstr "Alle kanaler"
 msgid "Bump Map"
 msgstr "Ujevnhetskart"
 
-msgid "Normal Map"
-msgstr "Normalkart"
-
 msgid "Bump + Normal Map"
 msgstr "Ujevnhet + normalkart"
 
@@ -15616,9 +15721,6 @@ msgid "Generate Mask with AI"
 msgstr ""
 
 msgid "Describe where the layer should show; AI generates a grayscale mask for it"
-msgstr ""
-
-msgid "Describe"
 msgstr ""
 
 msgid "What the mask shows, e.g. rust streaks, moss patches, chipped paint"
@@ -19755,23 +19857,26 @@ msgstr "Markering lagt til på {name}"
 msgid "no 3D viewport is open"
 msgstr "ingen 3D-visningsport er åpen"
 
-msgid "the viewport is in camera view"
-msgstr "visningsporten er i kameravisning"
-
 msgid "the viewport could not be frozen"
 msgstr "visningsporten kunne ikke fryses"
 
 msgid "Cannot sketch: {reason}"
 msgstr "Kan ikke skissere: {reason}"
 
-msgid "Open a 3D viewport outside camera view (Numpad 0 leaves it), then try again."
-msgstr "Åpne en 3D-visningsport utenfor kameravisning (nummertast 0 forlater den), og prøv igjen."
+msgid "Open a 3D viewport, then try again."
+msgstr ""
 
 msgid "Sketch Viewport"
 msgstr "Skissevisningsport"
 
 msgid "Draw what to build or circle what to change on the 3D view. The Agent minimizes and shows your typed instructions. Enter sends; Escape or Done opens the drawing preview"
 msgstr "Tegn det som skal bygges, eller ring rundt det som skal endres, i 3D-visningen. Agenten minimeres og viser instruksjonene du skriver. Enter sender; Escape eller Ferdig åpner forhåndsvisningen av tegningen"
+
+msgid "Finish Sketch"
+msgstr ""
+
+msgid "Finish sketching and show the drawing preview, keeping your instructions"
+msgstr ""
 
 msgid "Undo Last Mark"
 msgstr "Angre siste markering"
@@ -19796,9 +19901,6 @@ msgstr "Frys visningsporten og tegn markeringer på den for agenten"
 
 msgid "No 3D viewport to mark"
 msgstr "Ingen 3D-visningsport å markere"
-
-msgid "Leave camera view (Numpad 0) before marking"
-msgstr "Forlat kameravisning (nummertast 0) før du markerer"
 
 msgid "Could not freeze the viewport"
 msgstr "Kunne ikke fryse visningsporten"
@@ -20282,9 +20384,6 @@ msgstr "Om genererte materialer er brukt"
 
 msgid "Last error message from Lookdev 360 generation"
 msgstr "Siste feilmelding fra Lookdev 360-generering"
-
-msgid "Depth Map"
-msgstr "Dybdekart"
 
 msgid "Depth map image for lookdev generation"
 msgstr "Dybdekartbilde for Lookdev-generering"
@@ -21348,6 +21447,9 @@ msgstr "Send en chatmelding via WebSocket"
 
 msgid "Send shortcut text while preserving the main composer draft"
 msgstr "Send snarveistekst og behold utkastet i hovedfeltet"
+
+msgid "Leave draft text, media, and viewport marks in the composer"
+msgstr ""
 
 msgid "Converting handwriting…"
 msgstr "Konverterer håndskrift…"
@@ -26131,6 +26233,9 @@ msgid "Banner art to draw"
 msgstr ""
 
 msgid "The account has no plan: ask for a subscription instead of an upgrade"
+msgstr ""
+
+msgid "Not enough memory to allocate the bake pixel buffer"
 msgstr ""
 
 msgid "Add a Paint Layer in the Layers panel to start painting"
