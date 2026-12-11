@@ -178,11 +178,19 @@ def scrolled_click_creates(qa, host, labels):
     time.sleep(.5)
     templates, _arrows = check(qa, host, labels)
     whole = next(w for w in templates if w['rect'] == w['layout_rect'] and w['text'] != labels[0])
-    before = qa.eval('result=len(drv.main_window().scene.mixie_moodboard_action_nodes)')
+    # Add Mesh makes an asset node; every other template an action node.
+    counts = ('s=drv.main_window().scene;'
+              'result=[len(s.mixie_moodboard_action_nodes),len(s.mixie_moodboard_asset_nodes)]')
+    before = qa.eval(counts)
     x, y = arrow_center(whole)
     qa.cmd('click_xy', x=x, y=y)
-    qa.wait(f'len(drv.main_window().scene.mixie_moodboard_action_nodes) == {before + 1}',
-            timeout=5)
+    qa.wait('(lambda s: len(s.mixie_moodboard_action_nodes) + len(s.mixie_moodboard_asset_nodes))'
+            f'(drv.main_window().scene) == {sum(before) + 1}', timeout=5)
+    after = qa.eval(counts)
+    if whole['text'] == 'Add Mesh':
+        require(after == [before[0], before[1] + 1], f'Add Mesh made no mesh node: {after}')
+        return whole['text']
+    require(after == [before[0] + 1, before[1]], f'Expected one action node: {after}')
     node = qa.eval('n=drv.main_window().scene.mixie_moodboard_action_nodes[-1];'
                    'result=[n.state, n.job_id]')
     require(node == ['DRAFT', ''], f'Scrolled template click submitted work: {node}')
