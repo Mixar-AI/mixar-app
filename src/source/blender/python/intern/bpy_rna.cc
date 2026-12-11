@@ -73,6 +73,7 @@
 #include "../generic/idprop_py_api.hh" /* For IDprop lookups. */
 #include "../generic/idprop_py_ui_api.hh"
 #include "../generic/idprop_py_liveness.hh" /* MIXAR-2031 */
+#include "bpy_rna_node_liveness.hh" /* MIXAR-2232 */
 #include "../generic/py_capi_rna.hh"
 #include "../generic/py_capi_utils.hh"
 #include "../generic/python_compat.hh" /* IWYU pragma: keep. */
@@ -7739,8 +7740,14 @@ static int pyrna_struct_init(PyObject *self, PyObject *args, PyObject * /*kwds*/
     return -1;
   }
 
+  /* MIXAR-2232 begin */
+  if (self_struct->ptr) {
+    BPy_rna_node_liveness_untrack(&self_struct->ptr.value());
+  }
+  /* MIXAR-2232 end */
   self_struct->ptr.reset();
   self_struct->ptr = *ptr;
+  BPy_rna_node_liveness_track(&self_struct->ptr.value()); /* MIXAR-2232 */
 
   return 0;
 }
@@ -7786,6 +7793,11 @@ static void pyrna_struct_dealloc(PyObject *self)
   }
 #endif /* !USE_PYRNA_STRUCT_REFERENCE */
 
+  /* MIXAR-2232 begin */
+  if (self_struct->ptr) {
+    BPy_rna_node_liveness_untrack(&self_struct->ptr.value());
+  }
+  /* MIXAR-2232 end */
   self_struct->ptr.~optional();
 
   Py_TYPE(self)->tp_free(self);
@@ -8131,8 +8143,14 @@ static int pyrna_property_init(PyObject *self, PyObject *args, PyObject * /*kwds
     prop = base_property->prop;
   }
 
+  /* MIXAR-2232 begin */
+  if (self_property->ptr) {
+    BPy_rna_node_liveness_untrack(&self_property->ptr.value());
+  }
+  /* MIXAR-2232 end */
   self_property->ptr = *ptr;
   self_property->prop = prop;
+  BPy_rna_node_liveness_track(&self_property->ptr.value()); /* MIXAR-2232 */
 
   return 0;
 }
@@ -8150,6 +8168,11 @@ static void pyrna_property_dealloc(PyObject *self)
   }
 #endif
 
+  /* MIXAR-2232 begin */
+  if (self_property->ptr) {
+    BPy_rna_node_liveness_untrack(&self_property->ptr.value());
+  }
+  /* MIXAR-2232 end */
   self_property->ptr.~optional();
 
   Py_TYPE(self)->tp_free(self);
@@ -8206,7 +8229,13 @@ static int pyrna_property_array_init(PyObject *self, PyObject *args, PyObject * 
   self_property->prop = prop;
   self_property->arraydim = 0;
   self_property->arrayoffset = 0;
+  /* MIXAR-2232 begin */
+  if (self_property->ptr) {
+    BPy_rna_node_liveness_untrack(&self_property->ptr.value());
+  }
+  /* MIXAR-2232 end */
   self_property->ptr = *ptr;
+  BPy_rna_node_liveness_track(&self_property->ptr.value()); /* MIXAR-2232 */
 
   return 0;
 }
@@ -9060,6 +9089,7 @@ bool pyrna_id_CheckPyObject(PyObject *obj)
 
 void BPY_rna_init()
 {
+  BPy_rna_node_liveness_init(); /* MIXAR-2232 */
 #ifdef USE_MATHUTILS /* Register mathutils callbacks, ok to run more than once. */
   mathutils_rna_array_cb_index = Mathutils_RegisterCallback(&mathutils_rna_array_cb);
   mathutils_rna_matrix_cb_index = Mathutils_RegisterCallback(&mathutils_rna_matrix_cb);
