@@ -177,7 +177,7 @@ def undo_once(qa):
 
 
 def menu_hides_workflow(qa):
-    open_add_menu(qa, 'VIEW_3D')
+    open_add_menu(qa, 'MIXIE')
     texts = {w['text'] for w in qa.find(op=ADD, popup=True)['widgets']}
     require('Generate Image' in texts and LABEL not in texts,
             f'Without a reference limit the workflow must be hidden: {texts}')

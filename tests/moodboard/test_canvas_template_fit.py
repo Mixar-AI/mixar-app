@@ -121,3 +121,6 @@ def test_qa_replays_reach_templates_the_strip_scrolled_away():
     drop = sheet.split("def drop_workflow(", 1)[1].split("\ndef ", 1)[0]
     assert drop.index("reveal(qa, 'MIXIE', LABEL)") < drop.index("qa.cmd('drag'")
     assert "def reveal(qa, host, label):" in scroll
+    # Shift+A goes over the board the replay restored (the MIXIE editor);
+    # over a plain 3D viewport it is Blender's Add menu.
+    assert "open_add_menu(qa, 'MIXIE')" in sheet.split("def menu_hides_workflow(", 1)[1]
