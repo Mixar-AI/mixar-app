@@ -49,6 +49,7 @@ PASSIVE_MODALS = frozenset({
     "MIXIE_OT_train_asset_model",
     "MIXIE_OT_search_assets",
     "MIXIE_OT_refresh_asset_status",
+    "MIXIE_OT_refresh_libraries",
     "MIXIE_OT_delete_asset_embeddings",
     "MIXIE_CHAT_OT_snip_image",
     "MIXAR_OT_credits_banner",

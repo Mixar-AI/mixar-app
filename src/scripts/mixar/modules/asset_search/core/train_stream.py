@@ -212,6 +212,8 @@ def _post_stream(stream, mode, removed_assets, operator):
 
             files_list = _read_batch_files(batch["files"])
             pacer.wait()
+            if stream.aborted:
+                return
             logger.debug("[Asset Training] Uploading streamed batch %d (%d images)",
                          sent + 1, len(files_list))
             resp = client.post(
@@ -252,6 +254,8 @@ def _post_stream(stream, mode, removed_assets, operator):
             operator._upload_done = sent
             operator._upload_embedded = total_embedded
 
+        if stream.aborted:
+            return
         if sent == 0:
             # Nothing was rendered — but removals still have to reach the
             # server (and carry the checksum), same as the batch-less path in
