@@ -17,6 +17,7 @@ crash-loop guard are unit-tested without Blender.
 
 from __future__ import annotations
 
+from concurrent.futures import ThreadPoolExecutor
 import json
 import os
 import shutil
@@ -235,8 +236,13 @@ class Journal:
     """The manifest of THIS launch, kept in step with what is on disk."""
 
     def __init__(self, root: str, pid: int, app_version: str = "", now: float | None = None,
-                 session: str = "", app_session_id: str = ""):
+                 session: str = "", app_session_id: str = "", *, defer_cleanup: bool = False):
         now = time.time() if now is None else now
+        # Only the GUI defers cleanup. The worker receives immutable paths, never
+        # the journal, live manifest or Blender data.
+        self._cleanup = (ThreadPoolExecutor(max_workers=1, thread_name_prefix="recovery-cleanup")
+                         if defer_cleanup else None)
+        self._next_seq = 1
         self.root = root
         self.session = session or new_session_id(now, pid)
         self.dir = os.path.join(root, self.session)
@@ -269,11 +275,28 @@ class Journal:
     def seq(self) -> int:
         return max((int(p.get("seq", 0)) for p in self.data["save_points"]), default=0)
 
+    def _retire(self, points) -> None:
+        """Only called after the manifest no longer refers to these files."""
+        for point in points:
+            path = point["file"]
+            if self._cleanup is None:
+                _remove(path)
+            else:
+                try:
+                    self._cleanup.submit(_remove, path)
+                except RuntimeError:
+                    # Thread shutdown or exhaustion. Clean exit / prune will
+                    # reclaim any unreferenced files with the session folder.
+                    pass
+
     # -- save points ---------------------------------------------------------
     def add_save_point(self, src: str, *, now: float, reason: str, cost_s: float,
                        original_path: str, scenes=(), agent_scenes=(), jobs=()) -> dict:
         """Move the freshly written file in as the newest save point."""
-        seq = self.seq + 1
+        # A user save or document switch clears the list. Never recycle its
+        # filenames while a delayed unlink might still be pending.
+        seq = self._next_seq
+        self._next_seq += 1
         filename = f"sp-{seq}.mixar"
         dst = os.path.join(self.dir, filename)
         move_file(src, dst)
@@ -290,10 +313,19 @@ class Journal:
             "jobs": list(jobs),
         }
         points = self.data["save_points"] + [record]
-        for old in points[:-KEEP_SAVE_POINTS]:
-            _remove(old["file"])
-        self.data["save_points"] = points[-KEEP_SAVE_POINTS:]
-        self.flush()
+        kept = points[-KEEP_SAVE_POINTS:]
+        try:
+            write_manifest(self.dir, dict(self.data, save_points=kept))
+        except OSError:
+            # Preserve the previous fallback chain. On the same volume, also
+            # put the new file back where native autosave discovery looks.
+            try:
+                os.replace(dst, src)
+            except OSError:
+                pass  # Keep the unfiled copy rather than lose it.
+            raise
+        self.data["save_points"] = kept
+        self._retire(points[:-KEEP_SAVE_POINTS])
         self.release_inherited()
         return record
 
@@ -324,18 +356,18 @@ class Journal:
         """The artist saved: the project file is now the newest state."""
         self.data["project_saved"] = {"path": path, "at": now}
         self.data["document_path"] = path
-        for point in self.data["save_points"]:
-            _remove(point["file"])
+        retired = self.data["save_points"]
         self.data["save_points"] = []
         self.flush()
+        self._retire(retired)
 
     def reset_document(self, path: str) -> None:
         """Another file was opened: what we held belonged to the one before."""
-        for point in self.data["save_points"]:
-            _remove(point["file"])
+        retired = self.data["save_points"]
         self.data.update(document_path=path or "", project_saved=None,
                          save_points=[], snapshots=[], inherited_points=[])
         self.flush()
+        self._retire(retired)
 
     def set_inherited(self, points: list) -> None:
         self.data["inherited_points"] = list(points)
@@ -358,6 +390,8 @@ class Journal:
     def close_clean(self) -> None:
         """Clean quit: nothing to recover, so nothing is kept."""
         inherited = self.data.get("inherited_points") or []
+        if self._cleanup is not None:
+            self._cleanup.shutdown(wait=True)
         if self._lock_fd is not None:
             _unlock_fd(self._lock_fd)
             try:

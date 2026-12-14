@@ -916,7 +916,7 @@ def register() -> None:
     try:
         version = getattr(bpy.app, "version_string", "") or ""
         _state["journal"] = journal.Journal(root, os.getpid(), app_version=version, now=_now(),
-                                            app_session_id=telemetry.app_session_id())
+                                            app_session_id=telemetry.app_session_id(), defer_cleanup=True)
     except Exception as e:  # noqa: BLE001
         logger.warning(f"[RECOVERY] journal unavailable, save points off: {e}")
         return
