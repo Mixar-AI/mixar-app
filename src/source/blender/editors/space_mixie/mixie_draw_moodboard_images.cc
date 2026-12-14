@@ -72,7 +72,11 @@ void mixie_draw_moodboard_media_preview(Image *image, const rctf &bounds)
   const float scale = std::min(scale_x, scale_y);
   const float width = source_w * scale, height = source_h * scale;
   const float x = BLI_rctf_cent_x(&bounds) - width * 0.5f, y = BLI_rctf_cent_y(&bounds) - height * 0.5f;
+  /* The sRGB cache holds straight-alpha bytes: blend them as such. */
+  const GPUBlend previous_blend = GPU_blend_get();
+  GPU_blend(GPU_BLEND_ALPHA);
   draw_gpu_texture_quad(texture, x, y, width, height);
+  GPU_blend(previous_blend);
 }
 /** \} */
 
@@ -223,8 +227,13 @@ void mixie_draw_moodboard_images(const bContext *C, View2D *v2d)
 
           mixie_draw_moodboard_media_frame(pos_x, pos_y, display_width, display_height, is_selected);
 
-          /* Draw using cached GPU texture */
-          GPU_blend(GPU_BLEND_ALPHA_PREMULT);
+          /* Byte images (our sRGB cache, movies) hold STRAIGHT alpha, as 8-bit
+           * ImBufs always do; only Blender's own float GPU textures are
+           * premultiplied. Premultiplied blending of straight bytes adds the
+           * colour hidden under transparent pixels onto the canvas, so a
+           * cut-out showed its whole source photo, brightened. */
+          const bool straight_alpha = is_srgb_image || image->source == IMA_SRC_MOVIE;
+          GPU_blend(straight_alpha ? GPU_BLEND_ALPHA : GPU_BLEND_ALPHA_PREMULT);
           GPU_texture_filter_mode(gpu_tex, true);
           draw_gpu_texture_quad(gpu_tex, pos_x, pos_y, display_width, display_height);
           GPU_blend(GPU_BLEND_NONE);
@@ -286,7 +295,8 @@ void mixie_draw_moodboard_images(const bContext *C, View2D *v2d)
             /* Draw image using immediate mode (fallback).
              * Use GPU_SHADER_3D_IMAGE to display without color management transformations. */
             PixelBitmapDrawer drawer(GPU_SHADER_3D_IMAGE);
-            GPU_blend(GPU_BLEND_ALPHA_PREMULT);
+            /* Float buffers are premultiplied, byte buffers straight. */
+            GPU_blend(ibuf->float_buffer.data ? GPU_BLEND_ALPHA_PREMULT : GPU_BLEND_ALPHA);
 
             if (ibuf->float_buffer.data) {
               drawer.draw(pos_x,

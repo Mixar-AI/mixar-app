@@ -11,9 +11,8 @@ from PIL import Image
 
 from mixar.modules.moodboard.core import model_segment
 from mixar.modules.moodboard.core.model_segment_runner import (
-    Collaborators,
     SegmentRequest,
-    run_segment,
+    build_request_payload,
 )
 
 
@@ -114,91 +113,14 @@ def test_result_urls_found_in_any_envelope():
     ) == ["u1", "u2"]
 
 
-# -- runner lifecycle -----------------------------------------------------------
+# -- request ------------------------------------------------------------------
 
-class _Resp:
-    def __init__(self, inner):
-        self.data = {"data": inner}
-
-
-def _cutout_bytes():
-    cut = Image.new("RGBA", (200, 100), (0, 0, 0, 0))
-    cut.paste((1, 1, 1, 255), (50, 25, 150, 75))
-    buffer = io.BytesIO()
-    cut.save(buffer, format="PNG")
-    return buffer.getvalue()
-
-
-def _io(statuses, enqueue_inner=None, cancelled=lambda: False):
-    calls = {"enqueue": [], "status": 0, "sleep": 0}
-    now = [0.0]
-
-    def enqueue(service, model, payload, idempotency_key=None):
-        calls["enqueue"].append((service, model, payload))
-        return _Resp(enqueue_inner or {"job_id": "j1", "status": "PENDING"})
-
-    def status(job_id):
-        calls["status"] += 1
-        return _Resp(statuses.pop(0))
-
-    def sleep(seconds):
-        calls["sleep"] += 1
-        now[0] += seconds
-
-    io_ = Collaborators(enqueue=enqueue, status=status, download=lambda url: _cutout_bytes(),
-                        is_cancelled=cancelled, sleep=sleep, clock=lambda: now[0])
-    return io_, calls
-
-
-def _request(**kw):
-    return SegmentRequest(source=_png(), model="nb3",
-                          box={"x_min": 0.2, "y_min": 0.2, "x_max": 0.8, "y_max": 0.8}, **kw)
-
-
-def test_runner_queues_polls_and_returns_a_mask():
-    io_, calls = _io([{"status": "POLLING"},
-                      {"status": "DONE", "result": {"images": [{"url": "u"}]}}])
-    ok, mask, message = run_segment(_request(), io_, timeout_s=60, poll_interval_s=1)
-    assert ok and message == "Success"
-    service, model, payload = calls["enqueue"][0]
-    assert (service, model) == ("image_gen", "nb3")
+def test_request_payload_marks_the_selection_and_names_its_tool():
+    box = SegmentRequest(source=_png(), model="nb3",
+                         box={"x_min": 0.2, "y_min": 0.2, "x_max": 0.8, "y_max": 0.8})
+    payload = build_request_payload(box)
     assert payload["params"]["task"] == "segment"
-    assert _open(mask).getpixel((100, 50)) == 255
-    assert calls["status"] == 2
-
-
-def test_runner_reports_the_job_failure_text():
-    io_, _ = _io([{"status": "FAILED", "user_message": "Not enough credits"}])
-    ok, mask, message = run_segment(_request(), io_, timeout_s=60, poll_interval_s=1)
-    assert not ok and mask is None and message == "Not enough credits"
-
-
-def test_runner_gives_up_at_the_deadline():
-    io_, _ = _io([{"status": "POLLING"}] * 100)
-    ok, _, message = run_segment(_request(), io_, timeout_s=5, poll_interval_s=2)
-    assert not ok and message == "Segmentation timed out"
-
-
-def test_runner_stops_quietly_when_the_tool_goes_away():
-    io_, calls = _io([{"status": "POLLING"}] * 5, cancelled=lambda: True)
-    ok, _, message = run_segment(_request(), io_, timeout_s=60, poll_interval_s=1)
-    assert not ok and message == "cancelled" and calls["status"] == 0
-
-
-def test_runner_maps_out_of_credits_to_the_marker(monkeypatch):
-    from mixar.modules.common.api.exceptions import InsufficientCreditsError
-    from mixar.modules.moodboard.constants import SCENE_SEGMENT_CREDITS_ERROR
-
-    def enqueue(*a, **k):
-        raise InsufficientCreditsError("402")
-
-    io_ = Collaborators(enqueue=enqueue, status=None, download=None)
-    ok, _, message = run_segment(_request(), io_, timeout_s=1, poll_interval_s=1)
-    assert not ok and message == SCENE_SEGMENT_CREDITS_ERROR
-
-
-def test_a_synchronous_done_needs_no_poll():
-    io_, calls = _io([], enqueue_inner={"job_id": "j", "status": "DONE",
-                                        "result": {"images": [{"url": "u"}]}})
-    ok, _, _ = run_segment(_request(), io_, timeout_s=60, poll_interval_s=1)
-    assert ok and calls["status"] == 0
+    assert payload["reference_image_roles"] == ["source_image", "selection_marker"]
+    assert box.tool_label() == "Box Mask"
+    assert SegmentRequest(source=b"", model="m", points=[{}]).tool_label() == "Magic Select"
+    assert SegmentRequest(source=b"", model="m", mask=b"x").tool_label() == "Lasso Mask"

@@ -43,13 +43,32 @@
 
 namespace blender::ed::mixie {
 
-void moodboard_media_action_row_rect(const rctf &media_rect, rctf *r_row)
+bool moodboard_media_has_result_views(PointerRNA *media)
+{
+  PropertyRNA *prop = RNA_struct_find_property(media, "mask_view_mask");
+  return prop && RNA_property_pointer_get(media, prop).data != nullptr;
+}
+
+float moodboard_media_card_actions_width(const bool has_result_views)
+{
+  const float width = moodboard_node_card_actions_width(true);
+  if (!has_result_views) {
+    return width;
+  }
+  const float button = MOODBOARD_NODE_HEADER_ROW_H * UI_SCALE_FAC;
+  return width + button +
+         ui::mixar_density_metrics(ui::MixarDensity::Compact, UI_SCALE_FAC).gap;
+}
+
+void moodboard_media_action_row_rect(const rctf &media_rect,
+                                     const bool has_result_views,
+                                     rctf *r_row)
 {
   /* ONE definition of where the row sits, shared with the selected-media label
    * painter: the name is left-aligned above the tile and this row is
    * right-aligned above it. Titles reserve this row's width. */
   const float height = MOODBOARD_NODE_HEADER_ROW_H * UI_SCALE_FAC;
-  const float width = moodboard_node_card_actions_width(true);
+  const float width = moodboard_media_card_actions_width(has_result_views);
   r_row->ymin = media_rect.ymax + MOODBOARD_NODE_HEADER_LIFT * UI_SCALE_FAC;
   r_row->ymax = r_row->ymin + height;
   r_row->xmax = media_rect.xmax;
@@ -58,7 +77,8 @@ void moodboard_media_action_row_rect(const rctf &media_rect, rctf *r_row)
 
 void moodboard_add_media_card_actions(ui::Block *block,
                                       const rcti &media_region,
-                                      const char *media_id)
+                                      const char *media_id,
+                                      const bool has_result_views)
 {
   /* REGION pixels, not canvas units: this block is opened after
    * `view2d_view_restore` (mixie_draw_moodboard_node_ui.cc), so everything
@@ -139,6 +159,31 @@ void moodboard_add_media_card_actions(ui::Block *block,
                              TIP_("Rename\n\nEdit the name of this image or video in place, "
                                   "right here above it. Enter applies, Escape keeps the old "
                                   "name."));
+  if (!has_result_views) {
+    return;
+  }
+  x -= width + gap;
+
+  /* A Magic Select / Box / Lasso result card shows its object cut out; this
+   * button switches it to the black-and-white mask or the original with the
+   * mask over it. InvokeDefault: the operator opens the choice as a menu. */
+  ui::Button *view = ui::uiDefIconButO(block,
+                                       ui::ButtonType::But,
+                                       "MIXIE_OT_moodboard_mask_view_menu",
+                                       blender::wm::OpCallContext::InvokeDefault,
+                                       ICON_MOD_MASK,
+                                       x,
+                                       row_y,
+                                       width,
+                                       height,
+                                       nullptr);
+  RNA_string_set(ui::button_operator_ptr_ensure(view), "media_id", media_id);
+  ui::mixar_style_button(
+      view, ui::MixarComponent::Action, ui::MixarVariant::Secondary, UI_SCALE_FAC * 0.65f);
+  moodboard_set_node_tooltip(view,
+                             TIP_("Result View\n\nShow this result as the cut-out, the mask "
+                                  "in black and white, or the original image with the mask "
+                                  "drawn over it."));
 }
 
 /* The in-place rename field, on the row's line and spanning the tile's
@@ -235,7 +280,8 @@ void moodboard_add_selected_media_actions(const bContext *C,
       moodboard_view_rect_to_region(v2d, region, *media_rect, &media_region);
       rctf media_pixels, row_rect;
       BLI_rctf_rcti_copy(&media_pixels, &media_region);
-      moodboard_media_action_row_rect(media_pixels, &row_rect);
+      const bool has_views = moodboard_media_has_result_views(&media);
+      moodboard_media_action_row_rect(media_pixels, has_views, &row_rect);
       if (row_rect.xmax > 0 && row_rect.xmin < region->winx &&
           row_rect.ymax > 0 && row_rect.ymin < region->winy)
       {
@@ -248,11 +294,11 @@ void moodboard_add_selected_media_actions(const bContext *C,
             /* The temporary field has been removed. Restore actions in this
              * block: tagging redraw from inside drawing can be consumed by the
              * current frame, leaving an empty row until the next mouse move. */
-            moodboard_add_media_card_actions(block, media_region, media_id);
+            moodboard_add_media_card_actions(block, media_region, media_id, has_views);
           }
         }
         else {
-          moodboard_add_media_card_actions(block, media_region, media_id);
+          moodboard_add_media_card_actions(block, media_region, media_id, has_views);
         }
       }
     }

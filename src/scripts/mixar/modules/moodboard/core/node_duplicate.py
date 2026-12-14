@@ -107,6 +107,10 @@ _NODE_FIELDS = (
     "views_per_component",
     "include_full_context",
     "requires_reference",
+    "purpose_id",
+    "purpose_label",
+    "show_purpose",
+    "prompt_placeholder",
 )
 
 # Never copied. A duplicate inheriting ``job_id`` would make two cards claim one

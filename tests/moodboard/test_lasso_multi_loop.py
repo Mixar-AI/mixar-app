@@ -28,6 +28,9 @@ def test_lasso_segments_keep_the_source_image_visible():
     overlay = (MOODBOARD / "core/segment_overlay.py").read_text(encoding="utf-8")
 
     assert "segment.show_overlay = True" in source
+    # The result shows on its own card; the source keeps no overlay.
+    assert "segment.on_result_card = True" in source
+    assert 'not getattr(segment, "on_result_card", False)' in overlay
     assert "segment.outline_only = True" in source
     assert "segment.selection_outline = json.dumps" in source
     assert 'getattr(segment, "show_overlay", True)' in overlay
