@@ -2708,9 +2708,11 @@ bool WM_autosave_write(wmWindowManager *wm, Main *bmain, ReportList *reports)
   const bool success = BLO_write_file(bmain, filepath, fileflags, &params, reports);
   wm_agent_bubble_windows_relink_after_write(bmain, wm, agent_bubble_stash);
 
-  /* Restart auto-save timer. */
-  wm_autosave_timer_end(wm);
-  wm_autosave_timer_begin(wm);
+  /* A failed recovery operator must not cancel a pending native fallback.
+   * The timer callback rearms itself after its own attempt. */
+  if (success) {
+    wm_autosave_timer_begin(wm);
+  }
 
   wm->autosave_scheduled = !success;
   return success;
@@ -2784,9 +2786,18 @@ static bool wm_autosave_modal_op_is_passive(const wmOperator *op)
   return false;
 }
 
-void wm_autosave_timer(Main *bmain, wmWindowManager *wm, wmTimer * /*wt*/)
+void wm_autosave_timer(Main *bmain, wmWindowManager *wm, wmTimer *wt)
 {
   Mixar_StallScope stall_scope("autosave", "wm_autosave_timer");
+  /* Window timers run before Python timers. Give session_recovery._tick (1 s) one
+   * chance to make the same full save. A successful WM_autosave_write replaces
+   * this timer. Otherwise the short timer runs the normal checks on live data.
+   * Only regular intervals (whole minutes) qualify, never the fallback or a modal retry. */
+  constexpr double recovery_grace_seconds = 1.25;
+  if (!wm->file_saved && wt->time_step >= 60.0) {
+    wm_autosave_timer_begin_ex(wm, recovery_grace_seconds);
+    return;
+  }
   wm_autosave_timer_end(wm);
 
   /* If a modal operator is running, don't autosave because we might not be in
