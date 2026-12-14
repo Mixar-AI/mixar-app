@@ -23,12 +23,13 @@ from collections.abc import Callable
 from mixar.config.logging_config import get_logger
 import threading
 import time
+from types import BuiltinFunctionType
 from typing import Optional
 
 import bpy
 
 from mixar.modules.common.agent_execution import pump
-from mixar.modules.common.agent_execution.diagnostics import record_phase
+from mixar.modules.common.agent_execution.diagnostics import DispatchClock, record_phase
 from mixar.modules.common.agent_execution.request import ExecutionEnvelope, ExecutionRequest
 
 from .executor import get_executor
@@ -326,6 +327,11 @@ def _process_one_request() -> Optional[float]:
         # — and check again shortly. FIFO within each tab is preserved.
         return TIMER_INTERVAL
     try:
+        # Scope the macOS activity to ready work. Idle timers, network waits and
+        # deferred renders must never keep the process active.
+        activity = getattr(bpy.app, "_mixar_agent_activity", None)
+        if isinstance(activity, BuiltinFunctionType):
+            return activity(lambda: _execute_dequeued_request(req, status, lane))
         return _execute_dequeued_request(req, status, lane)
     except Exception:
         logger.exception("Failed to dispatch request %s", req.request_id)
@@ -341,6 +347,7 @@ def _process_one_request() -> Optional[float]:
 def _execute_dequeued_request(req, status, lane) -> Optional[float]:
     """Dispatch a taken request; execution failures never strand the next one."""
     global _deferrable_depth, _deferrable_tool, _deferred_claimed
+    dispatch = DispatchClock(req)
     previous = lanes.switch_to(lane)
     if previous is not None:
         from mixar.modules.common.scenes_log import slog
@@ -384,9 +391,11 @@ def _execute_dequeued_request(req, status, lane) -> Optional[float]:
     did_switch = execution_started = False
     result_dict = None
     try:
+        dispatch.mark("admission_ms")
         target_scene, did_switch, route_error = route_request(
             req.session_id, req.tool_name, req.request_id
         )
+        dispatch.mark("route_ms")
         if route_error is not None:
             result_dict = {"success": False, "error": route_error, "error_type": "route_failed"}
         else:
@@ -405,6 +414,7 @@ def _execute_dequeued_request(req, status, lane) -> Optional[float]:
                     with scope:
                         if target_scene is not None and not inspection:
                             scenes_before = created_scene_notice.snapshot(chat_session_id, req.agent_ctx)
+                        dispatch.mark("prepare_ms")
                         if inspection:
                             result_dict = pump.execute_request(req, executor, inspection=True)
                         else:
