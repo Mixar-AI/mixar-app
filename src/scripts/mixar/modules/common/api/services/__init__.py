@@ -21,6 +21,7 @@ from .update_service import UpdateService, get_update_service
 from .job_queue_service import JobQueueService, get_job_queue_service
 from .subscription_service import SubscriptionService, get_subscription_service
 from .prompt_refine_service import PromptRefineService, get_prompt_refine_service
+from .promotion_service import PromotionService, get_promotion_service
 from .referral_service import ReferralService, get_referral_service
 from .notifications_service import NotificationsService, get_notifications_service
 
@@ -64,7 +65,9 @@ __all__ = [
     "PromptRefineService",
     "get_prompt_refine_service",
     # Referral rewards (profile card's Refer a Friend)
+    "PromotionService",
     "ReferralService",
+    "get_promotion_service",
     "get_referral_service",
     # Notifications (task-completion sound catalog)
     "NotificationsService",

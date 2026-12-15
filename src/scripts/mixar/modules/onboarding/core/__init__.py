@@ -68,6 +68,14 @@ def maybe_show_tour(identity: str, source: str = "unknown") -> bool:
         except Exception:
             pass
         try:
+            # The Build-mas present goes first: wait while its offer loads
+            # (bounded) or while it is open.
+            from mixar.modules.buildmas.core import flow as buildmas_flow
+            if buildmas_flow.blocks_tour():
+                return 0.3
+        except Exception:
+            pass
+        try:
             from mixar.modules.onboarding.core import tour as tour_pkg
         except Exception as exc:  # noqa: BLE001
             logger.warning("Onboarding: tour package unavailable: %s", exc)

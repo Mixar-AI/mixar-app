@@ -282,9 +282,20 @@ def _apply_account_hooks(user_info: dict, is_guest: bool) -> None:
         session_ready(is_guest)  # A sign-in notice in the chat says it worked.
     except Exception as e:  # noqa: BLE001 — never block a sign-in
         logger.debug("Sign-in notice settle failed: %s", e)
-    maybe_show_onboarding(user_info["data"].get("email", ""))
+    email = user_info["data"].get("email", "")
+    _maybe_show_buildmas(email, is_guest)
+    maybe_show_onboarding(email)
     _auto_connect_websocket()
     refresh_agent_settings()
+
+
+def _maybe_show_buildmas(email: str, is_guest: bool) -> None:
+    """Look for a Build-mas present; it opens after the splash, before the tour."""
+    try:
+        from mixar.modules.buildmas.core import flow as buildmas_flow
+        buildmas_flow.maybe_show(email, is_guest=is_guest)
+    except Exception as e:  # noqa: BLE001 — never block a sign-in
+        logger.debug("Build-mas check skipped: %s", e)
 
 
 def _leave_guest_session() -> None:
@@ -1016,6 +1027,13 @@ class MIXIE_CHAT_OT_logout(Operator):
         # retry: the guest is never claimed into the next seat.
         clear_credentials()
         guest.clear_pending_claim()
+
+        # A present loading or waiting for the next account must not open.
+        try:
+            from mixar.modules.buildmas.core import flow as buildmas_flow
+            buildmas_flow.clear()
+        except Exception as e:  # noqa: BLE001
+            logger.debug("Build-mas clear skipped: %s", e)
 
         # Clear cached generation configs
         invalidate_generation_caches()

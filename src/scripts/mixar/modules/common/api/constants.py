@@ -72,6 +72,7 @@ class APIModule(Enum):
     REFERRALS = "referrals"
     NOTIFICATIONS = "notifications"
     SCENE_PUBLISH = "scene-publish"
+    PROMOTIONS = "promotions"
 
 
 # ============================================================================
