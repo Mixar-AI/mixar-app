@@ -43,6 +43,8 @@ EVENT_GENERATION_REJECTED = "generation.rejected"
 EVENT_TOUR_STARTED = "onboarding.tour_started"
 EVENT_TOUR_STEP = "onboarding.tour_step"
 EVENT_TOUR_FINISHED = "onboarding.tour_finished"
+# The Build-mas present after the splash (buildmas); one allowlisted stage.
+EVENT_BUILDMAS_PRESENT = "promo.buildmas_present"
 # The per-device onboarding_seen.json could not be read/parsed or written
 # (op + exception type name only; the tour fails open).
 EVENT_ONBOARDING_SEEN_STATE_ERROR = "onboarding.seen_state_error"

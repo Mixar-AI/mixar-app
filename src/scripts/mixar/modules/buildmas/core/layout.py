@@ -33,20 +33,25 @@ def inside(rect: Optional[Rect], x: float, y: float) -> bool:
     return rect is not None and rect[0] <= x <= rect[2] and rect[1] <= y <= rect[3]
 
 
-def compute(w: float, h: float, s: float, close_w: float) -> Stage:
-    """Lay the stage out for a ``w × h`` region at UI scale *s*."""
+def compute(w: float, h: float, s: float, close_w: float, top_inset: float = 0.0) -> Stage:
+    """Lay the stage out for a ``w × h`` region at UI scale *s*.
+
+    *top_inset* is the height of headers overlapping the region's top (Zen's
+    floating toolbar): nothing interactive is placed under them.
+    """
     s = max(0.5, float(s))
+    top = h - max(0.0, min(float(top_inset), h * 0.4))
     box = max(110.0 * s, min(min(w, h) * 0.30, 250.0 * s))
-    eyebrow_y = h - max(70.0 * s, h * 0.16)
+    eyebrow_y = top - max(56.0 * s, top * 0.12)
     headline_y = eyebrow_y - 46.0 * s
     oy = min(h * 0.30, headline_y - 36.0 * s - box * 1.02)
     oy = max(64.0 * s, oy)
     margin = 22.0 * s
     close_h = 30.0 * s
-    close = (w - margin - close_w, h - margin - close_h, w - margin, h - margin)
+    close = (w - margin - close_w, top - margin - close_h, w - margin, top - margin)
     cw = min(470.0 * s, w - 48.0 * s)
-    ch = min(392.0 * s, h - 48.0 * s)
-    cy = h * 0.5
+    ch = min(356.0 * s, top - 48.0 * s)
+    cy = min(h * 0.5, top - 24.0 * s - ch * 0.5)
     card = (w * 0.5 - cw * 0.5, cy - ch * 0.5, w * 0.5 + cw * 0.5, cy + ch * 0.5)
     return Stage(w=w, h=h, s=s, box_size=box, ox=w * 0.5, oy=oy,
                  eyebrow_y=eyebrow_y, headline_y=headline_y,

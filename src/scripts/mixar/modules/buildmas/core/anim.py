@@ -104,7 +104,7 @@ def lid_flight(tb: float) -> Tuple[float, float, float, float]:
 def box_sink(tb: float) -> Tuple[float, float]:
     """``(dy, alpha)`` of the opened box as the card rises out of it."""
     p = clamp01((tb - 0.45) / 0.6)
-    return -0.35 * ease_out_cubic(p), 1.0 - 0.85 * p
+    return -0.35 * ease_out_cubic(p), 1.0 - p
 
 
 def card_rise(tb: float) -> float:

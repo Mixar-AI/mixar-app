@@ -260,6 +260,81 @@ msgstr "활성화 상태를 변경하기 전에 활성 애드온을 설정하세
 msgid "Your add-on projects folder is unavailable; reconnect the drive, or change the folder under Mixar Preferences"
 msgstr ""
 
+msgid "Invalid response status"
+msgstr ""
+
+msgid "Invalid upgrade header"
+msgstr ""
+
+msgid "Invalid connection header"
+msgstr ""
+
+msgid "Invalid challenge response"
+msgstr ""
+
+msgid "ClientResponse"
+msgstr ""
+
+msgid "RequestInfo"
+msgstr ""
+
+msgid "ChainMapProxy"
+msgstr ""
+
+msgid "ETag"
+msgstr ""
+
+msgid "HttpVersion"
+msgstr ""
+
+msgid "HttpVersion10"
+msgstr ""
+
+msgid "8bit"
+msgstr ""
+
+msgid "7bit"
+msgstr ""
+
+msgid "AsyncResolver"
+msgstr ""
+
+msgid "DefaultResolver"
+msgstr ""
+
+msgid "EofStream"
+msgstr ""
+
+msgid "StreamReader"
+msgstr ""
+
+msgid "Stopped\n"
+msgstr ""
+
+msgid "RequestPayloadError"
+msgstr ""
+
+msgid "PayloadAccessError"
+msgstr ""
+
+msgid "FileField"
+msgstr ""
+
+msgid "Request"
+msgstr ""
+
+msgid "StreamResponse"
+msgstr ""
+
+msgid "Response"
+msgstr ""
+
+msgid "WebSocketReady"
+msgstr ""
+
+msgid "WSMsgType"
+msgstr ""
+
 msgid "Unknown"
 msgstr "알 수 없는"
 
@@ -1446,6 +1521,147 @@ msgid "Incomplete token pair in response"
 msgstr "응답의 토큰 쌍이 불완전합니다"
 
 msgid "Mixar cannot save your sign-in securely. Enable and unlock a Secret Service keyring (such as GNOME Keyring or KWallet) in your desktop D-Bus session, check that its configuration is writable, then try Sign in again."
+msgstr ""
+
+msgid "A snowball-fight arena"
+msgstr ""
+
+msgid "A sleigh race through a neon city"
+msgstr ""
+
+msgid "A cozy log cabin you can walk around"
+msgstr ""
+
+msgid "Santa's workshop: a toy-factory sim"
+msgstr ""
+
+msgid "A game set on the longest night of the year"
+msgstr ""
+
+msgid "Catch the presents before they hit the ground"
+msgstr ""
+
+msgid "Your hometown under snow"
+msgstr ""
+
+msgid "Deliver every present before sunrise"
+msgstr ""
+
+msgid "A game the whole family can play after dinner"
+msgstr ""
+
+msgid "Escape the mountain of wrapping paper"
+msgstr ""
+
+msgid "An ice-skating rhythm game"
+msgstr ""
+
+msgid "A gingerbread house builder"
+msgstr ""
+
+msgid "Reindeer kart racing"
+msgstr ""
+
+msgid "A world inside a snow globe"
+msgstr ""
+
+msgid "A game that ends with fireworks at midnight"
+msgstr ""
+
+msgid "Click the present to unwrap it"
+msgstr ""
+
+msgid "Something rattled…"
+msgstr ""
+
+msgid "Almost! One more tug"
+msgstr ""
+
+msgid "15 DAYS OF BUILD-MAS"
+msgstr ""
+
+msgid "{name} got you a Christmas present"
+msgstr ""
+
+msgid "Someone got you a Christmas present"
+msgstr ""
+
+msgid "Santa left something in your Mixar account"
+msgstr ""
+
+msgid "Tearing the paper…"
+msgstr ""
+
+msgid "Click, or press Space"
+msgstr ""
+
+msgid "For you"
+msgstr ""
+
+msgid "Not now"
+msgstr ""
+
+msgid "MERRY CHRISTMAS"
+msgstr ""
+
+msgid "YOU UNWRAPPED"
+msgstr ""
+
+msgid "in AI credits to build your first game, no card needed"
+msgstr ""
+
+msgid "in AI credits, used before your plan credits"
+msgstr ""
+
+msgid "Melts at midnight on New Year's Eve"
+msgstr ""
+
+msgid "Melts in {days}d {hours}h {minutes}m, on New Year's Eve"
+msgstr ""
+
+msgid "Melts in {hours}h {minutes}m. One last build?"
+msgstr ""
+
+msgid "TODAY'S BUILD-MAS PROMPT"
+msgstr ""
+
+msgid "Build it with Mixie"
+msgstr ""
+
+msgid "Start building"
+msgstr ""
+
+msgid "Post your build with #BuildMas by Dec 23 for a shot at $100 more"
+msgstr ""
+
+msgid "Describe a game in one sentence and Mixie builds it with you"
+msgstr ""
+
+msgid "The elves dropped it"
+msgstr ""
+
+msgid "We couldn't unwrap your present. Check your connection and try again."
+msgstr ""
+
+msgid "Try again"
+msgstr ""
+
+msgid "Later"
+msgstr ""
+
+msgid "Build-mas Present"
+msgstr ""
+
+msgid "Unwrap your Build-mas present"
+msgstr ""
+
+msgid "Preview Build-mas Present"
+msgstr ""
+
+msgid "Preview the Build-mas present with a local offer (Dev builds only)"
+msgstr ""
+
+msgid "Fail the claim"
 msgstr ""
 
 msgid "Ready for input"
@@ -5924,6 +6140,9 @@ msgstr "비디오 생성"
 msgid "Upscale Video"
 msgstr "비디오 업스케일"
 
+msgid "Upscale Image"
+msgstr ""
+
 msgid "Generate Splat"
 msgstr "스플랫 생성"
 
@@ -6335,6 +6554,42 @@ msgstr ""
 msgid "Make a mask on this image first (Magic Select, Box or Lasso)"
 msgstr ""
 
+msgid "The image has no pixels to upscale"
+msgstr ""
+
+msgid "The image is {width}x{height}; Image Upscale takes images up to {megapixels} megapixels"
+msgstr ""
+
+msgid "Upscaling {width}x{height} by {factor}x would pass the {megapixels} megapixel output limit; use a factor of {best}x or less"
+msgstr ""
+
+msgid "Image Upscale is not available right now"
+msgstr ""
+
+msgid "The selected upscale service needs a newer app version"
+msgstr "선택한 업스케일 서비스에는 최신 앱 버전이 필요합니다"
+
+msgid "No enabled image upscale model is available"
+msgstr ""
+
+msgid "The image file is {size} MB; Image Upscale takes files up to {limit} MB"
+msgstr ""
+
+msgid "Image upscale catalog config is incomplete"
+msgstr ""
+
+msgid "Choose one image to upscale"
+msgstr ""
+
+msgid "Upscale {name}"
+msgstr "{name} 업스케일"
+
+msgid "Image upscale failed"
+msgstr ""
+
+msgid "Connect one image to the Upscale Image node"
+msgstr ""
+
 msgid "PBR generation failed"
 msgstr "PBR 생성 실패"
 
@@ -6441,6 +6696,9 @@ msgid "Apply preset animations to the connected rigged character"
 msgstr ""
 
 msgid "Re-unwrap the connected 3D mesh's UVs"
+msgstr ""
+
+msgid "Upscale the connected image up to 4x"
 msgstr ""
 
 msgid "Use Image Style Only"
@@ -6562,6 +6820,9 @@ msgstr "3D 메시 노드에서 연결하세요"
 
 msgid "Upscale Video needs one selected video"
 msgstr "비디오 업스케일에는 선택한 비디오 하나가 필요합니다"
+
+msgid "Upscale Image needs one selected image"
+msgstr ""
 
 msgid "Character Parts needs one selected image with component masks"
 msgstr "캐릭터 파트에는 구성 요소 마스크가 있는 선택 이미지 하나가 필요합니다"
@@ -6935,17 +7196,11 @@ msgstr "형식: {formats}"
 msgid "Video Upscale is not available right now"
 msgstr "지금은 비디오 업스케일을 사용할 수 없습니다"
 
-msgid "The selected upscale service needs a newer app version"
-msgstr "선택한 업스케일 서비스에는 최신 앱 버전이 필요합니다"
-
 msgid "No enabled video upscale model is available"
 msgstr "사용 가능한 활성 비디오 업스케일 모델이 없습니다"
 
 msgid "Video upscale catalog config is incomplete"
 msgstr "비디오 업스케일 카탈로그 구성이 불완전합니다"
-
-msgid "Upscale {name}"
-msgstr "{name} 업스케일"
 
 msgid "Video upscale failed"
 msgstr "비디오 업스케일 실패"
@@ -9328,15 +9583,6 @@ msgstr "마지막 스트로크 실행 취소"
 msgid "Clear Annotations"
 msgstr "주석 지우기"
 
-msgid "Node Templates"
-msgstr "노드 템플릿"
-
-msgid "Start with an editable node template"
-msgstr "편집 가능한 노드 템플릿으로 시작합니다"
-
-msgid "Connect to load generation models"
-msgstr "생성 모델을 불러오려면 연결하세요"
-
 msgid "Board"
 msgstr "보드"
 
@@ -9412,6 +9658,24 @@ msgstr ""
 msgid "Auto-rig started..."
 msgstr "자동 리깅을 시작했습니다..."
 
+msgid "Agent Image Upscale"
+msgstr ""
+
+msgid "Upscale the named moodboard image with Topaz"
+msgstr ""
+
+msgid "bpy.data.images name of the moodboard still to upscale"
+msgstr ""
+
+msgid "Model slug from the catalog (empty = catalog default)"
+msgstr "카탈로그의 모델 슬러그 (비어 있으면 카탈로그 기본값)"
+
+msgid "The model's catalog parameters as a JSON object"
+msgstr ""
+
+msgid "Image upscale started..."
+msgstr ""
+
 msgid "Agent PBR Generation"
 msgstr "에이전트 PBR 생성"
 
@@ -9423,9 +9687,6 @@ msgstr "텍스처를 입힐 씬 내 메시 오브젝트의 이름"
 
 msgid "Optional bpy.data.images name guiding the textures"
 msgstr "텍스처를 유도할 bpy.data.images 이름 (선택 사항)"
-
-msgid "Model slug from the catalog (empty = catalog default)"
-msgstr "카탈로그의 모델 슬러그 (비어 있으면 카탈로그 기본값)"
 
 msgid "PBR generation started..."
 msgstr "PBR 생성을 시작했습니다..."
@@ -9512,9 +9773,6 @@ msgid "Reference Videos"
 msgstr ""
 
 msgid "Comma-separated bpy.data.images names of moodboard movies"
-msgstr ""
-
-msgid "The model's catalog parameters as a JSON object"
 msgstr ""
 
 msgid "Video generation started..."
@@ -20571,9 +20829,6 @@ msgstr ""
 msgid "Couldn't renew your Codex sign-in — check your connection"
 msgstr ""
 
-msgid "Try again"
-msgstr ""
-
 msgid "no Codex sign-in was found"
 msgstr ""
 
@@ -27663,6 +27918,27 @@ msgstr "템플릿을 놓은 위치에 편집 가능한 노드를 배치합니다
 msgid "Template to place"
 msgstr "배치할 템플릿"
 
+msgid "Show the next node templates"
+msgstr ""
+
+msgid "Show the previous node templates"
+msgstr ""
+
+msgid "Scroll the node templates"
+msgstr ""
+
+msgid "Scroll Node Templates"
+msgstr ""
+
+msgid "Delta"
+msgstr "델타"
+
+msgid "Wheel notches, positive scrolls toward the end"
+msgstr ""
+
+msgid "Bring the next cut-off template into view: 1 forward, -1 back"
+msgstr ""
+
 msgid "Nothing to play: not a video"
 msgstr ""
 
@@ -27926,9 +28202,6 @@ msgstr "에이전트 패널 스크롤"
 
 msgid "Scroll the parallel agent cards"
 msgstr "병렬 에이전트 카드를 스크롤합니다"
-
-msgid "Delta"
-msgstr "델타"
 
 msgid "Scroll steps; positive scrolls towards later agents"
 msgstr "스크롤 단계입니다. 양수이면 이후 에이전트 쪽으로 스크롤합니다"

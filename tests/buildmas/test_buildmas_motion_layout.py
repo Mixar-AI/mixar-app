@@ -96,3 +96,11 @@ def test_inside_and_to_window():
     assert not layout.inside(None, 0, 0)
     assert layout.to_window((1, 2, 3, 4), 10, 20) == (11, 22, 13, 24)
     assert math.isfinite(layout.compute(10, 10, 1.0, 50).box_size)
+
+
+def test_top_inset_keeps_the_close_button_below_the_header():
+    plain = layout.compute(1600, 900, 1.0, 80.0)
+    inset = layout.compute(1600, 900, 1.0, 80.0, top_inset=60.0)
+    assert inset.close[3] <= 900 - 60.0
+    assert inset.eyebrow_y < plain.eyebrow_y
+    assert inset.card[3] <= 900 - 60.0

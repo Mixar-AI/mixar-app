@@ -63,7 +63,7 @@ SNOW_FLAKES = 90
 CONFETTI_PIECES = 140
 
 #: Palette: Mixar Forest plus the present's festive colours.
-BACKDROP = (0.035, 0.045, 0.04, 0.90)
+BACKDROP = (0.035, 0.045, 0.04, 0.95)
 TEXT = (0.886, 0.886, 0.886, 1.0)          # #E2E2E2
 TEXT_MUTED = (0.62, 0.66, 0.62, 1.0)
 GOLD = (0.98, 0.78, 0.30, 1.0)

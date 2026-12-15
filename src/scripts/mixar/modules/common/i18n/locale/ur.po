@@ -260,6 +260,81 @@ msgstr "ﮟﯾﺮﮐ ﭧﯿﺳ ﻥﺁ ﮉﯾﺍ ﻝﺎﻌﻓ ﮏﯾﺍ ﮯﻠﮩ
 msgid "Your add-on projects folder is unavailable; reconnect the drive, or change the folder under Mixar Preferences"
 msgstr ""
 
+msgid "Invalid response status"
+msgstr ""
+
+msgid "Invalid upgrade header"
+msgstr ""
+
+msgid "Invalid connection header"
+msgstr ""
+
+msgid "Invalid challenge response"
+msgstr ""
+
+msgid "ClientResponse"
+msgstr ""
+
+msgid "RequestInfo"
+msgstr ""
+
+msgid "ChainMapProxy"
+msgstr ""
+
+msgid "ETag"
+msgstr ""
+
+msgid "HttpVersion"
+msgstr ""
+
+msgid "HttpVersion10"
+msgstr ""
+
+msgid "8bit"
+msgstr ""
+
+msgid "7bit"
+msgstr ""
+
+msgid "AsyncResolver"
+msgstr ""
+
+msgid "DefaultResolver"
+msgstr ""
+
+msgid "EofStream"
+msgstr ""
+
+msgid "StreamReader"
+msgstr ""
+
+msgid "Stopped\n"
+msgstr ""
+
+msgid "RequestPayloadError"
+msgstr ""
+
+msgid "PayloadAccessError"
+msgstr ""
+
+msgid "FileField"
+msgstr ""
+
+msgid "Request"
+msgstr ""
+
+msgid "StreamResponse"
+msgstr ""
+
+msgid "Response"
+msgstr ""
+
+msgid "WebSocketReady"
+msgstr ""
+
+msgid "WSMsgType"
+msgstr ""
+
 msgid "Unknown"
 msgstr "ﻡﻮﻠﻌﻣﺎﻧ"
 
@@ -1446,6 +1521,147 @@ msgid "Incomplete token pair in response"
 msgstr "ﻞﻤﮑﻣﺎﻧ ﺍﮌﻮﺟ ﻦﮐﻮﭨ ﮟﯿﻣ ﺏﺍﻮﺟ"
 
 msgid "Mixar cannot save your sign-in securely. Enable and unlock a Secret Service keyring (such as GNOME Keyring or KWallet) in your desktop D-Bus session, check that its configuration is writable, then try Sign in again."
+msgstr ""
+
+msgid "A snowball-fight arena"
+msgstr ""
+
+msgid "A sleigh race through a neon city"
+msgstr ""
+
+msgid "A cozy log cabin you can walk around"
+msgstr ""
+
+msgid "Santa's workshop: a toy-factory sim"
+msgstr ""
+
+msgid "A game set on the longest night of the year"
+msgstr ""
+
+msgid "Catch the presents before they hit the ground"
+msgstr ""
+
+msgid "Your hometown under snow"
+msgstr ""
+
+msgid "Deliver every present before sunrise"
+msgstr ""
+
+msgid "A game the whole family can play after dinner"
+msgstr ""
+
+msgid "Escape the mountain of wrapping paper"
+msgstr ""
+
+msgid "An ice-skating rhythm game"
+msgstr ""
+
+msgid "A gingerbread house builder"
+msgstr ""
+
+msgid "Reindeer kart racing"
+msgstr ""
+
+msgid "A world inside a snow globe"
+msgstr ""
+
+msgid "A game that ends with fireworks at midnight"
+msgstr ""
+
+msgid "Click the present to unwrap it"
+msgstr ""
+
+msgid "Something rattled…"
+msgstr ""
+
+msgid "Almost! One more tug"
+msgstr ""
+
+msgid "15 DAYS OF BUILD-MAS"
+msgstr ""
+
+msgid "{name} got you a Christmas present"
+msgstr ""
+
+msgid "Someone got you a Christmas present"
+msgstr ""
+
+msgid "Santa left something in your Mixar account"
+msgstr ""
+
+msgid "Tearing the paper…"
+msgstr ""
+
+msgid "Click, or press Space"
+msgstr ""
+
+msgid "For you"
+msgstr ""
+
+msgid "Not now"
+msgstr ""
+
+msgid "MERRY CHRISTMAS"
+msgstr ""
+
+msgid "YOU UNWRAPPED"
+msgstr ""
+
+msgid "in AI credits to build your first game, no card needed"
+msgstr ""
+
+msgid "in AI credits, used before your plan credits"
+msgstr ""
+
+msgid "Melts at midnight on New Year's Eve"
+msgstr ""
+
+msgid "Melts in {days}d {hours}h {minutes}m, on New Year's Eve"
+msgstr ""
+
+msgid "Melts in {hours}h {minutes}m. One last build?"
+msgstr ""
+
+msgid "TODAY'S BUILD-MAS PROMPT"
+msgstr ""
+
+msgid "Build it with Mixie"
+msgstr ""
+
+msgid "Start building"
+msgstr ""
+
+msgid "Post your build with #BuildMas by Dec 23 for a shot at $100 more"
+msgstr ""
+
+msgid "Describe a game in one sentence and Mixie builds it with you"
+msgstr ""
+
+msgid "The elves dropped it"
+msgstr ""
+
+msgid "We couldn't unwrap your present. Check your connection and try again."
+msgstr ""
+
+msgid "Try again"
+msgstr ""
+
+msgid "Later"
+msgstr ""
+
+msgid "Build-mas Present"
+msgstr ""
+
+msgid "Unwrap your Build-mas present"
+msgstr ""
+
+msgid "Preview Build-mas Present"
+msgstr ""
+
+msgid "Preview the Build-mas present with a local offer (Dev builds only)"
+msgstr ""
+
+msgid "Fail the claim"
 msgstr ""
 
 msgid "Ready for input"
@@ -5924,6 +6140,9 @@ msgstr "ﻖﯿﻠﺨﺗ ﻮﯾﮉﯾﻭ"
 msgid "Upscale Video"
 msgstr "ﻞﯿﮑﺳﺍ ﭖﺍ ﻮﯾﮉﯾﻭ"
 
+msgid "Upscale Image"
+msgstr ""
+
 msgid "Generate Splat"
 msgstr "ﮟﯾﺮﮐ ﺍﺪﯿﭘ ﭧﯿﻠﭙﺳﺍ"
 
@@ -6335,6 +6554,42 @@ msgstr ""
 msgid "Make a mask on this image first (Magic Select, Box or Lasso)"
 msgstr ""
 
+msgid "The image has no pixels to upscale"
+msgstr ""
+
+msgid "The image is {width}x{height}; Image Upscale takes images up to {megapixels} megapixels"
+msgstr ""
+
+msgid "Upscaling {width}x{height} by {factor}x would pass the {megapixels} megapixel output limit; use a factor of {best}x or less"
+msgstr ""
+
+msgid "Image Upscale is not available right now"
+msgstr ""
+
+msgid "The selected upscale service needs a newer app version"
+msgstr "ﮯﯿﮨﺎﭼ ﻥﮊﺭﻭ ﭗﯾﺍ ﯽﺌﻧ ﻮﮐ ﺱﻭﺮﺳ ﻞﯿﮑﺳﺍ ﭖﺍ ﺐﺨﺘﻨﻣ"
+
+msgid "No enabled image upscale model is available"
+msgstr ""
+
+msgid "The image file is {size} MB; Image Upscale takes files up to {limit} MB"
+msgstr ""
+
+msgid "Image upscale catalog config is incomplete"
+msgstr ""
+
+msgid "Choose one image to upscale"
+msgstr ""
+
+msgid "Upscale {name}"
+msgstr "{name} ﮟﯾﺮﮐ ﻞﯿﮑﺳﺍ ﭖﺍ"
+
+msgid "Image upscale failed"
+msgstr ""
+
+msgid "Connect one image to the Upscale Image node"
+msgstr ""
+
 msgid "PBR generation failed"
 msgstr "PBR ﻡﺎﮐﺎﻧ ﻖﯿﻠﺨﺗ"
 
@@ -6441,6 +6696,9 @@ msgid "Apply preset animations to the connected rigged character"
 msgstr ""
 
 msgid "Re-unwrap the connected 3D mesh's UVs"
+msgstr ""
+
+msgid "Upscale the connected image up to 4x"
 msgstr ""
 
 msgid "Use Image Style Only"
@@ -6562,6 +6820,9 @@ msgstr "ﮟﯾﮌﻮﺟ ﮯﺳ ﮈﻮﻧ ﻝﺎﺟ 3D ﮯﺳﺍ"
 
 msgid "Upscale Video needs one selected video"
 msgstr "ﮯﯿﮨﺎﭼ ﻮﯾﮉﯾﻭ ﺐﺨﺘﻨﻣ ﮏﯾﺍ ﻮﮐ ﻞﯿﮑﺳﺍ ﭖﺍ ﻮﯾﮉﯾﻭ"
+
+msgid "Upscale Image needs one selected image"
+msgstr ""
 
 msgid "Character Parts needs one selected image with component masks"
 msgstr "ﮯﯿﮨﺎﭼ ﺮﯾﻮﺼﺗ ﺐﺨﺘﻨﻣ ﮏﯾﺍ ﯽﻟﺍﻭ ﮏﺳﺎﻣ ﻭﺰﺟ ﻮﮐ ﮞﻮﺼﺣ ﮯﮐ ﺭﺍﺩﺮﮐ"
@@ -6935,17 +7196,11 @@ msgstr "{formats} :ﭧﯿﻣﺭﺎﻓ"
 msgid "Video Upscale is not available right now"
 msgstr "ﮟﯿﮩﻧ ﺏﺎﯿﺘﺳﺩ ﺖﻗﻭ ﺱﺍ ﻞﯿﮑﺳﺍ ﭖﺍ ﻮﯾﮉﯾﻭ"
 
-msgid "The selected upscale service needs a newer app version"
-msgstr "ﮯﯿﮨﺎﭼ ﻥﮊﺭﻭ ﭗﯾﺍ ﯽﺌﻧ ﻮﮐ ﺱﻭﺮﺳ ﻞﯿﮑﺳﺍ ﭖﺍ ﺐﺨﺘﻨﻣ"
-
 msgid "No enabled video upscale model is available"
 msgstr "ﮟﯿﮩﻧ ﺏﺎﯿﺘﺳﺩ ﻝﮈﺎﻣ ﻞﯿﮑﺳﺍ ﭖﺍ ﻮﯾﮉﯾﻭ ﻝﺎﻌﻓ ﯽﺋﻮﮐ"
 
 msgid "Video upscale catalog config is incomplete"
 msgstr "ﮯﮨ ﻞﻤﮑﻣﺎﻧ ﺐﯿﺗﺮﺗ ﯽﮐ ﮒﻼ﻿ﭩﯿﮐ ﻞﯿﮑﺳﺍ ﭖﺍ ﻮﯾﮉﯾﻭ"
-
-msgid "Upscale {name}"
-msgstr "{name} ﮟﯾﺮﮐ ﻞﯿﮑﺳﺍ ﭖﺍ"
 
 msgid "Video upscale failed"
 msgstr "ﻡﺎﮐﺎﻧ ﻞﯿﮑﺳﺍ ﭖﺍ ﻮﯾﮉﯾﻭ"
@@ -9328,15 +9583,6 @@ msgstr "ﻡﺪﻌﻟﺎﮐ ﮎﻭﺮﭩﺳ ﯼﺮﺧﺁ"
 msgid "Clear Annotations"
 msgstr "ﮟﯾﺮﮐ ﻑﺎﺻ ﺕﺎﺤﯾﺮﺸﺗ"
 
-msgid "Node Templates"
-msgstr "ﺲﭩﯿﻠﭙﻤﯿﭨ ﮈﻮﻧ"
-
-msgid "Start with an editable node template"
-msgstr "ﮟﯾﺮﮐ ﻉﻭﺮﺷ ﮯﺳ ﭧﯿﻠﭙﻤﯿﭨ ﮈﻮﻧ ﻢﯿﻣﺮﺗ ﻞﺑﺎﻗ"
-
-msgid "Connect to load generation models"
-msgstr "ﮟﯾﮍﺟ ﮯﯿﻟ ﮯﮐ ﮯﻧﺮﮐ ﮈﻮﻟ ﻝﮈﺎﻣ ﮯﮐ ﻖﯿﻠﺨﺗ"
-
 msgid "Board"
 msgstr "ﮈﺭﻮﺑ"
 
@@ -9412,6 +9658,24 @@ msgstr ""
 msgid "Auto-rig started..."
 msgstr "...ﯽﺌﮔ ﻮﮨ ﻉﻭﺮﺷ ﮒﺭ ﺭﺎﮐﺩﻮﺧ"
 
+msgid "Agent Image Upscale"
+msgstr ""
+
+msgid "Upscale the named moodboard image with Topaz"
+msgstr ""
+
+msgid "bpy.data.images name of the moodboard still to upscale"
+msgstr ""
+
+msgid "Model slug from the catalog (empty = catalog default)"
+msgstr "(ﮦﺪﺷ ﮯﻃ ﮒﻼ﻿ﭩﯿﮐ = ﯽﻟﺎﺧ) ﮓﻠﺳ ﻝﮈﺎﻣ ﮯﺳ ﮒﻼ﻿ﭩﯿﮐ"
+
+msgid "The model's catalog parameters as a JSON object"
+msgstr ""
+
+msgid "Image upscale started..."
+msgstr ""
+
 msgid "Agent PBR Generation"
 msgstr "ﻖﯿﻠﺨﺗ PBR ﭧﻨﺠﯾﺍ"
 
@@ -9423,9 +9687,6 @@ msgstr "ﮯﮨ ﯽﻧﺎﮕﻟ ﺖﺧﺎﺳ ﺮﭘ ﺲﺟ ﻡﺎﻧ ﺎﮐ ﺰ�
 
 msgid "Optional bpy.data.images name guiding the textures"
 msgstr "ﻡﺎﻧ bpy.data.images ﯼﺭﺎﯿﺘﺧﺍ ﮯﯿﻟ ﮯﮐ ﯽﺋﺎﻤﻨﮨﺭ ﯽﮐ ﺖﺧﺎﺳ"
-
-msgid "Model slug from the catalog (empty = catalog default)"
-msgstr "(ﮦﺪﺷ ﮯﻃ ﮒﻼ﻿ﭩﯿﮐ = ﯽﻟﺎﺧ) ﮓﻠﺳ ﻝﮈﺎﻣ ﮯﺳ ﮒﻼ﻿ﭩﯿﮐ"
 
 msgid "PBR generation started..."
 msgstr "PBR ﯽﺌﮔ ﻮﮨ ﻉﻭﺮﺷ ﻖﯿﻠﺨﺗ..."
@@ -9512,9 +9773,6 @@ msgid "Reference Videos"
 msgstr ""
 
 msgid "Comma-separated bpy.data.images names of moodboard movies"
-msgstr ""
-
-msgid "The model's catalog parameters as a JSON object"
 msgstr ""
 
 msgid "Video generation started..."
@@ -20571,9 +20829,6 @@ msgstr ""
 msgid "Couldn't renew your Codex sign-in — check your connection"
 msgstr ""
 
-msgid "Try again"
-msgstr ""
-
 msgid "no Codex sign-in was found"
 msgstr ""
 
@@ -27663,6 +27918,27 @@ msgstr "۔ﮯﮨ ﺎﺘﮭﮐﺭ ﮈﻮﻧ ﻢﯿﻣﺮﺗ ﻞِﺑﺎﻗ ﮞﺎ
 msgid "Template to place"
 msgstr "ﭧﯿﻠﭙﻤﯿﭨ ﻻ﻿ﺍﻭ ﮯﻨﮭﮐﺭ"
 
+msgid "Show the next node templates"
+msgstr ""
+
+msgid "Show the previous node templates"
+msgstr ""
+
+msgid "Scroll the node templates"
+msgstr ""
+
+msgid "Scroll Node Templates"
+msgstr ""
+
+msgid "Delta"
+msgstr "ﺎﭩﻠﯾﮈ"
+
+msgid "Wheel notches, positive scrolls toward the end"
+msgstr ""
+
+msgid "Bring the next cut-off template into view: 1 forward, -1 back"
+msgstr ""
+
 msgid "Nothing to play: not a video"
 msgstr ""
 
@@ -27926,9 +28202,6 @@ msgstr "ﮟﯾﺮﮐ ﻝﻭﺮﮑﺳﺍ ﻞﻨﯿﭘ ﭧﻨﺠﯾﺍ"
 
 msgid "Scroll the parallel agent cards"
 msgstr "۔ﮯﮨ ﺎﺗﺮﮐ ﻝﻭﺮﮑﺳﺍ ﺯﮈﺭﺎﮐ ﭧﻨﺠﯾﺍ ﯼﺯﺍﻮﺘﻣ"
-
-msgid "Delta"
-msgstr "ﺎﭩﻠﯾﮈ"
 
 msgid "Scroll steps; positive scrolls towards later agents"
 msgstr "ﮯﮨ ﯽﺗﺮﮐ ﻝﻭﺮﮑﺳﺍ ﻑﺮﻃ ﯽﮐ ﮞﻮﭩﻨﺠﯾﺍ ﮯﻟﺍﻭ ﺪﻌﺑ ﺭﺪﻗ ﺖﺒﺜﻣ ؛ﻡﺪﻗ ﻝﻭﺮﮑﺳﺍ"

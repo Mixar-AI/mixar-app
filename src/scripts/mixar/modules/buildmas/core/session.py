@@ -41,8 +41,8 @@ def _capture(stage: str, offer: offer_mod.Offer) -> None:
     if flow.is_preview():
         return
     try:
-        from mixar.modules.common.analytics.capture import capture
-        capture("buildmas_present", {"stage": stage, "kind": offer.kind})
+        from mixar.modules.common.analytics.promo_events import capture_buildmas_present
+        capture_buildmas_present(stage, offer.kind)
     except Exception:  # noqa: BLE001 — telemetry never breaks the screen
         pass
 
@@ -287,6 +287,21 @@ class GiftSession:
         except Exception as exc:  # noqa: BLE001 — a draw must never raise
             logger.warning("Build-mas: draw failed: %r", exc)
 
+    def _top_inset(self) -> float:
+        """Height of the area's top headers drawn over this region (Zen's
+        floating toolbar with region overlap), so "Not now" is never under them."""
+        try:
+            region = self._region
+            top = region.y + region.height
+            lowest = top
+            for other in self._area.regions:
+                if other.type in ('HEADER', 'TOOL_HEADER') and other.height > 1 \
+                        and region.y < other.y < top:
+                    lowest = min(lowest, other.y)
+            return float(top - lowest)
+        except Exception:  # noqa: BLE001
+            return 0.0
+
     def _box_state(self, now: float) -> scene_draw.BoxState:
         t = now - self.t_start
         hover = 1.0 if self.hover == "box" else 0.0
@@ -312,7 +327,7 @@ class GiftSession:
         t = now - self.t_start
         s = self._ui_scale
         fade = anim.clamp01(t / 0.35)
-        stage = layout.compute(w, h, s, card_draw.close_width(s))
+        stage = layout.compute(w, h, s, card_draw.close_width(s), self._top_inset())
         self._stage = stage
         bs = stage.box_size
         burst = self.phase in (C.PHASE_BURST, C.PHASE_REVEAL)

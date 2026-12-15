@@ -131,3 +131,17 @@ def test_every_phase_draws(run, phase, kind):
         assert {"retry", "later", "close"} <= set(s._targets)
     if phase == C.PHASE_IDLE:
         assert {"box", "close"} <= set(s._targets)
+
+
+def test_telemetry_is_two_allowlisted_enums(monkeypatch):
+    from mixar.modules.common.analytics import promo_events
+    sent = []
+    monkeypatch.setattr(promo_events, "capture",
+                        lambda event, props, context=None: sent.append((event, props)))
+    promo_events.capture_buildmas_present("unwrapped", "subscriber")
+    promo_events.capture_buildmas_present("dismissed", "vip")
+    promo_events.capture_buildmas_present("anything else", "friend")
+    assert sent == [
+        ("promo.buildmas_present", {"stage": "unwrapped", "kind": "subscriber"}),
+        ("promo.buildmas_present", {"stage": "dismissed", "kind": "other"}),
+    ]
