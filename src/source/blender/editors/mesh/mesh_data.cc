@@ -793,7 +793,7 @@ static void mesh_add_verts(Mesh *mesh, int len)
  * elements"). The edge/corner/face helpers below passed the added count `len` as the END of the
  * default-fill range; when `len < old_size` the range had a negative size and filling it ran out
  * of bounds (prod crash ED_mesh_loops_add -> fill_attribute_range_default -> fill_segment,
- * mixar-backend#1858). Drop this overlay once the upstream pin includes 56a6f5b4ac. */
+ * mixar-backend#1858). Drop these changes when the pin includes 56a6f5b4ac. */
 static void mesh_add_edges(Mesh *mesh, int len)
 {
   if (len == 0) {
@@ -840,9 +840,10 @@ static void mesh_add_loops(Mesh *mesh, int len)
   attributes.add<int>(".corner_vert", bke::AttrDomain::Corner, bke::AttributeInitDefaultValue());
   attributes.add<int>(".corner_edge", bke::AttrDomain::Corner, bke::AttributeInitDefaultValue());
 
-  /* Keep the last face offset up to date with the corner total (they must be the same). We have
-   * to be careful here though, since the mesh may not be in a valid state at this point. */
-  if (mesh->face_offset_indices) {
+  /* Keep the last face offset up to date with the corner total (they must be the same).
+   * MIXAR-2240: Validation can leave an allocated sentinel after removing every face.
+   * face_offsets_for_write() returns an empty span in that case. */
+  if (mesh->faces_num > 0 && mesh->face_offset_indices) {
     mesh->face_offsets_for_write().last() = mesh->corners_num;
   }
 }

@@ -35,6 +35,20 @@ for o in [o for o in bpy.data.objects if o.name.startswith(NAME)]:
 for m in [m for m in bpy.data.meshes if m.name.startswith(NAME)]:
     bpy.data.meshes.remove(m)
 
+# A freshly created empty mesh has no offset allocation. Validation of the
+# only face leaves a sentinel but no writable face offsets (backend #2240).
+probe = bpy.data.meshes.new(NAME + '_validated')
+try:
+    probe.from_pydata([(0, 0, 0), (1, 0, 0), (0, 1, 0)], [], [(0, 1, 2)])
+    probe.loops[2].vertex_index = 0
+    assert probe.validate()
+    assert len(probe.polygons) == len(probe.loops) == 0
+    probe.loops.add(1)
+    assert len(probe.loops) == 1 and len(probe.polygons) == 0
+    assert probe.loops[0].vertex_index == probe.loops[0].edge_index == 0
+finally:
+    bpy.data.meshes.remove(probe)
+
 me = bpy.data.meshes.new(NAME)
 bm = bmesh.new()
 bm.loops.layers.uv.new('UVMap')
