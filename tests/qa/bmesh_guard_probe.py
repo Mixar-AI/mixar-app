@@ -80,6 +80,19 @@ def run():
     mesh.materials.append(material)
     obj = bpy.data.objects.new("QA_ValidatedRiver", mesh)
     bpy.context.scene.collection.objects.link(obj)
+    setup = 'import bpy, bmesh\nmesh = bpy.data.objects["QA_ValidatedRiver"].data\n'
+    result = executor.execute(
+        setup + "__RESULT__ = sum(1 for f in (lambda b: (b.from_mesh(mesh), b)[1])(bmesh.new()).faces)",
+        push_undo=False,
+    )
+    assert not result.success and "Unsafe temporary BMesh" in result.error, result.to_dict()
+    result = executor.execute(
+        setup + "bm = bmesh.new()\nbm.from_mesh(mesh)\n"
+        "__RESULT__ = sum(1 for f in bm.faces)\nbm.free()",
+        push_undo=False,
+    )
+    assert result.success and result.return_value == 2, result.to_dict()
+    verdict["temporary_owner_refused_and_named_retry_count"] = result.return_value
     obj.shape_key_add(name="Basis")
     key = obj.shape_key_add(name="Ripple")
     key.data[0].co.z = 0.5
