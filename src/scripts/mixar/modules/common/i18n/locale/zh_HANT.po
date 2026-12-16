@@ -843,6 +843,12 @@ msgstr "佇列捲動位置"
 msgid "Reference scroll position"
 msgstr "參考捲動位置"
 
+msgid "Christmas Theme"
+msgstr ""
+
+msgid "Let it snow in the Agent island and give its status pill a Santa hat"
+msgstr ""
+
 msgid "Dismiss Agent Card"
 msgstr "關閉智慧代理卡片"
 
@@ -953,6 +959,9 @@ msgstr "預覽工作程序在算繪此素材前已結束"
 msgid "{count} assets were not rendered (worker exited early)"
 msgstr "{count} 個素材未算繪（工作程序提前結束）"
 
+msgid "No trained model found. Please train first."
+msgstr "找不到已訓練的模型。請先進行訓練。"
+
 msgid "Server returned {status}"
 msgstr "伺服器回傳 {status}"
 
@@ -1015,6 +1024,9 @@ msgstr "已選取 {count} / {total} 個"
 
 msgid "None"
 msgstr "無"
+
+msgid "Scanning libraries…"
+msgstr "正在掃描藏庫…"
 
 msgid "Counts show after Refresh; only ticked libraries are trained"
 msgstr "重新整理後會顯示數量；只會訓練已勾選的藏庫"
@@ -1169,9 +1181,6 @@ msgstr "無法檢查狀態"
 msgid "Embeddings are up to date"
 msgstr "嵌入向量已是最新"
 
-msgid "No trained model found. Please train first."
-msgstr "找不到已訓練的模型。請先進行訓練。"
-
 msgid "No matching assets found"
 msgstr "找不到相符的素材"
 
@@ -1193,8 +1202,8 @@ msgstr ""
 msgid "Starting…"
 msgstr "正在開始…"
 
-msgid "Scanning libraries…"
-msgstr "正在掃描藏庫…"
+msgid "Training cancelled — nothing was changed"
+msgstr "已取消訓練——未做任何變更"
 
 msgid "No libraries selected — tick the libraries to train in the list below, then train"
 msgstr "未選取藏庫——請在下方列表中勾選要訓練的藏庫，然後進行訓練"
@@ -1252,9 +1261,6 @@ msgstr "正在完成上傳與嵌入…"
 
 msgid "Cancelled — saving the {count} finished assets…"
 msgstr "已取消——正在儲存已完成的 {count} 個素材…"
-
-msgid "Training cancelled — nothing was changed"
-msgstr "已取消訓練——未做任何變更"
 
 msgid "uploaded {count}"
 msgstr "已上傳 {count} 個"
@@ -2799,6 +2805,9 @@ msgid "Mixar"
 msgstr ""
 
 msgid "Shared across Zen, Engine and Texturing workspaces."
+msgstr ""
+
+msgid "Snow in the Agent island and a Santa hat on its status pill."
 msgstr ""
 
 msgid "Workspace Backgrounds"
@@ -5924,6 +5933,9 @@ msgstr "視訊生成"
 msgid "Upscale Video"
 msgstr "放大視訊"
 
+msgid "Upscale Image"
+msgstr ""
+
 msgid "Generate Splat"
 msgstr "生成潑濺"
 
@@ -6335,6 +6347,42 @@ msgstr ""
 msgid "Make a mask on this image first (Magic Select, Box or Lasso)"
 msgstr ""
 
+msgid "The image has no pixels to upscale"
+msgstr ""
+
+msgid "The image is {width}x{height}; Image Upscale takes images up to {megapixels} megapixels"
+msgstr ""
+
+msgid "Upscaling {width}x{height} by {factor}x would pass the {megapixels} megapixel output limit; use a factor of {best}x or less"
+msgstr ""
+
+msgid "Image Upscale is not available right now"
+msgstr ""
+
+msgid "The selected upscale service needs a newer app version"
+msgstr "所選的放大服務需要較新的應用程式版本"
+
+msgid "No enabled image upscale model is available"
+msgstr ""
+
+msgid "The image file is {size} MB; Image Upscale takes files up to {limit} MB"
+msgstr ""
+
+msgid "Image upscale catalog config is incomplete"
+msgstr ""
+
+msgid "Choose one image to upscale"
+msgstr ""
+
+msgid "Upscale {name}"
+msgstr "放大 {name}"
+
+msgid "Image upscale failed"
+msgstr ""
+
+msgid "Connect one image to the Upscale Image node"
+msgstr ""
+
 msgid "PBR generation failed"
 msgstr "PBR 生成失敗"
 
@@ -6441,6 +6489,9 @@ msgid "Apply preset animations to the connected rigged character"
 msgstr ""
 
 msgid "Re-unwrap the connected 3D mesh's UVs"
+msgstr ""
+
+msgid "Upscale the connected image up to 4x"
 msgstr ""
 
 msgid "Use Image Style Only"
@@ -6562,6 +6613,9 @@ msgstr "請從 3D 網格節點連接此項"
 
 msgid "Upscale Video needs one selected video"
 msgstr "「放大視訊」需要一個選取的視訊"
+
+msgid "Upscale Image needs one selected image"
+msgstr ""
 
 msgid "Character Parts needs one selected image with component masks"
 msgstr "「角色部件」需要一張選取的、帶有元件遮罩的影像"
@@ -6935,17 +6989,11 @@ msgstr "格式：{formats}"
 msgid "Video Upscale is not available right now"
 msgstr "「視訊放大」目前無法使用"
 
-msgid "The selected upscale service needs a newer app version"
-msgstr "所選的放大服務需要較新的應用程式版本"
-
 msgid "No enabled video upscale model is available"
 msgstr "沒有可用的已啟用視訊放大模型"
 
 msgid "Video upscale catalog config is incomplete"
 msgstr "視訊放大編目設定不完整"
-
-msgid "Upscale {name}"
-msgstr "放大 {name}"
 
 msgid "Video upscale failed"
 msgstr "視訊放大失敗"
@@ -9412,6 +9460,24 @@ msgstr ""
 msgid "Auto-rig started..."
 msgstr "已開始自動綁定…"
 
+msgid "Agent Image Upscale"
+msgstr ""
+
+msgid "Upscale the named moodboard image with Topaz"
+msgstr ""
+
+msgid "bpy.data.images name of the moodboard still to upscale"
+msgstr ""
+
+msgid "Model slug from the catalog (empty = catalog default)"
+msgstr "編目中的模型識別碼（空白 = 編目預設）"
+
+msgid "The model's catalog parameters as a JSON object"
+msgstr ""
+
+msgid "Image upscale started..."
+msgstr ""
+
 msgid "Agent PBR Generation"
 msgstr "智慧代理 PBR 生成"
 
@@ -9423,9 +9489,6 @@ msgstr "場景中要上紋理的網格物體名稱"
 
 msgid "Optional bpy.data.images name guiding the textures"
 msgstr "引導紋理的 bpy.data.images 名稱（選填）"
-
-msgid "Model slug from the catalog (empty = catalog default)"
-msgstr "編目中的模型識別碼（空白 = 編目預設）"
 
 msgid "PBR generation started..."
 msgstr "已開始 PBR 生成…"
@@ -9512,9 +9575,6 @@ msgid "Reference Videos"
 msgstr ""
 
 msgid "Comma-separated bpy.data.images names of moodboard movies"
-msgstr ""
-
-msgid "The model's catalog parameters as a JSON object"
 msgstr ""
 
 msgid "Video generation started..."
@@ -26233,6 +26293,9 @@ msgid "Banner art to draw"
 msgstr ""
 
 msgid "The account has no plan: ask for a subscription instead of an upgrade"
+msgstr ""
+
+msgid "Not enough memory to separate mesh"
 msgstr ""
 
 msgid "Not enough memory to allocate the bake pixel buffer"

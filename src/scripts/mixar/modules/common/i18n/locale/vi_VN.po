@@ -843,6 +843,12 @@ msgstr "Vị trí cuộn hàng đợi"
 msgid "Reference scroll position"
 msgstr "Vị trí cuộn tham chiếu"
 
+msgid "Christmas Theme"
+msgstr ""
+
+msgid "Let it snow in the Agent island and give its status pill a Santa hat"
+msgstr ""
+
 msgid "Dismiss Agent Card"
 msgstr "Bỏ Thẻ Tác Nhân"
 
@@ -953,6 +959,9 @@ msgstr "tiến trình xem trước đã thoát trước khi kết xuất tài s�
 msgid "{count} assets were not rendered (worker exited early)"
 msgstr "{count} tài sản chưa được kết xuất (tiến trình thoát sớm)"
 
+msgid "No trained model found. Please train first."
+msgstr "Không tìm thấy mô hình đã huấn luyện. Vui lòng huấn luyện trước."
+
 msgid "Server returned {status}"
 msgstr "Máy chủ trả về {status}"
 
@@ -1015,6 +1024,9 @@ msgstr "Đã chọn {count}/{total}"
 
 msgid "None"
 msgstr "Không Có"
+
+msgid "Scanning libraries…"
+msgstr "Đang quét thư viện…"
 
 msgid "Counts show after Refresh; only ticked libraries are trained"
 msgstr "Số lượng hiển thị sau khi Làm Tươi Lại; chỉ các thư viện được đánh dấu mới được huấn luyện"
@@ -1169,9 +1181,6 @@ msgstr "Không thể kiểm tra trạng thái"
 msgid "Embeddings are up to date"
 msgstr "Dữ liệu nhúng đã được cập nhật"
 
-msgid "No trained model found. Please train first."
-msgstr "Không tìm thấy mô hình đã huấn luyện. Vui lòng huấn luyện trước."
-
 msgid "No matching assets found"
 msgstr "Không tìm thấy tài sản phù hợp"
 
@@ -1193,8 +1202,8 @@ msgstr ""
 msgid "Starting…"
 msgstr "Đang bắt đầu…"
 
-msgid "Scanning libraries…"
-msgstr "Đang quét thư viện…"
+msgid "Training cancelled — nothing was changed"
+msgstr "Đã hủy huấn luyện — không có gì thay đổi"
 
 msgid "No libraries selected — tick the libraries to train in the list below, then train"
 msgstr "Chưa chọn thư viện nào — hãy đánh dấu các thư viện cần huấn luyện trong danh sách bên dưới, rồi huấn luyện"
@@ -1252,9 +1261,6 @@ msgstr "Đang hoàn tất tải lên & nhúng…"
 
 msgid "Cancelled — saving the {count} finished assets…"
 msgstr "Đã hủy — đang lưu {count} tài sản đã hoàn tất…"
-
-msgid "Training cancelled — nothing was changed"
-msgstr "Đã hủy huấn luyện — không có gì thay đổi"
 
 msgid "uploaded {count}"
 msgstr "đã tải lên {count}"
@@ -2799,6 +2805,9 @@ msgid "Mixar"
 msgstr ""
 
 msgid "Shared across Zen, Engine and Texturing workspaces."
+msgstr ""
+
+msgid "Snow in the Agent island and a Santa hat on its status pill."
 msgstr ""
 
 msgid "Workspace Backgrounds"
@@ -5924,6 +5933,9 @@ msgstr "Sinh Tạo Video"
 msgid "Upscale Video"
 msgstr "Tăng Độ Phân Giải Video"
 
+msgid "Upscale Image"
+msgstr ""
+
 msgid "Generate Splat"
 msgstr "Sinh Tạo Splat"
 
@@ -6335,6 +6347,42 @@ msgstr ""
 msgid "Make a mask on this image first (Magic Select, Box or Lasso)"
 msgstr ""
 
+msgid "The image has no pixels to upscale"
+msgstr ""
+
+msgid "The image is {width}x{height}; Image Upscale takes images up to {megapixels} megapixels"
+msgstr ""
+
+msgid "Upscaling {width}x{height} by {factor}x would pass the {megapixels} megapixel output limit; use a factor of {best}x or less"
+msgstr ""
+
+msgid "Image Upscale is not available right now"
+msgstr ""
+
+msgid "The selected upscale service needs a newer app version"
+msgstr "Dịch vụ tăng độ phân giải đã chọn cần phiên bản ứng dụng mới hơn"
+
+msgid "No enabled image upscale model is available"
+msgstr ""
+
+msgid "The image file is {size} MB; Image Upscale takes files up to {limit} MB"
+msgstr ""
+
+msgid "Image upscale catalog config is incomplete"
+msgstr ""
+
+msgid "Choose one image to upscale"
+msgstr ""
+
+msgid "Upscale {name}"
+msgstr "Tăng độ phân giải {name}"
+
+msgid "Image upscale failed"
+msgstr ""
+
+msgid "Connect one image to the Upscale Image node"
+msgstr ""
+
 msgid "PBR generation failed"
 msgstr "Sinh tạo PBR thất bại"
 
@@ -6441,6 +6489,9 @@ msgid "Apply preset animations to the connected rigged character"
 msgstr ""
 
 msgid "Re-unwrap the connected 3D mesh's UVs"
+msgstr ""
+
+msgid "Upscale the connected image up to 4x"
 msgstr ""
 
 msgid "Use Image Style Only"
@@ -6562,6 +6613,9 @@ msgstr "Hãy kết nối mục này từ một nút khung lưới 3D"
 
 msgid "Upscale Video needs one selected video"
 msgstr "Tăng Độ Phân Giải Video cần một video được chọn"
+
+msgid "Upscale Image needs one selected image"
+msgstr ""
 
 msgid "Character Parts needs one selected image with component masks"
 msgstr "Bộ Phận Nhân Vật cần một hình ảnh được chọn có màn chắn lọc thành phần"
@@ -6935,17 +6989,11 @@ msgstr "Định dạng: {formats}"
 msgid "Video Upscale is not available right now"
 msgstr "Tăng Độ Phân Giải Video hiện không khả dụng"
 
-msgid "The selected upscale service needs a newer app version"
-msgstr "Dịch vụ tăng độ phân giải đã chọn cần phiên bản ứng dụng mới hơn"
-
 msgid "No enabled video upscale model is available"
 msgstr "Không có mô hình tăng độ phân giải video nào được bật"
 
 msgid "Video upscale catalog config is incomplete"
 msgstr "Cấu hình danh mục tăng độ phân giải video chưa đầy đủ"
-
-msgid "Upscale {name}"
-msgstr "Tăng độ phân giải {name}"
 
 msgid "Video upscale failed"
 msgstr "Tăng độ phân giải video thất bại"
@@ -9412,6 +9460,24 @@ msgstr ""
 msgid "Auto-rig started..."
 msgstr "Đã bắt đầu dàn dựng tự động..."
 
+msgid "Agent Image Upscale"
+msgstr ""
+
+msgid "Upscale the named moodboard image with Topaz"
+msgstr ""
+
+msgid "bpy.data.images name of the moodboard still to upscale"
+msgstr ""
+
+msgid "Model slug from the catalog (empty = catalog default)"
+msgstr "Slug mô hình từ danh mục (để trống = mặc định của danh mục)"
+
+msgid "The model's catalog parameters as a JSON object"
+msgstr ""
+
+msgid "Image upscale started..."
+msgstr ""
+
 msgid "Agent PBR Generation"
 msgstr "Sinh Tạo PBR (Tác Nhân)"
 
@@ -9423,9 +9489,6 @@ msgstr "Tên của đối tượng khung lưới trong cảnh cần áp chất l
 
 msgid "Optional bpy.data.images name guiding the textures"
 msgstr "Tên bpy.data.images tùy chọn để định hướng chất liệu"
-
-msgid "Model slug from the catalog (empty = catalog default)"
-msgstr "Slug mô hình từ danh mục (để trống = mặc định của danh mục)"
 
 msgid "PBR generation started..."
 msgstr "Đã bắt đầu sinh tạo PBR..."
@@ -9512,9 +9575,6 @@ msgid "Reference Videos"
 msgstr ""
 
 msgid "Comma-separated bpy.data.images names of moodboard movies"
-msgstr ""
-
-msgid "The model's catalog parameters as a JSON object"
 msgstr ""
 
 msgid "Video generation started..."
@@ -26233,6 +26293,9 @@ msgid "Banner art to draw"
 msgstr ""
 
 msgid "The account has no plan: ask for a subscription instead of an upgrade"
+msgstr ""
+
+msgid "Not enough memory to separate mesh"
 msgstr ""
 
 msgid "Not enough memory to allocate the bake pixel buffer"

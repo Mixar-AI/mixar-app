@@ -843,6 +843,12 @@ msgstr "Položaj pomicanja reda čekanja"
 msgid "Reference scroll position"
 msgstr "Položaj pomicanja referenci"
 
+msgid "Christmas Theme"
+msgstr ""
+
+msgid "Let it snow in the Agent island and give its status pill a Santa hat"
+msgstr ""
+
 msgid "Dismiss Agent Card"
 msgstr "Odbaci karticu agenta"
 
@@ -953,6 +959,9 @@ msgstr "radnik pretpregleda završio je prije iscrtavanja ovog resursa"
 msgid "{count} assets were not rendered (worker exited early)"
 msgstr "Resursa nije iscrtano: {count} (radnik je završio ranije)"
 
+msgid "No trained model found. Please train first."
+msgstr "Nije pronađen istreniran model. Najprije trenirajte."
+
 msgid "Server returned {status}"
 msgstr "Poslužitelj je vratio {status}"
 
@@ -1015,6 +1024,9 @@ msgstr "Odabrano {count} od {total}"
 
 msgid "None"
 msgstr "Ništa"
+
+msgid "Scanning libraries…"
+msgstr "Pregledavanje biblioteka…"
 
 msgid "Counts show after Refresh; only ticked libraries are trained"
 msgstr "Brojevi se prikazuju nakon Osvježi; treniraju se samo označene biblioteke"
@@ -1169,9 +1181,6 @@ msgstr "Stanje nije bilo moguće provjeriti"
 msgid "Embeddings are up to date"
 msgstr "Ugrađivanja su ažurna"
 
-msgid "No trained model found. Please train first."
-msgstr "Nije pronađen istreniran model. Najprije trenirajte."
-
 msgid "No matching assets found"
 msgstr "Nisu pronađeni podudarni resursi"
 
@@ -1193,8 +1202,8 @@ msgstr ""
 msgid "Starting…"
 msgstr "Pokretanje…"
 
-msgid "Scanning libraries…"
-msgstr "Pregledavanje biblioteka…"
+msgid "Training cancelled — nothing was changed"
+msgstr "Treniranje je otkazano — ništa nije promijenjeno"
 
 msgid "No libraries selected — tick the libraries to train in the list below, then train"
 msgstr "Nije odabrana nijedna biblioteka — označite biblioteke za treniranje na popisu ispod, zatim trenirajte"
@@ -1252,9 +1261,6 @@ msgstr "Dovršavanje prijenosa i ugrađivanja…"
 
 msgid "Cancelled — saving the {count} finished assets…"
 msgstr "Odustalo — spremanje dovršenih resursa: {count}…"
-
-msgid "Training cancelled — nothing was changed"
-msgstr "Treniranje je otkazano — ništa nije promijenjeno"
 
 msgid "uploaded {count}"
 msgstr "preneseno {count}"
@@ -2799,6 +2805,9 @@ msgid "Mixar"
 msgstr ""
 
 msgid "Shared across Zen, Engine and Texturing workspaces."
+msgstr ""
+
+msgid "Snow in the Agent island and a Santa hat on its status pill."
 msgstr ""
 
 msgid "Workspace Backgrounds"
@@ -5924,6 +5933,9 @@ msgstr "Generiranje videa"
 msgid "Upscale Video"
 msgstr "Povećanje razlučivosti videa"
 
+msgid "Upscale Image"
+msgstr ""
+
 msgid "Generate Splat"
 msgstr "Generiraj splat"
 
@@ -6335,6 +6347,42 @@ msgstr ""
 msgid "Make a mask on this image first (Magic Select, Box or Lasso)"
 msgstr ""
 
+msgid "The image has no pixels to upscale"
+msgstr ""
+
+msgid "The image is {width}x{height}; Image Upscale takes images up to {megapixels} megapixels"
+msgstr ""
+
+msgid "Upscaling {width}x{height} by {factor}x would pass the {megapixels} megapixel output limit; use a factor of {best}x or less"
+msgstr ""
+
+msgid "Image Upscale is not available right now"
+msgstr ""
+
+msgid "The selected upscale service needs a newer app version"
+msgstr "Odabrana usluga povećanja razlučivosti treba noviju verziju aplikacije"
+
+msgid "No enabled image upscale model is available"
+msgstr ""
+
+msgid "The image file is {size} MB; Image Upscale takes files up to {limit} MB"
+msgstr ""
+
+msgid "Image upscale catalog config is incomplete"
+msgstr ""
+
+msgid "Choose one image to upscale"
+msgstr ""
+
+msgid "Upscale {name}"
+msgstr "Povećaj razlučivost {name}"
+
+msgid "Image upscale failed"
+msgstr ""
+
+msgid "Connect one image to the Upscale Image node"
+msgstr ""
+
 msgid "PBR generation failed"
 msgstr "PBR generiranje nije uspjelo"
 
@@ -6441,6 +6489,9 @@ msgid "Apply preset animations to the connected rigged character"
 msgstr ""
 
 msgid "Re-unwrap the connected 3D mesh's UVs"
+msgstr ""
+
+msgid "Upscale the connected image up to 4x"
 msgstr ""
 
 msgid "Use Image Style Only"
@@ -6562,6 +6613,9 @@ msgstr "Povežite ovo s čvora 3D mreže"
 
 msgid "Upscale Video needs one selected video"
 msgstr "Povećanje razlučivosti videa treba jedan odabrani video"
+
+msgid "Upscale Image needs one selected image"
+msgstr ""
 
 msgid "Character Parts needs one selected image with component masks"
 msgstr "Dijelovi lika trebaju jednu odabranu sliku s maskama komponenti"
@@ -6935,17 +6989,11 @@ msgstr "Formati: {formats}"
 msgid "Video Upscale is not available right now"
 msgstr "Povećanje razlučivosti videa trenutačno nije dostupno"
 
-msgid "The selected upscale service needs a newer app version"
-msgstr "Odabrana usluga povećanja razlučivosti treba noviju verziju aplikacije"
-
 msgid "No enabled video upscale model is available"
 msgstr "Nema dostupnog omogućenog modela povećanja razlučivosti videa"
 
 msgid "Video upscale catalog config is incomplete"
 msgstr "Konfiguracija kataloga povećanja razlučivosti videa nije potpuna"
-
-msgid "Upscale {name}"
-msgstr "Povećaj razlučivost {name}"
 
 msgid "Video upscale failed"
 msgstr "Povećanje razlučivosti videa nije uspjelo"
@@ -9412,6 +9460,24 @@ msgstr ""
 msgid "Auto-rig started..."
 msgstr "Automatski rig je pokrenut..."
 
+msgid "Agent Image Upscale"
+msgstr ""
+
+msgid "Upscale the named moodboard image with Topaz"
+msgstr ""
+
+msgid "bpy.data.images name of the moodboard still to upscale"
+msgstr ""
+
+msgid "Model slug from the catalog (empty = catalog default)"
+msgstr "Slug modela iz kataloga (prazno = zadano iz kataloga)"
+
+msgid "The model's catalog parameters as a JSON object"
+msgstr ""
+
+msgid "Image upscale started..."
+msgstr ""
+
 msgid "Agent PBR Generation"
 msgstr "Agent: PBR generiranje"
 
@@ -9423,9 +9489,6 @@ msgstr "Ime objekta mreže u sceni koji treba teksturirati"
 
 msgid "Optional bpy.data.images name guiding the textures"
 msgstr "Neobavezno ime iz bpy.data.images koje vodi teksture"
-
-msgid "Model slug from the catalog (empty = catalog default)"
-msgstr "Slug modela iz kataloga (prazno = zadano iz kataloga)"
 
 msgid "PBR generation started..."
 msgstr "PBR generiranje je pokrenuto..."
@@ -9512,9 +9575,6 @@ msgid "Reference Videos"
 msgstr ""
 
 msgid "Comma-separated bpy.data.images names of moodboard movies"
-msgstr ""
-
-msgid "The model's catalog parameters as a JSON object"
 msgstr ""
 
 msgid "Video generation started..."
@@ -26233,6 +26293,9 @@ msgid "Banner art to draw"
 msgstr ""
 
 msgid "The account has no plan: ask for a subscription instead of an upgrade"
+msgstr ""
+
+msgid "Not enough memory to separate mesh"
 msgstr ""
 
 msgid "Not enough memory to allocate the bake pixel buffer"

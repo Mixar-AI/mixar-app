@@ -93,6 +93,7 @@
 #include "agent_ui_layout.hh"
 #include "agent_ui_motion.hh"
 #include "agent_ui_cat_scheduler.hh"
+#include "agent_ui_christmas.hh"
 #include "agent_ui_pill_cat.hh"
 #include "agent_ui_pill_draft.hh"
 #include "agent_ui_queue.hh"
@@ -200,6 +201,12 @@ extern "C" void Mixar_WindowFloatIn(void *window_handle, int rise_pt, float dura
 extern "C" void Mixar_WindowFloatOut(void *window_handle, int sink_pt, float duration);
 extern "C" void Mixar_WindowForceSize(void *window_handle, int width, int height);
 extern "C" void Mixar_WindowSetCornerRadius(void *window_handle, float radius);
+extern "C" void Mixar_WindowSetCapsuleOrnament(void *window_handle,
+                                              float radius,
+                                              float top_inset,
+                                              const float *xy,
+                                              const int *counts,
+                                              int polygon_count);
 extern "C" void Mixar_WindowSetMinContentSize(void *window_handle,
                                               int width,
                                               int height);
@@ -2049,6 +2056,42 @@ static void pill_set_size(bContext *C, int width, int height, float radius)
 #define AGENT_BUBBLE_PILL_HEIGHT 25
 #define AGENT_BUBBLE_PILL_CORNER_RADIUS 14.0f
 
+/* Christmas theme: the compact pill wears a Santa hat that pokes above the
+ * capsule. The window grows UPWARD by the hat's headroom (its bottom edge,
+ * where the pill seats above the island, does not move) and its OS shape is
+ * the capsule plus the hat outline, so nothing but the drawing is frosted or
+ * clickable (agent_ui_christmas_hat.cc). -1: unknown, re-apply on the next
+ * tick (a repaired or freshly found window). */
+static_assert(AGENT_BUBBLE_PILL_WIDTH == AGENT_XMAS_PILL_W);
+static_assert(AGENT_BUBBLE_PILL_HEIGHT == AGENT_XMAS_PILL_CAPSULE_H);
+static int g_pill_hat_state = -1;
+
+[[maybe_unused]] static int pill_compact_height(const bool hat)
+{
+  return AGENT_BUBBLE_PILL_HEIGHT + (hat ? AGENT_XMAS_PILL_HEADROOM : 0);
+}
+
+#if defined(__APPLE__) || defined(_WIN32)
+/* The compact capsule's OS shape, with or without the hat. Plain corner
+ * radius first: it is also what clears a previous ornament. */
+static void pill_compact_shape_apply(void *ghostwin, const bool hat)
+{
+  Mixar_WindowSetCornerRadius(ghostwin, AGENT_BUBBLE_PILL_CORNER_RADIUS);
+  if (hat) {
+    float xy[AGENT_XMAS_HAT_MAX_POINTS][2];
+    int counts[AGENT_XMAS_HAT_POLYGONS];
+    const int polygons = agent_ui_christmas_hat_polygons(xy, counts);
+    Mixar_WindowSetCapsuleOrnament(ghostwin,
+                                   AGENT_BUBBLE_PILL_CORNER_RADIUS,
+                                   float(AGENT_XMAS_PILL_HEADROOM),
+                                   &xy[0][0],
+                                   counts,
+                                   polygons);
+  }
+  g_pill_hat_state = hat ? 1 : 0;
+}
+#endif
+
 /* Elongated resting pill: last-prompt preview + Mixie the cat on its chip.
  * Compact cut of the 643x85 export; aspect stays above 4 so the elongated
  * painter runs. Radius is half the height — a true capsule. */
@@ -2067,13 +2110,28 @@ static void pill_set_size(bContext *C, int width, int height, float radius)
  * remembered offset are stored for the default LARGE pill; the helpers below
  * convert, keeping the pill's bottom-centre wherever it was seated. */
 static bool g_pill_rest_sketch = false;
+/* Christmas: the resting pill wears the Santa hat on its top-right. Like the
+ * compact pill's, the window grows UPWARD by the hat's headroom (the capsule's
+ * bottom edge keeps its seat) and its OS shape is capsule plus hat. Only where
+ * the OS shape can carry the hat (macOS, Windows). */
+static bool g_pill_rest_hat = false;
 [[maybe_unused]] static int pill_rest_width()
 {
   return g_pill_rest_sketch ? AGENT_BUBBLE_PILL_WIDTH_SKETCH : AGENT_BUBBLE_PILL_WIDTH_LARGE;
 }
-[[maybe_unused]] static int pill_rest_height()
+/** The capsule alone, without the hat's headroom. */
+[[maybe_unused]] static int pill_rest_capsule_height()
 {
   return g_pill_rest_sketch ? AGENT_BUBBLE_PILL_HEIGHT_SKETCH : AGENT_BUBBLE_PILL_HEIGHT_LARGE;
+}
+[[maybe_unused]] static int pill_rest_headroom()
+{
+  return g_pill_rest_hat ? agent_ui_christmas_rest_headroom(pill_rest_capsule_height()) : 0;
+}
+/** The window: capsule plus the hat's headroom while it is worn. */
+[[maybe_unused]] static int pill_rest_height()
+{
+  return pill_rest_capsule_height() + pill_rest_headroom();
 }
 [[maybe_unused]] static float pill_rest_radius()
 {
@@ -2099,6 +2157,44 @@ static bool g_pill_rest_sketch = false;
   PropertyRNA *prop = RNA_struct_find_property(&wm_ptr, "mixar_mark_armed");
   return prop && RNA_property_type(prop) == PROP_BOOLEAN &&
          RNA_property_boolean_get(&wm_ptr, prop);
+}
+
+/** The resting pill's wanted Sketch and hat state; true when either changed. */
+[[maybe_unused]] static bool pill_rest_mode_refresh(wmWindowManager *wm)
+{
+  const bool sketch = pill_sketch_wanted(wm);
+#if defined(__APPLE__) || defined(_WIN32)
+  const bool hat = agent_ui_christmas_enabled(wm);
+#else
+  const bool hat = false;
+#endif
+  const bool changed = sketch != g_pill_rest_sketch || hat != g_pill_rest_hat;
+  g_pill_rest_sketch = sketch;
+  g_pill_rest_hat = hat;
+  return changed;
+}
+
+/* The resting capsule's OS shape: plain corner radius (which also clears a
+ * previous ornament), plus the hat mirrored onto its top-right while worn. */
+[[maybe_unused]] static void pill_rest_shape_apply(void *ghostwin)
+{
+#if defined(__APPLE__) || defined(_WIN32)
+  if (ghostwin == nullptr) {
+    return;
+  }
+  Mixar_WindowSetCornerRadius(ghostwin, pill_rest_radius());
+  if (g_pill_rest_hat) {
+    const int headroom = pill_rest_headroom();
+    float xy[AGENT_XMAS_HAT_MAX_POINTS][2];
+    int counts[AGENT_XMAS_HAT_POLYGONS];
+    const int polygons = agent_ui_christmas_hat_polygons(
+        xy, counts, float(headroom) / float(AGENT_XMAS_PILL_HEADROOM), float(pill_rest_width()));
+    Mixar_WindowSetCapsuleOrnament(
+        ghostwin, pill_rest_radius(), float(headroom), &xy[0][0], counts, polygons);
+  }
+#else
+  (void)ghostwin;
+#endif
 }
 
 /* Duration (seconds) of the minimise glide animation — pill slides
@@ -2227,7 +2323,7 @@ int ED_agent_bubble_pill_band_px(const wmWindow *host)
 {
   void *ghost = (host != nullptr && host->runtime != nullptr) ? host->runtime->ghostwin : nullptr;
   const float scale = host_pixels_per_point(ghost);
-  return scale > 0.0f ? int(roundf(pill_rest_height() * scale)) : 0;
+  return scale > 0.0f ? int(roundf(pill_rest_capsule_height() * scale)) : 0;
 }
 
 static void pill_remember_user_seat()
@@ -2489,6 +2585,9 @@ static bool agent_bubble_repair_existing_windows(bContext *C)
       Mixar_WindowSetCornerRadius(win->runtime->ghostwin, AGENT_BUBBLE_PILL_CORNER_RADIUS);
       Mixar_WindowSetMinContentSize(win->runtime->ghostwin, 40, 20);
       g_pill_ghostwin = win->runtime->ghostwin;
+      /* Size and hat are re-applied by the island tick. */
+      g_pill_hat_state = -1;
+      g_pill_rest_hat = false;
       repaired_pill = win->runtime->ghostwin;
     }
   }
@@ -2577,6 +2676,8 @@ void ED_agent_bubble_windows_closed()
 {
   agent_bubble_glass_reset();
   agent_ui_cat_scheduler_forget();
+  agent_ui_christmas_snow_forget();
+  g_pill_hat_state = -1;
   ++g_bubble_motion_generation;
   g_bubble_minimise_pending = false;
   g_bubble_grown_for_chat = false;
@@ -2590,6 +2691,7 @@ void ED_agent_bubble_windows_closed()
   g_bubble_pad_active = false;
   g_pad_saved_valid = false;
   g_pill_rest_sketch = false;
+  g_pill_rest_hat = false;
 #if defined(__APPLE__) || defined(_WIN32)
   /* The Cinema seat globals only exist where the seat can be set — see the
    * platform guard on their declarations and on the seat functions. */
@@ -2602,6 +2704,9 @@ void ED_agent_bubble_windows_closed()
 void ED_agent_bubble_window_freed(const void *ghostwin)
 {
   agent_ui_cat_scheduler_window_freed(ghostwin);
+  if (ghostwin != nullptr) {
+    agent_ui_christmas_snow_forget(ghostwin);
+  }
   if (ghostwin == g_host_ghostwin || ghostwin == g_bubble_ghostwin) {
     agent_ui_cat_scheduler_forget();
   }
@@ -2947,6 +3052,8 @@ void agent_bubble_header_region_draw(const bContext *C, ARegion *region)
   GPU_matrix_pop();
 
   if (pill_w > pill_h * 4.0f) {
+    /* Christmas snow on the resting pill: a composite per snow frame. */
+    agent_ui_christmas_snow_arm(C, win);
     /* The Sketch caret's blink edge and the live ECG share the cat's one timer. */
     agent_ui_cat_schedule(win,
                           region,
@@ -2975,6 +3082,18 @@ static void agent_bubble_header_region_draw_overlay(const bContext *C, ARegion *
    * header path here would rebuild its ui::Block outside the normal draw. */
   if (agent_bubble_window_is_pill(C)) {
     agent_bubble_header_region_draw(C, region);
+    return;
+  }
+  agent_ui_christmas_snow_draw(C, region);
+}
+
+/* Christmas snowfall over the island's other regions. Overlay pass, so a snow
+ * frame composites over the cached region buffers instead of repainting the
+ * transcript or the composer (agent_ui_christmas_snow.cc). */
+static void agent_bubble_island_region_draw_overlay(const bContext *C, ARegion *region)
+{
+  if (!agent_bubble_window_is_pill(C)) {
+    agent_ui_christmas_snow_draw(C, region);
   }
 }
 
@@ -3075,8 +3194,9 @@ static wmOperatorStatus agent_bubble_show_window_exec(bContext *C, wmOperator *o
   if (g_bubble_ghostwin != nullptr && g_bubble_minimised) {
     if (start_minimised) {
       if (g_pill_ghostwin != nullptr) {
-        g_pill_rest_sketch = pill_sketch_wanted(CTX_wm_manager(C));
+        pill_rest_mode_refresh(CTX_wm_manager(C));
         pill_set_size(C, pill_rest_width(), pill_rest_height(), pill_rest_radius());
+        pill_rest_shape_apply(g_pill_ghostwin);
       }
       if (g_pill_ghostwin != nullptr && g_host_ghostwin != nullptr) {
         pill_seat_on_host();
@@ -3286,7 +3406,8 @@ static wmOperatorStatus agent_bubble_show_window_exec(bContext *C, wmOperator *o
       pill_rect.xmin = 0;
       pill_rect.ymin = 0;
       pill_rect.xmax = AGENT_BUBBLE_PILL_WIDTH;
-      pill_rect.ymax = AGENT_BUBBLE_PILL_HEIGHT;
+      const bool pill_hat = agent_ui_christmas_enabled(CTX_wm_manager(C));
+      pill_rect.ymax = pill_compact_height(pill_hat);
 
       wmWindow *pill_win = WM_window_open(C,
                                           IFACE_("Agent Bubble Status"),
@@ -3344,7 +3465,7 @@ static wmOperatorStatus agent_bubble_show_window_exec(bContext *C, wmOperator *o
                  * Our area.cc overlay patch honours region->sizey for
                  * SPACE_AGENT_BUBBLE headers (default Blender clamps
                  * every header to ED_area_headersize). */
-                region->sizey = AGENT_BUBBLE_PILL_HEIGHT;
+                region->sizey = pill_compact_height(pill_hat);
                 region->flag &= ~RGN_FLAG_DYNAMIC_SIZE;
                 /* The BUBBLE hides its HEADER — the island paints that band
                  * itself. On the PILL this region is the whole window, and it
@@ -3398,8 +3519,7 @@ static wmOperatorStatus agent_bubble_show_window_exec(bContext *C, wmOperator *o
           /* Half-height corner radius gives a true pill silhouette
            * (fully rounded left + right ends) rather than a small
            * rounded rectangle. */
-          Mixar_WindowSetCornerRadius(pill_win->runtime->ghostwin,
-                                      AGENT_BUBBLE_PILL_CORNER_RADIUS);
+          pill_compact_shape_apply(pill_win->runtime->ghostwin, pill_hat);
 
           /* Override macOS contentMinSize so setFrame can shrink to
            * the small pill dimensions. 40×20 is well below our 80×26
@@ -3407,7 +3527,7 @@ static wmOperatorStatus agent_bubble_show_window_exec(bContext *C, wmOperator *o
           Mixar_WindowSetMinContentSize(pill_win->runtime->ghostwin, 40, 20);
           Mixar_WindowForceSize(pill_win->runtime->ghostwin,
                                 AGENT_BUBBLE_PILL_WIDTH,
-                                AGENT_BUBBLE_PILL_HEIGHT);
+                                pill_compact_height(pill_hat));
 
           /* Position pill above bubble's top-left, with the gap. */
           Mixar_WindowPositionAboveParent(pill_win->runtime->ghostwin,
@@ -3453,8 +3573,9 @@ static wmOperatorStatus agent_bubble_show_window_exec(bContext *C, wmOperator *o
      * minimised flag. */
     if (start_minimised) {
       Mixar_WindowSetHidesOnDeactivate(g_bubble_ghostwin, false);
-      g_pill_rest_sketch = pill_sketch_wanted(CTX_wm_manager(C));
+      pill_rest_mode_refresh(CTX_wm_manager(C));
       pill_set_size(C, pill_rest_width(), pill_rest_height(), pill_rest_radius());
+      pill_rest_shape_apply(g_pill_ghostwin);
 #ifdef _WIN32
       /* Win32: re-parent pill directly bubble→host so it's never
        * an unowned visible window (avoids Alt+Tab race).  Then
@@ -4017,10 +4138,8 @@ static void minimise_anim_finish(void *user_data)
   g_bubble_minimise_pending = false;
   if (g_pill_ghostwin != nullptr && g_host_ghostwin != nullptr) {
     /* Sketch minimises the island: arrive at the Sketch size, not a step later. */
-    g_pill_rest_sketch = G_MAIN && pill_sketch_wanted(
-                                       G_MAIN->wm.first_as<wmWindowManager>());
+    pill_rest_mode_refresh(G_MAIN ? G_MAIN->wm.first_as<wmWindowManager>() : nullptr);
 #ifdef _WIN32
-    Mixar_WindowSetCornerRadius(g_pill_ghostwin, pill_rest_radius());
     if (g_pill_user_placed) {
       /* The user's own seat: only the size changes here, the offset anchor
        * places it. */
@@ -4035,6 +4154,7 @@ static void minimise_anim_finish(void *user_data)
           AGENT_BUBBLE_PILL_BOTTOM_MARGIN,
           /*duration=*/0.0f);
     }
+    pill_rest_shape_apply(g_pill_ghostwin);
     pill_seat_on_host();
 #else
     /* The pill is fully faded out here — resize to the elongated shape and
@@ -4044,7 +4164,7 @@ static void minimise_anim_finish(void *user_data)
      * every composite via draw_overlay, so skipping the wmWindow layout sync
      * is safe for this surface. */
     Mixar_WindowForceSize(g_pill_ghostwin, pill_rest_width(), pill_rest_height());
-    Mixar_WindowSetCornerRadius(g_pill_ghostwin, pill_rest_radius());
+    pill_rest_shape_apply(g_pill_ghostwin);
     pill_seat_on_host();
     Mixar_WindowAnimateAlphaTo(g_pill_ghostwin, 1.0f, 0.18f);
 #endif
@@ -4133,15 +4253,33 @@ static wmOperatorStatus mixar_bubble_hover_tick_exec(bContext *C, wmOperator * /
 
   /* Sketch pill: arming or ending Sketch while the pill rests grows or shrinks
    * it in place, bottom-centre fixed. Edge-detected here for the same reason
-   * as the pad; the minimise finish seats a pill that arrives mid-Sketch. */
+   * as the pad; the minimise finish seats a pill that arrives mid-Sketch. The
+   * Christmas hat switch is edge-detected the same way. */
   if (g_bubble_minimised && !g_bubble_minimise_pending && g_pill_ghostwin != nullptr &&
       g_host_ghostwin != nullptr)
   {
-    const bool sketch = pill_sketch_wanted(CTX_wm_manager(C));
-    if (sketch != g_pill_rest_sketch) {
-      g_pill_rest_sketch = sketch;
+    if (pill_rest_mode_refresh(CTX_wm_manager(C))) {
       pill_set_size(C, pill_rest_width(), pill_rest_height(), pill_rest_radius());
+      pill_rest_shape_apply(g_pill_ghostwin);
       pill_seat_on_host();
+    }
+  }
+
+  /* Christmas hat: the theme switch is edge-detected here, like Sketch, so a
+   * toggle reshapes the compact pill outside any draw. Its bottom edge stays
+   * seated above the island while it grows or shrinks. */
+  if (!g_bubble_minimised && !g_bubble_minimise_pending && g_pill_ghostwin != nullptr &&
+      g_bubble_ghostwin != nullptr)
+  {
+    const bool hat = agent_ui_christmas_enabled(CTX_wm_manager(C));
+    if (g_pill_hat_state != int(hat)) {
+      pill_set_size(
+          C, AGENT_BUBBLE_PILL_WIDTH, pill_compact_height(hat), AGENT_BUBBLE_PILL_CORNER_RADIUS);
+      pill_compact_shape_apply(g_pill_ghostwin, hat);
+      Mixar_WindowPositionAboveParent(g_pill_ghostwin,
+                                      g_bubble_ghostwin,
+                                      /*offset_x=*/0,
+                                      /*offset_y=*/AGENT_BUBBLE_PILL_GAP);
     }
   }
 
@@ -4510,11 +4648,14 @@ static wmOperatorStatus mixar_bubble_restore_exec(bContext *C, wmOperator * /*op
 #ifdef __APPLE__
     Mixar_WindowSetAlpha(g_pill_ghostwin, 0.0f);
 #endif
+    const bool pill_hat = agent_ui_christmas_enabled(CTX_wm_manager(C));
     pill_set_size(C,
                   AGENT_BUBBLE_PILL_WIDTH,
-                  AGENT_BUBBLE_PILL_HEIGHT,
+                  pill_compact_height(pill_hat),
                   AGENT_BUBBLE_PILL_CORNER_RADIUS);
+    pill_compact_shape_apply(g_pill_ghostwin, pill_hat);
     g_pill_rest_sketch = false;
+    g_pill_rest_hat = false;
     Mixar_WindowSetParent(g_pill_ghostwin, g_bubble_ghostwin);
     Mixar_WindowPositionAboveParent(g_pill_ghostwin,
                                     g_bubble_ghostwin,
@@ -4592,7 +4733,7 @@ static wmOperatorStatus mixar_bubble_toggle_expand_exec(bContext *C, wmOperator 
   if (!g_bubble_expanded) {
     /* Reserve room above the bubble for the pill + a small gap so
      * neither overlaps the menu bar or notch. */
-    const int reserve_top = AGENT_BUBBLE_PILL_HEIGHT +
+    const int reserve_top = pill_compact_height(g_pill_hat_state == 1) +
                             AGENT_BUBBLE_PILL_GAP + 8;
     int max_height = Mixar_WindowGetMaxHeightToScreenTop(
         g_bubble_ghostwin, reserve_top);
@@ -4859,6 +5000,7 @@ void ED_spacetype_agent_bubble()
   art->init = agent_bubble_main_region_init;
   art->layout = agent_bubble_transcript_region_layout;
   art->draw = agent_bubble_island_region_draw;
+  art->draw_overlay = agent_bubble_island_region_draw_overlay;
   art->cursor = mixie_chat_main_region_cursor;
   art->exit = mixie_chat_main_region_exit; /* Stop the animation frame pump */
   art->listener = mixie_chat_main_region_listener;
@@ -4874,6 +5016,7 @@ void ED_spacetype_agent_bubble()
   art->keymapflag = 0;
   art->init = agent_bubble_references_region_init;
   art->draw = agent_bubble_references_region_draw;
+  art->draw_overlay = agent_bubble_island_region_draw_overlay;
   art->listener = agent_bubble_footer_region_listener;
   art->free = agent_ui_motion_region_free;
   art->duplicate = agent_ui_motion_region_duplicate;
@@ -4902,6 +5045,7 @@ void ED_spacetype_agent_bubble()
   art->init = agent_bubble_composer_region_init;
   art->layout = agent_bubble_composer_region_layout;
   art->draw = agent_bubble_composer_region_draw;
+  art->draw_overlay = agent_bubble_island_region_draw_overlay;
   art->free = agent_ui_motion_region_free;
   art->duplicate = agent_ui_motion_region_duplicate;
   /* develop's deferred-resize listener. The footer it was written for is
