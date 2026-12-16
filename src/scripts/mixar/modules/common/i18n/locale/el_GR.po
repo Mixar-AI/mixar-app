@@ -843,6 +843,12 @@ msgstr "Θέση κύλισης ουράς"
 msgid "Reference scroll position"
 msgstr "Θέση κύλισης αναφορών"
 
+msgid "Christmas Theme"
+msgstr ""
+
+msgid "Let it snow in the Agent island and give its status pill a Santa hat"
+msgstr ""
+
 msgid "Dismiss Agent Card"
 msgstr "Απόρριψη κάρτας πράκτορα"
 
@@ -953,6 +959,9 @@ msgstr "ο εργάτης προεπισκόπησης τερμάτισε πρι
 msgid "{count} assets were not rendered (worker exited early)"
 msgstr "Πόροι που δεν αποδόθηκαν: {count} (ο εργάτης τερμάτισε νωρίς)"
 
+msgid "No trained model found. Please train first."
+msgstr "Δεν βρέθηκε εκπαιδευμένο μοντέλο. Εκπαιδεύστε πρώτα."
+
 msgid "Server returned {status}"
 msgstr "Ο διακομιστής επέστρεψε {status}"
 
@@ -1015,6 +1024,9 @@ msgstr "Επιλέχθηκαν {count} από {total}"
 
 msgid "None"
 msgstr "Κανένα"
+
+msgid "Scanning libraries…"
+msgstr "Σάρωση βιβλιοθηκών…"
 
 msgid "Counts show after Refresh; only ticked libraries are trained"
 msgstr "Οι μετρήσεις εμφανίζονται μετά την Ανανέωση· εκπαιδεύονται μόνο οι σημειωμένες βιβλιοθήκες"
@@ -1169,9 +1181,6 @@ msgstr "Δεν ήταν δυνατός ο έλεγχος κατάστασης"
 msgid "Embeddings are up to date"
 msgstr "Οι ενσωματώσεις είναι ενημερωμένες"
 
-msgid "No trained model found. Please train first."
-msgstr "Δεν βρέθηκε εκπαιδευμένο μοντέλο. Εκπαιδεύστε πρώτα."
-
 msgid "No matching assets found"
 msgstr "Δεν βρέθηκαν αντίστοιχοι πόροι"
 
@@ -1193,8 +1202,8 @@ msgstr ""
 msgid "Starting…"
 msgstr "Έναρξη…"
 
-msgid "Scanning libraries…"
-msgstr "Σάρωση βιβλιοθηκών…"
+msgid "Training cancelled — nothing was changed"
+msgstr "Η εκπαίδευση ακυρώθηκε — δεν άλλαξε τίποτα"
 
 msgid "No libraries selected — tick the libraries to train in the list below, then train"
 msgstr "Δεν επιλέχθηκαν βιβλιοθήκες — σημειώστε τις βιβλιοθήκες προς εκπαίδευση στη λίστα παρακάτω και μετά εκπαιδεύστε"
@@ -1252,9 +1261,6 @@ msgstr "Ολοκλήρωση μεταφόρτωσης και ενσωμάτωσ�
 
 msgid "Cancelled — saving the {count} finished assets…"
 msgstr "Ακυρώθηκε — αποθήκευση των {count} ολοκληρωμένων πόρων…"
-
-msgid "Training cancelled — nothing was changed"
-msgstr "Η εκπαίδευση ακυρώθηκε — δεν άλλαξε τίποτα"
 
 msgid "uploaded {count}"
 msgstr "μεταφορτώθηκαν {count}"
@@ -2799,6 +2805,9 @@ msgid "Mixar"
 msgstr ""
 
 msgid "Shared across Zen, Engine and Texturing workspaces."
+msgstr ""
+
+msgid "Snow in the Agent island and a Santa hat on its status pill."
 msgstr ""
 
 msgid "Workspace Backgrounds"
@@ -5924,6 +5933,9 @@ msgstr "Παραγωγή βίντεο"
 msgid "Upscale Video"
 msgstr "Αναβάθμιση ανάλυσης βίντεο"
 
+msgid "Upscale Image"
+msgstr ""
+
 msgid "Generate Splat"
 msgstr "Δημιουργία splat"
 
@@ -6413,6 +6425,42 @@ msgstr ""
 msgid "Make a mask on this image first (Magic Select, Box or Lasso)"
 msgstr ""
 
+msgid "The image has no pixels to upscale"
+msgstr ""
+
+msgid "The image is {width}x{height}; Image Upscale takes images up to {megapixels} megapixels"
+msgstr ""
+
+msgid "Upscaling {width}x{height} by {factor}x would pass the {megapixels} megapixel output limit; use a factor of {best}x or less"
+msgstr ""
+
+msgid "Image Upscale is not available right now"
+msgstr ""
+
+msgid "The selected upscale service needs a newer app version"
+msgstr "Η επιλεγμένη υπηρεσία αναβάθμισης ανάλυσης χρειάζεται νεότερη έκδοση εφαρμογής"
+
+msgid "No enabled image upscale model is available"
+msgstr ""
+
+msgid "The image file is {size} MB; Image Upscale takes files up to {limit} MB"
+msgstr ""
+
+msgid "Image upscale catalog config is incomplete"
+msgstr ""
+
+msgid "Choose one image to upscale"
+msgstr ""
+
+msgid "Upscale {name}"
+msgstr "Αναβάθμιση ανάλυσης {name}"
+
+msgid "Image upscale failed"
+msgstr ""
+
+msgid "Connect one image to the Upscale Image node"
+msgstr ""
+
 msgid "PBR generation failed"
 msgstr "Η παραγωγή PBR απέτυχε"
 
@@ -6522,6 +6570,9 @@ msgid "Apply preset animations to the connected rigged character"
 msgstr ""
 
 msgid "Re-unwrap the connected 3D mesh's UVs"
+msgstr ""
+
+msgid "Upscale the connected image up to 4x"
 msgstr ""
 
 msgid "Use Image Style Only"
@@ -6637,6 +6688,9 @@ msgstr "Συνδέστε το από έναν κόμβο πολυγώνων 3D"
 
 msgid "Upscale Video needs one selected video"
 msgstr "Η Αναβάθμιση ανάλυσης βίντεο χρειάζεται ένα επιλεγμένο βίντεο"
+
+msgid "Upscale Image needs one selected image"
+msgstr ""
 
 msgid "Character Parts needs one selected image with component masks"
 msgstr "Τα Μέρη χαρακτήρα χρειάζονται μία επιλεγμένη εικόνα με μάσκες συστατικών"
@@ -7010,17 +7064,11 @@ msgstr "Μορφές: {formats}"
 msgid "Video Upscale is not available right now"
 msgstr "Η αναβάθμιση ανάλυσης βίντεο δεν είναι διαθέσιμη αυτή τη στιγμή"
 
-msgid "The selected upscale service needs a newer app version"
-msgstr "Η επιλεγμένη υπηρεσία αναβάθμισης ανάλυσης χρειάζεται νεότερη έκδοση εφαρμογής"
-
 msgid "No enabled video upscale model is available"
 msgstr "Δεν υπάρχει διαθέσιμο ενεργοποιημένο μοντέλο αναβάθμισης ανάλυσης βίντεο"
 
 msgid "Video upscale catalog config is incomplete"
 msgstr "Η ρύθμιση καταλόγου αναβάθμισης ανάλυσης βίντεο είναι ημιτελής"
-
-msgid "Upscale {name}"
-msgstr "Αναβάθμιση ανάλυσης {name}"
 
 msgid "Video upscale failed"
 msgstr "Η αναβάθμιση ανάλυσης βίντεο απέτυχε"
@@ -9538,6 +9586,24 @@ msgstr ""
 msgid "Auto-rig started..."
 msgstr "Ο αυτόματος σκελετός ξεκίνησε…"
 
+msgid "Agent Image Upscale"
+msgstr ""
+
+msgid "Upscale the named moodboard image with Topaz"
+msgstr ""
+
+msgid "bpy.data.images name of the moodboard still to upscale"
+msgstr ""
+
+msgid "Model slug from the catalog (empty = catalog default)"
+msgstr "Αναγνωριστικό μοντέλου από τον κατάλογο (κενό = προεπιλογή καταλόγου)"
+
+msgid "The model's catalog parameters as a JSON object"
+msgstr ""
+
+msgid "Image upscale started..."
+msgstr ""
+
 msgid "Agent PBR Generation"
 msgstr "Παραγωγή PBR πράκτορα"
 
@@ -9549,9 +9615,6 @@ msgstr "Όνομα του αντικειμένου πολυγώνων στη σ�
 
 msgid "Optional bpy.data.images name guiding the textures"
 msgstr "Προαιρετικό όνομα bpy.data.images που καθοδηγεί τις υφές"
-
-msgid "Model slug from the catalog (empty = catalog default)"
-msgstr "Αναγνωριστικό μοντέλου από τον κατάλογο (κενό = προεπιλογή καταλόγου)"
 
 msgid "PBR generation started..."
 msgstr "Η παραγωγή PBR ξεκίνησε…"
@@ -9638,9 +9701,6 @@ msgid "Reference Videos"
 msgstr ""
 
 msgid "Comma-separated bpy.data.images names of moodboard movies"
-msgstr ""
-
-msgid "The model's catalog parameters as a JSON object"
 msgstr ""
 
 msgid "Video generation started..."
@@ -26368,6 +26428,9 @@ msgid "Banner art to draw"
 msgstr ""
 
 msgid "The account has no plan: ask for a subscription instead of an upgrade"
+msgstr ""
+
+msgid "Not enough memory to separate mesh"
 msgstr ""
 
 msgid "Not enough memory to allocate the bake pixel buffer"

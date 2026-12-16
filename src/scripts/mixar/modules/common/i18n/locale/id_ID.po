@@ -843,6 +843,12 @@ msgstr "Posisi gulir antrean"
 msgid "Reference scroll position"
 msgstr "Posisi gulir referensi"
 
+msgid "Christmas Theme"
+msgstr ""
+
+msgid "Let it snow in the Agent island and give its status pill a Santa hat"
+msgstr ""
+
 msgid "Dismiss Agent Card"
 msgstr "Tutup Kartu Agen"
 
@@ -953,6 +959,9 @@ msgstr "worker pratinjau keluar sebelum merender aset ini"
 msgid "{count} assets were not rendered (worker exited early)"
 msgstr "{count} aset tidak dirender (worker keluar lebih awal)"
 
+msgid "No trained model found. Please train first."
+msgstr "Tidak ditemukan model terlatih. Silakan latih terlebih dahulu."
+
 msgid "Server returned {status}"
 msgstr "Server mengembalikan {status}"
 
@@ -1015,6 +1024,9 @@ msgstr "{count} dari {total} terseleksi"
 
 msgid "None"
 msgstr "Kosong"
+
+msgid "Scanning libraries…"
+msgstr "Memindai perpustakaan…"
 
 msgid "Counts show after Refresh; only ticked libraries are trained"
 msgstr "Jumlah muncul setelah Segarkan; hanya perpustakaan yang dicentang yang dilatih"
@@ -1169,9 +1181,6 @@ msgstr "Tidak dapat memeriksa status"
 msgid "Embeddings are up to date"
 msgstr "Embedding sudah mutakhir"
 
-msgid "No trained model found. Please train first."
-msgstr "Tidak ditemukan model terlatih. Silakan latih terlebih dahulu."
-
 msgid "No matching assets found"
 msgstr "Tidak ditemukan aset yang cocok"
 
@@ -1193,8 +1202,8 @@ msgstr ""
 msgid "Starting…"
 msgstr "Memulai…"
 
-msgid "Scanning libraries…"
-msgstr "Memindai perpustakaan…"
+msgid "Training cancelled — nothing was changed"
+msgstr "Pelatihan dibatalkan — tidak ada yang diubah"
 
 msgid "No libraries selected — tick the libraries to train in the list below, then train"
 msgstr "Tidak ada perpustakaan yang dipilih — centang perpustakaan yang akan dilatih di daftar di bawah, lalu latih"
@@ -1252,9 +1261,6 @@ msgstr "Menyelesaikan unggahan & embedding…"
 
 msgid "Cancelled — saving the {count} finished assets…"
 msgstr "Dibatalkan — menyimpan {count} aset yang telah selesai…"
-
-msgid "Training cancelled — nothing was changed"
-msgstr "Pelatihan dibatalkan — tidak ada yang diubah"
 
 msgid "uploaded {count}"
 msgstr "{count} diunggah"
@@ -2799,6 +2805,9 @@ msgid "Mixar"
 msgstr ""
 
 msgid "Shared across Zen, Engine and Texturing workspaces."
+msgstr ""
+
+msgid "Snow in the Agent island and a Santa hat on its status pill."
 msgstr ""
 
 msgid "Workspace Backgrounds"
@@ -5924,6 +5933,9 @@ msgstr "Generasi Video"
 msgid "Upscale Video"
 msgstr "Tingkatkan Resolusi Video"
 
+msgid "Upscale Image"
+msgstr ""
+
 msgid "Generate Splat"
 msgstr "Hasilkan Splat"
 
@@ -6413,6 +6425,42 @@ msgstr ""
 msgid "Make a mask on this image first (Magic Select, Box or Lasso)"
 msgstr ""
 
+msgid "The image has no pixels to upscale"
+msgstr ""
+
+msgid "The image is {width}x{height}; Image Upscale takes images up to {megapixels} megapixels"
+msgstr ""
+
+msgid "Upscaling {width}x{height} by {factor}x would pass the {megapixels} megapixel output limit; use a factor of {best}x or less"
+msgstr ""
+
+msgid "Image Upscale is not available right now"
+msgstr ""
+
+msgid "The selected upscale service needs a newer app version"
+msgstr "Layanan peningkatan resolusi yang dipilih memerlukan versi aplikasi yang lebih baru"
+
+msgid "No enabled image upscale model is available"
+msgstr ""
+
+msgid "The image file is {size} MB; Image Upscale takes files up to {limit} MB"
+msgstr ""
+
+msgid "Image upscale catalog config is incomplete"
+msgstr ""
+
+msgid "Choose one image to upscale"
+msgstr ""
+
+msgid "Upscale {name}"
+msgstr "Tingkatkan Resolusi {name}"
+
+msgid "Image upscale failed"
+msgstr ""
+
+msgid "Connect one image to the Upscale Image node"
+msgstr ""
+
 msgid "PBR generation failed"
 msgstr "Generasi PBR gagal"
 
@@ -6522,6 +6570,9 @@ msgid "Apply preset animations to the connected rigged character"
 msgstr ""
 
 msgid "Re-unwrap the connected 3D mesh's UVs"
+msgstr ""
+
+msgid "Upscale the connected image up to 4x"
 msgstr ""
 
 msgid "Use Image Style Only"
@@ -6637,6 +6688,9 @@ msgstr "Hubungkan ini dari simpul jaring 3D"
 
 msgid "Upscale Video needs one selected video"
 msgstr "Tingkatkan Resolusi Video memerlukan satu video terseleksi"
+
+msgid "Upscale Image needs one selected image"
+msgstr ""
 
 msgid "Character Parts needs one selected image with component masks"
 msgstr "Bagian Karakter memerlukan satu gambar terseleksi dengan masker komponen"
@@ -7010,17 +7064,11 @@ msgstr "Format: {formats}"
 msgid "Video Upscale is not available right now"
 msgstr "Peningkatan Resolusi Video tidak tersedia saat ini"
 
-msgid "The selected upscale service needs a newer app version"
-msgstr "Layanan peningkatan resolusi yang dipilih memerlukan versi aplikasi yang lebih baru"
-
 msgid "No enabled video upscale model is available"
 msgstr "Tidak ada model peningkatan resolusi video aktif yang tersedia"
 
 msgid "Video upscale catalog config is incomplete"
 msgstr "Konfigurasi katalog peningkatan resolusi video tidak lengkap"
-
-msgid "Upscale {name}"
-msgstr "Tingkatkan Resolusi {name}"
 
 msgid "Video upscale failed"
 msgstr "Peningkatan resolusi video gagal"
@@ -9538,6 +9586,24 @@ msgstr ""
 msgid "Auto-rig started..."
 msgstr "Rig otomatis dimulai..."
 
+msgid "Agent Image Upscale"
+msgstr ""
+
+msgid "Upscale the named moodboard image with Topaz"
+msgstr ""
+
+msgid "bpy.data.images name of the moodboard still to upscale"
+msgstr ""
+
+msgid "Model slug from the catalog (empty = catalog default)"
+msgstr "Slug model dari katalog (kosong = bawaan katalog)"
+
+msgid "The model's catalog parameters as a JSON object"
+msgstr ""
+
+msgid "Image upscale started..."
+msgstr ""
+
 msgid "Agent PBR Generation"
 msgstr "Generasi PBR Agen"
 
@@ -9549,9 +9615,6 @@ msgstr "Nama objek jaring 3D di adegan yang akan diberi tekstur"
 
 msgid "Optional bpy.data.images name guiding the textures"
 msgstr "Nama bpy.data.images opsional yang memandu tekstur"
-
-msgid "Model slug from the catalog (empty = catalog default)"
-msgstr "Slug model dari katalog (kosong = bawaan katalog)"
 
 msgid "PBR generation started..."
 msgstr "Generasi PBR dimulai..."
@@ -9638,9 +9701,6 @@ msgid "Reference Videos"
 msgstr ""
 
 msgid "Comma-separated bpy.data.images names of moodboard movies"
-msgstr ""
-
-msgid "The model's catalog parameters as a JSON object"
 msgstr ""
 
 msgid "Video generation started..."
@@ -26368,6 +26428,9 @@ msgid "Banner art to draw"
 msgstr ""
 
 msgid "The account has no plan: ask for a subscription instead of an upgrade"
+msgstr ""
+
+msgid "Not enough memory to separate mesh"
 msgstr ""
 
 msgid "Not enough memory to allocate the bake pixel buffer"

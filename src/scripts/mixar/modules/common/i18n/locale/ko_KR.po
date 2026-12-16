@@ -843,6 +843,12 @@ msgstr "대기열 스크롤 위치"
 msgid "Reference scroll position"
 msgstr "참조 스크롤 위치"
 
+msgid "Christmas Theme"
+msgstr ""
+
+msgid "Let it snow in the Agent island and give its status pill a Santa hat"
+msgstr ""
+
 msgid "Dismiss Agent Card"
 msgstr "에이전트 카드 닫기"
 
@@ -953,6 +959,9 @@ msgstr "이 에셋을 렌더링하기 전에 미리보기 워커가 종료되었
 msgid "{count} assets were not rendered (worker exited early)"
 msgstr "에셋 {count}개가 렌더링되지 않았습니다 (워커가 일찍 종료됨)"
 
+msgid "No trained model found. Please train first."
+msgstr "학습된 모델이 없습니다. 먼저 학습하세요."
+
 msgid "Server returned {status}"
 msgstr "서버 응답: {status}"
 
@@ -1015,6 +1024,9 @@ msgstr "{total}개 중 {count}개 선택됨"
 
 msgid "None"
 msgstr "None"
+
+msgid "Scanning libraries…"
+msgstr "라이브러리 스캔 중…"
 
 msgid "Counts show after Refresh; only ticked libraries are trained"
 msgstr "새로고침 후 개수가 표시됩니다. 체크된 라이브러리만 학습됩니다"
@@ -1169,9 +1181,6 @@ msgstr "상태를 확인할 수 없습니다"
 msgid "Embeddings are up to date"
 msgstr "임베딩이 최신 상태입니다"
 
-msgid "No trained model found. Please train first."
-msgstr "학습된 모델이 없습니다. 먼저 학습하세요."
-
 msgid "No matching assets found"
 msgstr "일치하는 에셋이 없습니다"
 
@@ -1193,8 +1202,8 @@ msgstr ""
 msgid "Starting…"
 msgstr "시작 중…"
 
-msgid "Scanning libraries…"
-msgstr "라이브러리 스캔 중…"
+msgid "Training cancelled — nothing was changed"
+msgstr "학습이 취소되었습니다 — 변경된 사항이 없습니다"
 
 msgid "No libraries selected — tick the libraries to train in the list below, then train"
 msgstr "선택된 라이브러리가 없습니다 — 아래 목록에서 학습할 라이브러리를 체크한 후 학습하세요"
@@ -1252,9 +1261,6 @@ msgstr "업로드 및 임베딩 마무리 중…"
 
 msgid "Cancelled — saving the {count} finished assets…"
 msgstr "취소됨 — 완료된 에셋 {count}개 저장 중…"
-
-msgid "Training cancelled — nothing was changed"
-msgstr "학습이 취소되었습니다 — 변경된 사항이 없습니다"
 
 msgid "uploaded {count}"
 msgstr "{count}개 업로드됨"
@@ -2799,6 +2805,9 @@ msgid "Mixar"
 msgstr ""
 
 msgid "Shared across Zen, Engine and Texturing workspaces."
+msgstr ""
+
+msgid "Snow in the Agent island and a Santa hat on its status pill."
 msgstr ""
 
 msgid "Workspace Backgrounds"
@@ -5924,6 +5933,9 @@ msgstr "비디오 생성"
 msgid "Upscale Video"
 msgstr "비디오 업스케일"
 
+msgid "Upscale Image"
+msgstr ""
+
 msgid "Generate Splat"
 msgstr "스플랫 생성"
 
@@ -6413,6 +6425,42 @@ msgstr ""
 msgid "Make a mask on this image first (Magic Select, Box or Lasso)"
 msgstr ""
 
+msgid "The image has no pixels to upscale"
+msgstr ""
+
+msgid "The image is {width}x{height}; Image Upscale takes images up to {megapixels} megapixels"
+msgstr ""
+
+msgid "Upscaling {width}x{height} by {factor}x would pass the {megapixels} megapixel output limit; use a factor of {best}x or less"
+msgstr ""
+
+msgid "Image Upscale is not available right now"
+msgstr ""
+
+msgid "The selected upscale service needs a newer app version"
+msgstr "선택한 업스케일 서비스에는 최신 앱 버전이 필요합니다"
+
+msgid "No enabled image upscale model is available"
+msgstr ""
+
+msgid "The image file is {size} MB; Image Upscale takes files up to {limit} MB"
+msgstr ""
+
+msgid "Image upscale catalog config is incomplete"
+msgstr ""
+
+msgid "Choose one image to upscale"
+msgstr ""
+
+msgid "Upscale {name}"
+msgstr "{name} 업스케일"
+
+msgid "Image upscale failed"
+msgstr ""
+
+msgid "Connect one image to the Upscale Image node"
+msgstr ""
+
 msgid "PBR generation failed"
 msgstr "PBR 생성 실패"
 
@@ -6522,6 +6570,9 @@ msgid "Apply preset animations to the connected rigged character"
 msgstr ""
 
 msgid "Re-unwrap the connected 3D mesh's UVs"
+msgstr ""
+
+msgid "Upscale the connected image up to 4x"
 msgstr ""
 
 msgid "Use Image Style Only"
@@ -6637,6 +6688,9 @@ msgstr "3D 메시 노드에서 연결하세요"
 
 msgid "Upscale Video needs one selected video"
 msgstr "비디오 업스케일에는 선택한 비디오 하나가 필요합니다"
+
+msgid "Upscale Image needs one selected image"
+msgstr ""
 
 msgid "Character Parts needs one selected image with component masks"
 msgstr "캐릭터 파트에는 구성 요소 마스크가 있는 선택 이미지 하나가 필요합니다"
@@ -7010,17 +7064,11 @@ msgstr "형식: {formats}"
 msgid "Video Upscale is not available right now"
 msgstr "지금은 비디오 업스케일을 사용할 수 없습니다"
 
-msgid "The selected upscale service needs a newer app version"
-msgstr "선택한 업스케일 서비스에는 최신 앱 버전이 필요합니다"
-
 msgid "No enabled video upscale model is available"
 msgstr "사용 가능한 활성 비디오 업스케일 모델이 없습니다"
 
 msgid "Video upscale catalog config is incomplete"
 msgstr "비디오 업스케일 카탈로그 구성이 불완전합니다"
-
-msgid "Upscale {name}"
-msgstr "{name} 업스케일"
 
 msgid "Video upscale failed"
 msgstr "비디오 업스케일 실패"
@@ -9538,6 +9586,24 @@ msgstr ""
 msgid "Auto-rig started..."
 msgstr "자동 리깅을 시작했습니다..."
 
+msgid "Agent Image Upscale"
+msgstr ""
+
+msgid "Upscale the named moodboard image with Topaz"
+msgstr ""
+
+msgid "bpy.data.images name of the moodboard still to upscale"
+msgstr ""
+
+msgid "Model slug from the catalog (empty = catalog default)"
+msgstr "카탈로그의 모델 슬러그 (비어 있으면 카탈로그 기본값)"
+
+msgid "The model's catalog parameters as a JSON object"
+msgstr ""
+
+msgid "Image upscale started..."
+msgstr ""
+
 msgid "Agent PBR Generation"
 msgstr "에이전트 PBR 생성"
 
@@ -9549,9 +9615,6 @@ msgstr "텍스처를 입힐 씬 내 메시 오브젝트의 이름"
 
 msgid "Optional bpy.data.images name guiding the textures"
 msgstr "텍스처를 유도할 bpy.data.images 이름 (선택 사항)"
-
-msgid "Model slug from the catalog (empty = catalog default)"
-msgstr "카탈로그의 모델 슬러그 (비어 있으면 카탈로그 기본값)"
 
 msgid "PBR generation started..."
 msgstr "PBR 생성을 시작했습니다..."
@@ -9638,9 +9701,6 @@ msgid "Reference Videos"
 msgstr ""
 
 msgid "Comma-separated bpy.data.images names of moodboard movies"
-msgstr ""
-
-msgid "The model's catalog parameters as a JSON object"
 msgstr ""
 
 msgid "Video generation started..."
@@ -26368,6 +26428,9 @@ msgid "Banner art to draw"
 msgstr ""
 
 msgid "The account has no plan: ask for a subscription instead of an upgrade"
+msgstr ""
+
+msgid "Not enough memory to separate mesh"
 msgstr ""
 
 msgid "Not enough memory to allocate the bake pixel buffer"

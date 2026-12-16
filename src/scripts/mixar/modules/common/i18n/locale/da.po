@@ -843,6 +843,12 @@ msgstr "Rulleposition for køen"
 msgid "Reference scroll position"
 msgstr "Rulleposition for referencer"
 
+msgid "Christmas Theme"
+msgstr ""
+
+msgid "Let it snow in the Agent island and give its status pill a Santa hat"
+msgstr ""
+
 msgid "Dismiss Agent Card"
 msgstr "Luk agentkort"
 
@@ -953,6 +959,9 @@ msgstr "forhåndsvisningsarbejderen stoppede, før dette asset blev gengivet"
 msgid "{count} assets were not rendered (worker exited early)"
 msgstr "{count} assets blev ikke gengivet (arbejderen stoppede for tidligt)"
 
+msgid "No trained model found. Please train first."
+msgstr "Ingen trænet model fundet. Træn først."
+
 msgid "Server returned {status}"
 msgstr "Serveren returnerede {status}"
 
@@ -1015,6 +1024,9 @@ msgstr "{count} af {total} valgt"
 
 msgid "None"
 msgstr "Ingen"
+
+msgid "Scanning libraries…"
+msgstr "Skanner biblioteker…"
 
 msgid "Counts show after Refresh; only ticked libraries are trained"
 msgstr "Antal vises efter Opdatér. Kun afkrydsede biblioteker trænes"
@@ -1169,9 +1181,6 @@ msgstr "Kunne ikke tjekke status"
 msgid "Embeddings are up to date"
 msgstr "Indlejringerne er ajour"
 
-msgid "No trained model found. Please train first."
-msgstr "Ingen trænet model fundet. Træn først."
-
 msgid "No matching assets found"
 msgstr "Ingen matchende assets fundet"
 
@@ -1193,8 +1202,8 @@ msgstr ""
 msgid "Starting…"
 msgstr "Starter…"
 
-msgid "Scanning libraries…"
-msgstr "Skanner biblioteker…"
+msgid "Training cancelled — nothing was changed"
+msgstr "Træning annulleret — intet blev ændret"
 
 msgid "No libraries selected — tick the libraries to train in the list below, then train"
 msgstr "Ingen biblioteker valgt — afkryds de biblioteker, der skal trænes, på listen nedenfor, og træn derefter"
@@ -1252,9 +1261,6 @@ msgstr "Afslutter upload og indlejring…"
 
 msgid "Cancelled — saving the {count} finished assets…"
 msgstr "Annulleret — gemmer de {count} færdige assets…"
-
-msgid "Training cancelled — nothing was changed"
-msgstr "Træning annulleret — intet blev ændret"
 
 msgid "uploaded {count}"
 msgstr "uploadede {count}"
@@ -2799,6 +2805,9 @@ msgid "Mixar"
 msgstr ""
 
 msgid "Shared across Zen, Engine and Texturing workspaces."
+msgstr ""
+
+msgid "Snow in the Agent island and a Santa hat on its status pill."
 msgstr ""
 
 msgid "Workspace Backgrounds"
@@ -5924,6 +5933,9 @@ msgstr "Videogenerering"
 msgid "Upscale Video"
 msgstr "Opskalér video"
 
+msgid "Upscale Image"
+msgstr ""
+
 msgid "Generate Splat"
 msgstr "Generér splat"
 
@@ -6413,6 +6425,42 @@ msgstr ""
 msgid "Make a mask on this image first (Magic Select, Box or Lasso)"
 msgstr ""
 
+msgid "The image has no pixels to upscale"
+msgstr ""
+
+msgid "The image is {width}x{height}; Image Upscale takes images up to {megapixels} megapixels"
+msgstr ""
+
+msgid "Upscaling {width}x{height} by {factor}x would pass the {megapixels} megapixel output limit; use a factor of {best}x or less"
+msgstr ""
+
+msgid "Image Upscale is not available right now"
+msgstr ""
+
+msgid "The selected upscale service needs a newer app version"
+msgstr "Den valgte opskaleringstjeneste kræver en nyere appversion"
+
+msgid "No enabled image upscale model is available"
+msgstr ""
+
+msgid "The image file is {size} MB; Image Upscale takes files up to {limit} MB"
+msgstr ""
+
+msgid "Image upscale catalog config is incomplete"
+msgstr ""
+
+msgid "Choose one image to upscale"
+msgstr ""
+
+msgid "Upscale {name}"
+msgstr "Opskalér {name}"
+
+msgid "Image upscale failed"
+msgstr ""
+
+msgid "Connect one image to the Upscale Image node"
+msgstr ""
+
 msgid "PBR generation failed"
 msgstr "PBR-generering mislykkedes"
 
@@ -6522,6 +6570,9 @@ msgid "Apply preset animations to the connected rigged character"
 msgstr ""
 
 msgid "Re-unwrap the connected 3D mesh's UVs"
+msgstr ""
+
+msgid "Upscale the connected image up to 4x"
 msgstr ""
 
 msgid "Use Image Style Only"
@@ -6637,6 +6688,9 @@ msgstr "Forbind dette fra en 3D-maskenode"
 
 msgid "Upscale Video needs one selected video"
 msgstr "Opskalér video kræver én valgt video"
+
+msgid "Upscale Image needs one selected image"
+msgstr ""
 
 msgid "Character Parts needs one selected image with component masks"
 msgstr "Figurdele kræver ét valgt billede med delmasker"
@@ -7010,17 +7064,11 @@ msgstr "Formater: {formats}"
 msgid "Video Upscale is not available right now"
 msgstr "Videoopskalering er ikke tilgængelig lige nu"
 
-msgid "The selected upscale service needs a newer app version"
-msgstr "Den valgte opskaleringstjeneste kræver en nyere appversion"
-
 msgid "No enabled video upscale model is available"
 msgstr "Ingen aktiveret videoopskaleringsmodel er tilgængelig"
 
 msgid "Video upscale catalog config is incomplete"
 msgstr "Katalogopsætningen for videoopskalering er ufuldstændig"
-
-msgid "Upscale {name}"
-msgstr "Opskalér {name}"
 
 msgid "Video upscale failed"
 msgstr "Videoopskalering mislykkedes"
@@ -9538,6 +9586,24 @@ msgstr ""
 msgid "Auto-rig started..."
 msgstr "Auto-rig startet..."
 
+msgid "Agent Image Upscale"
+msgstr ""
+
+msgid "Upscale the named moodboard image with Topaz"
+msgstr ""
+
+msgid "bpy.data.images name of the moodboard still to upscale"
+msgstr ""
+
+msgid "Model slug from the catalog (empty = catalog default)"
+msgstr "Modelslug fra kataloget (tom = katalogets standard)"
+
+msgid "The model's catalog parameters as a JSON object"
+msgstr ""
+
+msgid "Image upscale started..."
+msgstr ""
+
 msgid "Agent PBR Generation"
 msgstr "Agent PBR-generering"
 
@@ -9549,9 +9615,6 @@ msgstr "Navn på maskeobjektet i scenen, der skal tekstureres"
 
 msgid "Optional bpy.data.images name guiding the textures"
 msgstr "Valgfrit bpy.data.images-navn, der styrer teksturerne"
-
-msgid "Model slug from the catalog (empty = catalog default)"
-msgstr "Modelslug fra kataloget (tom = katalogets standard)"
 
 msgid "PBR generation started..."
 msgstr "PBR-generering startet..."
@@ -9638,9 +9701,6 @@ msgid "Reference Videos"
 msgstr ""
 
 msgid "Comma-separated bpy.data.images names of moodboard movies"
-msgstr ""
-
-msgid "The model's catalog parameters as a JSON object"
 msgstr ""
 
 msgid "Video generation started..."
@@ -26368,6 +26428,9 @@ msgid "Banner art to draw"
 msgstr ""
 
 msgid "The account has no plan: ask for a subscription instead of an upgrade"
+msgstr ""
+
+msgid "Not enough memory to separate mesh"
 msgstr ""
 
 msgid "Not enough memory to allocate the bake pixel buffer"

@@ -843,6 +843,12 @@ msgstr "ﺭﺎﻈﺘﻧﻻ﻿ﺍ ﺔﻤﺋﺎﻗ ﺮﻳﺮﻤﺗ ﻊﺿﻮﻣ"
 msgid "Reference scroll position"
 msgstr "ﻊﺟﺍﺮﻤﻟﺍ ﺮﻳﺮﻤﺗ ﻊﺿﻮﻣ"
 
+msgid "Christmas Theme"
+msgstr ""
+
+msgid "Let it snow in the Agent island and give its status pill a Santa hat"
+msgstr ""
+
 msgid "Dismiss Agent Card"
 msgstr "ﻞﻴﻛﻮﻟﺍ ﺔﻗﺎﻄﺑ ﻖﻠﻏﺃ"
 
@@ -953,6 +959,9 @@ msgstr "ﻞﺻﻷ﻿ﺍ ﺍﺬﻫ ﺮﻴﻴﺼﺗ ﻞﺒﻗ ﺔﻨﻳﺎﻌﻤ�
 msgid "{count} assets were not rendered (worker exited early)"
 msgstr "(ﺍﺮًﻜﺒﻣ ﻞﻣﺎﻌﻟﺍ ﺝﺮﺧ) ﻝﻮﺻﻷ﻿ﺍ ﻦﻣ {count} ﺮﻴَّﺼﻳُ ﻢﻟ"
 
+msgid "No trained model found. Please train first."
+msgstr ".ﺎﻟًﻭﺃ ﺐﻳﺭﺪﺘﻟﺍ ﻰﺟﺮﻳُ .ﺏﺭَّﺪﻣ ﺝﺫﻮﻤﻧ ﻰﻠﻋ ﺮﺜﻌﻳُ ﻢﻟ"
+
 msgid "Server returned {status}"
 msgstr "{status} ﻡﺩﺎﺨﻟﺍ ﺩﺎﻋﺃ"
 
@@ -1015,6 +1024,9 @@ msgstr "{total} ﻦﻣ {count} ﺪﻳﺪﺤﺗ ﻢﺗ"
 
 msgid "None"
 msgstr "ءﻲﺷ ﻻ﻿"
+
+msgid "Scanning libraries…"
+msgstr "…ﺕﺎﺒﺘﻜﻤﻟﺍ ﺺﺤﻓ ﺭٍﺎﺟ"
 
 msgid "Counts show after Refresh; only ticked libraries are trained"
 msgstr "ﺎﻬﻴﻠﻋ ﺮﺷَّﺆﻤﻟﺍ ﺕﺎﺒﺘﻜﻤﻟﺍ ﻻ﻿ﺇ ﺏﺭَّﺪﺗُ ﻻ﻿ﻭ ؛ﺚﻳﺪﺤﺘﻟﺍ ﺪﻌﺑ ﺩﺍﺪﻋﻷ﻿ﺍ ﺮﻬﻈﺗ"
@@ -1169,9 +1181,6 @@ msgstr "ﺔﻟﺎﺤﻟﺍ ﻦﻣ ﻖﻘﺤﺘﻟﺍ ﺭﺬّﻌﺗ"
 msgid "Embeddings are up to date"
 msgstr "ﺔﺛﺪّﺤﻣ ﺕﺎﻨﻴﻤﻀﺘﻟﺍ"
 
-msgid "No trained model found. Please train first."
-msgstr ".ﺎﻟًﻭﺃ ﺐﻳﺭﺪﺘﻟﺍ ﻰﺟﺮﻳُ .ﺏﺭَّﺪﻣ ﺝﺫﻮﻤﻧ ﻰﻠﻋ ﺮﺜﻌﻳُ ﻢﻟ"
-
 msgid "No matching assets found"
 msgstr "ﺔﻘﺑﺎﻄﻣ ﻝﻮﺻﺃ ﻰﻠﻋ ﺮﺜﻌﻳُ ﻢﻟ"
 
@@ -1193,8 +1202,8 @@ msgstr ""
 msgid "Starting…"
 msgstr "…ءﺪﺒﻟﺍ ﺭٍﺎﺟ"
 
-msgid "Scanning libraries…"
-msgstr "…ﺕﺎﺒﺘﻜﻤﻟﺍ ﺺﺤﻓ ﺭٍﺎﺟ"
+msgid "Training cancelled — nothing was changed"
+msgstr "ءﻲﺷ ﺮﻴّﻐﺘﻳ ﻢﻟ — ﺐﻳﺭﺪﺘﻟﺍ ءﺎﻐﻟﺇ ﻢﺗ"
 
 msgid "No libraries selected — tick the libraries to train in the list below, then train"
 msgstr "ﺏﺭّﺩ ﻢﺛ ،ﻩﺎﻧﺩﺃ ﺔﻤﺋﺎﻘﻟﺍ ﻲﻓ ﺎﻬﺒﻳﺭﺪﺗ ﺩﺍﺮﻤﻟﺍ ﺕﺎﺒﺘﻜﻤﻟﺍ ﻰﻠﻋ ﺮﺷّﺃ — ﺕﺎﺒﺘﻜﻣ ﻱﺃ ﺩﺪَّﺤﺗُ ﻢﻟ"
@@ -1252,9 +1261,6 @@ msgstr "…ﻦﻴﻤﻀﺘﻟﺍﻭ ﻊﻓﺮﻟﺍ ءﺎﻬﻧﺇ ﺭٍﺎﺟ"
 
 msgid "Cancelled — saving the {count} finished assets…"
 msgstr "…({count}) ﺔﻠﻤﺘﻜﻤﻟﺍ ﻝﻮﺻﻷ﻿ﺍ ﻆﻔﺣ ﺭٍﺎﺟ — ءﺎﻐﻟﻹ﻿ﺍ ﻢﺗ"
-
-msgid "Training cancelled — nothing was changed"
-msgstr "ءﻲﺷ ﺮﻴّﻐﺘﻳ ﻢﻟ — ﺐﻳﺭﺪﺘﻟﺍ ءﺎﻐﻟﺇ ﻢﺗ"
 
 msgid "uploaded {count}"
 msgstr "{count} ﻊﻓﺭ ﻢﺗ"
@@ -2799,6 +2805,9 @@ msgid "Mixar"
 msgstr ""
 
 msgid "Shared across Zen, Engine and Texturing workspaces."
+msgstr ""
+
+msgid "Snow in the Agent island and a Santa hat on its status pill."
 msgstr ""
 
 msgid "Workspace Backgrounds"
@@ -5924,6 +5933,9 @@ msgstr "ﻮﻳﺪﻴﻔﻟﺍ ﺪﻴﻟﻮﺗ"
 msgid "Upscale Video"
 msgstr "ﻮﻳﺪﻴﻔﻟﺍ ﺔﻗﺩ ﻊﻓﺭﺍ"
 
+msgid "Upscale Image"
+msgstr ""
+
 msgid "Generate Splat"
 msgstr "ﺔﻴﺳﻭﺎﻏ ﺔﻌﻘﺑ ﺪﻟّﻭ"
 
@@ -6413,6 +6425,42 @@ msgstr ""
 msgid "Make a mask on this image first (Magic Select, Box or Lasso)"
 msgstr ""
 
+msgid "The image has no pixels to upscale"
+msgstr ""
+
+msgid "The image is {width}x{height}; Image Upscale takes images up to {megapixels} megapixels"
+msgstr ""
+
+msgid "Upscaling {width}x{height} by {factor}x would pass the {megapixels} megapixel output limit; use a factor of {best}x or less"
+msgstr ""
+
+msgid "Image Upscale is not available right now"
+msgstr ""
+
+msgid "The selected upscale service needs a newer app version"
+msgstr "ﻖﻴﺒﻄﺘﻟﺍ ﻦﻣ ﺙﺪﺣﺃ ﺭﺍﺪﺻﺇ ﻰﻟﺇ ﺓﺩﺪﺤﻤﻟﺍ ﺔﻗﺪﻟﺍ ﻊﻓﺭ ﺔﻣﺪﺧ ﺝﺎﺘﺤﺗ"
+
+msgid "No enabled image upscale model is available"
+msgstr ""
+
+msgid "The image file is {size} MB; Image Upscale takes files up to {limit} MB"
+msgstr ""
+
+msgid "Image upscale catalog config is incomplete"
+msgstr ""
+
+msgid "Choose one image to upscale"
+msgstr ""
+
+msgid "Upscale {name}"
+msgstr "{name} ﺔﻗﺩ ﻊﻓﺭ"
+
+msgid "Image upscale failed"
+msgstr ""
+
+msgid "Connect one image to the Upscale Image node"
+msgstr ""
+
 msgid "PBR generation failed"
 msgstr "PBR ﺪﻴﻟﻮﺗ ﻞﺸﻓ"
 
@@ -6522,6 +6570,9 @@ msgid "Apply preset animations to the connected rigged character"
 msgstr ""
 
 msgid "Re-unwrap the connected 3D mesh's UVs"
+msgstr ""
+
+msgid "Upscale the connected image up to 4x"
 msgstr ""
 
 msgid "Use Image Style Only"
@@ -6637,6 +6688,9 @@ msgstr "ﺩﺎﻌﺑﻷ﻿ﺍ ﻲﺛﻼ﻿ﺛ ﻢﺴﺠﻣ ﺓﺪﻘﻋ ﻦﻣ �
 
 msgid "Upscale Video needs one selected video"
 msgstr "ﺩﺪﺤﻣ ﺪﺣﺍﻭ ﻮﻳﺪﻴﻓ ﻰﻟﺇ «ﻮﻳﺪﻴﻔﻟﺍ ﺔﻗﺩ ﻊﻓﺭﺍ» ﺝﺎﺘﺤﻳ"
+
+msgid "Upscale Image needs one selected image"
+msgstr ""
 
 msgid "Character Parts needs one selected image with component masks"
 msgstr "ﺕﺎﻧﻮﻜﻣ ﺔﻴﻄﻏﺄﺑ ﺓﺩﺪﺤﻣ ﺓﺪﺣﺍﻭ ﺓﺭﻮﺻ ﻰﻟﺇ «ﺔﻴﺼﺨﺸﻟﺍ ءﺍﺰﺟﺃ» ﺝﺎﺘﺤﺗ"
@@ -7010,17 +7064,11 @@ msgstr "{formats} :ﻎﻴﺼﻟﺍ"
 msgid "Video Upscale is not available right now"
 msgstr "ﺎﻴًﻟﺎﺣ ﺡﺎﺘﻣ ﺮﻴﻏ ﻮﻳﺪﻴﻔﻟﺍ ﺔﻗﺩ ﻊﻓﺭ"
 
-msgid "The selected upscale service needs a newer app version"
-msgstr "ﻖﻴﺒﻄﺘﻟﺍ ﻦﻣ ﺙﺪﺣﺃ ﺭﺍﺪﺻﺇ ﻰﻟﺇ ﺓﺩﺪﺤﻤﻟﺍ ﺔﻗﺪﻟﺍ ﻊﻓﺭ ﺔﻣﺪﺧ ﺝﺎﺘﺤﺗ"
-
 msgid "No enabled video upscale model is available"
 msgstr "ﻮﻳﺪﻴﻔﻟﺍ ﺔﻗﺩ ﻊﻓﺮﻟ ﻞﻌّﻔﻣ ﺝﺫﻮﻤﻧ ﺮﻓﻮﺘﻳ ﻻ﻿"
 
 msgid "Video upscale catalog config is incomplete"
 msgstr "ﻞﻤﺘﻜﻣ ﺮﻴﻏ ﻮﻳﺪﻴﻔﻟﺍ ﺔﻗﺩ ﻊﻓﺭ ﺝﻮﻟﺎﺘﻛ ﺩﺍﺪﻋﺇ"
-
-msgid "Upscale {name}"
-msgstr "{name} ﺔﻗﺩ ﻊﻓﺭ"
 
 msgid "Video upscale failed"
 msgstr "ﻮﻳﺪﻴﻔﻟﺍ ﺔﻗﺩ ﻊﻓﺭ ﻞﺸﻓ"
@@ -9538,6 +9586,24 @@ msgstr ""
 msgid "Auto-rig started..."
 msgstr "...ﺔﻴﺋﺎﻘﻠﺘﻟﺍ ﺔﻠﻜﻴﻬﻟﺍ ﺕﺃﺪﺑ"
 
+msgid "Agent Image Upscale"
+msgstr ""
+
+msgid "Upscale the named moodboard image with Topaz"
+msgstr ""
+
+msgid "bpy.data.images name of the moodboard still to upscale"
+msgstr ""
+
+msgid "Model slug from the catalog (empty = catalog default)"
+msgstr "(ﺝﻮﻟﺎﺘﻜﻟﺍ ﻲﻓ ﻲﺿﺍﺮﺘﻓﻻ﻿ﺍ = ﻍﺭﺎﻓ) ﺝﻮﻟﺎﺘﻜﻟﺍ ﻦﻣ ﺝﺫﻮﻤﻨﻠﻟ ﻲﺼﻨﻟﺍ ﻑﺮّﻌﻤﻟﺍ"
+
+msgid "The model's catalog parameters as a JSON object"
+msgstr ""
+
+msgid "Image upscale started..."
+msgstr ""
+
 msgid "Agent PBR Generation"
 msgstr "ﻞﻴﻛﻮﻠﻟ PBR ﺪﻴﻟﻮﺗ"
 
@@ -9549,9 +9615,6 @@ msgstr "ﺞﻴﺴﻨﻟﺎﺑ ﻩﺅﺎﺴﻛﺇ ﺩﺍﺮﻤﻟﺍ ﺪﻬﺸﻤ
 
 msgid "Optional bpy.data.images name guiding the textures"
 msgstr "ﺞﺳﺎﻨﻤﻟﺍ ﻪﺟّﻮﻳ bpy.data.images ﻦﻣ ﻱﺭﺎﻴﺘﺧﺍ ﻢﺳﺍ"
-
-msgid "Model slug from the catalog (empty = catalog default)"
-msgstr "(ﺝﻮﻟﺎﺘﻜﻟﺍ ﻲﻓ ﻲﺿﺍﺮﺘﻓﻻ﻿ﺍ = ﻍﺭﺎﻓ) ﺝﻮﻟﺎﺘﻜﻟﺍ ﻦﻣ ﺝﺫﻮﻤﻨﻠﻟ ﻲﺼﻨﻟﺍ ﻑﺮّﻌﻤﻟﺍ"
 
 msgid "PBR generation started..."
 msgstr "...PBR ﺪﻴﻟﻮﺗ ﺃﺪﺑ"
@@ -9638,9 +9701,6 @@ msgid "Reference Videos"
 msgstr ""
 
 msgid "Comma-separated bpy.data.images names of moodboard movies"
-msgstr ""
-
-msgid "The model's catalog parameters as a JSON object"
 msgstr ""
 
 msgid "Video generation started..."
@@ -26368,6 +26428,9 @@ msgid "Banner art to draw"
 msgstr ""
 
 msgid "The account has no plan: ask for a subscription instead of an upgrade"
+msgstr ""
+
+msgid "Not enough memory to separate mesh"
 msgstr ""
 
 msgid "Not enough memory to allocate the bake pixel buffer"

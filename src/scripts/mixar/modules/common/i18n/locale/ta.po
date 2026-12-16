@@ -843,6 +843,12 @@ msgstr "வரிசை உருள்வு நிலை"
 msgid "Reference scroll position"
 msgstr "குறிப்பு உருள்வு நிலை"
 
+msgid "Christmas Theme"
+msgstr ""
+
+msgid "Let it snow in the Agent island and give its status pill a Santa hat"
+msgstr ""
+
 msgid "Dismiss Agent Card"
 msgstr "முகவர் அட்டையை விலக்கு"
 
@@ -953,6 +959,9 @@ msgstr "இந்தச் சொத்தை வழங்குவதற்க�
 msgid "{count} assets were not rendered (worker exited early)"
 msgstr "சொத்துகள் வழங்கப்படவில்லை: {count} (பணியாளர் சீக்கிரமே வெளியேறியது)"
 
+msgid "No trained model found. Please train first."
+msgstr "பயிற்றிய மாதிரி இல்லை. முதலில் பயிற்றுங்கள்."
+
 msgid "Server returned {status}"
 msgstr "சேவையகம் {status} திருப்பியது"
 
@@ -1015,6 +1024,9 @@ msgstr "தேர்ந்தெடுக்கப்பட்டவை {count} 
 
 msgid "None"
 msgstr "எதுவுமில்லை"
+
+msgid "Scanning libraries…"
+msgstr "நூலகங்களை வருடுகிறது…"
 
 msgid "Counts show after Refresh; only ticked libraries are trained"
 msgstr "புதுப்பித்த பிறகு எண்ணிக்கைகள் தோன்றும்; குறியிட்ட நூலகங்கள் மட்டுமே பயிற்றப்படும்"
@@ -1169,9 +1181,6 @@ msgstr "நிலையைச் சரிபார்க்க முடிய�
 msgid "Embeddings are up to date"
 msgstr "உட்பொதிவுகள் புதுப்பித்த நிலையில் உள்ளன"
 
-msgid "No trained model found. Please train first."
-msgstr "பயிற்றிய மாதிரி இல்லை. முதலில் பயிற்றுங்கள்."
-
 msgid "No matching assets found"
 msgstr "பொருந்தும் சொத்துகள் எதுவும் இல்லை"
 
@@ -1193,8 +1202,8 @@ msgstr ""
 msgid "Starting…"
 msgstr "தொடங்குகிறது…"
 
-msgid "Scanning libraries…"
-msgstr "நூலகங்களை வருடுகிறது…"
+msgid "Training cancelled — nothing was changed"
+msgstr "பயிற்சி ரத்துசெய்யப்பட்டது — எதுவும் மாறவில்லை"
 
 msgid "No libraries selected — tick the libraries to train in the list below, then train"
 msgstr "நூலகங்கள் தேர்ந்தெடுக்கப்படவில்லை — கீழுள்ள பட்டியலில் பயிற்ற வேண்டிய நூலகங்களைக் குறியுங்கள், பிறகு பயிற்றுங்கள்"
@@ -1252,9 +1261,6 @@ msgstr "பதிவேற்றத்தையும் உட்பொதி�
 
 msgid "Cancelled — saving the {count} finished assets…"
 msgstr "ரத்துசெய்யப்பட்டது — முடிந்த சொத்துகளைச் சேமிக்கிறது: {count}…"
-
-msgid "Training cancelled — nothing was changed"
-msgstr "பயிற்சி ரத்துசெய்யப்பட்டது — எதுவும் மாறவில்லை"
 
 msgid "uploaded {count}"
 msgstr "பதிவேற்றப்பட்டவை: {count}"
@@ -2799,6 +2805,9 @@ msgid "Mixar"
 msgstr ""
 
 msgid "Shared across Zen, Engine and Texturing workspaces."
+msgstr ""
+
+msgid "Snow in the Agent island and a Santa hat on its status pill."
 msgstr ""
 
 msgid "Workspace Backgrounds"
@@ -5924,6 +5933,9 @@ msgstr "காணொளி உருவாக்கம்"
 msgid "Upscale Video"
 msgstr "காணொளியைப் பெரிதாக்கு"
 
+msgid "Upscale Image"
+msgstr ""
+
 msgid "Generate Splat"
 msgstr "ஸ்பிளாட்டை உருவாக்கு"
 
@@ -6413,6 +6425,42 @@ msgstr ""
 msgid "Make a mask on this image first (Magic Select, Box or Lasso)"
 msgstr ""
 
+msgid "The image has no pixels to upscale"
+msgstr ""
+
+msgid "The image is {width}x{height}; Image Upscale takes images up to {megapixels} megapixels"
+msgstr ""
+
+msgid "Upscaling {width}x{height} by {factor}x would pass the {megapixels} megapixel output limit; use a factor of {best}x or less"
+msgstr ""
+
+msgid "Image Upscale is not available right now"
+msgstr ""
+
+msgid "The selected upscale service needs a newer app version"
+msgstr "தேர்ந்தெடுத்த பெரிதாக்கச் சேவைக்குப் புதிய பயன்பாட்டுப் பதிப்பு தேவை"
+
+msgid "No enabled image upscale model is available"
+msgstr ""
+
+msgid "The image file is {size} MB; Image Upscale takes files up to {limit} MB"
+msgstr ""
+
+msgid "Image upscale catalog config is incomplete"
+msgstr ""
+
+msgid "Choose one image to upscale"
+msgstr ""
+
+msgid "Upscale {name}"
+msgstr "{name}-ஐப் பெரிதாக்கு"
+
+msgid "Image upscale failed"
+msgstr ""
+
+msgid "Connect one image to the Upscale Image node"
+msgstr ""
+
 msgid "PBR generation failed"
 msgstr "PBR உருவாக்கம் தோல்வி"
 
@@ -6522,6 +6570,9 @@ msgid "Apply preset animations to the connected rigged character"
 msgstr ""
 
 msgid "Re-unwrap the connected 3D mesh's UVs"
+msgstr ""
+
+msgid "Upscale the connected image up to 4x"
 msgstr ""
 
 msgid "Use Image Style Only"
@@ -6637,6 +6688,9 @@ msgstr "இதை ஒரு 3D கண்ணி முனையிலிருந
 
 msgid "Upscale Video needs one selected video"
 msgstr "காணொளி பெரிதாக்கத்துக்கு ஒரு தேர்ந்தெடுத்த காணொளி தேவை"
+
+msgid "Upscale Image needs one selected image"
+msgstr ""
 
 msgid "Character Parts needs one selected image with component masks"
 msgstr "பாத்திரப் பகுதிகளுக்குக் கூறு முகமூடிகளுள்ள ஒரு தேர்ந்தெடுத்த படம் தேவை"
@@ -7010,17 +7064,11 @@ msgstr "வடிவங்கள்: {formats}"
 msgid "Video Upscale is not available right now"
 msgstr "காணொளி பெரிதாக்கம் இப்போது கிடைக்கவில்லை"
 
-msgid "The selected upscale service needs a newer app version"
-msgstr "தேர்ந்தெடுத்த பெரிதாக்கச் சேவைக்குப் புதிய பயன்பாட்டுப் பதிப்பு தேவை"
-
 msgid "No enabled video upscale model is available"
 msgstr "இயக்கப்பட்ட காணொளி பெரிதாக்க மாதிரி எதுவும் இல்லை"
 
 msgid "Video upscale catalog config is incomplete"
 msgstr "காணொளி பெரிதாக்க அட்டவணை அமைவு முழுமையடையவில்லை"
-
-msgid "Upscale {name}"
-msgstr "{name}-ஐப் பெரிதாக்கு"
 
 msgid "Video upscale failed"
 msgstr "காணொளி பெரிதாக்கம் தோல்வி"
@@ -9538,6 +9586,24 @@ msgstr ""
 msgid "Auto-rig started..."
 msgstr "தானியங்கி ரிக் தொடங்கியது..."
 
+msgid "Agent Image Upscale"
+msgstr ""
+
+msgid "Upscale the named moodboard image with Topaz"
+msgstr ""
+
+msgid "bpy.data.images name of the moodboard still to upscale"
+msgstr ""
+
+msgid "Model slug from the catalog (empty = catalog default)"
+msgstr "அட்டவணையின் மாதிரி அடையாளம் (வெறுமை = அட்டவணை இயல்புநிலை)"
+
+msgid "The model's catalog parameters as a JSON object"
+msgstr ""
+
+msgid "Image upscale started..."
+msgstr ""
+
 msgid "Agent PBR Generation"
 msgstr "முகவர் PBR உருவாக்கம்"
 
@@ -9549,9 +9615,6 @@ msgstr "அமைப்பு இட வேண்டிய காட்சிக
 
 msgid "Optional bpy.data.images name guiding the textures"
 msgstr "அமைப்புகளுக்கு வழிகாட்டும் விருப்ப bpy.data.images பெயர்"
-
-msgid "Model slug from the catalog (empty = catalog default)"
-msgstr "அட்டவணையின் மாதிரி அடையாளம் (வெறுமை = அட்டவணை இயல்புநிலை)"
 
 msgid "PBR generation started..."
 msgstr "PBR உருவாக்கம் தொடங்கியது..."
@@ -9638,9 +9701,6 @@ msgid "Reference Videos"
 msgstr ""
 
 msgid "Comma-separated bpy.data.images names of moodboard movies"
-msgstr ""
-
-msgid "The model's catalog parameters as a JSON object"
 msgstr ""
 
 msgid "Video generation started..."
@@ -26368,6 +26428,9 @@ msgid "Banner art to draw"
 msgstr ""
 
 msgid "The account has no plan: ask for a subscription instead of an upgrade"
+msgstr ""
+
+msgid "Not enough memory to separate mesh"
 msgstr ""
 
 msgid "Not enough memory to allocate the bake pixel buffer"

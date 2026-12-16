@@ -843,6 +843,12 @@ msgstr "რიგის გადახვევის პოზიცია"
 msgid "Reference scroll position"
 msgstr "რეფერენსის გადახვევის პოზიცია"
 
+msgid "Christmas Theme"
+msgstr ""
+
+msgid "Let it snow in the Agent island and give its status pill a Santa hat"
+msgstr ""
+
 msgid "Dismiss Agent Card"
 msgstr "აგენტის ბარათის დახურვა"
 
@@ -953,6 +959,9 @@ msgstr "გადახედვის პროცესი ამ აქტი
 msgid "{count} assets were not rendered (worker exited early)"
 msgstr "{count} აქტივი არ დახატულა (პროცესი ვადაზე ადრე დასრულდა)"
 
+msgid "No trained model found. Please train first."
+msgstr "ნასწავლი მოდელი ვერ მოიძებნა. გთხოვთ, ჯერ გაუშვათ სწავლება."
+
 msgid "Server returned {status}"
 msgstr "სერვერმა დააბრუნა {status}"
 
@@ -1015,6 +1024,9 @@ msgstr "მონიშნულია {count} / {total}-დან"
 
 msgid "None"
 msgstr "არაფერი"
+
+msgid "Scanning libraries…"
+msgstr "ბიბლიოთეკების სკანირება…"
 
 msgid "Counts show after Refresh; only ticked libraries are trained"
 msgstr "რაოდენობა განახლების შემდეგ ჩანს; ისწავლება მხოლოდ მონიშნული ბიბლიოთეკები"
@@ -1169,9 +1181,6 @@ msgstr "სტატუსის შემოწმება ვერ მოხ
 msgid "Embeddings are up to date"
 msgstr "ემბედინგები აქტუალურია"
 
-msgid "No trained model found. Please train first."
-msgstr "ნასწავლი მოდელი ვერ მოიძებნა. გთხოვთ, ჯერ გაუშვათ სწავლება."
-
 msgid "No matching assets found"
 msgstr "შესაბამისი აქტივები ვერ მოიძებნა"
 
@@ -1193,8 +1202,8 @@ msgstr ""
 msgid "Starting…"
 msgstr "იწყება…"
 
-msgid "Scanning libraries…"
-msgstr "ბიბლიოთეკების სკანირება…"
+msgid "Training cancelled — nothing was changed"
+msgstr "სწავლება გაუქმდა — არაფერი შეცვლილა"
 
 msgid "No libraries selected — tick the libraries to train in the list below, then train"
 msgstr "ბიბლიოთეკა არ არის მონიშნული — ქვემოთ სიაში მონიშნეთ სასწავლი ბიბლიოთეკები, შემდეგ გაუშვით სწავლება"
@@ -1252,9 +1261,6 @@ msgstr "ატვირთვა და ჩაშენება სრულდ
 
 msgid "Cancelled — saving the {count} finished assets…"
 msgstr "გაუქმდა — ინახება {count} დასრულებული აქტივი…"
-
-msgid "Training cancelled — nothing was changed"
-msgstr "სწავლება გაუქმდა — არაფერი შეცვლილა"
 
 msgid "uploaded {count}"
 msgstr "ატვირთულია {count}"
@@ -2799,6 +2805,9 @@ msgid "Mixar"
 msgstr ""
 
 msgid "Shared across Zen, Engine and Texturing workspaces."
+msgstr ""
+
+msgid "Snow in the Agent island and a Santa hat on its status pill."
 msgstr ""
 
 msgid "Workspace Backgrounds"
@@ -5924,6 +5933,9 @@ msgstr "ვიდეოს წარმოქმნა"
 msgid "Upscale Video"
 msgstr "ვიდეოს გარჩევადობის გაზრდა"
 
+msgid "Upscale Image"
+msgstr ""
+
 msgid "Generate Splat"
 msgstr "სპლატის წარმოქმნა"
 
@@ -6413,6 +6425,42 @@ msgstr ""
 msgid "Make a mask on this image first (Magic Select, Box or Lasso)"
 msgstr ""
 
+msgid "The image has no pixels to upscale"
+msgstr ""
+
+msgid "The image is {width}x{height}; Image Upscale takes images up to {megapixels} megapixels"
+msgstr ""
+
+msgid "Upscaling {width}x{height} by {factor}x would pass the {megapixels} megapixel output limit; use a factor of {best}x or less"
+msgstr ""
+
+msgid "Image Upscale is not available right now"
+msgstr ""
+
+msgid "The selected upscale service needs a newer app version"
+msgstr "მონიშნულ გარჩევადობის გაზრდის სერვისს აპის უფრო ახალი ვერსია სჭირდება"
+
+msgid "No enabled image upscale model is available"
+msgstr ""
+
+msgid "The image file is {size} MB; Image Upscale takes files up to {limit} MB"
+msgstr ""
+
+msgid "Image upscale catalog config is incomplete"
+msgstr ""
+
+msgid "Choose one image to upscale"
+msgstr ""
+
+msgid "Upscale {name}"
+msgstr "{name}-ის გარჩევადობის გაზრდა"
+
+msgid "Image upscale failed"
+msgstr ""
+
+msgid "Connect one image to the Upscale Image node"
+msgstr ""
+
 msgid "PBR generation failed"
 msgstr "PBR წარმოქმნა ჩავარდა"
 
@@ -6522,6 +6570,9 @@ msgid "Apply preset animations to the connected rigged character"
 msgstr ""
 
 msgid "Re-unwrap the connected 3D mesh's UVs"
+msgstr ""
+
+msgid "Upscale the connected image up to 4x"
 msgstr ""
 
 msgid "Use Image Style Only"
@@ -6637,6 +6688,9 @@ msgstr "დააკავშირეთ ეს 3D მეშის კვან
 
 msgid "Upscale Video needs one selected video"
 msgstr "ვიდეოს გარჩევადობის გაზრდას ერთი მონიშნული ვიდეო სჭირდება"
+
+msgid "Upscale Image needs one selected image"
+msgstr ""
 
 msgid "Character Parts needs one selected image with component masks"
 msgstr "პერსონაჟის ნაწილებს ერთი მონიშნული გამოსახულება სჭირდება კომპონენტის ნიღბებით"
@@ -7010,17 +7064,11 @@ msgstr "ფორმატები: {formats}"
 msgid "Video Upscale is not available right now"
 msgstr "ვიდეოს გარჩევადობის გაზრდა ამჟამად ხელმისაწვდომი არ არის"
 
-msgid "The selected upscale service needs a newer app version"
-msgstr "მონიშნულ გარჩევადობის გაზრდის სერვისს აპის უფრო ახალი ვერსია სჭირდება"
-
 msgid "No enabled video upscale model is available"
 msgstr "ჩართული ვიდეოს გარჩევადობის გაზრდის მოდელი ხელმისაწვდომი არ არის"
 
 msgid "Video upscale catalog config is incomplete"
 msgstr "ვიდეოს გარჩევადობის გაზრდის კატალოგის კონფიგურაცია არასრულია"
-
-msgid "Upscale {name}"
-msgstr "{name}-ის გარჩევადობის გაზრდა"
 
 msgid "Video upscale failed"
 msgstr "ვიდეოს გარჩევადობის გაზრდა ჩავარდა"
@@ -9538,6 +9586,24 @@ msgstr ""
 msgid "Auto-rig started..."
 msgstr "ავტომატური რიგი დაიწყო..."
 
+msgid "Agent Image Upscale"
+msgstr ""
+
+msgid "Upscale the named moodboard image with Topaz"
+msgstr ""
+
+msgid "bpy.data.images name of the moodboard still to upscale"
+msgstr ""
+
+msgid "Model slug from the catalog (empty = catalog default)"
+msgstr "მოდელის სლაგი კატალოგიდან (ცარიელი = კატალოგის ნაგულისხმები)"
+
+msgid "The model's catalog parameters as a JSON object"
+msgstr ""
+
+msgid "Image upscale started..."
+msgstr ""
+
 msgid "Agent PBR Generation"
 msgstr "აგენტის PBR წარმოქმნა"
 
@@ -9549,9 +9615,6 @@ msgstr "სცენის იმ მეშის ობიექტის ს�
 
 msgid "Optional bpy.data.images name guiding the textures"
 msgstr "არასავალდებულო bpy.data.images-ის სახელი, რომელიც ტექსტურებს მართავს"
-
-msgid "Model slug from the catalog (empty = catalog default)"
-msgstr "მოდელის სლაგი კატალოგიდან (ცარიელი = კატალოგის ნაგულისხმები)"
 
 msgid "PBR generation started..."
 msgstr "PBR წარმოქმნა დაიწყო..."
@@ -9638,9 +9701,6 @@ msgid "Reference Videos"
 msgstr ""
 
 msgid "Comma-separated bpy.data.images names of moodboard movies"
-msgstr ""
-
-msgid "The model's catalog parameters as a JSON object"
 msgstr ""
 
 msgid "Video generation started..."
@@ -26368,6 +26428,9 @@ msgid "Banner art to draw"
 msgstr ""
 
 msgid "The account has no plan: ask for a subscription instead of an upgrade"
+msgstr ""
+
+msgid "Not enough memory to separate mesh"
 msgstr ""
 
 msgid "Not enough memory to allocate the bake pixel buffer"

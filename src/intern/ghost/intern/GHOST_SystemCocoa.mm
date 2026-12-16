@@ -2218,6 +2218,9 @@ extern "C" void Mixar_WindowSetCornerRadius(void *window_handle, float radius)
   const CGFloat clamped = (radius < 0.0f) ? 0.0f : (CGFloat)radius;
 
   @autoreleasepool {
+    /* A plain radius is a plain capsule: it also takes any ornament off. */
+    Mixar_CocoaOrnamentSet(win, 0.0f, 0.0f, nullptr, nullptr, 0);
+    Mixar_CocoaOrnamentApply(win);
     NSView *content = win.contentView;
     if (content != nil) {
       content.wantsLayer = YES;
@@ -2236,6 +2239,28 @@ extern "C" void Mixar_WindowSetCornerRadius(void *window_handle, float radius)
       win.backgroundColor = [NSColor windowBackgroundColor];
     }
     Mixar_CocoaGlassSyncRadius(win, float(clamped));
+  }
+}
+
+extern "C" void Mixar_WindowSetCapsuleOrnament(void *window_handle,
+                                               float radius,
+                                               float top_inset,
+                                               const float *xy,
+                                               const int *counts,
+                                               int polygon_count)
+{
+  if (window_handle == nullptr) {
+    return;
+  }
+  Mixar_WindowSetCornerRadius(window_handle, radius);
+  GHOST_WindowCocoa *cocoa_window = static_cast<GHOST_WindowCocoa *>(window_handle);
+  NSWindow *win = (NSWindow *)cocoa_window->getViewWindow();
+  if (win == nil) {
+    return;
+  }
+  @autoreleasepool {
+    Mixar_CocoaOrnamentSet(win, radius, top_inset, xy, counts, polygon_count);
+    Mixar_CocoaOrnamentApply(win);
   }
 }
 

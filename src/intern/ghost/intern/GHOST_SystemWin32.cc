@@ -3013,6 +3013,7 @@ static bool isStartedFromCommandPrompt()
 #include <unordered_map>
 #include <unordered_set>
 #include <utility>
+#include <algorithm>
 #include <vector>
 
 static HWND mixar_get_hwnd(void *window_handle)
@@ -3277,6 +3278,12 @@ static std::unordered_map<HWND, MixarDragState> s_drag_states;
 struct MixarCornerShape {
   float radius; /* logical (96-DPI) units, as passed by the caller */
   int applied_w, applied_h;
+  /* Mixar_WindowSetCapsuleOrnament: the capsule starts `top_inset` logical
+   * units below the window top and the ornament polygons (logical units, y
+   * down from the top-left) are added to the shape. Empty for a plain capsule. */
+  float top_inset = 0.0f;
+  std::vector<POINT> ornament_logical; /* x, y scaled by 100 to keep fractions */
+  std::vector<int> ornament_counts;
 };
 static std::unordered_map<HWND, MixarCornerShape> s_corner_shapes;
 
@@ -3340,11 +3347,41 @@ static void mixar_window_apply_corner_region(HWND hwnd, bool force)
     return;
   }
 
+  /* An ornament (the Christmas hat) moves the capsule down by its headroom and
+   * adds its own outline; the capsule's radius follows the capsule's height. */
+  const float px_per_unit = float(dpi) / 96.0f;
+  const int top = int(shape.top_inset * px_per_unit + 0.5f);
+  if (top > 0) {
+    const int r_capsule = (h - top) / 2;
+    if (r > r_capsule) {
+      r = r_capsule;
+    }
+  }
+
   /* CreateRoundRectRgn's bottom-right is exclusive and its last two arguments
    * are the ELLIPSE size, i.e. twice the radius. */
-  HRGN rgn = CreateRoundRectRgn(0, 0, w + 1, h + 1, r * 2 + 1, r * 2 + 1);
+  HRGN rgn = CreateRoundRectRgn(0, top, w + 1, h + 1, r * 2 + 1, r * 2 + 1);
   if (rgn == NULL) {
     return;
+  }
+  /* One region per polygon, OR-ed in: a single poly-polygon region would
+   * cancel wherever two pieces overlap with opposite winding. */
+  size_t start = 0;
+  for (const int count : shape.ornament_counts) {
+    if (count < 3 || start + size_t(count) > shape.ornament_logical.size()) {
+      break;
+    }
+    std::vector<POINT> device(static_cast<size_t>(count));
+    for (int i = 0; i < count; i++) {
+      const POINT &p = shape.ornament_logical[start + size_t(i)];
+      device[i].x = LONG(float(p.x) * px_per_unit / 100.0f + 0.5f);
+      device[i].y = LONG(float(p.y) * px_per_unit / 100.0f + 0.5f);
+    }
+    start += size_t(count);
+    if (HRGN piece = CreatePolygonRgn(device.data(), count, WINDING)) {
+      CombineRgn(rgn, rgn, piece, RGN_OR);
+      DeleteObject(piece);
+    }
   }
   /* Ownership transfers only when the call succeeds; on failure the region is
    * still ours and must be freed rather than leaked. */
@@ -3625,7 +3662,42 @@ extern "C" void Mixar_WindowSetCornerRadius(void *window_handle, float radius)
     s_corner_shapes[hwnd] = MixarCornerShape{radius, 0, 0};
   }
   else {
+    /* A plain radius is a plain capsule: it also takes any ornament off. */
     it->second.radius = radius;
+    it->second.top_inset = 0.0f;
+    it->second.ornament_logical.clear();
+    it->second.ornament_counts.clear();
+  }
+  mixar_window_apply_corner_region(hwnd, /*force=*/true);
+}
+
+extern "C" void Mixar_WindowSetCapsuleOrnament(void *window_handle,
+                                               float radius,
+                                               float top_inset,
+                                               const float *xy,
+                                               const int *counts,
+                                               int polygon_count)
+{
+  HWND hwnd = mixar_get_hwnd(window_handle);
+  if (!hwnd) {
+    return;
+  }
+  Mixar_WindowSetCornerRadius(window_handle, radius);
+  auto it = s_corner_shapes.find(hwnd);
+  if (it == s_corner_shapes.end()) {
+    return;
+  }
+  MixarCornerShape &shape = it->second;
+  shape.top_inset = std::max(0.0f, top_inset);
+  int offset = 0;
+  for (int p = 0; xy && counts && p < polygon_count; p++) {
+    shape.ornament_counts.push_back(counts[p]);
+    for (int i = 0; i < counts[p]; i++, offset++) {
+      POINT pt;
+      pt.x = LONG(xy[offset * 2 + 0] * 100.0f + 0.5f);
+      pt.y = LONG(xy[offset * 2 + 1] * 100.0f + 0.5f);
+      shape.ornament_logical.push_back(pt);
+    }
   }
   mixar_window_apply_corner_region(hwnd, /*force=*/true);
 }
