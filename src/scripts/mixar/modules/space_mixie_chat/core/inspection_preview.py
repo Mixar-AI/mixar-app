@@ -18,6 +18,26 @@ from .inspection_bounds import (
 )
 
 
+def _world_background(world):
+    """The world's Background node, found by TYPE and made when missing.
+
+    A new world's nodes are named in the interface language when "Translate New
+    Data" is on (the default): under a Chinese UI the node is `背景`, so a lookup
+    by the English name finds nothing and every material inspection capture
+    failed for those users.
+    """
+    tree = world.node_tree
+    background = next((n for n in tree.nodes if n.type == 'BACKGROUND'), None)
+    if background is None:
+        background = tree.nodes.new('ShaderNodeBackground')
+    output = next((n for n in tree.nodes if n.type == 'OUTPUT_WORLD'), None)
+    if output is None:
+        output = tree.nodes.new('ShaderNodeOutputWorld')
+    if not any(link.from_node == background and link.to_node == output for link in tree.links):
+        tree.links.new(background.outputs[0], output.inputs[0])
+    return background
+
+
 class Inspection:
     def __init__(self, source, scene, params, set_value):
         self.source = source
@@ -145,7 +165,7 @@ class Inspection:
             world = bpy.data.worlds.new('_rv_world')
             self.created.append((bpy.data.worlds, world))
             world.use_nodes = True
-            background = world.node_tree.nodes.get('Background')
+            background = _world_background(world)
             background.inputs[0].default_value = (.8, .8, .8, 1)
             background.inputs[1].default_value = .6
             self.set(scene, 'world', world)

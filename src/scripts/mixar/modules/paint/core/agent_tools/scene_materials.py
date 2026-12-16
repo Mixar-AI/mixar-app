@@ -75,7 +75,8 @@ def _create_placeholder_material(spec: dict) -> dict:
         name = f"Placeholder {name}"
     mat = bpy.data.materials.get(name) or bpy.data.materials.new(name)
     mat.use_nodes = True
-    bsdf = mat.node_tree.nodes.get("Principled BSDF") if mat.node_tree else None
+    # By type: the node is named in the interface language under "Translate New Data".
+    bsdf = next((n for n in mat.node_tree.nodes if n.type == "BSDF_PRINCIPLED"), None) if mat.node_tree else None
     color = _color_from_spec(spec)
     metallic = max(0.0, min(1.0, float(spec.get("metallic", 0.0) or 0.0)))
     roughness = max(0.0, min(1.0, float(spec.get("roughness", 0.65) or 0.65)))
