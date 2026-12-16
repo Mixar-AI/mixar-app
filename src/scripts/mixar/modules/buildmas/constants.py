@@ -49,10 +49,28 @@ CLICKS_TO_OPEN = 3
 
 #: The rumble lasts at least this long, so a fast claim still feels earned.
 MIN_RUMBLE_S = 0.9
-#: Burst → card settled.
-BURST_S = 1.6
-#: Amount count-up after the lid flies.
+#: Burst → card settled: the lid pops, coins and confetti fly, then the card
+#: rises out of the box.
+BURST_S = 2.15
+#: The card starts rising this long after the burst (coins are mid-air).
+CARD_RISE_AT_S = 1.25
+CARD_RISE_S = 0.8
+#: Amount count-up, starting as the card rises.
 COUNT_UP_S = 1.2
+
+#: The present itself: frames of the Mixar design team's gift render
+#: (``assets/gift.webp``, animated WebP, transparent), played on a worker-
+#: decoded strip (``core/sprite.py``). Ranges are inclusive frame indices.
+GIFT_ASSET = "gift.webp"
+GIFT_FPS = 25.0
+GIFT_INTRO = (0, 11)       # drops in and lands
+GIFT_LOOP = (12, 52)       # wiggles with sparkles while wrapped
+GIFT_OPEN = (53, 119)      # lid pops, coins burst and pile up (holds the last)
+GIFT_REST = 52             # the closed box the rumble shakes
+#: Where the box sits in a frame, in frame pixels from the bottom-left: the
+#: bottom centre of the body, and the body's width (one box unit).
+GIFT_ANCHOR = (220.0, 90.0)
+GIFT_BODY_PX = 221.0
 
 #: Frame interval while animating; the screen is short-lived and the only
 #: region it tags is its host region.
@@ -60,25 +78,28 @@ FRAME_S = 1.0 / 60.0
 
 #: Particle budgets.
 SNOW_FLAKES = 90
-CONFETTI_PIECES = 140
+CONFETTI_PIECES = 260          # out of the box
+CONFETTI_CANNON_PIECES = 110   # from each bottom corner
+CONFETTI_RAIN_PIECES = 160     # drifting down from the top
 
 #: Palette: Mixar Forest plus the present's festive colours.
-BACKDROP = (0.035, 0.045, 0.04, 0.95)
+BACKDROP = (0.035, 0.045, 0.04, 0.985)   # the scene must not ghost behind the gift
 TEXT = (0.886, 0.886, 0.886, 1.0)          # #E2E2E2
 TEXT_MUTED = (0.62, 0.66, 0.62, 1.0)
 GOLD = (0.98, 0.78, 0.30, 1.0)
 GOLD_DEEP = (0.80, 0.55, 0.14, 1.0)
-PAPER = (0.78, 0.14, 0.17, 1.0)
-PAPER_SHADE = (0.55, 0.07, 0.11, 1.0)
-PAPER_LIGHT = (0.90, 0.26, 0.26, 1.0)
+# Drawn fallback box (no decodable frames): the render's green and gold.
+PAPER = (0.10, 0.52, 0.30, 1.0)
+PAPER_SHADE = (0.05, 0.34, 0.19, 1.0)
+PAPER_LIGHT = (0.20, 0.64, 0.40, 1.0)
 GREEN = (0.184, 0.349, 0.184, 1.0)         # #2F592F selected green
 GREEN_HOVER = (0.27, 0.47, 0.25, 1.0)
 FOCUS = (0.498, 0.608, 0.471, 1.0)         # #7F9B78
 CARD = (0.075, 0.085, 0.08, 0.97)
 CARD_EDGE = (0.30, 0.36, 0.29, 1.0)
 CONFETTI_COLORS = (
-    (0.98, 0.78, 0.30, 1.0), (0.85, 0.20, 0.22, 1.0), (0.30, 0.62, 0.32, 1.0),
-    (0.95, 0.95, 0.92, 1.0), (0.50, 0.75, 0.95, 1.0),
+    (0.98, 0.78, 0.30, 1.0), (0.85, 0.20, 0.22, 1.0), (0.22, 0.78, 0.55, 1.0),
+    (0.95, 0.95, 0.92, 1.0), (1.00, 0.88, 0.48, 1.0), (0.40, 0.85, 0.80, 1.0),
 )
 
 #: One Build-mas prompt a day (Dec 17 – Dec 31), from the campaign plan.

@@ -35,16 +35,17 @@ def test_lid_flies_up_then_fades():
     assert anim.lid_flight(1.2)[3] == 0.0
 
 
-def test_card_rise_lands_at_one():
+def test_card_rises_after_the_coins_and_lands_by_reveal():
     assert anim.card_rise(0.0) == pytest.approx(0.0, abs=1e-6)
+    assert anim.card_rise(C.CARD_RISE_AT_S - 0.01) == pytest.approx(0.0, abs=1e-6)
     assert anim.card_rise(C.BURST_S) == pytest.approx(1.0)
+    assert anim.count_up(C.CARD_RISE_AT_S) == 0.0
+    assert anim.count_up(C.CARD_RISE_AT_S + 0.2 + C.COUNT_UP_S) == 1.0
 
 
-def test_confetti_is_deterministic_and_fades():
-    a, b = anim.make_confetti(), anim.make_confetti()
-    assert a == b and len(a) == C.CONFETTI_PIECES
-    assert all(anim.confetti_at(p, 4.0)[3] == 0.0 for p in a)
-    assert any(anim.confetti_at(p, 0.4)[1] > 0.0 for p in a)
+def test_box_stays_under_the_card():
+    dy, alpha = anim.box_sink(10.0)
+    assert -0.4 < dy < 0.0 and alpha > 0.8
 
 
 def test_snow_stays_in_region():

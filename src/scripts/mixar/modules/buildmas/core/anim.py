@@ -102,14 +102,74 @@ def lid_flight(tb: float) -> Tuple[float, float, float, float]:
 
 
 def box_sink(tb: float) -> Tuple[float, float]:
-    """``(dy, alpha)`` of the opened box as the card rises out of it."""
-    p = clamp01((tb - 0.45) / 0.6)
-    return -0.35 * ease_out_cubic(p), 1.0 - p
+    """``(dy, alpha)`` of the opened box as the card rises out of it: it
+    settles a little lower and stays, so its coin pile shows under the card."""
+    p = clamp01((tb - C.CARD_RISE_AT_S) / C.CARD_RISE_S)
+    return -0.28 * ease_out_cubic(p), 1.0 - 0.15 * p
 
 
 def card_rise(tb: float) -> float:
     """Card reveal progress (0..1), overshooting a touch as it lands."""
-    return ease_out_back(clamp01((tb - 0.35) / 0.75), 1.2)
+    return ease_out_back(clamp01((tb - C.CARD_RISE_AT_S) / C.CARD_RISE_S), 1.2)
+
+
+def count_up(tb: float) -> float:
+    """Amount count-up progress (0..1), starting as the card rises."""
+    return clamp01((tb - C.CARD_RISE_AT_S - 0.1) / C.COUNT_UP_S)
+
+
+# -- the rendered present (frame indices into assets/gift.webp) -------------
+
+def _frames(seconds: float) -> int:
+    return int(max(0.0, seconds) * C.GIFT_FPS)
+
+
+def wrapped_frame(t: float) -> int:
+    """Frame of the wrapped present *t* s after its first frame showed: it
+    drops in once, then wiggles on a loop."""
+    first, last = C.GIFT_INTRO
+    n = _frames(t)
+    if n <= last - first:
+        return first + n
+    loop_first, loop_last = C.GIFT_LOOP
+    span = loop_last - loop_first + 1
+    return loop_first + (n - (last - first + 1)) % span
+
+
+def open_frame(tb: float) -> int:
+    """Frame of the opening *tb* s after the burst; holds the last one."""
+    first, last = C.GIFT_OPEN
+    return min(last, first + _frames(tb))
+
+
+def upcoming(frame: int, ahead: int, opening: bool) -> list:
+    """The frames after *frame* that will be needed next, soonest first."""
+    out = [frame]
+    loop_first, loop_last = C.GIFT_LOOP
+    for _ in range(ahead):
+        n = out[-1] + 1
+        if opening:
+            n = min(n, C.GIFT_OPEN[1])
+        elif n > loop_last:
+            n = loop_first
+        out.append(n)
+    return list(dict.fromkeys(out))
+
+
+def sprite_quad(ox: float, oy: float, s: float, size: Tuple[int, int],
+                pose: Pose) -> list:
+    """Corners (bl, br, tr, tl) of a frame placed so its box sits on (ox, oy)
+    with body width *s*, then posed about the box's bottom centre."""
+    k = s / C.GIFT_BODY_PX
+    ax, ay = C.GIFT_ANCHOR
+    w, h = size
+    corners = ((-ax, -ay), (w - ax, -ay), (w - ax, h - ay), (-ax, h - ay))
+    c, sn = math.cos(math.radians(pose.rot)), math.sin(math.radians(pose.rot))
+    out = []
+    for x, y in corners:
+        x, y = x * k * pose.sx, y * k * pose.sy
+        out.append((ox + pose.dx * s + x * c - y * sn, oy + pose.dy * s + x * sn + y * c))
+    return out
 
 
 def burst_rays(tb: float) -> Tuple[float, float]:
@@ -117,44 +177,6 @@ def burst_rays(tb: float) -> Tuple[float, float]:
     grow = ease_out_cubic(tb / 0.5)
     fade = 1.0 - 0.6 * clamp01((tb - 0.5) / 1.2)
     return grow, fade
-
-
-class Piece(NamedTuple):
-    vx: float
-    vy: float
-    spin: float
-    size: float
-    color: int
-    ribbon: bool
-    phase: float
-
-
-def make_confetti(seed: int = 25, count: int = C.CONFETTI_PIECES) -> List[Piece]:
-    rng = random.Random(seed)
-    pieces = []
-    for _ in range(count):
-        angle = rng.uniform(math.radians(20.0), math.radians(160.0))
-        speed = rng.uniform(2.2, 5.2)
-        pieces.append(Piece(
-            vx=math.cos(angle) * speed * 1.3,
-            vy=math.sin(angle) * speed,
-            spin=rng.uniform(-720.0, 720.0),
-            size=rng.uniform(0.035, 0.075),
-            color=rng.randrange(len(C.CONFETTI_COLORS)),
-            ribbon=rng.random() < 0.35,
-            phase=rng.uniform(0.0, math.tau),
-        ))
-    return pieces
-
-
-def confetti_at(piece: Piece, tb: float) -> Tuple[float, float, float, float]:
-    """``(x, y, rot_deg, alpha)`` in box units from the burst point."""
-    drag = 1.0 - math.exp(-1.6 * tb)
-    x = piece.vx / 1.6 * drag + 0.12 * math.sin(piece.phase + tb * 5.0) * tb
-    y = piece.vy / 1.6 * drag - 2.4 * tb * tb * 0.5
-    rot = piece.spin * tb
-    alpha = 1.0 - clamp01((tb - 2.2) / 1.2)
-    return x, y, rot, alpha
 
 
 class Flake(NamedTuple):

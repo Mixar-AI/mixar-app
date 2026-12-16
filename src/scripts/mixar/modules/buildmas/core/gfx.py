@@ -146,6 +146,16 @@ class Geo:
         self.pos, self.col, self.idx = [], [], []
 
 
+def flush_arrays(pos, col) -> None:
+    """Draw ready-made triangle lists (``(n, 2)`` positions, ``(n, 4)`` colours)."""
+    shader = _get_shader()
+    batch = batch_for_shader(shader, 'TRIS', {"pos": pos, "color": col})
+    gpu.state.blend_set('ALPHA')
+    shader.bind()
+    batch.draw(shader)
+    gpu.state.blend_set('NONE')
+
+
 # -- text ---------------------------------------------------------------------
 
 def text_width(text: str, px: float) -> float:

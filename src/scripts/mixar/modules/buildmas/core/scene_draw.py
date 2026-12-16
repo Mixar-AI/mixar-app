@@ -4,21 +4,22 @@
 
 """The stage of the present screen: backdrop, snow, the box, light, confetti.
 
-Drawn procedurally (no bundled images, so the installer does not grow). The
-box is built in box units with its origin at the bottom centre of the body:
-body ``x ∈ [-0.5, 0.5], y ∈ [0, 0.72]``, lid ``y ∈ [0.72, 0.9]``, bow above.
+The present is the rendered gift (``core/sprite.py``); the box drawn here is
+its fallback when the frames cannot be decoded. That box is built in box
+units with its origin at the bottom centre of the body: body
+``x ∈ [-0.5, 0.5], y ∈ [0, 0.72]``, lid ``y ∈ [0.72, 0.9]``, bow above.
 """
 
 from __future__ import annotations
 
 import math
-from typing import List, NamedTuple
+from typing import NamedTuple
 
 from .. import constants as C
-from . import anim
+from . import anim, confetti
 from .gfx import (
-    Geo, ellipse_points, mix, rect_points, rounded_rect_points, text, transform,
-    with_alpha,
+    Geo, ellipse_points, flush_arrays, mix, rect_points, rounded_rect_points, text,
+    transform, with_alpha,
 )
 
 BODY_TOP = 0.72
@@ -198,20 +199,21 @@ def draw_tag_text(ox: float, oy: float, s: float, state: BoxState, label: str,
          rotation_deg=rot)
 
 
-def draw_confetti(geo: Geo, pieces: List[anim.Piece], tb: float, ox: float,
-                  oy: float, s: float) -> None:
-    for piece in pieces:
-        x, y, rot, alpha = anim.confetti_at(piece, tb)
-        if alpha <= 0.0:
-            continue
-        color = with_alpha(C.CONFETTI_COLORS[piece.color], alpha)
-        # Flutter: the visible width swings as the piece tumbles.
-        flutter = 0.35 + 0.65 * abs(math.cos(math.radians(rot * 1.7) + piece.phase))
-        w = piece.size * (2.2 if piece.ribbon else 1.0) * flutter
-        h = piece.size * (0.35 if piece.ribbon else 0.6)
-        pts = transform(rect_points(-w / 2, -h / 2, w / 2, h / 2),
-                        ox + x * s, oy + y * s, s, rot)
-        geo.poly(pts, color)
+def draw_confetti(field, tb: float, box_xy, box_px: float, w: float, h: float,
+                  scale: float, fade: float) -> None:
+    """Every visible piece of the burst in one batch."""
+    pos, col = confetti.triangles(field, tb, box_xy, box_px, w, h, scale, fade)
+    if not len(pos):
+        return
+    flush_arrays(pos, col)
+
+
+def draw_gift_shadow(geo: Geo, ox: float, oy: float, s: float, alpha: float,
+                     width: float = 0.62) -> None:
+    """A soft contact shadow under the rendered present."""
+    shadow = with_alpha((0.0, 0.0, 0.0, 0.45), alpha)
+    geo.poly(ellipse_points(ox, oy + 0.02 * s, width * s, 0.08 * s, segments=32),
+             with_alpha(shadow, 0.0), shadow)
 
 
 def draw_twinkles(geo: Geo, ox: float, oy: float, s: float, t: float,

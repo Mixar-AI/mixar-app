@@ -100,10 +100,13 @@ def draw_reveal(geo: Geo, stage: layout.Stage, offer: offer_mod.Offer, rise: flo
                 count_progress: float, today: dt.date, hover: Optional[str],
                 alpha: float) -> Targets:
     """The card with the amount, the melt countdown, today's prompt and the
-    two buttons. Content fades in once the card has mostly risen."""
+    two buttons. The card fades in as it leaves the box (nothing before it
+    starts rising); content fades in once it has mostly risen."""
+    if rise <= 0.0:
+        return {}
     rect = layout.card_at(stage, rise)
     s = stage.s * (0.55 + 0.45 * min(1.0, rise))
-    _card_shell(geo, rect, s, alpha)
+    _card_shell(geo, rect, s, alpha * min(1.0, rise / 0.25))
     geo.flush()
     x0, y0, x1, y1 = rect
     cx = (x0 + x1) * 0.5

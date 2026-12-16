@@ -3,8 +3,9 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 """The Build-mas present in the real app (Dev build, local preview offer).
 
-Opens the present with ``mixar.buildmas_preview``, tugs it open with real
-clicks on the drawn box and Space, rides the rumble → burst → reveal, then
+Opens the present with ``mixar.buildmas_preview``, proves the rendered gift
+frames (not the drawn fallback) are on screen, tugs it open with real clicks
+on the box and Space, rides the rumble → burst → reveal, then
 proves each exit: Start building, Build it with Mixie (fills the composer),
 the failed-claim path (Try again, Later) and Esc. Screenshots of every phase.
 
@@ -13,6 +14,7 @@ Screenshots go to QA_SCENARIO_OUT (default /tmp/buildmas-present).
 """
 import json
 import os
+import time
 from pathlib import Path
 import sys
 
@@ -68,6 +70,7 @@ def wrapped(qa):
     before = len(json.loads(qa.eval(STALLS)))
     open_preview(qa)
     settle(qa, 0.8)
+    qa.wait(f"{WM}.mixar_buildmas_renderer == 'frames'", timeout=5)
     shot = snap(qa, '1-wrapped')
     t = targets(qa)
     assert {'box', 'close'} <= set(t), t
@@ -90,14 +93,18 @@ def tug_open_reveal(qa):
     qa.wait(f"{PHASE} == 'BURST'", timeout=10)
     settle(qa, 0.55)
     burst = snap(qa, '4-burst')
+    settle(qa, 1.0)
+    rising = snap(qa, '4b-card-rising')
     qa.wait(f"{PHASE} == 'REVEAL'", timeout=10)
     settle(qa, 0.9)
     reveal = snap(qa, '5-reveal')
     amount = qa.eval(f"result = {WM}.mixar_buildmas_amount")
     assert amount == '$50', amount
     assert {'build', 'start'} <= set(targets(qa))
+    renderer = qa.eval(f"result = {WM}.mixar_buildmas_renderer")
+    assert renderer == 'frames', renderer
     return {'tug_shot': shake, 'rumble_shot': rumble, 'burst_shot': burst,
-            'reveal_shot': reveal}
+            'rising_shot': rising, 'reveal_shot': reveal}
 
 
 def start_building_closes(qa):
@@ -105,6 +112,9 @@ def start_building_closes(qa):
     qa.wait(f"{PHASE} == 'CLOSED'", timeout=5)
     showing = qa.eval("from mixar.modules.buildmas.core import flow\nresult = flow.is_showing()")
     assert showing is False, showing
+    # Wait outside the app: an in-app settle holds the main loop, and the
+    # snapshot would show the last frame drawn before the close.
+    time.sleep(0.5)
     return {'closed_shot': snap(qa, '6-closed')}
 
 

@@ -134,6 +134,7 @@ path = [
   "src/release/datafiles/icons_svg/credits_creator.svg",
   "src/release/datafiles/mixar_icons.svg",
   "src/scripts/mixar/modules/common/notifications/assets/mixie_mascot.webp",
+  "src/scripts/mixar/modules/buildmas/assets/gift.webp",
   "src/release/freedesktop/icons/scalable/apps/mixar.svg",
   "src/release/freedesktop/icons/symbolic/apps/mixar-symbolic.svg",
   "src/release/windows/icons/winmixar.ico",

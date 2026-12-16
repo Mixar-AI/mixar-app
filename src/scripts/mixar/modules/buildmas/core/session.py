@@ -19,6 +19,7 @@ from __future__ import annotations
 
 import datetime as dt
 import json
+import threading
 import time
 from typing import Dict, Optional
 
@@ -27,7 +28,7 @@ import bpy
 from mixar.config.logging_config import get_logger
 
 from .. import constants as C
-from . import anim, card_draw, flow, gfx, layout, scene_draw, texts
+from . import anim, card_draw, confetti, flow, gfx, layout, scene_draw, sprite, texts
 from . import offer as offer_mod
 from .gfx import Geo
 
@@ -64,7 +65,11 @@ class GiftSession:
         self._claim_result = None      # (ok, payload) once the claim answered
         self._claim_token = 0
         self._flakes = anim.make_snow()
-        self._pieces = anim.make_confetti()
+        self._field = None            # built off the main thread (numpy warm-up)
+        threading.Thread(target=self._build_field, name="buildmas-confetti",
+                         daemon=True).start()
+        self._sprite = self._make_sprite()
+        self.t_sprite: Optional[float] = None   # when the first frame showed
         self._targets: Dict[str, layout.Rect] = {}
         self._stage: Optional[layout.Stage] = None
         self._handle = None
@@ -76,6 +81,22 @@ class GiftSession:
         self._ui_scale = 1.0
         self._bubble_minimised = False
         self._published = None
+
+    def _build_field(self) -> None:
+        try:
+            self._field = confetti.make_field()
+        except Exception as exc:  # noqa: BLE001 — the burst goes without confetti
+            logger.warning("Build-mas: confetti unavailable: %s", exc)
+
+    @staticmethod
+    def _make_sprite():
+        try:
+            gift = sprite.GiftSprite()
+            gift.prefetch(range(C.GIFT_INTRO[0], C.GIFT_INTRO[0] + sprite.LOOKAHEAD))
+            return gift
+        except Exception as exc:  # noqa: BLE001 — the drawn box stands in
+            logger.warning("Build-mas: gift frames disabled: %s", exc)
+            return None
 
     # -- lifecycle -----------------------------------------------------------
 
@@ -122,6 +143,8 @@ class GiftSession:
                 self._window.cursor_modal_restore()
         except Exception:  # noqa: BLE001
             pass
+        if self._sprite is not None:
+            self._sprite.close()
         flow.set_showing(False)
         self._restore_bubble()
         self.phase = C.PHASE_CLOSED
@@ -322,6 +345,50 @@ class GiftSession:
         return scene_draw.BoxState(anim.REST, anim.lid_flight(tb), True, 0.0, sink,
                                    body_alpha, 0.0)
 
+    def _sprite_live(self, now: float) -> bool:
+        """The rendered present is in use: decodable, and its first frame
+        arrived within a second (otherwise the drawn box stands in)."""
+        gift = self._sprite
+        if gift is None or gift.failed:
+            return False
+        return gift.ready() or now - self.t_start < 1.0
+
+    def _present_frame(self, now: float, tb: float):
+        """``(frame, pose, alpha, opening)`` of the rendered present now."""
+        hover = 1.0 if self.hover == "box" else 0.0
+        if self.phase in (C.PHASE_IDLE, C.PHASE_ERROR):
+            since = now - self.t_sprite if self.t_sprite is not None else 0.0
+            shake = anim.shake_pose(now - self.t_click, self.clicks)
+            grow = 1.0 + 0.04 * hover
+            pose = shake._replace(sx=shake.sx * grow, sy=shake.sy * grow)
+            return anim.wrapped_frame(since), pose, 1.0, False
+        if self.phase == C.PHASE_OPENING:
+            return C.GIFT_REST, anim.rumble_pose(now - self.t_rumble), 1.0, True
+        sink, alpha = anim.box_sink(tb)
+        return anim.open_frame(tb), anim.REST._replace(dy=sink), alpha, True
+
+    def _draw_rendered(self, geo: Geo, stage: layout.Stage, now: float, tb: float,
+                       fade: float) -> bool:
+        """Draw the rendered present; False if the drawn box must stand in."""
+        if not self._sprite_live(now):
+            return False
+        gift = self._sprite
+        frame, pose, alpha, opening = self._present_frame(now, tb)
+        gift.prefetch(anim.upcoming(frame, sprite.LOOKAHEAD, opening)
+                      + ([C.GIFT_OPEN[0] + i for i in range(sprite.LOOKAHEAD)]
+                         if self.phase == C.PHASE_IDLE and self.clicks else []))
+        bs = stage.box_size
+        if gift.ready() or gift.texture(frame) is not None:
+            if self.t_sprite is None:
+                self.t_sprite = now
+            scene_draw.draw_gift_shadow(geo, stage.ox + pose.dx * bs, stage.oy,
+                                        bs, alpha * fade * (1.0 - 3.0 * max(0.0, pose.dy)),
+                                        0.85 if opening and frame > C.GIFT_REST else 0.62)
+        geo.flush()
+        corners = anim.sprite_quad(stage.ox, stage.oy, bs, gift.strip.size, pose)
+        gift.draw(frame, corners, alpha * fade)
+        return True
+
     def _draw(self, w: float, h: float) -> None:
         now = time.monotonic()
         t = now - self.t_start
@@ -334,6 +401,8 @@ class GiftSession:
         tb = now - self.t_burst if burst else 0.0
         geo = Geo()
         glow = 1.0 + (0.8 if burst else 0.0)
+        if self.phase == C.PHASE_OPENING:
+            glow += 0.9 * anim.seam_glow(now - self.t_rumble)   # light leaks out
         scene_draw.draw_backdrop(geo, w, h, stage.ox, stage.oy + bs * 0.5, bs * 2.2,
                                  glow, fade)
         scene_draw.draw_snow(geo, self._flakes, t, w, h, s, fade)
@@ -341,18 +410,20 @@ class GiftSession:
             radius, ray_alpha = anim.burst_rays(tb)
             scene_draw.draw_rays(geo, stage.ox, stage.oy + bs * 0.72, bs * 2.4 * radius,
                                  t, ray_alpha * fade)
-        if self.phase == C.PHASE_IDLE:
+        if self.phase == C.PHASE_IDLE and not self._sprite_live(now):
             scene_draw.draw_twinkles(geo, stage.ox, stage.oy, bs, t, fade)
-        state = self._box_state(now)
-        tag_px = 12.0 * s
-        tag_w = (gfx.text_width(texts.tag_label(), tag_px) + 22.0 * s) / bs
-        state = state._replace(body_alpha=state.body_alpha * fade)
-        scene_draw.draw_box(geo, stage.ox, stage.oy, bs, state, tag_w)
-        if burst:
-            scene_draw.draw_confetti(geo, self._pieces, tb, stage.ox,
-                                     stage.oy + bs * 0.8, bs)
-        geo.flush()
-        scene_draw.draw_tag_text(stage.ox, stage.oy, bs, state, texts.tag_label(), tag_px)
+        if not self._draw_rendered(geo, stage, now, tb, fade):
+            state = self._box_state(now)
+            tag_px = 12.0 * s
+            tag_w = (gfx.text_width(texts.tag_label(), tag_px) + 22.0 * s) / bs
+            state = state._replace(body_alpha=state.body_alpha * fade)
+            scene_draw.draw_box(geo, stage.ox, stage.oy, bs, state, tag_w)
+            geo.flush()
+            scene_draw.draw_tag_text(stage.ox, stage.oy, bs, state, texts.tag_label(),
+                                     tag_px)
+        if burst and self._field is not None:
+            scene_draw.draw_confetti(self._field, tb, (stage.ox, stage.oy + bs * 0.8), bs,
+                                     w, h, s, fade)
 
         targets: Dict[str, layout.Rect] = {}
         if self.phase in (C.PHASE_IDLE, C.PHASE_OPENING):
@@ -363,7 +434,7 @@ class GiftSession:
         if self.phase != C.PHASE_REVEAL:
             targets.update(card_draw.draw_close(geo, stage, fade, self.hover == "close"))
         if burst:
-            count = anim.clamp01((tb - 0.5) / C.COUNT_UP_S)
+            count = anim.count_up(tb)
             targets.update(card_draw.draw_reveal(
                 geo, stage, self.offer, anim.card_rise(tb), count, dt.date.today(),
                 self.hover, fade))
@@ -375,6 +446,12 @@ class GiftSession:
 
     # -- QA state ------------------------------------------------------------
 
+    def _renderer(self) -> str:
+        gift = self._sprite
+        if gift is not None and gift.ready():
+            return "frames"
+        return "loading" if self._sprite_live(time.monotonic()) else "drawn"
+
     def qa_targets(self) -> list:
         try:
             rx, ry = float(self._region.x), float(self._region.y)
@@ -385,7 +462,8 @@ class GiftSession:
 
     def _publish(self, force: bool = False) -> None:
         targets = self.qa_targets() if self.running else []
-        key = (self.phase, self.clicks, json.dumps(targets))
+        renderer = self._renderer() if self.running else ""
+        key = (self.phase, self.clicks, json.dumps(targets), renderer)
         if not force and key == self._published:
             return
         self._published = key
@@ -395,5 +473,6 @@ class GiftSession:
             wm.mixar_buildmas_clicks = self.clicks
             wm.mixar_buildmas_amount = self.offer.amount_label if self.offer.claimed else ""
             wm.mixar_buildmas_targets = json.dumps(targets)
+            wm.mixar_buildmas_renderer = renderer
         except Exception as exc:  # noqa: BLE001
             logger.debug("Build-mas: publish failed: %s", exc)

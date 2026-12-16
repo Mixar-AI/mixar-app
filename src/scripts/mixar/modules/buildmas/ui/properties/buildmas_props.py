@@ -22,6 +22,7 @@ _PROP_NAMES = (
     "mixar_buildmas_clicks",
     "mixar_buildmas_amount",
     "mixar_buildmas_targets",
+    "mixar_buildmas_renderer",
 )
 
 
@@ -32,6 +33,9 @@ def register() -> None:
     #: The granted amount's label once claimed (server text), else "".
     wm.mixar_buildmas_amount = StringProperty(default="", options={'SKIP_SAVE'})
     wm.mixar_buildmas_targets = StringProperty(default="[]", options={'SKIP_SAVE'})
+    #: What draws the present: "frames" (the render), "drawn" (fallback box),
+    #: "loading" (first frame still decoding) or "" when closed.
+    wm.mixar_buildmas_renderer = StringProperty(default="", options={'SKIP_SAVE'})
 
 
 def unregister() -> None:
