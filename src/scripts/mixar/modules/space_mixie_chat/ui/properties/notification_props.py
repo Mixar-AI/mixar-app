@@ -19,7 +19,7 @@ index because a dynamic-items enum has no static string default.
 import bpy
 from bpy.props import BoolProperty, EnumProperty
 
-from ...core import sound_catalog, sound_feedback
+from ...core import completion_sound, sound_catalog, sound_feedback
 from ...core.completion_sound import (
     OFF,
     available_sounds,
@@ -111,6 +111,7 @@ def register():
         update=_on_mute_change,
     )
 
+    completion_sound.enable_playback()
     sound_catalog.initialize()
     if not bpy.app.timers.is_registered(_revalidate_catalog):
         # First tick ~2s after startup, then periodically.
@@ -118,6 +119,7 @@ def register():
 
 
 def unregister():
+    completion_sound.shutdown_playback()
     sound_feedback.cancel()
     if bpy.app.timers.is_registered(_revalidate_catalog):
         bpy.app.timers.unregister(_revalidate_catalog)
