@@ -112,3 +112,28 @@ def test_final_selects_dynamic_cycles_from_eevee_and_restores_settings(preview, 
     preview._finish(KEY, True)
     assert scene.render.engine == 'BLENDER_EEVEE'
     assert scene.cycles.samples == 512 and not scene.cycles.use_denoising
+
+
+def test_solid_inspection_uses_private_opaque_world(monkeypatch):
+    from unittest.mock import MagicMock
+    from mixar.modules.space_mixie_chat.core import inspection_preview as module
+    from mixar.modules.space_mixie_chat.core import preview_render
+
+    source = MagicMock(objects=[])
+    source.render.film_transparent = True
+    source.world = None
+    scene = MagicMock(camera=source.camera)
+    scene.render.film_transparent = True
+    fake = MagicMock()
+    monkeypatch.setattr(module, "bpy", fake)
+    monkeypatch.setattr(module, "_instance_corners", lambda *_: {})
+    monkeypatch.setattr(preview_render, "_apply_resolution", lambda *_: None)
+    job = module.Inspection(source, scene, {"shading": "solid"}, setattr)
+    job.prepare(MagicMock())
+    world = fake.data.worlds.new.return_value
+    assert scene.world is world
+    assert world.color == (.32, .32, .32)
+    assert scene.render.film_transparent is False
+    assert source.world is None and source.render.film_transparent is True
+    job.cleanup()
+    fake.data.worlds.remove.assert_called_once_with(world, do_unlink=True)

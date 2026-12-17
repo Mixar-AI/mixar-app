@@ -157,6 +157,13 @@ class Inspection:
             # engine-changed update (viewport resets, node-tree updates).
             self.set(scene.render, 'engine', engine)
         if shading == 'solid':
+            # A workspace may have no world. Transparent Workbench pixels
+            # otherwise become black when the model's JPEG drops alpha.
+            world = bpy.data.worlds.new('_rv_solid')
+            self.created.append((bpy.data.worlds, world))
+            world.color = (.32, .32, .32)
+            self.set(scene, 'world', world)
+            self.set(scene.render, 'film_transparent', False)
             self.set(scene.display.shading, 'color_type', 'MATERIAL')
             self.set(scene.display, 'render_aa', '5')
         else:
