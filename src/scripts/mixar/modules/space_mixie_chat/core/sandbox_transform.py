@@ -290,6 +290,37 @@ def snapshot_collection_iterations(tree: ast.Module) -> ast.Module:
     return tree
 
 
+_SHADER_FIELDS = frozenset({
+    "default_value", "diffuse_color", "color", "position", "interpolation",
+    "metallic", "roughness", "use_nodes",
+})
+
+
+def track_shader_writes(tree, namespace, notify):
+    """Mark the first executed shader store, even if a later statement fails.
+
+    Wrap the receiver, never the RHS. Loading the same socket, defining a
+    helper or skipping a branch must leave the reusable snapshot alone.
+    """
+    def mark(owner):
+        nonlocal notify
+        if notify is not None:
+            notify()
+            notify = None
+        return owner
+
+    namespace["_mixar_shader_target"] = mark
+    for node in ast.walk(tree):
+        if not isinstance(getattr(node, "ctx", None), (ast.Store, ast.Del)):
+            continue
+        # Also cover socket.default_value[i] and element.color[:].
+        attr = node.value if isinstance(node, ast.Subscript) else node
+        if isinstance(attr, ast.Attribute) and attr.attr in _SHADER_FIELDS:
+            attr.value = ast.copy_location(ast.Call(
+                func=ast.copy_location(ast.Name(id="_mixar_shader_target", ctx=ast.Load()), attr.value),
+                args=[attr.value], keywords=[]), attr.value)
+
+
 def snapshot_collection_iterations_source(script: str) -> Optional[str]:
     """Convenience wrapper: transform a script string, return rewritten source.
 
