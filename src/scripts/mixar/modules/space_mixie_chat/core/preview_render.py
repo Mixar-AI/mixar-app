@@ -668,8 +668,8 @@ def _start_worker(context, key, source, session, args):
         job_id = supervisor.submit("preview", {
             "kind": "preview", "snapshot": record["path"], "images": record["images"],
             "scene": source.name, "view_layer": getattr(view_layer, "name", ""),
-            "params": params, "out": out}, timeout_s=WORKER_TIMEOUT_S,
-            ready=lambda: snapshot.ready(record))
+            "params": params, "out": out, "auto_device": render_device.preference() == "AUTO"},
+            timeout_s=WORKER_TIMEOUT_S, ready=lambda: snapshot.ready(record))
     except Exception:
         snapshot.release(record)
         return None
