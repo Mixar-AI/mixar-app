@@ -132,6 +132,19 @@ def _tick(expected=None) -> Optional[float]:
         result = dict(value, success=value.get("status") == "done")
         if not result["success"]:
             result.setdefault("error", "preview_" + str(value.get("status") or "unavailable"))
+    if (result["success"] and result.get("capture_method") == "native_async"
+            and result.get("image_mime") == "image/png" and result.get("image_base64")
+            and pending["req"].tool_name == "render_viewport"):
+        from . import preview_transport
+        initial = pending["initial_result"]
+        requested = initial.get("__inspection_codec__") or _printed_result(
+            initial.get("output")).get("__inspection_codec__")
+        if requested == preview_transport.CODEC:
+            # Keep the request live and cancellable until the wire copy is ready.
+            if "wire" not in pending:
+                pending["wire"] = preview_transport.prepare(result["image_base64"])
+            if not pending["wire"].done() and elapsed < PREVIEW_DEFERRED_MAX_S:
+                return 0.02
     if _take(pending) is not pending:
         return None  # already failed/superseded by another path
     logger.info("%s %s: %s after %.1fs", pending["req"].tool_name, key,
@@ -160,6 +173,7 @@ def _complete(pending, result: dict, *, update_scene=True) -> None:
     merged = dict(pending["initial_result"])
     merged.pop(DEFERRED_KEY, None)
     merged.pop(JOB_KEY, None)
+    merged.pop("__inspection_codec__", None)
     # A printed deferral marker must not override the actual terminal result
     # when the backend parses stdout's __RESULT__ convention.
     merged.pop("output", None)
@@ -175,6 +189,9 @@ def _complete(pending, result: dict, *, update_scene=True) -> None:
         # only when this runs on main; shutdown deliberately drops UI work.
         from .main_thread_executor import run_on_main_thread
         run_on_main_thread(lambda: _record_completion(pending, merged))
+    wire = pending.get("wire")
+    if wire is not None and wire.done() and result.get("success"):
+        merged = {**merged, **wire.result()}
     _respond(req, merged)
 
 
