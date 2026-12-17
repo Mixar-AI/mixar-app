@@ -132,17 +132,17 @@ def _tick(expected=None) -> Optional[float]:
         result = dict(value, success=value.get("status") == "done")
         if not result["success"]:
             result.setdefault("error", "preview_" + str(value.get("status") or "unavailable"))
-    if (result["success"] and result.get("capture_method") == "native_async"
-            and result.get("image_mime") == "image/png" and result.get("image_base64")
-            and pending["req"].tool_name == "render_viewport"):
+    if result["success"] and pending["req"].tool_name == "render_viewport":
         from . import preview_transport
         initial = pending["initial_result"]
-        requested = initial.get("__inspection_codec__") or _printed_result(
-            initial.get("output")).get("__inspection_codec__")
-        if requested == preview_transport.CODEC:
+        printed = _printed_result(initial.get("output"))
+        pixels = preview_transport.wire_pixels(
+            result, initial.get("__inspection_codec__") or printed.get("__inspection_codec__"),
+            initial.get("__final_preview_codec__") or printed.get("__final_preview_codec__"))
+        if pixels:
             # Keep the request live and cancellable until the wire copy is ready.
             if "wire" not in pending:
-                pending["wire"] = preview_transport.prepare(result["image_base64"])
+                pending["wire"] = preview_transport.prepare(pixels)
             if not pending["wire"].done() and elapsed < PREVIEW_DEFERRED_MAX_S:
                 return 0.02
     if _take(pending) is not pending:
@@ -174,6 +174,7 @@ def _complete(pending, result: dict, *, update_scene=True) -> None:
     merged.pop(DEFERRED_KEY, None)
     merged.pop(JOB_KEY, None)
     merged.pop("__inspection_codec__", None)
+    merged.pop("__final_preview_codec__", None)
     # A printed deferral marker must not override the actual terminal result
     # when the backend parses stdout's __RESULT__ convention.
     merged.pop("output", None)
@@ -191,7 +192,8 @@ def _complete(pending, result: dict, *, update_scene=True) -> None:
         run_on_main_thread(lambda: _record_completion(pending, merged))
     wire = pending.get("wire")
     if wire is not None and wire.done() and result.get("success"):
-        merged = {**merged, **wire.result()}
+        from . import preview_transport
+        merged = preview_transport.wire_copy(merged, wire.result())
     _respond(req, merged)
 
 

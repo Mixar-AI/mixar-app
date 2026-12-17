@@ -8,6 +8,8 @@ import threading
 from concurrent.futures import Future
 
 CODEC = "inspection_jpeg85_v1"
+FINAL_CODEC = "final_preview_jpeg85_v1"
+PNG_URL = "data:image/png;base64,"
 
 
 def encode(pixels):
@@ -45,3 +47,24 @@ def prepare(pixels):
     except RuntimeError:
         future.set_result({})
     return future
+
+def wire_pixels(result, requested, final):
+    """Only the two preview reply shapes can opt in. Leave exports alone."""
+    if (requested == CODEC and result.get("capture_method") == "native_async"
+            and result.get("image_mime") == "image/png"):
+        return result.get("image_base64")
+    url = result.get("image_url")
+    if (final == FINAL_CODEC and isinstance(url, str) and url.startswith(PNG_URL)
+            and not result.get("image_base64")):
+        return url[len(PNG_URL):]
+    return None
+
+
+def wire_copy(reply, encoded):
+    """Called after local history consumed the original lossless pixels."""
+    if not encoded:
+        return reply
+    if reply.get("image_url"):
+        return {**reply, "image_url": "data:image/jpeg;base64," + encoded["image_base64"],
+                "final_preview_codec": FINAL_CODEC, "preview_luma": encoded["inspection_luma"]}
+    return {**reply, **encoded}
