@@ -463,6 +463,9 @@ class ScriptExecutor(SceneStateMixin, HandlerCleanupMixin):
             tree = ast.parse(script, filename="<agent_script>", mode="exec")
             tree = snapshot_collection_iterations(tree)
             exec_namespace[SNAPSHOT_FUNC_NAME] = snapshot_iterable
+            if "numpy" in script:
+                from .sandbox_arrays import guard_array_expressions
+                tree = guard_array_expressions(tree, exec_namespace)
             tree = guard_mesh_conversions(tree)
             exec_namespace["_mixar_guard_from_mesh"] = guard_from_mesh
             if time_limit_s:
