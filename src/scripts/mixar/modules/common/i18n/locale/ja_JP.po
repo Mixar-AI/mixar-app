@@ -843,6 +843,12 @@ msgstr "キューのスクロール位置"
 msgid "Reference scroll position"
 msgstr "参照のスクロール位置"
 
+msgid "Christmas Theme"
+msgstr ""
+
+msgid "Let it snow in the Agent island and give its status pill a Santa hat"
+msgstr ""
+
 msgid "Dismiss Agent Card"
 msgstr "エージェントカードを閉じる"
 
@@ -953,6 +959,9 @@ msgstr "このアセットをレンダリングする前にプレビューワー
 msgid "{count} assets were not rendered (worker exited early)"
 msgstr "{count}個のアセットがレンダリングされませんでした（ワーカーが早期に終了）"
 
+msgid "No trained model found. Please train first."
+msgstr "学習済みモデルが見つかりません。先に学習してください。"
+
 msgid "Server returned {status}"
 msgstr "サーバーが {status} を返しました"
 
@@ -1015,6 +1024,9 @@ msgstr "{total}件中{count}件を選択"
 
 msgid "None"
 msgstr "なし"
+
+msgid "Scanning libraries…"
+msgstr "ライブラリをスキャン中…"
 
 msgid "Counts show after Refresh; only ticked libraries are trained"
 msgstr "件数は更新後に表示されます。チェックしたライブラリのみ学習されます"
@@ -1169,9 +1181,6 @@ msgstr "状態を確認できませんでした"
 msgid "Embeddings are up to date"
 msgstr "埋め込みは最新です"
 
-msgid "No trained model found. Please train first."
-msgstr "学習済みモデルが見つかりません。先に学習してください。"
-
 msgid "No matching assets found"
 msgstr "一致するアセットが見つかりません"
 
@@ -1193,8 +1202,8 @@ msgstr ""
 msgid "Starting…"
 msgstr "開始中…"
 
-msgid "Scanning libraries…"
-msgstr "ライブラリをスキャン中…"
+msgid "Training cancelled — nothing was changed"
+msgstr "学習をキャンセルしました — 何も変更されていません"
 
 msgid "No libraries selected — tick the libraries to train in the list below, then train"
 msgstr "ライブラリが選択されていません — 下のリストで学習するライブラリにチェックを入れてから学習してください"
@@ -1252,9 +1261,6 @@ msgstr "アップロードと埋め込みを完了中…"
 
 msgid "Cancelled — saving the {count} finished assets…"
 msgstr "キャンセルしました — 完了した{count}個のアセットを保存中…"
-
-msgid "Training cancelled — nothing was changed"
-msgstr "学習をキャンセルしました — 何も変更されていません"
 
 msgid "uploaded {count}"
 msgstr "{count}件アップロード済み"
@@ -2799,6 +2805,9 @@ msgid "Mixar"
 msgstr ""
 
 msgid "Shared across Zen, Engine and Texturing workspaces."
+msgstr ""
+
+msgid "Snow in the Agent island and a Santa hat on its status pill."
 msgstr ""
 
 msgid "Workspace Backgrounds"
@@ -5924,6 +5933,9 @@ msgstr "動画生成"
 msgid "Upscale Video"
 msgstr "動画をアップスケール"
 
+msgid "Upscale Image"
+msgstr ""
+
 msgid "Generate Splat"
 msgstr "スプラットを生成"
 
@@ -6335,6 +6347,42 @@ msgstr ""
 msgid "Make a mask on this image first (Magic Select, Box or Lasso)"
 msgstr ""
 
+msgid "The image has no pixels to upscale"
+msgstr ""
+
+msgid "The image is {width}x{height}; Image Upscale takes images up to {megapixels} megapixels"
+msgstr ""
+
+msgid "Upscaling {width}x{height} by {factor}x would pass the {megapixels} megapixel output limit; use a factor of {best}x or less"
+msgstr ""
+
+msgid "Image Upscale is not available right now"
+msgstr ""
+
+msgid "The selected upscale service needs a newer app version"
+msgstr "選択したアップスケールサービスには新しいバージョンのアプリが必要です"
+
+msgid "No enabled image upscale model is available"
+msgstr ""
+
+msgid "The image file is {size} MB; Image Upscale takes files up to {limit} MB"
+msgstr ""
+
+msgid "Image upscale catalog config is incomplete"
+msgstr ""
+
+msgid "Choose one image to upscale"
+msgstr ""
+
+msgid "Upscale {name}"
+msgstr "{name} をアップスケール"
+
+msgid "Image upscale failed"
+msgstr ""
+
+msgid "Connect one image to the Upscale Image node"
+msgstr ""
+
 msgid "PBR generation failed"
 msgstr "PBR生成に失敗しました"
 
@@ -6441,6 +6489,9 @@ msgid "Apply preset animations to the connected rigged character"
 msgstr ""
 
 msgid "Re-unwrap the connected 3D mesh's UVs"
+msgstr ""
+
+msgid "Upscale the connected image up to 4x"
 msgstr ""
 
 msgid "Use Image Style Only"
@@ -6562,6 +6613,9 @@ msgstr "3Dメッシュノードから接続してください"
 
 msgid "Upscale Video needs one selected video"
 msgstr "「動画をアップスケール」には選択した動画が1つ必要です"
+
+msgid "Upscale Image needs one selected image"
+msgstr ""
 
 msgid "Character Parts needs one selected image with component masks"
 msgstr "「キャラクターパーツ」にはコンポーネントマスク付きの選択画像が1つ必要です"
@@ -6935,17 +6989,11 @@ msgstr "フォーマット: {formats}"
 msgid "Video Upscale is not available right now"
 msgstr "動画アップスケールは現在利用できません"
 
-msgid "The selected upscale service needs a newer app version"
-msgstr "選択したアップスケールサービスには新しいバージョンのアプリが必要です"
-
 msgid "No enabled video upscale model is available"
 msgstr "有効な動画アップスケールモデルがありません"
 
 msgid "Video upscale catalog config is incomplete"
 msgstr "動画アップスケールカタログの構成が不完全です"
-
-msgid "Upscale {name}"
-msgstr "{name} をアップスケール"
 
 msgid "Video upscale failed"
 msgstr "動画のアップスケールに失敗しました"
@@ -9412,6 +9460,24 @@ msgstr ""
 msgid "Auto-rig started..."
 msgstr "オートリグを開始しました..."
 
+msgid "Agent Image Upscale"
+msgstr ""
+
+msgid "Upscale the named moodboard image with Topaz"
+msgstr ""
+
+msgid "bpy.data.images name of the moodboard still to upscale"
+msgstr ""
+
+msgid "Model slug from the catalog (empty = catalog default)"
+msgstr "カタログのモデルスラッグ (空 = カタログのデフォルト)"
+
+msgid "The model's catalog parameters as a JSON object"
+msgstr ""
+
+msgid "Image upscale started..."
+msgstr ""
+
 msgid "Agent PBR Generation"
 msgstr "エージェントPBR生成"
 
@@ -9423,9 +9489,6 @@ msgstr "テクスチャを付けるシーン内のメッシュオブジェクト
 
 msgid "Optional bpy.data.images name guiding the textures"
 msgstr "テクスチャのガイドとなるbpy.data.imagesの名前 (任意)"
-
-msgid "Model slug from the catalog (empty = catalog default)"
-msgstr "カタログのモデルスラッグ (空 = カタログのデフォルト)"
 
 msgid "PBR generation started..."
 msgstr "PBR生成を開始しました..."
@@ -9512,9 +9575,6 @@ msgid "Reference Videos"
 msgstr ""
 
 msgid "Comma-separated bpy.data.images names of moodboard movies"
-msgstr ""
-
-msgid "The model's catalog parameters as a JSON object"
 msgstr ""
 
 msgid "Video generation started..."
@@ -26237,6 +26297,9 @@ msgid "Banner art to draw"
 msgstr ""
 
 msgid "The account has no plan: ask for a subscription instead of an upgrade"
+msgstr ""
+
+msgid "Not enough memory to separate mesh"
 msgstr ""
 
 msgid "Not enough memory to allocate the bake pixel buffer"

@@ -41,6 +41,7 @@
 #include "agent_bubble_intern.hh"
 #include "agent_bubble_glass.hh"
 #include "agent_ui_draw.hh"
+#include "agent_ui_christmas.hh"
 #include "agent_ui_draw_primitives.hh"
 #include "agent_ui_icons.hh"
 #include "agent_ui_layout.hh"
@@ -63,23 +64,27 @@ void agent_ui_draw_status_pill(ARegion *region, const float width,
 {
   agent_ui_pill_draft_clear();
   /* Sized from the WINDOW, not the region: the pill's header region comes back
-   * taller than the window it lives in, and centring on the region's height
-   * put the label and dot above the visible area while the corner radius blew
-   * out into a huge arc. */
-  const float w = width;
-  const float h = height;
+   * taller than its window, and centring on it put the label out of view. */
+  /* Christmas: a pill wearing the Santa hat is taller and wider than its
+   * capsule, which keeps the window's bottom; the hat fills the rest, hanging
+   * off the capsule's corner (agent_ui_christmas.hh). `x0` is the capsule's
+   * left edge: the compact pill's margin is on its left. */
+  AgentXmasCapsule capsule;
+  const bool wears_hat = agent_ui_christmas_pill_hat(width, height, &capsule) !=
+                         AgentXmasPillHat::None;
+  const float x0 = capsule.x;
+  const float w = capsule.w;
+  const float h = capsule.h;
   if (w <= 0.0f || h <= 0.0f) {
     return;
   }
 
-  /* ELONGATED resting pill (aspect says which window shape this is): the
-   * minimised bubble's whole identity — dim last-prompt preview + Mixie the
-   * cat on a green gradient chip (Frame 1533210248.svg, mascot in
-   * agent_ui_pill_cat.cc). When working (busy, delegated workers or active queue jobs), it
-   * shows an animated activity dot and a fixed-width activity field on the
-   * status label. Clicking it expands the
-   * island; dragging it moves it (the pill gesture in
-   * agent_bubble/ui/operators/bubble_header_drag_op.py). */
+  /* ELONGATED resting pill (aspect says which window shape this is): dim
+   * last-prompt preview + Mixie the cat on a green gradient chip (Frame
+   * 1533210248.svg, mascot in agent_ui_pill_cat.cc). When working (busy,
+   * delegated workers or active queue jobs) it shows an animated activity dot
+   * and a fixed-width activity field. Click expands the island; drag moves it
+   * (agent_bubble/ui/operators/bubble_header_drag_op.py). */
   if (w > h * 4.0f) {
     const float u = h / 85.0f; /* design pill is 85 artboard units tall */
     const bool is_working = mixie_cat_is_working(state->cat_activity) &&
@@ -106,13 +111,13 @@ void agent_ui_draw_status_pill(ARegion *region, const float width,
     else {
       glass_fill_round(&pill, ui::MIXAR_GLASS_PILL, h * 0.5f);
     }
+    if (wears_hat) {
+      agent_ui_christmas_pill_snow(w, h); /* Behind Mixie's chip and the text. */
+    }
     GPU_blend(GPU_BLEND_ALPHA);
 
-    /* No extra rim here: the PILL row's own rim IS this stroke (white at
-     * 0.14, the export's top-right-brightest edge), drawn by the glass pane
-     * above. A second working outline used to stack a green highlight on
-     * the capsule; working state now lives on the logo chip and the
-     * activity dot. */
+    /* No extra rim: the PILL row's own rim is this stroke (drawn by the glass
+     * pane above); working state lives on the logo chip and activity dot. */
 
     /* Pill behind the logo, right-inset 10.5 units, 85x68. */
     rctf chip;
@@ -256,7 +261,9 @@ void agent_ui_draw_status_pill(ARegion *region, const float width,
       }
       label_left(preview, text_x, h * 0.5f, text_size, dim_col);
     }
-
+    if (wears_hat) {
+      agent_ui_christmas_draw_hat(width, height);
+    }
     GPU_blend(GPU_BLEND_NONE);
     return;
   }
@@ -267,20 +274,17 @@ void agent_ui_draw_status_pill(ARegion *region, const float width,
   const float dim_dot[4] = {0.076f, 0.219f, 0.132f, 1.0f};
   MIXAR_THEME_LOAD(text_dim, TextSecondary);
 
-  /* The pill owns its whole window, so it is drawn from the region's size
-   * rather than the artboard's rect — the window is sized to the artboard's
-   * 135x38 and the proportions inside are kept. */
+  /* Drawn from the capsule's size, the artboard's proportions kept. */
   rctf pill;
-  pill.xmin = 0.0f;
-  pill.xmax = w;
+  pill.xmin = x0;
+  pill.xmax = x0 + w;
   pill.ymin = 0.0f;
   pill.ymax = h;
 
-  /* The pill's own unit — its window is force-sized independently of the
-   * island, so it carries neither `layout->scale` nor UI_SCALE_FAC's ratio. */
+  /* The pill's own unit: neither `layout->scale` nor UI_SCALE_FAC applies. */
   const float pill_u = h / float(AGENT_PILL_H);
   const float dot_r = AGENT_PILL_DOT_R * pill_u;
-  const float dot_cx = w * (float(AGENT_PILL_DOT_CX - AGENT_PILL_X) / float(AGENT_PILL_W));
+  const float dot_cx = x0 + w * (float(AGENT_PILL_DOT_CX - AGENT_PILL_X) / float(AGENT_PILL_W));
   rctf dot;
   dot.xmin = dot_cx - dot_r;
   dot.xmax = dot_cx + dot_r;
@@ -308,11 +312,14 @@ void agent_ui_draw_status_pill(ARegion *region, const float width,
   }
   GPU_blend(GPU_BLEND_ALPHA);
   fill_round(&dot, dot_r, (state->status_busy || state->status_active) ? accent : dim_dot);
-  const float text_x = w * (float(AGENT_PILL_LABEL_X - AGENT_PILL_X) / float(AGENT_PILL_W));
+  const float text_x = x0 + w * (float(AGENT_PILL_LABEL_X - AGENT_PILL_X) / float(AGENT_PILL_W));
   const float text_size = agent_ui_body_font_size();
   const std::string status_label = ui::mixar_fit_text(
-      state->status_text, std::max(0.0f, w - text_x - 12.0f * pill_u), text_size);
+      state->status_text, std::max(0.0f, x0 + w - text_x - 12.0f * pill_u), text_size);
   label_left(status_label.c_str(), text_x, h * 0.5f, text_size, text_dim);
+  if (wears_hat) {
+    agent_ui_christmas_draw_hat(width, height);
+  }
   GPU_blend(GPU_BLEND_NONE);
 }
 

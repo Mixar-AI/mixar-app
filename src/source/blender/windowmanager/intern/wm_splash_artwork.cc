@@ -20,6 +20,13 @@
 
 #include "ED_datafiles.h"
 
+/* Mixar ships its splash as a JPEG (a quarter of the PNG's size); upstream's
+ * ED_datafiles.h declares only the PNG symbol. The loader sniffs the format. */
+extern "C" {
+extern int datatoc_splash_jpg_size;
+extern const char datatoc_splash_jpg[];
+}
+
 #include "UI_interface.hh"
 #include "UI_interface_icons.hh"
 #include "UI_resources.hh"
@@ -213,8 +220,8 @@ ImBuf *wm_block_splash_image(const Main *bmain,
   }
 
   if (ibuf == nullptr) {
-    const uchar *splash_data = reinterpret_cast<const uchar *>(datatoc_splash_png);
-    size_t splash_data_size = datatoc_splash_png_size;
+    const uchar *splash_data = reinterpret_cast<const uchar *>(datatoc_splash_jpg);
+    size_t splash_data_size = datatoc_splash_jpg_size;
     ibuf = IMB_load_image_from_memory(
         splash_data, splash_data_size, ImBufFlags::ByteData, "<splash screen>");
   }

@@ -843,6 +843,12 @@ msgstr "Posizione di scorrimento della coda"
 msgid "Reference scroll position"
 msgstr "Posizione di scorrimento dei riferimenti"
 
+msgid "Christmas Theme"
+msgstr ""
+
+msgid "Let it snow in the Agent island and give its status pill a Santa hat"
+msgstr ""
+
 msgid "Dismiss Agent Card"
 msgstr "Chiudi scheda agente"
 
@@ -953,6 +959,9 @@ msgstr "il worker delle anteprime è terminato prima di eseguire il rendering di
 msgid "{count} assets were not rendered (worker exited early)"
 msgstr "Rendering non eseguito per {count} risorse (worker terminato in anticipo)"
 
+msgid "No trained model found. Please train first."
+msgstr "Nessun modello addestrato trovato. Esegua prima l'addestramento."
+
 msgid "Server returned {status}"
 msgstr "Il server ha restituito {status}"
 
@@ -1015,6 +1024,9 @@ msgstr "{count} di {total} selezionate"
 
 msgid "None"
 msgstr "Nessuno"
+
+msgid "Scanning libraries…"
+msgstr "Analisi delle librerie…"
 
 msgid "Counts show after Refresh; only ticked libraries are trained"
 msgstr "I conteggi appaiono dopo Aggiorna; vengono addestrate solo le librerie spuntate"
@@ -1169,9 +1181,6 @@ msgstr "Impossibile verificare lo stato"
 msgid "Embeddings are up to date"
 msgstr "Gli embedding sono aggiornati"
 
-msgid "No trained model found. Please train first."
-msgstr "Nessun modello addestrato trovato. Esegua prima l'addestramento."
-
 msgid "No matching assets found"
 msgstr "Nessuna risorsa corrispondente trovata"
 
@@ -1193,8 +1202,8 @@ msgstr ""
 msgid "Starting…"
 msgstr "Avvio…"
 
-msgid "Scanning libraries…"
-msgstr "Analisi delle librerie…"
+msgid "Training cancelled — nothing was changed"
+msgstr "Addestramento annullato — nessuna modifica apportata"
 
 msgid "No libraries selected — tick the libraries to train in the list below, then train"
 msgstr "Nessuna libreria selezionata — spunti le librerie da addestrare nell'elenco qui sotto, quindi avvii l'addestramento"
@@ -1252,9 +1261,6 @@ msgstr "Completamento di caricamento ed embedding…"
 
 msgid "Cancelled — saving the {count} finished assets…"
 msgstr "Annullato — salvataggio delle {count} risorse completate…"
-
-msgid "Training cancelled — nothing was changed"
-msgstr "Addestramento annullato — nessuna modifica apportata"
 
 msgid "uploaded {count}"
 msgstr "caricate {count}"
@@ -2799,6 +2805,9 @@ msgid "Mixar"
 msgstr ""
 
 msgid "Shared across Zen, Engine and Texturing workspaces."
+msgstr ""
+
+msgid "Snow in the Agent island and a Santa hat on its status pill."
 msgstr ""
 
 msgid "Workspace Backgrounds"
@@ -5924,6 +5933,9 @@ msgstr "Generazione video"
 msgid "Upscale Video"
 msgstr "Aumenta risoluzione video"
 
+msgid "Upscale Image"
+msgstr ""
+
 msgid "Generate Splat"
 msgstr "Genera splat"
 
@@ -6335,6 +6347,42 @@ msgstr ""
 msgid "Make a mask on this image first (Magic Select, Box or Lasso)"
 msgstr ""
 
+msgid "The image has no pixels to upscale"
+msgstr ""
+
+msgid "The image is {width}x{height}; Image Upscale takes images up to {megapixels} megapixels"
+msgstr ""
+
+msgid "Upscaling {width}x{height} by {factor}x would pass the {megapixels} megapixel output limit; use a factor of {best}x or less"
+msgstr ""
+
+msgid "Image Upscale is not available right now"
+msgstr ""
+
+msgid "The selected upscale service needs a newer app version"
+msgstr "Il servizio di aumento risoluzione selezionato richiede una versione più recente dell'app"
+
+msgid "No enabled image upscale model is available"
+msgstr ""
+
+msgid "The image file is {size} MB; Image Upscale takes files up to {limit} MB"
+msgstr ""
+
+msgid "Image upscale catalog config is incomplete"
+msgstr ""
+
+msgid "Choose one image to upscale"
+msgstr ""
+
+msgid "Upscale {name}"
+msgstr "Aumenta risoluzione di {name}"
+
+msgid "Image upscale failed"
+msgstr ""
+
+msgid "Connect one image to the Upscale Image node"
+msgstr ""
+
 msgid "PBR generation failed"
 msgstr "Generazione PBR non riuscita"
 
@@ -6441,6 +6489,9 @@ msgid "Apply preset animations to the connected rigged character"
 msgstr ""
 
 msgid "Re-unwrap the connected 3D mesh's UVs"
+msgstr ""
+
+msgid "Upscale the connected image up to 4x"
 msgstr ""
 
 msgid "Use Image Style Only"
@@ -6562,6 +6613,9 @@ msgstr "Colleghi questo input da un nodo mesh 3D"
 
 msgid "Upscale Video needs one selected video"
 msgstr "Aumenta risoluzione video richiede un video selezionato"
+
+msgid "Upscale Image needs one selected image"
+msgstr ""
 
 msgid "Character Parts needs one selected image with component masks"
 msgstr "Parti del personaggio richiede un'immagine selezionata con maschere dei componenti"
@@ -6935,17 +6989,11 @@ msgstr "Formati: {formats}"
 msgid "Video Upscale is not available right now"
 msgstr "Aumento risoluzione video non è disponibile al momento"
 
-msgid "The selected upscale service needs a newer app version"
-msgstr "Il servizio di aumento risoluzione selezionato richiede una versione più recente dell'app"
-
 msgid "No enabled video upscale model is available"
 msgstr "Nessun modello di aumento risoluzione video abilitato disponibile"
 
 msgid "Video upscale catalog config is incomplete"
 msgstr "La configurazione del catalogo di aumento risoluzione video è incompleta"
-
-msgid "Upscale {name}"
-msgstr "Aumenta risoluzione di {name}"
 
 msgid "Video upscale failed"
 msgstr "Aumento risoluzione video non riuscito"
@@ -9412,6 +9460,24 @@ msgstr ""
 msgid "Auto-rig started..."
 msgstr "Rig automatico avviato..."
 
+msgid "Agent Image Upscale"
+msgstr ""
+
+msgid "Upscale the named moodboard image with Topaz"
+msgstr ""
+
+msgid "bpy.data.images name of the moodboard still to upscale"
+msgstr ""
+
+msgid "Model slug from the catalog (empty = catalog default)"
+msgstr "Slug del modello dal catalogo (vuoto = predefinito del catalogo)"
+
+msgid "The model's catalog parameters as a JSON object"
+msgstr ""
+
+msgid "Image upscale started..."
+msgstr ""
+
 msgid "Agent PBR Generation"
 msgstr "Generazione PBR agente"
 
@@ -9423,9 +9489,6 @@ msgstr "Nome dell'oggetto mesh della scena da texturizzare"
 
 msgid "Optional bpy.data.images name guiding the textures"
 msgstr "Nome facoltativo in bpy.data.images che guida le texture"
-
-msgid "Model slug from the catalog (empty = catalog default)"
-msgstr "Slug del modello dal catalogo (vuoto = predefinito del catalogo)"
 
 msgid "PBR generation started..."
 msgstr "Generazione PBR avviata..."
@@ -9512,9 +9575,6 @@ msgid "Reference Videos"
 msgstr ""
 
 msgid "Comma-separated bpy.data.images names of moodboard movies"
-msgstr ""
-
-msgid "The model's catalog parameters as a JSON object"
 msgstr ""
 
 msgid "Video generation started..."
@@ -26233,6 +26293,9 @@ msgid "Banner art to draw"
 msgstr ""
 
 msgid "The account has no plan: ask for a subscription instead of an upgrade"
+msgstr ""
+
+msgid "Not enough memory to separate mesh"
 msgstr ""
 
 msgid "Not enough memory to allocate the bake pixel buffer"

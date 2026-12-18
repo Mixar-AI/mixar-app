@@ -843,6 +843,12 @@ msgstr "Nafasi ya usogezaji wa foleni"
 msgid "Reference scroll position"
 msgstr "Nafasi ya usogezaji wa rejeleo"
 
+msgid "Christmas Theme"
+msgstr ""
+
+msgid "Let it snow in the Agent island and give its status pill a Santa hat"
+msgstr ""
+
 msgid "Dismiss Agent Card"
 msgstr "Ondoa kadi ya wakala"
 
@@ -953,6 +959,9 @@ msgstr "mfanyakazi wa hakiki alitoka kabla ya kutoa rasilimali hii"
 msgid "{count} assets were not rendered (worker exited early)"
 msgstr "Rasilimali {count} hazikutolewa (mfanyakazi alitoka mapema)"
 
+msgid "No trained model found. Please train first."
+msgstr "Hakuna modeli iliyofunzwa. Tafadhali funza kwanza."
+
 msgid "Server returned {status}"
 msgstr "Seva ilirudisha {status}"
 
@@ -1015,6 +1024,9 @@ msgstr "{count} kati ya {total} zimechaguliwa"
 
 msgid "None"
 msgstr "Hapana"
+
+msgid "Scanning libraries…"
+msgstr "Inachanganua maktaba…"
 
 msgid "Counts show after Refresh; only ticked libraries are trained"
 msgstr "Hesabu huonekana baada ya Onyesha upya; maktaba zilizowekwa tiki pekee hufunzwa"
@@ -1169,9 +1181,6 @@ msgstr "Haikuweza kuangalia hali"
 msgid "Embeddings are up to date"
 msgstr "Embedding zimesasishwa"
 
-msgid "No trained model found. Please train first."
-msgstr "Hakuna modeli iliyofunzwa. Tafadhali funza kwanza."
-
 msgid "No matching assets found"
 msgstr "Hakuna rasilimali zinazolingana"
 
@@ -1193,8 +1202,8 @@ msgstr ""
 msgid "Starting…"
 msgstr "Inaanza…"
 
-msgid "Scanning libraries…"
-msgstr "Inachanganua maktaba…"
+msgid "Training cancelled — nothing was changed"
+msgstr "Mafunzo yameghairiwa — hakuna kilichobadilika"
 
 msgid "No libraries selected — tick the libraries to train in the list below, then train"
 msgstr "Hakuna maktaba zilizochaguliwa — weka tiki kwenye maktaba za kufunza katika orodha hapa chini, kisha funza"
@@ -1252,9 +1261,6 @@ msgstr "Inamaliza upakiaji na embedding…"
 
 msgid "Cancelled — saving the {count} finished assets…"
 msgstr "Imeghairiwa — inahifadhi rasilimali {count} zilizokamilika…"
-
-msgid "Training cancelled — nothing was changed"
-msgstr "Mafunzo yameghairiwa — hakuna kilichobadilika"
 
 msgid "uploaded {count}"
 msgstr "zimepakwa {count}"
@@ -2799,6 +2805,9 @@ msgid "Mixar"
 msgstr ""
 
 msgid "Shared across Zen, Engine and Texturing workspaces."
+msgstr ""
+
+msgid "Snow in the Agent island and a Santa hat on its status pill."
 msgstr ""
 
 msgid "Workspace Backgrounds"
@@ -5924,6 +5933,9 @@ msgstr "Utengenezaji wa video"
 msgid "Upscale Video"
 msgstr "Ongeza azimio la video"
 
+msgid "Upscale Image"
+msgstr ""
+
 msgid "Generate Splat"
 msgstr "Tengeneza splat"
 
@@ -6335,6 +6347,42 @@ msgstr ""
 msgid "Make a mask on this image first (Magic Select, Box or Lasso)"
 msgstr ""
 
+msgid "The image has no pixels to upscale"
+msgstr ""
+
+msgid "The image is {width}x{height}; Image Upscale takes images up to {megapixels} megapixels"
+msgstr ""
+
+msgid "Upscaling {width}x{height} by {factor}x would pass the {megapixels} megapixel output limit; use a factor of {best}x or less"
+msgstr ""
+
+msgid "Image Upscale is not available right now"
+msgstr ""
+
+msgid "The selected upscale service needs a newer app version"
+msgstr "Huduma ya kuongeza azimio iliyochaguliwa inahitaji toleo jipya la programu"
+
+msgid "No enabled image upscale model is available"
+msgstr ""
+
+msgid "The image file is {size} MB; Image Upscale takes files up to {limit} MB"
+msgstr ""
+
+msgid "Image upscale catalog config is incomplete"
+msgstr ""
+
+msgid "Choose one image to upscale"
+msgstr ""
+
+msgid "Upscale {name}"
+msgstr "Ongeza azimio {name}"
+
+msgid "Image upscale failed"
+msgstr ""
+
+msgid "Connect one image to the Upscale Image node"
+msgstr ""
+
 msgid "PBR generation failed"
 msgstr "Utengenezaji wa PBR umeshindwa"
 
@@ -6441,6 +6489,9 @@ msgid "Apply preset animations to the connected rigged character"
 msgstr ""
 
 msgid "Re-unwrap the connected 3D mesh's UVs"
+msgstr ""
+
+msgid "Upscale the connected image up to 4x"
 msgstr ""
 
 msgid "Use Image Style Only"
@@ -6562,6 +6613,9 @@ msgstr "Unganisha hii kutoka nodi ya matundu ya 3D"
 
 msgid "Upscale Video needs one selected video"
 msgstr "Ongeza azimio la video inahitaji video moja iliyochaguliwa"
+
+msgid "Upscale Image needs one selected image"
+msgstr ""
 
 msgid "Character Parts needs one selected image with component masks"
 msgstr "Sehemu za mhusika zinahitaji taswira moja iliyochaguliwa yenye vinyago vya vijenzi"
@@ -6935,17 +6989,11 @@ msgstr "Miumbizo: {formats}"
 msgid "Video Upscale is not available right now"
 msgstr "Ongeza azimio la video haipatikani kwa sasa"
 
-msgid "The selected upscale service needs a newer app version"
-msgstr "Huduma ya kuongeza azimio iliyochaguliwa inahitaji toleo jipya la programu"
-
 msgid "No enabled video upscale model is available"
 msgstr "Hakuna modeli iliyowezeshwa ya kuongeza azimio la video"
 
 msgid "Video upscale catalog config is incomplete"
 msgstr "Usanidi wa katalogi ya kuongeza azimio la video haujakamilika"
-
-msgid "Upscale {name}"
-msgstr "Ongeza azimio {name}"
 
 msgid "Video upscale failed"
 msgstr "Kuongeza azimio la video kumeshindwa"
@@ -9412,6 +9460,24 @@ msgstr ""
 msgid "Auto-rig started..."
 msgstr "Rigi otomatiki imeanza..."
 
+msgid "Agent Image Upscale"
+msgstr ""
+
+msgid "Upscale the named moodboard image with Topaz"
+msgstr ""
+
+msgid "bpy.data.images name of the moodboard still to upscale"
+msgstr ""
+
+msgid "Model slug from the catalog (empty = catalog default)"
+msgstr "Slug ya modeli kutoka katalogi (tupu = chaguomsingi ya katalogi)"
+
+msgid "The model's catalog parameters as a JSON object"
+msgstr ""
+
+msgid "Image upscale started..."
+msgstr ""
+
 msgid "Agent PBR Generation"
 msgstr "Utengenezaji wa PBR wa Wakala"
 
@@ -9423,9 +9489,6 @@ msgstr "Jina la kitu cha matundu katika mandhari cha kupewa muundo"
 
 msgid "Optional bpy.data.images name guiding the textures"
 msgstr "Jina la hiari la bpy.data.images linaloongoza miundo"
-
-msgid "Model slug from the catalog (empty = catalog default)"
-msgstr "Slug ya modeli kutoka katalogi (tupu = chaguomsingi ya katalogi)"
 
 msgid "PBR generation started..."
 msgstr "Utengenezaji wa PBR umeanza..."
@@ -9512,9 +9575,6 @@ msgid "Reference Videos"
 msgstr ""
 
 msgid "Comma-separated bpy.data.images names of moodboard movies"
-msgstr ""
-
-msgid "The model's catalog parameters as a JSON object"
 msgstr ""
 
 msgid "Video generation started..."
@@ -26233,6 +26293,9 @@ msgid "Banner art to draw"
 msgstr ""
 
 msgid "The account has no plan: ask for a subscription instead of an upgrade"
+msgstr ""
+
+msgid "Not enough memory to separate mesh"
 msgstr ""
 
 msgid "Not enough memory to allocate the bake pixel buffer"
