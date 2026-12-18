@@ -94,7 +94,6 @@ common shapes.
 """
 
 import ast
-import math
 from typing import Optional
 
 from mixar.config.logging_config import get_logger
@@ -104,27 +103,6 @@ logger = get_logger(__name__)
 # Reserved global the injected snapshot call names. The executor binds it to
 # ``snapshot_iterable`` in every script namespace this transform runs on.
 SNAPSHOT_FUNC_NAME = "_mixar_snapshot"
-
-
-# The math proxy supports explicit imports but has no module dictionary.
-# Stay on the restricted import path and use only reviewed public symbols
-# available on this client (e.g. fma arrived in Python 3.13).
-_MATH_EXPORTS = tuple(name for name in """
-    acos acosh asin asinh atan atan2 atanh cbrt ceil comb copysign cos cosh
-    degrees dist e erf erfc exp exp2 expm1 fabs factorial floor fma fmod
-    frexp fsum gamma gcd hypot inf isclose isfinite isinf isnan isqrt lcm
-    ldexp lgamma log log10 log1p log2 modf nan nextafter perm pi pow prod
-    radians remainder sin sinh sqrt sumprod tan tanh tau trunc ulp
-""".split() if hasattr(math, name))
-
-
-def expand_math_imports(tree: ast.Module) -> None:
-    """Expand only standalone module-level math stars, preserving source locations."""
-    for node in tree.body:
-        if (isinstance(node, ast.ImportFrom) and node.module == "math" and not node.level
-                and len(node.names) == 1 and node.names[0].name == "*"):
-            star = node.names[0]
-            node.names = [ast.copy_location(ast.alias(name=name), star) for name in _MATH_EXPORTS]
 
 
 def snapshot_iterable(iterable):

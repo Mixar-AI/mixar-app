@@ -48,7 +48,7 @@ from .executor_handlers import HandlerCleanupMixin
 from .executor_result import ExecutionResult  # noqa: F401 — re-exported
 from .sandbox_validator import validate_script_ast
 from .sandbox_transform import (
-    SNAPSHOT_FUNC_NAME, expand_math_imports, snapshot_collection_iterations, snapshot_iterable, track_shader_writes,
+    SNAPSHOT_FUNC_NAME, snapshot_collection_iterations, snapshot_iterable, track_shader_writes,
 )
 from .sandbox_evaluated import NOTE as EVALUATED_NOTE, may_store_evaluated, restore_original_materials
 from .sandbox_mesh import guard_from_mesh, guard_mesh_conversions
@@ -463,7 +463,6 @@ class ScriptExecutor(SceneStateMixin, HandlerCleanupMixin):
             # (an iter()-only drain, not `list`), so the body can't free storage
             # the C iterator walks (an uncatchable segfault). See sandbox_transform.py.
             tree = ast.parse(script, filename="<agent_script>", mode="exec")
-            expand_math_imports(tree)
             tree = snapshot_collection_iterations(tree)
             exec_namespace[SNAPSHOT_FUNC_NAME] = snapshot_iterable
             if "numpy" in script:
