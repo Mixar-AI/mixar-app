@@ -2219,7 +2219,7 @@ extern "C" void Mixar_WindowSetCornerRadius(void *window_handle, float radius)
 
   @autoreleasepool {
     /* A plain radius is a plain capsule: it also takes any ornament off. */
-    Mixar_CocoaOrnamentSet(win, 0.0f, 0.0f, nullptr, nullptr, 0);
+    Mixar_CocoaOrnamentSet(win, 0.0f, 0.0f, 0.0f, 0.0f, nullptr, nullptr, 0);
     Mixar_CocoaOrnamentApply(win);
     NSView *content = win.contentView;
     if (content != nil) {
@@ -2245,6 +2245,8 @@ extern "C" void Mixar_WindowSetCornerRadius(void *window_handle, float radius)
 extern "C" void Mixar_WindowSetCapsuleOrnament(void *window_handle,
                                                float radius,
                                                float top_inset,
+                                               float left_inset,
+                                               float right_inset,
                                                const float *xy,
                                                const int *counts,
                                                int polygon_count)
@@ -2259,7 +2261,8 @@ extern "C" void Mixar_WindowSetCapsuleOrnament(void *window_handle,
     return;
   }
   @autoreleasepool {
-    Mixar_CocoaOrnamentSet(win, radius, top_inset, xy, counts, polygon_count);
+    Mixar_CocoaOrnamentSet(
+        win, radius, top_inset, left_inset, right_inset, xy, counts, polygon_count);
     Mixar_CocoaOrnamentApply(win);
   }
 }

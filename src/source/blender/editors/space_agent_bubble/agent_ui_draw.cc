@@ -65,11 +65,16 @@ void agent_ui_draw_status_pill(ARegion *region, const float width,
   agent_ui_pill_draft_clear();
   /* Sized from the WINDOW, not the region: the pill's header region comes back
    * taller than its window, and centring on it put the label out of view. */
-  const float w = width;
-  /* Christmas: a pill wearing the Santa hat is taller than its capsule, which
-   * keeps the window's bottom; the hat fills the rest (agent_ui_christmas.hh). */
-  float h = height;
-  const bool wears_hat = agent_ui_christmas_pill_hat(width, height, &h) != AgentXmasPillHat::None;
+  /* Christmas: a pill wearing the Santa hat is taller and wider than its
+   * capsule, which keeps the window's bottom; the hat fills the rest, hanging
+   * off the capsule's corner (agent_ui_christmas.hh). `x0` is the capsule's
+   * left edge: the compact pill's margin is on its left. */
+  AgentXmasCapsule capsule;
+  const bool wears_hat = agent_ui_christmas_pill_hat(width, height, &capsule) !=
+                         AgentXmasPillHat::None;
+  const float x0 = capsule.x;
+  const float w = capsule.w;
+  const float h = capsule.h;
   if (w <= 0.0f || h <= 0.0f) {
     return;
   }
@@ -257,7 +262,7 @@ void agent_ui_draw_status_pill(ARegion *region, const float width,
       label_left(preview, text_x, h * 0.5f, text_size, dim_col);
     }
     if (wears_hat) {
-      agent_ui_christmas_draw_hat(w, height);
+      agent_ui_christmas_draw_hat(width, height);
     }
     GPU_blend(GPU_BLEND_NONE);
     return;
@@ -269,17 +274,17 @@ void agent_ui_draw_status_pill(ARegion *region, const float width,
   const float dim_dot[4] = {0.076f, 0.219f, 0.132f, 1.0f};
   MIXAR_THEME_LOAD(text_dim, TextSecondary);
 
-  /* Drawn from the window's size, the artboard's proportions kept. */
+  /* Drawn from the capsule's size, the artboard's proportions kept. */
   rctf pill;
-  pill.xmin = 0.0f;
-  pill.xmax = w;
+  pill.xmin = x0;
+  pill.xmax = x0 + w;
   pill.ymin = 0.0f;
   pill.ymax = h;
 
   /* The pill's own unit: neither `layout->scale` nor UI_SCALE_FAC applies. */
   const float pill_u = h / float(AGENT_PILL_H);
   const float dot_r = AGENT_PILL_DOT_R * pill_u;
-  const float dot_cx = w * (float(AGENT_PILL_DOT_CX - AGENT_PILL_X) / float(AGENT_PILL_W));
+  const float dot_cx = x0 + w * (float(AGENT_PILL_DOT_CX - AGENT_PILL_X) / float(AGENT_PILL_W));
   rctf dot;
   dot.xmin = dot_cx - dot_r;
   dot.xmax = dot_cx + dot_r;
@@ -307,13 +312,13 @@ void agent_ui_draw_status_pill(ARegion *region, const float width,
   }
   GPU_blend(GPU_BLEND_ALPHA);
   fill_round(&dot, dot_r, (state->status_busy || state->status_active) ? accent : dim_dot);
-  const float text_x = w * (float(AGENT_PILL_LABEL_X - AGENT_PILL_X) / float(AGENT_PILL_W));
+  const float text_x = x0 + w * (float(AGENT_PILL_LABEL_X - AGENT_PILL_X) / float(AGENT_PILL_W));
   const float text_size = agent_ui_body_font_size();
   const std::string status_label = ui::mixar_fit_text(
-      state->status_text, std::max(0.0f, w - text_x - 12.0f * pill_u), text_size);
+      state->status_text, std::max(0.0f, x0 + w - text_x - 12.0f * pill_u), text_size);
   label_left(status_label.c_str(), text_x, h * 0.5f, text_size, text_dim);
   if (wears_hat) {
-    agent_ui_christmas_draw_hat(w, height);
+    agent_ui_christmas_draw_hat(width, height);
   }
   GPU_blend(GPU_BLEND_NONE);
 }

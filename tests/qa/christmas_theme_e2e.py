@@ -8,15 +8,17 @@ Needs a QA app built from this checkout. No agent requests, no credits.
 
 State and pixels, with the theme ON and then OFF:
 
-* the compact status pill above the open island is 90 x 40 points with the hat
-  (capsule 25 + headroom 15) and back to 90 x 25 without it; the island tick
+* the compact status pill above the open island is 100 x 40 points with the
+  hat (capsule 90 x 25 + headroom 15 + a 10-point left margin the hat hangs
+  into) and back to 90 x 25 without it; the island tick
   makes that change, so it is waited for, never forced;
 * the pill's own framebuffer has red hat pixels in its top band with the
   theme on, and none without it;
 * two island captures 0.4 s apart differ in many more pixels with snow than
   without (flakes move; with no snow only a caret can blink);
-* minimised, the resting pill is 304 x 65 points with the hat (capsule 44 +
-  headroom 21) with red hat pixels in its top-RIGHT corner and moving flakes;
+* minimised, the resting pill is 318 x 65 points with the hat (capsule 304 x 44
+  + headroom 21 + a 14-point right margin) with red hat pixels in its
+  top-RIGHT corner and moving flakes;
   switching the theme off while it rests takes it back to 304 x 44 with no
   red and still frames.
 
@@ -136,7 +138,7 @@ def _resting_phase(qa, out):
     resting, check both are gone, then bring the island back."""
     qa.eval(MINIMISE)
     qa.step('island_minimised', qa.wait, "drv.island_state()['mode'] == 'pill'", timeout=20)
-    out['rest_on'] = qa.step('rest_wears_hat', _wait_pill, qa, 65, 304)
+    out['rest_on'] = qa.step('rest_wears_hat', _wait_pill, qa, 65, 318)
     a, _ = _capture(qa, 'pill', 'rest_hat_on.png')
     # Top-right only: the hat sits over Mixie's chip, not the preview text.
     red_right = _red(qa, a, left=0.75)
@@ -163,7 +165,7 @@ def _resting_phase(qa, out):
     qa.eval('bpy.context.window_manager.mixar_christmas_theme = True\nresult = 1')
     qa.step('restore_island', qa.open_chat)
     qa.step('island_back', qa.wait, "drv.island_state()['mode'] == 'island'", timeout=20)
-    qa.step('compact_hat_back', _wait_pill, qa, 40)
+    qa.step('compact_hat_back', _wait_pill, qa, 40, 100)
 
 
 def run(qa: QA):
@@ -182,7 +184,7 @@ def run(qa: QA):
         qa.step('open_island', qa.open_chat)
         qa.step('island_up', qa.wait, "drv.island_state()['mode'] == 'island'", timeout=20)
 
-        out['pill_on'] = qa.step('pill_wears_hat', _wait_pill, qa, 40)
+        out['pill_on'] = qa.step('pill_wears_hat', _wait_pill, qa, 40, 100)
         path, _ = _capture(qa, 'pill', 'pill_hat_on.png')
         red_on = _red(qa, path)
         if red_on < 20:

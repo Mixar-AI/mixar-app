@@ -3279,9 +3279,12 @@ struct MixarCornerShape {
   float radius; /* logical (96-DPI) units, as passed by the caller */
   int applied_w, applied_h;
   /* Mixar_WindowSetCapsuleOrnament: the capsule starts `top_inset` logical
-   * units below the window top and the ornament polygons (logical units, y
-   * down from the top-left) are added to the shape. Empty for a plain capsule. */
+   * units below the window top, `left_inset` / `right_inset` in from its sides,
+   * and the ornament polygons (logical units, y down from the top-left) are
+   * added to the shape. Empty for a plain capsule. */
   float top_inset = 0.0f;
+  float left_inset = 0.0f;
+  float right_inset = 0.0f;
   std::vector<POINT> ornament_logical; /* x, y scaled by 100 to keep fractions */
   std::vector<int> ornament_counts;
 };
@@ -3351,6 +3354,8 @@ static void mixar_window_apply_corner_region(HWND hwnd, bool force)
    * adds its own outline; the capsule's radius follows the capsule's height. */
   const float px_per_unit = float(dpi) / 96.0f;
   const int top = int(shape.top_inset * px_per_unit + 0.5f);
+  const int left = int(shape.left_inset * px_per_unit + 0.5f);
+  const int right = int(shape.right_inset * px_per_unit + 0.5f);
   if (top > 0) {
     const int r_capsule = (h - top) / 2;
     if (r > r_capsule) {
@@ -3360,7 +3365,7 @@ static void mixar_window_apply_corner_region(HWND hwnd, bool force)
 
   /* CreateRoundRectRgn's bottom-right is exclusive and its last two arguments
    * are the ELLIPSE size, i.e. twice the radius. */
-  HRGN rgn = CreateRoundRectRgn(0, top, w + 1, h + 1, r * 2 + 1, r * 2 + 1);
+  HRGN rgn = CreateRoundRectRgn(left, top, w - right + 1, h + 1, r * 2 + 1, r * 2 + 1);
   if (rgn == NULL) {
     return;
   }
@@ -3665,6 +3670,8 @@ extern "C" void Mixar_WindowSetCornerRadius(void *window_handle, float radius)
     /* A plain radius is a plain capsule: it also takes any ornament off. */
     it->second.radius = radius;
     it->second.top_inset = 0.0f;
+    it->second.left_inset = 0.0f;
+    it->second.right_inset = 0.0f;
     it->second.ornament_logical.clear();
     it->second.ornament_counts.clear();
   }
@@ -3674,6 +3681,8 @@ extern "C" void Mixar_WindowSetCornerRadius(void *window_handle, float radius)
 extern "C" void Mixar_WindowSetCapsuleOrnament(void *window_handle,
                                                float radius,
                                                float top_inset,
+                                               float left_inset,
+                                               float right_inset,
                                                const float *xy,
                                                const int *counts,
                                                int polygon_count)
@@ -3689,6 +3698,8 @@ extern "C" void Mixar_WindowSetCapsuleOrnament(void *window_handle,
   }
   MixarCornerShape &shape = it->second;
   shape.top_inset = std::max(0.0f, top_inset);
+  shape.left_inset = std::max(0.0f, left_inset);
+  shape.right_inset = std::max(0.0f, right_inset);
   int offset = 0;
   for (int p = 0; xy && counts && p < polygon_count; p++) {
     shape.ornament_counts.push_back(counts[p]);

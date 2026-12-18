@@ -204,6 +204,8 @@ extern "C" void Mixar_WindowSetCornerRadius(void *window_handle, float radius);
 extern "C" void Mixar_WindowSetCapsuleOrnament(void *window_handle,
                                               float radius,
                                               float top_inset,
+                                              float left_inset,
+                                              float right_inset,
                                               const float *xy,
                                               const int *counts,
                                               int polygon_count);
@@ -2071,6 +2073,18 @@ static int g_pill_hat_state = -1;
   return AGENT_BUBBLE_PILL_HEIGHT + (hat ? AGENT_XMAS_PILL_HEADROOM : 0);
 }
 
+/* The hat hangs off the capsule's top-left corner, so the window also grows
+ * LEFT by the side margin; the capsule keeps its seat because the window is
+ * placed that much further left (pill_compact_offset_x). */
+[[maybe_unused]] static int pill_compact_width(const bool hat)
+{
+  return AGENT_BUBBLE_PILL_WIDTH + (hat ? AGENT_XMAS_PILL_SIDE : 0);
+}
+[[maybe_unused]] static int pill_compact_offset_x(const bool hat)
+{
+  return hat ? -AGENT_XMAS_PILL_SIDE : 0;
+}
+
 #if defined(__APPLE__) || defined(_WIN32)
 /* The compact capsule's OS shape, with or without the hat. Plain corner
  * radius first: it is also what clears a previous ornament. */
@@ -2084,6 +2098,8 @@ static void pill_compact_shape_apply(void *ghostwin, const bool hat)
     Mixar_WindowSetCapsuleOrnament(ghostwin,
                                    AGENT_BUBBLE_PILL_CORNER_RADIUS,
                                    float(AGENT_XMAS_PILL_HEADROOM),
+                                   float(AGENT_XMAS_PILL_SIDE),
+                                   0.0f,
                                    &xy[0][0],
                                    counts,
                                    polygons);
@@ -2132,6 +2148,18 @@ static bool g_pill_rest_hat = false;
 [[maybe_unused]] static int pill_rest_height()
 {
   return pill_rest_capsule_height() + pill_rest_headroom();
+}
+/** The hat hangs off the capsule's top-right corner: the window is wider by
+ * this on the RIGHT. Seats are computed for the capsule (pill_rest_width), so
+ * its left edge, and with it the capsule, stays where it was. */
+[[maybe_unused]] static int pill_rest_side()
+{
+  return g_pill_rest_hat ? agent_ui_christmas_rest_side(pill_rest_capsule_height()) : 0;
+}
+/** The window: capsule plus the hat's side margin while it is worn. */
+[[maybe_unused]] static int pill_rest_window_width()
+{
+  return pill_rest_width() + pill_rest_side();
 }
 [[maybe_unused]] static float pill_rest_radius()
 {
@@ -2187,10 +2215,19 @@ static bool g_pill_rest_hat = false;
     const int headroom = pill_rest_headroom();
     float xy[AGENT_XMAS_HAT_MAX_POINTS][2];
     int counts[AGENT_XMAS_HAT_POLYGONS];
-    const int polygons = agent_ui_christmas_hat_polygons(
-        xy, counts, float(headroom) / float(AGENT_XMAS_PILL_HEADROOM), float(pill_rest_width()));
-    Mixar_WindowSetCapsuleOrnament(
-        ghostwin, pill_rest_radius(), float(headroom), &xy[0][0], counts, polygons);
+    const int polygons = agent_ui_christmas_hat_polygons(xy,
+                                                         counts,
+                                                         float(headroom) /
+                                                             float(AGENT_XMAS_PILL_HEADROOM),
+                                                         float(pill_rest_window_width()));
+    Mixar_WindowSetCapsuleOrnament(ghostwin,
+                                   pill_rest_radius(),
+                                   float(headroom),
+                                   0.0f,
+                                   float(pill_rest_side()),
+                                   &xy[0][0],
+                                   counts,
+                                   polygons);
   }
 #else
   (void)ghostwin;
@@ -3195,7 +3232,7 @@ static wmOperatorStatus agent_bubble_show_window_exec(bContext *C, wmOperator *o
     if (start_minimised) {
       if (g_pill_ghostwin != nullptr) {
         pill_rest_mode_refresh(CTX_wm_manager(C));
-        pill_set_size(C, pill_rest_width(), pill_rest_height(), pill_rest_radius());
+        pill_set_size(C, pill_rest_window_width(), pill_rest_height(), pill_rest_radius());
         pill_rest_shape_apply(g_pill_ghostwin);
       }
       if (g_pill_ghostwin != nullptr && g_host_ghostwin != nullptr) {
@@ -3405,8 +3442,8 @@ static wmOperatorStatus agent_bubble_show_window_exec(bContext *C, wmOperator *o
       rcti pill_rect;
       pill_rect.xmin = 0;
       pill_rect.ymin = 0;
-      pill_rect.xmax = AGENT_BUBBLE_PILL_WIDTH;
       const bool pill_hat = agent_ui_christmas_enabled(CTX_wm_manager(C));
+      pill_rect.xmax = pill_compact_width(pill_hat);
       pill_rect.ymax = pill_compact_height(pill_hat);
 
       wmWindow *pill_win = WM_window_open(C,
@@ -3526,13 +3563,13 @@ static wmOperatorStatus agent_bubble_show_window_exec(bContext *C, wmOperator *o
            * target so the resize isn't clamped. */
           Mixar_WindowSetMinContentSize(pill_win->runtime->ghostwin, 40, 20);
           Mixar_WindowForceSize(pill_win->runtime->ghostwin,
-                                AGENT_BUBBLE_PILL_WIDTH,
+                                pill_compact_width(pill_hat),
                                 pill_compact_height(pill_hat));
 
           /* Position pill above bubble's top-left, with the gap. */
           Mixar_WindowPositionAboveParent(pill_win->runtime->ghostwin,
                                           win->runtime->ghostwin,
-                                          /*offset_x=*/0,
+                                          /*offset_x=*/pill_compact_offset_x(pill_hat),
                                           /*offset_y=*/AGENT_BUBBLE_PILL_GAP);
 
           /* Attach as macOS child window — pill follows bubble's
@@ -3574,7 +3611,7 @@ static wmOperatorStatus agent_bubble_show_window_exec(bContext *C, wmOperator *o
     if (start_minimised) {
       Mixar_WindowSetHidesOnDeactivate(g_bubble_ghostwin, false);
       pill_rest_mode_refresh(CTX_wm_manager(C));
-      pill_set_size(C, pill_rest_width(), pill_rest_height(), pill_rest_radius());
+      pill_set_size(C, pill_rest_window_width(), pill_rest_height(), pill_rest_radius());
       pill_rest_shape_apply(g_pill_ghostwin);
 #ifdef _WIN32
       /* Win32: re-parent pill directly bubble→host so it's never
@@ -4143,13 +4180,13 @@ static void minimise_anim_finish(void *user_data)
     if (g_pill_user_placed) {
       /* The user's own seat: only the size changes here, the offset anchor
        * places it. */
-      Mixar_WindowForceSize(g_pill_ghostwin, pill_rest_width(), pill_rest_height());
+      Mixar_WindowForceSize(g_pill_ghostwin, pill_rest_window_width(), pill_rest_height());
     }
     else {
       Mixar_WindowAnimateFrameToCentreBottomOfWindow(
           g_pill_ghostwin,
           g_host_ghostwin,
-          pill_rest_width(),
+          pill_rest_window_width(),
           pill_rest_height(),
           AGENT_BUBBLE_PILL_BOTTOM_MARGIN,
           /*duration=*/0.0f);
@@ -4163,7 +4200,7 @@ static void minimise_anim_finish(void *user_data)
      * draw sizes itself from Mixar_WindowGetContentPixelSize and repaints on
      * every composite via draw_overlay, so skipping the wmWindow layout sync
      * is safe for this surface. */
-    Mixar_WindowForceSize(g_pill_ghostwin, pill_rest_width(), pill_rest_height());
+    Mixar_WindowForceSize(g_pill_ghostwin, pill_rest_window_width(), pill_rest_height());
     pill_rest_shape_apply(g_pill_ghostwin);
     pill_seat_on_host();
     Mixar_WindowAnimateAlphaTo(g_pill_ghostwin, 1.0f, 0.18f);
@@ -4259,7 +4296,7 @@ static wmOperatorStatus mixar_bubble_hover_tick_exec(bContext *C, wmOperator * /
       g_host_ghostwin != nullptr)
   {
     if (pill_rest_mode_refresh(CTX_wm_manager(C))) {
-      pill_set_size(C, pill_rest_width(), pill_rest_height(), pill_rest_radius());
+      pill_set_size(C, pill_rest_window_width(), pill_rest_height(), pill_rest_radius());
       pill_rest_shape_apply(g_pill_ghostwin);
       pill_seat_on_host();
     }
@@ -4274,11 +4311,11 @@ static wmOperatorStatus mixar_bubble_hover_tick_exec(bContext *C, wmOperator * /
     const bool hat = agent_ui_christmas_enabled(CTX_wm_manager(C));
     if (g_pill_hat_state != int(hat)) {
       pill_set_size(
-          C, AGENT_BUBBLE_PILL_WIDTH, pill_compact_height(hat), AGENT_BUBBLE_PILL_CORNER_RADIUS);
+          C, pill_compact_width(hat), pill_compact_height(hat), AGENT_BUBBLE_PILL_CORNER_RADIUS);
       pill_compact_shape_apply(g_pill_ghostwin, hat);
       Mixar_WindowPositionAboveParent(g_pill_ghostwin,
                                       g_bubble_ghostwin,
-                                      /*offset_x=*/0,
+                                      /*offset_x=*/pill_compact_offset_x(hat),
                                       /*offset_y=*/AGENT_BUBBLE_PILL_GAP);
     }
   }
@@ -4650,7 +4687,7 @@ static wmOperatorStatus mixar_bubble_restore_exec(bContext *C, wmOperator * /*op
 #endif
     const bool pill_hat = agent_ui_christmas_enabled(CTX_wm_manager(C));
     pill_set_size(C,
-                  AGENT_BUBBLE_PILL_WIDTH,
+                  pill_compact_width(pill_hat),
                   pill_compact_height(pill_hat),
                   AGENT_BUBBLE_PILL_CORNER_RADIUS);
     pill_compact_shape_apply(g_pill_ghostwin, pill_hat);
@@ -4659,7 +4696,7 @@ static wmOperatorStatus mixar_bubble_restore_exec(bContext *C, wmOperator * /*op
     Mixar_WindowSetParent(g_pill_ghostwin, g_bubble_ghostwin);
     Mixar_WindowPositionAboveParent(g_pill_ghostwin,
                                     g_bubble_ghostwin,
-                                    /*offset_x=*/0,
+                                    /*offset_x=*/pill_compact_offset_x(pill_hat),
                                     /*offset_y=*/AGENT_BUBBLE_PILL_GAP);
 #ifdef __APPLE__
     /* Crossfade into the small status-pill seat while the island rises. */

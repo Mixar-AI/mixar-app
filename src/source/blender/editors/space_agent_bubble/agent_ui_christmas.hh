@@ -30,6 +30,10 @@ struct wmWindowManager;
 inline constexpr int AGENT_XMAS_PILL_W = 90;
 inline constexpr int AGENT_XMAS_PILL_CAPSULE_H = 25;
 inline constexpr int AGENT_XMAS_PILL_HEADROOM = 15;
+/** The hat hangs off the capsule's corner, so the window is also wider by
+ * this on the hat's side (left on the compact pill, right on the resting
+ * one, scaled like the headroom); the capsule keeps its size and seat. */
+inline constexpr int AGENT_XMAS_PILL_SIDE = 10;
 
 /** Resting pill: the hat's headroom is this share of the capsule height
  * (21 points on the 44-point pill, a 1.4x hat). */
@@ -56,17 +60,27 @@ int agent_ui_christmas_hat_polygons(float (*r_xy)[2],
 
 /** Resting pill headroom in logical points for a capsule `capsule_h` tall. */
 int agent_ui_christmas_rest_headroom(int capsule_h);
+/** Resting pill side margin (right) in logical points for a capsule `capsule_h` tall. */
+int agent_ui_christmas_rest_side(int capsule_h);
 
 enum class AgentXmasPillHat { None, Compact, Rest };
 
+/** Where the capsule sits in a pill window, in pixels (x from the left). */
+struct AgentXmasCapsule {
+  float x;
+  float w;
+  float h;
+};
+
 /**
  * Which hat a pill window of `w` x `h` pixels has room for, read from its
- * shape: the compact pill (90 x 25 + headroom) or the elongated resting one.
- * The painter reads the window's own shape rather than the switch, so a frame
- * painted between a toggle and the resize matches the OS shape.
- * `r_capsule_h` is the capsule's pixel height either way.
+ * shape: the compact pill (90 x 25 plus headroom and side margin) or the
+ * elongated resting one. The painter reads the window's own shape rather than
+ * the switch, so a frame painted between a toggle and the resize matches the
+ * OS shape. `r_capsule` is the capsule's rectangle either way (the whole
+ * window without a hat).
  */
-AgentXmasPillHat agent_ui_christmas_pill_hat(float w, float h, float *r_capsule_h);
+AgentXmasPillHat agent_ui_christmas_pill_hat(float w, float h, AgentXmasCapsule *r_capsule);
 
 /** Paint the hat a `w` x `h` pixel pill window has room for (y up). */
 void agent_ui_christmas_draw_hat(float w, float h);

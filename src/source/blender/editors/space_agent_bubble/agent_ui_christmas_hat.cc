@@ -7,8 +7,8 @@
  * The Santa hat the status pill wears while the Christmas theme is on, and
  * the switch both seasonal effects read.
  *
- * On the compact pill the hat sits on the capsule's top-left corner, tilted
- * to follow the corner's curve, with its tip flopping over to the left, toward the corner. The
+ * On the compact pill the hat hangs off the capsule's top-left corner (the
+ * window is wider by #AGENT_XMAS_PILL_SIDE there), tilted over the corner, with its tip flopping over to the left, toward the corner. The
  * resting pill wears it mirrored and larger on its top-right, over Mixie's
  * chip, its tip flopping to the right. The outline is defined once: the painter fills it and the window
  * shape (`Mixar_WindowSetCapsuleOrnament`) is cut from the same polygons.
@@ -41,10 +41,12 @@ bool agent_ui_christmas_enabled(const wmWindowManager *wm)
 
 namespace {
 
-/* Hat space: brim centre at the origin, v up, logical points. */
-constexpr float HAT_TILT = 0.2443f; /* 14 degrees, counter-clockwise: down toward the corner. */
-constexpr float HAT_CX = 18.5f;
-constexpr float HAT_CY = float(AGENT_XMAS_PILL_HEADROOM) + 1.5f;
+/* Hat space: brim centre at the origin, v up, logical points. The brim
+ * centre is placed in WINDOW points, whose left #AGENT_XMAS_PILL_SIDE points
+ * are the margin the hat hangs into. */
+constexpr float HAT_TILT = 0.4538f; /* 26 degrees, counter-clockwise: down over the corner. */
+constexpr float HAT_CX = 19.0f;
+constexpr float HAT_CY = float(AGENT_XMAS_PILL_HEADROOM) + 3.5f; /* Brim hooked over the corner. */
 
 constexpr int BODY_EDGE_SAMPLES = 8;
 constexpr int BRIM_CAP_SAMPLES = 7;
@@ -176,41 +178,53 @@ int agent_ui_christmas_rest_headroom(const int capsule_h)
   return int(std::lround(float(capsule_h) * AGENT_XMAS_REST_HEADROOM_RATIO));
 }
 
-AgentXmasPillHat agent_ui_christmas_pill_hat(const float w, const float h, float *r_capsule_h)
+int agent_ui_christmas_rest_side(const int capsule_h)
 {
-  *r_capsule_h = h;
+  return int(std::lround(float(agent_ui_christmas_rest_headroom(capsule_h)) *
+                         float(AGENT_XMAS_PILL_SIDE) / float(AGENT_XMAS_PILL_HEADROOM)));
+}
+
+AgentXmasPillHat agent_ui_christmas_pill_hat(const float w, const float h, AgentXmasCapsule *r_capsule)
+{
+  *r_capsule = AgentXmasCapsule{0.0f, w, h};
   if (w <= 0.0f || h <= 0.0f) {
     return AgentXmasPillHat::None;
   }
+  /* The side margin is the headroom's share, in this window's pixels. */
+  const float side_per_headroom = float(AGENT_XMAS_PILL_SIDE) / float(AGENT_XMAS_PILL_HEADROOM);
   if (w > h * 4.0f) {
-    /* Resting pill: 304 x 44 (Sketch 352 x 52) plain, 304 x 65 with the hat. */
+    /* Resting pill: 304 x 44 (Sketch 352 x 52) plain, 318 x 65 with the hat. */
     if (w > h * REST_HAT_MAX_ASPECT) {
       return AgentXmasPillHat::None;
     }
-    *r_capsule_h = h / (1.0f + AGENT_XMAS_REST_HEADROOM_RATIO);
+    const float capsule_h = h / (1.0f + AGENT_XMAS_REST_HEADROOM_RATIO);
+    const float side = (h - capsule_h) * side_per_headroom;
+    *r_capsule = AgentXmasCapsule{0.0f, w - side, capsule_h};
     return AgentXmasPillHat::Rest;
   }
-  /* Plain compact pill: 90 x 25; with the hat: 90 x 40. Split the difference. */
-  const bool tall = h * float(AGENT_XMAS_PILL_W) >=
+  /* Plain compact pill: 90 x 25; with the hat: 100 x 40. Split the difference. */
+  const bool tall = h * float(AGENT_XMAS_PILL_W + AGENT_XMAS_PILL_SIDE) >=
                     w * (float(AGENT_XMAS_PILL_CAPSULE_H) + 0.5f * AGENT_XMAS_PILL_HEADROOM);
   if (!tall) {
     return AgentXmasPillHat::None;
   }
-  *r_capsule_h = h * float(AGENT_XMAS_PILL_CAPSULE_H) /
-                 float(AGENT_XMAS_PILL_CAPSULE_H + AGENT_XMAS_PILL_HEADROOM);
+  const float capsule_h = h * float(AGENT_XMAS_PILL_CAPSULE_H) /
+                          float(AGENT_XMAS_PILL_CAPSULE_H + AGENT_XMAS_PILL_HEADROOM);
+  const float side = (h - capsule_h) * side_per_headroom;
+  *r_capsule = AgentXmasCapsule{side, w - side, capsule_h};
   return AgentXmasPillHat::Compact;
 }
 
 void agent_ui_christmas_draw_hat(const float w, const float h)
 {
-  float capsule_h = h;
-  const AgentXmasPillHat hat = agent_ui_christmas_pill_hat(w, h, &capsule_h);
+  AgentXmasCapsule capsule;
+  const AgentXmasPillHat hat = agent_ui_christmas_pill_hat(w, h, &capsule);
   if (hat == AgentXmasPillHat::None) {
     return;
   }
   /* Whatever the hat's headroom is in this window, in pixels, over the
    * compact hat's 15 points. */
-  const float scale = (h - capsule_h) / float(AGENT_XMAS_PILL_HEADROOM);
+  const float scale = (h - capsule.h) / float(AGENT_XMAS_PILL_HEADROOM);
 
   float xy[AGENT_XMAS_HAT_MAX_POINTS][2];
   int counts[AGENT_XMAS_HAT_POLYGONS];

@@ -60,6 +60,8 @@ const void *kMixarOrnamentKey = &kMixarOrnamentKey;
 struct MixarOrnamentHeader {
   float radius;
   float top_inset;
+  float left_inset;
+  float right_inset;
   int polygon_count;
   int point_count;
 };
@@ -301,6 +303,8 @@ void Mixar_CocoaGlassSyncRadius(NSWindow *win, const float radius)
 void Mixar_CocoaOrnamentSet(NSWindow *win,
                             const float radius,
                             const float top_inset,
+                            const float left_inset,
+                            const float right_inset,
                             const float *xy,
                             const int *counts,
                             const int polygon_count)
@@ -312,7 +316,12 @@ void Mixar_CocoaOrnamentSet(NSWindow *win,
     objc_setAssociatedObject(win, kMixarOrnamentKey, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
     return;
   }
-  MixarOrnamentHeader header{radius, top_inset < 0.0f ? 0.0f : top_inset, polygon_count, 0};
+  MixarOrnamentHeader header{radius,
+                             top_inset < 0.0f ? 0.0f : top_inset,
+                             left_inset < 0.0f ? 0.0f : left_inset,
+                             right_inset < 0.0f ? 0.0f : right_inset,
+                             polygon_count,
+                             0};
   for (int p = 0; p < polygon_count; p++) {
     header.point_count += counts[p] > 0 ? counts[p] : 0;
   }
@@ -370,9 +379,11 @@ void Mixar_CocoaOrnamentApply(NSWindow *win)
       [mask addSublayer:piece];
     };
 
+    const CGFloat left = std::min(CGFloat(header.left_inset), w);
+    const CGFloat right = std::min(CGFloat(header.right_inset), w - left);
     const CGFloat capsule_h = h - inset;
     const CGFloat r = std::max(CGFloat(0.0), std::min(CGFloat(header.radius), capsule_h * 0.5));
-    const CGRect capsule = CGRectMake(0.0, flipped ? inset : 0.0, w, capsule_h);
+    const CGRect capsule = CGRectMake(left, flipped ? inset : 0.0, w - left - right, capsule_h);
     CGPathRef capsule_path = CGPathCreateWithRoundedRect(capsule, r, r, nullptr);
     add_piece(capsule_path);
     CGPathRelease(capsule_path);

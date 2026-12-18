@@ -83,6 +83,7 @@ HEADER = {
         "AGENT_XMAS_PILL_W",
         "AGENT_XMAS_PILL_CAPSULE_H",
         "AGENT_XMAS_PILL_HEADROOM",
+        "AGENT_XMAS_PILL_SIDE",
         "AGENT_XMAS_HAT_MAX_POINTS",
     )
 }
@@ -134,7 +135,8 @@ class TestHatGeometry:
             assert literal in src, literal
 
     def test_the_hat_fits_the_pill_window(self):
-        width = HEADER["AGENT_XMAS_PILL_W"]
+        side = HEADER["AGENT_XMAS_PILL_SIDE"]
+        width = HEADER["AGENT_XMAS_PILL_W"] + side
         height = HEADER["AGENT_XMAS_PILL_CAPSULE_H"] + HEADER["AGENT_XMAS_PILL_HEADROOM"]
         points = [p for poly in _hat_polygons() for p in poly]
         assert len(points) <= HEADER["AGENT_XMAS_HAT_MAX_POINTS"]
@@ -142,13 +144,15 @@ class TestHatGeometry:
             # One pixel of the anti-aliased feather must also stay inside.
             assert 1.0 <= x <= width - 1.0, (x, y)
             assert 1.0 <= y <= height - 1.0, (x, y)
+        # It hangs off the capsule's corner, into the side margin.
+        assert min(x for x, _y in points) < side - 4.0
 
     def test_the_hat_sits_on_the_capsule(self):
         """Its brim reaches the capsule: a floating hat is not being worn."""
         headroom = HEADER["AGENT_XMAS_PILL_HEADROOM"]
         brim = _hat_polygons()[1]
         assert max(y for _x, y in brim) > headroom + 2.0
-        assert min(y for _x, y in _hat_polygons()[0]) < headroom - 7.0
+        assert min(y for _x, y in _hat_polygons()[0]) < headroom - 5.0  # tilted over the corner
 
     def test_every_piece_is_star_shaped_about_its_centroid(self):
         """The painter fans each piece from its centroid; a piece that is not
@@ -231,17 +235,19 @@ class TestThePillWearsTheHat:
 
     def test_the_painter_reads_the_window_not_the_switch(self):
         draw = _fn_body(_read(EDITOR / "agent_ui_draw.cc"), "void agent_ui_draw_status_pill(")
-        assert "agent_ui_christmas_pill_hat(width, height, &h)" in draw
+        assert "agent_ui_christmas_pill_hat(width, height, &capsule)" in draw
         assert "agent_ui_christmas_enabled" not in draw
         # Compact branch and elongated (resting) branch each wear it.
-        assert draw.count("agent_ui_christmas_draw_hat(w, height);") == 2
+        assert draw.count("agent_ui_christmas_draw_hat(width, height);") == 2
+        # The compact capsule is drawn inside its left margin.
+        assert "pill.xmin = x0;" in draw
         assert draw.count("agent_ui_christmas_pill_snow(w, h);") == 1
 
     def test_win32_shape_is_capsule_plus_ornament(self):
         src = _read(GHOST / "GHOST_SystemWin32.cc")
         region = _fn_body(src, "static void mixar_window_apply_corner_region(")
         assert "CombineRgn(rgn, rgn, piece, RGN_OR)" in region
-        assert "CreateRoundRectRgn(0, top," in region
+        assert "CreateRoundRectRgn(left, top, w - right + 1," in region
         plain = _fn_body(src, 'extern "C" void Mixar_WindowSetCornerRadius(')
         assert "ornament_counts.clear();" in plain, "a plain radius must take the hat off"
 
@@ -251,7 +257,7 @@ class TestThePillWearsTheHat:
         assert "Mixar_CocoaOrnamentApply(win);" in enable
         system = _read(GHOST / "GHOST_SystemCocoa.mm")
         plain = _fn_body(system, 'extern "C" void Mixar_WindowSetCornerRadius(')
-        assert "Mixar_CocoaOrnamentSet(win, 0.0f, 0.0f, nullptr, nullptr, 0);" in plain
+        assert "Mixar_CocoaOrnamentSet(win, 0.0f, 0.0f, 0.0f, 0.0f, nullptr, nullptr, 0);" in plain
         assert 'extern "C" void Mixar_WindowSetCapsuleOrnament(' in system
 
 
@@ -268,17 +274,25 @@ def _rest_headroom(capsule_h):
     return round(capsule_h * float(num) / float(den))
 
 
+def _rest_side(capsule_h):
+    return round(_rest_headroom(capsule_h) * HEADER["AGENT_XMAS_PILL_SIDE"]
+                 / HEADER["AGENT_XMAS_PILL_HEADROOM"])
+
+
 class TestTheRestingPillWearsTheHat:
     @pytest.mark.parametrize("size", sorted(REST_SIZES))
     def test_the_mirrored_hat_fits_the_top_right(self, size):
-        width, capsule = REST_SIZES[size]
+        capsule_w, capsule = REST_SIZES[size]
         headroom = _rest_headroom(capsule)
+        width = capsule_w + _rest_side(capsule)
         height = capsule + headroom
         scale = headroom / HEADER["AGENT_XMAS_PILL_HEADROOM"]
         polygons = _hat_polygons(scale, width)
         for x, y in (p for poly in polygons for p in poly):
             assert 1.0 <= y <= height - 1.0, (x, y)
             assert width * 0.75 <= x <= width - 1.0, (x, y)
+        # It hangs off the capsule's top-right corner, into the side margin.
+        assert max(x for poly in polygons for x, _y in poly) > capsule_w + 4.0
         # The brim reaches the capsule.
         assert max(y for _x, y in polygons[1]) > headroom + 2.0
 
@@ -289,16 +303,16 @@ class TestTheRestingPillWearsTheHat:
         src = _read(EDITOR / "agent_ui_christmas_hat.cc")
         cut = _constant(src, "REST_HAT_MAX_ASPECT")
         for width, capsule in REST_SIZES.values():
-            with_hat = width / (capsule + _rest_headroom(capsule))
+            with_hat = (width + _rest_side(capsule)) / (capsule + _rest_headroom(capsule))
             assert 4.0 < with_hat < cut - 0.5
             assert width / capsule > cut + 0.5
-        compact = HEADER["AGENT_XMAS_PILL_W"] / (
+        compact = (HEADER["AGENT_XMAS_PILL_W"] + HEADER["AGENT_XMAS_PILL_SIDE"]) / (
             HEADER["AGENT_XMAS_PILL_CAPSULE_H"] + HEADER["AGENT_XMAS_PILL_HEADROOM"])
         assert compact < 4.0
 
     def test_every_resting_size_takes_the_shape(self, space):
         sizes = space.count(
-            "pill_set_size(C, pill_rest_width(), pill_rest_height(), pill_rest_radius());")
+            "pill_set_size(C, pill_rest_window_width(), pill_rest_height(), pill_rest_radius());")
         applies = space.count("pill_rest_shape_apply(g_pill_ghostwin);")
         # pill_set_size sites plus the two minimise-finish branches.
         assert sizes >= 3 and applies >= sizes + 2
@@ -328,6 +342,6 @@ def test_the_tips_flop_outward():
     body_cx = sum(x for x, _ in compact[0]) / len(compact[0])
     assert sum(x for x, _ in compact[2]) / len(compact[2]) < body_cx
     headroom = _rest_headroom(capsule)
-    rest = _hat_polygons(headroom / HEADER["AGENT_XMAS_PILL_HEADROOM"], width)
+    rest = _hat_polygons(headroom / HEADER["AGENT_XMAS_PILL_HEADROOM"], width + _rest_side(capsule))
     body_cx = sum(x for x, _ in rest[0]) / len(rest[0])
     assert sum(x for x, _ in rest[2]) / len(rest[2]) > body_cx
