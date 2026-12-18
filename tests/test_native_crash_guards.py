@@ -274,3 +274,17 @@ def test_crash_log_gets_the_symbolication_block_after_the_backtrace():
     assert backtrace < block < python
     cmake = (ROOT / "src/source/creator/CMakeLists.txt").read_text()
     assert "mixar_crash_info.cc" in cmake
+
+
+def test_redo_hud_defers_layout_without_gpu_context():
+    """Closing another window can clear the GPU context before operator finish."""
+    path = ROOT / "src/source/blender/editors/interface/regions/interface_region_hud.cc"
+    source = path.read_text(encoding="utf-8")
+    ensure = _fn(source, "ED_area_type_hud_ensure")
+    assert re.search(
+        r"ED_region_tag_redraw\(region\);.*"
+        r"if \(region->runtime->visible && GPU_context_active_get\(\) != nullptr\) \{"
+        r"[^{}]*hud_region_layout\(C, region\);",
+        ensure, re.S,
+    )
+    assert "art->layout = hud_region_layout;" in _fn(source, "ED_area_type_hud")

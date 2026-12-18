@@ -13,6 +13,33 @@ import time
 from mixar.modules.common.scenes_log import slog
 
 
+class DispatchClock:
+    """Split the legacy queue_wait_ms into waiting and main-thread work."""
+
+    def __init__(self, req):
+        self.timing = req.timing
+        self.last = time.monotonic()
+        self.timing["dequeue_ms"] = round(max(0.0, self.last - req.queued_at) * 1000, 1)
+        # Some embedded Python builds (including macOS) lack a thread CPU clock.
+        self.cpu = self._cpu_time()
+
+    @staticmethod
+    def _cpu_time():
+        try:
+            return time.thread_time()
+        except (AttributeError, OSError, NotImplementedError):
+            return None
+
+    def mark(self, name):
+        now = time.monotonic()
+        self.timing[name] = round((now - self.last) * 1000, 1)
+        self.last = now
+        if self.cpu is not None:
+            cpu = self._cpu_time()
+            if cpu is not None:
+                self.timing["dispatch_cpu_ms"] = round((cpu - self.cpu) * 1000, 1)
+
+
 def record_phase(req, phase: str, result: dict | None = None) -> None:
     """Best-effort receipt through reply trace, correlated by original RPC id."""
     try:
@@ -22,7 +49,8 @@ def record_phase(req, phase: str, result: dict | None = None) -> None:
             "elapsed_ms": round(max(0.0, time.monotonic() - req.queued_at) * 1000, 1),
         }
         fields.update({key: req.timing[key] for key in
-                       ("queue_wait_ms", "exec_ms", "render_wait_ms") if key in req.timing})
+                       ("queue_wait_ms", "exec_ms", "render_wait_ms", "dequeue_ms",
+                        "admission_ms", "route_ms", "prepare_ms", "dispatch_cpu_ms") if key in req.timing})
         if result is not None:
             fields["success"] = result.get("success") is True
         # chat_session_id is thread-safe and keeps lane diagnostics in the

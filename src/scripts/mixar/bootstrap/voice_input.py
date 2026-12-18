@@ -1,29 +1,50 @@
 # SPDX-FileCopyrightText: 2026 Adeveda Enterprises Private Limited
 # SPDX-License-Identifier: GPL-2.0-or-later
 """Prepare dictation after login; never request permission or record at startup."""
+from concurrent.futures import ThreadPoolExecutor
+
 import bpy
 
 _permission_status = None
+_pool = None
+_pending = None
 
 
 def _prepare():
-    global _permission_status
+    global _permission_status, _pool, _pending
     from mixar.modules.space_mixie_chat.core import voice
     from mixar.modules.space_mixie_chat.core.voice_input import warmup
-    from mixar.modules.auth.core.auth import get_access_token
+    from mixar.modules.auth.core.auth import get_access_token, try_credential_generation
     from mixar.config.config import get_server_url
     if not voice.available():
+        _pending = None
         return None
     try:
         if _permission_status is None:
             import aud
             check = getattr(aud, '_mixar_capture_permission_status', None)
             _permission_status = check() if check else 0
-        token = get_access_token()
-        if not token:
-            warmup.shutdown()
-        elif not voice.is_listening():
-            warmup.prepare(get_server_url(), token)
+        if _pending is None:
+            with try_credential_generation() as generation:
+                if generation is None:
+                    return 5.0
+            if _pool is None:
+                _pool = ThreadPoolExecutor(max_workers=1, thread_name_prefix="voice-auth")
+            _pending = get_server_url(), _pool.submit(get_access_token), generation
+            return 0.1
+        url, lookup, generation = _pending
+        if not lookup.done():
+            return 0.25
+        _pending = None
+        token = lookup.result()
+        # A sign-out or account switch can land after the worker read the token.
+        # Keep the check and socket handoff together, without waiting on login or refresh.
+        eligible = not voice.is_listening() and url == get_server_url()
+        with try_credential_generation() as current:
+            if not token or current != generation:
+                warmup.shutdown()
+            elif eligible:
+                warmup.prepare(url, token)
     except Exception:
         # Bootstrap is opportunistic. Voice still has a complete click path.
         pass
@@ -36,7 +57,12 @@ def register():
 
 
 def unregister():
+    global _pending, _pool
     from mixar.modules.space_mixie_chat.core.voice_input import warmup
-    warmup.shutdown()
     if bpy.app.timers.is_registered(_prepare):
         bpy.app.timers.unregister(_prepare)
+    _pending = None
+    if _pool is not None:
+        _pool.shutdown(wait=False, cancel_futures=True)
+        _pool = None
+    warmup.shutdown()

@@ -374,8 +374,8 @@ class LAYERS_OT_CreateMaterial(Operator):
             ch_color, ch_ao, ch_metallic, ch_roughness, ch_normal
         )
 
-        # Switch to Material Preview shading if not in texture paint mode
-        if context.mode != 'PAINT_TEXTURE':
+        # Workbench excludes MATERIAL from the viewport shading enum.
+        if context.mode != 'PAINT_TEXTURE' and context.scene.render.engine != 'BLENDER_WORKBENCH':
             for area in context.screen.areas:
                 if area.type == "VIEW_3D":
                     area.spaces[0].shading.type = "MATERIAL"

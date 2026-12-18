@@ -216,10 +216,10 @@ def test_error_message_classifies_the_exception_at_the_callback():
     assert title == feedback.FAILED_TITLE
 
 
-def test_segment_runner_passes_the_classified_message():
-    source = (ROOT / "src/scripts/mixar/modules/moodboard/core/model_segment_runner.py"
-              ).read_text(encoding="utf-8")
-    assert "error_message(exc)" in source
+def test_segment_failures_pass_the_classified_message():
+    for path in ("core/segment_mask_job.py", "core/scene_segment_manager.py"):
+        source = (ROOT / "src/scripts/mixar/modules/moodboard" / path).read_text(encoding="utf-8")
+        assert "error_message(exc)" in source, path
 
 
 def test_no_object_is_a_warning_not_an_error(monkeypatch):
@@ -279,8 +279,9 @@ def test_marker_props_are_mirrored_for_the_painter():
         assert f'"{prop}"' in painter
 
 
-def test_cutout_deadline_outlasts_a_model_call():
+def test_cutouts_use_the_queue_deadlines():
     from mixar.modules.moodboard import constants
 
-    # An image-model cut-out can queue and think; never give up before 2 min.
-    assert constants.SCENE_SEGMENT_REQUEST_TIMEOUT_SECONDS >= 120.0
+    # A cut-out is a queue job: the queue's poll and download watchdogs own
+    # its deadlines, so the tools keep no timer of their own.
+    assert not hasattr(constants, "SCENE_SEGMENT_REQUEST_TIMEOUT_SECONDS")

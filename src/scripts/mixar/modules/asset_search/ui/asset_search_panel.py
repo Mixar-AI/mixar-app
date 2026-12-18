@@ -112,9 +112,11 @@ def _draw_library_enrollment(layout, context):
     )
     ensure_library_list_synced(context)
 
+    counting = context.window_manager.mixie_counting_assets
     col = _section(
         layout, n_("Libraries to Train"), icon='ASSET_MANAGER',
-        action_op="mixie.refresh_libraries", action_icon='FILE_REFRESH',
+        action_op="mixie.refresh_libraries", action_icon='SORTTIME' if counting else 'FILE_REFRESH',
+        action_enabled=not counting,
     )
     wm = context.window_manager
     coll = getattr(wm, "mixie_asset_libraries", None)
@@ -137,8 +139,11 @@ def _draw_library_enrollment(layout, context):
     ops.alignment = 'RIGHT'
     ops.operator("mixie.set_all_libraries", text="All").enable = True
     ops.operator("mixie.set_all_libraries", text="None").enable = False
-    _hint(col, n_("Counts show after Refresh; only ticked libraries are trained"),
-          icon='INFO')
+    if counting:
+        _hint(col, n_("Scanning libraries…"), icon='SORTTIME')
+    else:
+        _hint(col, n_("Counts show after Refresh; only ticked libraries are trained"),
+              icon='INFO')
 
 
 def _draw_training_progress(layout, state):

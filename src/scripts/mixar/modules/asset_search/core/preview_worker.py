@@ -4,11 +4,11 @@
 
 """Parent-side management of the headless preview-render workers.
 
-For large training plans, preview rendering runs in SEPARATE windowless
+Training renders previews in windowless
 Mixar/Blender processes (``-b --factory-startup --python preview_worker_script``)
-so the user's session never freezes. Each worker streams one JSON line per
+in the background. Each worker streams one JSON line per
 finished asset into its own ``results.jsonl``; the training modal polls them for
-real-time progress and loads the produced JPEGs (packed) when done.
+progress and passes JPEG paths to the upload thread.
 
 Big plans are SHARDED across several processes (rendering is CPU-bound and
 perfectly parallel). Shards are split on **.blend boundaries** so no two
@@ -18,7 +18,7 @@ and so each shard keeps the benefit of the linked-library reuse in
 
 Fallback contract: any failure to start — or workers that die before producing
 a single result — makes the caller fall back to the in-process chunked
-RenderSession, so training always works.
+RenderSession.
 """
 
 import json
@@ -27,6 +27,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 
 import bpy
@@ -35,10 +36,6 @@ from mixar.config.logging_config import get_logger
 from mixar.modules.common.i18n import iface_
 
 logger = get_logger(__name__)
-
-# Below this many assets the in-process chunked session is fine (and avoids
-# a ~5-15s worker startup); above it, the headless worker keeps the app free.
-WORKER_MIN_ITEMS = 25
 
 # No new result line for this long while the process lives = hung worker.
 STALL_TIMEOUT = 180.0
@@ -131,42 +128,47 @@ class WorkerHandle:
         ]
 
 
-def _spawn(script_path, plan_path, work_dir):
+def _spawn(binary, script_path, plan_path, work_dir):
     """Launch one worker process for ``plan_path``. Returns the Popen."""
     creationflags = 0
     if sys.platform == "win32":
         creationflags = subprocess.CREATE_NO_WINDOW
     log_file = open(os.path.join(work_dir, "worker.log"), "w", encoding="utf-8")
     return subprocess.Popen(
-        [bpy.app.binary_path, "-b", "--factory-startup",
+        [binary, "-b", "--factory-startup", "--disable-autoexec",
          "--python", script_path, "--", plan_path],
         stdout=log_file, stderr=subprocess.STDOUT, creationflags=creationflags,
     )
 
 
-def start_worker(items):
-    """Launch the headless worker(s) for ``items``. Returns a handle or None."""
+class Launch:
+    """Snapshot the executable on the UI thread. Publish only after all shards start."""
+
+    def __init__(self, items):
+        self.items = items
+        self.worker = None
+        self.thread = threading.Thread(target=self._start, args=(bpy.app.binary_path,), daemon=True)
+        self.thread.start()
+
+    def _start(self, binary):
+        self.worker = start_worker(binary, self.items)
+
+
+def start_worker(binary, items):
+    """Write plans and launch headless workers off the UI thread."""
+    shards = []
+    work_dir = None
     try:
-        from mixar.modules.asset_search.core import preview_worker_script
-        script_path = os.path.abspath(preview_worker_script.__file__)
-        if script_path.endswith((".pyc", ".pyo")):
-            script_path = script_path[:-1]
-
+        script_path = os.path.join(os.path.dirname(__file__), "preview_worker_script.py")
         work_dir = tempfile.mkdtemp(prefix="mixar_previews_")
-        # Combined plan at the root: never executed, it is what the caller
-        # re-reads to rebuild the item list for the in-process fallback.
-        with open(os.path.join(work_dir, "plan.json"), "w", encoding="utf-8") as fh:
-            json.dump({"items": items}, fh)
-
         chunks = _split_items(items, _shard_count(len(items)))
-        shards = []
         for index, chunk in enumerate(chunks):
             shard_dir = os.path.join(work_dir, f"shard_{index:02d}")
             os.makedirs(shard_dir, exist_ok=True)
             plan_path = os.path.join(shard_dir, "plan.json")
             with open(plan_path, "w", encoding="utf-8") as fh:
                 json.dump({"items": chunk, "out_dir": shard_dir}, fh)
-            proc = _spawn(script_path, plan_path, shard_dir)
+            proc = _spawn(binary, script_path, plan_path, shard_dir)
             shards.append(_Shard(proc, shard_dir, len(chunk)))
 
         logger.info(
@@ -176,6 +178,9 @@ def start_worker(items):
         )
         return WorkerHandle(work_dir, shards)
     except Exception as e:  # noqa: BLE001 — caller falls back to in-process
+        if shards:
+            stop(WorkerHandle(work_dir, shards))
+        cleanup(work_dir)
         logger.warning("[PreviewWorker] Could not start worker: %s", e)
         return None
 
@@ -325,6 +330,7 @@ def stop(handle):
                     shard.proc.wait(timeout=5)
                 except subprocess.TimeoutExpired:
                     shard.proc.kill()
+                    shard.proc.wait()
         except Exception as e:  # noqa: BLE001
             logger.warning("[PreviewWorker] stop error: %s", e)
 
@@ -385,6 +391,22 @@ def backfill_entries(handle):
     return entries
 
 
+def retire(worker, directory, uploader, backfill=None):
+    """Keep preview files alive until the last reader exits, including after abort."""
+    if not worker and not directory:
+        return
+
+    def release():
+        if worker:
+            stop(worker)
+        for reader in (uploader, backfill):
+            if reader:
+                reader.join()
+        cleanup(worker or directory)
+
+    threading.Thread(target=release, daemon=True).start()
+
+
 def cleanup(handle_or_dir):
     """Remove a work dir. Accepts a handle or a path.
 
@@ -400,11 +422,10 @@ def cleanup(handle_or_dir):
         pass
 
 
-def start_backfill(entries):
+def start_backfill(binary, entries):
     """Fire-and-forget worker that writes rendered thumbnails back into their
     source .blend files (backfill-only mode; the worker deletes its own work
-    dir when finished). Used after IN-PROCESS renders — worker-run renders
-    backfill inside the worker itself.
+    dir when finished). Both render paths use this detached process.
 
     ``entries``: [{"blend_str", "name", "jpg"}] — jpg paths must live inside
     the plan's out_dir (the caller writes them there) so cleanup_self removes
@@ -413,11 +434,7 @@ def start_backfill(entries):
     if not entries:
         return
     try:
-        from mixar.modules.asset_search.core import preview_worker_script
-        script_path = os.path.abspath(preview_worker_script.__file__)
-        if script_path.endswith((".pyc", ".pyo")):
-            script_path = script_path[:-1]
-
+        script_path = os.path.join(os.path.dirname(__file__), "preview_worker_script.py")
         work_dir = os.path.dirname(entries[0]["jpg"])
         plan_path = os.path.join(work_dir, "plan.json")
         with open(plan_path, "w", encoding="utf-8") as fh:
@@ -428,7 +445,7 @@ def start_backfill(entries):
         if sys.platform == "win32":
             creationflags = subprocess.CREATE_NO_WINDOW
         subprocess.Popen(
-            [bpy.app.binary_path, "-b", "--factory-startup",
+            [binary, "-b", "--factory-startup", "--disable-autoexec",
              "--python", script_path, "--", plan_path],
             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
             creationflags=creationflags,
