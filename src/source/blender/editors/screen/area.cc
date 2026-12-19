@@ -4781,14 +4781,14 @@ int ED_area_footersize()
 int ED_area_global_size_y(const ScrArea *area)
 {
   BLI_assert(ED_area_is_global(area));
-  if (area->spacetype == SPACE_TOPBAR) {
-    return round_fl_to_int(ui::mixar_chrome::topbar_height * UI_SCALE_FAC);
-  }
   return round_fl_to_int(area->global->cur_fixed_height * UI_SCALE_FAC);
 }
 int ED_area_global_min_size_y(const ScrArea *area)
 {
   BLI_assert(ED_area_is_global(area));
+  /* The top bar's height is fixed (`screen_global_topbar_area_refresh` sets it). Files keep the
+   * header-sized `size_min`/`size_max` an older build gave it, so dragging its edge must not
+   * read them. */
   if (area->spacetype == SPACE_TOPBAR) {
     return ED_area_global_size_y(area);
   }

@@ -215,6 +215,16 @@ bool mixie_chat_pos_to_text(const bContext *C,
     if (!seg_text || seg_text[0] == '\0') {
       continue;
     }
+    if (hit.layout != MarkdownTextLayout::Wrapped) {
+      ChatRunSelection selection;
+      selection.x = view_x;
+      selection.y = view_y;
+      chat_ui_select_unit(hit, seg_text, selection);
+      *r_message_index = hit.message_index;
+      *r_seg_index = hit.seg_index;
+      *r_char_offset = selection.offset;
+      return true;
+    }
     float local_x = view_x - hit.text_rect.xmin;
     float y_from_top = hit.text_rect.ymax - view_y;
     if (local_x < 0.0f) {

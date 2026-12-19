@@ -843,6 +843,12 @@ msgstr "キューのスクロール位置"
 msgid "Reference scroll position"
 msgstr "参照のスクロール位置"
 
+msgid "Christmas Theme"
+msgstr ""
+
+msgid "Let it snow in the Agent island and give its status pill a Santa hat"
+msgstr ""
+
 msgid "Dismiss Agent Card"
 msgstr "エージェントカードを閉じる"
 
@@ -953,6 +959,9 @@ msgstr "このアセットをレンダリングする前にプレビューワー
 msgid "{count} assets were not rendered (worker exited early)"
 msgstr "{count}個のアセットがレンダリングされませんでした（ワーカーが早期に終了）"
 
+msgid "No trained model found. Please train first."
+msgstr "学習済みモデルが見つかりません。先に学習してください。"
+
 msgid "Server returned {status}"
 msgstr "サーバーが {status} を返しました"
 
@@ -1015,6 +1024,9 @@ msgstr "{total}件中{count}件を選択"
 
 msgid "None"
 msgstr "なし"
+
+msgid "Scanning libraries…"
+msgstr "ライブラリをスキャン中…"
 
 msgid "Counts show after Refresh; only ticked libraries are trained"
 msgstr "件数は更新後に表示されます。チェックしたライブラリのみ学習されます"
@@ -1169,9 +1181,6 @@ msgstr "状態を確認できませんでした"
 msgid "Embeddings are up to date"
 msgstr "埋め込みは最新です"
 
-msgid "No trained model found. Please train first."
-msgstr "学習済みモデルが見つかりません。先に学習してください。"
-
 msgid "No matching assets found"
 msgstr "一致するアセットが見つかりません"
 
@@ -1193,8 +1202,8 @@ msgstr ""
 msgid "Starting…"
 msgstr "開始中…"
 
-msgid "Scanning libraries…"
-msgstr "ライブラリをスキャン中…"
+msgid "Training cancelled — nothing was changed"
+msgstr "学習をキャンセルしました — 何も変更されていません"
 
 msgid "No libraries selected — tick the libraries to train in the list below, then train"
 msgstr "ライブラリが選択されていません — 下のリストで学習するライブラリにチェックを入れてから学習してください"
@@ -1252,9 +1261,6 @@ msgstr "アップロードと埋め込みを完了中…"
 
 msgid "Cancelled — saving the {count} finished assets…"
 msgstr "キャンセルしました — 完了した{count}個のアセットを保存中…"
-
-msgid "Training cancelled — nothing was changed"
-msgstr "学習をキャンセルしました — 何も変更されていません"
 
 msgid "uploaded {count}"
 msgstr "{count}件アップロード済み"
@@ -3266,6 +3272,9 @@ msgstr ""
 msgid "Shared across Zen, Engine and Texturing workspaces."
 msgstr ""
 
+msgid "Snow in the Agent island and a Santa hat on its status pill."
+msgstr ""
+
 msgid "Workspace Backgrounds"
 msgstr ""
 
@@ -3458,6 +3467,15 @@ msgstr ""
 msgid "Mixar will update once its background tasks finish"
 msgstr ""
 
+msgid "Render worker"
+msgstr ""
+
+msgid "Asset preview worker"
+msgstr ""
+
+msgid "Local model server"
+msgstr ""
+
 msgid "In-app updates aren't supported on this platform"
 msgstr "このプラットフォームではアプリ内アップデートはサポートされていません"
 
@@ -3641,7 +3659,10 @@ msgstr ""
 msgid "Finishing background work"
 msgstr ""
 
-msgid "The update starts automatically when Mixar's background tasks finish."
+msgid "The update starts when this work finishes: {work}."
+msgstr ""
+
+msgid "Still running: {work}. Click Restart & Update when it finishes."
 msgstr ""
 
 msgid "Mixar is finishing an update"
@@ -4325,6 +4346,12 @@ msgstr "その場で180度回転します"
 msgid "Stay in place with a gentle breathing sway"
 msgstr "穏やかな呼吸の揺れを伴ってその場に留まります"
 
+msgid "That camera is no longer in the scene"
+msgstr ""
+
+msgid "Only cameras local to this scene can be deleted here"
+msgstr ""
+
 msgid "Orbit Left"
 msgstr "左に回転"
 
@@ -4556,6 +4583,15 @@ msgstr "空撮ビューを終了"
 msgid "Return from the aerial view to the camera"
 msgstr "空撮ビューからカメラに戻ります"
 
+msgid "Set Aspect"
+msgstr "アスペクトを設定"
+
+msgid "Apply a director-facing aspect preset to native render settings"
+msgstr "ディレクター向けのアスペクトプリセットをネイティブのレンダー設定に適用します"
+
+msgid "Aspect"
+msgstr "アスペクト"
+
 msgid "Custom Aspect Ratio"
 msgstr "カスタムアスペクト比"
 
@@ -4579,9 +4615,6 @@ msgstr "カメラを削除"
 
 msgid "Remove this camera from the scene, along with the shots and camera motion that belong to it"
 msgstr "このカメラと、それに属するショットとカメラモーションをシーンから削除します"
-
-msgid "That camera is no longer in the file"
-msgstr "そのカメラはもうファイルにありません"
 
 msgid "Could not delete {name}: {error}"
 msgstr "{name} を削除できませんでした: {error}"
@@ -4657,15 +4690,6 @@ msgstr "よく使われる焦点距離プリセットをアクティブなショ
 
 msgid "Lens"
 msgstr "レンズ"
-
-msgid "Set Aspect"
-msgstr "アスペクトを設定"
-
-msgid "Apply a director-facing aspect preset to native render settings"
-msgstr "ディレクター向けのアスペクトプリセットをネイティブのレンダー設定に適用します"
-
-msgid "Aspect"
-msgstr "アスペクト"
 
 msgid "Set Lens Type"
 msgstr "レンズタイプを設定"
@@ -6374,6 +6398,9 @@ msgstr "動画生成"
 msgid "Upscale Video"
 msgstr "動画をアップスケール"
 
+msgid "Upscale Image"
+msgstr ""
+
 msgid "Generate Splat"
 msgstr "スプラットを生成"
 
@@ -6722,6 +6749,183 @@ msgstr "シーンの生成に失敗しました"
 msgid "Skipping '{name}': exported file is {size:.1f}MB (max {limit}MB)"
 msgstr "「{name}」をスキップ: エクスポートしたファイルが{size:.1f}MBです（最大 {limit}MB）"
 
+msgid "Create a new image from the prompt"
+msgstr ""
+
+msgid "Describe your idea…"
+msgstr "アイデアを説明してください…"
+
+msgid "Split into Layers"
+msgstr ""
+
+msgid "Separate the background and each element into full-size layers"
+msgstr ""
+
+msgid "Optional: which elements to separate"
+msgstr ""
+
+msgid "Cut Out"
+msgstr ""
+
+msgid "Cut out what you describe onto a transparent background"
+msgstr ""
+
+msgid "What to cut out, e.g. the red chair"
+msgstr ""
+
+msgid "Remove Background"
+msgstr ""
+
+msgid "Cut the subject out onto a transparent background"
+msgstr ""
+
+msgid "Optional: which subject to keep"
+msgstr ""
+
+msgid "Edit Masked Area"
+msgstr ""
+
+msgid "Change only the white area of the connected mask and keep every other pixel"
+msgstr ""
+
+msgid "What the masked area should become"
+msgstr ""
+
+msgid "Upscale"
+msgstr ""
+
+msgid "Upscale without changing the content, at the chosen resolution"
+msgstr ""
+
+msgid "Vectorize to SVG"
+msgstr ""
+
+msgid "Redraw as a layered SVG with editable text"
+msgstr ""
+
+msgid "Optional: how the vector version should look"
+msgstr ""
+
+msgid "Depth Map"
+msgstr "深度マップ"
+
+msgid "A depth map aligned to the image"
+msgstr ""
+
+msgid "Optional: what to focus on"
+msgstr ""
+
+msgid "Normal Map"
+msgstr "ノーマルマップ"
+
+msgid "A camera-space normal map aligned to the image"
+msgstr ""
+
+msgid "Instance Segmentation"
+msgstr ""
+
+msgid "Each object in its own flat colour, everything else black"
+msgstr ""
+
+msgid "Optional: which objects, e.g. each person"
+msgstr ""
+
+msgid "Describe what you want first"
+msgstr ""
+
+msgid "Connect an image to this node first"
+msgstr ""
+
+msgid "This purpose takes one image: connect only the image to work on"
+msgstr ""
+
+msgid "Too many images are connected for this purpose"
+msgstr ""
+
+msgid "Connect a mask to the Mask input (white = the area to change)"
+msgstr ""
+
+msgid "No enabled image model is available"
+msgstr "有効な画像モデルがありません"
+
+msgid "Image generation failed"
+msgstr "画像生成に失敗しました"
+
+msgid "Cut Out…"
+msgstr ""
+
+msgid "Upscale to 2K"
+msgstr ""
+
+msgid "Upscale without changing the content"
+msgstr ""
+
+msgid "Upscale to 4K"
+msgstr ""
+
+msgid "Upscale to 8K"
+msgstr ""
+
+msgid "Upscale without changing the content (costs more)"
+msgstr ""
+
+msgid "A grayscale depth map aligned to the image (near is white)"
+msgstr ""
+
+msgid "A tangent-space normal map aligned to the image"
+msgstr ""
+
+msgid "Vectorize to SVG…"
+msgstr ""
+
+msgid "Redraw the image as a layered SVG you can save"
+msgstr ""
+
+msgid "Edit Masked Area…"
+msgstr ""
+
+msgid "Change only the active mask's area and keep every other pixel"
+msgstr ""
+
+msgid "Make a mask on this image first (Magic Select, Box or Lasso)"
+msgstr ""
+
+msgid "The image has no pixels to upscale"
+msgstr ""
+
+msgid "The image is {width}x{height}; Image Upscale takes images up to {megapixels} megapixels"
+msgstr ""
+
+msgid "Upscaling {width}x{height} by {factor}x would pass the {megapixels} megapixel output limit; use a factor of {best}x or less"
+msgstr ""
+
+msgid "Image Upscale is not available right now"
+msgstr ""
+
+msgid "The selected upscale service needs a newer app version"
+msgstr "選択したアップスケールサービスには新しいバージョンのアプリが必要です"
+
+msgid "No enabled image upscale model is available"
+msgstr ""
+
+msgid "The image file is {size} MB; Image Upscale takes files up to {limit} MB"
+msgstr ""
+
+msgid "Image upscale catalog config is incomplete"
+msgstr ""
+
+msgid "Choose one image to upscale"
+msgstr ""
+
+msgid "Upscale {name}"
+msgstr "{name} をアップスケール"
+
+msgid "Image upscale failed"
+msgstr ""
+
+msgid "Connect one image to the Upscale Image node"
+msgstr ""
+
 msgid "PBR generation failed"
 msgstr "PBR生成に失敗しました"
 
@@ -6748,6 +6952,9 @@ msgstr "改良マスクとガイドマスクの両方が必要です"
 
 msgid "SAM3 result does not overlap the original lasso"
 msgstr "SAM3の結果が元のなげなわと重なっていません"
+
+msgid "Mask Result"
+msgstr ""
 
 msgid "Cannot decode media preview"
 msgstr "メディアのプレビューをデコードできません"
@@ -6830,6 +7037,9 @@ msgstr ""
 msgid "Re-unwrap the connected 3D mesh's UVs"
 msgstr ""
 
+msgid "Upscale the connected image up to 4x"
+msgstr ""
+
 msgid "Use Image Style Only"
 msgstr "画像のスタイルのみを使用"
 
@@ -6842,9 +7052,6 @@ msgstr "画像ノードにプロンプトを入力してください"
 msgid "The selected image service needs a newer app version"
 msgstr "選択した画像サービスには新しいバージョンのアプリが必要です"
 
-msgid "No enabled image model is available"
-msgstr "有効な画像モデルがありません"
-
 msgid "Connect your character sheet to this card first"
 msgstr "先にキャラクターシートをこのカードに接続してください"
 
@@ -6853,9 +7060,6 @@ msgstr "このモデルが受け付ける参照画像は最大{count}枚です"
 
 msgid "This model does not accept reference images"
 msgstr "このモデルは参照画像を受け付けません"
-
-msgid "Image generation failed"
-msgstr "画像生成に失敗しました"
 
 msgid "Model Gen is unavailable in the generation catalog"
 msgstr "生成カタログでモデル生成を利用できません"
@@ -6949,6 +7153,9 @@ msgstr "3Dメッシュノードから接続してください"
 
 msgid "Upscale Video needs one selected video"
 msgstr "「動画をアップスケール」には選択した動画が1つ必要です"
+
+msgid "Upscale Image needs one selected image"
+msgstr ""
 
 msgid "Character Parts needs one selected image with component masks"
 msgstr "「キャラクターパーツ」にはコンポーネントマスク付きの選択画像が1つ必要です"
@@ -7199,26 +7406,8 @@ msgstr "再構成ジョブの送信に失敗しました"
 msgid "No image provided"
 msgstr "画像が指定されていません"
 
-msgid "Image not uploaded"
-msgstr "画像がアップロードされていません"
-
-msgid "No request_id in response"
-msgstr "応答に request_id がありません"
-
-msgid "Segmentation timed out; please try again"
-msgstr "セグメンテーションがタイムアウトしました。もう一度お試しください"
-
-msgid "Empty mask response"
-msgstr "マスクの応答が空です"
-
-msgid "Segmentation timed out"
-msgstr "セグメンテーションがタイムアウトしました"
-
-msgid "Compression failed: {error}"
-msgstr "圧縮に失敗しました: {error}"
-
-msgid "No job_id in response"
-msgstr "応答に job_id がありません"
+msgid "Couldn't prepare the image"
+msgstr ""
 
 msgid "Unsupported splat file type '{ext}' (expected .spz or .ply)"
 msgstr "サポートされていないスプラットファイル形式「{ext}」です（.spz または .ply が必要です）"
@@ -7340,17 +7529,11 @@ msgstr "フォーマット: {formats}"
 msgid "Video Upscale is not available right now"
 msgstr "動画アップスケールは現在利用できません"
 
-msgid "The selected upscale service needs a newer app version"
-msgstr "選択したアップスケールサービスには新しいバージョンのアプリが必要です"
-
 msgid "No enabled video upscale model is available"
 msgstr "有効な動画アップスケールモデルがありません"
 
 msgid "Video upscale catalog config is incomplete"
 msgstr "動画アップスケールカタログの構成が不完全です"
-
-msgid "Upscale {name}"
-msgstr "{name} をアップスケール"
 
 msgid "Video upscale failed"
 msgstr "動画のアップスケールに失敗しました"
@@ -7499,8 +7682,8 @@ msgstr "2枚以上の参照画像に対応したカタログモデルを選択�
 msgid "Optional direction"
 msgstr "任意の指示"
 
-msgid "Each component job generates the selected number of distinct views from its cutout and lossless SAM3 mask"
-msgstr "各コンポーネントのジョブは、切り抜きとロスレスのSAM3マスクから、選択した数の異なるビューを生成します"
+msgid "Each component job generates the selected number of distinct views from its cutout and lossless mask"
+msgstr ""
 
 msgid "Generate {components} Component(s) × {views} View(s)"
 msgstr "{components}個のコンポーネント × {views}ビューを生成"
@@ -7685,8 +7868,8 @@ msgstr "ボックスセグメンテーションのAPIリクエストが進行中
 msgid "Box Select Has Selection"
 msgstr "ボックス選択あり"
 
-msgid "Whether a valid box selection exists for SAM processing"
-msgstr "SAM処理用の有効なボックス選択があるかどうか"
+msgid "Whether a valid box selection exists for AI segmentation"
+msgstr ""
 
 msgid "Lasso Select SAM Pending"
 msgstr "なげなわ選択SAMの保留中"
@@ -7697,8 +7880,8 @@ msgstr "なげなわ/マスクのセグメンテーションAPIリクエスト�
 msgid "Lasso Select Has Selection"
 msgstr "なげなわ選択あり"
 
-msgid "Whether a valid lasso selection exists for SAM refinement"
-msgstr "SAMによる改良用の有効ななげなわ選択があるかどうか"
+msgid "Whether a valid lasso selection exists for AI refinement"
+msgstr ""
 
 msgid "Lasso Creates Nodes"
 msgstr "なげなわでノードを作成"
@@ -8132,6 +8315,30 @@ msgstr "モデルスラッグ"
 msgid "Saved catalog model slug backing the Model dropdown"
 msgstr "モデルのドロップダウンの元になる、保存されたカタログのモデルスラッグ"
 
+msgid "What this node asks the image model to do"
+msgstr ""
+
+msgid "Purpose ID"
+msgstr ""
+
+msgid "Saved purpose (an image task name) backing the Purpose dropdown"
+msgstr ""
+
+msgid "Purpose Label"
+msgstr ""
+
+msgid "Show Purpose"
+msgstr ""
+
+msgid "The selected model offers purposes besides Generate"
+msgstr ""
+
+msgid "Prompt Placeholder"
+msgstr ""
+
+msgid "Untranslated hint the native prompt shows while empty"
+msgstr ""
+
 msgid "Node Schema"
 msgstr "ノードスキーマ"
 
@@ -8212,6 +8419,12 @@ msgstr "離したリンクで続行メニューが開いたかどうか"
 
 msgid "Canvas position where the dragged link was released"
 msgstr "ドラッグしたリンクを離したキャンバス上の位置"
+
+msgid "Image Tools"
+msgstr ""
+
+msgid "No image tools are available right now"
+msgstr ""
 
 msgid "Group name"
 msgstr "グループ名"
@@ -8443,6 +8656,12 @@ msgstr "選択範囲のアウトライン"
 msgid "Original lasso polygon stored as normalized JSON coordinates"
 msgstr "正規化されたJSON座標として保存された、元のなげなわポリゴン"
 
+msgid "On Result Card"
+msgstr ""
+
+msgid "Shown on its own result card, so the source image stays clean"
+msgstr ""
+
 msgid "Include Detail"
 msgstr "詳細を含める"
 
@@ -8554,11 +8773,41 @@ msgstr "表示画像"
 msgid "Cached image with segment overlays applied"
 msgstr "セグメントのオーバーレイを適用したキャッシュ画像"
 
+msgid "Mask View"
+msgstr ""
+
+msgid "Cut-out"
+msgstr ""
+
+msgid "Only the masked object, on transparency"
+msgstr ""
+
+msgid "Mask"
+msgstr "マスク"
+
+msgid "The mask in black and white"
+msgstr ""
+
+msgid "Overlay"
+msgstr "オーバーレイ"
+
+msgid "The source image with the mask drawn over it"
+msgstr ""
+
+msgid "Cut-out View"
+msgstr ""
+
+msgid "Mask View Image"
+msgstr ""
+
+msgid "Overlay View"
+msgstr ""
+
 msgid "Compressed Image"
 msgstr "圧縮画像"
 
-msgid "Compressed version of image used for SAM segmentation"
-msgstr "SAMセグメンテーションに使用する圧縮版の画像"
+msgid "Compressed version of the image sent for AI segmentation"
+msgstr ""
 
 msgid "Scene Gen Job ID"
 msgstr "シーン生成ジョブID"
@@ -8587,8 +8836,8 @@ msgstr "ソースのキャラクター参照の永続的なムードボードア
 msgid "Component Source Segment"
 msgstr "コンポーネントのソースセグメント"
 
-msgid "Persistent SAM3 segment ID that guided this detail image"
-msgstr "この詳細画像をガイドした永続的なSAM3セグメントID"
+msgid "Persistent segment ID that guided this detail image"
+msgstr ""
 
 msgid "Component Name"
 msgstr "コンポーネント名"
@@ -9253,8 +9502,8 @@ msgstr "選択中のアクティブなセグメントの数"
 msgid "Character Component Details"
 msgstr "キャラクターコンポーネント詳細"
 
-msgid "Settings for SAM3-guided component detail images"
-msgstr "SAM3ガイドによるコンポーネント詳細画像の設定"
+msgid "Settings for mask-guided component detail images"
+msgstr ""
 
 msgid "Image to 3D Subtab"
 msgstr "画像から3Dサブタブ"
@@ -9532,8 +9781,8 @@ msgstr "マルチ投げ縄選択:"
 msgid "Draw another loop or press Enter to finish"
 msgstr "別のループを描くか、Enterで完了"
 
-msgid "Finish & Refine with SAM3"
-msgstr "完了してSAM3で調整"
+msgid "Finish & Refine with AI"
+msgstr ""
 
 msgid "No segments yet"
 msgstr "セグメントはまだありません"
@@ -9724,15 +9973,6 @@ msgstr "最後のストロークを取り消す"
 msgid "Clear Annotations"
 msgstr "アノテーションをクリア"
 
-msgid "Node Templates"
-msgstr "ノードテンプレート"
-
-msgid "Start with an editable node template"
-msgstr "編集可能なノードテンプレートから始めます"
-
-msgid "Connect to load generation models"
-msgstr "接続すると生成モデルを読み込みます"
-
 msgid "Board"
 msgstr "ボード"
 
@@ -9808,6 +10048,24 @@ msgstr ""
 msgid "Auto-rig started..."
 msgstr "オートリグを開始しました..."
 
+msgid "Agent Image Upscale"
+msgstr ""
+
+msgid "Upscale the named moodboard image with Topaz"
+msgstr ""
+
+msgid "bpy.data.images name of the moodboard still to upscale"
+msgstr ""
+
+msgid "Model slug from the catalog (empty = catalog default)"
+msgstr "カタログのモデルスラッグ (空 = カタログのデフォルト)"
+
+msgid "The model's catalog parameters as a JSON object"
+msgstr ""
+
+msgid "Image upscale started..."
+msgstr ""
+
 msgid "Agent PBR Generation"
 msgstr "エージェントPBR生成"
 
@@ -9819,9 +10077,6 @@ msgstr "テクスチャを付けるシーン内のメッシュオブジェクト
 
 msgid "Optional bpy.data.images name guiding the textures"
 msgstr "テクスチャのガイドとなるbpy.data.imagesの名前 (任意)"
-
-msgid "Model slug from the catalog (empty = catalog default)"
-msgstr "カタログのモデルスラッグ (空 = カタログのデフォルト)"
 
 msgid "PBR generation started..."
 msgstr "PBR生成を開始しました..."
@@ -9910,9 +10165,6 @@ msgstr ""
 msgid "Comma-separated bpy.data.images names of moodboard movies"
 msgstr ""
 
-msgid "The model's catalog parameters as a JSON object"
-msgstr ""
-
 msgid "Video generation started..."
 msgstr ""
 
@@ -9949,8 +10201,8 @@ msgstr "選択した画像からすべてのアノテーションストローク
 msgid "Identify and Select"
 msgstr "識別して選択"
 
-msgid "Identify and select objects within box using SAM"
-msgstr "SAMを使用してボックス内のオブジェクトを識別・選択します"
+msgid "Cut out the object inside the box with AI"
+msgstr ""
 
 msgid "No target image"
 msgstr "対象の画像がありません"
@@ -10420,6 +10672,54 @@ msgstr "クリップボードから画像を貼り付けました"
 msgid "Failed to save clipboard image: {error}"
 msgstr "クリップボードの画像の保存に失敗しました: {error}"
 
+msgid "Save SVG"
+msgstr ""
+
+msgid "Save the selected Vectorize result as an SVG file"
+msgstr ""
+
+msgid "Select a Vectorize result first"
+msgstr ""
+
+msgid "Couldn't save the SVG: {error}"
+msgstr ""
+
+msgid "SVG saved"
+msgstr ""
+
+msgid "Image Tool"
+msgstr ""
+
+msgid "Run an image tool on the selected image"
+msgstr ""
+
+msgid "Describe"
+msgstr ""
+
+msgid "What to cut out, which elements to split, or what the masked area should become"
+msgstr ""
+
+msgid "Run"
+msgstr ""
+
+msgid "e.g. the red chair"
+msgstr ""
+
+msgid "e.g. a blue ceramic mug"
+msgstr ""
+
+msgid "Select one image first"
+msgstr ""
+
+msgid "No image model offers this tool right now"
+msgstr ""
+
+msgid "This is already running"
+msgstr ""
+
+msgid "Image tool failed"
+msgstr ""
+
 msgid "Generate 3D Model"
 msgstr "3Dモデルを生成"
 
@@ -10588,8 +10888,8 @@ msgstr "参照画像が見つかりません"
 msgid "Refine Selection"
 msgstr "選択範囲を調整"
 
-msgid "Refine lasso selection using SAM"
-msgstr "SAMを使用して投げ縄選択を調整します"
+msgid "Refine the lasso selection into a clean cut-out with AI"
+msgstr ""
 
 msgid "No valid lasso loops"
 msgstr "有効な投げ縄ループがありません"
@@ -10744,8 +11044,8 @@ msgstr "セグメントを削除します"
 msgid "Upload for Segmentation"
 msgstr "セグメンテーション用にアップロード"
 
-msgid "Upload image for AI segmentation"
-msgstr "AIセグメンテーション用に画像をアップロードします"
+msgid "Prepare the image for AI segmentation"
+msgstr ""
 
 msgid "Image Index"
 msgstr "画像インデックス"
@@ -10776,6 +11076,24 @@ msgstr "マジック選択ツール"
 
 msgid "Activate Magic Select - click on image to segment object with AI"
 msgstr "マジック選択を有効化 - 画像をクリックしてAIでオブジェクトをセグメント化します"
+
+msgid "Original + Overlay"
+msgstr ""
+
+msgid "Result View"
+msgstr ""
+
+msgid "Show this result as the cut-out, the black-and-white mask, or the original with the mask over it"
+msgstr ""
+
+msgid "Show"
+msgstr ""
+
+msgid "Set Result View"
+msgstr ""
+
+msgid "Change what this mask result card shows"
+msgstr ""
 
 msgid "Select Mesh"
 msgstr "メッシュを選択"
@@ -11080,6 +11398,9 @@ msgstr "整理する項目がありません"
 msgid "Tidied {moved} item(s)"
 msgstr "{moved}個の項目を整理しました"
 
+msgid "What this node asks the model to do: generate a new image, or work on the connected image (split into layers, cut out, upscale and more)."
+msgstr ""
+
 msgid "Node Settings"
 msgstr "ノード設定"
 
@@ -11130,6 +11451,9 @@ msgstr "セグメントから3D"
 
 msgid "Open segment to 3D dialog for image segmentation and scene generation"
 msgstr "画像のセグメンテーションとシーン生成を行う「セグメントから3D」ダイアログを開きます"
+
+msgid "Finish & Refine with SAM3"
+msgstr "完了してSAM3で調整"
 
 msgid "Segments ({count}):"
 msgstr ""
@@ -13799,9 +14123,6 @@ msgstr "レイヤー"
 msgid "Create new layer with baked image"
 msgstr "ベイクした画像で新規レイヤーを作成します"
 
-msgid "Mask"
-msgstr "マスク"
-
 msgid "Create new mask with baked image"
 msgstr "ベイクした画像で新規マスクを作成します"
 
@@ -15144,9 +15465,6 @@ msgstr "すべてのチャンネル"
 msgid "Bump Map"
 msgstr "バンプマップ"
 
-msgid "Normal Map"
-msgstr "ノーマルマップ"
-
 msgid "Bump + Normal Map"
 msgstr "バンプ + ノーマルマップ"
 
@@ -16064,9 +16382,6 @@ msgid "Generate Mask with AI"
 msgstr ""
 
 msgid "Describe where the layer should show; AI generates a grayscale mask for it"
-msgstr ""
-
-msgid "Describe"
 msgstr ""
 
 msgid "What the mask shows, e.g. rust streaks, moss patches, chipped paint"
@@ -18097,9 +18412,6 @@ msgstr "減算"
 
 msgid "Screen"
 msgstr "スクリーン"
-
-msgid "Overlay"
-msgstr "オーバーレイ"
 
 msgid "Darken"
 msgstr "暗い方"
@@ -20194,23 +20506,26 @@ msgstr "{name} にマークを追加しました"
 msgid "no 3D viewport is open"
 msgstr "3Dビューポートが開いていません"
 
-msgid "the viewport is in camera view"
-msgstr "ビューポートがカメラビューになっています"
-
 msgid "the viewport could not be frozen"
 msgstr "ビューポートを固定できませんでした"
 
 msgid "Cannot sketch: {reason}"
 msgstr "スケッチできません: {reason}"
 
-msgid "Open a 3D viewport outside camera view (Numpad 0 leaves it), then try again."
-msgstr "カメラビュー以外の3Dビューポートを開いて（テンキー0 で解除できます）、もう一度お試しください。"
+msgid "Open a 3D viewport, then try again."
+msgstr ""
 
 msgid "Sketch Viewport"
 msgstr "ビューポートにスケッチ"
 
 msgid "Draw what to build or circle what to change on the 3D view. The Agent minimizes and shows your typed instructions. Enter sends; Escape or Done opens the drawing preview"
 msgstr "3Dビュー上に作りたいものを描くか、変更したい箇所を丸で囲みます。エージェントは最小化され、入力した指示が表示されます。Enter で送信、Esc または「完了」で描画のプレビューを開きます"
+
+msgid "Finish Sketch"
+msgstr ""
+
+msgid "Finish sketching and show the drawing preview, keeping your instructions"
+msgstr ""
 
 msgid "Undo Last Mark"
 msgstr "最後のマークを元に戻す"
@@ -20235,9 +20550,6 @@ msgstr "ビューポートを固定し、エージェント向けにマークを
 
 msgid "No 3D viewport to mark"
 msgstr "マークできる3Dビューポートがありません"
-
-msgid "Leave camera view (Numpad 0) before marking"
-msgstr "マークする前にカメラビューを解除してください（テンキー0）"
 
 msgid "Could not freeze the viewport"
 msgstr "ビューポートを固定できませんでした"
@@ -20722,9 +21034,6 @@ msgstr "生成されたマテリアルが適用済みかどうか"
 msgid "Last error message from Lookdev 360 generation"
 msgstr "Lookdev 360 生成の最後のエラーメッセージ"
 
-msgid "Depth Map"
-msgstr "深度マップ"
-
 msgid "Depth map image for lookdev generation"
 msgstr "Lookdev 生成用の深度マップ画像"
 
@@ -20979,6 +21288,9 @@ msgstr "入力を送信できませんでした"
 
 msgid "Failed to send message"
 msgstr "メッセージを送信できませんでした"
+
+msgid "I created “{scene}”. You can open it from Scene tabs."
+msgstr ""
 
 msgid "You're out of credits"
 msgstr "クレジットが不足しています"
@@ -21784,6 +22096,9 @@ msgstr "WebSocket 経由でチャットメッセージを送信します"
 
 msgid "Send shortcut text while preserving the main composer draft"
 msgstr "メインの入力欄の下書きを保持したまま、ショートカットテキストを送信します"
+
+msgid "Leave draft text, media, and viewport marks in the composer"
+msgstr ""
 
 msgid "Converting handwriting…"
 msgstr "手書きを変換中…"
@@ -26569,6 +26884,12 @@ msgstr ""
 msgid "The account has no plan: ask for a subscription instead of an upgrade"
 msgstr ""
 
+msgid "Not enough memory to separate mesh"
+msgstr ""
+
+msgid "Not enough memory to allocate the bake pixel buffer"
+msgstr ""
+
 msgid "Add a Paint Layer in the Layers panel to start painting"
 msgstr "ペイントを開始するには、レイヤーパネルでペイントレイヤーを追加してください"
 
@@ -27607,6 +27928,12 @@ msgstr ""
 "\n"
 "この画像または動画のすぐ上で名前をその場で編集します。Enterで適用、Escapeで元の名前を維持します。"
 
+msgid ""
+"Result View\n"
+"\n"
+"Show this result as the cut-out, the mask in black and white, or the original image with the mask drawn over it."
+msgstr ""
+
 msgid "Model unavailable"
 msgstr ""
 
@@ -27642,9 +27969,6 @@ msgstr ""
 "編集\n"
 "\n"
 "このノードの設定とプロンプトを表示し、調整して再実行できるようにします。"
-
-msgid "Describe your idea…"
-msgstr "アイデアを説明してください…"
 
 msgid ""
 "Prompt\n"
@@ -27994,6 +28318,27 @@ msgstr "テンプレートをドロップした位置に編集可能なノード
 msgid "Template to place"
 msgstr "配置するテンプレート"
 
+msgid "Show the next node templates"
+msgstr ""
+
+msgid "Show the previous node templates"
+msgstr ""
+
+msgid "Scroll the node templates"
+msgstr ""
+
+msgid "Scroll Node Templates"
+msgstr ""
+
+msgid "Delta"
+msgstr "デルタ"
+
+msgid "Wheel notches, positive scrolls toward the end"
+msgstr ""
+
+msgid "Bring the next cut-off template into view: 1 forward, -1 back"
+msgstr ""
+
 msgid "Nothing to play: not a video"
 msgstr ""
 
@@ -28257,9 +28602,6 @@ msgstr "エージェントパネルをスクロール"
 
 msgid "Scroll the parallel agent cards"
 msgstr "並列エージェントのカードをスクロールします"
-
-msgid "Delta"
-msgstr "デルタ"
 
 msgid "Scroll steps; positive scrolls towards later agents"
 msgstr "スクロールするステップ数。正の値で後のエージェント方向にスクロールします"
@@ -28865,6 +29207,9 @@ msgid "Reveal Scenes Drawer"
 msgstr ""
 
 msgid "Slide out the scene tabs without toggling an open drawer"
+msgstr ""
+
+msgid "Optional ID session_uid of the scene card to bring into view"
 msgstr ""
 
 msgid "Toggle Scenes Drawer"

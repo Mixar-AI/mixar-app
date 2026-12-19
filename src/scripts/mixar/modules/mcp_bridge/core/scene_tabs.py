@@ -25,7 +25,7 @@ def _session():
     return get_session_manager()
 
 
-def _ensure_session_id(scene) -> str:
+def ensure_session_id(scene) -> str:
     if not getattr(scene, "mixie_session_id", ""):
         scene.mixie_session_id = str(uuid.uuid4())
     return scene.mixie_session_id
@@ -37,7 +37,7 @@ def _shown():
 
 
 def _entry(scene, shown) -> dict:
-    return {"name": scene.name, "session": _ensure_session_id(scene),
+    return {"name": scene.name, "session": getattr(scene, "mixie_session_id", ""),
             "state": _session().get_state(scene).value, "shown": scene is shown}
 
 
@@ -152,6 +152,7 @@ def new_scene(name: str = "") -> dict:
     scene = _ops().new_scene_tab(name)
     from mixar.modules.space_mixie_chat.core.scene_identity import adopt_scene
     adopt_scene(scene)  # A tab made mid-reconnect becomes ready once connected.
+    ensure_session_id(scene)
     return _entry(scene, _shown())
 
 
@@ -176,4 +177,5 @@ def close_scene(session: str, contents: str = "refuse") -> dict:
         raise UIError("close_failed", reason or "Mixar could not close that tab")
     _refresh_drawer()
     shown = _shown()
+    ensure_session_id(shown)
     return {**_entry(shown, shown), "closed": {"name": name, "session": session}}

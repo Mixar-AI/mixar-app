@@ -114,7 +114,7 @@ def test_every_app_start_rewrites_an_older_launcher(tmp_path, monkeypatch):
     assert (installation._cmd_argument(option) if os.name == "nt" else option) in text
     assert "/old/" not in text
     assert runtime._provisioned is False
-    assert '"features": ["hide_media_generation"]' in record.read_text()
+    assert '"features": ["hide_media_generation", "claude_scene_tools_v1", "generation_operations_v1"]' in record.read_text()
 
 
 # --- The Windows .cmd launcher ---------------------------------------------------

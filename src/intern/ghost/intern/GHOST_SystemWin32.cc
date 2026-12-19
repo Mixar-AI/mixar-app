@@ -245,6 +245,25 @@ static uint64_t getMessageTime(GHOST_SystemWin32 *system)
   return system->getMilliSeconds() + t_delta;
 }
 
+/* Mixar: refresh a window's HDR state after a move, and say whether it changed.
+ *
+ * A window that only moved asks the window manager for no redraw (see
+ * `wm_window_change_is_move_only` in `wm_window.cc`), and the end of a
+ * title-bar move sends it no event at all. The Vulkan swap-chain reads this
+ * state when it presents, so an idle window carried to a display with another
+ * colour state (SDR to HDR at the same scale, another SDR white level) kept
+ * the old display's output until something else redrew it. The caller asks
+ * for a redraw of this one window when the state changed. */
+static bool mixar_update_hdr_info(GHOST_WindowWin32 *window)
+{
+  const GHOST_WindowHDRInfo before = window->getHDRInfo();
+  window->updateHDRInfo();
+  const GHOST_WindowHDRInfo after = window->getHDRInfo();
+  return before.hdr_enabled != after.hdr_enabled ||
+         before.wide_gamut_enabled != after.wide_gamut_enabled ||
+         before.sdr_white_level != after.sdr_white_level;
+}
+
 uint8_t GHOST_SystemWin32::getNumDisplays() const
 {
   return ::GetSystemMetrics(SM_CMONITORS);
@@ -1637,6 +1656,8 @@ void GHOST_SystemWin32::processTrackpad()
   }
 }
 
+static void mixar_remove_parent_hook(HWND child);
+
 LRESULT WINAPI GHOST_SystemWin32::s_wndProc(HWND hwnd, uint msg, WPARAM wParam, LPARAM lParam)
 {
   std::unique_ptr<GHOST_Event> event = nullptr;
@@ -1650,6 +1671,12 @@ LRESULT WINAPI GHOST_SystemWin32::s_wndProc(HWND hwnd, uint msg, WPARAM wParam, 
   GHOST_ASSERT(system, "GHOST_SystemWin32::s_wndProc(): system not initialized");
 
   if (hwnd) {
+
+    /* GHOST clears GWLP_USERDATA before DestroyWindow. Retire a tracked child's
+     * HWND even on close paths that never explicitly detach it. */
+    if (msg == WM_NCDESTROY) {
+      mixar_remove_parent_hook(hwnd);
+    }
 
     if (msg == WM_NCCREATE) {
       /* Tell Windows to automatically handle scaling of non-client areas
@@ -2180,7 +2207,9 @@ LRESULT WINAPI GHOST_SystemWin32::s_wndProc(HWND hwnd, uint msg, WPARAM wParam, 
         }
         case WM_EXITSIZEMOVE: {
           window->in_live_resize_ = 0;
-          window->updateHDRInfo();
+          if (mixar_update_hdr_info(window)) {
+            system->pushEvent(processWindowEvent(GHOST_kEventWindowUpdate, window));
+          }
           break;
         }
         case WM_PAINT: {
@@ -2245,7 +2274,9 @@ LRESULT WINAPI GHOST_SystemWin32::s_wndProc(HWND hwnd, uint msg, WPARAM wParam, 
           }
           else {
             event = processWindowEvent(GHOST_kEventWindowMove, window);
-            window->updateHDRInfo();
+            if (mixar_update_hdr_info(window)) {
+              system->pushEvent(processWindowEvent(GHOST_kEventWindowUpdate, window));
+            }
           }
 
           break;
@@ -2982,6 +3013,8 @@ static bool isStartedFromCommandPrompt()
 #include <unordered_map>
 #include <unordered_set>
 #include <utility>
+#include <algorithm>
+#include <vector>
 
 static HWND mixar_get_hwnd(void *window_handle)
 {
@@ -3085,9 +3118,18 @@ static void mixar_reposition_child(MixarParentTrackInfo &info)
 
 static void mixar_reposition_children_for_parent(HWND parent)
 {
-  for (auto &pair : s_parent_tracks) {
+  /* SetWindowPos dispatches synchronously. A nested detach, destroy or install
+   * can invalidate the map iterator while the child is moving. */
+  std::vector<HWND> children;
+  for (const auto &pair : s_parent_tracks) {
     if (pair.second.parent == parent) {
-      mixar_reposition_child(pair.second);
+      children.push_back(pair.first);
+    }
+  }
+  for (HWND child : children) {
+    auto it = s_parent_tracks.find(child);
+    if (it != s_parent_tracks.end() && it->second.parent == parent) {
+      mixar_reposition_child(it->second);
     }
   }
 }
@@ -3098,7 +3140,9 @@ static void mixar_schedule_parent_reposition(HWND parent)
     return;
   }
   if (s_parent_track_pending.insert(parent).second) {
-    PostMessage(parent, MIXAR_WM_PARENT_TRACK_REPOSITION, 0, 0);
+    if (!PostMessage(parent, MIXAR_WM_PARENT_TRACK_REPOSITION, 0, 0)) {
+      s_parent_track_pending.erase(parent);
+    }
   }
 }
 
@@ -3111,8 +3155,9 @@ static LRESULT CALLBACK mixar_parent_track_subclass_proc(
     UINT_PTR /*uIdSubclass*/, DWORD_PTR /*dwRefData*/)
 {
   if (uMsg == MIXAR_WM_PARENT_TRACK_REPOSITION) {
-    s_parent_track_pending.erase(hwnd);
-    mixar_reposition_children_for_parent(hwnd);
+    if (s_parent_track_pending.erase(hwnd)) {
+      mixar_reposition_children_for_parent(hwnd);
+    }
     return 0;
   }
   if (uMsg == WM_WINDOWPOSCHANGED) {
@@ -3148,15 +3193,16 @@ static void mixar_install_parent_hook(HWND child, HWND parent,
                                       MixarTrackMode mode, int margin_bottom,
                                       int offset_x, int offset_y)
 {
-  /* Remove existing tracking for this child if any. */
   auto it = s_parent_tracks.find(child);
-  if (it != s_parent_tracks.end()) {
-    s_parent_tracks.erase(it);
+  if (it != s_parent_tracks.end() && it->second.parent != parent) {
+    mixar_remove_parent_hook(child);
   }
 
   /* Install a subclass on the parent window (idempotent — calling
    * SetWindowSubclass with the same proc + ID replaces the entry). */
-  SetWindowSubclass(parent, mixar_parent_track_subclass_proc, 2, 0);
+  if (!SetWindowSubclass(parent, mixar_parent_track_subclass_proc, 2, 0)) {
+    return;
+  }
 
   MixarParentTrackInfo info;
   info.child = child;
@@ -3184,6 +3230,7 @@ static void mixar_remove_parent_hook(HWND child)
       }
     }
     if (!parent_still_tracked) {
+      s_parent_track_pending.erase(parent);
       RemoveWindowSubclass(parent, mixar_parent_track_subclass_proc, 2);
     }
   }
@@ -3231,6 +3278,15 @@ static std::unordered_map<HWND, MixarDragState> s_drag_states;
 struct MixarCornerShape {
   float radius; /* logical (96-DPI) units, as passed by the caller */
   int applied_w, applied_h;
+  /* Mixar_WindowSetCapsuleOrnament: the capsule starts `top_inset` logical
+   * units below the window top, `left_inset` / `right_inset` in from its sides,
+   * and the ornament polygons (logical units, y down from the top-left) are
+   * added to the shape. Empty for a plain capsule. */
+  float top_inset = 0.0f;
+  float left_inset = 0.0f;
+  float right_inset = 0.0f;
+  std::vector<POINT> ornament_logical; /* x, y scaled by 100 to keep fractions */
+  std::vector<int> ornament_counts;
 };
 static std::unordered_map<HWND, MixarCornerShape> s_corner_shapes;
 
@@ -3294,11 +3350,43 @@ static void mixar_window_apply_corner_region(HWND hwnd, bool force)
     return;
   }
 
+  /* An ornament (the Christmas hat) moves the capsule down by its headroom and
+   * adds its own outline; the capsule's radius follows the capsule's height. */
+  const float px_per_unit = float(dpi) / 96.0f;
+  const int top = int(shape.top_inset * px_per_unit + 0.5f);
+  const int left = int(shape.left_inset * px_per_unit + 0.5f);
+  const int right = int(shape.right_inset * px_per_unit + 0.5f);
+  if (top > 0) {
+    const int r_capsule = (h - top) / 2;
+    if (r > r_capsule) {
+      r = r_capsule;
+    }
+  }
+
   /* CreateRoundRectRgn's bottom-right is exclusive and its last two arguments
    * are the ELLIPSE size, i.e. twice the radius. */
-  HRGN rgn = CreateRoundRectRgn(0, 0, w + 1, h + 1, r * 2 + 1, r * 2 + 1);
+  HRGN rgn = CreateRoundRectRgn(left, top, w - right + 1, h + 1, r * 2 + 1, r * 2 + 1);
   if (rgn == NULL) {
     return;
+  }
+  /* One region per polygon, OR-ed in: a single poly-polygon region would
+   * cancel wherever two pieces overlap with opposite winding. */
+  size_t start = 0;
+  for (const int count : shape.ornament_counts) {
+    if (count < 3 || start + size_t(count) > shape.ornament_logical.size()) {
+      break;
+    }
+    std::vector<POINT> device(static_cast<size_t>(count));
+    for (int i = 0; i < count; i++) {
+      const POINT &p = shape.ornament_logical[start + size_t(i)];
+      device[i].x = LONG(float(p.x) * px_per_unit / 100.0f + 0.5f);
+      device[i].y = LONG(float(p.y) * px_per_unit / 100.0f + 0.5f);
+    }
+    start += size_t(count);
+    if (HRGN piece = CreatePolygonRgn(device.data(), count, WINDING)) {
+      CombineRgn(rgn, rgn, piece, RGN_OR);
+      DeleteObject(piece);
+    }
   }
   /* Ownership transfers only when the call succeeds; on failure the region is
    * still ours and must be freed rather than leaked. */
@@ -3579,7 +3667,48 @@ extern "C" void Mixar_WindowSetCornerRadius(void *window_handle, float radius)
     s_corner_shapes[hwnd] = MixarCornerShape{radius, 0, 0};
   }
   else {
+    /* A plain radius is a plain capsule: it also takes any ornament off. */
     it->second.radius = radius;
+    it->second.top_inset = 0.0f;
+    it->second.left_inset = 0.0f;
+    it->second.right_inset = 0.0f;
+    it->second.ornament_logical.clear();
+    it->second.ornament_counts.clear();
+  }
+  mixar_window_apply_corner_region(hwnd, /*force=*/true);
+}
+
+extern "C" void Mixar_WindowSetCapsuleOrnament(void *window_handle,
+                                               float radius,
+                                               float top_inset,
+                                               float left_inset,
+                                               float right_inset,
+                                               const float *xy,
+                                               const int *counts,
+                                               int polygon_count)
+{
+  HWND hwnd = mixar_get_hwnd(window_handle);
+  if (!hwnd) {
+    return;
+  }
+  Mixar_WindowSetCornerRadius(window_handle, radius);
+  auto it = s_corner_shapes.find(hwnd);
+  if (it == s_corner_shapes.end()) {
+    return;
+  }
+  MixarCornerShape &shape = it->second;
+  shape.top_inset = std::max(0.0f, top_inset);
+  shape.left_inset = std::max(0.0f, left_inset);
+  shape.right_inset = std::max(0.0f, right_inset);
+  int offset = 0;
+  for (int p = 0; xy && counts && p < polygon_count; p++) {
+    shape.ornament_counts.push_back(counts[p]);
+    for (int i = 0; i < counts[p]; i++, offset++) {
+      POINT pt;
+      pt.x = LONG(xy[offset * 2 + 0] * 100.0f + 0.5f);
+      pt.y = LONG(xy[offset * 2 + 1] * 100.0f + 0.5f);
+      shape.ornament_logical.push_back(pt);
+    }
   }
   mixar_window_apply_corner_region(hwnd, /*force=*/true);
 }

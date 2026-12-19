@@ -843,6 +843,12 @@ msgstr "Bildlaufposition der Warteschlange"
 msgid "Reference scroll position"
 msgstr "Bildlaufposition der Referenzen"
 
+msgid "Christmas Theme"
+msgstr ""
+
+msgid "Let it snow in the Agent island and give its status pill a Santa hat"
+msgstr ""
+
 msgid "Dismiss Agent Card"
 msgstr "Agentenkarte schließen"
 
@@ -953,6 +959,9 @@ msgstr "Vorschau-Worker wurde beendet, bevor dieses Asset gerendert wurde"
 msgid "{count} assets were not rendered (worker exited early)"
 msgstr "{count} Assets wurden nicht gerendert (Worker vorzeitig beendet)"
 
+msgid "No trained model found. Please train first."
+msgstr "Kein trainiertes Modell gefunden. Bitte trainieren Sie zuerst."
+
 msgid "Server returned {status}"
 msgstr "Server antwortete mit {status}"
 
@@ -1015,6 +1024,9 @@ msgstr "{count} von {total} ausgewählt"
 
 msgid "None"
 msgstr "Keine"
+
+msgid "Scanning libraries…"
+msgstr "Bibliotheken werden durchsucht…"
 
 msgid "Counts show after Refresh; only ticked libraries are trained"
 msgstr "Anzahlen erscheinen nach „Aktualisieren“; nur angehakte Bibliotheken werden trainiert"
@@ -1169,9 +1181,6 @@ msgstr "Status konnte nicht geprüft werden"
 msgid "Embeddings are up to date"
 msgstr "Embeddings sind aktuell"
 
-msgid "No trained model found. Please train first."
-msgstr "Kein trainiertes Modell gefunden. Bitte trainieren Sie zuerst."
-
 msgid "No matching assets found"
 msgstr "Keine passenden Assets gefunden"
 
@@ -1193,8 +1202,8 @@ msgstr ""
 msgid "Starting…"
 msgstr "Wird gestartet…"
 
-msgid "Scanning libraries…"
-msgstr "Bibliotheken werden durchsucht…"
+msgid "Training cancelled — nothing was changed"
+msgstr "Training abgebrochen – nichts wurde geändert"
 
 msgid "No libraries selected — tick the libraries to train in the list below, then train"
 msgstr "Keine Bibliotheken ausgewählt – haken Sie die zu trainierenden Bibliotheken in der Liste unten an und starten Sie dann das Training"
@@ -1252,9 +1261,6 @@ msgstr "Hochladen & Einbetten wird abgeschlossen…"
 
 msgid "Cancelled — saving the {count} finished assets…"
 msgstr "Abgebrochen – die {count} fertigen Assets werden gespeichert…"
-
-msgid "Training cancelled — nothing was changed"
-msgstr "Training abgebrochen – nichts wurde geändert"
 
 msgid "uploaded {count}"
 msgstr "{count} hochgeladen"
@@ -3266,6 +3272,9 @@ msgstr ""
 msgid "Shared across Zen, Engine and Texturing workspaces."
 msgstr ""
 
+msgid "Snow in the Agent island and a Santa hat on its status pill."
+msgstr ""
+
 msgid "Workspace Backgrounds"
 msgstr ""
 
@@ -3458,6 +3467,15 @@ msgstr ""
 msgid "Mixar will update once its background tasks finish"
 msgstr ""
 
+msgid "Render worker"
+msgstr ""
+
+msgid "Asset preview worker"
+msgstr ""
+
+msgid "Local model server"
+msgstr ""
+
 msgid "In-app updates aren't supported on this platform"
 msgstr "In-App-Updates werden auf dieser Plattform nicht unterstützt"
 
@@ -3641,7 +3659,10 @@ msgstr ""
 msgid "Finishing background work"
 msgstr ""
 
-msgid "The update starts automatically when Mixar's background tasks finish."
+msgid "The update starts when this work finishes: {work}."
+msgstr ""
+
+msgid "Still running: {work}. Click Restart & Update when it finishes."
 msgstr ""
 
 msgid "Mixar is finishing an update"
@@ -4325,6 +4346,12 @@ msgstr "Dreht sich auf der Stelle um volle 180 Grad"
 msgid "Stay in place with a gentle breathing sway"
 msgstr "Bleibt auf der Stelle mit sanftem Atemschwanken"
 
+msgid "That camera is no longer in the scene"
+msgstr ""
+
+msgid "Only cameras local to this scene can be deleted here"
+msgstr ""
+
 msgid "Orbit Left"
 msgstr "Nach links drehen"
 
@@ -4556,6 +4583,15 @@ msgstr "Luftansicht verlassen"
 msgid "Return from the aerial view to the camera"
 msgstr "Kehrt von der Luftansicht zur Kamera zurück"
 
+msgid "Set Aspect"
+msgstr "Seitenverhältnis festlegen"
+
+msgid "Apply a director-facing aspect preset to native render settings"
+msgstr "Wendet eine Seitenverhältnis-Voreinstellung für Regisseure auf die nativen Rendereinstellungen an"
+
+msgid "Aspect"
+msgstr "Aspekt"
+
 msgid "Custom Aspect Ratio"
 msgstr "Benutzerdefiniertes Seitenverhältnis"
 
@@ -4579,9 +4615,6 @@ msgstr "Kamera löschen"
 
 msgid "Remove this camera from the scene, along with the shots and camera motion that belong to it"
 msgstr "Entfernt diese Kamera zusammen mit den zugehörigen Shots und Kamerabewegungen aus der Szene"
-
-msgid "That camera is no longer in the file"
-msgstr "Diese Kamera ist nicht mehr in der Datei"
 
 msgid "Could not delete {name}: {error}"
 msgstr "{name} konnte nicht gelöscht werden: {error}"
@@ -4657,15 +4690,6 @@ msgstr "Wendet eine gängige Brennweiten-Voreinstellung auf die aktive Shot-Kame
 
 msgid "Lens"
 msgstr "Linse"
-
-msgid "Set Aspect"
-msgstr "Seitenverhältnis festlegen"
-
-msgid "Apply a director-facing aspect preset to native render settings"
-msgstr "Wendet eine Seitenverhältnis-Voreinstellung für Regisseure auf die nativen Rendereinstellungen an"
-
-msgid "Aspect"
-msgstr "Aspekt"
 
 msgid "Set Lens Type"
 msgstr "Objektivtyp festlegen"
@@ -6374,6 +6398,9 @@ msgstr "Videogenerierung"
 msgid "Upscale Video"
 msgstr "Video hochskalieren"
 
+msgid "Upscale Image"
+msgstr ""
+
 msgid "Generate Splat"
 msgstr "Splat generieren"
 
@@ -6722,6 +6749,183 @@ msgstr "Szenengenerierung fehlgeschlagen"
 msgid "Skipping '{name}': exported file is {size:.1f}MB (max {limit}MB)"
 msgstr "„{name}“ wird übersprungen: Die exportierte Datei ist {size:.1f}MB groß (max. {limit}MB)"
 
+msgid "Create a new image from the prompt"
+msgstr ""
+
+msgid "Describe your idea…"
+msgstr "Beschreiben Sie Ihre Idee…"
+
+msgid "Split into Layers"
+msgstr ""
+
+msgid "Separate the background and each element into full-size layers"
+msgstr ""
+
+msgid "Optional: which elements to separate"
+msgstr ""
+
+msgid "Cut Out"
+msgstr ""
+
+msgid "Cut out what you describe onto a transparent background"
+msgstr ""
+
+msgid "What to cut out, e.g. the red chair"
+msgstr ""
+
+msgid "Remove Background"
+msgstr ""
+
+msgid "Cut the subject out onto a transparent background"
+msgstr ""
+
+msgid "Optional: which subject to keep"
+msgstr ""
+
+msgid "Edit Masked Area"
+msgstr ""
+
+msgid "Change only the white area of the connected mask and keep every other pixel"
+msgstr ""
+
+msgid "What the masked area should become"
+msgstr ""
+
+msgid "Upscale"
+msgstr ""
+
+msgid "Upscale without changing the content, at the chosen resolution"
+msgstr ""
+
+msgid "Vectorize to SVG"
+msgstr ""
+
+msgid "Redraw as a layered SVG with editable text"
+msgstr ""
+
+msgid "Optional: how the vector version should look"
+msgstr ""
+
+msgid "Depth Map"
+msgstr "Tiefenkarte"
+
+msgid "A depth map aligned to the image"
+msgstr ""
+
+msgid "Optional: what to focus on"
+msgstr ""
+
+msgid "Normal Map"
+msgstr "Normalmap"
+
+msgid "A camera-space normal map aligned to the image"
+msgstr ""
+
+msgid "Instance Segmentation"
+msgstr ""
+
+msgid "Each object in its own flat colour, everything else black"
+msgstr ""
+
+msgid "Optional: which objects, e.g. each person"
+msgstr ""
+
+msgid "Describe what you want first"
+msgstr ""
+
+msgid "Connect an image to this node first"
+msgstr ""
+
+msgid "This purpose takes one image: connect only the image to work on"
+msgstr ""
+
+msgid "Too many images are connected for this purpose"
+msgstr ""
+
+msgid "Connect a mask to the Mask input (white = the area to change)"
+msgstr ""
+
+msgid "No enabled image model is available"
+msgstr "Kein aktiviertes Bildmodell verfügbar"
+
+msgid "Image generation failed"
+msgstr "Bildgenerierung fehlgeschlagen"
+
+msgid "Cut Out…"
+msgstr ""
+
+msgid "Upscale to 2K"
+msgstr ""
+
+msgid "Upscale without changing the content"
+msgstr ""
+
+msgid "Upscale to 4K"
+msgstr ""
+
+msgid "Upscale to 8K"
+msgstr ""
+
+msgid "Upscale without changing the content (costs more)"
+msgstr ""
+
+msgid "A grayscale depth map aligned to the image (near is white)"
+msgstr ""
+
+msgid "A tangent-space normal map aligned to the image"
+msgstr ""
+
+msgid "Vectorize to SVG…"
+msgstr ""
+
+msgid "Redraw the image as a layered SVG you can save"
+msgstr ""
+
+msgid "Edit Masked Area…"
+msgstr ""
+
+msgid "Change only the active mask's area and keep every other pixel"
+msgstr ""
+
+msgid "Make a mask on this image first (Magic Select, Box or Lasso)"
+msgstr ""
+
+msgid "The image has no pixels to upscale"
+msgstr ""
+
+msgid "The image is {width}x{height}; Image Upscale takes images up to {megapixels} megapixels"
+msgstr ""
+
+msgid "Upscaling {width}x{height} by {factor}x would pass the {megapixels} megapixel output limit; use a factor of {best}x or less"
+msgstr ""
+
+msgid "Image Upscale is not available right now"
+msgstr ""
+
+msgid "The selected upscale service needs a newer app version"
+msgstr "Der ausgewählte Hochskalierungsdienst erfordert eine neuere App-Version"
+
+msgid "No enabled image upscale model is available"
+msgstr ""
+
+msgid "The image file is {size} MB; Image Upscale takes files up to {limit} MB"
+msgstr ""
+
+msgid "Image upscale catalog config is incomplete"
+msgstr ""
+
+msgid "Choose one image to upscale"
+msgstr ""
+
+msgid "Upscale {name}"
+msgstr "{name} hochskalieren"
+
+msgid "Image upscale failed"
+msgstr ""
+
+msgid "Connect one image to the Upscale Image node"
+msgstr ""
+
 msgid "PBR generation failed"
 msgstr "PBR-Generierung fehlgeschlagen"
 
@@ -6748,6 +6952,9 @@ msgstr "Sowohl verfeinerte als auch Führungsmasken sind erforderlich"
 
 msgid "SAM3 result does not overlap the original lasso"
 msgstr "Das SAM3-Ergebnis überlappt nicht mit dem ursprünglichen Lasso"
+
+msgid "Mask Result"
+msgstr ""
 
 msgid "Cannot decode media preview"
 msgstr "Medienvorschau kann nicht dekodiert werden"
@@ -6830,6 +7037,9 @@ msgstr ""
 msgid "Re-unwrap the connected 3D mesh's UVs"
 msgstr ""
 
+msgid "Upscale the connected image up to 4x"
+msgstr ""
+
 msgid "Use Image Style Only"
 msgstr "Nur Bildstil verwenden"
 
@@ -6842,9 +7052,6 @@ msgstr "Geben Sie im Bildknoten einen Prompt ein"
 msgid "The selected image service needs a newer app version"
 msgstr "Der ausgewählte Bilddienst erfordert eine neuere App-Version"
 
-msgid "No enabled image model is available"
-msgstr "Kein aktiviertes Bildmodell verfügbar"
-
 msgid "Connect your character sheet to this card first"
 msgstr "Verbinden Sie zuerst Ihr Figurenblatt mit dieser Karte"
 
@@ -6853,9 +7060,6 @@ msgstr "Dieses Modell akzeptiert höchstens {count} Referenzbilder"
 
 msgid "This model does not accept reference images"
 msgstr "Dieses Modell akzeptiert keine Referenzbilder"
-
-msgid "Image generation failed"
-msgstr "Bildgenerierung fehlgeschlagen"
 
 msgid "Model Gen is unavailable in the generation catalog"
 msgstr "Modellgenerierung ist im Generierungskatalog nicht verfügbar"
@@ -6949,6 +7153,9 @@ msgstr "Verbinden Sie dies von einem 3D-Maschenknoten aus"
 
 msgid "Upscale Video needs one selected video"
 msgstr "„Video hochskalieren“ benötigt ein ausgewähltes Video"
+
+msgid "Upscale Image needs one selected image"
+msgstr ""
 
 msgid "Character Parts needs one selected image with component masks"
 msgstr "„Figurenteile“ benötigt ein ausgewähltes Bild mit Komponentenmasken"
@@ -7199,26 +7406,8 @@ msgstr "Rekonstruktionsauftrag konnte nicht übermittelt werden"
 msgid "No image provided"
 msgstr "Kein Bild angegeben"
 
-msgid "Image not uploaded"
-msgstr "Bild nicht hochgeladen"
-
-msgid "No request_id in response"
-msgstr "Keine request_id in der Antwort"
-
-msgid "Segmentation timed out; please try again"
-msgstr "Zeitüberschreitung bei der Segmentierung; bitte versuchen Sie es erneut"
-
-msgid "Empty mask response"
-msgstr "Leere Maskenantwort"
-
-msgid "Segmentation timed out"
-msgstr "Zeitüberschreitung bei der Segmentierung"
-
-msgid "Compression failed: {error}"
-msgstr "Komprimierung fehlgeschlagen: {error}"
-
-msgid "No job_id in response"
-msgstr "Keine job_id in der Antwort"
+msgid "Couldn't prepare the image"
+msgstr ""
 
 msgid "Unsupported splat file type '{ext}' (expected .spz or .ply)"
 msgstr "Nicht unterstützter Splat-Dateityp „{ext}“ (erwartet: .spz oder .ply)"
@@ -7340,17 +7529,11 @@ msgstr "Formate: {formats}"
 msgid "Video Upscale is not available right now"
 msgstr "Video-Hochskalierung ist derzeit nicht verfügbar"
 
-msgid "The selected upscale service needs a newer app version"
-msgstr "Der ausgewählte Hochskalierungsdienst erfordert eine neuere App-Version"
-
 msgid "No enabled video upscale model is available"
 msgstr "Kein aktiviertes Modell zur Video-Hochskalierung verfügbar"
 
 msgid "Video upscale catalog config is incomplete"
 msgstr "Die Katalogkonfiguration für die Video-Hochskalierung ist unvollständig"
-
-msgid "Upscale {name}"
-msgstr "{name} hochskalieren"
 
 msgid "Video upscale failed"
 msgstr "Video-Hochskalierung fehlgeschlagen"
@@ -7499,8 +7682,8 @@ msgstr "Wählen Sie ein Katalogmodell, das 2+ Referenzbilder unterstützt"
 msgid "Optional direction"
 msgstr "Optionale Anweisung"
 
-msgid "Each component job generates the selected number of distinct views from its cutout and lossless SAM3 mask"
-msgstr "Jeder Komponentenauftrag generiert die gewählte Anzahl unterschiedlicher Ansichten aus seinem Ausschnitt und seiner verlustfreien SAM3-Maske"
+msgid "Each component job generates the selected number of distinct views from its cutout and lossless mask"
+msgstr ""
 
 msgid "Generate {components} Component(s) × {views} View(s)"
 msgstr "{components} Komponente(n) × {views} Ansicht(en) generieren"
@@ -7685,8 +7868,8 @@ msgstr "Ob eine API-Anfrage zur Rechtecksegmentierung läuft"
 msgid "Box Select Has Selection"
 msgstr "Rechteckauswahl vorhanden"
 
-msgid "Whether a valid box selection exists for SAM processing"
-msgstr "Ob eine gültige Rechteckauswahl für die SAM-Verarbeitung vorhanden ist"
+msgid "Whether a valid box selection exists for AI segmentation"
+msgstr ""
 
 msgid "Lasso Select SAM Pending"
 msgstr "Lasso-Auswahl-SAM ausstehend"
@@ -7697,8 +7880,8 @@ msgstr "Ob eine API-Anfrage zur Lasso-/Maskensegmentierung läuft"
 msgid "Lasso Select Has Selection"
 msgstr "Lasso-Auswahl vorhanden"
 
-msgid "Whether a valid lasso selection exists for SAM refinement"
-msgstr "Ob eine gültige Lasso-Auswahl für die SAM-Verfeinerung vorhanden ist"
+msgid "Whether a valid lasso selection exists for AI refinement"
+msgstr ""
 
 msgid "Lasso Creates Nodes"
 msgstr "Lasso erstellt Knoten"
@@ -8132,6 +8315,30 @@ msgstr "Modell-Slug"
 msgid "Saved catalog model slug backing the Model dropdown"
 msgstr "Gespeicherter Katalog-Modell-Slug hinter dem Modell-Dropdown"
 
+msgid "What this node asks the image model to do"
+msgstr ""
+
+msgid "Purpose ID"
+msgstr ""
+
+msgid "Saved purpose (an image task name) backing the Purpose dropdown"
+msgstr ""
+
+msgid "Purpose Label"
+msgstr ""
+
+msgid "Show Purpose"
+msgstr ""
+
+msgid "The selected model offers purposes besides Generate"
+msgstr ""
+
+msgid "Prompt Placeholder"
+msgstr ""
+
+msgid "Untranslated hint the native prompt shows while empty"
+msgstr ""
+
 msgid "Node Schema"
 msgstr "Knotenschema"
 
@@ -8212,6 +8419,12 @@ msgstr "Ob eine losgelassene Verbindung das Fortsetzungsmenü geöffnet hat"
 
 msgid "Canvas position where the dragged link was released"
 msgstr "Position auf der Leinwand, an der die gezogene Verbindung losgelassen wurde"
+
+msgid "Image Tools"
+msgstr ""
+
+msgid "No image tools are available right now"
+msgstr ""
 
 msgid "Group name"
 msgstr "Gruppenname"
@@ -8443,6 +8656,12 @@ msgstr "Auswahlumriss"
 msgid "Original lasso polygon stored as normalized JSON coordinates"
 msgstr "Ursprüngliches Lasso-Polygon, gespeichert als normalisierte JSON-Koordinaten"
 
+msgid "On Result Card"
+msgstr ""
+
+msgid "Shown on its own result card, so the source image stays clean"
+msgstr ""
+
 msgid "Include Detail"
 msgstr "Detail einbeziehen"
 
@@ -8554,11 +8773,41 @@ msgstr "Anzeigebild"
 msgid "Cached image with segment overlays applied"
 msgstr "Zwischengespeichertes Bild mit angewendeten Segmentüberlagerungen"
 
+msgid "Mask View"
+msgstr ""
+
+msgid "Cut-out"
+msgstr ""
+
+msgid "Only the masked object, on transparency"
+msgstr ""
+
+msgid "Mask"
+msgstr "Maske"
+
+msgid "The mask in black and white"
+msgstr ""
+
+msgid "Overlay"
+msgstr "Überlagern"
+
+msgid "The source image with the mask drawn over it"
+msgstr ""
+
+msgid "Cut-out View"
+msgstr ""
+
+msgid "Mask View Image"
+msgstr ""
+
+msgid "Overlay View"
+msgstr ""
+
 msgid "Compressed Image"
 msgstr "Komprimiertes Bild"
 
-msgid "Compressed version of image used for SAM segmentation"
-msgstr "Komprimierte Version des Bildes für die SAM-Segmentierung"
+msgid "Compressed version of the image sent for AI segmentation"
+msgstr ""
 
 msgid "Scene Gen Job ID"
 msgstr "Auftrags-ID der Szenengenerierung"
@@ -8587,8 +8836,8 @@ msgstr "Dauerhafte Moodboard-Element-ID der Quell-Figurenreferenz"
 msgid "Component Source Segment"
 msgstr "Quellsegment der Komponente"
 
-msgid "Persistent SAM3 segment ID that guided this detail image"
-msgstr "Dauerhafte SAM3-Segment-ID, die dieses Detailbild gesteuert hat"
+msgid "Persistent segment ID that guided this detail image"
+msgstr ""
 
 msgid "Component Name"
 msgstr "Komponentenname"
@@ -9253,8 +9502,8 @@ msgstr "Anzahl der ausgewählten aktiven Segmente"
 msgid "Character Component Details"
 msgstr "Details der Charakterkomponenten"
 
-msgid "Settings for SAM3-guided component detail images"
-msgstr "Einstellungen für SAM3-gestützte Detailbilder von Komponenten"
+msgid "Settings for mask-guided component detail images"
+msgstr ""
 
 msgid "Image to 3D Subtab"
 msgstr "Unter-Tab „Bild zu 3D“"
@@ -9532,8 +9781,8 @@ msgstr "Multi-Lasso-Auswahl:"
 msgid "Draw another loop or press Enter to finish"
 msgstr "Weitere Schleife zeichnen oder zum Abschließen Enter drücken"
 
-msgid "Finish & Refine with SAM3"
-msgstr "Abschließen & mit SAM3 verfeinern"
+msgid "Finish & Refine with AI"
+msgstr ""
 
 msgid "No segments yet"
 msgstr "Noch keine Segmente"
@@ -9724,15 +9973,6 @@ msgstr "Letzten Strich rückgängig machen"
 msgid "Clear Annotations"
 msgstr "Anmerkungen entfernen"
 
-msgid "Node Templates"
-msgstr "Knotenvorlagen"
-
-msgid "Start with an editable node template"
-msgstr "Beginnt mit einer bearbeitbaren Knotenvorlage"
-
-msgid "Connect to load generation models"
-msgstr "Verbinden Sie sich, um Generierungsmodelle zu laden"
-
 msgid "Board"
 msgstr "Board"
 
@@ -9808,6 +10048,24 @@ msgstr ""
 msgid "Auto-rig started..."
 msgstr "Auto-Rig gestartet..."
 
+msgid "Agent Image Upscale"
+msgstr ""
+
+msgid "Upscale the named moodboard image with Topaz"
+msgstr ""
+
+msgid "bpy.data.images name of the moodboard still to upscale"
+msgstr ""
+
+msgid "Model slug from the catalog (empty = catalog default)"
+msgstr "Modell-Slug aus dem Katalog (leer = Katalogstandard)"
+
+msgid "The model's catalog parameters as a JSON object"
+msgstr ""
+
+msgid "Image upscale started..."
+msgstr ""
+
 msgid "Agent PBR Generation"
 msgstr "Agent-PBR-Generierung"
 
@@ -9819,9 +10077,6 @@ msgstr "Name des zu texturierenden Maschenobjekts in der Szene"
 
 msgid "Optional bpy.data.images name guiding the textures"
 msgstr "Optionaler bpy.data.images-Name, der die Texturen vorgibt"
-
-msgid "Model slug from the catalog (empty = catalog default)"
-msgstr "Modell-Slug aus dem Katalog (leer = Katalogstandard)"
 
 msgid "PBR generation started..."
 msgstr "PBR-Generierung gestartet..."
@@ -9910,9 +10165,6 @@ msgstr ""
 msgid "Comma-separated bpy.data.images names of moodboard movies"
 msgstr ""
 
-msgid "The model's catalog parameters as a JSON object"
-msgstr ""
-
 msgid "Video generation started..."
 msgstr ""
 
@@ -9949,8 +10201,8 @@ msgstr "Entfernt alle Anmerkungsstriche aus dem ausgewählten Bild."
 msgid "Identify and Select"
 msgstr "Erkennen und auswählen"
 
-msgid "Identify and select objects within box using SAM"
-msgstr "Erkennt und wählt Objekte innerhalb des Rechtecks mit SAM aus"
+msgid "Cut out the object inside the box with AI"
+msgstr ""
 
 msgid "No target image"
 msgstr "Kein Zielbild"
@@ -10420,6 +10672,54 @@ msgstr "Bild aus der Zwischenablage eingefügt"
 msgid "Failed to save clipboard image: {error}"
 msgstr "Bild aus der Zwischenablage konnte nicht gespeichert werden: {error}"
 
+msgid "Save SVG"
+msgstr ""
+
+msgid "Save the selected Vectorize result as an SVG file"
+msgstr ""
+
+msgid "Select a Vectorize result first"
+msgstr ""
+
+msgid "Couldn't save the SVG: {error}"
+msgstr ""
+
+msgid "SVG saved"
+msgstr ""
+
+msgid "Image Tool"
+msgstr ""
+
+msgid "Run an image tool on the selected image"
+msgstr ""
+
+msgid "Describe"
+msgstr ""
+
+msgid "What to cut out, which elements to split, or what the masked area should become"
+msgstr ""
+
+msgid "Run"
+msgstr ""
+
+msgid "e.g. the red chair"
+msgstr ""
+
+msgid "e.g. a blue ceramic mug"
+msgstr ""
+
+msgid "Select one image first"
+msgstr ""
+
+msgid "No image model offers this tool right now"
+msgstr ""
+
+msgid "This is already running"
+msgstr ""
+
+msgid "Image tool failed"
+msgstr ""
+
 msgid "Generate 3D Model"
 msgstr "3D-Modell generieren"
 
@@ -10588,8 +10888,8 @@ msgstr "Referenzbild nicht gefunden"
 msgid "Refine Selection"
 msgstr "Auswahl verfeinern"
 
-msgid "Refine lasso selection using SAM"
-msgstr "Verfeinert die Lasso-Auswahl mit SAM"
+msgid "Refine the lasso selection into a clean cut-out with AI"
+msgstr ""
 
 msgid "No valid lasso loops"
 msgstr "Keine gültigen Lasso-Schleifen"
@@ -10744,8 +11044,8 @@ msgstr "Löscht ein Segment"
 msgid "Upload for Segmentation"
 msgstr "Für Segmentierung hochladen"
 
-msgid "Upload image for AI segmentation"
-msgstr "Lädt das Bild für die KI-Segmentierung hoch"
+msgid "Prepare the image for AI segmentation"
+msgstr ""
 
 msgid "Image Index"
 msgstr "Bildindex"
@@ -10776,6 +11076,24 @@ msgstr "Werkzeug „Magische Auswahl“"
 
 msgid "Activate Magic Select - click on image to segment object with AI"
 msgstr "Aktiviert die Magische Auswahl – klicken Sie auf das Bild, um ein Objekt mit KI zu segmentieren"
+
+msgid "Original + Overlay"
+msgstr ""
+
+msgid "Result View"
+msgstr ""
+
+msgid "Show this result as the cut-out, the black-and-white mask, or the original with the mask over it"
+msgstr ""
+
+msgid "Show"
+msgstr ""
+
+msgid "Set Result View"
+msgstr ""
+
+msgid "Change what this mask result card shows"
+msgstr ""
 
 msgid "Select Mesh"
 msgstr "Masche auswählen"
@@ -11080,6 +11398,9 @@ msgstr "Nichts aufzuräumen"
 msgid "Tidied {moved} item(s)"
 msgstr "{moved} Element(e) aufgeräumt"
 
+msgid "What this node asks the model to do: generate a new image, or work on the connected image (split into layers, cut out, upscale and more)."
+msgstr ""
+
 msgid "Node Settings"
 msgstr "Knoteneinstellungen"
 
@@ -11130,6 +11451,9 @@ msgstr "Segment zu 3D"
 
 msgid "Open segment to 3D dialog for image segmentation and scene generation"
 msgstr "Öffnet den Segment-zu-3D-Dialog zur Bildsegmentierung und Szenengenerierung"
+
+msgid "Finish & Refine with SAM3"
+msgstr "Abschließen & mit SAM3 verfeinern"
 
 msgid "Segments ({count}):"
 msgstr ""
@@ -13795,9 +14119,6 @@ msgstr "Ebene"
 msgid "Create new layer with baked image"
 msgstr "Erstellt eine neue Ebene mit dem gebackenen Bild"
 
-msgid "Mask"
-msgstr "Maske"
-
 msgid "Create new mask with baked image"
 msgstr "Erstellt eine neue Maske mit dem gebackenen Bild"
 
@@ -15140,9 +15461,6 @@ msgstr "Alle Kanäle"
 msgid "Bump Map"
 msgstr "Bump-Map"
 
-msgid "Normal Map"
-msgstr "Normalmap"
-
 msgid "Bump + Normal Map"
 msgstr "Bump- + Normalmap"
 
@@ -16060,9 +16378,6 @@ msgid "Generate Mask with AI"
 msgstr ""
 
 msgid "Describe where the layer should show; AI generates a grayscale mask for it"
-msgstr ""
-
-msgid "Describe"
 msgstr ""
 
 msgid "What the mask shows, e.g. rust streaks, moss patches, chipped paint"
@@ -18093,9 +18408,6 @@ msgstr "Subtrahieren"
 
 msgid "Screen"
 msgstr "Negativ Multiplizieren"
-
-msgid "Overlay"
-msgstr "Überlagern"
 
 msgid "Darken"
 msgstr "Abdunkeln"
@@ -20190,23 +20502,26 @@ msgstr "Markierung auf {name} hinzugefügt"
 msgid "no 3D viewport is open"
 msgstr "kein 3D-Ansichtsfenster geöffnet"
 
-msgid "the viewport is in camera view"
-msgstr "das Ansichtsfenster ist in der Kameraansicht"
-
 msgid "the viewport could not be frozen"
 msgstr "das Ansichtsfenster konnte nicht eingefroren werden"
 
 msgid "Cannot sketch: {reason}"
 msgstr "Skizzieren nicht möglich: {reason}"
 
-msgid "Open a 3D viewport outside camera view (Numpad 0 leaves it), then try again."
-msgstr "Öffnen Sie ein 3D-Ansichtsfenster außerhalb der Kameraansicht (Numpad 0 verlässt sie) und versuchen Sie es erneut."
+msgid "Open a 3D viewport, then try again."
+msgstr ""
 
 msgid "Sketch Viewport"
 msgstr "Im Ansichtsfenster skizzieren"
 
 msgid "Draw what to build or circle what to change on the 3D view. The Agent minimizes and shows your typed instructions. Enter sends; Escape or Done opens the drawing preview"
 msgstr "Zeichnen Sie in der 3D-Ansicht, was erstellt werden soll, oder kreisen Sie ein, was geändert werden soll. Der Agent wird minimiert und zeigt Ihre eingegebenen Anweisungen. Enter sendet; Escape oder Fertig öffnet die Zeichnungsvorschau"
+
+msgid "Finish Sketch"
+msgstr ""
+
+msgid "Finish sketching and show the drawing preview, keeping your instructions"
+msgstr ""
 
 msgid "Undo Last Mark"
 msgstr "Letzte Markierung rückgängig machen"
@@ -20231,9 +20546,6 @@ msgstr "Friert das Ansichtsfenster ein, um darauf Markierungen für den Agenten 
 
 msgid "No 3D viewport to mark"
 msgstr "Kein 3D-Ansichtsfenster zum Markieren"
-
-msgid "Leave camera view (Numpad 0) before marking"
-msgstr "Verlassen Sie vor dem Markieren die Kameraansicht (Numpad 0)"
 
 msgid "Could not freeze the viewport"
 msgstr "Das Ansichtsfenster konnte nicht eingefroren werden"
@@ -20718,9 +21030,6 @@ msgstr "Ob generierte Materialien angewendet wurden"
 msgid "Last error message from Lookdev 360 generation"
 msgstr "Letzte Fehlermeldung der Lookdev-360-Generierung"
 
-msgid "Depth Map"
-msgstr "Tiefenkarte"
-
 msgid "Depth map image for lookdev generation"
 msgstr "Tiefenkartenbild für die Lookdev-Generierung"
 
@@ -20975,6 +21284,9 @@ msgstr "Eingabe konnte nicht gesendet werden"
 
 msgid "Failed to send message"
 msgstr "Nachricht konnte nicht gesendet werden"
+
+msgid "I created “{scene}”. You can open it from Scene tabs."
+msgstr ""
 
 msgid "You're out of credits"
 msgstr "Ihre Credits sind aufgebraucht"
@@ -21780,6 +22092,9 @@ msgstr "Sendet eine Chatnachricht über WebSocket"
 
 msgid "Send shortcut text while preserving the main composer draft"
 msgstr "Sendet Kurzbefehlstext und behält den Entwurf im Haupteingabefeld bei"
+
+msgid "Leave draft text, media, and viewport marks in the composer"
+msgstr ""
 
 msgid "Converting handwriting…"
 msgstr "Handschrift wird umgewandelt…"
@@ -26565,6 +26880,12 @@ msgstr ""
 msgid "The account has no plan: ask for a subscription instead of an upgrade"
 msgstr ""
 
+msgid "Not enough memory to separate mesh"
+msgstr ""
+
+msgid "Not enough memory to allocate the bake pixel buffer"
+msgstr ""
+
 msgid "Add a Paint Layer in the Layers panel to start painting"
 msgstr "Fügen Sie im Ebenen-Panel eine Malebene hinzu, um mit dem Malen zu beginnen"
 
@@ -27603,6 +27924,12 @@ msgstr ""
 "\n"
 "Den Namen dieses Bildes oder Videos direkt hier darüber bearbeiten. Enter übernimmt, Escape behält den alten Namen."
 
+msgid ""
+"Result View\n"
+"\n"
+"Show this result as the cut-out, the mask in black and white, or the original image with the mask drawn over it."
+msgstr ""
+
 msgid "Model unavailable"
 msgstr ""
 
@@ -27638,9 +27965,6 @@ msgstr ""
 "Bearbeiten\n"
 "\n"
 "Zeigt Einstellungen und Prompt dieses Knotens, damit er angepasst und erneut ausgeführt werden kann."
-
-msgid "Describe your idea…"
-msgstr "Beschreiben Sie Ihre Idee…"
 
 msgid ""
 "Prompt\n"
@@ -27990,6 +28314,27 @@ msgstr "Platziert einen bearbeitbaren Knoten dort, wo die Vorlage abgelegt wird"
 msgid "Template to place"
 msgstr "Zu platzierende Vorlage"
 
+msgid "Show the next node templates"
+msgstr ""
+
+msgid "Show the previous node templates"
+msgstr ""
+
+msgid "Scroll the node templates"
+msgstr ""
+
+msgid "Scroll Node Templates"
+msgstr ""
+
+msgid "Delta"
+msgstr "Delta"
+
+msgid "Wheel notches, positive scrolls toward the end"
+msgstr ""
+
+msgid "Bring the next cut-off template into view: 1 forward, -1 back"
+msgstr ""
+
 msgid "Nothing to play: not a video"
 msgstr ""
 
@@ -28253,9 +28598,6 @@ msgstr "Agenten-Panel scrollen"
 
 msgid "Scroll the parallel agent cards"
 msgstr "Scrollt die parallelen Agentenkarten"
-
-msgid "Delta"
-msgstr "Delta"
 
 msgid "Scroll steps; positive scrolls towards later agents"
 msgstr "Scrollschritte; positive Werte scrollen zu späteren Agenten"
@@ -28861,6 +29203,9 @@ msgid "Reveal Scenes Drawer"
 msgstr ""
 
 msgid "Slide out the scene tabs without toggling an open drawer"
+msgstr ""
+
+msgid "Optional ID session_uid of the scene card to bring into view"
 msgstr ""
 
 msgid "Toggle Scenes Drawer"

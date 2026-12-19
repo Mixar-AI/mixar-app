@@ -69,6 +69,7 @@ def executor_module(monkeypatch):
 
 def _mocked_bpy(monkeypatch, executor_module, **kwargs):
     bpy_mod = MagicMock(name="bpy")
+    bpy_mod.ops.ed.undo_push.return_value = {"FINISHED"}
     if "undo_side_effect" in kwargs:
         bpy_mod.ops.ed.undo_push.side_effect = kwargs["undo_side_effect"]
     bpy_mod.context.window_manager.windows = kwargs.get("windows", [])
@@ -205,7 +206,7 @@ def test_push_checkpoint_retries_inside_window_context(executor_module, monkeypa
     bpy_mod = _mocked_bpy(
         monkeypatch,
         executor_module,
-        undo_side_effect=[RuntimeError("operator poll failed"), MagicMock()],
+        undo_side_effect=[RuntimeError("operator poll failed"), {"FINISHED"}],
         windows=[window],
     )
     executor = executor_module.ScriptExecutor()
@@ -311,6 +312,34 @@ def test_failed_push_never_aborts_is_retried_and_logged_once_per_turn(
         if "Undo checkpoint failed" in str(call)
     ]
     assert len(warnings) == 2
+
+
+def test_cancelled_undo_push_is_reported_and_the_next_edit_retries(executor_module, monkeypatch):
+    bpy_mod = _mocked_bpy(
+        monkeypatch, executor_module, undo_side_effect=[{"CANCELLED"}, {"FINISHED"}]
+    )
+    executor = executor_module.ScriptExecutor()
+    executor.begin_agent_turn("s1")
+
+    first = executor.execute("bpy.ops.mixar.probe()", session_id="s1")
+    second = executor.execute("bpy.ops.mixar.probe()", session_id="s1")
+
+    assert first.success and second.success
+    assert "Undo checkpoint unavailable" in first.output
+    assert "Undo checkpoint unavailable" not in second.output
+    assert _undo_pushes(bpy_mod) == 2
+    assert executor._turns["s1"][0] == 1
+
+
+def test_cancelled_undo_retries_using_a_window(executor_module, monkeypatch):
+    window = MagicMock()
+    bpy_mod = _mocked_bpy(
+        monkeypatch, executor_module, windows=[window],
+        undo_side_effect=[{"CANCELLED"}, {"FINISHED"}],
+    )
+    executor = executor_module.ScriptExecutor()
+    assert executor._push_undo_for_script() is True
+    bpy_mod.context.temp_override.assert_called_once_with(window=window)
 
 
 # --------------------------------------------------------------------------- #

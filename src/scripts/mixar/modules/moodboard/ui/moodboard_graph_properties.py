@@ -76,6 +76,8 @@ def capability_for_action(action_type: str) -> str:
         return "video_gen"
     if action_type == 'VIDEO_UPSCALE':
         return "video_upscale"
+    if action_type == 'IMAGE_UPSCALE':
+        return "image_upscale"
     if action_type == 'WORLD_LABS':
         return "world_labs"
     if action_type == 'CHARACTER_PARTS':
@@ -90,6 +92,8 @@ def capability_for_action(action_type: str) -> str:
 from .moodboard_graph_dropdowns import (  # noqa: F401  (re-exported)
     _model_changed,
     _model_items,
+    _purpose_changed,
+    _purpose_items,
     _service_changed,
     _service_items,
     refresh_node_dropdown_labels,
@@ -314,6 +318,32 @@ class MixieMoodboardActionNode(PropertyGroup):
         description="Saved catalog model slug backing the Model dropdown",
         default="",
         maxlen=GRAPH_MODEL_SLUG_MAXLEN,
+    )
+    # Generate Image only: what the run asks the model to do (core/image_purpose).
+    # Same split as Model: the dynamic enum is display state; purpose_id is saved.
+    purpose: EnumProperty(
+        name="Purpose",
+        description="What this node asks the image model to do",
+        items=_purpose_items,
+        update=_purpose_changed,
+    )
+    purpose_id: StringProperty(
+        name="Purpose ID",
+        description="Saved purpose (an image task name) backing the Purpose dropdown",
+        default="generate",
+        maxlen=GRAPH_MODEL_SLUG_MAXLEN,
+    )
+    purpose_label: StringProperty(name="Purpose Label", default="", maxlen=GRAPH_LABEL_MAXLEN)
+    show_purpose: BoolProperty(
+        name="Show Purpose",
+        description="The selected model offers purposes besides Generate",
+        default=False,
+    )
+    prompt_placeholder: StringProperty(
+        name="Prompt Placeholder",
+        description="Untranslated hint the native prompt shows while empty",
+        default="",
+        maxlen=GRAPH_LABEL_MAXLEN,
     )
     schema_json: StringProperty(
         name="Node Schema",

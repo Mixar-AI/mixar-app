@@ -9,10 +9,13 @@ Large payloads (PNG pixels, export reports) travel as FILES in the job folder;
 a line only names them. No ``bpy``.
 
 Parent -> worker (stdin):
-    {"type": "job", "job": <id>, "kind": "preview"|"export", "snapshot": <path>,
+    {"type": "job", "job": <id>, "kind": "preview"|"export"|"reference", "snapshot": <path>,
      "scene": <name>, "view_layer": <name>, "params": {...}, "out": <path>,
      "images": <path or "">}
     {"type": "quit"}
+
+A ``reference`` job's ``snapshot`` is another scene file the agent reads (not a
+snapshot of the user's document); ``params.op`` is inspect | view | query.
 
 Worker -> parent (stdout):
     {"type": "ready", "pid": int, "boot_s": float}
@@ -24,7 +27,7 @@ Worker -> parent (stdout):
 import json
 
 MARK = "@@MIXAR_RENDER_WORKER@@"
-JOB_KINDS = ("preview", "export")
+JOB_KINDS = ("preview", "export", "reference")
 
 
 def encode(message: dict) -> str:

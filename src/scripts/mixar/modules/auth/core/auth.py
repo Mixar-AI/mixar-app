@@ -7,6 +7,7 @@ Authentication utilities for Mixar
 """
 
 import base64
+from contextlib import contextmanager
 import hashlib
 import json
 import platform
@@ -460,10 +461,26 @@ def login(username, password):
 # while separately caching its result for a few seconds to collapse a burst of
 # waiting threads.
 _refresh_lock = threading.Lock()
+_credential_generation = 0
 _last_refresh = None
 _pending_refresh = None
 _REFRESH_SUCCESS_REUSE_WINDOW = 10.0  # seconds
 _REFRESH_FAILURE_COALESCE_WINDOW = 3.0  # seconds
+
+
+@contextmanager
+def try_credential_generation():
+    """Fence a short handoff against credential changes without waiting for refresh.
+
+    Yield None when busy. Never read credentials or wait on a worker inside this block.
+    """
+    if not _refresh_lock.acquire(blocking=False):
+        yield None
+        return
+    try:
+        yield _credential_generation
+    finally:
+        _refresh_lock.release()
 
 
 def _clear_refresh_state():
@@ -474,7 +491,9 @@ def _clear_refresh_state():
 
 def _clear_refresh_state_locked():
     """Clear process and durable attempt state while holding ``_refresh_lock``."""
-    global _last_refresh, _pending_refresh
+    global _last_refresh, _pending_refresh, _credential_generation
+    # Explicit login, logout and completed refreshes all clear state under this lock.
+    _credential_generation += 1
     _last_refresh = None
     _pending_refresh = None
     return _delete_persisted_refresh_attempt()
@@ -536,7 +555,7 @@ def _get_or_create_refresh_attempt_locked(refresh_token):
     return _pending_refresh
 
 
-def refresh_access_token():
+def refresh_access_token(rejected_token=None):
     """
     Refresh the access token using the stored refresh token.
 
@@ -557,7 +576,8 @@ def refresh_access_token():
             completed_at, cached_credentials, cached_result, reuse_window = _last_refresh
             age = time.monotonic() - completed_at
             if cached_credentials == credentials and 0 <= age < reuse_window:
-                return cached_result
+                if not (rejected_token and cached_result.get("token") == rejected_token):
+                    return cached_result
 
         refresh_token = credentials[1]
         if not refresh_token:
@@ -815,7 +835,8 @@ def get_user_info():
         # Handle 401 with automatic token refresh
         if response.status_code == 401:
             logger.debug("Got 401 in get_user_info, attempting token refresh")
-            refresh_result = refresh_access_token()
+            from .revocation import refresh_after_401
+            refresh_result = refresh_after_401(response, headers, refresh_access_token)
 
             if refresh_result.get("success"):
                 # Retry with new token

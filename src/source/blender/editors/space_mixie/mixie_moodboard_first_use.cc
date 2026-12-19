@@ -96,7 +96,7 @@ static bool moodboard_first_use_layout(Scene *scene, const ScrArea *area, ARegio
   rcti anchor;
   if (width < 225 * s || height < 275 * s ||
       !first_shortcut(region, anchor, layout.title, layout.icon)) {
-    /* Narrow drawers retain readable copy and the real + menu. */
+    /* Narrow drawers retain readable copy; the strip still scrolls to every template. */
     return true;
   }
   layout.ghost = true;

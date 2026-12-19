@@ -357,7 +357,8 @@ class ConnectionManager:
         ) -> Optional[dict]:
             """Queue script for main thread execution (non-blocking)."""
             request_sid = (agent_ctx or {}).get("chat_session_id") or session_id or ""
-            if not session.has_active_session(request_sid):
+            from mixar.modules.mcp_bridge.core.lease import is_inspection
+            if not session.has_active_session(request_sid) and not is_inspection(request_sid, agent_ctx):
                 logger.warning(
                     "Rejecting script %s (id: %s) — no active agent session",
                     tool_name, request_id,

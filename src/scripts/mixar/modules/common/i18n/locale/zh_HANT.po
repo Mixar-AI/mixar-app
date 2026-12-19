@@ -843,6 +843,12 @@ msgstr "佇列捲動位置"
 msgid "Reference scroll position"
 msgstr "參考捲動位置"
 
+msgid "Christmas Theme"
+msgstr ""
+
+msgid "Let it snow in the Agent island and give its status pill a Santa hat"
+msgstr ""
+
 msgid "Dismiss Agent Card"
 msgstr "關閉智慧代理卡片"
 
@@ -953,6 +959,9 @@ msgstr "預覽工作程序在算繪此素材前已結束"
 msgid "{count} assets were not rendered (worker exited early)"
 msgstr "{count} 個素材未算繪（工作程序提前結束）"
 
+msgid "No trained model found. Please train first."
+msgstr "找不到已訓練的模型。請先進行訓練。"
+
 msgid "Server returned {status}"
 msgstr "伺服器回傳 {status}"
 
@@ -1015,6 +1024,9 @@ msgstr "已選取 {count} / {total} 個"
 
 msgid "None"
 msgstr "無"
+
+msgid "Scanning libraries…"
+msgstr "正在掃描藏庫…"
 
 msgid "Counts show after Refresh; only ticked libraries are trained"
 msgstr "重新整理後會顯示數量；只會訓練已勾選的藏庫"
@@ -1169,9 +1181,6 @@ msgstr "無法檢查狀態"
 msgid "Embeddings are up to date"
 msgstr "嵌入向量已是最新"
 
-msgid "No trained model found. Please train first."
-msgstr "找不到已訓練的模型。請先進行訓練。"
-
 msgid "No matching assets found"
 msgstr "找不到相符的素材"
 
@@ -1193,8 +1202,8 @@ msgstr ""
 msgid "Starting…"
 msgstr "正在開始…"
 
-msgid "Scanning libraries…"
-msgstr "正在掃描藏庫…"
+msgid "Training cancelled — nothing was changed"
+msgstr "已取消訓練——未做任何變更"
 
 msgid "No libraries selected — tick the libraries to train in the list below, then train"
 msgstr "未選取藏庫——請在下方列表中勾選要訓練的藏庫，然後進行訓練"
@@ -1252,9 +1261,6 @@ msgstr "正在完成上傳與嵌入…"
 
 msgid "Cancelled — saving the {count} finished assets…"
 msgstr "已取消——正在儲存已完成的 {count} 個素材…"
-
-msgid "Training cancelled — nothing was changed"
-msgstr "已取消訓練——未做任何變更"
 
 msgid "uploaded {count}"
 msgstr "已上傳 {count} 個"
@@ -3266,6 +3272,9 @@ msgstr ""
 msgid "Shared across Zen, Engine and Texturing workspaces."
 msgstr ""
 
+msgid "Snow in the Agent island and a Santa hat on its status pill."
+msgstr ""
+
 msgid "Workspace Backgrounds"
 msgstr ""
 
@@ -3458,6 +3467,15 @@ msgstr ""
 msgid "Mixar will update once its background tasks finish"
 msgstr ""
 
+msgid "Render worker"
+msgstr ""
+
+msgid "Asset preview worker"
+msgstr ""
+
+msgid "Local model server"
+msgstr ""
+
 msgid "In-app updates aren't supported on this platform"
 msgstr "此平台不支援應用程式內更新"
 
@@ -3641,7 +3659,10 @@ msgstr ""
 msgid "Finishing background work"
 msgstr ""
 
-msgid "The update starts automatically when Mixar's background tasks finish."
+msgid "The update starts when this work finishes: {work}."
+msgstr ""
+
+msgid "Still running: {work}. Click Restart & Update when it finishes."
 msgstr ""
 
 msgid "Mixar is finishing an update"
@@ -4325,6 +4346,12 @@ msgstr "原地轉身 180 度"
 msgid "Stay in place with a gentle breathing sway"
 msgstr "停留原地，帶有輕柔的呼吸擺動"
 
+msgid "That camera is no longer in the scene"
+msgstr ""
+
+msgid "Only cameras local to this scene can be deleted here"
+msgstr ""
+
 msgid "Orbit Left"
 msgstr "向左繞軌"
 
@@ -4556,6 +4583,15 @@ msgstr "離開鳥瞰視圖"
 msgid "Return from the aerial view to the camera"
 msgstr "從鳥瞰視圖返回相機"
 
+msgid "Set Aspect"
+msgstr "設定寬長比"
+
+msgid "Apply a director-facing aspect preset to native render settings"
+msgstr "將導演用的寬長比預設集套用至原生算繪設定"
+
+msgid "Aspect"
+msgstr "寬長比"
+
 msgid "Custom Aspect Ratio"
 msgstr "自訂寬長比"
 
@@ -4579,9 +4615,6 @@ msgstr "刪除相機"
 
 msgid "Remove this camera from the scene, along with the shots and camera motion that belong to it"
 msgstr "從場景中移除此相機，以及屬於它的鏡頭和相機運動"
-
-msgid "That camera is no longer in the file"
-msgstr "該相機已不在檔案中"
 
 msgid "Could not delete {name}: {error}"
 msgstr "無法刪除 {name}：{error}"
@@ -4657,15 +4690,6 @@ msgstr "將常用的焦距預設集套用至作用中鏡頭相機"
 
 msgid "Lens"
 msgstr "鏡頭"
-
-msgid "Set Aspect"
-msgstr "設定寬長比"
-
-msgid "Apply a director-facing aspect preset to native render settings"
-msgstr "將導演用的寬長比預設集套用至原生算繪設定"
-
-msgid "Aspect"
-msgstr "寬長比"
 
 msgid "Set Lens Type"
 msgstr "設定透鏡類型"
@@ -6374,6 +6398,9 @@ msgstr "視訊生成"
 msgid "Upscale Video"
 msgstr "放大視訊"
 
+msgid "Upscale Image"
+msgstr ""
+
 msgid "Generate Splat"
 msgstr "生成潑濺"
 
@@ -6722,6 +6749,183 @@ msgstr "場景生成失敗"
 msgid "Skipping '{name}': exported file is {size:.1f}MB (max {limit}MB)"
 msgstr "略過「{name}」：匯出的檔案為 {size:.1f}MB（上限 {limit}MB）"
 
+msgid "Create a new image from the prompt"
+msgstr ""
+
+msgid "Describe your idea…"
+msgstr "描述你的構想…"
+
+msgid "Split into Layers"
+msgstr ""
+
+msgid "Separate the background and each element into full-size layers"
+msgstr ""
+
+msgid "Optional: which elements to separate"
+msgstr ""
+
+msgid "Cut Out"
+msgstr ""
+
+msgid "Cut out what you describe onto a transparent background"
+msgstr ""
+
+msgid "What to cut out, e.g. the red chair"
+msgstr ""
+
+msgid "Remove Background"
+msgstr ""
+
+msgid "Cut the subject out onto a transparent background"
+msgstr ""
+
+msgid "Optional: which subject to keep"
+msgstr ""
+
+msgid "Edit Masked Area"
+msgstr ""
+
+msgid "Change only the white area of the connected mask and keep every other pixel"
+msgstr ""
+
+msgid "What the masked area should become"
+msgstr ""
+
+msgid "Upscale"
+msgstr ""
+
+msgid "Upscale without changing the content, at the chosen resolution"
+msgstr ""
+
+msgid "Vectorize to SVG"
+msgstr ""
+
+msgid "Redraw as a layered SVG with editable text"
+msgstr ""
+
+msgid "Optional: how the vector version should look"
+msgstr ""
+
+msgid "Depth Map"
+msgstr "深度圖"
+
+msgid "A depth map aligned to the image"
+msgstr ""
+
+msgid "Optional: what to focus on"
+msgstr ""
+
+msgid "Normal Map"
+msgstr "法線映射"
+
+msgid "A camera-space normal map aligned to the image"
+msgstr ""
+
+msgid "Instance Segmentation"
+msgstr ""
+
+msgid "Each object in its own flat colour, everything else black"
+msgstr ""
+
+msgid "Optional: which objects, e.g. each person"
+msgstr ""
+
+msgid "Describe what you want first"
+msgstr ""
+
+msgid "Connect an image to this node first"
+msgstr ""
+
+msgid "This purpose takes one image: connect only the image to work on"
+msgstr ""
+
+msgid "Too many images are connected for this purpose"
+msgstr ""
+
+msgid "Connect a mask to the Mask input (white = the area to change)"
+msgstr ""
+
+msgid "No enabled image model is available"
+msgstr "沒有可用的已啟用影像模型"
+
+msgid "Image generation failed"
+msgstr "影像生成失敗"
+
+msgid "Cut Out…"
+msgstr ""
+
+msgid "Upscale to 2K"
+msgstr ""
+
+msgid "Upscale without changing the content"
+msgstr ""
+
+msgid "Upscale to 4K"
+msgstr ""
+
+msgid "Upscale to 8K"
+msgstr ""
+
+msgid "Upscale without changing the content (costs more)"
+msgstr ""
+
+msgid "A grayscale depth map aligned to the image (near is white)"
+msgstr ""
+
+msgid "A tangent-space normal map aligned to the image"
+msgstr ""
+
+msgid "Vectorize to SVG…"
+msgstr ""
+
+msgid "Redraw the image as a layered SVG you can save"
+msgstr ""
+
+msgid "Edit Masked Area…"
+msgstr ""
+
+msgid "Change only the active mask's area and keep every other pixel"
+msgstr ""
+
+msgid "Make a mask on this image first (Magic Select, Box or Lasso)"
+msgstr ""
+
+msgid "The image has no pixels to upscale"
+msgstr ""
+
+msgid "The image is {width}x{height}; Image Upscale takes images up to {megapixels} megapixels"
+msgstr ""
+
+msgid "Upscaling {width}x{height} by {factor}x would pass the {megapixels} megapixel output limit; use a factor of {best}x or less"
+msgstr ""
+
+msgid "Image Upscale is not available right now"
+msgstr ""
+
+msgid "The selected upscale service needs a newer app version"
+msgstr "所選的放大服務需要較新的應用程式版本"
+
+msgid "No enabled image upscale model is available"
+msgstr ""
+
+msgid "The image file is {size} MB; Image Upscale takes files up to {limit} MB"
+msgstr ""
+
+msgid "Image upscale catalog config is incomplete"
+msgstr ""
+
+msgid "Choose one image to upscale"
+msgstr ""
+
+msgid "Upscale {name}"
+msgstr "放大 {name}"
+
+msgid "Image upscale failed"
+msgstr ""
+
+msgid "Connect one image to the Upscale Image node"
+msgstr ""
+
 msgid "PBR generation failed"
 msgstr "PBR 生成失敗"
 
@@ -6748,6 +6952,9 @@ msgstr "需要精修遮罩與引導遮罩"
 
 msgid "SAM3 result does not overlap the original lasso"
 msgstr "SAM3 結果與原始套索不重疊"
+
+msgid "Mask Result"
+msgstr ""
 
 msgid "Cannot decode media preview"
 msgstr "無法解碼媒體預覽"
@@ -6830,6 +7037,9 @@ msgstr ""
 msgid "Re-unwrap the connected 3D mesh's UVs"
 msgstr ""
 
+msgid "Upscale the connected image up to 4x"
+msgstr ""
+
 msgid "Use Image Style Only"
 msgstr "僅使用影像風格"
 
@@ -6842,9 +7052,6 @@ msgstr "請在影像節點中輸入提示詞"
 msgid "The selected image service needs a newer app version"
 msgstr "所選的影像服務需要較新的應用程式版本"
 
-msgid "No enabled image model is available"
-msgstr "沒有可用的已啟用影像模型"
-
 msgid "Connect your character sheet to this card first"
 msgstr "請先將你的角色設定圖連接至此卡片"
 
@@ -6853,9 +7060,6 @@ msgstr "此模型最多接受 {count} 張參考影像"
 
 msgid "This model does not accept reference images"
 msgstr "此模型不接受參考影像"
-
-msgid "Image generation failed"
-msgstr "影像生成失敗"
 
 msgid "Model Gen is unavailable in the generation catalog"
 msgstr "生成編目中無法使用「模型生成」"
@@ -6949,6 +7153,9 @@ msgstr "請從 3D 網格節點連接此項"
 
 msgid "Upscale Video needs one selected video"
 msgstr "「放大視訊」需要一個選取的視訊"
+
+msgid "Upscale Image needs one selected image"
+msgstr ""
 
 msgid "Character Parts needs one selected image with component masks"
 msgstr "「角色部件」需要一張選取的、帶有元件遮罩的影像"
@@ -7199,26 +7406,8 @@ msgstr "無法提交重建任務"
 msgid "No image provided"
 msgstr "未提供影像"
 
-msgid "Image not uploaded"
-msgstr "影像未上傳"
-
-msgid "No request_id in response"
-msgstr "回應中沒有 request_id"
-
-msgid "Segmentation timed out; please try again"
-msgstr "分割逾時；請再試一次"
-
-msgid "Empty mask response"
-msgstr "遮罩回應為空"
-
-msgid "Segmentation timed out"
-msgstr "分割逾時"
-
-msgid "Compression failed: {error}"
-msgstr "壓縮失敗：{error}"
-
-msgid "No job_id in response"
-msgstr "回應中沒有 job_id"
+msgid "Couldn't prepare the image"
+msgstr ""
 
 msgid "Unsupported splat file type '{ext}' (expected .spz or .ply)"
 msgstr "不支援的潑濺檔案類型「{ext}」（應為 .spz 或 .ply）"
@@ -7340,17 +7529,11 @@ msgstr "格式：{formats}"
 msgid "Video Upscale is not available right now"
 msgstr "「視訊放大」目前無法使用"
 
-msgid "The selected upscale service needs a newer app version"
-msgstr "所選的放大服務需要較新的應用程式版本"
-
 msgid "No enabled video upscale model is available"
 msgstr "沒有可用的已啟用視訊放大模型"
 
 msgid "Video upscale catalog config is incomplete"
 msgstr "視訊放大編目設定不完整"
-
-msgid "Upscale {name}"
-msgstr "放大 {name}"
 
 msgid "Video upscale failed"
 msgstr "視訊放大失敗"
@@ -7499,8 +7682,8 @@ msgstr "請選擇支援 2 張以上參考影像的編目模型"
 msgid "Optional direction"
 msgstr "選用指示"
 
-msgid "Each component job generates the selected number of distinct views from its cutout and lossless SAM3 mask"
-msgstr "每個元件任務會從其去背圖與無損 SAM3 遮罩生成所選數量的不同視角"
+msgid "Each component job generates the selected number of distinct views from its cutout and lossless mask"
+msgstr ""
 
 msgid "Generate {components} Component(s) × {views} View(s)"
 msgstr "生成 {components} 個元件 × {views} 個視角"
@@ -7685,8 +7868,8 @@ msgstr "是否有方塊分割 API 請求正在進行"
 msgid "Box Select Has Selection"
 msgstr "方塊選取有選取項"
 
-msgid "Whether a valid box selection exists for SAM processing"
-msgstr "是否存在可供 SAM 處理的有效方塊選取"
+msgid "Whether a valid box selection exists for AI segmentation"
+msgstr ""
 
 msgid "Lasso Select SAM Pending"
 msgstr "套索選取 SAM 待處理"
@@ -7697,8 +7880,8 @@ msgstr "是否有套索／遮罩分割 API 請求正在進行"
 msgid "Lasso Select Has Selection"
 msgstr "套索選取有選取項"
 
-msgid "Whether a valid lasso selection exists for SAM refinement"
-msgstr "是否存在可供 SAM 精修的有效套索選取"
+msgid "Whether a valid lasso selection exists for AI refinement"
+msgstr ""
 
 msgid "Lasso Creates Nodes"
 msgstr "套索建立節點"
@@ -8132,6 +8315,30 @@ msgstr "模型代稱"
 msgid "Saved catalog model slug backing the Model dropdown"
 msgstr "支撐「模型」下拉選單的已儲存編目模型代稱"
 
+msgid "What this node asks the image model to do"
+msgstr ""
+
+msgid "Purpose ID"
+msgstr ""
+
+msgid "Saved purpose (an image task name) backing the Purpose dropdown"
+msgstr ""
+
+msgid "Purpose Label"
+msgstr ""
+
+msgid "Show Purpose"
+msgstr ""
+
+msgid "The selected model offers purposes besides Generate"
+msgstr ""
+
+msgid "Prompt Placeholder"
+msgstr ""
+
+msgid "Untranslated hint the native prompt shows while empty"
+msgstr ""
+
 msgid "Node Schema"
 msgstr "節點結構描述"
 
@@ -8212,6 +8419,12 @@ msgstr "放開的連結是否開啟了接續選單"
 
 msgid "Canvas position where the dragged link was released"
 msgstr "拖曳的連結在畫布上放開的位置"
+
+msgid "Image Tools"
+msgstr ""
+
+msgid "No image tools are available right now"
+msgstr ""
 
 msgid "Group name"
 msgstr "群組名稱"
@@ -8443,6 +8656,12 @@ msgstr "選取輪廓"
 msgid "Original lasso polygon stored as normalized JSON coordinates"
 msgstr "以正規化 JSON 座標儲存的原始套索多邊形"
 
+msgid "On Result Card"
+msgstr ""
+
+msgid "Shown on its own result card, so the source image stays clean"
+msgstr ""
+
 msgid "Include Detail"
 msgstr "包含細節"
 
@@ -8554,11 +8773,41 @@ msgstr "顯示影像"
 msgid "Cached image with segment overlays applied"
 msgstr "已套用分段疊層的快取影像"
 
+msgid "Mask View"
+msgstr ""
+
+msgid "Cut-out"
+msgstr ""
+
+msgid "Only the masked object, on transparency"
+msgstr ""
+
+msgid "Mask"
+msgstr "遮罩"
+
+msgid "The mask in black and white"
+msgstr ""
+
+msgid "Overlay"
+msgstr "疊層"
+
+msgid "The source image with the mask drawn over it"
+msgstr ""
+
+msgid "Cut-out View"
+msgstr ""
+
+msgid "Mask View Image"
+msgstr ""
+
+msgid "Overlay View"
+msgstr ""
+
 msgid "Compressed Image"
 msgstr "壓縮影像"
 
-msgid "Compressed version of image used for SAM segmentation"
-msgstr "用於 SAM 分割的壓縮版影像"
+msgid "Compressed version of the image sent for AI segmentation"
+msgstr ""
 
 msgid "Scene Gen Job ID"
 msgstr "場景生成任務 ID"
@@ -8587,8 +8836,8 @@ msgstr "來源角色參考的持久情緒板項目 ID"
 msgid "Component Source Segment"
 msgstr "元件來源分段"
 
-msgid "Persistent SAM3 segment ID that guided this detail image"
-msgstr "引導此細節影像的持久 SAM3 分段 ID"
+msgid "Persistent segment ID that guided this detail image"
+msgstr ""
 
 msgid "Component Name"
 msgstr "元件名稱"
@@ -9253,8 +9502,8 @@ msgstr "已選取的作用中分段數目"
 msgid "Character Component Details"
 msgstr "角色元件細節"
 
-msgid "Settings for SAM3-guided component detail images"
-msgstr "SAM3 引導的元件細節影像設定"
+msgid "Settings for mask-guided component detail images"
+msgstr ""
 
 msgid "Image to 3D Subtab"
 msgstr "影像轉 3D 子分頁"
@@ -9532,8 +9781,8 @@ msgstr "多重套索選取："
 msgid "Draw another loop or press Enter to finish"
 msgstr "再繪製一個環圈，或按 Enter 完成"
 
-msgid "Finish & Refine with SAM3"
-msgstr "完成並以 SAM3 精修"
+msgid "Finish & Refine with AI"
+msgstr ""
 
 msgid "No segments yet"
 msgstr "尚無分段"
@@ -9724,15 +9973,6 @@ msgstr "復原上一筆畫"
 msgid "Clear Annotations"
 msgstr "清除註解"
 
-msgid "Node Templates"
-msgstr "節點範本"
-
-msgid "Start with an editable node template"
-msgstr "從可編輯的節點範本開始"
-
-msgid "Connect to load generation models"
-msgstr "連線以載入生成模型"
-
 msgid "Board"
 msgstr "畫板"
 
@@ -9808,6 +10048,24 @@ msgstr ""
 msgid "Auto-rig started..."
 msgstr "已開始自動綁定…"
 
+msgid "Agent Image Upscale"
+msgstr ""
+
+msgid "Upscale the named moodboard image with Topaz"
+msgstr ""
+
+msgid "bpy.data.images name of the moodboard still to upscale"
+msgstr ""
+
+msgid "Model slug from the catalog (empty = catalog default)"
+msgstr "編目中的模型識別碼（空白 = 編目預設）"
+
+msgid "The model's catalog parameters as a JSON object"
+msgstr ""
+
+msgid "Image upscale started..."
+msgstr ""
+
 msgid "Agent PBR Generation"
 msgstr "智慧代理 PBR 生成"
 
@@ -9819,9 +10077,6 @@ msgstr "場景中要上紋理的網格物體名稱"
 
 msgid "Optional bpy.data.images name guiding the textures"
 msgstr "引導紋理的 bpy.data.images 名稱（選填）"
-
-msgid "Model slug from the catalog (empty = catalog default)"
-msgstr "編目中的模型識別碼（空白 = 編目預設）"
 
 msgid "PBR generation started..."
 msgstr "已開始 PBR 生成…"
@@ -9910,9 +10165,6 @@ msgstr ""
 msgid "Comma-separated bpy.data.images names of moodboard movies"
 msgstr ""
 
-msgid "The model's catalog parameters as a JSON object"
-msgstr ""
-
 msgid "Video generation started..."
 msgstr ""
 
@@ -9949,8 +10201,8 @@ msgstr "從所選影像移除所有註解筆畫。"
 msgid "Identify and Select"
 msgstr "識別並選取"
 
-msgid "Identify and select objects within box using SAM"
-msgstr "使用 SAM 識別並選取方塊內的物體"
+msgid "Cut out the object inside the box with AI"
+msgstr ""
 
 msgid "No target image"
 msgstr "沒有目標影像"
@@ -10420,6 +10672,54 @@ msgstr "已從剪貼簿貼上影像"
 msgid "Failed to save clipboard image: {error}"
 msgstr "無法儲存剪貼簿影像：{error}"
 
+msgid "Save SVG"
+msgstr ""
+
+msgid "Save the selected Vectorize result as an SVG file"
+msgstr ""
+
+msgid "Select a Vectorize result first"
+msgstr ""
+
+msgid "Couldn't save the SVG: {error}"
+msgstr ""
+
+msgid "SVG saved"
+msgstr ""
+
+msgid "Image Tool"
+msgstr ""
+
+msgid "Run an image tool on the selected image"
+msgstr ""
+
+msgid "Describe"
+msgstr ""
+
+msgid "What to cut out, which elements to split, or what the masked area should become"
+msgstr ""
+
+msgid "Run"
+msgstr ""
+
+msgid "e.g. the red chair"
+msgstr ""
+
+msgid "e.g. a blue ceramic mug"
+msgstr ""
+
+msgid "Select one image first"
+msgstr ""
+
+msgid "No image model offers this tool right now"
+msgstr ""
+
+msgid "This is already running"
+msgstr ""
+
+msgid "Image tool failed"
+msgstr ""
+
 msgid "Generate 3D Model"
 msgstr "生成 3D 模型"
 
@@ -10588,8 +10888,8 @@ msgstr "找不到參考影像"
 msgid "Refine Selection"
 msgstr "精修選取"
 
-msgid "Refine lasso selection using SAM"
-msgstr "使用 SAM 精修套索選取"
+msgid "Refine the lasso selection into a clean cut-out with AI"
+msgstr ""
 
 msgid "No valid lasso loops"
 msgstr "沒有有效的套索環圈"
@@ -10744,8 +11044,8 @@ msgstr "刪除分段"
 msgid "Upload for Segmentation"
 msgstr "上傳以進行分割"
 
-msgid "Upload image for AI segmentation"
-msgstr "上傳影像以進行 AI 分割"
+msgid "Prepare the image for AI segmentation"
+msgstr ""
 
 msgid "Image Index"
 msgstr "影像索引"
@@ -10776,6 +11076,24 @@ msgstr "魔術選取工具"
 
 msgid "Activate Magic Select - click on image to segment object with AI"
 msgstr "啟用魔術選取 - 點擊影像以使用 AI 分割物體"
+
+msgid "Original + Overlay"
+msgstr ""
+
+msgid "Result View"
+msgstr ""
+
+msgid "Show this result as the cut-out, the black-and-white mask, or the original with the mask over it"
+msgstr ""
+
+msgid "Show"
+msgstr ""
+
+msgid "Set Result View"
+msgstr ""
+
+msgid "Change what this mask result card shows"
+msgstr ""
 
 msgid "Select Mesh"
 msgstr "選取網格"
@@ -11080,6 +11398,9 @@ msgstr "沒有可整理的項目"
 msgid "Tidied {moved} item(s)"
 msgstr "已整理 {moved} 個項目"
 
+msgid "What this node asks the model to do: generate a new image, or work on the connected image (split into layers, cut out, upscale and more)."
+msgstr ""
+
 msgid "Node Settings"
 msgstr "節點設定"
 
@@ -11130,6 +11451,9 @@ msgstr "分段轉 3D"
 
 msgid "Open segment to 3D dialog for image segmentation and scene generation"
 msgstr "開啟分段轉 3D 對話框，以進行影像分割與場景生成"
+
+msgid "Finish & Refine with SAM3"
+msgstr "完成並以 SAM3 精修"
 
 msgid "Segments ({count}):"
 msgstr ""
@@ -13795,9 +14119,6 @@ msgstr "層"
 msgid "Create new layer with baked image"
 msgstr "以烘培影像建立新層"
 
-msgid "Mask"
-msgstr "遮罩"
-
 msgid "Create new mask with baked image"
 msgstr "以烘培影像建立新遮罩"
 
@@ -15140,9 +15461,6 @@ msgstr "所有通道"
 msgid "Bump Map"
 msgstr "凹凸映射"
 
-msgid "Normal Map"
-msgstr "法線映射"
-
 msgid "Bump + Normal Map"
 msgstr "凹凸 + 法線映射"
 
@@ -16060,9 +16378,6 @@ msgid "Generate Mask with AI"
 msgstr ""
 
 msgid "Describe where the layer should show; AI generates a grayscale mask for it"
-msgstr ""
-
-msgid "Describe"
 msgstr ""
 
 msgid "What the mask shows, e.g. rust streaks, moss patches, chipped paint"
@@ -18093,9 +18408,6 @@ msgstr "減去"
 
 msgid "Screen"
 msgstr "螢幕"
-
-msgid "Overlay"
-msgstr "疊層"
 
 msgid "Darken"
 msgstr "變暗"
@@ -20190,23 +20502,26 @@ msgstr "已在 {name} 上新增標記"
 msgid "no 3D viewport is open"
 msgstr "沒有開啟的 3D 視圖區"
 
-msgid "the viewport is in camera view"
-msgstr "視圖區處於相機視角"
-
 msgid "the viewport could not be frozen"
 msgstr "無法凍結視圖區"
 
 msgid "Cannot sketch: {reason}"
 msgstr "無法繪製草圖：{reason}"
 
-msgid "Open a 3D viewport outside camera view (Numpad 0 leaves it), then try again."
-msgstr "請開啟一個不在相機視角中的 3D 視圖區（按 Numpad 0 可離開相機視角），然後再試一次。"
+msgid "Open a 3D viewport, then try again."
+msgstr ""
 
 msgid "Sketch Viewport"
 msgstr "視圖區草圖"
 
 msgid "Draw what to build or circle what to change on the 3D view. The Agent minimizes and shows your typed instructions. Enter sends; Escape or Done opens the drawing preview"
 msgstr "在 3D 視圖上畫出要建構的內容，或圈出要修改的地方。智慧代理會最小化並顯示你輸入的指示。按 Enter 送出；按 Escape 或「完成」會開啟繪圖預覽"
+
+msgid "Finish Sketch"
+msgstr ""
+
+msgid "Finish sketching and show the drawing preview, keeping your instructions"
+msgstr ""
 
 msgid "Undo Last Mark"
 msgstr "復原上一個標記"
@@ -20231,9 +20546,6 @@ msgstr "凍結視圖區，並在上面繪製標記給智慧代理"
 
 msgid "No 3D viewport to mark"
 msgstr "沒有可標記的 3D 視圖區"
-
-msgid "Leave camera view (Numpad 0) before marking"
-msgstr "標記前請先離開相機視角（Numpad 0）"
 
 msgid "Could not freeze the viewport"
 msgstr "無法凍結視圖區"
@@ -20718,9 +21030,6 @@ msgstr "生成的材質是否已套用"
 msgid "Last error message from Lookdev 360 generation"
 msgstr "Lookdev 360 生成的最後一則錯誤訊息"
 
-msgid "Depth Map"
-msgstr "深度圖"
-
 msgid "Depth map image for lookdev generation"
 msgstr "用於 Lookdev 生成的深度圖影像"
 
@@ -20975,6 +21284,9 @@ msgstr "傳送輸入失敗"
 
 msgid "Failed to send message"
 msgstr "傳送訊息失敗"
+
+msgid "I created “{scene}”. You can open it from Scene tabs."
+msgstr ""
 
 msgid "You're out of credits"
 msgstr "點數已用完"
@@ -21780,6 +22092,9 @@ msgstr "透過 WebSocket 傳送聊天訊息"
 
 msgid "Send shortcut text while preserving the main composer draft"
 msgstr "傳送快捷文字，同時保留主要撰寫區的草稿"
+
+msgid "Leave draft text, media, and viewport marks in the composer"
+msgstr ""
 
 msgid "Converting handwriting…"
 msgstr "正在轉換手寫內容…"
@@ -26565,6 +26880,12 @@ msgstr ""
 msgid "The account has no plan: ask for a subscription instead of an upgrade"
 msgstr ""
 
+msgid "Not enough memory to separate mesh"
+msgstr ""
+
+msgid "Not enough memory to allocate the bake pixel buffer"
+msgstr ""
+
 msgid "Add a Paint Layer in the Layers panel to start painting"
 msgstr "請在「層」面板中加入繪製層以開始繪製"
 
@@ -27603,6 +27924,12 @@ msgstr ""
 "\n"
 "直接在此影像或視訊上方就地編輯其名稱。按 Enter 套用，按 Escape 保留舊名稱。"
 
+msgid ""
+"Result View\n"
+"\n"
+"Show this result as the cut-out, the mask in black and white, or the original image with the mask drawn over it."
+msgstr ""
+
 msgid "Model unavailable"
 msgstr ""
 
@@ -27638,9 +27965,6 @@ msgstr ""
 "編輯\n"
 "\n"
 "顯示此節點的設定與提示詞，以便調整後再次執行。"
-
-msgid "Describe your idea…"
-msgstr "描述你的構想…"
 
 msgid ""
 "Prompt\n"
@@ -27990,6 +28314,27 @@ msgstr "在範本拖放處放置可編輯的節點"
 msgid "Template to place"
 msgstr "要放置的範本"
 
+msgid "Show the next node templates"
+msgstr ""
+
+msgid "Show the previous node templates"
+msgstr ""
+
+msgid "Scroll the node templates"
+msgstr ""
+
+msgid "Scroll Node Templates"
+msgstr ""
+
+msgid "Delta"
+msgstr "變化量"
+
+msgid "Wheel notches, positive scrolls toward the end"
+msgstr ""
+
+msgid "Bring the next cut-off template into view: 1 forward, -1 back"
+msgstr ""
+
 msgid "Nothing to play: not a video"
 msgstr ""
 
@@ -28253,9 +28598,6 @@ msgstr "捲動智慧代理面板"
 
 msgid "Scroll the parallel agent cards"
 msgstr "捲動平行智慧代理卡片"
-
-msgid "Delta"
-msgstr "變化量"
 
 msgid "Scroll steps; positive scrolls towards later agents"
 msgstr "捲動步數；正值會捲向較後面的智慧代理"
@@ -28861,6 +29203,9 @@ msgid "Reveal Scenes Drawer"
 msgstr ""
 
 msgid "Slide out the scene tabs without toggling an open drawer"
+msgstr ""
+
+msgid "Optional ID session_uid of the scene card to bring into view"
 msgstr ""
 
 msgid "Toggle Scenes Drawer"

@@ -32,15 +32,19 @@ RETRY_SECONDS = 15
 _state = {"thread": None, "saved_at": 0.0, "account": None, "error": None, "delay": RETRY_SECONDS}
 
 
-def path(no_media=False):
+def path(no_media=False, *, scene_only=False, operations=False):
+    if operations:
+        return directory() / ("operations-no-media-v1.json" if no_media else "operations-v1.json")
+    if scene_only:
+        return directory() / "tools-claude-scene-v1.json"
     return directory() / (NO_MEDIA_FILENAME if no_media else FILENAME)
 
 
-def load(no_media=False):
+def load(no_media=False, *, scene_only=False, operations=False):
     """The saved backend tool definitions, or None. ``no_media``: the media-free
     list, else the full one without generation."""
-    tools = _read(path(no_media))
-    if no_media and tools is None:
+    tools = _read(path(no_media, scene_only=scene_only, operations=operations))
+    if no_media and not (scene_only or operations) and tools is None:
         tools = [tool for tool in _read(path()) or () if tool["name"] not in GENERATION_TOOLS]
     return tools or None
 
@@ -56,12 +60,12 @@ def _read(file):
     return tools or None
 
 
-def save(tools, no_media=False):
+def save(tools, no_media=False, *, scene_only=False, operations=False):
     """Atomically replace the saved list; never fails its caller."""
     try:
         root = directory()
         root.mkdir(mode=0o700, parents=True, exist_ok=True)
-        _atomic(path(no_media), json.dumps({"version": 1, "saved_at": int(time.time()), "tools": tools}))
+        _atomic(path(no_media, scene_only=scene_only, operations=operations), json.dumps({"version": 1, "saved_at": int(time.time()), "tools": tools}))
         return True
     except (OSError, TypeError, ValueError):
         return False

@@ -265,10 +265,12 @@ void agent_bubble_references_draw(const bContext *C,
       if (video) {
         ED_moodboard_attachment_target(C, region, path.c_str(), glyph, g.view);
       }
+      /* A model and a scene file (.mixar / .blend) share the cube. */
+      const bool mesh = item.kind == "model" || item.kind == "scene";
       const AgentIcon icon = !file                 ? AGENT_ICON_FOLDER :
                                video                 ? AGENT_ICON_VIDEO :
                                item.kind == "image"  ? AGENT_ICON_IMAGE :
-                               item.kind == "model"  ? AGENT_ICON_MESH :
+                               mesh                  ? AGENT_ICON_MESH :
                                                        AGENT_ICON_RULES;
       agent_ui_icon_draw(icon, &glyph, dim, plate);
       const float text_x = image.xmin + 48 * u;

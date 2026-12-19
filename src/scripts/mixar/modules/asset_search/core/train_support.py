@@ -4,6 +4,9 @@
 
 """Small main-thread helpers shared by the training operators."""
 
+import threading
+from dataclasses import dataclass
+
 from mixar.config.logging_config import get_logger
 from mixar.modules.common.i18n import iface_
 
@@ -14,6 +17,17 @@ logger = get_logger(__name__)
 W_SCAN_END = 0.05
 W_PREPARE_END = 0.08
 W_RENDER_END = 0.80
+
+
+@dataclass
+class UploadProgress:
+    """Plain Python state owned by the modal. Workers receive a weak proxy."""
+
+    _bg_result: dict | None = None
+    _upload_done: int = 0
+    _upload_total: int = 0
+    _upload_embedded: int = 0
+    _metadata_checksum: str | None = None
 
 
 def fmt_duration(seconds):
@@ -37,7 +51,16 @@ def set_failures(state, failures):
     state.failed_list = "\n".join(lines)
 
 
-def launch_thumbnail_backfill(rendered_items):
+def launch_thumbnail_backfill(rendered_items=None, *, worker=None):
+    import bpy
+
+    thread = threading.Thread(target=_backfill, daemon=True,
+                              args=(bpy.app.binary_path, rendered_items, worker))
+    thread.start()
+    return thread
+
+
+def _backfill(binary, rendered_items, worker):
     """Write the session's rendered previews back as asset thumbnails.
 
     ``rendered_items``: RenderSession.rendered_items — assets that were
@@ -58,6 +81,8 @@ def launch_thumbnail_backfill(rendered_items):
 
     entries = []
     try:
+        if worker is not None:
+            rendered_items = preview_worker.backfill_entries(worker)
         work_dir = None
         for i, item in enumerate(rendered_items):
             source = item.get("jpg", "")
@@ -70,6 +95,6 @@ def launch_thumbnail_backfill(rendered_items):
             entries.append({
                 "blend_str": item["blend_str"], "name": item["name"], "jpg": jpg,
             })
-        preview_worker.start_backfill(entries)
+        preview_worker.start_backfill(binary, entries)
     except Exception as e:  # noqa: BLE001 — thumbnails are a bonus, never a blocker
         logger.warning("[Asset Training] Thumbnail backfill skipped: %s", e)

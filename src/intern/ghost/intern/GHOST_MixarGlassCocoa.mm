@@ -20,6 +20,9 @@
 #import <objc/message.h>
 #import <objc/runtime.h>
 
+#include <algorithm>
+#include <cstring>
+
 #include "GHOST_MixarGlassCocoa.hh"
 
 /* GHOST's CocoaMetalView hard-codes isOpaque=YES. AppKit then skips the
@@ -51,6 +54,17 @@ namespace {
 
 const void *kMixarGlassKey = &kMixarGlassKey;
 const void *kMixarMetalHostKey = &kMixarMetalHostKey;
+const void *kMixarOrnamentKey = &kMixarOrnamentKey;
+
+/* Packed Mixar_WindowSetCapsuleOrnament request: header, counts, points. */
+struct MixarOrnamentHeader {
+  float radius;
+  float top_inset;
+  float left_inset;
+  float right_inset;
+  int polygon_count;
+  int point_count;
+};
 
 NSView *mixar_metal_host(NSWindow *win)
 {
@@ -258,6 +272,8 @@ bool Mixar_CocoaGlassSetEnabled(NSWindow *win, const bool enable)
       win.opaque = YES;
       win.backgroundColor = [NSColor windowBackgroundColor];
     }
+    /* The content view was replaced: carry an ornament shape across. */
+    Mixar_CocoaOrnamentApply(win);
     return !enable || (mixar_glass_get(win) != nil &&
                        mixar_metal_layer_of(mixar_metal_host(win)) != nil);
   }
@@ -281,5 +297,133 @@ void Mixar_CocoaGlassSyncRadius(NSWindow *win, const float radius)
     if (!win.opaque && win.contentView != nil) {
       mixar_allow_metal_alpha(mixar_metal_host(win));
     }
+  }
+}
+
+void Mixar_CocoaOrnamentSet(NSWindow *win,
+                            const float radius,
+                            const float top_inset,
+                            const float left_inset,
+                            const float right_inset,
+                            const float *xy,
+                            const int *counts,
+                            const int polygon_count)
+{
+  if (win == nil) {
+    return;
+  }
+  if (xy == nullptr || counts == nullptr || polygon_count <= 0) {
+    objc_setAssociatedObject(win, kMixarOrnamentKey, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    return;
+  }
+  MixarOrnamentHeader header{radius,
+                             top_inset < 0.0f ? 0.0f : top_inset,
+                             left_inset < 0.0f ? 0.0f : left_inset,
+                             right_inset < 0.0f ? 0.0f : right_inset,
+                             polygon_count,
+                             0};
+  for (int p = 0; p < polygon_count; p++) {
+    header.point_count += counts[p] > 0 ? counts[p] : 0;
+  }
+  NSMutableData *data = [NSMutableData dataWithBytes:&header length:sizeof(header)];
+  [data appendBytes:counts length:sizeof(int) * size_t(polygon_count)];
+  [data appendBytes:xy length:sizeof(float) * 2 * size_t(header.point_count)];
+  objc_setAssociatedObject(win, kMixarOrnamentKey, data, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+}
+
+void Mixar_CocoaOrnamentApply(NSWindow *win)
+{
+  if (win == nil) {
+    return;
+  }
+  @autoreleasepool {
+    NSView *view = win.contentView;
+    if (view == nil) {
+      return;
+    }
+    NSView *host = mixar_metal_host(win);
+    NSData *data = objc_getAssociatedObject(win, kMixarOrnamentKey);
+    if (data == nil || data.length < sizeof(MixarOrnamentHeader)) {
+      if (view.layer.mask != nil) {
+        view.layer.mask = nil;
+      }
+      return;
+    }
+    MixarOrnamentHeader header;
+    memcpy(&header, data.bytes, sizeof(header));
+    const size_t need = sizeof(header) + sizeof(int) * size_t(header.polygon_count) +
+                        sizeof(float) * 2 * size_t(header.point_count);
+    if (header.polygon_count <= 0 || data.length < need) {
+      return;
+    }
+    const int *counts = reinterpret_cast<const int *>(
+        static_cast<const char *>(data.bytes) + sizeof(header));
+    const float *xy = reinterpret_cast<const float *>(counts + header.polygon_count);
+
+    view.wantsLayer = YES;
+    const NSRect bounds = view.bounds;
+    const CGFloat w = bounds.size.width;
+    const CGFloat h = bounds.size.height;
+    const CGFloat inset = std::min(CGFloat(header.top_inset), h);
+    const bool flipped = view.isFlipped;
+    /* Requests are y down from the top-left; an unflipped layer is y up. */
+    auto y_of = [&](const CGFloat y_down) { return flipped ? y_down : h - y_down; };
+
+    CALayer *mask = [CALayer layer];
+    mask.frame = bounds;
+    auto add_piece = [&](CGPathRef path) {
+      CAShapeLayer *piece = [CAShapeLayer layer];
+      piece.frame = bounds;
+      piece.path = path;
+      piece.fillColor = [NSColor blackColor].CGColor;
+      [mask addSublayer:piece];
+    };
+
+    const CGFloat left = std::min(CGFloat(header.left_inset), w);
+    const CGFloat right = std::min(CGFloat(header.right_inset), w - left);
+    const CGFloat capsule_h = h - inset;
+    const CGFloat r = std::max(CGFloat(0.0), std::min(CGFloat(header.radius), capsule_h * 0.5));
+    const CGRect capsule = CGRectMake(left, flipped ? inset : 0.0, w - left - right, capsule_h);
+    CGPathRef capsule_path = CGPathCreateWithRoundedRect(capsule, r, r, nullptr);
+    add_piece(capsule_path);
+    CGPathRelease(capsule_path);
+
+    /* One shape layer per polygon: layers union, overlapping subpaths of
+     * opposite winding in one path would cancel. */
+    int offset = 0;
+    for (int p = 0; p < header.polygon_count; p++) {
+      const int count = counts[p];
+      if (count < 3 || offset + count > header.point_count) {
+        break;
+      }
+      CGMutablePathRef poly = CGPathCreateMutable();
+      for (int i = 0; i < count; i++) {
+        const CGFloat x = xy[(offset + i) * 2 + 0];
+        const CGFloat y = y_of(xy[(offset + i) * 2 + 1]);
+        if (i == 0) {
+          CGPathMoveToPoint(poly, nullptr, x, y);
+        }
+        else {
+          CGPathAddLineToPoint(poly, nullptr, x, y);
+        }
+      }
+      CGPathCloseSubpath(poly);
+      add_piece(poly);
+      CGPathRelease(poly);
+      offset += count;
+    }
+
+    /* The mask is the whole shape now; per-view rounding would clip the
+     * ornament where it reaches a corner of the window. */
+    if (NSView *glass = mixar_glass_get(win)) {
+      mixar_style_glass(glass, 0.0);
+    }
+    view.layer.cornerRadius = 0.0;
+    view.layer.masksToBounds = NO;
+    if (host != nil && host != view) {
+      host.layer.cornerRadius = 0.0;
+      host.layer.masksToBounds = NO;
+    }
+    view.layer.mask = mask;
   }
 }

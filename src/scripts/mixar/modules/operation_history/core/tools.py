@@ -12,20 +12,24 @@ mixar_op_history_id). All output is capped.
 
 import os
 
-from ..constants import KIND_OPERATION, MAX_LIST_RESULTS, MAX_SCRIPT_CHARS
+from ..constants import KIND_OPERATION, MAX_LIST_RESULTS, MAX_SCRIPT_CHARS, SCENE_HISTORY_ID_PROP
 from . import store
-from .scene_key import get_scene_history_id
+from .scene_key import remembered_id
 
 
 def _session_id(scene) -> str:
     # History is keyed by the scene's persistent id (not the chat session), so the agent
     # reads the same log the capture service writes — including manual edits made before
     # any chat session existed.
-    return get_scene_history_id(scene)
+    return getattr(scene, SCENE_HISTORY_ID_PROP, "") or remembered_id(scene)
+
+
+def _read(sid, **filters):
+    return store.read_operations(sid, **filters) if sid else []
 
 
 def _summary(scene):
-    rows = store.read_operations(_session_id(scene), limit=0)
+    rows = _read(_session_id(scene), limit=0)
     by_source, by_kind, by_cat = {}, {}, {}
     for r in rows:
         by_source[r.get("source")] = by_source.get(r.get("source"), 0) + 1
@@ -45,14 +49,14 @@ def _list(scene, limit=MAX_LIST_RESULTS, include_queries=False, source=None,
         limit = min(int(limit), MAX_LIST_RESULTS)
     except Exception:
         limit = MAX_LIST_RESULTS
-    rows = store.read_operations(_session_id(scene), limit=limit, source=source,
-                                 kind=kind, category=category, since_seq=since_seq)
+    rows = _read(_session_id(scene), limit=limit, source=source,
+                 kind=kind, category=category, since_seq=since_seq)
     return {"operations": rows, "count": len(rows)}
 
 
 def _get(scene, seq=None, op_id=None):
     sid = _session_id(scene)
-    for r in store.read_operations(sid, limit=0):
+    for r in _read(sid, limit=0):
         if (seq is not None and r.get("seq") == seq) or (op_id is not None and r.get("id") == op_id):
             out = dict(r)
             out["script"] = _read_record_script(sid, out)
@@ -80,7 +84,7 @@ def _read_record_script(session_id: str, rec: dict):
 def _for_object(scene, object_name=None):
     if not object_name:
         return {"error": "object_name required"}
-    rows = store.read_operations(_session_id(scene), limit=MAX_LIST_RESULTS, object_name=object_name)
+    rows = _read(_session_id(scene), limit=MAX_LIST_RESULTS, object_name=object_name)
     return {"object": object_name, "operations": rows, "count": len(rows)}
 
 

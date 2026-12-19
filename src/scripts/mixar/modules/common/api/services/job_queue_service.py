@@ -187,13 +187,41 @@ class JobQueueService(BaseService):
             timeout=timeout,
         )
 
+    def enqueue_sync(
+        self,
+        job_type: str,
+        model: str,
+        payload: dict,
+        idempotency_key: Optional[str] = None,
+        timeout: float = 120.0,
+    ) -> APIResponse:
+        """POST /job-queue/jobs (synchronous).
+
+        Background threads only — for a tool that owns its own small job
+        lifecycle (the mask tools' cut-outs) rather than a queue card.
+        """
+        from mixar.modules.common.job_queue.core.blocked_features import check_direct_submit
+        check_direct_submit()
+        _require_auth()
+        body = {
+            "service": job_type,
+            "model": model,
+            "payload": payload,
+            "idempotency_key": idempotency_key or str(uuid.uuid4()),
+        }
+        origin = _submit_origin.get()
+        extra = {"headers": {ORIGIN_HEADER: origin}} if origin else {}
+        return self._normalize_response(
+            self.post("jobs", json=body, timeout=timeout, **extra)
+        )
+
     def stage_media(
         self,
         *,
         media_kind: str,
         filename: str,
         content_type: str,
-        content_length: int,
+        content_length: Optional[int],
         body_factory: Callable[[], object],
         on_success: Optional[Callable[[APIResponse], None]] = None,
         on_error: Optional[Callable[[Exception], None]] = None,
@@ -205,7 +233,9 @@ class JobQueueService(BaseService):
         ``purpose`` selects the backend's validation + key prefix for the file
         (``video_upscale`` for a Video Upscale SOURCE clip); empty keeps the
         backend default (Seedance reference material), so every existing
-        caller is unchanged.
+        caller is unchanged. ``content_length=None`` sends no header: the
+        body is produced on the worker thread (e.g. a PNG encoded there) and
+        ``requests`` sizes the in-memory stream itself.
         """
         _require_auth()
         if media_kind not in {"image", "video"}:
@@ -213,14 +243,16 @@ class JobQueueService(BaseService):
         path = f"uploads/{media_kind}"
         if purpose:
             path = f"{path}?purpose={quote(str(purpose), safe='')}"
+        headers = {
+            "Content-Type": content_type or "application/octet-stream",
+            "X-File-Name": quote(filename, safe=""),
+        }
+        if content_length is not None:
+            headers["Content-Length"] = str(max(0, int(content_length)))
         return self.post_async(
             path,
             data_factory=body_factory,
-            headers={
-                "Content-Type": content_type or "application/octet-stream",
-                "Content-Length": str(max(0, int(content_length))),
-                "X-File-Name": quote(filename, safe=""),
-            },
+            headers=headers,
             on_success=on_success,
             on_error=on_error,
             on_complete=on_complete,

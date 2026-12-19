@@ -67,10 +67,19 @@ def wm_or_none():
         return None
 
 
-def redraw() -> None:
+def redraw(rebuild_dialogs: bool = True) -> None:
+    """Repaint every area; with *rebuild_dialogs* also re-run the draw() of
+    open operator dialogs (the AI Provider sheet). Pop-ups live outside every
+    area, so without the rebuild the sheet keeps its last layout — e.g.
+    "Downloading — 0%" and Cancel Download after the worker already failed."""
     try:
-        from mixar.modules.common.utils.platform_utils import trigger_ui_redraw
+        from mixar.modules.common.utils.platform_utils import (
+            refresh_popup_dialogs,
+            trigger_ui_redraw,
+        )
         trigger_ui_redraw()
+        if rebuild_dialogs:
+            refresh_popup_dialogs()
     except Exception:
         pass
 
@@ -215,9 +224,10 @@ def _ensure_pump() -> None:
 def _pump():
     """Main-thread tick: mirror worker state to WM props + the toast."""
     global _pump_registered
-    _mirror_to_wm()
+    changed = _mirror_to_wm()
     _refresh_toast()
-    redraw()
+    # Rebuild the sheet only when what it draws changed (not every tick).
+    redraw(rebuild_dialogs=changed)
     if _dl.active:
         return _PUMP_INTERVAL_S
     # Terminal tick already ran above — stop self.
@@ -227,10 +237,12 @@ def _pump():
     return None
 
 
-def _mirror_to_wm() -> None:
+def _mirror_to_wm() -> bool:
+    """Copy worker state onto the WM props. True when any prop changed."""
     wm = wm_or_none()
     if wm is None:
-        return
+        return False
+    changed = False
     for attr, value in (
         ("mixar_local_dl_active", _dl.active),
         ("mixar_local_dl_label", _dl.label),
@@ -241,8 +253,10 @@ def _mirror_to_wm() -> None:
         try:
             if getattr(wm, attr, None) != value:
                 setattr(wm, attr, value)
+                changed = True
         except Exception:
             pass
+    return changed
 
 
 def toast_store():

@@ -805,7 +805,7 @@ def test_a_dead_guest_never_reads_as_a_signed_in_account(monkeypatch):
 
 def test_an_expired_account_keeps_its_address(monkeypatch):
     wm, scene = _expire(monkeypatch, guest_session=False)
-    assert wm.mixie_chat_is_logged_in is True
+    assert wm.mixie_chat_is_logged_in is False
     assert scene.mixie_chat_user_id == "guest-1@guest.mixar.invalid"
 
 

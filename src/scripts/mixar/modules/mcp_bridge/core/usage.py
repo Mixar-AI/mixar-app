@@ -6,6 +6,8 @@ The backend reports the scene tools it serves (``surface: backend``); the
 interface, scene-tab and project tools never reach it, so the desktop reports
 them (``surface: desktop``) through its consent-gated analytics. Same event,
 same ``agent_source: mcp`` as BYOK's vocabulary. Never arguments or results.
+Tools advertised as read-only (``readOnlyHint``, ``schema.READ_ONLY``) are never
+reported, whatever the consent setting: reading has no side effect.
 The client-name table mirrors the backend's ``modules/mcp/usage_signals.py``;
 keep them in step.
 """
@@ -13,6 +15,8 @@ keep them in step.
 import queue
 import re
 import time
+
+from mixar.modules.common.ui_control.core.schema import READ_ONLY
 
 #: Substring -> normalised name; first match wins ("cursor-vscode" is Cursor).
 _CLIENTS = (
@@ -63,7 +67,7 @@ def report(tool, meta, session, result, started):
     user opted out is never sent, even if sharing is turned back on before the
     next tick."""
     try:
-        if _pending.qsize() >= _MAX_PENDING or not _consented():
+        if tool in READ_ONLY or _pending.qsize() >= _MAX_PENDING or not _consented():
             return
         client, version = client_of(meta)
         properties = {

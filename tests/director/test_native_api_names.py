@@ -34,8 +34,6 @@ ALLOWED = {
     "BKE_screen_view3d_zoom_from_fac",
     "BKE_screen_view3d_zoom_to_fac",
     "ED_view3d_win_to_3d_on_plane",
-    # Depsgraph iteration flags for the aerial map's scene extents.
-    "DEG_ITER_OBJECT_FLAG_LINKED_VIA_SET",
     # Headers included for their types only.
     "GPU_shader_shared_utils",
     "GPU_shader_shared",

@@ -63,6 +63,18 @@ def _model_downloaded(model_id: str) -> bool:
     except Exception:
         return False
 
+
+def _download_error(model_id: str) -> str:
+    """Why the last download of *model_id* failed (an untranslated msgid,
+    e.g. "Local models are not supported on this platform"), else ""."""
+    try:
+        from mixar.modules.local_models.core import orchestrator
+        snap = orchestrator.download_snapshot()
+    except Exception:
+        return ""
+    return snap["error"] if snap["model_id"] == model_id else ""
+
+
 def _selected_model_id(wm) -> str:
     model_id = getattr(wm, 'byok_form_local_model', 'NONE') or 'NONE'
     return "" if model_id == 'NONE' else model_id
@@ -90,6 +102,9 @@ def managed_status(wm):
             return (rpt_(error) if error else n_("The local server stopped"), 'ERROR', True)
     if _model_downloaded(model_id):
         return (n_("Downloaded — not running"), 'INFO', False)
+    error = _download_error(model_id)
+    if error:
+        return (rpt_(error), 'ERROR', True)
     return (n_("Not downloaded"), 'INFO', False)
 
 

@@ -74,3 +74,15 @@ def test_unavailable_endpoint_has_actionable_message_and_no_retry(dependencies):
     status, body = forward.forward(REQUEST, CONTEXT, {})
     assert status == 404 and "does not have Mixar MCP" in body["error"]
     dependencies.post.assert_called_once()
+
+
+@pytest.mark.parametrize(("path", "expected"), [
+    ("/mcp/claude-scene-v1", "Claude scene tools"),
+    ("/mcp/operations-v1", "per-operation tools"),
+])
+def test_old_backend_is_refused_without_an_unrestricted_retry(dependencies, path, expected):
+    dependencies.post.return_value = response(404)
+    status, error = forward.forward(REQUEST, {**CONTEXT, "mcp_path": path}, {})
+    assert status == 404 and expected in error["error"]
+    dependencies.post.assert_called_once()
+    assert dependencies.post.call_args.args[0] == "https://api.example.test/api/v1" + path

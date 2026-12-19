@@ -27,7 +27,9 @@ def test_sdk_initializes_and_exposes_ui_without_blender_or_backend(tmp_path):
                 assert quote.structured_content["result"]["invocation_credits"] == 0
                 catalog = await session.list_tools()
                 names = {tool.name for tool in catalog.tools}
-                assert {"mixar_ui_context", "mixar_ui_observe", "mixar_ui_act", "mixar_ui_call_status"} <= names
+                assert {"mixar_ui_context", "mixar_ui_call_status"} <= names
+                # No Mixar has said UI control is on, so the tools that read or drive it stay out.
+                assert not {"mixar_ui_observe", "mixar_ui_act", "mixar_ui_wait"} & names
                 status = await session.call_tool("mixar_ui_context", {})
                 assert status.is_error
                 assert "Mixar is not open" in str(status.content)  # Nothing installed here.

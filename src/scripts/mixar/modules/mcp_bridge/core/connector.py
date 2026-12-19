@@ -8,7 +8,7 @@ import os
 import threading
 import uuid
 
-from ..constants import HIDE_MEDIA_ENV, HIDE_MEDIA_META
+from ..constants import CLAUDE_SCENE_PATH, GENERATION_OPERATIONS_PATH, HIDE_MEDIA_ENV, HIDE_MEDIA_META
 from . import discovery
 
 MAX_BODY = 8 * 1024 * 1024
@@ -95,7 +95,9 @@ def instances():
 
 
 class Connector:
-    def __init__(self, instance=None, session=None):
+    def __init__(self, instance=None, session=None, *, operations=False, scene_only=False):
+        self.operations = operations
+        self.read_only = None
         self.instance, self.session = instance, session
         self.bound_session = session
         self.owner = str(uuid.uuid4())
@@ -108,14 +110,20 @@ class Connector:
         # The AI app's clientInfo; travels as _meta so Mixar can attribute usage.
         self.client = {}
         # Read once per launcher: the Claude plugin hides AI image and video generation.
-        self.hide_media = os.environ.get(HIDE_MEDIA_ENV) == "1"
+        self.scene_only = scene_only
+        self.backend_path = CLAUDE_SCENE_PATH if scene_only else "/mcp"
+        if operations:
+            self.backend_path = GENERATION_OPERATIONS_PATH
+        self.hide_media = scene_only or os.environ.get(HIDE_MEDIA_ENV) == "1"
 
     def upstream(self, params):
         """JSON-RPC ``params`` for the backend: exactly ``params`` unless this
         launcher hides media generation, which then rides in ``_meta``."""
         if not self.hide_media:
             return params
-        return {**params, "_meta": {**params.get("_meta", {}), HIDE_MEDIA_META: True}}
+        meta = dict(params.get("_meta") or {})
+        meta[HIDE_MEDIA_META] = True
+        return {**params, "_meta": meta}
 
     def attach(self, start=False):
         """The bound app (or the one usable app). Only a tool call (``start``)
@@ -189,6 +197,8 @@ class Connector:
             if text.startswith("Mixar is not open"):
                 return "absent", text
             return "starting", text
+        if self.operations and health.get("generation_operations") is not True:
+            return "incompatible", "Update the running Mixar app to use the per-operation connector."
         if not signed_in(health):
             if health.get("signing_in"):
                 return "starting", "Mixar is restoring its sign-in"
@@ -210,7 +220,8 @@ class Connector:
         if not self.bound_session:
             return None
         holding = [(record, health) for record, health in live
-                   if health.get("session_id") == self.bound_session or self.bound_session in self._sessions(record)]
+                   if (not self.operations or health.get("generation_operations") is True)
+                   and (health.get("session_id") == self.bound_session or self.bound_session in self._sessions(record))]
         return holding[0] if len(holding) == 1 else None
 
     def _closed_message(self, live):
@@ -223,6 +234,8 @@ class Connector:
 
     def call(self, name, arguments, call_id):
         record, health = self.attach(start=True)
+        if self.operations and health.get("generation_operations") is not True:
+            raise RuntimeError("Update the running Mixar app to the build with per-operation generation tools.")
         local = name.startswith(LOCAL_PREFIXES)
         unpinned = name == "mixar_ui_context" or name.startswith(("mixar_scene", "mixar_project"))
         headers = {"X-Mixar-Controller-Id": self.owner,
@@ -233,7 +246,12 @@ class Connector:
         # The connection's own input lease is released before anything that
         # edits or replaces the scene: backend tools and the scene-tab/project
         # tools alike (an agent that just pressed Cmd+S may open a project next).
-        if (not local or name.startswith(("mixar_scene", "mixar_project"))) and health.get("ui_contract"):
+        if self.operations and not local and self.read_only is None:
+            self.catalog()  # Direct calls can precede the first tools/list.
+        release = not local or name.startswith(("mixar_scene", "mixar_project"))
+        if self.operations and (name in {"mixar_scenes", "mixar_projects"} or (self.read_only and name in self.read_only)):
+            release = False
+        if release and health.get("ui_contract"):
             # Releasing input concerns this controller, not a scene: a stale scene
             # pin (another document was opened) must reach the backend's own
             # document_changed answer instead of failing here.
@@ -251,7 +269,7 @@ class Connector:
             "name": name, "arguments": arguments, "_meta": meta})}
         # Only transport discovery retries. This request is deliberately attempted ONCE.
         try:
-            response = request(record, "POST", "/ui" if local else "/mcp", message, headers,
+            response = request(record, "POST", "/ui" if local else self.backend_path, message, headers,
                                timeout=600 if not local else 35)
         except Refused as exc:
             if exc.status < 500 or exc.status == 503:
@@ -287,23 +305,27 @@ class Connector:
         return response["result"]
 
     def catalog(self):
-        record, _ = self.attach()
+        record, health = self.attach()
+        if self.operations and health.get("generation_operations") is not True:
+            raise RuntimeError("Update the running Mixar app to the build with per-operation generation tools.")
         with self.lock:
             if self.upstream_version is None:
-                response = request(record, "POST", "/mcp", {
+                response = request(record, "POST", self.backend_path, {
                     "jsonrpc": "2.0", "id": "init", "method": "initialize", "params": self.upstream({
                         "protocolVersion": "2025-11-25", "capabilities": {},
                         "clientInfo": {"name": "mixar-local-connector", "version": "1"}})})
                 self.upstream_version = response["result"]["protocolVersion"]
         result, cursor = [], None
         for _ in range(20):
-            response = request(record, "POST", "/mcp", {"jsonrpc": "2.0", "id": "catalog",
+            response = request(record, "POST", self.backend_path, {"jsonrpc": "2.0", "id": "catalog",
                 "method": "tools/list", "params": self.upstream({"cursor": cursor} if cursor else {})},
                 {"MCP-Protocol-Version": self.upstream_version}, timeout=5)
             page = response["result"]
             result.extend(page["tools"])
             cursor = page.get("nextCursor")
             if not cursor:
+                if self.operations:
+                    self.read_only = {tool["name"] for tool in result if tool["annotations"]["readOnlyHint"]}
                 return result
         raise RuntimeError("Backend tool catalog exceeded pagination bounds")
 

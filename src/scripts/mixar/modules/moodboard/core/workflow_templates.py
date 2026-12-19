@@ -4,7 +4,7 @@
 """Workflow templates: one Add-menu entry that builds a framed graph of drafts.
 
 A workflow is listed in ``NODE_TEMPLATES`` like any node template, so every
-entry point (canvas strip, + menu, Shift+A, pie, native drag) offers it without
+entry point (canvas strip, Shift+A, pie, native drag) offers it without
 knowing it is special. Only availability and creation branch on it.
 
 A ``hidden`` workflow stays registered and buildable but is never available, so

@@ -19,13 +19,16 @@ def two_tabs(live_bpy, monkeypatch):
     b = _scene("B", session_id="sess-b")
     lane = _scene("Workspace_x", session_id="agentlane:abc")
     live_bpy.data.scenes.extend([a, b, lane])
-    window = SimpleNamespace(scene=b)                     # the user is looking at B
+    for uid, scene in enumerate(live_bpy.data.scenes, 1):
+        scene.session_uid = uid
+    window = SimpleNamespace(scene=b, as_pointer=lambda: 101)  # the user is looking at B
+    monkeypatch.setattr(live_bpy.context, "window_manager", SimpleNamespace(windows=[window]))
     monkeypatch.setattr(live_bpy.context, "window", window, raising=False)
     monkeypatch.setattr(live_bpy.context, "scene", b, raising=False)
     monkeypatch.setattr(live_bpy.app, "driver_namespace", {}, raising=False)
     monkeypatch.setenv("MIXAR_SCENES_DOSSIER_DIR", "0")
-    routing._restore_scene_name = ""
-    routing._user_foreground_scene_name = ""
+    monkeypatch.setattr(routing, "_routes", [])
+    monkeypatch.setattr(routing, "_foreground_uid", 0)
     return SimpleNamespace(a=a, b=b, lane=lane, window=window, bpy=live_bpy)
 
 
@@ -88,4 +91,92 @@ def test_no_window_at_all_refuses_rather_than_running_in_the_wrong_scene(two_tab
 def test_unpinned_scripts_follow_and_track_the_users_scene(two_tabs):
     t = two_tabs
     assert routing.route_request("agent:conn", "t", "r1") == (None, False, None)
-    assert routing._user_foreground_scene_name == "B"
+    t.window.scene = t.a
+    routing.restore_after(False)
+    assert t.window.scene is t.a                           # caller owns an unpinned switch
+    assert routing._foreground_uid == t.b.session_uid
+
+
+def test_failed_script_on_its_own_tab_restores_every_existing_window_by_identity(two_tabs):
+    t = two_tabs
+    companion = SimpleNamespace(scene=t.b, as_pointer=lambda: 102)
+    other_window = SimpleNamespace(scene=t.a, as_pointer=lambda: 103)
+    t.bpy.context.window_manager.windows.extend([companion, other_window])
+    target, switched, error = routing.route_request("sess-b", "execute_bpy_script", "r1")
+    assert target is t.b and not switched and not error
+
+    with pytest.raises(ValueError):
+        try:
+            t.a.name, t.b.name = t.b.name, t.a.name
+            t.window.scene = companion.scene = t.a
+            other_window.scene = t.b
+            raise ValueError("the remaining edits failed")
+        finally:
+            routing.restore_after(switched)
+
+    assert t.window.scene is t.b and companion.scene is t.b
+    assert other_window.scene is t.a
+
+
+def test_background_tool_can_swap_scene_names_without_stealing_the_foreground(two_tabs):
+    t = two_tabs
+    _, switched, _ = routing.route_request("sess-a", "execute_bpy_script", "r1")
+    t.a.name, t.b.name = t.b.name, t.a.name
+    routing.restore_after(switched)
+    assert t.window.scene is t.b
+
+
+def test_cleanup_skips_closed_windows_and_leaves_new_windows_alone(two_tabs):
+    t = two_tabs
+    additional = SimpleNamespace(scene=t.b, as_pointer=lambda: 102)
+    windows = t.bpy.context.window_manager.windows
+    windows.append(additional)
+    _, switched, _ = routing.route_request("sess-a", "execute_bpy_script", "r1")
+    windows.remove(additional)
+    created = SimpleNamespace(scene=t.a, as_pointer=lambda: 103)
+    windows.append(created)
+    routing.restore_after(switched)
+    assert t.window.scene is t.b
+    assert created.scene is t.a
+
+
+def test_inner_refusal_preserves_the_outer_route(two_tabs):
+    t = two_tabs
+    _, switched, _ = routing.route_request("sess-a", "execute_bpy_script", "r1")
+    _, inner_switched, error = routing.route_request("unknown", "mode_restore", "r2")
+    assert error
+    routing.restore_after(inner_switched)
+    assert t.window.scene is t.a
+    routing.restore_after(switched)
+    assert t.window.scene is t.b
+
+
+def test_inner_route_returns_to_the_outer_worker_before_restoring_the_user(two_tabs):
+    t = two_tabs
+    _, outer_switched, _ = routing.route_request("agentlane:abc", "execute_workspace_script", "r1")
+    assert t.window.scene is t.lane
+    _, inner_switched, _ = routing.route_request("sess-a", "mode_restore", "r2")
+    assert t.window.scene is t.a
+    routing.restore_after(inner_switched)
+    assert t.window.scene is t.lane
+    assert t.bpy.app.driver_namespace[routing.ROUTE_SWITCHED_KEY]
+    routing.restore_after(outer_switched)
+    assert t.window.scene is t.b
+
+
+def test_turn_end_routing_error_leaves_outer_window_restore_intact(two_tabs, monkeypatch):
+    from mixar.modules.space_mixie_chat.core import main_thread_executor, slot_processor
+
+    t = two_tabs
+    _, outer_switched, _ = routing.route_request("sess-a", "execute_bpy_script", "outer")
+    executor = SimpleNamespace(_turn_start_modes={"sess-b": "OBJECT"})
+    monkeypatch.setattr(main_thread_executor, "get_executor", lambda: executor)
+
+    def unavailable_window():
+        raise ReferenceError("context window closed")
+
+    monkeypatch.setattr(routing, "_window", unavailable_window)
+    slot_processor._restore_turn_mode(t.b)
+    assert len(routing._routes) == 1
+    routing.restore_after(outer_switched)
+    assert t.window.scene is t.b

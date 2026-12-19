@@ -313,7 +313,7 @@ def test_helper_result_carries_the_attempt_fields():
 
     for line in ("version=%VERSION%", "stage=%~1", "exit=%~2",
                  "from_version=%FROM_VERSION%", "attempt_id=%ATTEMPT%",
-                 "helper_version=8", "trigger=%TRIGGER%", "wait_s=%WAITED%"):
+                 "helper_version=9", "trigger=%TRIGGER%", "wait_s=%WAITED%"):
         assert f'echo {line}' in record, line
     assert (_env()["FROM_VERSION"], _env()["ATTEMPT"]) == ("3.3.6", "0123abcd")
 

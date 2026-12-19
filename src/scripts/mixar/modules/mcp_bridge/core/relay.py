@@ -9,6 +9,7 @@ import secrets
 import threading
 import uuid
 
+from ..constants import CLAUDE_SCENE_PATH, GENERATION_OPERATIONS_PATH
 from .discovery import publish
 
 #: MCP requests the backend answers from the account alone (no desktop connection).
@@ -110,12 +111,12 @@ class RelayHandler(BaseHTTPRequestHandler):
         context = self.server.snapshot()
         self.reply(200, {key: context.get(key) for key in
                          ("instance_id", "session_id", "scene_name", "connected", "signed_in",
-                          "signing_in", "ui_contract", "ui_eligible", "ui_control")})
+                          "signing_in", "ui_contract", "ui_eligible", "ui_control", "generation_operations")})
 
     def do_POST(self):
         if not self.authorized():
             return
-        if self.path not in {"/mcp", "/ui", "/ui/cancel"}:
+        if self.path not in {"/mcp", CLAUDE_SCENE_PATH, GENERATION_OPERATIONS_PATH, "/ui", "/ui/cancel"}:
             self.reply(404, {"error": "Unknown connector endpoint"})
             return
         try:
@@ -162,6 +163,7 @@ class RelayHandler(BaseHTTPRequestHandler):
                     headers[name] = self.headers[name]
             if "X-Mixar-Call-Id" in headers:
                 headers["X-Mixar-Call-Id"] = str(uuid.UUID(headers["X-Mixar-Call-Id"]))
+            context["mcp_path"] = self.path
             status, response = self.server.forward(request, context, headers)
             self.reply(status, response)
         except (ValueError, TypeError, KeyError):

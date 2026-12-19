@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-FileCopyrightText: 2026 Adeveda Enterprises Private Limited
 # SPDX-License-Identifier: GPL-2.0-or-later
-"""No-credit live catalog/Add-menu/shortcut regression in an isolated QA app.
+"""No-credit live catalog/Shift+A menu/template strip regression in an isolated QA app.
 
 QA_HARNESS points at mixar-qa-harness. Catalog fixtures replace only the local
 in-memory snapshot, then restore it. Nodes are created through real menu clicks;
@@ -17,7 +17,6 @@ from lib import run_scenario
 
 OUT = Path(os.environ.get('QA_SCENARIO_OUT', '/tmp/moodboard-catalog-templates'))
 ADD = 'MIXIE_OT_moodboard_add_template'
-MENU = 'Start with an editable node template'
 
 
 def fixture(qa, capabilities):
@@ -38,8 +37,17 @@ def capability(key, service, **overrides):
     return {'key': key, 'label': key, 'services': [record]}
 
 
+def open_add_menu(qa, host='MIXIE'):
+    """Shift+A over the board: the strip has no overflow menu any more."""
+    canvas = qa.find(surface='moodboard_canvas', area_type=host)['widgets'][0]
+    x, y = (int(v) for v in canvas['center'])
+    qa.eval(f'drv.move_to(drv.main_window(),{x},{y});result=True')
+    qa.press('A', shift=True)
+    qa.wait(f"len(drv.find(popup=True, op={ADD!r})) > 0", timeout=5)
+
+
 def menu_items(qa, expected, name):
-    qa.click(text=MENU)
+    open_add_menu(qa)
     widgets = qa.find(op=ADD, popup=True)['widgets']
     assert {w['text'] for w in widgets} == set(expected), widgets
     assert all(w['enabled'] for w in widgets), widgets
@@ -81,7 +89,7 @@ result=True
         qa.step('image_catalog', menu_items, qa, ['Generate Image', 'Add Mesh'], 'image')
         qa.step('image_shortcut', shortcuts, qa, ['Generate Image', 'Add Mesh'])
         before = qa.eval('result=len(drv.main_window().scene.mixie_moodboard_action_nodes)')
-        qa.click(text=MENU)
+        open_add_menu(qa)
         qa.click(op=ADD, text='Generate Image', popup=True)
         qa.wait(f'len(drv.main_window().scene.mixie_moodboard_action_nodes)=={before + 1}', timeout=5)
         assert qa.eval("result=drv.main_window().scene.mixie_moodboard_action_nodes[-1].state") == 'DRAFT'

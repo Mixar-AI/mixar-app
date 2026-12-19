@@ -843,6 +843,12 @@ msgstr "ﻦﺸﯾﺯﻮﭘ ﻝﻭﺮﮑﺳ ﯽﮐ ﺭﺎﻄﻗ"
 msgid "Reference scroll position"
 msgstr "ﻦﺸﯾﺯﻮﭘ ﻝﻭﺮﮑﺳ ﯽﮐ ﮯﻟﺍﻮﺣ"
 
+msgid "Christmas Theme"
+msgstr ""
+
+msgid "Let it snow in the Agent island and give its status pill a Santa hat"
+msgstr ""
+
 msgid "Dismiss Agent Card"
 msgstr "ﮟﯿﺋﺎﭩﮨ ﮈﺭﺎﮐ ﭧﻨﺠﯾﺍ"
 
@@ -953,6 +959,9 @@ msgstr "ﺎﯿﮔ ﻮﮨ ﺪﻨﺑ ﮯﻠﮩﭘ ﮯﺳ ﺭﮉﻨﯾﺭ ﮯﮐ �
 msgid "{count} assets were not rendered (worker exited early)"
 msgstr "(ﺍﻮﮨ ﺪﻨﺑ ﺪﻠﺟ ﺮﮐﺭﻭ) {count} :ﮯﺋﻮﮨ ﮟﯿﮩﻧ ﺭﮉﻨﯾﺭ ﮯﺛﺎﺛﺍ"
 
+msgid "No trained model found. Please train first."
+msgstr "۔ﮟﯾﺮﮐ ﺖﯿﺑﺮﺗ ﮯﻠﮩﭘ ﻡﺮﮐ ﮦﺍﺮﺑ ۔ﻼ﻿ﻣ ﮟﯿﮩﻧ ﻝﮈﺎﻣ ﮧﺘﻓﺎﯾ ﺖﯿﺑﺮﺗ ﯽﺋﻮﮐ"
+
 msgid "Server returned {status}"
 msgstr "ﺎﯿﮐ ﺲﭘﺍﻭ {status} ﮯﻧ ﺭﻭﺮﺳ"
 
@@ -1015,6 +1024,9 @@ msgstr "{total} ﮯﺳ ﮟﯿﻣ {count} ﺐﺨﺘﻨﻣ"
 
 msgid "None"
 msgstr "ﮟﯿﮩﻧ ﯽﺋﻮﮐ"
+
+msgid "Scanning libraries…"
+msgstr "…ﮟﯿﮨ ﯽﮨﺭ ﻮﮨ ﻦﯿﮑﺳﺍ ﮞﺎﯾﺮﯾﺮﺒﺋﻻ﻿"
 
 msgid "Counts show after Refresh; only ticked libraries are trained"
 msgstr "ﮯﮨ ﯽﺗﻮﮨ ﺖﯿﺑﺮﺗ ﯽﮐ ﮞﻮﯾﺮﯾﺮﺒﺋﻻ﻿ ﺩﺯ ﻥﺎﺸﻧ ﻑﺮﺻ ؛ﮯﮨ ﯽﺘﮭﮐﺩ ﺪﻌﺑ ﮯﮐ ﺶﯾﺮﻔﯾﺭ ﯽﺘﻨﮔ"
@@ -1169,9 +1181,6 @@ msgstr "ﯽﮑﺳ ﺎﺟ ﯽﮭﮑﯾﺩ ﮟﯿﮩﻧ ﺖﯿﺜﯿﺣ"
 msgid "Embeddings are up to date"
 msgstr "ﮟﯿﮨ ﮦﺯﺎﺗ ﺰﮕﻧﮉﯿﺒﻤﯾﺍ"
 
-msgid "No trained model found. Please train first."
-msgstr "۔ﮟﯾﺮﮐ ﺖﯿﺑﺮﺗ ﮯﻠﮩﭘ ﻡﺮﮐ ﮦﺍﺮﺑ ۔ﻼ﻿ﻣ ﮟﯿﮩﻧ ﻝﮈﺎﻣ ﮧﺘﻓﺎﯾ ﺖﯿﺑﺮﺗ ﯽﺋﻮﮐ"
-
 msgid "No matching assets found"
 msgstr "ﻼ﻿ﻣ ﮟﯿﮩﻧ ﮧﺛﺎﺛﺍ ﻞﺛﺎﻤﻣ ﯽﺋﻮﮐ"
 
@@ -1193,8 +1202,8 @@ msgstr ""
 msgid "Starting…"
 msgstr "…ﮯﮨ ﺎﮨﺭ ﻮﮨ ﻉﻭﺮﺷ"
 
-msgid "Scanning libraries…"
-msgstr "…ﮟﯿﮨ ﯽﮨﺭ ﻮﮨ ﻦﯿﮑﺳﺍ ﮞﺎﯾﺮﯾﺮﺒﺋﻻ﻿"
+msgid "Training cancelled — nothing was changed"
+msgstr "ﻻ﻿ﺪﺑ ﮟﯿﮩﻧ ﮫﭽﮐ — ﺥﻮﺴﻨﻣ ﺖﯿﺑﺮﺗ"
 
 msgid "No libraries selected — tick the libraries to train in the list below, then train"
 msgstr "ﮟﯾﺮﮐ ﺖﯿﺑﺮﺗ ﺮﮭﭘ ،ﮟﯾﺮﮐ ﺩﺯ ﻥﺎﺸﻧ ﮞﺎﯾﺮﯾﺮﺒﺋﻻ﻿ ﮯﯿﻟ ﮯﮐ ﺖﯿﺑﺮﺗ ﮟﯿﻣ ﺖﺳﺮﮩﻓ ﮯﭽﯿﻧ — ﮟﯿﮩﻧ ﺐﺨﺘﻨﻣ ﯼﺮﯾﺮﺒﺋﻻ﻿ ﯽﺋﻮﮐ"
@@ -1252,9 +1261,6 @@ msgstr "…ﮯﮨ ﯽﮨﺭ ﻮﮨ ﻞﻤﮑﻣ ﮓﻧﮉﯿﺒﻤﯾﺍ ﺭﻭ�
 
 msgid "Cancelled — saving the {count} finished assets…"
 msgstr "…{count} :ﮟﯿﮨ ﮯﮨﺭ ﻮﮨ ﻅﻮﻔﺤﻣ ﮯﺛﺎﺛﺍ ﻞﻤﮑﻣ — ﺥﻮﺴﻨﻣ"
-
-msgid "Training cancelled — nothing was changed"
-msgstr "ﻻ﻿ﺪﺑ ﮟﯿﮩﻧ ﮫﭽﮐ — ﺥﻮﺴﻨﻣ ﺖﯿﺑﺮﺗ"
 
 msgid "uploaded {count}"
 msgstr "{count} :ﮯﺋﻮﮨ ﮈﻮﻟ ﭖﺍ"
@@ -3266,6 +3272,9 @@ msgstr ""
 msgid "Shared across Zen, Engine and Texturing workspaces."
 msgstr ""
 
+msgid "Snow in the Agent island and a Santa hat on its status pill."
+msgstr ""
+
 msgid "Workspace Backgrounds"
 msgstr ""
 
@@ -3458,6 +3467,15 @@ msgstr ""
 msgid "Mixar will update once its background tasks finish"
 msgstr ""
 
+msgid "Render worker"
+msgstr ""
+
+msgid "Asset preview worker"
+msgstr ""
+
+msgid "Local model server"
+msgstr ""
+
 msgid "In-app updates aren't supported on this platform"
 msgstr "ﮟﯿﮩﻧ ﮧﺘﻓﺎﯾ ﺖﻧﻭﺎﻌﻣ ﭧﯾﮉﭘﺍ ﺭﺪﻧﺍ ﮯﮐ ﭗﯾﺍ ﺮﭘ ﻡﺭﺎﻓ ﭧﯿﻠﭘ ﺱﺍ"
 
@@ -3641,7 +3659,10 @@ msgstr ""
 msgid "Finishing background work"
 msgstr ""
 
-msgid "The update starts automatically when Mixar's background tasks finish."
+msgid "The update starts when this work finishes: {work}."
+msgstr ""
+
+msgid "Still running: {work}. Click Restart & Update when it finishes."
 msgstr ""
 
 msgid "Mixar is finishing an update"
@@ -4325,6 +4346,12 @@ msgstr "ﮟﯾﮍﻣ ﯼﺮﮔﮈ 180 ﮮﺭﻮﭘ ﺮﭘ ﮧﮕﺟ"
 msgid "Stay in place with a gentle breathing sway"
 msgstr "ﮟﯿﮨﺭ ﺮﭘ ﮧﮕﺟ ﮫﺗﺎﺳ ﮯﮐ ﮯﻟﻮﮭﺟ ﮯﮐ ﺲﻧﺎﺳ ﮯﮑﻠﮨ"
 
+msgid "That camera is no longer in the scene"
+msgstr ""
+
+msgid "Only cameras local to this scene can be deleted here"
+msgstr ""
+
 msgid "Orbit Left"
 msgstr "ﮟﯿﺋﺎﺑ ﺭﺍﺪﻣ"
 
@@ -4556,6 +4583,15 @@ msgstr "ﮟﯾﮌﻮﮭﭼ ﺮﻈﻨﻣ ﯽﺋﺎﻀﻓ"
 msgid "Return from the aerial view to the camera"
 msgstr "ﮟﯿﺋﺎﺟ ﺲﭘﺍﻭ ﺮﭘ ﮮﺮﻤﯿﮐ ﮯﺳ ﺮﻈﻨﻣ ﯽﺋﺎﻀﻓ"
 
+msgid "Set Aspect"
+msgstr "ﮟﯾﺮﮐ ﭧﯿﺳ ﻮﻠﮩﭘ"
+
+msgid "Apply a director-facing aspect preset to native render settings"
+msgstr "ﮟﯿﺋﺎﮕﻟ ﭧﯿﺳ ﺶﯿﭘ ﻮﻠﮩﭘ ﺮﭩﮑﯾﺮﺋﺍﮈ ﺮﭘ ﺕﺎﺒﯿﺗﺮﺗ ﺭﮉﻨﯾﺭ ﻮﭩﯿﻧ"
+
+msgid "Aspect"
+msgstr "ﻮﻠﮩﭘ"
+
 msgid "Custom Aspect Ratio"
 msgstr "ﺐﺳﺎﻨﺗ ﻮﻠﮩﭘ ﺕﺭﻭﺮﺿ ﺐﺴﺣ"
 
@@ -4579,9 +4615,6 @@ msgstr "ﮟﯾﺮﮐ ﻑﺬﺣ ﮦﺮﻤﯿﮐ"
 
 msgid "Remove this camera from the scene, along with the shots and camera motion that belong to it"
 msgstr "ﺖﮐﺮﺣ ﮦﺮﻤﯿﮐ ﺭﻭﺍ ﭦﺎﺷ ﮯﮐ ﺱﺍ ﮫﺗﺎﺳ ،ﮟﯿﺋﺎﭩﮨ ﮯﺳ ﺮﻈﻨﻣ ﻮﮐ ﮮﺮﻤﯿﮐ ﺱﺍ"
-
-msgid "That camera is no longer in the file"
-msgstr "ﮟﯿﮩﻧ ﮟﯿﻣ ﻞﺋﺎﻓ ﺏﺍ ﮦﺮﻤﯿﮐ ﮦﻭ"
 
 msgid "Could not delete {name}: {error}"
 msgstr "{name} ﺎﮑﺳ ﻮﮨ ﮟﯿﮩﻧ ﻑﺬﺣ: {error}"
@@ -4657,15 +4690,6 @@ msgstr "ﮟﯿﺋﺎﮕﻟ ﭧﯿﺳ ﺶﯿﭘ ﮫﺘﻨﯿﻟ ﻞﮐﻮﻓ ﺱ�
 
 msgid "Lens"
 msgstr "ﺲﻨﯿﻟ"
-
-msgid "Set Aspect"
-msgstr "ﮟﯾﺮﮐ ﭧﯿﺳ ﻮﻠﮩﭘ"
-
-msgid "Apply a director-facing aspect preset to native render settings"
-msgstr "ﮟﯿﺋﺎﮕﻟ ﭧﯿﺳ ﺶﯿﭘ ﻮﻠﮩﭘ ﺮﭩﮑﯾﺮﺋﺍﮈ ﺮﭘ ﺕﺎﺒﯿﺗﺮﺗ ﺭﮉﻨﯾﺭ ﻮﭩﯿﻧ"
-
-msgid "Aspect"
-msgstr "ﻮﻠﮩﭘ"
 
 msgid "Set Lens Type"
 msgstr "ﮟﯾﺮﮐ ﭧﯿﺳ ﻢﺴﻗ ﺲﻨﯿﻟ"
@@ -6374,6 +6398,9 @@ msgstr "ﻖﯿﻠﺨﺗ ﻮﯾﮉﯾﻭ"
 msgid "Upscale Video"
 msgstr "ﻞﯿﮑﺳﺍ ﭖﺍ ﻮﯾﮉﯾﻭ"
 
+msgid "Upscale Image"
+msgstr ""
+
 msgid "Generate Splat"
 msgstr "ﮟﯾﺮﮐ ﺍﺪﯿﭘ ﭧﯿﻠﭙﺳﺍ"
 
@@ -6722,6 +6749,183 @@ msgstr "ﻡﺎﮐﺎﻧ ﻖﯿﻠﺨﺗ ﺮﻈﻨﻣ"
 msgid "Skipping '{name}': exported file is {size:.1f}MB (max {limit}MB)"
 msgstr "'{name}' ﻞﺋﺎﻓ ﺪﻣﺁﺮﺑ :ﮯﮨ ﺎﮨﺭ ﺎﺟ ﺍﮌﻮﮭﭼ {size:.1f}MB ﮦﺩﺎﯾﺯ ﮯﺳ ﮦﺩﺎﯾﺯ) ﮯﮨ {limit}MB)"
 
+msgid "Create a new image from the prompt"
+msgstr ""
+
+msgid "Describe your idea…"
+msgstr "…ﮟﯾﺮﮐ ﻥﺎﯿﺑ ﻝﺎﯿﺧ ﺎﻨﭘﺍ"
+
+msgid "Split into Layers"
+msgstr ""
+
+msgid "Separate the background and each element into full-size layers"
+msgstr ""
+
+msgid "Optional: which elements to separate"
+msgstr ""
+
+msgid "Cut Out"
+msgstr ""
+
+msgid "Cut out what you describe onto a transparent background"
+msgstr ""
+
+msgid "What to cut out, e.g. the red chair"
+msgstr ""
+
+msgid "Remove Background"
+msgstr ""
+
+msgid "Cut the subject out onto a transparent background"
+msgstr ""
+
+msgid "Optional: which subject to keep"
+msgstr ""
+
+msgid "Edit Masked Area"
+msgstr ""
+
+msgid "Change only the white area of the connected mask and keep every other pixel"
+msgstr ""
+
+msgid "What the masked area should become"
+msgstr ""
+
+msgid "Upscale"
+msgstr ""
+
+msgid "Upscale without changing the content, at the chosen resolution"
+msgstr ""
+
+msgid "Vectorize to SVG"
+msgstr ""
+
+msgid "Redraw as a layered SVG with editable text"
+msgstr ""
+
+msgid "Optional: how the vector version should look"
+msgstr ""
+
+msgid "Depth Map"
+msgstr "ﮧﺸﻘﻧ ﯽﺋﺍﺮﮩﮔ"
+
+msgid "A depth map aligned to the image"
+msgstr ""
+
+msgid "Optional: what to focus on"
+msgstr ""
+
+msgid "Normal Map"
+msgstr "ﮧﺸﻘﻧ ﯽﻣﻮﻤﻋ"
+
+msgid "A camera-space normal map aligned to the image"
+msgstr ""
+
+msgid "Instance Segmentation"
+msgstr ""
+
+msgid "Each object in its own flat colour, everything else black"
+msgstr ""
+
+msgid "Optional: which objects, e.g. each person"
+msgstr ""
+
+msgid "Describe what you want first"
+msgstr ""
+
+msgid "Connect an image to this node first"
+msgstr ""
+
+msgid "This purpose takes one image: connect only the image to work on"
+msgstr ""
+
+msgid "Too many images are connected for this purpose"
+msgstr ""
+
+msgid "Connect a mask to the Mask input (white = the area to change)"
+msgstr ""
+
+msgid "No enabled image model is available"
+msgstr "ﮟﯿﮩﻧ ﺏﺎﯿﺘﺳﺩ ﻝﮈﺎﻣ ﺮﯾﻮﺼﺗ ﻝﺎﻌﻓ ﯽﺋﻮﮐ"
+
+msgid "Image generation failed"
+msgstr "ﻡﺎﮐﺎﻧ ﻖﯿﻠﺨﺗ ﺮﯾﻮﺼﺗ"
+
+msgid "Cut Out…"
+msgstr ""
+
+msgid "Upscale to 2K"
+msgstr ""
+
+msgid "Upscale without changing the content"
+msgstr ""
+
+msgid "Upscale to 4K"
+msgstr ""
+
+msgid "Upscale to 8K"
+msgstr ""
+
+msgid "Upscale without changing the content (costs more)"
+msgstr ""
+
+msgid "A grayscale depth map aligned to the image (near is white)"
+msgstr ""
+
+msgid "A tangent-space normal map aligned to the image"
+msgstr ""
+
+msgid "Vectorize to SVG…"
+msgstr ""
+
+msgid "Redraw the image as a layered SVG you can save"
+msgstr ""
+
+msgid "Edit Masked Area…"
+msgstr ""
+
+msgid "Change only the active mask's area and keep every other pixel"
+msgstr ""
+
+msgid "Make a mask on this image first (Magic Select, Box or Lasso)"
+msgstr ""
+
+msgid "The image has no pixels to upscale"
+msgstr ""
+
+msgid "The image is {width}x{height}; Image Upscale takes images up to {megapixels} megapixels"
+msgstr ""
+
+msgid "Upscaling {width}x{height} by {factor}x would pass the {megapixels} megapixel output limit; use a factor of {best}x or less"
+msgstr ""
+
+msgid "Image Upscale is not available right now"
+msgstr ""
+
+msgid "The selected upscale service needs a newer app version"
+msgstr "ﮯﯿﮨﺎﭼ ﻥﮊﺭﻭ ﭗﯾﺍ ﯽﺌﻧ ﻮﮐ ﺱﻭﺮﺳ ﻞﯿﮑﺳﺍ ﭖﺍ ﺐﺨﺘﻨﻣ"
+
+msgid "No enabled image upscale model is available"
+msgstr ""
+
+msgid "The image file is {size} MB; Image Upscale takes files up to {limit} MB"
+msgstr ""
+
+msgid "Image upscale catalog config is incomplete"
+msgstr ""
+
+msgid "Choose one image to upscale"
+msgstr ""
+
+msgid "Upscale {name}"
+msgstr "{name} ﮟﯾﺮﮐ ﻞﯿﮑﺳﺍ ﭖﺍ"
+
+msgid "Image upscale failed"
+msgstr ""
+
+msgid "Connect one image to the Upscale Image node"
+msgstr ""
+
 msgid "PBR generation failed"
 msgstr "PBR ﻡﺎﮐﺎﻧ ﻖﯿﻠﺨﺗ"
 
@@ -6748,6 +6952,9 @@ msgstr "ﮟﯿﮨ ﺭﺎﮐﺭﺩ ﮏﺳﺎﻣ ﮞﻮﻧﻭﺩ ﺎﻤﻨﮨﺭ �
 
 msgid "SAM3 result does not overlap the original lasso"
 msgstr "SAM3 ﺎﺘﻠﻣ ﮟﯿﮩﻧ ﮯﺳ ﻮﺳﻻ﻿ ﻞﺻﺍ ﮧﺠﯿﺘﻧ"
+
+msgid "Mask Result"
+msgstr ""
 
 msgid "Cannot decode media preview"
 msgstr "ﺎﺘﮑﺳ ﻮﮨ ﮟﯿﮩﻧ ﮈﻮﮐ ﯼﮈ ﻮﯾﻮﯾﺮﭘ ﺎﯾﮉﯿﻣ"
@@ -6830,6 +7037,9 @@ msgstr ""
 msgid "Re-unwrap the connected 3D mesh's UVs"
 msgstr ""
 
+msgid "Upscale the connected image up to 4x"
+msgstr ""
+
 msgid "Use Image Style Only"
 msgstr "ﮟﯾﺮﮐ ﻝﺎﻤﻌﺘﺳﺍ ﺯﺍﺪﻧﺍ ﺮﯾﻮﺼﺗ ﻑﺮﺻ"
 
@@ -6842,9 +7052,6 @@ msgstr "ﮟﯾﺮﮐ ﺝﺭﺩ ﭧﭙﻣﺍﺮﭘ ﮟﯿﻣ ﮈﻮﻧ ﺮﯾﻮ�
 msgid "The selected image service needs a newer app version"
 msgstr "ﮯﯿﮨﺎﭼ ﻥﮊﺭﻭ ﭗﯾﺍ ﯽﺌﻧ ﻮﮐ ﺱﻭﺮﺳ ﺮﯾﻮﺼﺗ ﺐﺨﺘﻨﻣ"
 
-msgid "No enabled image model is available"
-msgstr "ﮟﯿﮩﻧ ﺏﺎﯿﺘﺳﺩ ﻝﮈﺎﻣ ﺮﯾﻮﺼﺗ ﻝﺎﻌﻓ ﯽﺋﻮﮐ"
-
 msgid "Connect your character sheet to this card first"
 msgstr "ﮟﯾﮌﻮﺟ ﮯﺳ ﮈﺭﺎﮐ ﺱﺍ ﭧﯿﺷ ﺭﺍﺩﺮﮐ ﯽﻨﭘﺍ ﮯﻠﮩﭘ"
 
@@ -6853,9 +7060,6 @@ msgstr "ﮯﮨ ﺎﺘﯿﻟ ﺮﯾﻭﺎﺼﺗ ﮧﻟﺍﻮﺣ {count} ﮦﺩﺎ
 
 msgid "This model does not accept reference images"
 msgstr "ﺎﺗﺮﮐ ﮟﯿﮩﻧ ﻝﻮﺒﻗ ﺮﯾﻭﺎﺼﺗ ﮧﻟﺍﻮﺣ ﻝﮈﺎﻣ ﮧﯾ"
-
-msgid "Image generation failed"
-msgstr "ﻡﺎﮐﺎﻧ ﻖﯿﻠﺨﺗ ﺮﯾﻮﺼﺗ"
 
 msgid "Model Gen is unavailable in the generation catalog"
 msgstr "ﮟﯿﮩﻧ ﺏﺎﯿﺘﺳﺩ ﮟﯿﻣ ﮒﻼ﻿ﭩﯿﮐ ﻖﯿﻠﺨﺗ ﻦﺸﯾﺮﻨﺟ ﻝﮈﺎﻣ"
@@ -6949,6 +7153,9 @@ msgstr "ﮟﯾﮌﻮﺟ ﮯﺳ ﮈﻮﻧ ﻝﺎﺟ 3D ﮯﺳﺍ"
 
 msgid "Upscale Video needs one selected video"
 msgstr "ﮯﯿﮨﺎﭼ ﻮﯾﮉﯾﻭ ﺐﺨﺘﻨﻣ ﮏﯾﺍ ﻮﮐ ﻞﯿﮑﺳﺍ ﭖﺍ ﻮﯾﮉﯾﻭ"
+
+msgid "Upscale Image needs one selected image"
+msgstr ""
 
 msgid "Character Parts needs one selected image with component masks"
 msgstr "ﮯﯿﮨﺎﭼ ﺮﯾﻮﺼﺗ ﺐﺨﺘﻨﻣ ﮏﯾﺍ ﯽﻟﺍﻭ ﮏﺳﺎﻣ ﻭﺰﺟ ﻮﮐ ﮞﻮﺼﺣ ﮯﮐ ﺭﺍﺩﺮﮐ"
@@ -7199,26 +7406,8 @@ msgstr "ﺎﮑﺳ ﻮﮨ ﮟﯿﮩﻧ ﻊﻤﺟ ﻡﺎﮐ ﻮﻧ ﺮﯿﻤﻌﺗ
 msgid "No image provided"
 msgstr "ﯽﺌﮔ ﯼﺩ ﮟﯿﮩﻧ ﺮﯾﻮﺼﺗ ﯽﺋﻮﮐ"
 
-msgid "Image not uploaded"
-msgstr "ﯽﺋﻮﮨ ﮟﯿﮩﻧ ﮈﻮﻟ ﭖﺍ ﺮﯾﻮﺼﺗ"
-
-msgid "No request_id in response"
-msgstr "ﮟﯿﮩﻧ request_id ﮟﯿﻣ ﺏﺍﻮﺟ"
-
-msgid "Segmentation timed out; please try again"
-msgstr "ﮟﯾﺮﮐ ﺶﺷﻮﮐ ﮦﺭﺎﺑﻭﺩ ﻡﺮﮐ ﮦﺍﺮﺑ ؛ﻢﺘﺧ ﺖﻗﻭ ﺎﮐ ﯼﺭﺎﮐ ﻢﯿﺴﻘﺗ"
-
-msgid "Empty mask response"
-msgstr "ﺏﺍﻮﺟ ﮏﺳﺎﻣ ﯽﻟﺎﺧ"
-
-msgid "Segmentation timed out"
-msgstr "ﻢﺘﺧ ﺖﻗﻭ ﺎﮐ ﯼﺭﺎﮐ ﻢﯿﺴﻘﺗ"
-
-msgid "Compression failed: {error}"
-msgstr "{error} :ﻡﺎﮐﺎﻧ ﺎﻧﺍﮍﮑﺳ"
-
-msgid "No job_id in response"
-msgstr "ﮟﯿﮩﻧ job_id ﮟﯿﻣ ﺏﺍﻮﺟ"
+msgid "Couldn't prepare the image"
+msgstr ""
 
 msgid "Unsupported splat file type '{ext}' (expected .spz or .ply)"
 msgstr "(ply. ﺎﯾ spz. ﻊﻗﻮﺗ) '{ext}' ﻢﺴﻗ ﻞﺋﺎﻓ ﭧﯿﻠﭙﺳﺍ ﻥﻭﺎﻌﻣ ﺮﯿﻏ"
@@ -7340,17 +7529,11 @@ msgstr "{formats} :ﭧﯿﻣﺭﺎﻓ"
 msgid "Video Upscale is not available right now"
 msgstr "ﮟﯿﮩﻧ ﺏﺎﯿﺘﺳﺩ ﺖﻗﻭ ﺱﺍ ﻞﯿﮑﺳﺍ ﭖﺍ ﻮﯾﮉﯾﻭ"
 
-msgid "The selected upscale service needs a newer app version"
-msgstr "ﮯﯿﮨﺎﭼ ﻥﮊﺭﻭ ﭗﯾﺍ ﯽﺌﻧ ﻮﮐ ﺱﻭﺮﺳ ﻞﯿﮑﺳﺍ ﭖﺍ ﺐﺨﺘﻨﻣ"
-
 msgid "No enabled video upscale model is available"
 msgstr "ﮟﯿﮩﻧ ﺏﺎﯿﺘﺳﺩ ﻝﮈﺎﻣ ﻞﯿﮑﺳﺍ ﭖﺍ ﻮﯾﮉﯾﻭ ﻝﺎﻌﻓ ﯽﺋﻮﮐ"
 
 msgid "Video upscale catalog config is incomplete"
 msgstr "ﮯﮨ ﻞﻤﮑﻣﺎﻧ ﺐﯿﺗﺮﺗ ﯽﮐ ﮒﻼ﻿ﭩﯿﮐ ﻞﯿﮑﺳﺍ ﭖﺍ ﻮﯾﮉﯾﻭ"
-
-msgid "Upscale {name}"
-msgstr "{name} ﮟﯾﺮﮐ ﻞﯿﮑﺳﺍ ﭖﺍ"
 
 msgid "Video upscale failed"
 msgstr "ﻡﺎﮐﺎﻧ ﻞﯿﮑﺳﺍ ﭖﺍ ﻮﯾﮉﯾﻭ"
@@ -7499,8 +7682,8 @@ msgstr "ﮟﯿﻨﭼ ﻝﮈﺎﻣ ﮒﻼ﻿ﭩﯿﮐ ﻻ﻿ﺍﻭ ﺮﯾﻭﺎ�
 msgid "Optional direction"
 msgstr "ﺖﻤﺳ ﯼﺭﺎﯿﺘﺧﺍ"
 
-msgid "Each component job generates the selected number of distinct views from its cutout and lossless SAM3 mask"
-msgstr "ﮯﮨ ﺎﺗﺮﮐ ﺍﺪﯿﭘ ﺮﻇﺎﻨﻣ ﮓﻟﺍ ﮯﮐ ﺩﺍﺪﻌﺗ ﺐﺨﺘﻨﻣ ﮯﺳ ﮏﺳﺎﻣ SAM3 ﻥﺎﺼﻘﻧ ﺮﯿﻐﺑ ﺭﻭﺍ ﭦﺅﺁ ﭧﮐ ﮯﻨﭘﺍ ﻡﺎﮐ ﻭﺰﺟ ﺮﮨ"
+msgid "Each component job generates the selected number of distinct views from its cutout and lossless mask"
+msgstr ""
 
 msgid "Generate {components} Component(s) × {views} View(s)"
 msgstr "{views} :ﺮﻇﺎﻨﻣ × {components} :ﮟﯾﺮﮐ ﺍﺪﯿﭘ ءﺍﺰﺟﺍ"
@@ -7685,8 +7868,8 @@ msgstr "ﮯﮨ ﯼﺭﺎﺟ ﺖﺳﺍﻮﺧﺭﺩ API ﯼﺭﺎﮐ ﻢﯿﺴﻘ�
 msgid "Box Select Has Selection"
 msgstr "ﮯﮨ ﺏﺎﺨﺘﻧﺍ ﮟﯿﻣ ﺏﺎﺨﺘﻧﺍ ﺲﮐﺎﺑ"
 
-msgid "Whether a valid box selection exists for SAM processing"
-msgstr "ﮯﮨ ﺩﻮﺟﻮﻣ ﺏﺎﺨﺘﻧﺍ ﺲﮐﺎﺑ ﺖﺳﺭﺩ ﮯﯿﻟ ﮯﮐ ﻞﻤﻋ SAM ﺎﯾﺁ"
+msgid "Whether a valid box selection exists for AI segmentation"
+msgstr ""
 
 msgid "Lasso Select SAM Pending"
 msgstr "ﺍﻮﺘﻟﺍ ﺮﯾﺯ SAM ﺏﺎﺨﺘﻧﺍ ﻮﺳﻻ﻿"
@@ -7697,8 +7880,8 @@ msgstr "ﮯﮨ ﯼﺭﺎﺟ ﺖﺳﺍﻮﺧﺭﺩ API ﯼﺭﺎﮐ ﻢﯿﺴﻘ�
 msgid "Lasso Select Has Selection"
 msgstr "ﮯﮨ ﺏﺎﺨﺘﻧﺍ ﮟﯿﻣ ﺏﺎﺨﺘﻧﺍ ﻮﺳﻻ﻿"
 
-msgid "Whether a valid lasso selection exists for SAM refinement"
-msgstr "ﮯﮨ ﺩﻮﺟﻮﻣ ﺏﺎﺨﺘﻧﺍ ﻮﺳﻻ﻿ ﺖﺳﺭﺩ ﮯﯿﻟ ﮯﮐ ﯽﺋﺎﻔﺻ SAM ﺎﯾﺁ"
+msgid "Whether a valid lasso selection exists for AI refinement"
+msgstr ""
 
 msgid "Lasso Creates Nodes"
 msgstr "ﮯﮨ ﺎﺗﺎﻨﺑ ﺯﮈﻮﻧ ﻮﺳﻻ﻿"
@@ -8132,6 +8315,30 @@ msgstr "ﮓﻠﺳ ﻝﮈﺎﻣ"
 msgid "Saved catalog model slug backing the Model dropdown"
 msgstr "ﮓﻠﺳ ﻝﮈﺎﻣ ﮒﻼ﻿ﭩﯿﮐ ﻅﻮﻔﺤﻣ ﮯﮭﭽﯿﭘ ﮯﮐ ﻥﺅﺍﮈ ﭖﺍﺭﮈ ﻝﮈﺎﻣ"
 
+msgid "What this node asks the image model to do"
+msgstr ""
+
+msgid "Purpose ID"
+msgstr ""
+
+msgid "Saved purpose (an image task name) backing the Purpose dropdown"
+msgstr ""
+
+msgid "Purpose Label"
+msgstr ""
+
+msgid "Show Purpose"
+msgstr ""
+
+msgid "The selected model offers purposes besides Generate"
+msgstr ""
+
+msgid "Prompt Placeholder"
+msgstr ""
+
+msgid "Untranslated hint the native prompt shows while empty"
+msgstr ""
+
 msgid "Node Schema"
 msgstr "ﮧﻤﯿﮑﺳﺍ ﮈﻮﻧ"
 
@@ -8212,6 +8419,12 @@ msgstr "ﻻ﻿ﻮﮭﮐ ﻮﻨﯿﻣ ﯼﺭﺎﺟ ﮏﻨﻟ ﺍﮌﻮﮭﭼ ﺎ�
 
 msgid "Canvas position where the dragged link was released"
 msgstr "ﺎﯿﮔ ﺍﮌﻮﮭﭼ ﮏﻨﻟ ﺎﭩﯿﺴﮭﮔ ﮞﺎﮩﺟ ﻡﺎﻘﻣ ﺱﻮﻨﯿﮐ"
+
+msgid "Image Tools"
+msgstr ""
+
+msgid "No image tools are available right now"
+msgstr ""
 
 msgid "Group name"
 msgstr "ﻡﺎﻧ ﺎﮐ ﮦﻭﺮﮔ"
@@ -8443,6 +8656,12 @@ msgstr "ﮧﮐﺎﺧ ﺎﮐ ﺏﺎﺨﺘﻧﺍ"
 msgid "Original lasso polygon stored as normalized JSON coordinates"
 msgstr "ﻅﻮﻔﺤﻣ ﺮﭘ ﺭﻮﻃ ﮯﮐ ﻁﺎﻘﻧ JSON ﮈﺰﺋﻼ﻿ﻣﺭﺎﻧ ﻉﻼ﻿ﺿﻻ﻿ﺍﺮﯿﺜﮐ ﻮﺳﻻ﻿ ﻞﺻﺍ"
 
+msgid "On Result Card"
+msgstr ""
+
+msgid "Shown on its own result card, so the source image stays clean"
+msgstr ""
+
 msgid "Include Detail"
 msgstr "ﮟﯾﺮﮐ ﻞﻣﺎﺷ ﻞﯿﺼﻔﺗ"
 
@@ -8554,11 +8773,41 @@ msgstr "ﺮﯾﻮﺼﺗ ﮯﻠﭙﺳﮈ"
 msgid "Cached image with segment overlays applied"
 msgstr "ﺮﯾﻮﺼﺗ ﺶﯿﮐ ﯽﮕﻟ ﮯﻟﺭﻭﻭﺍ ﮧﻘﺒﻃ"
 
+msgid "Mask View"
+msgstr ""
+
+msgid "Cut-out"
+msgstr ""
+
+msgid "Only the masked object, on transparency"
+msgstr ""
+
+msgid "Mask"
+msgstr "ﮏﺳﺎﻣ"
+
+msgid "The mask in black and white"
+msgstr ""
+
+msgid "Overlay"
+msgstr "ﮯﻟﺭﻭﻭﺍ"
+
+msgid "The source image with the mask drawn over it"
+msgstr ""
+
+msgid "Cut-out View"
+msgstr ""
+
+msgid "Mask View Image"
+msgstr ""
+
+msgid "Overlay View"
+msgstr ""
+
 msgid "Compressed Image"
 msgstr "ﺮﯾﻮﺼﺗ ﯼﮍﯿﮑﺳ"
 
-msgid "Compressed version of image used for SAM segmentation"
-msgstr "SAM ﻥﮊﺭﻭ ﺍﮍﮑﺳ ﺎﮐ ﺮﯾﻮﺼﺗ ﮯﯿﻟ ﮯﮐ ﯼﺭﺎﮐ ﻢﯿﺴﻘﺗ"
+msgid "Compressed version of the image sent for AI segmentation"
+msgstr ""
 
 msgid "Scene Gen Job ID"
 msgstr "ID ﻡﺎﮐ ﻦﺸﯾﺮﻨﺟ ﺮﻈﻨﻣ"
@@ -8587,8 +8836,8 @@ msgstr "ID ﻢﭩﺋﺁ ﮈﺭﻮﺑ ﮈﻮﻣ ﻞﻘﺘﺴﻣ ﯽﮐ ﮯﻟﺍ�
 msgid "Component Source Segment"
 msgstr "ﮧﻘﺒﻃ ﺬﺧﺎﻣ ﻭﺰﺟ"
 
-msgid "Persistent SAM3 segment ID that guided this detail image"
-msgstr "ﯽﮐ ﯽﺋﺎﻤﻨﮨﺭ ﯽﮐ ﺮﯾﻮﺼﺗ ﻞﯿﺼﻔﺗ ﺱﺍ ﮯﻧ ﺲﺟ ID ﮧﻘﺒﻃ SAM3 ﻞﻘﺘﺴﻣ"
+msgid "Persistent segment ID that guided this detail image"
+msgstr ""
 
 msgid "Component Name"
 msgstr "ﻡﺎﻧ ﺎﮐ ﻭﺰﺟ"
@@ -9253,8 +9502,8 @@ msgstr "ﺩﺍﺪﻌﺗ ﯽﮐ ﮞﻮﻘﺒﻃ ﻝﺎﻌﻓ ﺐﺨﺘﻨﻣ"
 msgid "Character Component Details"
 msgstr "ﺕﻼ﻿ﯿﺼﻔﺗ ﻭﺰﺟ ﺭﺍﺩﺮﮐ"
 
-msgid "Settings for SAM3-guided component detail images"
-msgstr "SAM3 ﺕﺎﺒﯿﺗﺮﺗ ﯽﮐ ﺮﯾﻭﺎﺼﺗ ﻞﯿﺼﻔﺗ ﻭﺰﺟ ﺎﻤﻨﮨﺭ"
+msgid "Settings for mask-guided component detail images"
+msgstr ""
 
 msgid "Image to 3D Subtab"
 msgstr "ﺐﯿﭨ ﯽﻠﯾﺫ 3D ﮯﺳ ﺮﯾﻮﺼﺗ"
@@ -9532,8 +9781,8 @@ msgstr ":ﺏﺎﺨﺘﻧﺍ ﻮﺳﻻ﻿ ﺮﯿﺜﮐ"
 msgid "Draw another loop or press Enter to finish"
 msgstr "ﮟﯿﺋﺎﺑﺩ Enter ﮯﯿﻟ ﮯﮐ ﮯﻧﺮﮐ ﻢﺘﺧ ﺎﯾ ﮟﯿﺋﺎﻨﺑ ﮧﻘﻠﺣ ﺭﻭﺍ ﮏﯾﺍ"
 
-msgid "Finish & Refine with SAM3"
-msgstr "ﮟﯾﺭﺎﮭﮑﻧ ﮯﺳ SAM3 ﺭﻭﺍ ﮟﯾﺮﮐ ﻢﺘﺧ"
+msgid "Finish & Refine with AI"
+msgstr ""
 
 msgid "No segments yet"
 msgstr "ﮟﯿﮩﻧ ﮧﻘﺒﻃ ﯽﺋﻮﮐ ﯽﮭﺑﺍ"
@@ -9724,15 +9973,6 @@ msgstr "ﻡﺪﻌﻟﺎﮐ ﮎﻭﺮﭩﺳ ﯼﺮﺧﺁ"
 msgid "Clear Annotations"
 msgstr "ﮟﯾﺮﮐ ﻑﺎﺻ ﺕﺎﺤﯾﺮﺸﺗ"
 
-msgid "Node Templates"
-msgstr "ﺲﭩﯿﻠﭙﻤﯿﭨ ﮈﻮﻧ"
-
-msgid "Start with an editable node template"
-msgstr "ﮟﯾﺮﮐ ﻉﻭﺮﺷ ﮯﺳ ﭧﯿﻠﭙﻤﯿﭨ ﮈﻮﻧ ﻢﯿﻣﺮﺗ ﻞﺑﺎﻗ"
-
-msgid "Connect to load generation models"
-msgstr "ﮟﯾﮍﺟ ﮯﯿﻟ ﮯﮐ ﮯﻧﺮﮐ ﮈﻮﻟ ﻝﮈﺎﻣ ﮯﮐ ﻖﯿﻠﺨﺗ"
-
 msgid "Board"
 msgstr "ﮈﺭﻮﺑ"
 
@@ -9808,6 +10048,24 @@ msgstr ""
 msgid "Auto-rig started..."
 msgstr "...ﯽﺌﮔ ﻮﮨ ﻉﻭﺮﺷ ﮒﺭ ﺭﺎﮐﺩﻮﺧ"
 
+msgid "Agent Image Upscale"
+msgstr ""
+
+msgid "Upscale the named moodboard image with Topaz"
+msgstr ""
+
+msgid "bpy.data.images name of the moodboard still to upscale"
+msgstr ""
+
+msgid "Model slug from the catalog (empty = catalog default)"
+msgstr "(ﮦﺪﺷ ﮯﻃ ﮒﻼ﻿ﭩﯿﮐ = ﯽﻟﺎﺧ) ﮓﻠﺳ ﻝﮈﺎﻣ ﮯﺳ ﮒﻼ﻿ﭩﯿﮐ"
+
+msgid "The model's catalog parameters as a JSON object"
+msgstr ""
+
+msgid "Image upscale started..."
+msgstr ""
+
 msgid "Agent PBR Generation"
 msgstr "ﻖﯿﻠﺨﺗ PBR ﭧﻨﺠﯾﺍ"
 
@@ -9819,9 +10077,6 @@ msgstr "ﮯﮨ ﯽﻧﺎﮕﻟ ﺖﺧﺎﺳ ﺮﭘ ﺲﺟ ﻡﺎﻧ ﺎﮐ ﺰ�
 
 msgid "Optional bpy.data.images name guiding the textures"
 msgstr "ﻡﺎﻧ bpy.data.images ﯼﺭﺎﯿﺘﺧﺍ ﮯﯿﻟ ﮯﮐ ﯽﺋﺎﻤﻨﮨﺭ ﯽﮐ ﺖﺧﺎﺳ"
-
-msgid "Model slug from the catalog (empty = catalog default)"
-msgstr "(ﮦﺪﺷ ﮯﻃ ﮒﻼ﻿ﭩﯿﮐ = ﯽﻟﺎﺧ) ﮓﻠﺳ ﻝﮈﺎﻣ ﮯﺳ ﮒﻼ﻿ﭩﯿﮐ"
 
 msgid "PBR generation started..."
 msgstr "PBR ﯽﺌﮔ ﻮﮨ ﻉﻭﺮﺷ ﻖﯿﻠﺨﺗ..."
@@ -9910,9 +10165,6 @@ msgstr ""
 msgid "Comma-separated bpy.data.images names of moodboard movies"
 msgstr ""
 
-msgid "The model's catalog parameters as a JSON object"
-msgstr ""
-
 msgid "Video generation started..."
 msgstr ""
 
@@ -9949,8 +10201,8 @@ msgstr "۔ﮯﮨ ﺎﺘﯾﺩ ﺎﭩﮨ ﮎﻭﺮﭩﺳ ﺎﮐ ﺢﯾﺮﺸﺗ �
 msgid "Identify and Select"
 msgstr "ﮟﯾﺮﮐ ﺐﺨﺘﻨﻣ ﺭﻭﺍ ﮟﯾﺮﮐ ﺖﺧﺎﻨﺷ"
 
-msgid "Identify and select objects within box using SAM"
-msgstr "SAM ﮟﯾﺮﮐ ﺐﺨﺘﻨﻣ ﮟﯿﮩﻧﺍ ﺭﻭﺍ ﮟﯾﺮﮐ ﺖﺧﺎﻨﺷ ﯽﮐ ءﺎﯿﺷﺍ ﺭﺪﻧﺍ ﮯﮐ ﺲﮐﺎﺑ ﮯﺳ"
+msgid "Cut out the object inside the box with AI"
+msgstr ""
 
 msgid "No target image"
 msgstr "ﮟﯿﮩﻧ ﺮﯾﻮﺼﺗ ﻑﺪﮨ ﯽﺋﻮﮐ"
@@ -10420,6 +10672,54 @@ msgstr "ﯽﺋﻮﮨ ﮞﺎﭙﺴﭼ ﺮﯾﻮﺼﺗ ﮯﺳ ﮈﺭﻮﺑ ﭗﻠ�
 msgid "Failed to save clipboard image: {error}"
 msgstr "{error} :ﯽﮑﺳ ﻮﮨ ﮟﯿﮩﻧ ﻅﻮﻔﺤﻣ ﺮﯾﻮﺼﺗ ﯽﮐ ﮈﺭﻮﺑ ﭗﻠﮐ"
 
+msgid "Save SVG"
+msgstr ""
+
+msgid "Save the selected Vectorize result as an SVG file"
+msgstr ""
+
+msgid "Select a Vectorize result first"
+msgstr ""
+
+msgid "Couldn't save the SVG: {error}"
+msgstr ""
+
+msgid "SVG saved"
+msgstr ""
+
+msgid "Image Tool"
+msgstr ""
+
+msgid "Run an image tool on the selected image"
+msgstr ""
+
+msgid "Describe"
+msgstr ""
+
+msgid "What to cut out, which elements to split, or what the masked area should become"
+msgstr ""
+
+msgid "Run"
+msgstr ""
+
+msgid "e.g. the red chair"
+msgstr ""
+
+msgid "e.g. a blue ceramic mug"
+msgstr ""
+
+msgid "Select one image first"
+msgstr ""
+
+msgid "No image model offers this tool right now"
+msgstr ""
+
+msgid "This is already running"
+msgstr ""
+
+msgid "Image tool failed"
+msgstr ""
+
 msgid "Generate 3D Model"
 msgstr "3D ﮟﯾﺮﮐ ﺍﺪﯿﭘ ﻝﮈﺎﻣ"
 
@@ -10588,8 +10888,8 @@ msgstr "ﯽﻠﻣ ﮟﯿﮩﻧ ﺮﯾﻮﺼﺗ ﮧﻟﺍﻮﺣ"
 msgid "Refine Selection"
 msgstr "ﮟﯾﺭﺎﮭﮑﻧ ﺏﺎﺨﺘﻧﺍ"
 
-msgid "Refine lasso selection using SAM"
-msgstr "SAM ﮯﮨ ﺎﺗﺭﺎﮭﮑﻧ ﺏﺎﺨﺘﻧﺍ ﻮﺳﻻ﻿ ﮯﺳ"
+msgid "Refine the lasso selection into a clean cut-out with AI"
+msgstr ""
 
 msgid "No valid lasso loops"
 msgstr "ﮟﯿﮩﻧ ﮧﻘﻠﺣ ﻮﺳﻻ﻿ ﺖﺳﺭﺩ ﯽﺋﻮﮐ"
@@ -10744,8 +11044,8 @@ msgstr "ﮟﯾﺮﮐ ﻑﺬﺣ ﮧﻘﺒﻃ"
 msgid "Upload for Segmentation"
 msgstr "ﮈﻮﻟ ﭖﺍ ﮯﯿﻟ ﮯﮐ ﯼﺭﺎﮐ ﻢﯿﺴﻘﺗ"
 
-msgid "Upload image for AI segmentation"
-msgstr "AI ﮯﮨ ﺎﺗﺮﮐ ﮈﻮﻟ ﭖﺍ ﺮﯾﻮﺼﺗ ﮯﯿﻟ ﮯﮐ ﯼﺭﺎﮐ ﻢﯿﺴﻘﺗ"
+msgid "Prepare the image for AI segmentation"
+msgstr ""
 
 msgid "Image Index"
 msgstr "ﺲﮑﯾﮉﻧﺍ ﺮﯾﻮﺼﺗ"
@@ -10776,6 +11076,24 @@ msgstr "ﻝﻮﭨ ﺏﺎﺨﺘﻧﺍ ﯽﺋﻭﺩﺎﺟ"
 
 msgid "Activate Magic Select - click on image to segment object with AI"
 msgstr "ﮟﯾﺮﮐ ﮏﻠﮐ ﺮﭘ ﺮﯾﻮﺼﺗ ﮯﯿﻟ ﮯﮐ ﮯﻧﺮﮐ ﻢﯿﺴﻘﺗ ﺰﯿﭼ ﮯﺳ AI - ﮯﮨ ﺎﺗﺮﮐ ﻝﺎﻌﻓ ﺏﺎﺨﺘﻧﺍ ﯽﺋﻭﺩﺎﺟ"
+
+msgid "Original + Overlay"
+msgstr ""
+
+msgid "Result View"
+msgstr ""
+
+msgid "Show this result as the cut-out, the black-and-white mask, or the original with the mask over it"
+msgstr ""
+
+msgid "Show"
+msgstr ""
+
+msgid "Set Result View"
+msgstr ""
+
+msgid "Change what this mask result card shows"
+msgstr ""
 
 msgid "Select Mesh"
 msgstr "ﮟﯾﺮﮐ ﺐﺨﺘﻨﻣ ﻝﺎﺟ"
@@ -11080,6 +11398,9 @@ msgstr "ﮟﯿﮩﻧ ﮫﭽﮐ ﮯﯿﻟ ﮯﮐ ﮯﻧﺭﺍﻮﻨﺳ"
 msgid "Tidied {moved} item(s)"
 msgstr "{moved} ﮯﺌﮔ ﺭﻮﻨﺳ ﻢﭩﺋﺁ"
 
+msgid "What this node asks the model to do: generate a new image, or work on the connected image (split into layers, cut out, upscale and more)."
+msgstr ""
+
 msgid "Node Settings"
 msgstr "ﺕﺎﺒﯿﺗﺮﺗ ﮈﻮﻧ"
 
@@ -11130,6 +11451,9 @@ msgstr "3D ﮯﺳ ﮧﻘﺒﻃ"
 
 msgid "Open segment to 3D dialog for image segmentation and scene generation"
 msgstr "ﮯﮨ ﺎﺘﻟﻮﮭﮐ ﮒﻼ﻿ﯿﺋﺍﮈ 3D ﮯﺳ ﮧﻘﺒﻃ ﮯﯿﻟ ﮯﮐ ﻖﯿﻠﺨﺗ ﯽﮐ ﺮﻈﻨﻣ ﺭﻭﺍ ﯼﺭﺎﮐ ﻢﯿﺴﻘﺗ ﯽﮐ ﺮﯾﻮﺼﺗ"
+
+msgid "Finish & Refine with SAM3"
+msgstr "ﮟﯾﺭﺎﮭﮑﻧ ﮯﺳ SAM3 ﺭﻭﺍ ﮟﯾﺮﮐ ﻢﺘﺧ"
 
 msgid "Segments ({count}):"
 msgstr ":({count}) ﮯﻘﺒﻃ"
@@ -13795,9 +14119,6 @@ msgstr "ﮧﮩﺗ"
 msgid "Create new layer with baked image"
 msgstr "ﮯﮨ ﺎﺗﺎﻨﺑ ﮧﮩﺗ ﯽﺌﻧ ﮫﺗﺎﺳ ﮯﮐ ﺮﯾﻮﺼﺗ ﯽﺋﻮﮨ ﯽﮑﭘ"
 
-msgid "Mask"
-msgstr "ﮏﺳﺎﻣ"
-
 msgid "Create new mask with baked image"
 msgstr "ﮯﮨ ﺎﺗﺎﻨﺑ ﮏﺳﺎﻣ ﺎﯿﻧ ﮫﺗﺎﺳ ﮯﮐ ﺮﯾﻮﺼﺗ ﯽﺋﻮﮨ ﯽﮑﭘ"
 
@@ -15140,9 +15461,6 @@ msgstr "ﺰﻠﻨﯿﭼ ﻡﺎﻤﺗ"
 msgid "Bump Map"
 msgstr "ﮧﺸﻘﻧ ﭗﻤﺑ"
 
-msgid "Normal Map"
-msgstr "ﮧﺸﻘﻧ ﯽﻣﻮﻤﻋ"
-
 msgid "Bump + Normal Map"
 msgstr "ﮧﺸﻘﻧ ﻞﻣﺭﺎﻧ + ﭗﻤﺑ"
 
@@ -16060,9 +16378,6 @@ msgid "Generate Mask with AI"
 msgstr ""
 
 msgid "Describe where the layer should show; AI generates a grayscale mask for it"
-msgstr ""
-
-msgid "Describe"
 msgstr ""
 
 msgid "What the mask shows, e.g. rust streaks, moss patches, chipped paint"
@@ -18093,9 +18408,6 @@ msgstr "ﮟﯿﺋﺎﭩﮭﮔ"
 
 msgid "Screen"
 msgstr "ﻦﯾﺮﮑﺳ"
-
-msgid "Overlay"
-msgstr "ﮯﻟﺭﻭﻭﺍ"
 
 msgid "Darken"
 msgstr "ﺎﻧﺮﮐ ﺍﺮﯿﮬﺪﻧﺍ"
@@ -20190,23 +20502,26 @@ msgstr "{name} ﻞﻣﺎﺷ ﻥﺎﺸﻧ ﺮﭘ"
 msgid "no 3D viewport is open"
 msgstr "ﮟﯿﮩﻧ ﻼ﻿ﮭﮐ ﭦﺭﻮﭘ ﻮﯾﻭ 3D ﯽﺋﻮﮐ"
 
-msgid "the viewport is in camera view"
-msgstr "ﮯﮨ ﮟﯿﻣ ﺮﻈﻨﻣ ﮦﺮﻤﯿﮐ ﭦﺭﻮﭘ ﻮﯾﻭ"
-
 msgid "the viewport could not be frozen"
 msgstr "ﺎﮑﺳ ﻮﮨ ﮟﯿﮩﻧ ﺪﻤﺠﻨﻣ ﭦﺭﻮﭘ ﻮﯾﻭ"
 
 msgid "Cannot sketch: {reason}"
 msgstr "{reason} :ﺎﺘﮑﺳ ﻦﺑ ﮟﯿﮩﻧ ﮧﮐﺎﺧ"
 
-msgid "Open a 3D viewport outside camera view (Numpad 0 leaves it), then try again."
-msgstr "۔ﮟﯾﺮﮐ ﺶﺷﻮﮐ ﮦﺭﺎﺑﻭﺩ ﺮﮭﭘ ،(ﮯﮨ ﺎﺗﮌﻮﮭﭼ ﮯﺳﺍ Numpad 0) ﮟﯿﻟﻮﮭﮐ ﭦﺭﻮﭘ ﻮﯾﻭ 3D ﺮﮨﺎﺑ ﮯﮐ ﺮﻈﻨﻣ ﮦﺮﻤﯿﮐ"
+msgid "Open a 3D viewport, then try again."
+msgstr ""
 
 msgid "Sketch Viewport"
 msgstr "ﮧﮐﺎﺧ ﭦﺭﻮﭘ ﻮﯾﻭ"
 
 msgid "Draw what to build or circle what to change on the 3D view. The Agent minimizes and shows your typed instructions. Enter sends; Escape or Done opens the drawing preview"
 msgstr "3D ۔ﮯﮨ ﺎﺗﺎﮭﮐﺩ ﺕﺎﯾﺍﺪﮨ ﯽﮭﮑﻟ ﯽﮐ ﭖﺁ ﺭﻭﺍ ﮯﮨ ﺎﺗﺎﺟ ﻮﮨ ﺎﭨﻮﮭﭼ ﭧﻨﺠﯾﺍ ۔ﮟﯿﺋﺎﮕﻟ ﺍﺮﯿﮭﮔ ﻮﮨ ﺎﻨﻟﺪﺑ ﻮﺟ ﺎﯾ ﮟﯿﭽﻨﯿﮭﮐ ﻮﮨ ﺎﻧﺎﻨﺑ ﻮﺟ ﺮﭘ ﺮﻈﻨﻣ Enter ؛ﮯﮨ ﺎﺘﺠﯿﮭﺑ Escape ﮯﮨ ﺎﺘﻟﻮﮭﮐ ﻮﯾﻮﯾﺮﭘ ﮓﻨﺋﺍﺭﮈ ﺎﯿﮔ ﻮﮨ ﺎﯾ"
+
+msgid "Finish Sketch"
+msgstr ""
+
+msgid "Finish sketching and show the drawing preview, keeping your instructions"
+msgstr ""
 
 msgid "Undo Last Mark"
 msgstr "ﻡﺪﻌﻟﺎﮐ ﻥﺎﺸﻧ ﯼﺮﺧﺁ"
@@ -20231,9 +20546,6 @@ msgstr "ﮟﯿﺋﺎﻨﺑ ﻥﺎﺸﻧ ﺮﭘ ﺱﺍ ﮯﯿﻟ ﮯﮐ ﭧﻨﺠ
 
 msgid "No 3D viewport to mark"
 msgstr "ﮟﯿﮩﻧ ﭦﺭﻮﭘ ﻮﯾﻭ 3D ﯽﺋﻮﮐ ﮯﯿﻟ ﮯﮐ ﻥﺎﺸﻧ"
-
-msgid "Leave camera view (Numpad 0) before marking"
-msgstr "(Numpad 0) ﮟﯾﮌﻮﮭﭼ ﺮﻈﻨﻣ ﮦﺮﻤﯿﮐ ﮯﻠﮩﭘ ﮯﺳ ﻥﺎﺸﻧ"
 
 msgid "Could not freeze the viewport"
 msgstr "ﺎﮑﺳ ﻮﮨ ﮟﯿﮩﻧ ﺪﻤﺠﻨﻣ ﭦﺭﻮﭘ ﻮﯾﻭ"
@@ -20718,9 +21030,6 @@ msgstr "ﮯﮨ ﺎﮑﭼ ﮓﻟ ﺩﺍﻮﻣ ﮦﺪﺷ ﺍﺪﯿﭘ ﺎﯿﮐ"
 msgid "Last error message from Lookdev 360 generation"
 msgstr "Lookdev 360 ﻡﺎﻐﯿﭘ ﯽﺑﺍﺮﺧ ﯼﺮﺧﺁ ﺎﮐ ﻖﯿﻠﺨﺗ"
 
-msgid "Depth Map"
-msgstr "ﮧﺸﻘﻧ ﯽﺋﺍﺮﮩﮔ"
-
 msgid "Depth map image for lookdev generation"
 msgstr "Lookdev ﺮﯾﻮﺼﺗ ﯽﮐ ﮯﺸﻘﻧ ﯽﺋﺍﺮﮩﮔ ﮯﯿﻟ ﮯﮐ ﻖﯿﻠﺨﺗ"
 
@@ -20975,6 +21284,9 @@ msgstr "ﻡﺎﮐﺎﻧ ﺎﻨﺠﯿﮭﺑ ﭧﭘ ﻥﺍ"
 
 msgid "Failed to send message"
 msgstr "ﻡﺎﮐﺎﻧ ﺎﻨﺠﯿﮭﺑ ﻡﺎﻐﯿﭘ"
+
+msgid "I created “{scene}”. You can open it from Scene tabs."
+msgstr ""
 
 msgid "You're out of credits"
 msgstr "ﮯﺌﮔ ﻮﮨ ﻢﺘﺧ ﺲﭨﮉﯾﺮﮐ ﮯﮐ ﭖﺁ"
@@ -21780,6 +22092,9 @@ msgstr "WebSocket ﮟﯿﺠﯿﮭﺑ ﻡﺎﻐﯿﭘ ﭧﯿﭼ ﮯﺳ"
 
 msgid "Send shortcut text while preserving the main composer draft"
 msgstr "ﮟﯿﺠﯿﮭﺑ ﻦﺘﻣ ﭧﮐ ﭦﺭﺎﺷ ﮯﺋﻮﮨ ﮯﺘﮭﮐﺭ ﺭﺍﺮﻗﺮﺑ ﮦﺩﻮﺴﻣ ﺭﺯﻮﭙﻤﮐ ﯼﺰﮐﺮﻣ"
+
+msgid "Leave draft text, media, and viewport marks in the composer"
+msgstr ""
 
 msgid "Converting handwriting…"
 msgstr "…ﮯﮨ ﯽﮨﺭ ﻮﮨ ﻞﯾﺪﺒﺗ ﯽﺋﺎﮭﮑﻟ"
@@ -26565,6 +26880,12 @@ msgstr ""
 msgid "The account has no plan: ask for a subscription instead of an upgrade"
 msgstr ""
 
+msgid "Not enough memory to separate mesh"
+msgstr ""
+
+msgid "Not enough memory to allocate the bake pixel buffer"
+msgstr ""
+
 msgid "Add a Paint Layer in the Layers panel to start painting"
 msgstr "ﮟﯾﺮﮐ ﻞﻣﺎﺷ ﮧﮩﺗ ﭧﻨﯿﭘ ﮟﯿﻣ ﻞﻨﯿﭘ ﮟﯿﮩﺗ ﮯﯿﻟ ﮯﮐ ﮯﻧﺮﮐ ﻉﻭﺮﺷ ﮓﻨﭩﻨﯿﭘ"
 
@@ -27603,6 +27924,12 @@ msgstr ""
 "\n"
 "۔ﮯﮨ ﺎﺘﮭﮐﺭ ﻡﺎﻧ ﺎﻧﺍﺮﭘ Escape ،ﮯﮨ ﺎﺗﺎﮕﻟ Enter ۔ﮟﯾﺮﮐ ﻢﯿﻣﺮﺗ ﺮﭘ ﮧﮕﺟ ﺮﭘﻭﺍ ﮯﮐ ﺱﺍ ﮟﯿﮩﯾ ﻡﺎﻧ ﺎﮐ ﻮﯾﮉﯾﻭ ﺎﯾ ﺮﯾﻮﺼﺗ ﺱﺍ"
 
+msgid ""
+"Result View\n"
+"\n"
+"Show this result as the cut-out, the mask in black and white, or the original image with the mask drawn over it."
+msgstr ""
+
 msgid "Model unavailable"
 msgstr ""
 
@@ -27638,9 +27965,6 @@ msgstr ""
 "ﮟﯾﺮﮐ ﻢﯿﻣﺮﺗ\n"
 "\n"
 "۔ﮯﮑﺳ ﺎﺟ ﺎﯾﻼ﻿ﭼ ﮦﺭﺎﺑﻭﺩ ﺮﮐ ﻝﺪﺑ ﮯﺳﺍ ﮧﮐﺎﺗ ﮟﯿﺋﺎﮭﮐﺩ ﭧﭙﻣﺍﺮﭘ ﺭﻭﺍ ﺕﺎﺒﯿﺗﺮﺗ ﯽﮐ ﮈﻮﻧ ﺱﺍ"
-
-msgid "Describe your idea…"
-msgstr "…ﮟﯾﺮﮐ ﻥﺎﯿﺑ ﻝﺎﯿﺧ ﺎﻨﭘﺍ"
 
 msgid ""
 "Prompt\n"
@@ -27990,6 +28314,27 @@ msgstr "۔ﮯﮨ ﺎﺘﮭﮐﺭ ﮈﻮﻧ ﻢﯿﻣﺮﺗ ﻞِﺑﺎﻗ ﮞﺎ
 msgid "Template to place"
 msgstr "ﭧﯿﻠﭙﻤﯿﭨ ﻻ﻿ﺍﻭ ﮯﻨﮭﮐﺭ"
 
+msgid "Show the next node templates"
+msgstr ""
+
+msgid "Show the previous node templates"
+msgstr ""
+
+msgid "Scroll the node templates"
+msgstr ""
+
+msgid "Scroll Node Templates"
+msgstr ""
+
+msgid "Delta"
+msgstr "ﺎﭩﻠﯾﮈ"
+
+msgid "Wheel notches, positive scrolls toward the end"
+msgstr ""
+
+msgid "Bring the next cut-off template into view: 1 forward, -1 back"
+msgstr ""
+
 msgid "Nothing to play: not a video"
 msgstr ""
 
@@ -28253,9 +28598,6 @@ msgstr "ﮟﯾﺮﮐ ﻝﻭﺮﮑﺳﺍ ﻞﻨﯿﭘ ﭧﻨﺠﯾﺍ"
 
 msgid "Scroll the parallel agent cards"
 msgstr "۔ﮯﮨ ﺎﺗﺮﮐ ﻝﻭﺮﮑﺳﺍ ﺯﮈﺭﺎﮐ ﭧﻨﺠﯾﺍ ﯼﺯﺍﻮﺘﻣ"
-
-msgid "Delta"
-msgstr "ﺎﭩﻠﯾﮈ"
 
 msgid "Scroll steps; positive scrolls towards later agents"
 msgstr "ﮯﮨ ﯽﺗﺮﮐ ﻝﻭﺮﮑﺳﺍ ﻑﺮﻃ ﯽﮐ ﮞﻮﭩﻨﺠﯾﺍ ﮯﻟﺍﻭ ﺪﻌﺑ ﺭﺪﻗ ﺖﺒﺜﻣ ؛ﻡﺪﻗ ﻝﻭﺮﮑﺳﺍ"
@@ -28861,6 +29203,9 @@ msgid "Reveal Scenes Drawer"
 msgstr ""
 
 msgid "Slide out the scene tabs without toggling an open drawer"
+msgstr ""
+
+msgid "Optional ID session_uid of the scene card to bring into view"
 msgstr ""
 
 msgid "Toggle Scenes Drawer"

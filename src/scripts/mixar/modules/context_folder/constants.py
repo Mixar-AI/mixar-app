@@ -16,8 +16,13 @@ RPC_SEARCH = "context_folder.search"
 RPC_VIEW_IMAGE = "context_folder.view_image"
 RPC_VIEW_VIDEO = "context_folder.view_video"
 RPC_VIEW_PDF_PAGES = "context_folder.view_pdf_pages"
+# A scene file (.mixar / .blend) read in the background worker (core/reference.py).
+RPC_INSPECT_SCENE = "context_folder.inspect_scene"
+RPC_VIEW_SCENE = "context_folder.view_scene"
+RPC_QUERY_SCENE = "context_folder.query_scene"
+SCENE_RPC_METHODS = frozenset({RPC_INSPECT_SCENE, RPC_VIEW_SCENE, RPC_QUERY_SCENE})
 RPC_METHODS = frozenset({RPC_LIST, RPC_READ, RPC_SEARCH, RPC_VIEW_IMAGE, RPC_VIEW_VIDEO,
-                         RPC_VIEW_PDF_PAGES})
+                         RPC_VIEW_PDF_PAGES, *SCENE_RPC_METHODS})
 # Advertised separately from CAPABILITY so an older client (which decodes no
 # video) gets a precise "update Mixar" error from the backend tool instead of
 # an unknown-method failure.
@@ -25,6 +30,10 @@ VIDEO_CAPABILITY = "context_folder_video_v1"
 # context_folder.read extracts PDF text and context_folder.view_pdf_pages
 # renders PDF pages. Advertised only when this build imports pypdfium2.
 PDF_CAPABILITY = "context_folder_pdf_v1"
+# Another .mixar/.blend as a reference (core/reference.py): the *_scene RPCs
+# inspect, view and query it in a background Mixar worker; import_folder_file
+# takes names for it.
+SCENE_CAPABILITY = "context_folder_scene_v1"
 
 # Folders one chat may carry at once.
 MAX_FOLDERS = 5
@@ -94,6 +103,16 @@ PDF_PAGES_NOT_EXTRACTED = ("--- pages {first}-{last} of {pages} are not read as 
 # data, which must never become the attachment.
 PASTE_FILE_SUFFIXES = frozenset({PDF_SUFFIX})
 MAX_IMPORT_NAMES = 20
+# Datablocks one import_folder_file call may append from a scene file, and the
+# types it may name (Blender pulls each one's dependencies along).
+MAX_SCENE_IMPORT_NAMES = 50
+SCENE_IMPORT_TYPES = ("objects", "collections", "materials", "node_groups", "images", "worlds")
+# A reference job (inspect / view / query) in the worker: killed past
+# REFERENCE_JOB_TIMEOUT_S, its RPC answered by REFERENCE_REPLY_MAX_S, both
+# inside the backend's 240 s wait.
+REFERENCE_JOB_TIMEOUT_S = 225.0
+REFERENCE_REPLY_MAX_S = 235.0
+MAX_QUERY_SCRIPT_CHARS = 20000
 
 # Directory names never indexed: VCS metadata, dependency trees, caches.
 # Any name starting with "." is skipped as well.
@@ -108,8 +127,9 @@ KIND_MODEL = "model"
 KIND_DOCUMENT = "document"
 KIND_VIDEO = "video"
 KIND_AUDIO = "audio"
+KIND_SCENE = "scene"
 KIND_OTHER = "other"
-KINDS = (KIND_TEXT, KIND_IMAGE, KIND_MODEL, KIND_DOCUMENT, KIND_VIDEO, KIND_AUDIO, KIND_OTHER)
+KINDS = (KIND_TEXT, KIND_IMAGE, KIND_MODEL, KIND_DOCUMENT, KIND_VIDEO, KIND_AUDIO, KIND_SCENE, KIND_OTHER)
 
 TEXT_SUFFIXES = frozenset({
     ".txt", ".md", ".markdown", ".rst", ".json", ".csv", ".tsv", ".yaml",
@@ -127,8 +147,10 @@ PREVIEWABLE_IMAGE_SUFFIXES = frozenset({
 })
 MODEL_SUFFIXES = frozenset({
     ".obj", ".fbx", ".glb", ".gltf", ".usd", ".usda", ".usdc", ".usdz",
-    ".stl", ".ply", ".abc", ".blend",
+    ".stl", ".ply", ".abc",
 })
+# Whole scenes: read as references, never appended whole (core/reference.py).
+SCENE_SUFFIXES = frozenset({".mixar", ".blend"})
 DOCUMENT_SUFFIXES = frozenset({".pdf", ".doc", ".docx", ".odt", ".pages", ".ppt", ".pptx", ".key"})
 VIDEO_SUFFIXES = frozenset({".mp4", ".mov", ".webm", ".avi", ".mkv", ".m4v"})
 AUDIO_SUFFIXES = frozenset({".wav", ".mp3", ".ogg", ".flac", ".aac", ".m4a"})

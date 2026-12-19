@@ -25,6 +25,7 @@ BACKEND_TOOLS = [
 class FakeConnector:
     def __init__(self):
         self.tasks, self.calls = set(), []
+        self.health = {"ui_control": True}
 
     def catalog(self):
         return json.loads(json.dumps(BACKEND_TOOLS))
@@ -93,4 +94,33 @@ def test_catalog_index_merges_ui_tools_and_answers_the_ui_domain_locally():
         assert len(connector.calls) == 1  # domain="ui" never reaches the backend
         build_only = (await client.call_tool("mixar_tool_catalog", {"domain": "build"})).structured_content
         assert "ui" not in build_only["result"]["domains"]
+    run(check)
+
+
+def test_ui_input_tools_stay_hidden_until_the_selected_app_allows_them():
+    """Several apps open and none chosen leaves health empty: nothing is allowed yet."""
+    async def check(client, connector):
+        from mixar.modules.common.ui_control.core import schema
+        for health in ({}, {"ui_control": None}, {"ui_control": False}):
+            connector.health = health
+            listed = {tool.name for tool in (await client.list_tools()).tools}
+            assert not listed & schema.UI_INPUT and "mixar_ui_context" in listed
+            for query in ({"domain": "ui"}, {}):
+                result = (await client.call_tool("mixar_tool_catalog", query)).structured_content["result"]
+                assert not {entry["name"] for entry in result["tools"]} & schema.UI_INPUT
+    run(check)
+
+
+def test_changing_ui_control_updates_both_catalog_searches():
+    async def check(client, connector):
+        from mixar.modules.common.ui_control.core import schema
+        for enabled in (False, True, False):
+            connector.health = {"ui_control": enabled}
+            listed = {tool.name for tool in (await client.list_tools()).tools}
+            for query in ({"domain": "ui"}, {}):
+                result = (await client.call_tool("mixar_tool_catalog", query)).structured_content["result"]
+                names = {entry["name"] for entry in result["tools"] if entry["domain"] == "ui"}
+                assert names == {name for name in listed if schema.DOMAINS.get(name) == "ui"}
+                assert bool(names & schema.UI_INPUT) is enabled
+                assert result["domains"]["ui"] == len(names)
     run(check)

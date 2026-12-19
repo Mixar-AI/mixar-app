@@ -18,6 +18,7 @@ from ...core import get_connection_manager, get_session_manager
 from ...core import populate_dev_session, DevDataProvider
 from ...core.turn_transport import cleanup_turn_handler
 from ...core.main_thread_executor import cleanup as flush_executor_queue
+from ...core.sketch_escape import escape_belongs_to_sketch
 from ...constants import DEV_MODE, SessionState
 
 logger = get_logger(__name__)
@@ -301,6 +302,13 @@ class MIXIE_CHAT_OT_abort_session(Operator):
             return bool(session.get_session_id(scene))
         return False
 
+    def invoke(self, context, event):
+        # Escape while Sketch is armed finishes Sketch (the Window keymap's
+        # mixar.scribble_done); this region keymap runs first, so step aside.
+        if escape_belongs_to_sketch(context, event):
+            return {'PASS_THROUGH'}
+        return self.execute(context)
+
     def execute(self, context):
         session = get_session_manager()
         scene = context.scene
@@ -465,8 +473,9 @@ class MIXIE_CHAT_OT_resume_previous_task(Operator):
 
         scene = context.scene
         session = get_session_manager()
-        target_session = self.session_id or session.get_session_id(scene)
-        if not target_session:
+        current_session = session.get_session_id(scene)
+        target_session = self.session_id or current_session
+        if not target_session or target_session != current_session:
             self.report({'WARNING'}, "No session to resume")
             return {'CANCELLED'}
 
@@ -502,6 +511,7 @@ class MIXIE_CHAT_OT_resume_previous_task(Operator):
         )
         started = turn_transport.resume_stream(target_session)
         if not started:
+            self._reset_loader_bubbles(scene)
             session.set_state(scene, SessionState.IDLE)
             self.report({'WARNING'}, "Could not resume the previous task")
             return {'CANCELLED'}

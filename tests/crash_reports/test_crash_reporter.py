@@ -185,6 +185,13 @@ def test_macos_reports_are_read_from_the_given_folder(tmp_path, temp_dir):
     assert [r["source"] for r in reports] == ["macos_ips"]  # the handled SIGSEGV is crash.txt's
     assert reports[0]["crash_type"] == "SIGABRT" and reports[0]["app_version"] == "4.3.5"
     assert "/Users/" not in json.dumps(reports)
+    # backend#2266: images to symbolize with, and the .ips itself as raw text.
+    assert {"name": "Mixar", "id": "8061b8de1ba9340fa6af312e3b71dbc5", "base": 4372922368,
+            "size": 127254528} in reports[0]["images"]
+    assert all(isinstance(frame.get("address"), int) for frame in reports[0]["frames"])
+    first, body = reports[0]["raw_text"].split("\n", 1)
+    assert json.loads(first)["app_name"] == "Mixar" and json.loads(body)["exception"]["signal"] == "SIGABRT"
+    assert "<path>/" in body and "/Users/" not in body
 
 
 def test_old_crash_files_are_ignored(tmp_path, temp_dir):
@@ -351,3 +358,107 @@ def test_a_folder_name_with_parentheses_does_not_leak(tmp_path):
     assert "helper.py" in wire
     for leak in LEAKS:
         assert leak not in wire, leak
+
+
+# -- an .ips that repeats a crash log (mixar-backend#2268) ---------------------
+
+def _twin_ips(path, crashed, fixture="macos_worker_bad_access.ips.json", **body_changes):
+    """The .ips macOS writes for a segfault Blender's handler also logged: since
+    faulthandler (4.4.0) it records the original EXC_BAD_ACCESS, terminated by
+    "exc handler" (not the re-raise parse_ips skips)."""
+    first, rest = (FIXTURES / fixture).read_text(encoding="utf-8").split("\n", 1)
+    header, body = json.loads(first), json.loads(rest)
+    header["timestamp"] = time.strftime("%Y-%m-%d %H:%M:%S.00 %z", time.localtime(crashed))
+    header["incident_id"] = f"00000000-0000-4000-8000-{int(crashed) % 10**12:012d}"
+    body.update(body_changes)
+    for key in [key for key, value in body_changes.items() if value is None]:
+        del body[key]
+    path.write_text(json.dumps(header) + "\n" + json.dumps(body), encoding="utf-8")
+    os.utime(path, (crashed + 5, crashed + 5))  # macOS writes it some seconds later
+    return path
+
+
+def _crash_log(folder, crashed, name="mixar.crash.txt"):
+    folder.mkdir(parents=True, exist_ok=True)
+    path = folder / name
+    shutil.copy(FIXTURES / "macos_render_v1.crashlog", path)
+    os.utime(path, (crashed, crashed))
+    return path
+
+
+def _harvest(tmp_path, temp, reports_dir, store=None, own_pid=1):
+    return harvest.build_reports(temp_dirs=[str(temp)], report_dirs=[str(reports_dir)],
+                                 store=store or Store(str(tmp_path / "s")), own_pid=own_pid,
+                                 device_id=DEVICE, static=STATIC, current=CURRENT)
+
+
+APP_IPS = {"parentProc": "launchd", "parentPid": 1, "pid": 5150}
+
+
+def test_a_segfault_the_handler_logged_is_sent_once_as_its_crash_log(tmp_path):
+    crashed = time.time() - 600
+    temp, reports_dir = tmp_path / "T", tmp_path / "DiagnosticReports"
+    reports_dir.mkdir()
+    log = _crash_log(temp, crashed)
+    _twin_ips(reports_dir / "Mixar-2026-12-10-153426.ips", crashed + 1, **APP_IPS)
+    store = Store(str(tmp_path / "s"))
+    reports = _harvest(tmp_path, temp, reports_dir, store)
+    assert [(r["source"], r["crash_type"]) for r in reports] == [("crash_txt", "SIGSEGV")]
+    assert reports[0]["images"]  # the crash log carries the symbolication block
+    assert "duplicate" in [entry["outcome"] for entry in store.sent_ids().values()]
+    # Blender overwrites mixar.crash.txt on the next crash: the .ips stays handled.
+    store.mark_sent(reports[0]["report_id"])
+    log.unlink()
+    assert _harvest(tmp_path, temp, reports_dir, store) == []
+
+
+def test_an_ips_whose_crash_log_was_already_sent_is_not_sent_later(tmp_path):
+    crashed = time.time() - 600
+    temp, reports_dir = tmp_path / "T", tmp_path / "DiagnosticReports"
+    reports_dir.mkdir()
+    _crash_log(temp, crashed)
+    store = Store(str(tmp_path / "s"))
+    (first,) = _harvest(tmp_path, temp, reports_dir, store)
+    store.mark_sent(first["report_id"])
+    _twin_ips(reports_dir / "Mixar-2026-12-10-153426.ips", crashed + 1, **APP_IPS)  # written after that harvest
+    assert _harvest(tmp_path, temp, reports_dir, store) == []
+
+
+def test_a_segfault_with_no_crash_log_still_sends_its_ips(tmp_path):
+    # e.g. a stack overflow: the handler had no stack to run on.
+    crashed = time.time() - 600
+    temp, reports_dir = tmp_path / "T", tmp_path / "DiagnosticReports"
+    reports_dir.mkdir()
+    _crash_log(temp, crashed - 3600)  # an older, unrelated crash
+    _twin_ips(reports_dir / "Mixar-2026-12-10-153426.ips", crashed, **APP_IPS)
+    sources = sorted(r["source"] for r in _harvest(tmp_path, temp, reports_dir))
+    assert sources == ["crash_txt", "macos_ips"]
+
+
+def test_a_crash_log_of_another_process_is_no_twin(tmp_path):
+    crashed = time.time() - 600
+    temp, reports_dir = tmp_path / "T", tmp_path / "DiagnosticReports"
+    reports_dir.mkdir()
+    _crash_log(temp, crashed)
+    store = Store(str(tmp_path / "s"))
+    store.write_session(7777, {"pid": 7777, "started_at": crashed - 100, "updated_at": crashed - 10})
+    _twin_ips(reports_dir / "Mixar-2026-12-10-153426.ips", crashed + 1, **APP_IPS)  # pid 5150
+    assert sorted(r["source"] for r in _harvest(tmp_path, temp, reports_dir, store)) == ["crash_txt", "macos_ips"]
+    store2 = Store(str(tmp_path / "s2"))
+    store2.write_session(5150, {"pid": 5150, "started_at": crashed - 100, "updated_at": crashed - 10})
+    assert [r["source"] for r in _harvest(tmp_path, temp, reports_dir, store2)] == ["crash_txt"]
+
+
+def test_a_worker_segfault_is_sent_once_as_its_moved_crash_log(tmp_path):
+    crashed = time.time() - 600
+    temp, reports_dir = tmp_path / "T", tmp_path / "DiagnosticReports"
+    reports_dir.mkdir()
+    _crash_log(temp / "mixar_render_worker_crashes", crashed, name="14222-render-1.crash.txt")
+    _twin_ips(reports_dir / "Mixar-2026-12-10-153426.ips", crashed + 1, parentPid=14222)  # the app's pid
+    reports = _harvest(tmp_path, temp, reports_dir)
+    assert [(r["kind"], r["source"]) for r in reports] == [("worker_crash", "crash_txt")]
+    # An app crash log at the same moment is not the worker's twin.
+    temp2 = tmp_path / "T2"
+    _crash_log(temp2, crashed)
+    reports = _harvest(tmp_path, temp2, reports_dir, Store(str(tmp_path / "s3")))
+    assert sorted((r["kind"], r["source"]) for r in reports) == [("native", "crash_txt"), ("worker_crash", "macos_ips")]

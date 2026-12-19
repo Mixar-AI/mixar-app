@@ -359,6 +359,24 @@ def result_path(staging_dir_path: str) -> str:
     return os.path.join(staging_dir_path, HELPER_RESULT_NAME)
 
 
+def has_unread_attempt(directory, target):
+    path = result_path(directory)
+    if not _is_windows():
+        return os.path.lexists(path)
+    from . import install_marker, installer, result_owner
+
+    if os.path.lexists(path):
+        # A start record with no PID marker can outlast an aborted attempt. Keep
+        # the evidence, and allow another launch once its normal wait has expired.
+        if not os.path.lexists(install_marker.marker_path(directory)) and install_marker._past_age_cap(path):
+            result = installer.read_result(directory) or {}
+            if result.get("stage") == "started" and result_owner.own_attempt(result.get("attempt_id")):
+                return False
+        return True
+    marker = install_marker.read(directory) or {}
+    return marker.get("target") == target and result_owner.own_attempt(marker.get("attempt_id"))
+
+
 def partial_path(final_path: str) -> str:
     """Path the download writes to before its checksum is verified."""
     return final_path + PARTIAL_SUFFIX

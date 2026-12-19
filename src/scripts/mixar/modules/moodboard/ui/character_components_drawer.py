@@ -126,7 +126,7 @@ def draw_character_components(layout, selected_idx, selected_item, settings):
     draw_hint(
         detail,
         n_("Each component job generates the selected number of distinct views "
-           "from its cutout and lossless SAM3 mask"),
+           "from its cutout and lossless mask"),
         icon='INFO',
     )
 

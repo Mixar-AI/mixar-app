@@ -263,9 +263,10 @@ def test_windows_helper_writes_a_result_for_the_relaunched_app():
         installer_path=r"C:\ProgramData\Mixar\Updates\Mixar-3.4.0.msi",
         staging_dir=r"C:\ProgramData\Mixar\Updates", version="3.4.0",
         relaunch_candidates=[])["RESULT"].endswith("update-result.txt")
+    assert 'move /y "%RESULTTMP%" "%RESULT%"' in script
     assert "call :result install %INSTALL_EXIT%" in script
-    assert ">>\"%RESULT%\" echo stage=%~1" in script
-    assert ">>\"%RESULT%\" echo exit=%~2" in script
+    assert ">>\"%RESULTTMP%\" echo stage=%~1" in script
+    assert ">>\"%RESULTTMP%\" echo exit=%~2" in script
 
 
 def test_windows_helper_refuses_paths_that_break_batch_quoting(tmp_path):

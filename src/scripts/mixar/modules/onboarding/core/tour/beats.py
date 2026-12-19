@@ -88,9 +88,11 @@ A_MODEL_CHIP = {"tip": "AI model", "area": "AGENT_BUBBLE"}
 A_LIBRARY_SOURCE_ASSETS = {"surface": "library_source_kind", "value": "LIBRARY",
                            "area": "AGENT_BUBBLE"}
 A_LIBRARY_ADD = {"op": "mixar.generations_add_library", "area": "AGENT_BUBBLE"}
-# Moodboard node templates: a template shortcut and the "+" template menu.
+# Moodboard node templates: a template shortcut, then the strip's forward arrow,
+# which pages the templates that don't fit into view. The "+" template menu the
+# narration names was removed by #2275 (the back arrow is hidden at the start).
 A_NODE_TEMPLATE = {"op": "mixie.moodboard_add_template", "area": "VIEW_3D"}
-A_NODE_TEMPLATES_MENU = {"tip": "Start with an editable node template", "area": "VIEW_3D"}
+A_NODE_TEMPLATES_MENU = {"op": "mixie.moodboard_template_scroll", "area": "VIEW_3D"}
 # The top-bar Help menu button, and the Creator Program row of the open menu.
 A_HELP_MENU = {"text": "Help", "area": "TOPBAR"}
 A_CREATOR_ROW = {"text": "Creator Program", "popup": True}

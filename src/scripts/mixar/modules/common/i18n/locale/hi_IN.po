@@ -843,6 +843,12 @@ msgstr "कतार स्क्रॉल स्थिति"
 msgid "Reference scroll position"
 msgstr "संदर्भ स्क्रॉल स्थिति"
 
+msgid "Christmas Theme"
+msgstr ""
+
+msgid "Let it snow in the Agent island and give its status pill a Santa hat"
+msgstr ""
+
 msgid "Dismiss Agent Card"
 msgstr "एजेंट कार्ड ख़ारिज करें"
 
@@ -953,6 +959,9 @@ msgstr "इस एसेट को प्रतिपादित करने �
 msgid "{count} assets were not rendered (worker exited early)"
 msgstr "{count} एसेट प्रतिपादित नहीं हुए (वर्कर जल्दी बंद हो गया)"
 
+msgid "No trained model found. Please train first."
+msgstr "कोई प्रशिक्षित मॉडल नहीं मिला। कृपया पहले प्रशिक्षित करें।"
+
 msgid "Server returned {status}"
 msgstr "सर्वर ने {status} लौटाया"
 
@@ -1015,6 +1024,9 @@ msgstr "{total} में से {count} चयनित"
 
 msgid "None"
 msgstr "कोई नहीं"
+
+msgid "Scanning libraries…"
+msgstr "लायब्रेरी स्कैन हो रही हैं…"
 
 msgid "Counts show after Refresh; only ticked libraries are trained"
 msgstr "गिनती ताज़ा करने के बाद दिखती है; केवल टिक की गई लायब्रेरी प्रशिक्षित होती हैं"
@@ -1169,9 +1181,6 @@ msgstr "स्थिति जाँची नहीं जा सकी"
 msgid "Embeddings are up to date"
 msgstr "एम्बेडिंग अद्यतन हैं"
 
-msgid "No trained model found. Please train first."
-msgstr "कोई प्रशिक्षित मॉडल नहीं मिला। कृपया पहले प्रशिक्षित करें।"
-
 msgid "No matching assets found"
 msgstr "कोई मेल खाता एसेट नहीं मिला"
 
@@ -1193,8 +1202,8 @@ msgstr ""
 msgid "Starting…"
 msgstr "शुरू हो रहा है…"
 
-msgid "Scanning libraries…"
-msgstr "लायब्रेरी स्कैन हो रही हैं…"
+msgid "Training cancelled — nothing was changed"
+msgstr "प्रशिक्षण रद्द किया गया — कुछ भी नहीं बदला"
 
 msgid "No libraries selected — tick the libraries to train in the list below, then train"
 msgstr "कोई लायब्रेरी चयनित नहीं — नीचे की सूची में प्रशिक्षित की जाने वाली लायब्रेरी पर टिक करें, फिर प्रशिक्षित करें"
@@ -1252,9 +1261,6 @@ msgstr "अपलोड और एम्बेडिंग पूरी हो �
 
 msgid "Cancelled — saving the {count} finished assets…"
 msgstr "रद्द किया गया — {count} पूर्ण एसेट सहेजे जा रहे हैं…"
-
-msgid "Training cancelled — nothing was changed"
-msgstr "प्रशिक्षण रद्द किया गया — कुछ भी नहीं बदला"
 
 msgid "uploaded {count}"
 msgstr "{count} अपलोड हुए"
@@ -3266,6 +3272,9 @@ msgstr ""
 msgid "Shared across Zen, Engine and Texturing workspaces."
 msgstr ""
 
+msgid "Snow in the Agent island and a Santa hat on its status pill."
+msgstr ""
+
 msgid "Workspace Backgrounds"
 msgstr ""
 
@@ -3458,6 +3467,15 @@ msgstr ""
 msgid "Mixar will update once its background tasks finish"
 msgstr ""
 
+msgid "Render worker"
+msgstr ""
+
+msgid "Asset preview worker"
+msgstr ""
+
+msgid "Local model server"
+msgstr ""
+
 msgid "In-app updates aren't supported on this platform"
 msgstr "इस प्लेटफ़ॉर्म पर इन-ऐप अपडेट समर्थित नहीं हैं"
 
@@ -3641,7 +3659,10 @@ msgstr ""
 msgid "Finishing background work"
 msgstr ""
 
-msgid "The update starts automatically when Mixar's background tasks finish."
+msgid "The update starts when this work finishes: {work}."
+msgstr ""
+
+msgid "Still running: {work}. Click Restart & Update when it finishes."
 msgstr ""
 
 msgid "Mixar is finishing an update"
@@ -4325,6 +4346,12 @@ msgstr "अपनी जगह पर पूरे 180 डिग्री मु
 msgid "Stay in place with a gentle breathing sway"
 msgstr "हल्के साँस जैसे झूलन के साथ अपनी जगह पर रहता है"
 
+msgid "That camera is no longer in the scene"
+msgstr ""
+
+msgid "Only cameras local to this scene can be deleted here"
+msgstr ""
+
 msgid "Orbit Left"
 msgstr "बाईं ओर परिक्रमा"
 
@@ -4556,6 +4583,15 @@ msgstr "हवाई दृश्य छोड़ें"
 msgid "Return from the aerial view to the camera"
 msgstr "हवाई दृश्य से प्रतिबिंबक पर लौटता है"
 
+msgid "Set Aspect"
+msgstr "पक्षानुपात सेट करें"
+
+msgid "Apply a director-facing aspect preset to native render settings"
+msgstr "मूल प्रतिपादन सेटिंग्स पर निर्देशक-उन्मुख पक्षानुपात प्रीसेट लागू करता है"
+
+msgid "Aspect"
+msgstr "पक्षानुपात"
+
 msgid "Custom Aspect Ratio"
 msgstr "कस्टम पक्षानुपात"
 
@@ -4579,9 +4615,6 @@ msgstr "प्रतिबिंबक मिटाएँ"
 
 msgid "Remove this camera from the scene, along with the shots and camera motion that belong to it"
 msgstr "इस प्रतिबिंबक को उससे जुड़े शॉट और प्रतिबिंबक गति सहित दृश्य से हटाता है"
-
-msgid "That camera is no longer in the file"
-msgstr "वह प्रतिबिंबक अब संचिका में नहीं है"
 
 msgid "Could not delete {name}: {error}"
 msgstr "{name} को मिटाया नहीं जा सका: {error}"
@@ -4657,15 +4690,6 @@ msgstr "सक्रिय शॉट प्रतिबिंबक पर ए�
 
 msgid "Lens"
 msgstr "केन्द्रण-वीक्ष"
-
-msgid "Set Aspect"
-msgstr "पक्षानुपात सेट करें"
-
-msgid "Apply a director-facing aspect preset to native render settings"
-msgstr "मूल प्रतिपादन सेटिंग्स पर निर्देशक-उन्मुख पक्षानुपात प्रीसेट लागू करता है"
-
-msgid "Aspect"
-msgstr "पक्षानुपात"
 
 msgid "Set Lens Type"
 msgstr "लेंस प्रकार सेट करें"
@@ -6374,6 +6398,9 @@ msgstr "वीडियो जनरेशन"
 msgid "Upscale Video"
 msgstr "वीडियो अपस्केल करें"
 
+msgid "Upscale Image"
+msgstr ""
+
 msgid "Generate Splat"
 msgstr "स्प्लैट उत्पन्न करें"
 
@@ -6722,6 +6749,183 @@ msgstr "दृश्य जनरेशन विफल"
 msgid "Skipping '{name}': exported file is {size:.1f}MB (max {limit}MB)"
 msgstr "'{name}' छोड़ा जा रहा है: निर्यात की गई संचिका {size:.1f}MB है (अधिकतम {limit}MB)"
 
+msgid "Create a new image from the prompt"
+msgstr ""
+
+msgid "Describe your idea…"
+msgstr "अपना विचार बताएँ…"
+
+msgid "Split into Layers"
+msgstr ""
+
+msgid "Separate the background and each element into full-size layers"
+msgstr ""
+
+msgid "Optional: which elements to separate"
+msgstr ""
+
+msgid "Cut Out"
+msgstr ""
+
+msgid "Cut out what you describe onto a transparent background"
+msgstr ""
+
+msgid "What to cut out, e.g. the red chair"
+msgstr ""
+
+msgid "Remove Background"
+msgstr ""
+
+msgid "Cut the subject out onto a transparent background"
+msgstr ""
+
+msgid "Optional: which subject to keep"
+msgstr ""
+
+msgid "Edit Masked Area"
+msgstr ""
+
+msgid "Change only the white area of the connected mask and keep every other pixel"
+msgstr ""
+
+msgid "What the masked area should become"
+msgstr ""
+
+msgid "Upscale"
+msgstr ""
+
+msgid "Upscale without changing the content, at the chosen resolution"
+msgstr ""
+
+msgid "Vectorize to SVG"
+msgstr ""
+
+msgid "Redraw as a layered SVG with editable text"
+msgstr ""
+
+msgid "Optional: how the vector version should look"
+msgstr ""
+
+msgid "Depth Map"
+msgstr "गहनता मैप"
+
+msgid "A depth map aligned to the image"
+msgstr ""
+
+msgid "Optional: what to focus on"
+msgstr ""
+
+msgid "Normal Map"
+msgstr "नॉर्मल मैप"
+
+msgid "A camera-space normal map aligned to the image"
+msgstr ""
+
+msgid "Instance Segmentation"
+msgstr ""
+
+msgid "Each object in its own flat colour, everything else black"
+msgstr ""
+
+msgid "Optional: which objects, e.g. each person"
+msgstr ""
+
+msgid "Describe what you want first"
+msgstr ""
+
+msgid "Connect an image to this node first"
+msgstr ""
+
+msgid "This purpose takes one image: connect only the image to work on"
+msgstr ""
+
+msgid "Too many images are connected for this purpose"
+msgstr ""
+
+msgid "Connect a mask to the Mask input (white = the area to change)"
+msgstr ""
+
+msgid "No enabled image model is available"
+msgstr "कोई सक्षम छवि मॉडल उपलब्ध नहीं है"
+
+msgid "Image generation failed"
+msgstr "छवि जनरेशन विफल"
+
+msgid "Cut Out…"
+msgstr ""
+
+msgid "Upscale to 2K"
+msgstr ""
+
+msgid "Upscale without changing the content"
+msgstr ""
+
+msgid "Upscale to 4K"
+msgstr ""
+
+msgid "Upscale to 8K"
+msgstr ""
+
+msgid "Upscale without changing the content (costs more)"
+msgstr ""
+
+msgid "A grayscale depth map aligned to the image (near is white)"
+msgstr ""
+
+msgid "A tangent-space normal map aligned to the image"
+msgstr ""
+
+msgid "Vectorize to SVG…"
+msgstr ""
+
+msgid "Redraw the image as a layered SVG you can save"
+msgstr ""
+
+msgid "Edit Masked Area…"
+msgstr ""
+
+msgid "Change only the active mask's area and keep every other pixel"
+msgstr ""
+
+msgid "Make a mask on this image first (Magic Select, Box or Lasso)"
+msgstr ""
+
+msgid "The image has no pixels to upscale"
+msgstr ""
+
+msgid "The image is {width}x{height}; Image Upscale takes images up to {megapixels} megapixels"
+msgstr ""
+
+msgid "Upscaling {width}x{height} by {factor}x would pass the {megapixels} megapixel output limit; use a factor of {best}x or less"
+msgstr ""
+
+msgid "Image Upscale is not available right now"
+msgstr ""
+
+msgid "The selected upscale service needs a newer app version"
+msgstr "चयनित अपस्केल सेवा को नए ऐप संस्करण की आवश्यकता है"
+
+msgid "No enabled image upscale model is available"
+msgstr ""
+
+msgid "The image file is {size} MB; Image Upscale takes files up to {limit} MB"
+msgstr ""
+
+msgid "Image upscale catalog config is incomplete"
+msgstr ""
+
+msgid "Choose one image to upscale"
+msgstr ""
+
+msgid "Upscale {name}"
+msgstr "{name} अपस्केल करें"
+
+msgid "Image upscale failed"
+msgstr ""
+
+msgid "Connect one image to the Upscale Image node"
+msgstr ""
+
 msgid "PBR generation failed"
 msgstr "PBR जनरेशन विफल"
 
@@ -6748,6 +6952,9 @@ msgstr "परिष्कृत और गाइड दोनों आवर�
 
 msgid "SAM3 result does not overlap the original lasso"
 msgstr "SAM3 परिणाम मूल लैसो क्षेत्र से ओवरलैप नहीं करता"
+
+msgid "Mask Result"
+msgstr ""
 
 msgid "Cannot decode media preview"
 msgstr "मीडिया पूर्वावलोकन डिकोड नहीं किया जा सकता"
@@ -6830,6 +7037,9 @@ msgstr ""
 msgid "Re-unwrap the connected 3D mesh's UVs"
 msgstr ""
 
+msgid "Upscale the connected image up to 4x"
+msgstr ""
+
 msgid "Use Image Style Only"
 msgstr "केवल छवि शैली का उपयोग करें"
 
@@ -6842,9 +7052,6 @@ msgstr "छवि ग्रन्थि में एक प्रॉम्प�
 msgid "The selected image service needs a newer app version"
 msgstr "चयनित छवि सेवा के लिए ऐप का नया संस्करण आवश्यक है"
 
-msgid "No enabled image model is available"
-msgstr "कोई सक्षम छवि मॉडल उपलब्ध नहीं है"
-
 msgid "Connect your character sheet to this card first"
 msgstr "पहले अपनी पात्र शीट इस कार्ड से कनेक्ट करें"
 
@@ -6853,9 +7060,6 @@ msgstr "यह मॉडल अधिकतम {count} संदर्भ छव
 
 msgid "This model does not accept reference images"
 msgstr "यह मॉडल संदर्भ छवियाँ स्वीकार नहीं करता"
-
-msgid "Image generation failed"
-msgstr "छवि जनरेशन विफल"
 
 msgid "Model Gen is unavailable in the generation catalog"
 msgstr "जनरेशन कैटलॉग में “मॉडल जनरेशन” उपलब्ध नहीं है"
@@ -6949,6 +7153,9 @@ msgstr "इसे 3D जाल ग्रन्थि से कनेक्ट �
 
 msgid "Upscale Video needs one selected video"
 msgstr "वीडियो अपस्केल के लिए एक चयनित वीडियो चाहिए"
+
+msgid "Upscale Image needs one selected image"
+msgstr ""
 
 msgid "Character Parts needs one selected image with component masks"
 msgstr "पात्र भाग के लिए घटक आवरणों वाली एक चयनित छवि चाहिए"
@@ -7199,26 +7406,8 @@ msgstr "पुनर्निर्माण जॉब सबमिट नही
 msgid "No image provided"
 msgstr "कोई छवि नहीं दी गई"
 
-msgid "Image not uploaded"
-msgstr "छवि अपलोड नहीं हुई"
-
-msgid "No request_id in response"
-msgstr "प्रतिक्रिया में request_id नहीं है"
-
-msgid "Segmentation timed out; please try again"
-msgstr "विभाजन का समय समाप्त; कृपया पुनः प्रयास करें"
-
-msgid "Empty mask response"
-msgstr "खाली आवरण प्रतिक्रिया"
-
-msgid "Segmentation timed out"
-msgstr "विभाजन का समय समाप्त"
-
-msgid "Compression failed: {error}"
-msgstr "संपीड़न विफल: {error}"
-
-msgid "No job_id in response"
-msgstr "प्रतिक्रिया में job_id नहीं है"
+msgid "Couldn't prepare the image"
+msgstr ""
 
 msgid "Unsupported splat file type '{ext}' (expected .spz or .ply)"
 msgstr "असमर्थित स्प्लैट संचिका प्रकार '{ext}' (.spz या .ply अपेक्षित)"
@@ -7340,17 +7529,11 @@ msgstr "स्वरूप: {formats}"
 msgid "Video Upscale is not available right now"
 msgstr "वीडियो अपस्केल अभी उपलब्ध नहीं है"
 
-msgid "The selected upscale service needs a newer app version"
-msgstr "चयनित अपस्केल सेवा को नए ऐप संस्करण की आवश्यकता है"
-
 msgid "No enabled video upscale model is available"
 msgstr "कोई सक्षम वीडियो अपस्केल मॉडल उपलब्ध नहीं है"
 
 msgid "Video upscale catalog config is incomplete"
 msgstr "वीडियो अपस्केल कैटलॉग कॉन्फ़िग अधूरा है"
-
-msgid "Upscale {name}"
-msgstr "{name} अपस्केल करें"
 
 msgid "Video upscale failed"
 msgstr "वीडियो अपस्केल विफल"
@@ -7499,8 +7682,8 @@ msgstr "2+ संदर्भ छवियों का समर्थन क�
 msgid "Optional direction"
 msgstr "वैकल्पिक दिशा"
 
-msgid "Each component job generates the selected number of distinct views from its cutout and lossless SAM3 mask"
-msgstr "हर घटक जॉब अपने कटआउट और दोषरहित SAM3 आवरण से चयनित संख्या में अलग दृश्य उत्पन्न करता है"
+msgid "Each component job generates the selected number of distinct views from its cutout and lossless mask"
+msgstr ""
 
 msgid "Generate {components} Component(s) × {views} View(s)"
 msgstr "{components} घटक × {views} दृश्य उत्पन्न करें"
@@ -7685,8 +7868,8 @@ msgstr "क्या सन्दूक विभाजन API अनुरो�
 msgid "Box Select Has Selection"
 msgstr "सन्दूक चयन में चयन है"
 
-msgid "Whether a valid box selection exists for SAM processing"
-msgstr "क्या SAM प्रोसेसिंग के लिए मान्य सन्दूक चयन मौजूद है"
+msgid "Whether a valid box selection exists for AI segmentation"
+msgstr ""
 
 msgid "Lasso Select SAM Pending"
 msgstr "लैसो चयन SAM लंबित"
@@ -7697,8 +7880,8 @@ msgstr "क्या लैसो/आवरण विभाजन API अनु�
 msgid "Lasso Select Has Selection"
 msgstr "लैसो चयन में चयन है"
 
-msgid "Whether a valid lasso selection exists for SAM refinement"
-msgstr "क्या SAM परिष्करण के लिए मान्य लैसो चयन मौजूद है"
+msgid "Whether a valid lasso selection exists for AI refinement"
+msgstr ""
 
 msgid "Lasso Creates Nodes"
 msgstr "लैसो ग्रन्थियाँ बनाता है"
@@ -8132,6 +8315,30 @@ msgstr "मॉडल स्लग"
 msgid "Saved catalog model slug backing the Model dropdown"
 msgstr "मॉडल ड्रॉपडाउन के पीछे सहेजा गया कैटलॉग मॉडल स्लग"
 
+msgid "What this node asks the image model to do"
+msgstr ""
+
+msgid "Purpose ID"
+msgstr ""
+
+msgid "Saved purpose (an image task name) backing the Purpose dropdown"
+msgstr ""
+
+msgid "Purpose Label"
+msgstr ""
+
+msgid "Show Purpose"
+msgstr ""
+
+msgid "The selected model offers purposes besides Generate"
+msgstr ""
+
+msgid "Prompt Placeholder"
+msgstr ""
+
+msgid "Untranslated hint the native prompt shows while empty"
+msgstr ""
+
 msgid "Node Schema"
 msgstr "ग्रन्थि स्कीमा"
 
@@ -8212,6 +8419,12 @@ msgstr "क्या छोड़ा गया लिंक जारी-रख�
 
 msgid "Canvas position where the dragged link was released"
 msgstr "चित्रपटी पर वह स्थिति जहाँ खींचा गया लिंक छोड़ा गया"
+
+msgid "Image Tools"
+msgstr ""
+
+msgid "No image tools are available right now"
+msgstr ""
 
 msgid "Group name"
 msgstr "समूह नाम"
@@ -8443,6 +8656,12 @@ msgstr "चयन रूपरेखा"
 msgid "Original lasso polygon stored as normalized JSON coordinates"
 msgstr "मूल लैसो बहुभुज, सामान्यीकृत JSON निर्देशांकों के रूप में संग्रहीत"
 
+msgid "On Result Card"
+msgstr ""
+
+msgid "Shown on its own result card, so the source image stays clean"
+msgstr ""
+
 msgid "Include Detail"
 msgstr "डिटेल शामिल करें"
 
@@ -8554,11 +8773,41 @@ msgstr "प्रदर्शन छवि"
 msgid "Cached image with segment overlays applied"
 msgstr "खंड ओवरले लगी कैश की गई छवि"
 
+msgid "Mask View"
+msgstr ""
+
+msgid "Cut-out"
+msgstr ""
+
+msgid "Only the masked object, on transparency"
+msgstr ""
+
+msgid "Mask"
+msgstr "आवरण"
+
+msgid "The mask in black and white"
+msgstr ""
+
+msgid "Overlay"
+msgstr "ओवरले"
+
+msgid "The source image with the mask drawn over it"
+msgstr ""
+
+msgid "Cut-out View"
+msgstr ""
+
+msgid "Mask View Image"
+msgstr ""
+
+msgid "Overlay View"
+msgstr ""
+
 msgid "Compressed Image"
 msgstr "संपीड़ित छवि"
 
-msgid "Compressed version of image used for SAM segmentation"
-msgstr "SAM विभाजन के लिए प्रयुक्त छवि का संपीड़ित संस्करण"
+msgid "Compressed version of the image sent for AI segmentation"
+msgstr ""
 
 msgid "Scene Gen Job ID"
 msgstr "दृश्य जनरेशन जॉब ID"
@@ -8587,8 +8836,8 @@ msgstr "स्रोत पात्र संदर्भ का स्था�
 msgid "Component Source Segment"
 msgstr "घटक स्रोत खंड"
 
-msgid "Persistent SAM3 segment ID that guided this detail image"
-msgstr "इस डिटेल छवि का मार्गदर्शन करने वाला स्थायी SAM3 खंड ID"
+msgid "Persistent segment ID that guided this detail image"
+msgstr ""
 
 msgid "Component Name"
 msgstr "घटक नाम"
@@ -9253,8 +9502,8 @@ msgstr "चयनित सक्रिय खंडों की संख्�
 msgid "Character Component Details"
 msgstr "पात्र घटक विवरण"
 
-msgid "Settings for SAM3-guided component detail images"
-msgstr "SAM3-निर्देशित घटक विवरण छवियों की सेटिंग्स"
+msgid "Settings for mask-guided component detail images"
+msgstr ""
 
 msgid "Image to 3D Subtab"
 msgstr "छवि से 3D उप-टैब"
@@ -9532,8 +9781,8 @@ msgstr "बहु-लैसो चयन:"
 msgid "Draw another loop or press Enter to finish"
 msgstr "एक और लूप बनाएँ या समाप्त करने के लिए Enter दबाएँ"
 
-msgid "Finish & Refine with SAM3"
-msgstr "समाप्त करें और SAM3 से परिष्कृत करें"
+msgid "Finish & Refine with AI"
+msgstr ""
 
 msgid "No segments yet"
 msgstr "अभी कोई खंड नहीं"
@@ -9724,15 +9973,6 @@ msgstr "अंतिम स्ट्रोक पूर्ववत् करे
 msgid "Clear Annotations"
 msgstr "एनोटेशन साफ़ करें"
 
-msgid "Node Templates"
-msgstr "ग्रन्थि टेम्पलेट"
-
-msgid "Start with an editable node template"
-msgstr "संपादन योग्य ग्रन्थि टेम्पलेट से शुरू करें"
-
-msgid "Connect to load generation models"
-msgstr "जनरेशन मॉडल लोड करने के लिए कनेक्ट करें"
-
 msgid "Board"
 msgstr "बोर्ड"
 
@@ -9808,6 +10048,24 @@ msgstr ""
 msgid "Auto-rig started..."
 msgstr "ऑटो-रिग शुरू हुआ..."
 
+msgid "Agent Image Upscale"
+msgstr ""
+
+msgid "Upscale the named moodboard image with Topaz"
+msgstr ""
+
+msgid "bpy.data.images name of the moodboard still to upscale"
+msgstr ""
+
+msgid "Model slug from the catalog (empty = catalog default)"
+msgstr "कैटलॉग से मॉडल स्लग (खाली = कैटलॉग मूलभूत)"
+
+msgid "The model's catalog parameters as a JSON object"
+msgstr ""
+
+msgid "Image upscale started..."
+msgstr ""
+
 msgid "Agent PBR Generation"
 msgstr "एजेंट PBR जनरेशन"
 
@@ -9819,9 +10077,6 @@ msgstr "बनावट देने के लिए दृश्य में 
 
 msgid "Optional bpy.data.images name guiding the textures"
 msgstr "बनावटों का मार्गदर्शन करने वाला वैकल्पिक bpy.data.images नाम"
-
-msgid "Model slug from the catalog (empty = catalog default)"
-msgstr "कैटलॉग से मॉडल स्लग (खाली = कैटलॉग मूलभूत)"
 
 msgid "PBR generation started..."
 msgstr "PBR जनरेशन शुरू हुआ..."
@@ -9910,9 +10165,6 @@ msgstr ""
 msgid "Comma-separated bpy.data.images names of moodboard movies"
 msgstr ""
 
-msgid "The model's catalog parameters as a JSON object"
-msgstr ""
-
 msgid "Video generation started..."
 msgstr ""
 
@@ -9949,8 +10201,8 @@ msgstr "चयनित छवि से सभी एनोटेशन स्�
 msgid "Identify and Select"
 msgstr "पहचानें और चुनें"
 
-msgid "Identify and select objects within box using SAM"
-msgstr "SAM का उपयोग करके सन्दूक के भीतर वस्तुओं को पहचानें और चुनें"
+msgid "Cut out the object inside the box with AI"
+msgstr ""
 
 msgid "No target image"
 msgstr "कोई लक्ष्य छवि नहीं"
@@ -10420,6 +10672,54 @@ msgstr "क्लिपबोर्ड से छवि चिपकाई ग�
 msgid "Failed to save clipboard image: {error}"
 msgstr "क्लिपबोर्ड छवि सहेजने में विफल: {error}"
 
+msgid "Save SVG"
+msgstr ""
+
+msgid "Save the selected Vectorize result as an SVG file"
+msgstr ""
+
+msgid "Select a Vectorize result first"
+msgstr ""
+
+msgid "Couldn't save the SVG: {error}"
+msgstr ""
+
+msgid "SVG saved"
+msgstr ""
+
+msgid "Image Tool"
+msgstr ""
+
+msgid "Run an image tool on the selected image"
+msgstr ""
+
+msgid "Describe"
+msgstr ""
+
+msgid "What to cut out, which elements to split, or what the masked area should become"
+msgstr ""
+
+msgid "Run"
+msgstr ""
+
+msgid "e.g. the red chair"
+msgstr ""
+
+msgid "e.g. a blue ceramic mug"
+msgstr ""
+
+msgid "Select one image first"
+msgstr ""
+
+msgid "No image model offers this tool right now"
+msgstr ""
+
+msgid "This is already running"
+msgstr ""
+
+msgid "Image tool failed"
+msgstr ""
+
 msgid "Generate 3D Model"
 msgstr "3D मॉडल उत्पन्न करें"
 
@@ -10588,8 +10888,8 @@ msgstr "संदर्भ छवि नहीं मिली"
 msgid "Refine Selection"
 msgstr "चयन परिष्कृत करें"
 
-msgid "Refine lasso selection using SAM"
-msgstr "SAM का उपयोग करके लैसो चयन परिष्कृत करें"
+msgid "Refine the lasso selection into a clean cut-out with AI"
+msgstr ""
 
 msgid "No valid lasso loops"
 msgstr "कोई मान्य लैसो लूप नहीं"
@@ -10744,8 +11044,8 @@ msgstr "एक खंड मिटाएँ"
 msgid "Upload for Segmentation"
 msgstr "विभाजन के लिए अपलोड करें"
 
-msgid "Upload image for AI segmentation"
-msgstr "AI विभाजन के लिए छवि अपलोड करें"
+msgid "Prepare the image for AI segmentation"
+msgstr ""
 
 msgid "Image Index"
 msgstr "छवि सूचकांक"
@@ -10776,6 +11076,24 @@ msgstr "मैजिक चयन यंत्र"
 
 msgid "Activate Magic Select - click on image to segment object with AI"
 msgstr "मैजिक चयन सक्रिय करें - AI से वस्तु विभाजित करने के लिए छवि पर क्लिक करें"
+
+msgid "Original + Overlay"
+msgstr ""
+
+msgid "Result View"
+msgstr ""
+
+msgid "Show this result as the cut-out, the black-and-white mask, or the original with the mask over it"
+msgstr ""
+
+msgid "Show"
+msgstr ""
+
+msgid "Set Result View"
+msgstr ""
+
+msgid "Change what this mask result card shows"
+msgstr ""
 
 msgid "Select Mesh"
 msgstr "जाल चुनें"
@@ -11080,6 +11398,9 @@ msgstr "व्यवस्थित करने के लिए कुछ न�
 msgid "Tidied {moved} item(s)"
 msgstr "{moved} आइटम व्यवस्थित किए गए"
 
+msgid "What this node asks the model to do: generate a new image, or work on the connected image (split into layers, cut out, upscale and more)."
+msgstr ""
+
 msgid "Node Settings"
 msgstr "ग्रन्थि सेटिंग्स"
 
@@ -11130,6 +11451,9 @@ msgstr "खंड से 3D"
 
 msgid "Open segment to 3D dialog for image segmentation and scene generation"
 msgstr "छवि विभाजन और दृश्य जनरेशन के लिए 'खंड से 3D' संवाद खोलें"
+
+msgid "Finish & Refine with SAM3"
+msgstr "समाप्त करें और SAM3 से परिष्कृत करें"
 
 msgid "Segments ({count}):"
 msgstr "खंड ({count}):"
@@ -13795,9 +14119,6 @@ msgstr "परत"
 msgid "Create new layer with baked image"
 msgstr "भर्जित छवि के साथ नई परत बनाएँ"
 
-msgid "Mask"
-msgstr "आवरण"
-
 msgid "Create new mask with baked image"
 msgstr "भर्जित छवि के साथ नया आवरण बनाएँ"
 
@@ -15140,9 +15461,6 @@ msgstr "सभी सरणियाँ"
 msgid "Bump Map"
 msgstr "उभार मानचित्र"
 
-msgid "Normal Map"
-msgstr "नॉर्मल मैप"
-
 msgid "Bump + Normal Map"
 msgstr "उभार + नॉर्मल मैप"
 
@@ -16060,9 +16378,6 @@ msgid "Generate Mask with AI"
 msgstr ""
 
 msgid "Describe where the layer should show; AI generates a grayscale mask for it"
-msgstr ""
-
-msgid "Describe"
 msgstr ""
 
 msgid "What the mask shows, e.g. rust streaks, moss patches, chipped paint"
@@ -18093,9 +18408,6 @@ msgstr "घटाव"
 
 msgid "Screen"
 msgstr "चित्रपट"
-
-msgid "Overlay"
-msgstr "ओवरले"
 
 msgid "Darken"
 msgstr "गहरा करें"
@@ -20190,23 +20502,26 @@ msgstr "{name} पर चिह्न जोड़ा गया"
 msgid "no 3D viewport is open"
 msgstr "कोई 3D व्यूपोर्ट खुला नहीं है"
 
-msgid "the viewport is in camera view"
-msgstr "व्यूपोर्ट प्रतिबिंबक दृश्य में है"
-
 msgid "the viewport could not be frozen"
 msgstr "व्यूपोर्ट स्थिर नहीं किया जा सका"
 
 msgid "Cannot sketch: {reason}"
 msgstr "स्केच नहीं किया जा सकता: {reason}"
 
-msgid "Open a 3D viewport outside camera view (Numpad 0 leaves it), then try again."
-msgstr "प्रतिबिंबक दृश्य के बाहर एक 3D व्यूपोर्ट खोलें (Numpad 0 से बाहर निकलें), फिर पुनः प्रयास करें।"
+msgid "Open a 3D viewport, then try again."
+msgstr ""
 
 msgid "Sketch Viewport"
 msgstr "व्यूपोर्ट पर स्केच करें"
 
 msgid "Draw what to build or circle what to change on the 3D view. The Agent minimizes and shows your typed instructions. Enter sends; Escape or Done opens the drawing preview"
 msgstr "3D दृश्य पर जो बनाना है उसका चित्रण करें या जो बदलना है उस पर घेरा बनाएँ। एजेंट छोटा हो जाता है और आपके टाइप किए निर्देश दिखाता है। Enter भेजता है; Escape या पूर्ण चित्रण पूर्वावलोकन खोलता है"
+
+msgid "Finish Sketch"
+msgstr ""
+
+msgid "Finish sketching and show the drawing preview, keeping your instructions"
+msgstr ""
 
 msgid "Undo Last Mark"
 msgstr "अंतिम चिह्न पूर्ववत् करें"
@@ -20231,9 +20546,6 @@ msgstr "व्यूपोर्ट को स्थिर करता है �
 
 msgid "No 3D viewport to mark"
 msgstr "चिह्न लगाने के लिए कोई 3D व्यूपोर्ट नहीं"
-
-msgid "Leave camera view (Numpad 0) before marking"
-msgstr "चिह्न लगाने से पहले प्रतिबिंबक दृश्य से बाहर निकलें (Numpad 0)"
 
 msgid "Could not freeze the viewport"
 msgstr "व्यूपोर्ट स्थिर नहीं किया जा सका"
@@ -20718,9 +21030,6 @@ msgstr "क्या उत्पन्न पदार्थ लागू क�
 msgid "Last error message from Lookdev 360 generation"
 msgstr "Lookdev 360 जनरेशन का अंतिम त्रुटि संदेश"
 
-msgid "Depth Map"
-msgstr "गहनता मैप"
-
 msgid "Depth map image for lookdev generation"
 msgstr "Lookdev जनरेशन के लिए गहनता मैप छवि"
 
@@ -20975,6 +21284,9 @@ msgstr "निवेश भेजने में विफल"
 
 msgid "Failed to send message"
 msgstr "संदेश भेजने में विफल"
+
+msgid "I created “{scene}”. You can open it from Scene tabs."
+msgstr ""
 
 msgid "You're out of credits"
 msgstr "आपके क्रेडिट समाप्त हो गए हैं"
@@ -21780,6 +22092,9 @@ msgstr "WebSocket के ज़रिए चैट संदेश भेजत�
 
 msgid "Send shortcut text while preserving the main composer draft"
 msgstr "मुख्य कंपोज़र ड्राफ़्ट सुरक्षित रखते हुए शॉर्टकट पाठ भेजता है"
+
+msgid "Leave draft text, media, and viewport marks in the composer"
+msgstr ""
 
 msgid "Converting handwriting…"
 msgstr "हस्तलेखन रूपांतरित हो रहा है…"
@@ -26565,6 +26880,12 @@ msgstr ""
 msgid "The account has no plan: ask for a subscription instead of an upgrade"
 msgstr ""
 
+msgid "Not enough memory to separate mesh"
+msgstr ""
+
+msgid "Not enough memory to allocate the bake pixel buffer"
+msgstr ""
+
 msgid "Add a Paint Layer in the Layers panel to start painting"
 msgstr "रंगलेप शुरू करने के लिए परतें पैनल में एक रंगलेप परत जोड़ें"
 
@@ -27603,6 +27924,12 @@ msgstr ""
 "\n"
 "इस छवि या वीडियो का नाम यहीं, इसके ठीक ऊपर संपादित करें। Enter लागू करता है, Escape पुराना नाम रखता है।"
 
+msgid ""
+"Result View\n"
+"\n"
+"Show this result as the cut-out, the mask in black and white, or the original image with the mask drawn over it."
+msgstr ""
+
 msgid "Model unavailable"
 msgstr ""
 
@@ -27638,9 +27965,6 @@ msgstr ""
 "संपादन\n"
 "\n"
 "इस ग्रन्थि की सेटिंग्स और प्रॉम्प्ट दिखाएँ ताकि इसे समायोजित करके फिर से चलाया जा सके।"
-
-msgid "Describe your idea…"
-msgstr "अपना विचार बताएँ…"
 
 msgid ""
 "Prompt\n"
@@ -27990,6 +28314,27 @@ msgstr "जहाँ टेम्पलेट छोड़ा गया है �
 msgid "Template to place"
 msgstr "रखने के लिए टेम्पलेट"
 
+msgid "Show the next node templates"
+msgstr ""
+
+msgid "Show the previous node templates"
+msgstr ""
+
+msgid "Scroll the node templates"
+msgstr ""
+
+msgid "Scroll Node Templates"
+msgstr ""
+
+msgid "Delta"
+msgstr "डेल्टा"
+
+msgid "Wheel notches, positive scrolls toward the end"
+msgstr ""
+
+msgid "Bring the next cut-off template into view: 1 forward, -1 back"
+msgstr ""
+
 msgid "Nothing to play: not a video"
 msgstr ""
 
@@ -28253,9 +28598,6 @@ msgstr "एजेंट पैनल स्क्रॉल करें"
 
 msgid "Scroll the parallel agent cards"
 msgstr "समानांतर एजेंट कार्ड स्क्रॉल करता है"
-
-msgid "Delta"
-msgstr "डेल्टा"
 
 msgid "Scroll steps; positive scrolls towards later agents"
 msgstr "स्क्रॉल चरण; धनात्मक मान बाद के एजेंटों की ओर स्क्रॉल करता है"
@@ -28861,6 +29203,9 @@ msgid "Reveal Scenes Drawer"
 msgstr ""
 
 msgid "Slide out the scene tabs without toggling an open drawer"
+msgstr ""
+
+msgid "Optional ID session_uid of the scene card to bring into view"
 msgstr ""
 
 msgid "Toggle Scenes Drawer"

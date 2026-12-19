@@ -843,6 +843,12 @@ msgstr "Ilararen korritze-posizioa"
 msgid "Reference scroll position"
 msgstr "Erreferentziaren korritze-posizioa"
 
+msgid "Christmas Theme"
+msgstr ""
+
+msgid "Let it snow in the Agent island and give its status pill a Santa hat"
+msgstr ""
+
 msgid "Dismiss Agent Card"
 msgstr "Baztertu agentearen txartela"
 
@@ -953,6 +959,9 @@ msgstr "aurrebista-prozesua irten da baliabide hau errendatu aurretik"
 msgid "{count} assets were not rendered (worker exited early)"
 msgstr "{count} baliabide ez dira errendatu (prozesua goiz irten da)"
 
+msgid "No trained model found. Please train first."
+msgstr "Ez da entrenatutako eredurik aurkitu. Entrenatu lehenik."
+
 msgid "Server returned {status}"
 msgstr "Zerbitzariak {status} itzuli du"
 
@@ -1015,6 +1024,9 @@ msgstr "{total}tik {count} hautatuta"
 
 msgid "None"
 msgstr "Bat ere ez"
+
+msgid "Scanning libraries…"
+msgstr "Liburutegiak eskaneatzen…"
 
 msgid "Counts show after Refresh; only ticked libraries are trained"
 msgstr "Kontaketak Freskatu ondoren agertzen dira; markatutako liburutegiak soilik entrenatzen dira"
@@ -1169,9 +1181,6 @@ msgstr "Ezin izan da egoera egiaztatu"
 msgid "Embeddings are up to date"
 msgstr "Txertaketak eguneratuta daude"
 
-msgid "No trained model found. Please train first."
-msgstr "Ez da entrenatutako eredurik aurkitu. Entrenatu lehenik."
-
 msgid "No matching assets found"
 msgstr "Ez da bat datorren baliabiderik aurkitu"
 
@@ -1193,8 +1202,8 @@ msgstr ""
 msgid "Starting…"
 msgstr "Hastatzen…"
 
-msgid "Scanning libraries…"
-msgstr "Liburutegiak eskaneatzen…"
+msgid "Training cancelled — nothing was changed"
+msgstr "Entrenamendua bertan behera utzi da — ez da ezer aldatu"
 
 msgid "No libraries selected — tick the libraries to train in the list below, then train"
 msgstr "Ez da liburutegirik hautatu — markatu entrenatzeko liburutegiak beheko zerrendan, eta entrenatu"
@@ -1252,9 +1261,6 @@ msgstr "Igoera eta txertaketa amaitzen…"
 
 msgid "Cancelled — saving the {count} finished assets…"
 msgstr "Bertan behera — amaitutako {count} baliabideak gordetzen…"
-
-msgid "Training cancelled — nothing was changed"
-msgstr "Entrenamendua bertan behera utzi da — ez da ezer aldatu"
 
 msgid "uploaded {count}"
 msgstr "{count} igota"
@@ -3266,6 +3272,9 @@ msgstr ""
 msgid "Shared across Zen, Engine and Texturing workspaces."
 msgstr ""
 
+msgid "Snow in the Agent island and a Santa hat on its status pill."
+msgstr ""
+
 msgid "Workspace Backgrounds"
 msgstr ""
 
@@ -3458,6 +3467,15 @@ msgstr ""
 msgid "Mixar will update once its background tasks finish"
 msgstr ""
 
+msgid "Render worker"
+msgstr ""
+
+msgid "Asset preview worker"
+msgstr ""
+
+msgid "Local model server"
+msgstr ""
+
 msgid "In-app updates aren't supported on this platform"
 msgstr "Aplikazio barruko eguneratzeak ez dira onartzen plataforma honetan"
 
@@ -3641,7 +3659,10 @@ msgstr ""
 msgid "Finishing background work"
 msgstr ""
 
-msgid "The update starts automatically when Mixar's background tasks finish."
+msgid "The update starts when this work finishes: {work}."
+msgstr ""
+
+msgid "Still running: {work}. Click Restart & Update when it finishes."
 msgstr ""
 
 msgid "Mixar is finishing an update"
@@ -4325,6 +4346,12 @@ msgstr "Biratu 180 gradu osoak, lekuan"
 msgid "Stay in place with a gentle breathing sway"
 msgstr "Gelditu lekuan, arnasketa-kulunka leun batekin"
 
+msgid "That camera is no longer in the scene"
+msgstr ""
+
+msgid "Only cameras local to this scene can be deleted here"
+msgstr ""
+
 msgid "Orbit Left"
 msgstr "Orbitatu ezkerrera"
 
@@ -4556,6 +4583,15 @@ msgstr "Irten aireko ikuspegitik"
 msgid "Return from the aerial view to the camera"
 msgstr "Itzuli aireko ikuspegitik kamerara"
 
+msgid "Set Aspect"
+msgstr "Ezarri aspektua"
+
+msgid "Apply a director-facing aspect preset to native render settings"
+msgstr "Aplikatu zuzendaritzarako aspektu-aurrezarpen bat errendatze-ezarpen natiboei"
+
+msgid "Aspect"
+msgstr "Aspektua"
+
 msgid "Custom Aspect Ratio"
 msgstr "Aspektu-erlazio pertsonalizatua"
 
@@ -4579,9 +4615,6 @@ msgstr "Ezabatu kamera"
 
 msgid "Remove this camera from the scene, along with the shots and camera motion that belong to it"
 msgstr "Kendu kamera hau eszenatik, hari dagozkion planoekin eta kamera-mugimenduarekin batera"
-
-msgid "That camera is no longer in the file"
-msgstr "Kamera hori jada ez dago fitxategian"
 
 msgid "Could not delete {name}: {error}"
 msgstr "Ezin izan da {name} ezabatu: {error}"
@@ -4657,15 +4690,6 @@ msgstr "Aplikatu foku-distantzia ezaguneko aurrezarpen bat plano aktiboaren kame
 
 msgid "Lens"
 msgstr "Objektiboa"
-
-msgid "Set Aspect"
-msgstr "Ezarri aspektua"
-
-msgid "Apply a director-facing aspect preset to native render settings"
-msgstr "Aplikatu zuzendaritzarako aspektu-aurrezarpen bat errendatze-ezarpen natiboei"
-
-msgid "Aspect"
-msgstr "Aspektua"
 
 msgid "Set Lens Type"
 msgstr "Ezarri objektibo mota"
@@ -6374,6 +6398,9 @@ msgstr "Bideo-sorkuntza"
 msgid "Upscale Video"
 msgstr "Handitu bideoaren bereizmena"
 
+msgid "Upscale Image"
+msgstr ""
+
 msgid "Generate Splat"
 msgstr "Sortu splata"
 
@@ -6722,6 +6749,183 @@ msgstr "Eszena-sorkuntzak huts egin du"
 msgid "Skipping '{name}': exported file is {size:.1f}MB (max {limit}MB)"
 msgstr "'{name}' saltatzen: esportatutako fitxategia {size:.1f} MB da (gehienez {limit} MB)"
 
+msgid "Create a new image from the prompt"
+msgstr ""
+
+msgid "Describe your idea…"
+msgstr "Deskribatu zure ideia…"
+
+msgid "Split into Layers"
+msgstr ""
+
+msgid "Separate the background and each element into full-size layers"
+msgstr ""
+
+msgid "Optional: which elements to separate"
+msgstr ""
+
+msgid "Cut Out"
+msgstr ""
+
+msgid "Cut out what you describe onto a transparent background"
+msgstr ""
+
+msgid "What to cut out, e.g. the red chair"
+msgstr ""
+
+msgid "Remove Background"
+msgstr ""
+
+msgid "Cut the subject out onto a transparent background"
+msgstr ""
+
+msgid "Optional: which subject to keep"
+msgstr ""
+
+msgid "Edit Masked Area"
+msgstr ""
+
+msgid "Change only the white area of the connected mask and keep every other pixel"
+msgstr ""
+
+msgid "What the masked area should become"
+msgstr ""
+
+msgid "Upscale"
+msgstr ""
+
+msgid "Upscale without changing the content, at the chosen resolution"
+msgstr ""
+
+msgid "Vectorize to SVG"
+msgstr ""
+
+msgid "Redraw as a layered SVG with editable text"
+msgstr ""
+
+msgid "Optional: how the vector version should look"
+msgstr ""
+
+msgid "Depth Map"
+msgstr "Sakonera-mapa"
+
+msgid "A depth map aligned to the image"
+msgstr ""
+
+msgid "Optional: what to focus on"
+msgstr ""
+
+msgid "Normal Map"
+msgstr "Normal-mapa"
+
+msgid "A camera-space normal map aligned to the image"
+msgstr ""
+
+msgid "Instance Segmentation"
+msgstr ""
+
+msgid "Each object in its own flat colour, everything else black"
+msgstr ""
+
+msgid "Optional: which objects, e.g. each person"
+msgstr ""
+
+msgid "Describe what you want first"
+msgstr ""
+
+msgid "Connect an image to this node first"
+msgstr ""
+
+msgid "This purpose takes one image: connect only the image to work on"
+msgstr ""
+
+msgid "Too many images are connected for this purpose"
+msgstr ""
+
+msgid "Connect a mask to the Mask input (white = the area to change)"
+msgstr ""
+
+msgid "No enabled image model is available"
+msgstr "Ez dago gaitutako irudi-eredurik erabilgarri"
+
+msgid "Image generation failed"
+msgstr "Irudi-sorkuntzak huts egin du"
+
+msgid "Cut Out…"
+msgstr ""
+
+msgid "Upscale to 2K"
+msgstr ""
+
+msgid "Upscale without changing the content"
+msgstr ""
+
+msgid "Upscale to 4K"
+msgstr ""
+
+msgid "Upscale to 8K"
+msgstr ""
+
+msgid "Upscale without changing the content (costs more)"
+msgstr ""
+
+msgid "A grayscale depth map aligned to the image (near is white)"
+msgstr ""
+
+msgid "A tangent-space normal map aligned to the image"
+msgstr ""
+
+msgid "Vectorize to SVG…"
+msgstr ""
+
+msgid "Redraw the image as a layered SVG you can save"
+msgstr ""
+
+msgid "Edit Masked Area…"
+msgstr ""
+
+msgid "Change only the active mask's area and keep every other pixel"
+msgstr ""
+
+msgid "Make a mask on this image first (Magic Select, Box or Lasso)"
+msgstr ""
+
+msgid "The image has no pixels to upscale"
+msgstr ""
+
+msgid "The image is {width}x{height}; Image Upscale takes images up to {megapixels} megapixels"
+msgstr ""
+
+msgid "Upscaling {width}x{height} by {factor}x would pass the {megapixels} megapixel output limit; use a factor of {best}x or less"
+msgstr ""
+
+msgid "Image Upscale is not available right now"
+msgstr ""
+
+msgid "The selected upscale service needs a newer app version"
+msgstr "Hautatutako bereizmena handitzeko zerbitzuak aplikazio-bertsio berriago bat behar du"
+
+msgid "No enabled image upscale model is available"
+msgstr ""
+
+msgid "The image file is {size} MB; Image Upscale takes files up to {limit} MB"
+msgstr ""
+
+msgid "Image upscale catalog config is incomplete"
+msgstr ""
+
+msgid "Choose one image to upscale"
+msgstr ""
+
+msgid "Upscale {name}"
+msgstr "Handitu {name} bereizmena"
+
+msgid "Image upscale failed"
+msgstr ""
+
+msgid "Connect one image to the Upscale Image node"
+msgstr ""
+
 msgid "PBR generation failed"
 msgstr "PBR sorkuntzak huts egin du"
 
@@ -6748,6 +6952,9 @@ msgstr "Fintutako maskara eta gida-maskara behar dira"
 
 msgid "SAM3 result does not overlap the original lasso"
 msgstr "SAM3 emaitza ez da jatorrizko lazoarekin gainjartzen"
+
+msgid "Mask Result"
+msgstr ""
 
 msgid "Cannot decode media preview"
 msgstr "Ezin da multimedia-aurrebista deskodetu"
@@ -6830,6 +7037,9 @@ msgstr ""
 msgid "Re-unwrap the connected 3D mesh's UVs"
 msgstr ""
 
+msgid "Upscale the connected image up to 4x"
+msgstr ""
+
 msgid "Use Image Style Only"
 msgstr "Erabili irudiaren estiloa soilik"
 
@@ -6842,9 +7052,6 @@ msgstr "Idatzi gonbit bat irudi-nodoan"
 msgid "The selected image service needs a newer app version"
 msgstr "Hautatutako irudi-zerbitzuak aplikazio-bertsio berriago bat behar du"
 
-msgid "No enabled image model is available"
-msgstr "Ez dago gaitutako irudi-eredurik erabilgarri"
-
 msgid "Connect your character sheet to this card first"
 msgstr "Konektatu lehenik pertsonaia-orria txartel honetara"
 
@@ -6853,9 +7060,6 @@ msgstr "Eredu honek gehienez {count} erreferentzia-irudi onartzen ditu"
 
 msgid "This model does not accept reference images"
 msgstr "Eredu honek ez du erreferentzia-irudirik onartzen"
-
-msgid "Image generation failed"
-msgstr "Irudi-sorkuntzak huts egin du"
 
 msgid "Model Gen is unavailable in the generation catalog"
 msgstr "Eredu-sorkuntza ez dago erabilgarri sorkuntza-katalogoan"
@@ -6949,6 +7153,9 @@ msgstr "Konektatu hau 3D amaraun-nodo batetik"
 
 msgid "Upscale Video needs one selected video"
 msgstr "Handitu bideoaren bereizmena-k hautatutako bideo bat behar du"
+
+msgid "Upscale Image needs one selected image"
+msgstr ""
 
 msgid "Character Parts needs one selected image with component masks"
 msgstr "Pertsonaiaren piezak-ek osagai-maskarak dituen hautatutako irudi bat behar du"
@@ -7199,26 +7406,8 @@ msgstr "Ezin izan da berreraikuntza-lana bidali"
 msgid "No image provided"
 msgstr "Ez da irudirik eman"
 
-msgid "Image not uploaded"
-msgstr "Irudia ez da igo"
-
-msgid "No request_id in response"
-msgstr "Ez dago request_id-rik erantzunean"
-
-msgid "Segmentation timed out; please try again"
-msgstr "Segmentazioaren denbora agortu da; saiatu berriro"
-
-msgid "Empty mask response"
-msgstr "Maskara-erantzun hutsa"
-
-msgid "Segmentation timed out"
-msgstr "Segmentazioaren denbora agortu da"
-
-msgid "Compression failed: {error}"
-msgstr "Konpresioak huts egin du: {error}"
-
-msgid "No job_id in response"
-msgstr "Ez dago job_id-rik erantzunean"
+msgid "Couldn't prepare the image"
+msgstr ""
 
 msgid "Unsupported splat file type '{ext}' (expected .spz or .ply)"
 msgstr "Onartzen ez den splat fitxategi mota '{ext}' (.spz edo .ply espero da)"
@@ -7340,17 +7529,11 @@ msgstr "Formatuak: {formats}"
 msgid "Video Upscale is not available right now"
 msgstr "Bideoaren bereizmena handitzea ez dago erabilgarri une honetan"
 
-msgid "The selected upscale service needs a newer app version"
-msgstr "Hautatutako bereizmena handitzeko zerbitzuak aplikazio-bertsio berriago bat behar du"
-
 msgid "No enabled video upscale model is available"
 msgstr "Ez dago gaitutako bideoaren bereizmena handitzeko eredurik erabilgarri"
 
 msgid "Video upscale catalog config is incomplete"
 msgstr "Bideoaren bereizmena handitzeko katalogo-konfigurazioa osatu gabe dago"
-
-msgid "Upscale {name}"
-msgstr "Handitu {name} bereizmena"
 
 msgid "Video upscale failed"
 msgstr "Bideoaren bereizmena handitzeak huts egin du"
@@ -7499,8 +7682,8 @@ msgstr "Aukeratu 2 erreferentzia-irudi edo gehiago onartzen dituen katalogo-ered
 msgid "Optional direction"
 msgstr "Norabide aukerakoa"
 
-msgid "Each component job generates the selected number of distinct views from its cutout and lossless SAM3 mask"
-msgstr "Osagai-lan bakoitzak hautatutako ikuspegi bereizi kopurua sortzen du bere mozketatik eta galerarik gabeko SAM3 maskaratik"
+msgid "Each component job generates the selected number of distinct views from its cutout and lossless mask"
+msgstr ""
 
 msgid "Generate {components} Component(s) × {views} View(s)"
 msgstr "Sortu {components} osagai × {views} ikuspegi"
@@ -7685,8 +7868,8 @@ msgstr "Kutxa-segmentazioaren API eskaera bat abian dagoen"
 msgid "Box Select Has Selection"
 msgstr "Kutxa-hautaketak hautaketa du"
 
-msgid "Whether a valid box selection exists for SAM processing"
-msgstr "SAM prozesatzeko kutxa-hautaketa baliodun bat dagoen"
+msgid "Whether a valid box selection exists for AI segmentation"
+msgstr ""
 
 msgid "Lasso Select SAM Pending"
 msgstr "Lazo-hautaketaren SAM zain"
@@ -7697,8 +7880,8 @@ msgstr "Lazo- edo maskara-segmentazioaren API eskaera bat abian dagoen"
 msgid "Lasso Select Has Selection"
 msgstr "Lazo-hautaketak hautaketa du"
 
-msgid "Whether a valid lasso selection exists for SAM refinement"
-msgstr "SAM fintzeko lazo-hautaketa baliodun bat dagoen"
+msgid "Whether a valid lasso selection exists for AI refinement"
+msgstr ""
 
 msgid "Lasso Creates Nodes"
 msgstr "Lazoak nodoak sortzen ditu"
@@ -8132,6 +8315,30 @@ msgstr "Ereduaren slug-a"
 msgid "Saved catalog model slug backing the Model dropdown"
 msgstr "Eredua goitibeherakoaren atzean dagoen gordetako katalogo-ereduaren slug-a"
 
+msgid "What this node asks the image model to do"
+msgstr ""
+
+msgid "Purpose ID"
+msgstr ""
+
+msgid "Saved purpose (an image task name) backing the Purpose dropdown"
+msgstr ""
+
+msgid "Purpose Label"
+msgstr ""
+
+msgid "Show Purpose"
+msgstr ""
+
+msgid "The selected model offers purposes besides Generate"
+msgstr ""
+
+msgid "Prompt Placeholder"
+msgstr ""
+
+msgid "Untranslated hint the native prompt shows while empty"
+msgstr ""
+
 msgid "Node Schema"
 msgstr "Nodoaren eskema"
 
@@ -8212,6 +8419,12 @@ msgstr "Askatutako esteka batek jarraipen-menua ireki duen"
 
 msgid "Canvas position where the dragged link was released"
 msgstr "Arrastatutako esteka askatu den oihaleko posizioa"
+
+msgid "Image Tools"
+msgstr ""
+
+msgid "No image tools are available right now"
+msgstr ""
 
 msgid "Group name"
 msgstr "Taldearen izena"
@@ -8443,6 +8656,12 @@ msgstr "Hautapen-ertza"
 msgid "Original lasso polygon stored as normalized JSON coordinates"
 msgstr "Jatorrizko lazo-poligonoa, JSON koordenatu normalizatu gisa gordeta"
 
+msgid "On Result Card"
+msgstr ""
+
+msgid "Shown on its own result card, so the source image stays clean"
+msgstr ""
+
 msgid "Include Detail"
 msgstr "Sartu xehetasuna"
 
@@ -8554,11 +8773,41 @@ msgstr "Bistaratzeko irudia"
 msgid "Cached image with segment overlays applied"
 msgstr "Cachean dagoen irudia, segmentu-gainjartzeak aplikatuta"
 
+msgid "Mask View"
+msgstr ""
+
+msgid "Cut-out"
+msgstr ""
+
+msgid "Only the masked object, on transparency"
+msgstr ""
+
+msgid "Mask"
+msgstr "Maskara"
+
+msgid "The mask in black and white"
+msgstr ""
+
+msgid "Overlay"
+msgstr "Gainjartzea"
+
+msgid "The source image with the mask drawn over it"
+msgstr ""
+
+msgid "Cut-out View"
+msgstr ""
+
+msgid "Mask View Image"
+msgstr ""
+
+msgid "Overlay View"
+msgstr ""
+
 msgid "Compressed Image"
 msgstr "Irudi konprimitua"
 
-msgid "Compressed version of image used for SAM segmentation"
-msgstr "SAM segmentaziorako erabilitako irudiaren bertsio konprimitua"
+msgid "Compressed version of the image sent for AI segmentation"
+msgstr ""
 
 msgid "Scene Gen Job ID"
 msgstr "Eszena-sorkuntzaren lan-IDa"
@@ -8587,8 +8836,8 @@ msgstr "Jatorrizko pertsonaia-erreferentziaren Moodboard elementuaren ID iraunko
 msgid "Component Source Segment"
 msgstr "Osagaiaren jatorri-segmentua"
 
-msgid "Persistent SAM3 segment ID that guided this detail image"
-msgstr "Xehetasun-irudi hau gidatu duen SAM3 segmentuaren ID iraunkorra"
+msgid "Persistent segment ID that guided this detail image"
+msgstr ""
 
 msgid "Component Name"
 msgstr "Osagaiaren izena"
@@ -9253,8 +9502,8 @@ msgstr "Hautatutako segmentu aktiboen kopurua"
 msgid "Character Component Details"
 msgstr "Pertsonaiaren osagaien xehetasunak"
 
-msgid "Settings for SAM3-guided component detail images"
-msgstr "SAM3k gidatutako osagaien xehetasun-irudien ezarpenak"
+msgid "Settings for mask-guided component detail images"
+msgstr ""
 
 msgid "Image to 3D Subtab"
 msgstr "Iruditik 3Dra azpifitxa"
@@ -9532,8 +9781,8 @@ msgstr "Lazo anitzeko hautaketa:"
 msgid "Draw another loop or press Enter to finish"
 msgstr "Marraztu beste begizta bat edo sakatu Enter amaitzeko"
 
-msgid "Finish & Refine with SAM3"
-msgstr "Amaitu eta fintu SAM3rekin"
+msgid "Finish & Refine with AI"
+msgstr ""
 
 msgid "No segments yet"
 msgstr "Oraindik ez dago segmenturik"
@@ -9724,15 +9973,6 @@ msgstr "Desegin azken trazua"
 msgid "Clear Annotations"
 msgstr "Garbitu oharpenak"
 
-msgid "Node Templates"
-msgstr "Nodo-txantiloiak"
-
-msgid "Start with an editable node template"
-msgstr "Hasi nodo-txantiloi editagarri batekin"
-
-msgid "Connect to load generation models"
-msgstr "Konektatu sorkuntza-ereduak kargatzeko"
-
 msgid "Board"
 msgstr "Taula"
 
@@ -9808,6 +10048,24 @@ msgstr ""
 msgid "Auto-rig started..."
 msgstr "Eskeleto automatikoa hasita..."
 
+msgid "Agent Image Upscale"
+msgstr ""
+
+msgid "Upscale the named moodboard image with Topaz"
+msgstr ""
+
+msgid "bpy.data.images name of the moodboard still to upscale"
+msgstr ""
+
+msgid "Model slug from the catalog (empty = catalog default)"
+msgstr "Katalogoko eredu-identifikatzailea (hutsik = katalogoaren lehenetsia)"
+
+msgid "The model's catalog parameters as a JSON object"
+msgstr ""
+
+msgid "Image upscale started..."
+msgstr ""
+
 msgid "Agent PBR Generation"
 msgstr "Agentea: PBR sorkuntza"
 
@@ -9819,9 +10077,6 @@ msgstr "Testuratu beharreko eszenako amaraun-objektuaren izena"
 
 msgid "Optional bpy.data.images name guiding the textures"
 msgstr "Testurak gidatzen dituen bpy.data.images izen aukerakoa"
-
-msgid "Model slug from the catalog (empty = catalog default)"
-msgstr "Katalogoko eredu-identifikatzailea (hutsik = katalogoaren lehenetsia)"
 
 msgid "PBR generation started..."
 msgstr "PBR sorkuntza hasita..."
@@ -9910,9 +10165,6 @@ msgstr ""
 msgid "Comma-separated bpy.data.images names of moodboard movies"
 msgstr ""
 
-msgid "The model's catalog parameters as a JSON object"
-msgstr ""
-
 msgid "Video generation started..."
 msgstr ""
 
@@ -9949,8 +10201,8 @@ msgstr "Hautatutako irudiko oharpen-trazu guztiak kentzen ditu."
 msgid "Identify and Select"
 msgstr "Identifikatu eta hautatu"
 
-msgid "Identify and select objects within box using SAM"
-msgstr "Identifikatu eta hautatu laukiaren barruko objektuak SAM erabiliz"
+msgid "Cut out the object inside the box with AI"
+msgstr ""
 
 msgid "No target image"
 msgstr "Ez dago helburu-irudirik"
@@ -10420,6 +10672,54 @@ msgstr "Arbeletik itsatsitako irudia"
 msgid "Failed to save clipboard image: {error}"
 msgstr "Ezin izan da arbeleko irudia gorde: {error}"
 
+msgid "Save SVG"
+msgstr ""
+
+msgid "Save the selected Vectorize result as an SVG file"
+msgstr ""
+
+msgid "Select a Vectorize result first"
+msgstr ""
+
+msgid "Couldn't save the SVG: {error}"
+msgstr ""
+
+msgid "SVG saved"
+msgstr ""
+
+msgid "Image Tool"
+msgstr ""
+
+msgid "Run an image tool on the selected image"
+msgstr ""
+
+msgid "Describe"
+msgstr ""
+
+msgid "What to cut out, which elements to split, or what the masked area should become"
+msgstr ""
+
+msgid "Run"
+msgstr ""
+
+msgid "e.g. the red chair"
+msgstr ""
+
+msgid "e.g. a blue ceramic mug"
+msgstr ""
+
+msgid "Select one image first"
+msgstr ""
+
+msgid "No image model offers this tool right now"
+msgstr ""
+
+msgid "This is already running"
+msgstr ""
+
+msgid "Image tool failed"
+msgstr ""
+
 msgid "Generate 3D Model"
 msgstr "Sortu 3D eredua"
 
@@ -10588,8 +10888,8 @@ msgstr "Erreferentzia-irudia ez da aurkitu"
 msgid "Refine Selection"
 msgstr "Fintu hautaketa"
 
-msgid "Refine lasso selection using SAM"
-msgstr "Fintu lazo-hautaketa SAM erabiliz"
+msgid "Refine the lasso selection into a clean cut-out with AI"
+msgstr ""
 
 msgid "No valid lasso loops"
 msgstr "Ez dago baliozko lazo-begiztarik"
@@ -10744,8 +11044,8 @@ msgstr "Ezabatu segmentu bat"
 msgid "Upload for Segmentation"
 msgstr "Igo segmentaziorako"
 
-msgid "Upload image for AI segmentation"
-msgstr "Igo irudia AA segmentaziorako"
+msgid "Prepare the image for AI segmentation"
+msgstr ""
 
 msgid "Image Index"
 msgstr "Irudi-indizea"
@@ -10776,6 +11076,24 @@ msgstr "Hautaketa magikoaren tresna"
 
 msgid "Activate Magic Select - click on image to segment object with AI"
 msgstr "Aktibatu hautaketa magikoa - egin klik irudian objektua AArekin segmentatzeko"
+
+msgid "Original + Overlay"
+msgstr ""
+
+msgid "Result View"
+msgstr ""
+
+msgid "Show this result as the cut-out, the black-and-white mask, or the original with the mask over it"
+msgstr ""
+
+msgid "Show"
+msgstr ""
+
+msgid "Set Result View"
+msgstr ""
+
+msgid "Change what this mask result card shows"
+msgstr ""
 
 msgid "Select Mesh"
 msgstr "Hautatu amarauna"
@@ -11080,6 +11398,9 @@ msgstr "Ez dago txukuntzeko ezer"
 msgid "Tidied {moved} item(s)"
 msgstr "{moved} elementu txukundu dira"
 
+msgid "What this node asks the model to do: generate a new image, or work on the connected image (split into layers, cut out, upscale and more)."
+msgstr ""
+
 msgid "Node Settings"
 msgstr "Nodo-ezarpenak"
 
@@ -11130,6 +11451,9 @@ msgstr "Segmentutik 3Dra"
 
 msgid "Open segment to 3D dialog for image segmentation and scene generation"
 msgstr "Ireki segmentutik 3Drako elkarrizketa-koadroa irudi-segmentaziorako eta eszena-sorkuntzarako"
+
+msgid "Finish & Refine with SAM3"
+msgstr "Amaitu eta fintu SAM3rekin"
 
 msgid "Segments ({count}):"
 msgstr "Segmentuak ({count}):"
@@ -13795,9 +14119,6 @@ msgstr "Geruza"
 msgid "Create new layer with baked image"
 msgstr "Sortu geruza berria erreta irudiarekin"
 
-msgid "Mask"
-msgstr "Maskara"
-
 msgid "Create new mask with baked image"
 msgstr "Sortu maskara berria erreta irudiarekin"
 
@@ -15140,9 +15461,6 @@ msgstr "Kanal guztiak"
 msgid "Bump Map"
 msgstr "Erliebe-mapa"
 
-msgid "Normal Map"
-msgstr "Normal-mapa"
-
 msgid "Bump + Normal Map"
 msgstr "Erliebea + normal-mapa"
 
@@ -16060,9 +16378,6 @@ msgid "Generate Mask with AI"
 msgstr ""
 
 msgid "Describe where the layer should show; AI generates a grayscale mask for it"
-msgstr ""
-
-msgid "Describe"
 msgstr ""
 
 msgid "What the mask shows, e.g. rust streaks, moss patches, chipped paint"
@@ -18093,9 +18408,6 @@ msgstr "Kenketa"
 
 msgid "Screen"
 msgstr "Pantaila"
-
-msgid "Overlay"
-msgstr "Gainjartzea"
 
 msgid "Darken"
 msgstr "Ilundu"
@@ -20190,23 +20502,26 @@ msgstr "Marka gehitu da {name} gainean"
 msgid "no 3D viewport is open"
 msgstr "ez dago 3D bistarik irekita"
 
-msgid "the viewport is in camera view"
-msgstr "3D bista kamera-bistan dago"
-
 msgid "the viewport could not be frozen"
 msgstr "ezin izan da 3D bista izoztu"
 
 msgid "Cannot sketch: {reason}"
 msgstr "Ezin da zirriborrorik egin: {reason}"
 
-msgid "Open a 3D viewport outside camera view (Numpad 0 leaves it), then try again."
-msgstr "Ireki 3D bista bat kamera-bistatik kanpo (Numpad 0-k uzten du), eta saiatu berriro."
+msgid "Open a 3D viewport, then try again."
+msgstr ""
 
 msgid "Sketch Viewport"
 msgstr "Zirriborroaren 3D bista"
 
 msgid "Draw what to build or circle what to change on the 3D view. The Agent minimizes and shows your typed instructions. Enter sends; Escape or Done opens the drawing preview"
 msgstr "Marraztu eraiki beharrekoa edo inguratu aldatu beharrekoa 3D bistan. Agentea txikitu egiten da eta idatzitako jarraibideak erakusten ditu. Enter-ek bidaltzen du; Escape edo Eginda aukerak marrazkiaren aurrebista irekitzen du"
+
+msgid "Finish Sketch"
+msgstr ""
+
+msgid "Finish sketching and show the drawing preview, keeping your instructions"
+msgstr ""
 
 msgid "Undo Last Mark"
 msgstr "Desegin azken marka"
@@ -20231,9 +20546,6 @@ msgstr "Izoztu 3D bista eta marraztu markak agenteari"
 
 msgid "No 3D viewport to mark"
 msgstr "Ez dago markatzeko 3D bista"
-
-msgid "Leave camera view (Numpad 0) before marking"
-msgstr "Utzi kamera-bista (Numpad 0) markatu aurretik"
 
 msgid "Could not freeze the viewport"
 msgstr "Ezin izan da 3D bista izoztu"
@@ -20718,9 +21030,6 @@ msgstr "Sortutako materialak aplikatu diren"
 msgid "Last error message from Lookdev 360 generation"
 msgstr "Lookdev 360 sorkuntzaren azken errore-mezua"
 
-msgid "Depth Map"
-msgstr "Sakonera-mapa"
-
 msgid "Depth map image for lookdev generation"
 msgstr "Lookdev sorkuntzarako sakonera-maparen irudia"
 
@@ -20975,6 +21284,9 @@ msgstr "Ezin izan da sarrera bidali"
 
 msgid "Failed to send message"
 msgstr "Ezin izan da mezua bidali"
+
+msgid "I created “{scene}”. You can open it from Scene tabs."
+msgstr ""
 
 msgid "You're out of credits"
 msgstr "Kredituak agortu zaizkizu"
@@ -21780,6 +22092,9 @@ msgstr "Bidali txat-mezu bat WebSocket bidez"
 
 msgid "Send shortcut text while preserving the main composer draft"
 msgstr "Bidali lasterbide-testua, konposatzaile nagusiaren zirriborroa gordez"
+
+msgid "Leave draft text, media, and viewport marks in the composer"
+msgstr ""
 
 msgid "Converting handwriting…"
 msgstr "Eskuz idazketa bihurtzen…"
@@ -26565,6 +26880,12 @@ msgstr ""
 msgid "The account has no plan: ask for a subscription instead of an upgrade"
 msgstr ""
 
+msgid "Not enough memory to separate mesh"
+msgstr ""
+
+msgid "Not enough memory to allocate the bake pixel buffer"
+msgstr ""
+
 msgid "Add a Paint Layer in the Layers panel to start painting"
 msgstr "Gehitu pintura-geruza bat Geruzak panelean margotzen hasteko"
 
@@ -27603,6 +27924,12 @@ msgstr ""
 "\n"
 "Editatu irudi edo bideo honen izena lekuan, hemen haren gainean. Enter-ek aplikatzen du, Escape-k izen zaharra mantentzen du."
 
+msgid ""
+"Result View\n"
+"\n"
+"Show this result as the cut-out, the mask in black and white, or the original image with the mask drawn over it."
+msgstr ""
+
 msgid "Model unavailable"
 msgstr ""
 
@@ -27638,9 +27965,6 @@ msgstr ""
 "Editatu\n"
 "\n"
 "Erakutsi nodo honen ezarpenak eta gonbita, doitu eta berriro exekutatu ahal izateko."
-
-msgid "Describe your idea…"
-msgstr "Deskribatu zure ideia…"
 
 msgid ""
 "Prompt\n"
@@ -27990,6 +28314,27 @@ msgstr "Kokatu nodo editagarri bat txantiloia jaregiten den lekuan"
 msgid "Template to place"
 msgstr "Kokatzeko txantiloia"
 
+msgid "Show the next node templates"
+msgstr ""
+
+msgid "Show the previous node templates"
+msgstr ""
+
+msgid "Scroll the node templates"
+msgstr ""
+
+msgid "Scroll Node Templates"
+msgstr ""
+
+msgid "Delta"
+msgstr "Delta"
+
+msgid "Wheel notches, positive scrolls toward the end"
+msgstr ""
+
+msgid "Bring the next cut-off template into view: 1 forward, -1 back"
+msgstr ""
+
 msgid "Nothing to play: not a video"
 msgstr ""
 
@@ -28253,9 +28598,6 @@ msgstr "Korritu agente-panela"
 
 msgid "Scroll the parallel agent cards"
 msgstr "Korritu agente paraleloen txartelak"
-
-msgid "Delta"
-msgstr "Delta"
 
 msgid "Scroll steps; positive scrolls towards later agents"
 msgstr "Korritu urratsak; positiboak geroagoko agenteetarantz korritzen du"
@@ -28861,6 +29203,9 @@ msgid "Reveal Scenes Drawer"
 msgstr ""
 
 msgid "Slide out the scene tabs without toggling an open drawer"
+msgstr ""
+
+msgid "Optional ID session_uid of the scene card to bring into view"
 msgstr ""
 
 msgid "Toggle Scenes Drawer"

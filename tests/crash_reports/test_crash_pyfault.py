@@ -485,6 +485,36 @@ def test_a_real_native_crash_dumps_the_python_stack_then_dies_by_the_signal(tmp_
     assert str(tmp_path) not in json.dumps(dump)
 
 
+@pytest.mark.skipif(os.name == "nt", reason="POSIX signal")
+def test_a_trap_dumps_the_python_stack_then_dies_by_sigtrap(tmp_path):
+    """backend#2266: faulthandler has no SIGTRAP handler of its own, and macOS's
+    allocator ends a bad free with a trap: such a crash had no Python stack."""
+    module = tmp_path / "install" / "scripts" / "mixar" / "modules" / "qa"
+    module.mkdir(parents=True)
+    (module / "trapper.py").write_text("def free_twice():\n    import os, signal\n    os.kill(os.getpid(), signal.SIGTRAP)\n")
+    result = _run(tmp_path, """\
+        import importlib.util
+        spec = importlib.util.spec_from_file_location("trapper", sys.argv[2])
+        trapper = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(trapper)
+        pyfault.enable(sys.argv[1])
+        trapper.free_twice()
+        """, str(tmp_path / "state"), str(module / "trapper.py"))
+    # chain=True: the default disposition ran after the dump.
+    assert result.returncode == -signal.SIGTRAP, (result.returncode, result.stderr)
+    (dump_file,) = (tmp_path / "state").glob("pyfault-*.txt")
+    dump = parse_pyfault(dump_file.read_text(encoding="utf-8"), "SIGTRAP")
+    assert dump["python_stack"][-1] == {"file": "mixar/modules/qa/trapper.py", "line": 3, "function": "free_twice"}
+    assert dump["header"] == "Fatal Python error: Trace/breakpoint trap"
+
+
+def test_a_headerless_dump_is_a_trap_and_only_a_trap():
+    text = 'Current thread 0x0000000100 (most recent call first):\n  File "/x/a.py", line 3 in f\n'
+    assert parse_pyfault(text, "SIGTRAP")["python_stack"] == [{"file": "a.py", "line": 3, "function": "f"}]
+    assert parse_pyfault(text, "SIGSEGV") is None
+    assert parse_pyfault(text, "SIGABRT") is None
+
+
 @pytest.mark.skipif(sys.platform not in ("darwin", "linux"), reason="POSIX sigaction layout")
 def test_a_siginfo_sigbus_handler_stays_in_front_and_no_alt_stack_is_left(tmp_path):
     result = _run(tmp_path, """\

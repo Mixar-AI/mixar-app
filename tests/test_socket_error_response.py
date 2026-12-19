@@ -44,3 +44,11 @@ def test_a_result_response_still_delivers_the_result():
 def test_a_null_result_without_an_error_is_delivered_as_is():
     seen = _answer(_socket(), {"jsonrpc": "2.0", "id": "req_3", "result": None})
     assert seen == [None]
+
+
+def test_revocation_hands_the_live_socket_to_auth_reconnect():
+    socket = _socket()
+    error = {"code": -32019, "message": "Please sign in again"}
+    assert _answer(socket, {"id": "req_4", "error": error}) == [error]
+    assert not socket.is_connected
+    assert socket._auth.failure_count == 1

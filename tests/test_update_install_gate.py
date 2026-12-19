@@ -60,6 +60,7 @@ MIXAR = INSTALL_DIR + r"\mixar.exe"
 PYTHON = INSTALL_DIR + r"\5.2\python\bin\python.exe"
 OWN = os.getpid()
 SIGNER = "AB" * 20
+_REAL_TERMINATE = win_processes.terminate  # the gate fixture swaps in a mock
 
 
 class FakeTimers:
@@ -102,11 +103,15 @@ CLAUDE_CONNECTOR = [
 
 @pytest.fixture
 def gate(monkeypatch, tmp_path):
+    from mixar.modules.common.render_worker import supervisor
+
+    workers = {}
+    monkeypatch.setattr(supervisor, "workers", lambda: workers)
     monkeypatch.setenv("MIXAR_MCP_DISCOVERY_DIR", str(tmp_path / "discovery"))
     timers = FakeTimers()
     fake_bpy = SimpleNamespace(
         app=SimpleNamespace(timers=timers, binary_path=""),
-        data=SimpleNamespace(is_dirty=False), ops=MagicMock(), context=MagicMock(),
+        data=SimpleNamespace(is_dirty=False, scenes=[]), ops=MagicMock(), context=MagicMock(),
     )
     monkeypatch.setattr(install_gate, "bpy", fake_bpy)
     monkeypatch.setattr(install_flow, "bpy", fake_bpy)
@@ -135,7 +140,7 @@ def gate(monkeypatch, tmp_path):
     state.set_ready(str(installer_file), True, SIGNER)
     get_notification_store().clear_all()
     install_gate._stop()
-    yield SimpleNamespace(table=table, timers=timers, bpy=fake_bpy,
+    yield SimpleNamespace(table=table, timers=timers, bpy=fake_bpy, workers=workers,
                           terminate=terminate, began=began, state=state)
     install_gate._stop()
     install_flow._helper_proc = None
@@ -150,7 +155,90 @@ def _toast():
 
 def _start_waiting(gate):
     gate.table.append(BACKFILL)
+    gate.workers["preview"] = {"pid": BACKFILL["pid"], "job": "render", "alive": True}
     assert install_flow.apply_and_restart() == (False, install_flow.WAITING_FOR_BACKGROUND)
+
+
+def test_idle_render_worker_is_ended_before_the_helper_starts(gate):
+    gate.table.append(BACKFILL)
+    gate.workers["preview"] = {"pid": BACKFILL["pid"], "job": None, "alive": True}
+
+    assert install_flow.apply_and_restart() == (True, "")
+
+    assert gate.terminate.call_args.args[0].pid == BACKFILL["pid"]
+    gate.began.assert_called_once()
+    assert not install_gate.is_waiting()
+
+
+def test_a_worker_preparing_its_next_job_is_busy(gate, monkeypatch):
+    from mixar.modules.common.render_worker import supervisor
+
+    gate.table.append(BACKFILL)
+    gate.workers["preview"] = {"pid": BACKFILL["pid"], "job": None, "alive": True}
+    monkeypatch.setitem(supervisor._queue, "preview", ["queued-job"])
+
+    assert install_flow.apply_and_restart() == (False, install_flow.WAITING_FOR_BACKGROUND)
+
+    gate.terminate.assert_not_called()
+    assert "render worker" in _toast().body.lower()
+
+
+def test_a_user_launched_windowless_render_is_left_to_the_user(gate):
+    gate.table += [_row(800, 1, "cmd.exe", r"C:\Windows\cmd.exe", created=1),
+                   _row(801, 800, "mixar.exe", MIXAR, created=20)]
+
+    assert install_flow.apply_and_restart() == (False, install_flow.BLOCKED_BY_OTHER_APPS)
+
+    assert "mixar.exe" in _toast().body
+    gate.terminate.assert_not_called()
+
+
+def test_a_visible_child_mixar_is_another_window(gate):
+    gate.table.append(dict(BACKFILL, has_window=True))
+
+    assert install_flow.apply_and_restart() == (False, install_flow.BLOCKED_BY_OTHER_APPS)
+
+    assert "Another Mixar window" in _toast().body
+    gate.terminate.assert_not_called()
+
+
+@pytest.mark.parametrize("same_logon", [True, False, None])
+def test_only_a_verified_orphan_preview_in_our_logon_can_end(gate, same_logon):
+    orphan = dict(BACKFILL, ppid=99999, worker_script="preview", same_logon=same_logon)
+    gate.table.append(orphan)
+    if same_logon is True:
+        assert install_flow.apply_and_restart() == (True, "")
+        assert gate.terminate.call_args.args[0].pid == orphan["pid"]
+    else:
+        assert install_flow.apply_and_restart() == (False, install_flow.BLOCKED_BY_OTHER_APPS)
+        gate.terminate.assert_not_called()
+
+
+def test_worker_with_a_live_foreign_parent_is_left_alone(gate):
+    gate.table += [_row(800, 1, "mixar.exe", MIXAR, created=1),
+                   dict(BACKFILL, ppid=800, worker_script="render", same_logon=True)]
+
+    assert install_flow.apply_and_restart() == (False, install_flow.BLOCKED_BY_OTHER_APPS)
+
+    gate.terminate.assert_not_called()
+
+
+@pytest.mark.parametrize("busy", [True, False])
+def test_the_managed_local_model_server_is_stopped_when_idle(gate, monkeypatch, busy):
+    from mixar.modules.local_models.core import server_supervisor
+
+    # The managed runtime lives in the user profile, outside the install tree.
+    monkeypatch.setattr(server_supervisor, "current", lambda: {"pid": 706, "model_id": "test"})
+    stop = MagicMock()
+    monkeypatch.setattr(server_supervisor, "stop_server", stop)
+    gate.bpy.data.scenes.append(SimpleNamespace(mixie_run_open=busy))
+    if busy:
+        assert install_flow.apply_and_restart() == (False, install_flow.WAITING_FOR_BACKGROUND)
+        assert "local model server" in _toast().body.lower()
+        stop.assert_not_called()
+    else:
+        assert install_flow.apply_and_restart() == (True, "")
+        stop.assert_called_once()
 
 
 def test_abandoned_connectors_are_ended_and_the_update_proceeds(gate):
@@ -201,7 +289,7 @@ def test_a_live_connector_that_survives_is_named_after_its_app(gate):
 
 
 def test_programs_the_user_must_close_stop_the_update(gate):
-    gate.table += CLAUDE_CONNECTOR + [OTHER_WINDOW, BACKFILL]
+    gate.table += CLAUDE_CONNECTOR + [OTHER_WINDOW, dict(BACKFILL, worker_script="preview", same_logon=True)]
 
     assert install_flow.apply_and_restart() == (False, install_flow.BLOCKED_BY_OTHER_APPS)
 
@@ -220,6 +308,7 @@ def test_a_connector_is_left_alone_until_the_background_wait_clears(gate):
     """The AI app keeps working through its connector while Mixar's own
     work finishes: the poll must not kill it every BACKGROUND_POLL_S."""
     gate.table += CLAUDE_CONNECTOR + [BACKFILL]
+    gate.workers["preview"] = {"pid": BACKFILL["pid"], "job": "render", "alive": True}
     # An ended process leaves the table (the check runs again before the quit).
     gate.terminate.side_effect = lambda holder: gate.table.remove(
         next(row for row in gate.table if row["pid"] == holder.pid)) or True
@@ -264,6 +353,7 @@ def test_background_work_is_waited_for_and_the_update_continues(gate):
 
     item = _toast()
     assert item.title == "Finishing background work"
+    assert "render worker" in item.body.lower()
     assert [(a.label, a.operator) for a in item.actions] == [
         ("Cancel", "mixar.cancel_update_wait")]
     assert item.dismissible is False
@@ -278,6 +368,38 @@ def test_background_work_is_waited_for_and_the_update_continues(gate):
     gate.began.assert_called_once()
     assert gate.state.install_state is InstallState.INSTALLING
     assert not install_gate.is_waiting()
+
+
+def test_a_job_finishing_during_the_wait_ends_its_worker_and_the_update_continues(gate, monkeypatch):
+    """RELEASE-18 busy_brief: the poll ends the now idle worker and apply_and_restart runs the gate again
+    at once. TerminateProcess only starts the exit and fails on an exiting process: real terminate() here."""
+    _start_waiting(gate)
+    worker, opened = gate.workers["preview"], {}
+
+    def terminate_process(handle, code):
+        started, worker["exiting"] = not worker.get("exiting"), True
+        return int(started)
+
+    def wait(handle, ms):  # the worker exits within the wait and leaves the table
+        if not opened["access"] & 0x00100000:
+            return 0xFFFFFFFF  # WAIT_FAILED: no SYNCHRONIZE access
+        gate.table[:] = [row for row in gate.table if row["pid"] != handle]
+        worker["alive"] = False
+        return 0
+
+    kernel32 = SimpleNamespace(OpenProcess=lambda access, inherit, pid: opened.update(access=access) or pid,
+                               TerminateProcess=terminate_process, WaitForSingleObject=wait,
+                               CloseHandle=lambda handle: 1)
+    monkeypatch.setattr(win_processes, "_win32", lambda: SimpleNamespace(kernel32=kernel32, ctypes=None))
+    monkeypatch.setattr(win_processes, "_created", lambda w, handle: BACKFILL["created"])
+    monkeypatch.setattr(win_processes, "terminate", _REAL_TERMINATE)
+    worker["job"] = None  # the job finished
+
+    assert install_gate._poll() is None
+
+    gate.began.assert_called_once()
+    assert gate.state.install_state is InstallState.INSTALLING
+    assert "Close other apps to update" not in [i.title for i in get_notification_store().get_visible()]
 
 
 def test_the_poll_is_registered_once(gate):
@@ -342,15 +464,18 @@ def test_unsaved_edits_go_through_the_restart_prompt(gate, monkeypatch):
     gate.began.assert_not_called()
 
 
-def test_a_wait_past_the_limit_hands_over_to_the_helper(gate, monkeypatch):
+def test_a_wait_past_the_limit_leaves_the_active_render_running(gate, monkeypatch):
     clock = [1000.0]
     monkeypatch.setattr(install_gate, "time", SimpleNamespace(monotonic=lambda: clock[0]))
     _start_waiting(gate)
+    assert BACKGROUND_WAIT_MAX_S <= 15
     clock[0] += BACKGROUND_WAIT_MAX_S
 
     assert install_gate._poll() is None
 
-    gate.began.assert_called_once()
+    gate.began.assert_not_called()
+    gate.terminate.assert_not_called()
+    assert "render worker" in _toast().body.lower()
     assert not install_gate.is_waiting()
 
 

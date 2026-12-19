@@ -321,6 +321,13 @@ class TestRefreshIdempotency(unittest.TestCase):
             second_refresh_call["headers"]["Idempotency-Key"],
         )
 
+    def test_revoking_a_recently_rotated_token_never_reuses_it(self):
+        responses = iter((self._success("first", "refresh1"), self._success("second", "refresh2")))
+        auth.requests.post = lambda *args, **kwargs: next(responses)
+        self.assertEqual(auth.refresh_access_token()["token"], "first")
+        self.assertEqual(auth.refresh_access_token(rejected_token="first")["token"], "second")
+        self.assertEqual(auth.refresh_access_token(rejected_token="first")["token"], "second")
+
     def test_login_invalidates_a_cached_success(self):
         refresh_responses = [
             self._success("rotated-access", "rotated-refresh"),

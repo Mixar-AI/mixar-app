@@ -144,8 +144,13 @@ def _redeliver(command_id, session_id):
     logger.warning(f"[CONN] command {command_id[:8]} never reached the server; "
                    f"resending it (attempt {entry['attempts']}/{_MAX_REDELIVERIES})")
     from mixar.modules.common.agent_rpc.client import command
+    payload = entry['payload']
+    if isinstance(payload, dict) and payload.get('folder_context'):
+        # The socket may have reconnected to an older server than the one it was built for.
+        from mixar.modules.context_folder.core.server_support import context_for_server
+        payload = dict(payload, folder_context=context_for_server(payload['folder_context']))
     try:
-        command(entry['method'], entry['payload'], entry['ack'], command_id=command_id)
+        command(entry['method'], payload, entry['ack'], command_id=command_id)
     except Exception:  # noqa: BLE001 — not connected again yet; the next reconnect retries
         logger.debug('Command resend waits for the socket')
 

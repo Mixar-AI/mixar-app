@@ -24,15 +24,20 @@ class _Shots(list):
         list.pop(self, index)
 
 
+class _Objects(list):
+    def get(self, name):
+        return next((obj for obj in self if obj.name == name), None)
+
+
 class _Scene:
     def __init__(self, cameras, shots):
-        self.objects = list(cameras)
+        self.objects = _Objects(cameras)
         self.camera = cameras[0] if cameras else None
         self.mixar_director = SimpleNamespace(shots=_Shots(shots), active_shot_index=0)
 
 
 def _camera(name):
-    return SimpleNamespace(name=name, type='CAMERA')
+    return SimpleNamespace(name=name, type='CAMERA', library=None)
 
 
 @pytest.fixture
@@ -42,19 +47,31 @@ def removed(monkeypatch):
     monkeypatch.setattr(
         camera_delete.bpy,
         "data",
-        SimpleNamespace(objects=SimpleNamespace(remove=lambda obj, do_unlink: seen.append(obj))),
+        SimpleNamespace(scenes=[], objects=SimpleNamespace(remove=lambda obj, do_unlink: seen.append(obj))),
     )
     return seen
 
 
 @pytest.fixture(autouse=True)
 def _stub_shot_api(monkeypatch):
-    def _remove_shot(scene, index):
+    def _remove_shot(scene, index, *, release_animation):
+        assert not release_animation
         scene.mixar_director.shots.remove(index)
         return True
 
     monkeypatch.setattr(camera_delete, "remove_shot", _remove_shot)
     monkeypatch.setattr(camera_delete, "active_shot", lambda _scene: None)
+
+
+def test_shared_camera_refused_before_mutation(removed):
+    cam = _camera("Camera")
+    shot = SimpleNamespace(camera=cam)
+    scene = _Scene([cam], [shot])
+    camera_delete.bpy.data.scenes.append(_Scene([cam], []))
+    with pytest.raises(ValueError, match="local to this scene"):
+        camera_delete.delete_camera(scene, cam)
+    assert scene.mixar_director.shots == [shot]
+    assert removed == []
 
 
 def test_the_camera_object_is_removed(removed):

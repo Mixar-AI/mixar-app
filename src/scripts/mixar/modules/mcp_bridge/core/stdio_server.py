@@ -12,7 +12,7 @@ from mcp.server.stdio import stdio_server
 
 from mixar.modules.common.ui_control.core import schema
 from . import availability, presentation
-from .connector import Connector, Unconfirmed, instances, signed_in, usable
+from .connector import LOCAL_PREFIXES, Connector, Unconfirmed, instances, signed_in, usable
 
 # Clients put server instructions in the model's system prompt, and Claude Code
 # keeps only their first 2,048 characters: core rules first, the full playbook
@@ -119,22 +119,27 @@ def failure(exc, call_id):
 
 def create_server(connector):
     status = {"listed": False, "readiness": "starting"}
+    scene_only = getattr(connector, "scene_only", False)
     hide_media = getattr(connector, "hide_media", False)
     guide = GUIDE_NO_MEDIA if hide_media else GUIDE
+    if getattr(connector, "operations", False):
+        guide = guide.replace("enqueue_generation returns", "Each queue_<job_type> tool returns")
     hidden = frozenset(schema.UI_ACTIONS) if hide_media else frozenset()
 
-    def visible(tools):
-        if getattr(connector, "health", {}).get("ui_control") is False:
-            # Interface control is opt-in; scene and project tools stay.
-            return [tool for tool in tools if tool["name"] not in schema.UI_INPUT]
-        return [tool for tool in tools if tool["name"] not in hidden] if hidden else tools
+    def hidden_tools():
+        # Opt-in: shown only once the selected Mixar says UI control is on. No
+        # app chosen yet (several open, none open) means not allowed yet.
+        if getattr(connector, "health", {}).get("ui_control") is not True:
+            return hidden | schema.UI_INPUT
+        return hidden
 
     async def list_tools(ctx, params):
         # Every tool at once (live, or the copy saved while signed in); never wait.
         backend, status["readiness"] = await availability.fetch_tools(connector)
         tools = schema.tools() + (with_ui_domain(backend) if backend is not None else [])
         status["listed"] = backend is not None
-        tools = presentation.tools_for_client(visible(tools), presentation.client_name(ctx))
+        unavailable = hidden_tools()
+        tools = presentation.tools_for_client([t for t in tools if t["name"] not in unavailable], presentation.client_name(ctx))
         return types.ListToolsResult(tools=[types.Tool.model_validate(t) for t in tools])
 
     async def call_tool(ctx, params):
@@ -148,11 +153,17 @@ def create_server(connector):
         try:
             call_id = str(uuid.UUID((ctx.meta or {}).get("mixar/request-id", call_id)))
             args = params.arguments or {}
+            if scene_only and params.name.startswith(LOCAL_PREFIXES) and params.name not in schema.SCHEMAS:
+                raise ValueError("Unknown Mixar scene tool.")
             if params.name in hidden:
-                raise ValueError(NO_MEDIA_UI.format(name=params.name))
+                reason = ("Interface actions are unavailable in the Claude scene connection." if scene_only
+                          else NO_MEDIA_UI.format(name=params.name))
+                raise ValueError(reason)
             if params.name in schema.SCHEMAS:
                 schema.validate(params.name, args)
             if params.name == "mixar_tool_quote" and args.get("tool") in schema.SCHEMAS:
+                if scene_only and args["tool"] in hidden:
+                    raise ValueError("This tool is unavailable in the Claude scene connection.")
                 if set(args) != {"tool"}:
                     raise ValueError("Specify only the tool to quote")
                 return local_result({"tool": args["tool"], "invocation_credits": 0, "generation_credits": 0,
@@ -184,7 +195,10 @@ def create_server(connector):
                     connector.bound_session = args["session"]
                     args = {k: v for k, v in args.items() if k != "session"}
             if params.name == "mixar_tool_catalog" and args.get("domain") in LOCAL_DOMAINS:
-                entries = ui_index(args.get("query", ""), args["domain"], hidden)
+                # This local-only search does not attach through connector.call.
+                if hasattr(connector, "readiness"):
+                    await asyncio.to_thread(connector.readiness)
+                entries = ui_index(args.get("query", ""), args["domain"], hidden_tools())
                 return local_result({"domains": {args["domain"]: len(entries)}, "tools": entries}, call_id)
             connector.client = presentation.client_info(ctx)
             result = await asyncio.to_thread(connector.call, params.name, args, call_id)
@@ -193,18 +207,21 @@ def create_server(connector):
                 # Say whether scene work is possible in THIS session, and why not;
                 # also when the interface controller itself is still starting.
                 readiness, _ = await asyncio.to_thread(connector.readiness)
+                if readiness == "ready" and status["readiness"] == "incompatible":
+                    readiness = "incompatible"
                 payload["result"].update(availability.scene_tools(status["listed"], readiness, connector.health))
                 result["content"][0] = {"type": "text", "text": json.dumps(payload)}
             if params.name == "mixar_tool_catalog" and not result.get("isError"):
                 payload = result["structuredContent"]["result"]
                 if "domains" in payload:
-                    entries = ui_index(args.get("query", ""), args.get("domain"), hidden)
+                    entries = ui_index(args.get("query", ""), args.get("domain"), hidden_tools())
                     payload["tools"].extend(entries)
                     for entry in entries:
                         payload["domains"][entry["domain"]] = payload["domains"].get(entry["domain"], 0) + 1
                 else:  # An older backend returns full tool definitions.
                     query = args.get("query", "").casefold()
-                    payload["tools"].extend(t for t in schema.tools() if t["name"] not in hidden and (
+                    unavailable = hidden_tools()
+                    payload["tools"].extend(t for t in schema.tools() if t["name"] not in unavailable and (
                         query in t["name"].casefold() or query in t["description"].casefold()))
                 result["content"][0] = {"type": "text", "text": json.dumps(payload)}
             return types.CallToolResult.model_validate(result)
@@ -240,14 +257,17 @@ def create_server(connector):
                 "\n\n" + guide + "Inspect the scene with Mixar's tools (render_viewport, mixar_ui_observe) before and after editing. "
                 "Check tool costs and report credits and any unverified outcomes."))])
 
+    if scene_only:
+        # The reviewed playbook is bundled with the plugin. Register only tools.
+        return Server("Mixar", version="1", on_list_tools=list_tools, on_call_tool=call_tool)
     return Server("Mixar", version="1", instructions=guide,
                   on_list_tools=list_tools, on_call_tool=call_tool,
                   on_list_resources=list_resources, on_read_resource=read_resource,
                   on_list_prompts=list_prompts, on_get_prompt=get_prompt)
 
 
-async def run(instance=None, session=None):
-    connector = Connector(instance, session)
+async def run(instance=None, session=None, *, scene_only=False, operations=False):
+    connector = Connector(instance, session, scene_only=scene_only, operations=operations)
     server = create_server(connector)
     try:
         async with stdio_server() as (read, write):

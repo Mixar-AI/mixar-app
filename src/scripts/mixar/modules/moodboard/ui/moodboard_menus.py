@@ -159,11 +159,12 @@ class MIXIE_MT_moodboard_context_menu(Menu):
                 layout.separator()
 
                 can_continue = action_node.action_type in {
-                    'IMAGE_GEN', 'VIDEO_GEN', 'VIDEO_UPSCALE',
+                    'IMAGE_GEN', 'VIDEO_GEN', 'VIDEO_UPSCALE', 'IMAGE_UPSCALE',
                 }
                 if can_continue:
                     layout.label(text="Continue With")
-                if action_node.action_type == 'IMAGE_GEN':
+                # An upscaled still continues like any generated one.
+                if action_node.action_type in {'IMAGE_GEN', 'IMAGE_UPSCALE'}:
                     _connected_action(
                         layout,
                         'IMAGE_GEN',
@@ -191,6 +192,11 @@ class MIXIE_MT_moodboard_context_menu(Menu):
                         )
                     if template_available('CHARACTER_SHEET_3D'):
                         _draw_character_sheet_entry(layout, action_node.node_id)
+                    if template_available('IMAGE_UPSCALE'):
+                        _connected_action(
+                            layout, 'IMAGE_UPSCALE', n_("Upscale Image"),
+                            'ZOOM_IN', action_node.node_id,
+                        )
                 if can_continue and _capability_available("video_gen"):
                     _connected_action(
                         layout,
@@ -244,17 +250,22 @@ class MIXIE_MT_moodboard_context_menu(Menu):
                 _connected_action(
                     layout, 'VIDEO_GEN', n_("Generate Video"), 'FILE_MOVIE'
                 )
+            if selected_stills > 0 and template_available('IMAGE_UPSCALE'):
+                _connected_action(
+                    layout, 'IMAGE_UPSCALE', n_("Upscale Image"), 'ZOOM_IN'
+                )
             if selected_images > selected_stills and _capability_available("video_upscale"):
                 _connected_action(
                     layout, 'VIDEO_UPSCALE', n_("Upscale Video"), 'FULLSCREEN_ENTER'
                 )
             # Multi Lasso Mask launches the lasso tool on the one selected
-            # still; each SAM3-refined loop spawns a connected mask-detail node.
-            # Shown whenever exactly one still is selected: the lasso + SAM3
-            # refinement (and the mask components it produces) work regardless
-            # of the catalog. Only the spawned node's Generate needs a
-            # mask-guidance image_gen model, and that already fails closed with
-            # a message, so the tool itself is never hidden.
+            # still; each loop is refined into a cut-out by the catalog's
+            # ``segment`` image task and spawns a connected mask-detail node.
+            # Shown whenever exactly one still is selected; a backend without a
+            # segment model answers with a toast, and the spawned node's
+            # Generate fails closed without a mask-guidance model. Image Tools
+            # (cut-outs, layers, upscale, maps, vector, mask edit) follow it,
+            # each row gated on a model publishing its task.
             if selected_stills == 1:
                 mask_row = layout.row()
                 mask_row.operator_context = 'INVOKE_DEFAULT'
@@ -264,6 +275,9 @@ class MIXIE_MT_moodboard_context_menu(Menu):
                     icon='MOD_MASK',
                 )
                 mask_op.create_nodes = True
+                from .moodboard_image_tools_menu import draw_image_tools_entry
+
+                draw_image_tools_entry(layout)
             layout.separator()
         elif action_node is None:
             layout.label(text="Create Node")

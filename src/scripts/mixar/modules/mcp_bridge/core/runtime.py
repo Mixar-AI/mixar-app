@@ -3,7 +3,6 @@
 """Main-thread snapshots for the opt-in local MCP connector."""
 
 import threading
-import uuid
 
 import bpy
 
@@ -59,14 +58,18 @@ def _tick():
         from mixar.modules.common.i18n import ui_locale
         manager = get_connection_manager()
         scene = bpy.context.scene
-        if enabled() and scene and not getattr(scene, "mixie_session_id", ""):
-            scene.mixie_session_id = str(uuid.uuid4())
+        if enabled():
+            from .scene_tabs import ensure_session_id
+            from mixar.modules.space_mixie_chat.ui.operators.scene_tab_ops import real_scenes
+            for tab in real_scenes():
+                ensure_session_id(tab)
         current = {
             "instance_id": get_session_manager().instance_id,
             "session_id": getattr(scene, "mixie_session_id", ""),
             "scene_name": getattr(scene, "name", ""),
             "connected": manager.is_connected,
             "ui_control": ui_control_enabled(),
+            "generation_operations": True,
             "signed_in": bool(getattr(bpy.context.window_manager, "mixie_chat_is_logged_in", False))
                          and not bool(getattr(bpy.context.window_manager, "mixie_chat_session_expired", False)),
             # The saved sign-in is being restored (startup or a file load).

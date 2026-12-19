@@ -336,11 +336,12 @@ def push_background_wait_toast() -> None:
     """
     from ...notifications.store import NotificationAction, get_notification_store
     from ..constants import OP_CANCEL_UPDATE_WAIT, UPDATE_NOTIFICATION_ID
+    from .install_gate import waiting_for
 
     get_notification_store().push(
         type_str="update",
         title=n_("Finishing background work"),
-        body=n_("The update starts automatically when Mixar's background tasks finish."),
+        body=rpt_("The update starts when this work finishes: {work}.").format(work=waiting_for()),
         priority="normal",
         actions=[NotificationAction(
             label=n_("Cancel"), operator=OP_CANCEL_UPDATE_WAIT, style="secondary",
@@ -348,6 +349,21 @@ def push_background_wait_toast() -> None:
         ttl_ms=0,
         id=UPDATE_NOTIFICATION_ID,
         dismissible=False,
+    )
+    tag_topbar_redraw()
+
+
+def push_background_busy_toast(work):
+    from ...notifications.store import NotificationAction, get_notification_store
+    from ..constants import UPDATE_NOTIFICATION_ID
+
+    get_notification_store().push(
+        type_str="warning",
+        title=n_("Update paused"),
+        body=rpt_("Still running: {work}. Click Restart & Update when it finishes.").format(work=work),
+        actions=[NotificationAction(label=n_("Restart & Update"), operator="mixar.restart_to_update",
+                                    style="primary")],
+        ttl_ms=0, id=UPDATE_NOTIFICATION_ID,
     )
     tag_topbar_redraw()
 

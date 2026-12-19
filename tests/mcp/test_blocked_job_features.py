@@ -38,7 +38,7 @@ from mixar.modules.mcp_bridge.core import lease
 from mixar.modules.space_mixie_chat.constants import SessionState
 from mixar.modules.space_mixie_chat.core.session import SessionManager
 
-FEATURES = ["brush_gen", "imagegen", "lookdev", "video_gen", "video_upscale"]
+FEATURES = ["brush_gen", "image_upscale", "imagegen", "lookdev", "video_gen", "video_upscale"]
 REASON_KEY = "mixar_agent_gen_reason"
 REFUSED = "imagegen generation is not available in this connection; nothing was queued or charged."
 
@@ -255,3 +255,23 @@ def test_scripts_cannot_import_or_reach_the_window():
     with pytest.raises(AttributeError, match="not available in the sandbox"):
         getattr(core, "blocked_features")
     assert json.dumps(sorted(blocked_features.blocked())) == "[]"
+
+
+def test_inspection_lease_does_not_start_a_chat_turn(env):
+    before = vars(env.first).copy()
+    p = begin(env.first, inspection=True)
+    assert vars(env.first) == before
+    assert lease.is_inspection(p["session_id"], context(p))
+    assert not lease.is_inspection(env.second.mixie_session_id, context(p))
+    assert not lease.is_inspection(p["session_id"], {})
+    assert lease.end_operation(p)["success"]
+    assert not lease.is_inspection(p["session_id"], context(p))
+    assert vars(env.first) == before
+
+
+@pytest.mark.parametrize("feature", ["model_3d", "tripo_rig", "mat_gen", "tripo_texture", "future_feature"])
+def test_claude_scene_lease_denies_every_queue_feature(env, monkeypatch, feature):
+    p = begin(env.first, blocked_job_features=["*"])
+    accepted, job = run_script(monkeypatch, p["session_id"], context(p), lambda: submit(feature))
+    assert not accepted and not getattr(job, "sent", False)
+    assert submit(feature)[0]  # Outside this script the user can submit as usual.

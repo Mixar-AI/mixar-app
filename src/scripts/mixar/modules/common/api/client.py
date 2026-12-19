@@ -23,6 +23,7 @@ from requests.adapters import HTTPAdapter
 from mixar.config.config import get_server_url
 from mixar.config.logging_config import get_logger
 from ...auth.core.auth import get_access_token, refresh_access_token
+from ...auth.core.revocation import refresh_after_401
 
 from .client_version import client_version_headers
 from .constants import (
@@ -348,7 +349,7 @@ class HTTPClient:
             # Skip refresh if _skip_token_refresh is True to prevent infinite recursion
             if response.status_code == 401 and not _skip_token_refresh:
                 self._log("debug", "Got 401, attempting token refresh")
-                refresh_result = refresh_access_token()
+                refresh_result = refresh_after_401(response, request_headers, refresh_access_token)
 
                 if refresh_result.get("success"):
                     # Retry with new token
@@ -556,7 +557,7 @@ class HTTPClient:
                 # Only attempt refresh once to prevent infinite recursion
                 if response.status_code == 401 and not refresh_attempted:
                     refresh_attempted = True
-                    refresh_result = refresh_access_token()
+                    refresh_result = refresh_after_401(response, request_headers, refresh_access_token)
 
                     if refresh_result.get("success"):
                         try:

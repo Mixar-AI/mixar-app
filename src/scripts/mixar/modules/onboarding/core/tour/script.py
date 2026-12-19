@@ -296,7 +296,8 @@ MIXAR_INTRO = Tour(
                  _scribble("tool-annotate-ring", A_DRAWER_ANNOTATE, appear=105420),
              )),
         # "You can even build node graphs for using generative models similar
-        # to ComfyUI." 108.21–112.66: the template shortcuts, then the "+" menu.
+        # to ComfyUI." 108.21–112.66: the template shortcuts, then the strip's
+        # forward arrow (the narration still says "+ menu"; #2275 removed it).
         Beat("moodboard-nodes", 108060, 114630, "half", PLACE_TOP_LEFT,
              label="Part 4 · The moodboard",
              actions=((108060, "drawer_set", {"amount": 1.0}),),

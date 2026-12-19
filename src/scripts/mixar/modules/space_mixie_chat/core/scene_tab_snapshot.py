@@ -47,11 +47,12 @@ def hosts_scenes_drawer(area, workspace=None) -> bool:
     return getattr(workspace, 'name', None) == 'Zen Mode'
 
 
-def drawer_view3d_override() -> dict | None:
-    """The Scenes drawer's 3D viewport as a ``temp_override`` mapping, or None."""
+def drawer_view3d_override(*, require_scene=None) -> dict | None:
+    """Find a drawer host, optionally requiring all host windows to show one scene."""
     window_manager = getattr(bpy.context, 'window_manager', None)
     if window_manager is None:
         return None
+    first_host = None
     for window in window_manager.windows:
         screen = window.screen
         if screen is None:
@@ -62,9 +63,15 @@ def drawer_view3d_override() -> dict | None:
             region = next((r for r in area.regions if r.type == 'WINDOW'), None)
             if region is None:
                 continue
-            return {'window': window, 'screen': screen, 'area': area, 'region': region,
-                    'space_data': area.spaces.active}
-    return None
+            if require_scene is not None and window.scene != require_scene:
+                return None
+            if first_host is None:
+                first_host = {'window': window, 'screen': screen, 'area': area, 'region': region,
+                              'space_data': area.spaces.active}
+            if require_scene is None:
+                return first_host
+            break
+    return first_host
 
 
 def snapshot_shown_tab() -> bool:

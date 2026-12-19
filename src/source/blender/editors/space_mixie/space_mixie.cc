@@ -43,6 +43,7 @@
 
 #include "mixie_intern.hh"
 #include "mixie_moodboard_template_drag.hh"
+#include "mixie_moodboard_template_strip.hh"
 #include "mixie_moodboard_canvas.hh"
 #include "UI_mixar_tokens.hh"
 #include "UI_mixar_theme.hh"
@@ -223,6 +224,8 @@ static void mixie_main_region_init(wmWindowManager *wm, ARegion *region)
   mixie_operatortypes_keymap(wm->runtime->defaultconf);
   WM_event_add_keymap_handler_poll(
       &region->runtime->handlers, keymap, moodboard_canvas_handler_poll);
+  /* The template strip's wheel/trackpad scroll goes ahead of View2D zoom. */
+  ed::mixie::moodboard_template_strip_handlers_add(wm, region);
 
   /* Add drop boxes for drag-and-drop */
   ListBaseT<wmDropBox> *lb = WM_dropboxmap_find("Mixie", SPACE_MIXIE, RGN_TYPE_WINDOW);
@@ -329,6 +332,7 @@ static void mixie_operatortypes()
   WM_operatortype_append(MIXIE_OT_moodboard_ensure_visible);
   WM_operatortype_append(MIXIE_OT_moodboard_frame);
   WM_operatortype_append(MIXIE_OT_moodboard_drop_template);
+  WM_operatortype_append(ed::mixie::MIXIE_OT_moodboard_template_scroll);
   WM_operatortype_append(MIXIE_OT_moodboard_preview_media);
   WM_operatortype_append(MIXIE_OT_moodboard_video_player);
   WM_operatortype_append(MIXIE_OT_moodboard_rename_media);

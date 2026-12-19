@@ -843,6 +843,12 @@ msgstr "ตำแหน่งการเลื่อนคิว"
 msgid "Reference scroll position"
 msgstr "ตำแหน่งการเลื่อนข้อมูลอ้างอิง"
 
+msgid "Christmas Theme"
+msgstr ""
+
+msgid "Let it snow in the Agent island and give its status pill a Santa hat"
+msgstr ""
+
 msgid "Dismiss Agent Card"
 msgstr "ปิดการ์ดเอเจนต์"
 
@@ -953,6 +959,9 @@ msgstr "ตัวทำงานภาพตัวอย่างปิดตั
 msgid "{count} assets were not rendered (worker exited early)"
 msgstr "สินทรัพย์ {count} รายการไม่ได้ถูกเรนเดอร์ (ตัวทำงานปิดตัวลงก่อนกำหนด)"
 
+msgid "No trained model found. Please train first."
+msgstr "ไม่พบโมเดลที่ฝึกแล้ว โปรดฝึกก่อน"
+
 msgid "Server returned {status}"
 msgstr "เซิร์ฟเวอร์ตอบกลับ {status}"
 
@@ -1015,6 +1024,9 @@ msgstr "เลือกแล้ว {count} จาก {total}"
 
 msgid "None"
 msgstr "ไม่มี"
+
+msgid "Scanning libraries…"
+msgstr "กำลังสแกนคลัง…"
 
 msgid "Counts show after Refresh; only ticked libraries are trained"
 msgstr "จำนวนจะแสดงหลังรีเฟรช เฉพาะคลังที่ติ๊กไว้เท่านั้นที่จะถูกฝึก"
@@ -1169,9 +1181,6 @@ msgstr "ไม่สามารถตรวจสอบสถานะได้
 msgid "Embeddings are up to date"
 msgstr "เอ็มเบดดิงเป็นปัจจุบันแล้ว"
 
-msgid "No trained model found. Please train first."
-msgstr "ไม่พบโมเดลที่ฝึกแล้ว โปรดฝึกก่อน"
-
 msgid "No matching assets found"
 msgstr "ไม่พบสินทรัพย์ที่ตรงกัน"
 
@@ -1193,8 +1202,8 @@ msgstr ""
 msgid "Starting…"
 msgstr "กำลังเริ่มต้น…"
 
-msgid "Scanning libraries…"
-msgstr "กำลังสแกนคลัง…"
+msgid "Training cancelled — nothing was changed"
+msgstr "ยกเลิกการฝึกแล้ว — ไม่มีการเปลี่ยนแปลงใดๆ"
 
 msgid "No libraries selected — tick the libraries to train in the list below, then train"
 msgstr "ยังไม่ได้เลือกคลัง — ติ๊กคลังที่จะฝึกในรายการด้านล่าง แล้วจึงฝึก"
@@ -1252,9 +1261,6 @@ msgstr "กำลังเสร็จสิ้นการอัปโหลด
 
 msgid "Cancelled — saving the {count} finished assets…"
 msgstr "ยกเลิกแล้ว — กำลังบันทึกสินทรัพย์ที่เสร็จแล้ว {count} รายการ…"
-
-msgid "Training cancelled — nothing was changed"
-msgstr "ยกเลิกการฝึกแล้ว — ไม่มีการเปลี่ยนแปลงใดๆ"
 
 msgid "uploaded {count}"
 msgstr "อัปโหลดแล้ว {count}"
@@ -3266,6 +3272,9 @@ msgstr ""
 msgid "Shared across Zen, Engine and Texturing workspaces."
 msgstr ""
 
+msgid "Snow in the Agent island and a Santa hat on its status pill."
+msgstr ""
+
 msgid "Workspace Backgrounds"
 msgstr ""
 
@@ -3458,6 +3467,15 @@ msgstr ""
 msgid "Mixar will update once its background tasks finish"
 msgstr ""
 
+msgid "Render worker"
+msgstr ""
+
+msgid "Asset preview worker"
+msgstr ""
+
+msgid "Local model server"
+msgstr ""
+
 msgid "In-app updates aren't supported on this platform"
 msgstr "แพลตฟอร์มนี้ไม่รองรับการอัปเดตภายในแอป"
 
@@ -3641,7 +3659,10 @@ msgstr ""
 msgid "Finishing background work"
 msgstr ""
 
-msgid "The update starts automatically when Mixar's background tasks finish."
+msgid "The update starts when this work finishes: {work}."
+msgstr ""
+
+msgid "Still running: {work}. Click Restart & Update when it finishes."
 msgstr ""
 
 msgid "Mixar is finishing an update"
@@ -4325,6 +4346,12 @@ msgstr "หันกลับเต็ม 180 องศาอยู่กับ�
 msgid "Stay in place with a gentle breathing sway"
 msgstr "อยู่กับที่พร้อมการโยกตัวตามการหายใจเบาๆ"
 
+msgid "That camera is no longer in the scene"
+msgstr ""
+
+msgid "Only cameras local to this scene can be deleted here"
+msgstr ""
+
 msgid "Orbit Left"
 msgstr "โคจรไปทางซ้าย"
 
@@ -4556,6 +4583,15 @@ msgstr "ออกจากมุมมองทางอากาศ"
 msgid "Return from the aerial view to the camera"
 msgstr "กลับจากมุมมองทางอากาศไปยังกล้อง"
 
+msgid "Set Aspect"
+msgstr "ตั้งสัดส่วนภาพ"
+
+msgid "Apply a director-facing aspect preset to native render settings"
+msgstr "ใช้ค่าสัดส่วนภาพสำเร็จรูปสำหรับผู้กำกับกับการตั้งค่าเรนเดอร์เนทีฟ"
+
+msgid "Aspect"
+msgstr "สัดส่วนภาพ"
+
 msgid "Custom Aspect Ratio"
 msgstr "อัตราส่วนภาพแบบกำหนดเอง"
 
@@ -4579,9 +4615,6 @@ msgstr "ลบกล้อง"
 
 msgid "Remove this camera from the scene, along with the shots and camera motion that belong to it"
 msgstr "ลบกล้องนี้ออกจากฉาก พร้อมกับช็อตและการเคลื่อนไหวของกล้องที่เป็นของกล้องนี้"
-
-msgid "That camera is no longer in the file"
-msgstr "กล้องนั้นไม่อยู่ในไฟล์แล้ว"
 
 msgid "Could not delete {name}: {error}"
 msgstr "ไม่สามารถลบ {name} ได้: {error}"
@@ -4657,15 +4690,6 @@ msgstr "ใช้ค่าความยาวโฟกัสสำเร็จ
 
 msgid "Lens"
 msgstr "เลนส์"
-
-msgid "Set Aspect"
-msgstr "ตั้งสัดส่วนภาพ"
-
-msgid "Apply a director-facing aspect preset to native render settings"
-msgstr "ใช้ค่าสัดส่วนภาพสำเร็จรูปสำหรับผู้กำกับกับการตั้งค่าเรนเดอร์เนทีฟ"
-
-msgid "Aspect"
-msgstr "สัดส่วนภาพ"
 
 msgid "Set Lens Type"
 msgstr "ตั้งชนิดเลนส์"
@@ -6374,6 +6398,9 @@ msgstr "การสร้างวิดีโอ"
 msgid "Upscale Video"
 msgstr "เพิ่มความละเอียดวิดีโอ"
 
+msgid "Upscale Image"
+msgstr ""
+
 msgid "Generate Splat"
 msgstr "สร้างสแปลต"
 
@@ -6722,6 +6749,183 @@ msgstr "การสร้างฉากล้มเหลว"
 msgid "Skipping '{name}': exported file is {size:.1f}MB (max {limit}MB)"
 msgstr "ข้าม '{name}': ไฟล์ที่ส่งออกมีขนาด {size:.1f}MB (สูงสุด {limit}MB)"
 
+msgid "Create a new image from the prompt"
+msgstr ""
+
+msgid "Describe your idea…"
+msgstr "อธิบายไอเดียของคุณ…"
+
+msgid "Split into Layers"
+msgstr ""
+
+msgid "Separate the background and each element into full-size layers"
+msgstr ""
+
+msgid "Optional: which elements to separate"
+msgstr ""
+
+msgid "Cut Out"
+msgstr ""
+
+msgid "Cut out what you describe onto a transparent background"
+msgstr ""
+
+msgid "What to cut out, e.g. the red chair"
+msgstr ""
+
+msgid "Remove Background"
+msgstr ""
+
+msgid "Cut the subject out onto a transparent background"
+msgstr ""
+
+msgid "Optional: which subject to keep"
+msgstr ""
+
+msgid "Edit Masked Area"
+msgstr ""
+
+msgid "Change only the white area of the connected mask and keep every other pixel"
+msgstr ""
+
+msgid "What the masked area should become"
+msgstr ""
+
+msgid "Upscale"
+msgstr ""
+
+msgid "Upscale without changing the content, at the chosen resolution"
+msgstr ""
+
+msgid "Vectorize to SVG"
+msgstr ""
+
+msgid "Redraw as a layered SVG with editable text"
+msgstr ""
+
+msgid "Optional: how the vector version should look"
+msgstr ""
+
+msgid "Depth Map"
+msgstr "แผนที่ความลึก"
+
+msgid "A depth map aligned to the image"
+msgstr ""
+
+msgid "Optional: what to focus on"
+msgstr ""
+
+msgid "Normal Map"
+msgstr "แมปแนวฉาก"
+
+msgid "A camera-space normal map aligned to the image"
+msgstr ""
+
+msgid "Instance Segmentation"
+msgstr ""
+
+msgid "Each object in its own flat colour, everything else black"
+msgstr ""
+
+msgid "Optional: which objects, e.g. each person"
+msgstr ""
+
+msgid "Describe what you want first"
+msgstr ""
+
+msgid "Connect an image to this node first"
+msgstr ""
+
+msgid "This purpose takes one image: connect only the image to work on"
+msgstr ""
+
+msgid "Too many images are connected for this purpose"
+msgstr ""
+
+msgid "Connect a mask to the Mask input (white = the area to change)"
+msgstr ""
+
+msgid "No enabled image model is available"
+msgstr "ไม่มีโมเดลภาพที่เปิดใช้งาน"
+
+msgid "Image generation failed"
+msgstr "การสร้างภาพล้มเหลว"
+
+msgid "Cut Out…"
+msgstr ""
+
+msgid "Upscale to 2K"
+msgstr ""
+
+msgid "Upscale without changing the content"
+msgstr ""
+
+msgid "Upscale to 4K"
+msgstr ""
+
+msgid "Upscale to 8K"
+msgstr ""
+
+msgid "Upscale without changing the content (costs more)"
+msgstr ""
+
+msgid "A grayscale depth map aligned to the image (near is white)"
+msgstr ""
+
+msgid "A tangent-space normal map aligned to the image"
+msgstr ""
+
+msgid "Vectorize to SVG…"
+msgstr ""
+
+msgid "Redraw the image as a layered SVG you can save"
+msgstr ""
+
+msgid "Edit Masked Area…"
+msgstr ""
+
+msgid "Change only the active mask's area and keep every other pixel"
+msgstr ""
+
+msgid "Make a mask on this image first (Magic Select, Box or Lasso)"
+msgstr ""
+
+msgid "The image has no pixels to upscale"
+msgstr ""
+
+msgid "The image is {width}x{height}; Image Upscale takes images up to {megapixels} megapixels"
+msgstr ""
+
+msgid "Upscaling {width}x{height} by {factor}x would pass the {megapixels} megapixel output limit; use a factor of {best}x or less"
+msgstr ""
+
+msgid "Image Upscale is not available right now"
+msgstr ""
+
+msgid "The selected upscale service needs a newer app version"
+msgstr "บริการเพิ่มความละเอียดที่เลือกต้องใช้แอปรุ่นใหม่กว่า"
+
+msgid "No enabled image upscale model is available"
+msgstr ""
+
+msgid "The image file is {size} MB; Image Upscale takes files up to {limit} MB"
+msgstr ""
+
+msgid "Image upscale catalog config is incomplete"
+msgstr ""
+
+msgid "Choose one image to upscale"
+msgstr ""
+
+msgid "Upscale {name}"
+msgstr "เพิ่มความละเอียด {name}"
+
+msgid "Image upscale failed"
+msgstr ""
+
+msgid "Connect one image to the Upscale Image node"
+msgstr ""
+
 msgid "PBR generation failed"
 msgstr "การสร้าง PBR ล้มเหลว"
 
@@ -6748,6 +6952,9 @@ msgstr "ต้องมีทั้งหน้ากากที่ปรับ
 
 msgid "SAM3 result does not overlap the original lasso"
 msgstr "ผลลัพธ์ SAM3 ไม่ทับซ้อนกับบ่วงบาศเดิม"
+
+msgid "Mask Result"
+msgstr ""
 
 msgid "Cannot decode media preview"
 msgstr "ไม่สามารถถอดรหัสภาพตัวอย่างสื่อได้"
@@ -6830,6 +7037,9 @@ msgstr ""
 msgid "Re-unwrap the connected 3D mesh's UVs"
 msgstr ""
 
+msgid "Upscale the connected image up to 4x"
+msgstr ""
+
 msgid "Use Image Style Only"
 msgstr "ใช้เฉพาะสไตล์ของภาพ"
 
@@ -6842,9 +7052,6 @@ msgstr "โปรดป้อนพรอมต์ในจุดต่อภา
 msgid "The selected image service needs a newer app version"
 msgstr "บริการภาพที่เลือกต้องใช้แอปรุ่นใหม่กว่า"
 
-msgid "No enabled image model is available"
-msgstr "ไม่มีโมเดลภาพที่เปิดใช้งาน"
-
 msgid "Connect your character sheet to this card first"
 msgstr "โปรดเชื่อมต่อชีตตัวละครของคุณเข้ากับการ์ดนี้ก่อน"
 
@@ -6853,9 +7060,6 @@ msgstr "โมเดลนี้รับภาพอ้างอิงได้
 
 msgid "This model does not accept reference images"
 msgstr "โมเดลนี้ไม่รับภาพอ้างอิง"
-
-msgid "Image generation failed"
-msgstr "การสร้างภาพล้มเหลว"
 
 msgid "Model Gen is unavailable in the generation catalog"
 msgstr "Model Gen ไม่มีในแค็ตตาล็อกการสร้าง"
@@ -6949,6 +7153,9 @@ msgstr "โปรดเชื่อมต่อจากจุดต่อเม
 
 msgid "Upscale Video needs one selected video"
 msgstr "เพิ่มความละเอียดวิดีโอต้องมีวิดีโอที่เลือกหนึ่งรายการ"
+
+msgid "Upscale Image needs one selected image"
+msgstr ""
 
 msgid "Character Parts needs one selected image with component masks"
 msgstr "ชิ้นส่วนตัวละครต้องมีภาพที่เลือกหนึ่งภาพพร้อมหน้ากากส่วนประกอบ"
@@ -7199,26 +7406,8 @@ msgstr "ส่งงานสร้างใหม่ไม่สำเร็จ
 msgid "No image provided"
 msgstr "ไม่ได้ระบุภาพ"
 
-msgid "Image not uploaded"
-msgstr "ยังไม่ได้อัปโหลดภาพ"
-
-msgid "No request_id in response"
-msgstr "ไม่มี request_id ในการตอบกลับ"
-
-msgid "Segmentation timed out; please try again"
-msgstr "การแบ่งส่วนหมดเวลา โปรดลองอีกครั้ง"
-
-msgid "Empty mask response"
-msgstr "การตอบกลับหน้ากากว่างเปล่า"
-
-msgid "Segmentation timed out"
-msgstr "การแบ่งส่วนหมดเวลา"
-
-msgid "Compression failed: {error}"
-msgstr "การบีบอัดล้มเหลว: {error}"
-
-msgid "No job_id in response"
-msgstr "ไม่มี job_id ในการตอบกลับ"
+msgid "Couldn't prepare the image"
+msgstr ""
 
 msgid "Unsupported splat file type '{ext}' (expected .spz or .ply)"
 msgstr "ไม่รองรับไฟล์สแปลตชนิด '{ext}' (ต้องเป็น .spz หรือ .ply)"
@@ -7340,17 +7529,11 @@ msgstr "รูปแบบ: {formats}"
 msgid "Video Upscale is not available right now"
 msgstr "เพิ่มความละเอียดวิดีโอไม่พร้อมใช้งานในขณะนี้"
 
-msgid "The selected upscale service needs a newer app version"
-msgstr "บริการเพิ่มความละเอียดที่เลือกต้องใช้แอปรุ่นใหม่กว่า"
-
 msgid "No enabled video upscale model is available"
 msgstr "ไม่มีโมเดลเพิ่มความละเอียดวิดีโอที่เปิดใช้งาน"
 
 msgid "Video upscale catalog config is incomplete"
 msgstr "การกำหนดค่าแค็ตตาล็อกการเพิ่มความละเอียดวิดีโอไม่ครบถ้วน"
-
-msgid "Upscale {name}"
-msgstr "เพิ่มความละเอียด {name}"
 
 msgid "Video upscale failed"
 msgstr "การเพิ่มความละเอียดวิดีโอล้มเหลว"
@@ -7499,8 +7682,8 @@ msgstr "โปรดเลือกโมเดลในแค็ตตาล็
 msgid "Optional direction"
 msgstr "คำกำกับเพิ่มเติม (ไม่บังคับ)"
 
-msgid "Each component job generates the selected number of distinct views from its cutout and lossless SAM3 mask"
-msgstr "งานของแต่ละส่วนประกอบจะสร้างมุมมองที่แตกต่างกันตามจำนวนที่เลือก จากภาพตัดและหน้ากาก SAM3 แบบไม่สูญเสียข้อมูล"
+msgid "Each component job generates the selected number of distinct views from its cutout and lossless mask"
+msgstr ""
 
 msgid "Generate {components} Component(s) × {views} View(s)"
 msgstr "สร้าง {components} ส่วนประกอบ × {views} มุมมอง"
@@ -7685,8 +7868,8 @@ msgstr "มีคำขอ API การแบ่งส่วนแบบกล�
 msgid "Box Select Has Selection"
 msgstr "การเลือกกล่องมีส่วนที่เลือก"
 
-msgid "Whether a valid box selection exists for SAM processing"
-msgstr "มีการเลือกแบบกล่องที่ถูกต้องสำหรับการประมวลผล SAM หรือไม่"
+msgid "Whether a valid box selection exists for AI segmentation"
+msgstr ""
 
 msgid "Lasso Select SAM Pending"
 msgstr "การเลือกบ่วงบาศ SAM รอดำเนินการ"
@@ -7697,8 +7880,8 @@ msgstr "มีคำขอ API การแบ่งส่วนแบบบ่�
 msgid "Lasso Select Has Selection"
 msgstr "การเลือกบ่วงบาศมีส่วนที่เลือก"
 
-msgid "Whether a valid lasso selection exists for SAM refinement"
-msgstr "มีการเลือกแบบบ่วงบาศที่ถูกต้องสำหรับการปรับแต่งด้วย SAM หรือไม่"
+msgid "Whether a valid lasso selection exists for AI refinement"
+msgstr ""
 
 msgid "Lasso Creates Nodes"
 msgstr "บ่วงบาศสร้างจุดต่อ"
@@ -8132,6 +8315,30 @@ msgstr "slug ของโมเดล"
 msgid "Saved catalog model slug backing the Model dropdown"
 msgstr "slug โมเดลในแค็ตตาล็อกที่บันทึกไว้ซึ่งใช้กับเมนูดรอปดาวน์โมเดล"
 
+msgid "What this node asks the image model to do"
+msgstr ""
+
+msgid "Purpose ID"
+msgstr ""
+
+msgid "Saved purpose (an image task name) backing the Purpose dropdown"
+msgstr ""
+
+msgid "Purpose Label"
+msgstr ""
+
+msgid "Show Purpose"
+msgstr ""
+
+msgid "The selected model offers purposes besides Generate"
+msgstr ""
+
+msgid "Prompt Placeholder"
+msgstr ""
+
+msgid "Untranslated hint the native prompt shows while empty"
+msgstr ""
+
 msgid "Node Schema"
 msgstr "สคีมาของจุดต่อ"
 
@@ -8212,6 +8419,12 @@ msgstr "ลิงก์ที่ปล่อยได้เปิดเมนู
 
 msgid "Canvas position where the dragged link was released"
 msgstr "ตำแหน่งบนผืนผ้าใบที่ปล่อยลิงก์ที่ลาก"
+
+msgid "Image Tools"
+msgstr ""
+
+msgid "No image tools are available right now"
+msgstr ""
 
 msgid "Group name"
 msgstr "ชื่อกลุ่ม"
@@ -8443,6 +8656,12 @@ msgstr "เส้นขอบการเลือก"
 msgid "Original lasso polygon stored as normalized JSON coordinates"
 msgstr "รูปหลายเหลี่ยมบ่วงบาศเดิมที่เก็บเป็นพิกัด JSON แบบนอร์มัลไลซ์"
 
+msgid "On Result Card"
+msgstr ""
+
+msgid "Shown on its own result card, so the source image stays clean"
+msgstr ""
+
 msgid "Include Detail"
 msgstr "รวมรายละเอียด"
 
@@ -8554,11 +8773,41 @@ msgstr "ภาพที่แสดง"
 msgid "Cached image with segment overlays applied"
 msgstr "ภาพที่แคชไว้พร้อมโอเวอร์เลย์ของส่วนต่างๆ"
 
+msgid "Mask View"
+msgstr ""
+
+msgid "Cut-out"
+msgstr ""
+
+msgid "Only the masked object, on transparency"
+msgstr ""
+
+msgid "Mask"
+msgstr "หน้ากาก"
+
+msgid "The mask in black and white"
+msgstr ""
+
+msgid "Overlay"
+msgstr "ซ้อนทับ"
+
+msgid "The source image with the mask drawn over it"
+msgstr ""
+
+msgid "Cut-out View"
+msgstr ""
+
+msgid "Mask View Image"
+msgstr ""
+
+msgid "Overlay View"
+msgstr ""
+
 msgid "Compressed Image"
 msgstr "ภาพที่บีบอัด"
 
-msgid "Compressed version of image used for SAM segmentation"
-msgstr "ภาพรุ่นที่บีบอัดซึ่งใช้สำหรับการแบ่งส่วนด้วย SAM"
+msgid "Compressed version of the image sent for AI segmentation"
+msgstr ""
 
 msgid "Scene Gen Job ID"
 msgstr "ID งานสร้างฉาก"
@@ -8587,8 +8836,8 @@ msgstr "ID รายการมู้ดบอร์ดถาวรของภ
 msgid "Component Source Segment"
 msgstr "ส่วนต้นทางของส่วนประกอบ"
 
-msgid "Persistent SAM3 segment ID that guided this detail image"
-msgstr "ID ส่วน SAM3 ถาวรที่ใช้นำทางภาพรายละเอียดนี้"
+msgid "Persistent segment ID that guided this detail image"
+msgstr ""
 
 msgid "Component Name"
 msgstr "ชื่อส่วนประกอบ"
@@ -9253,8 +9502,8 @@ msgstr "จำนวนส่วนที่ใช้งานซึ่งถู
 msgid "Character Component Details"
 msgstr "รายละเอียดส่วนประกอบตัวละคร"
 
-msgid "Settings for SAM3-guided component detail images"
-msgstr "การตั้งค่าสำหรับภาพรายละเอียดส่วนประกอบที่ใช้ SAM3 นำทาง"
+msgid "Settings for mask-guided component detail images"
+msgstr ""
 
 msgid "Image to 3D Subtab"
 msgstr "แท็บย่อยภาพเป็น 3D"
@@ -9532,8 +9781,8 @@ msgstr "การเลือกแบบบ่วงบาศหลายวง
 msgid "Draw another loop or press Enter to finish"
 msgstr "วาดวงเพิ่ม หรือกด Enter เพื่อเสร็จสิ้น"
 
-msgid "Finish & Refine with SAM3"
-msgstr "เสร็จสิ้นและปรับแต่งด้วย SAM3"
+msgid "Finish & Refine with AI"
+msgstr ""
 
 msgid "No segments yet"
 msgstr "ยังไม่มีส่วน"
@@ -9724,15 +9973,6 @@ msgstr "เลิกทำเส้นล่าสุด"
 msgid "Clear Annotations"
 msgstr "ล้างบรรณนิทัศน์"
 
-msgid "Node Templates"
-msgstr "เทมเพลตจุดต่อ"
-
-msgid "Start with an editable node template"
-msgstr "เริ่มจากเทมเพลตจุดต่อที่แก้ไขได้"
-
-msgid "Connect to load generation models"
-msgstr "เชื่อมต่อเพื่อโหลดโมเดลการสร้าง"
-
 msgid "Board"
 msgstr "บอร์ด"
 
@@ -9808,6 +10048,24 @@ msgstr ""
 msgid "Auto-rig started..."
 msgstr "เริ่มริกอัตโนมัติแล้ว..."
 
+msgid "Agent Image Upscale"
+msgstr ""
+
+msgid "Upscale the named moodboard image with Topaz"
+msgstr ""
+
+msgid "bpy.data.images name of the moodboard still to upscale"
+msgstr ""
+
+msgid "Model slug from the catalog (empty = catalog default)"
+msgstr "slug ของโมเดลจากแค็ตตาล็อก (ว่าง = ค่าเริ่มต้นของแค็ตตาล็อก)"
+
+msgid "The model's catalog parameters as a JSON object"
+msgstr ""
+
+msgid "Image upscale started..."
+msgstr ""
+
 msgid "Agent PBR Generation"
 msgstr "การสร้าง PBR โดยเอเจนต์"
 
@@ -9819,9 +10077,6 @@ msgstr "ชื่อของวัตถุเมชในฉากที่จ
 
 msgid "Optional bpy.data.images name guiding the textures"
 msgstr "ชื่อใน bpy.data.images ที่ใช้กำหนดแนวทางของพื้นผิว (ไม่บังคับ)"
-
-msgid "Model slug from the catalog (empty = catalog default)"
-msgstr "slug ของโมเดลจากแค็ตตาล็อก (ว่าง = ค่าเริ่มต้นของแค็ตตาล็อก)"
 
 msgid "PBR generation started..."
 msgstr "เริ่มสร้าง PBR แล้ว..."
@@ -9910,9 +10165,6 @@ msgstr ""
 msgid "Comma-separated bpy.data.images names of moodboard movies"
 msgstr ""
 
-msgid "The model's catalog parameters as a JSON object"
-msgstr ""
-
 msgid "Video generation started..."
 msgstr ""
 
@@ -9949,8 +10201,8 @@ msgstr "ลบเส้นบรรณนิทัศน์ทั้งหมด
 msgid "Identify and Select"
 msgstr "ระบุและเลือก"
 
-msgid "Identify and select objects within box using SAM"
-msgstr "ระบุและเลือกวัตถุภายในกล่องด้วย SAM"
+msgid "Cut out the object inside the box with AI"
+msgstr ""
 
 msgid "No target image"
 msgstr "ไม่มีภาพเป้าหมาย"
@@ -10420,6 +10672,54 @@ msgstr "วางภาพจากคลิปบอร์ดแล้ว"
 msgid "Failed to save clipboard image: {error}"
 msgstr "บันทึกภาพจากคลิปบอร์ดไม่สำเร็จ: {error}"
 
+msgid "Save SVG"
+msgstr ""
+
+msgid "Save the selected Vectorize result as an SVG file"
+msgstr ""
+
+msgid "Select a Vectorize result first"
+msgstr ""
+
+msgid "Couldn't save the SVG: {error}"
+msgstr ""
+
+msgid "SVG saved"
+msgstr ""
+
+msgid "Image Tool"
+msgstr ""
+
+msgid "Run an image tool on the selected image"
+msgstr ""
+
+msgid "Describe"
+msgstr ""
+
+msgid "What to cut out, which elements to split, or what the masked area should become"
+msgstr ""
+
+msgid "Run"
+msgstr ""
+
+msgid "e.g. the red chair"
+msgstr ""
+
+msgid "e.g. a blue ceramic mug"
+msgstr ""
+
+msgid "Select one image first"
+msgstr ""
+
+msgid "No image model offers this tool right now"
+msgstr ""
+
+msgid "This is already running"
+msgstr ""
+
+msgid "Image tool failed"
+msgstr ""
+
 msgid "Generate 3D Model"
 msgstr "สร้างโมเดล 3D"
 
@@ -10588,8 +10888,8 @@ msgstr "ไม่พบภาพอ้างอิง"
 msgid "Refine Selection"
 msgstr "ปรับแต่งการเลือก"
 
-msgid "Refine lasso selection using SAM"
-msgstr "ปรับแต่งการเลือกแบบบ่วงบาศด้วย SAM"
+msgid "Refine the lasso selection into a clean cut-out with AI"
+msgstr ""
 
 msgid "No valid lasso loops"
 msgstr "ไม่มีวงบ่วงบาศที่ถูกต้อง"
@@ -10744,8 +11044,8 @@ msgstr "ลบส่วน"
 msgid "Upload for Segmentation"
 msgstr "อัปโหลดเพื่อแบ่งส่วน"
 
-msgid "Upload image for AI segmentation"
-msgstr "อัปโหลดภาพเพื่อแบ่งส่วนด้วย AI"
+msgid "Prepare the image for AI segmentation"
+msgstr ""
 
 msgid "Image Index"
 msgstr "ดัชนีภาพ"
@@ -10776,6 +11076,24 @@ msgstr "เครื่องมือเลือกอัจฉริยะ"
 
 msgid "Activate Magic Select - click on image to segment object with AI"
 msgstr "เปิดใช้การเลือกอัจฉริยะ - คลิกบนภาพเพื่อแบ่งส่วนวัตถุด้วย AI"
+
+msgid "Original + Overlay"
+msgstr ""
+
+msgid "Result View"
+msgstr ""
+
+msgid "Show this result as the cut-out, the black-and-white mask, or the original with the mask over it"
+msgstr ""
+
+msgid "Show"
+msgstr ""
+
+msgid "Set Result View"
+msgstr ""
+
+msgid "Change what this mask result card shows"
+msgstr ""
 
 msgid "Select Mesh"
 msgstr "เลือกเมช"
@@ -11080,6 +11398,9 @@ msgstr "ไม่มีสิ่งที่จะจัดระเบียบ
 msgid "Tidied {moved} item(s)"
 msgstr "จัดระเบียบแล้ว {moved} รายการ"
 
+msgid "What this node asks the model to do: generate a new image, or work on the connected image (split into layers, cut out, upscale and more)."
+msgstr ""
+
 msgid "Node Settings"
 msgstr "การตั้งค่าจุดต่อ"
 
@@ -11130,6 +11451,9 @@ msgstr "ส่วนเป็น 3D"
 
 msgid "Open segment to 3D dialog for image segmentation and scene generation"
 msgstr "เปิดกล่องโต้ตอบส่วนเป็น 3D สำหรับการแบ่งส่วนภาพและการสร้างฉาก"
+
+msgid "Finish & Refine with SAM3"
+msgstr "เสร็จสิ้นและปรับแต่งด้วย SAM3"
 
 msgid "Segments ({count}):"
 msgstr "ส่วน ({count}):"
@@ -13795,9 +14119,6 @@ msgstr "ชั้นภาพ"
 msgid "Create new layer with baked image"
 msgstr "สร้างชั้นภาพใหม่ด้วยภาพที่อบ"
 
-msgid "Mask"
-msgstr "หน้ากาก"
-
 msgid "Create new mask with baked image"
 msgstr "สร้างหน้ากากใหม่ด้วยภาพที่อบ"
 
@@ -15140,9 +15461,6 @@ msgstr "ทุกช่อง"
 msgid "Bump Map"
 msgstr "แมปบัมป์"
 
-msgid "Normal Map"
-msgstr "แมปแนวฉาก"
-
 msgid "Bump + Normal Map"
 msgstr "บัมป์ + แมปแนวฉาก"
 
@@ -16060,9 +16378,6 @@ msgid "Generate Mask with AI"
 msgstr ""
 
 msgid "Describe where the layer should show; AI generates a grayscale mask for it"
-msgstr ""
-
-msgid "Describe"
 msgstr ""
 
 msgid "What the mask shows, e.g. rust streaks, moss patches, chipped paint"
@@ -18093,9 +18408,6 @@ msgstr "ลบ"
 
 msgid "Screen"
 msgstr "จอภาพ"
-
-msgid "Overlay"
-msgstr "ซ้อนทับ"
 
 msgid "Darken"
 msgstr "มืดลง"
@@ -20190,23 +20502,26 @@ msgstr "เพิ่มเครื่องหมายบน {name} แล้�
 msgid "no 3D viewport is open"
 msgstr "ไม่มีวิวพอร์ต 3D ที่เปิดอยู่"
 
-msgid "the viewport is in camera view"
-msgstr "วิวพอร์ตอยู่ในมุมมองกล้อง"
-
 msgid "the viewport could not be frozen"
 msgstr "ไม่สามารถตรึงวิวพอร์ตได้"
 
 msgid "Cannot sketch: {reason}"
 msgstr "ไม่สามารถวาดภาพร่างได้: {reason}"
 
-msgid "Open a 3D viewport outside camera view (Numpad 0 leaves it), then try again."
-msgstr "โปรดเปิดวิวพอร์ต 3D ที่ไม่ได้อยู่ในมุมมองกล้อง (กด Numpad 0 เพื่อออก) แล้วลองอีกครั้ง"
+msgid "Open a 3D viewport, then try again."
+msgstr ""
 
 msgid "Sketch Viewport"
 msgstr "วาดภาพร่างบนวิวพอร์ต"
 
 msgid "Draw what to build or circle what to change on the 3D view. The Agent minimizes and shows your typed instructions. Enter sends; Escape or Done opens the drawing preview"
 msgstr "วาดสิ่งที่ต้องการสร้างหรือวงสิ่งที่ต้องการเปลี่ยนบนมุมมอง 3D เอเจนต์จะย่อลงและแสดงคำสั่งที่คุณพิมพ์ Enter เพื่อส่ง ส่วน Escape หรือ เสร็จ จะเปิดภาพตัวอย่างของภาพวาด"
+
+msgid "Finish Sketch"
+msgstr ""
+
+msgid "Finish sketching and show the drawing preview, keeping your instructions"
+msgstr ""
 
 msgid "Undo Last Mark"
 msgstr "เลิกทำเครื่องหมายล่าสุด"
@@ -20231,9 +20546,6 @@ msgstr "ตรึงวิวพอร์ตและวาดเครื่อ
 
 msgid "No 3D viewport to mark"
 msgstr "ไม่มีวิวพอร์ต 3D ให้ทำเครื่องหมาย"
-
-msgid "Leave camera view (Numpad 0) before marking"
-msgstr "โปรดออกจากมุมมองกล้อง (Numpad 0) ก่อนทำเครื่องหมาย"
 
 msgid "Could not freeze the viewport"
 msgstr "ไม่สามารถตรึงวิวพอร์ตได้"
@@ -20718,9 +21030,6 @@ msgstr "ระบุว่าได้นำวัสดุที่สร้า
 msgid "Last error message from Lookdev 360 generation"
 msgstr "ข้อความแสดงข้อผิดพลาดล่าสุดจากการสร้าง Lookdev 360"
 
-msgid "Depth Map"
-msgstr "แผนที่ความลึก"
-
 msgid "Depth map image for lookdev generation"
 msgstr "ภาพแผนที่ความลึกสำหรับการสร้าง Lookdev"
 
@@ -20975,6 +21284,9 @@ msgstr "ส่งข้อมูลไม่สำเร็จ"
 
 msgid "Failed to send message"
 msgstr "ส่งข้อความไม่สำเร็จ"
+
+msgid "I created “{scene}”. You can open it from Scene tabs."
+msgstr ""
 
 msgid "You're out of credits"
 msgstr "เครดิตของคุณหมดแล้ว"
@@ -21780,6 +22092,9 @@ msgstr "ส่งข้อความแชทผ่าน WebSocket"
 
 msgid "Send shortcut text while preserving the main composer draft"
 msgstr "ส่งข้อความทางลัดโดยยังคงข้อความร่างในช่องเขียนหลักไว้"
+
+msgid "Leave draft text, media, and viewport marks in the composer"
+msgstr ""
 
 msgid "Converting handwriting…"
 msgstr "กำลังแปลงลายมือ…"
@@ -26565,6 +26880,12 @@ msgstr ""
 msgid "The account has no plan: ask for a subscription instead of an upgrade"
 msgstr ""
 
+msgid "Not enough memory to separate mesh"
+msgstr ""
+
+msgid "Not enough memory to allocate the bake pixel buffer"
+msgstr ""
+
 msgid "Add a Paint Layer in the Layers panel to start painting"
 msgstr "โปรดเพิ่มชั้นภาพระบายสีในแผงชั้นเพื่อเริ่มระบายสี"
 
@@ -27603,6 +27924,12 @@ msgstr ""
 "\n"
 "แก้ไขชื่อภาพหรือวิดีโอนี้ตรงนี้ เหนือรายการพอดี Enter ใช้ชื่อใหม่ Escape คงชื่อเดิม"
 
+msgid ""
+"Result View\n"
+"\n"
+"Show this result as the cut-out, the mask in black and white, or the original image with the mask drawn over it."
+msgstr ""
+
 msgid "Model unavailable"
 msgstr ""
 
@@ -27638,9 +27965,6 @@ msgstr ""
 "แก้ไข\n"
 "\n"
 "แสดงการตั้งค่าและพรอมต์ของจุดต่อนี้ เพื่อปรับแล้วเรียกใช้อีกครั้ง"
-
-msgid "Describe your idea…"
-msgstr "อธิบายไอเดียของคุณ…"
 
 msgid ""
 "Prompt\n"
@@ -27990,6 +28314,27 @@ msgstr "วางจุดต่อที่แก้ไขได้ตรงจ
 msgid "Template to place"
 msgstr "เทมเพลตที่จะวาง"
 
+msgid "Show the next node templates"
+msgstr ""
+
+msgid "Show the previous node templates"
+msgstr ""
+
+msgid "Scroll the node templates"
+msgstr ""
+
+msgid "Scroll Node Templates"
+msgstr ""
+
+msgid "Delta"
+msgstr "เดลตา"
+
+msgid "Wheel notches, positive scrolls toward the end"
+msgstr ""
+
+msgid "Bring the next cut-off template into view: 1 forward, -1 back"
+msgstr ""
+
 msgid "Nothing to play: not a video"
 msgstr ""
 
@@ -28253,9 +28598,6 @@ msgstr "เลื่อนแผงเอเจนต์"
 
 msgid "Scroll the parallel agent cards"
 msgstr "เลื่อนการ์ดเอเจนต์คู่ขนาน"
-
-msgid "Delta"
-msgstr "เดลตา"
 
 msgid "Scroll steps; positive scrolls towards later agents"
 msgstr "จำนวนขั้นการเลื่อน ค่าบวกเลื่อนไปยังเอเจนต์ถัดไป"
@@ -28861,6 +29203,9 @@ msgid "Reveal Scenes Drawer"
 msgstr ""
 
 msgid "Slide out the scene tabs without toggling an open drawer"
+msgstr ""
+
+msgid "Optional ID session_uid of the scene card to bring into view"
 msgstr ""
 
 msgid "Toggle Scenes Drawer"

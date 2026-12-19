@@ -93,3 +93,19 @@ def test_sync_auth_refresh_failure_raises_for_status_callers(monkeypatch):
 
     with pytest.raises(client_module.AuthenticationError):
         client.post("api/v1/asset-search/search", raise_for_status=True)
+
+
+def test_definitive_refresh_failure_after_revoked_response_recovers_session(monkeypatch):
+    from unittest.mock import Mock
+    from mixar.modules.space_mixie_chat.ui.operators import auth_ops
+
+    recover = Mock()
+    monkeypatch.setattr(auth_ops, "recover_session", recover)
+    refresh = Mock(return_value={"success": False, "retryable": False})
+    monkeypatch.setattr(client_module, "refresh_access_token", refresh)
+    response = _Response(401, {"detail": {"message": "Token has been revoked"}})
+    client, calls = _client_with_responses(monkeypatch, iter([response]), iter(["revoked-token"]))
+    assert client.get("api/v1/example", raise_for_status=False).status_code == 401
+    assert len(calls) == 1
+    refresh.assert_called_once_with(rejected_token="revoked-token")
+    recover.assert_called_once_with()

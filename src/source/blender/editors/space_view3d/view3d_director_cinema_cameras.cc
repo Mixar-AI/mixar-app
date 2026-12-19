@@ -286,6 +286,16 @@ void cinema_draw_camera_list(ui::Block *block,
     }
   }
 
+  /* The rows are painted, not drawn by their buttons, so they only look
+   * clickable when the pick operator would run: registered (it is a Python
+   * operator, missing until the add-on loads) and passing its poll. Without
+   * this the button was disabled but the row still painted live (#2048). */
+  wmOperatorType *pick_ot = WM_operatortype_find("MIXAR_OT_director_pick_camera", true);
+  const bool pickable = pick_ot != nullptr &&
+                        WM_operator_poll_context(const_cast<bContext *>(C),
+                                                 pick_ot,
+                                                 blender::wm::OpCallContext::InvokeRegionWin);
+
   const float row_h = cinema_list_row_h() * u;
   const int count = int(cameras.size());
   const int visible_rows = std::min(count, int(CINEMA_LIST_MAX_ROWS));
@@ -327,7 +337,7 @@ void cinema_draw_camera_list(ui::Block *block,
     row.xmax = card.xmax - CINEMA_CARD_PAD * u;
     row.ymax = first_row_top - CINEMA_LIST_PITCH * float(slot) * u;
     row.ymin = row.ymax - row_h;
-    if (active) {
+    if (active && pickable) {
       MIXAR_THEME_LOAD(top, CinemaRowTop);
       MIXAR_THEME_LOAD(bottom, CinemaRowBottom);
       cinema_panel(row, CINEMA_ROW_RADIUS * u, top, bottom);
@@ -351,7 +361,7 @@ void cinema_draw_camera_list(ui::Block *block,
                             BLI_rctf_cent_y(&row),
                             CINEMA_FONT_VALUE * u,
                             select.xmax - name_x,
-                            active ? value_col : dim_col);
+                            active && pickable ? value_col : dim_col);
 
     cinema_qa_record(region, select, "director_camera", name, index);
     ui::Button *but = cinema_op_button(
@@ -359,6 +369,7 @@ void cinema_draw_camera_list(ui::Block *block,
     if (but != nullptr) {
       RNA_string_set(ui::button_operator_ptr_ensure(but), "camera_name", name);
       ui::UI_mixar_button_double_click_edits_label(but);
+      director_overlay_disable_button(but, !pickable);
     }
     /* The rename field is created AFTER the operator button on the same
      * rect: hit-testing walks a block backwards, so it is asked first — and

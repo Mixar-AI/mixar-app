@@ -26,6 +26,7 @@ from ..constants import (
     STREAMING_BATCH_LIMIT,
     TEMP_PLACEHOLDER_PREFIX,
     TIMER_INTERVAL,
+    is_agent_reply,
 )
 from .session import get_session_manager
 from .slot_processor import SlotEventProcessor, get_slot_processor
@@ -455,7 +456,7 @@ class EventProcessor:
         # Walk backwards to find the last agent message with content.
         for i in range(len(messages) - 1, -1, -1):
             msg = messages[i]
-            if msg.sender != 'AGENT':
+            if not is_agent_reply(msg):
                 continue
             has_content = bool(
                 getattr(msg, 'content', '') or getattr(msg, 'text', '')

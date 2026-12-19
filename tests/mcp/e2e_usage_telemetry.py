@@ -13,7 +13,8 @@ queues one image through MCP and one through the operator directly, and checks
 generation.submitted says origin mcp and user respectively.
 
 Checks: every backend tool call is one mcp.tool_called (surface backend) with the
-AI app normalised from clientInfo; the local tools report surface desktop; the
+AI app normalised from clientInfo; the local tools report surface desktop,
+except the read-only ones (mixar_scenes, mixar_projects …), which never report; the
 connector's own input-release calls are not reported; turning Share Usage Data
 off stops both; scene edits cost nothing. Reads PostHog with a personal API key
 (``POSTHOG_PERSONAL_API_KEY``) through HogQL.
@@ -137,6 +138,7 @@ async def run(options):
     stack, mcp = await replay.session("codex-mcp-client", "0.160.0")
     try:
         await call(mcp, "scene_overview")
+        await call(mcp, "execute_bpy_script", {"code": "print('read')"})
     finally:
         await stack.aclose()
 
@@ -150,9 +152,9 @@ async def run(options):
     replay.consent(True)
     replay.qa.eval(FLUSH)
 
-    expected = {"backend:mixar_credit_balance": 2, "backend:mixar_guide": 1,
-                "backend:scene_overview": 2, "backend:execute_bpy_script": 2,
-                "desktop:mixar_scenes": 1, "desktop:mixar_ui_context": 1}
+    # Read-only tools (mixar_credit_balance, mixar_guide, scene_overview,
+    # mixar_scenes) report nothing on either surface (mixar-backend#2272).
+    expected = {"backend:execute_bpy_script": 3, "desktop:mixar_ui_context": 1}
     deadline, events = time.monotonic() + options.wait, []
     while time.monotonic() < deadline:
         events = replay.posthog(since)
@@ -176,15 +178,18 @@ async def run(options):
                  all(e["agent_source"] == "mcp" and e["environment"] == "development" for e in events))
     edits = [e for e in events if e["tool"] == "execute_bpy_script"]
     replay.check("edit_kind_status_and_free", sorted((e["tool_kind"], e["status"], e["credits"]) for e in edits) == [
-        ("edit", "invalid_arguments", 0), ("edit", "ok", 0)], edits)
-    clients = {(e["tool"], e["client"], e["version"]) for e in events if e["tool"] == "scene_overview"}
+        ("edit", "invalid_arguments", 0), ("edit", "ok", 0), ("edit", "ok", 0)], edits)
+    clients = {(e["client"], e["version"]) for e in edits}
     replay.check("ai_app_normalised_with_version",
-                 clients == {("scene_overview", "claude-code", "2.1.0"), ("scene_overview", "codex", "0.160.0")}, clients)
+                 clients == {("claude-code", "2.1.0"), ("codex", "0.160.0")}, clients)
     kinds = {(e["tool"], e["tool_kind"]) for e in events}
-    replay.check("tool_kinds", {("mixar_guide", "account"), ("scene_overview", "read"),
-                                ("mixar_scenes", "scene_tab"), ("mixar_ui_context", "ui")} <= kinds, kinds)
+    replay.check("tool_kinds", {("execute_bpy_script", "edit"), ("mixar_ui_context", "ui")} <= kinds, kinds)
+    replay.check("read_only_tools_report_nothing", not [e for e in events if e["tool"] in {
+        "mixar_credit_balance", "mixar_guide", "scene_overview", "mixar_scenes"}])
     replay.check("desktop_events_name_the_ai_app",
                  all(e["client"] == "claude-code" for e in events if e["surface"] == "desktop"))
+    replay.check("read_only_local_tools_report_nothing",
+                 not [e for e in events if e["surface"] == "desktop" and e["tool"] == "mixar_scenes"])
     replay.check("opt_out_reports_nothing",
                  not [e for e in events if e["tool"] in {"scene_hierarchy", "mixar_projects"}])
     if options.generation:

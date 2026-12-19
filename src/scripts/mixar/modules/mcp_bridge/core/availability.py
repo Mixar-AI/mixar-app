@@ -12,6 +12,7 @@ again; mixar_ui_context reports the same as ``scene_tools`` + ``next_step``.
 import asyncio
 
 from . import tool_snapshot
+from .connector import Refused
 
 CATALOG_TIMEOUT_SECONDS = 7
 
@@ -20,6 +21,7 @@ RECONNECT = ("ask the user to reconnect the mixar MCP server in their AI app (it
              "settings), or to start a new session")
 NEXT_STEPS = {
     "available": "",
+    "incompatible": "This Mixar desktop or its backend lacks the required scene tools. Reconnect after both are updated.",
     "reconnect": "The scene tools were not available when this session started; " + RECONNECT + ".",
     "signed_out": "Ask the user to sign in to Mixar, then try again.",
     "starting": "Mixar is starting; wait a moment and try again.",
@@ -37,16 +39,22 @@ async def fetch_tools(connector):
     copy (the media-free one when this launcher hides media generation)."""
     check = getattr(connector, "readiness", lambda: ("ready", ""))
     no_media = getattr(connector, "hide_media", False)
+    scene_only = getattr(connector, "scene_only", False)
+    operations = getattr(connector, "operations", False)
     state, _ = await asyncio.to_thread(check)
+    if state == "incompatible":
+        return None, state
     if state == "ready":
         try:
             tools = await asyncio.wait_for(asyncio.to_thread(connector.catalog), CATALOG_TIMEOUT_SECONDS)
-        except (OSError, ValueError, KeyError, RuntimeError, TimeoutError):
+        except (OSError, ValueError, KeyError, RuntimeError, TimeoutError) as exc:
+            if (scene_only or operations) and isinstance(exc, Refused) and exc.status == 404:
+                return None, "incompatible"
             state = "connecting"
         else:
-            await asyncio.to_thread(tool_snapshot.save, tools, no_media)  # The freshest list for the next session.
+            await asyncio.to_thread(tool_snapshot.save, tools, no_media, scene_only=scene_only, operations=operations)  # The freshest list for the next session.
             return tools, state
-    return await asyncio.to_thread(tool_snapshot.load, no_media), state
+    return await asyncio.to_thread(tool_snapshot.load, no_media, scene_only=scene_only, operations=operations), state
 
 
 def scene_tools(listed, readiness, health):

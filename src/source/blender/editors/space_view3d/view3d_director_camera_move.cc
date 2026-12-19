@@ -73,6 +73,20 @@ Object *director_move_camera(Scene *scene, bool *r_locked)
   return view3d_director_shot_camera(scene, r_locked);
 }
 
+Object *director_follow_move_camera(Scene *scene, Object *&camera, float4x4 &matrix)
+{
+  bool locked = false;
+  Object *directed = director_move_camera(scene, &locked);
+  if (directed == nullptr || locked) {
+    return nullptr;
+  }
+  if (directed != camera) {
+    camera = directed;
+    matrix = directed->object_to_world();
+  }
+  return directed;
+}
+
 float director_walk_speed()
 {
   const float speed = U.walk_navigation.walk_speed;

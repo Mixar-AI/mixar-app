@@ -366,7 +366,8 @@ def draw_brush_tool_subtab(context, layout, brush, settings):
     split.prop(brush, "stroke_method", text="")
 
     # Spacing (not for DOTS)
-    if brush.stroke_method != 'DOTS':
+    method = brush.stroke_method
+    if method != 'DOTS':
         col.separator(factor=0.3)
         split = col.split(factor=0.35)
         split.label(text="Spacing")
@@ -375,25 +376,25 @@ def draw_brush_tool_subtab(context, layout, brush, settings):
         row.prop(brush, "use_pressure_spacing", toggle=True, text="", icon='STYLUS_PRESSURE')
 
     # Airbrush rate
-    if brush.use_airbrush:
+    if method == 'AIRBRUSH':
         col.separator(factor=0.3)
         split = col.split(factor=0.35)
         split.label(text="Rate")
         split.prop(brush, "rate", text="", slider=True)
 
     # Edge to edge for anchor
-    if brush.use_anchor:
+    if method == 'ANCHORED':
         col.separator(factor=0.3)
         col.prop(brush, "use_edge_to_edge", text="Edge to Edge")
 
     # Paint curve for curve stroke
-    if brush.use_curve:
+    if method == 'CURVE':
         col.separator(factor=0.5)
         col.template_ID(brush, "paint_curve", new="paintcurve.new")
         col.operator("paintcurve.draw")
 
     # Dash settings
-    if brush.use_space or brush.use_line or brush.use_curve:
+    if method in {'SPACE', 'LINE', 'CURVE'}:
         col.separator(factor=0.5)
 
         split = col.split(factor=0.35)

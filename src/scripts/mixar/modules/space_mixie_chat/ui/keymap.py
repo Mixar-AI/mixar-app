@@ -106,6 +106,18 @@ def _register_keymaps():
 
         addon_keymaps.append((km_window, kmi))
 
+        # Escape while Sketch is armed finishes it, as Done does. The pill and
+        # island are their own OS windows (the pill has only a header region),
+        # so the viewport freeze's window modal never sees a key pressed there.
+        # A Window-keymap item reaches every window; its poll is "Sketch
+        # armed", so Escape passes through to everything else otherwise.
+        kmi_sketch_done = km_window.keymap_items.new(
+            'mixar.scribble_done',
+            type='ESC',
+            value='PRESS',
+        )
+        addon_keymaps.append((km_window, kmi_sketch_done))
+
         # Register Mixie Chat space-specific shortcuts
         km_mixie = kc.keymaps.new(name='Agent Chat', space_type='AGENT_BUBBLE', region_type='WINDOW')
 

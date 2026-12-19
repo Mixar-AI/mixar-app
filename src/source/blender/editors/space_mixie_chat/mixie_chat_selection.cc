@@ -100,7 +100,7 @@ char *mixie_chat_get_selected_text(const bContext *C)
   MixieChatRuntime *rt = mixie_chat_ensure_runtime(smixie);
   if (rt->sel_md_seg >= 0) {
     const char *seg_text = mixie_chat_message_segment_text(
-        C, smixie->sel_message_index, rt->sel_md_seg, /*code_only=*/false);
+        C, smixie->sel_message_index, rt->sel_md_seg, /*code_only=*/false, /*display_text=*/true);
     if (!seg_text || seg_text[0] == '\0') {
       return nullptr;
     }
@@ -380,7 +380,7 @@ static wmOperatorStatus mixie_chat_select_invoke(bContext *C, wmOperator *op, co
   if (!mixie_chat_pos_to_text(C, region, event->mval, &msg_idx, &seg_idx, &char_offset)) {
     clear_selection(smixie);
     ED_region_tag_redraw(region);
-    /* Inside a bubble but not on selectable text (list/table segments,
+    /* Inside a bubble but not on selectable text (bullets, table borders,
      * padding): eat the click — passing it through would reach window-level
      * handlers, and in the Agent Bubble the global LEFTMOUSE binding starts
      * a window drag from inside the message card. */

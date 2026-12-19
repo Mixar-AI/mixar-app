@@ -843,6 +843,12 @@ msgstr "대기열 스크롤 위치"
 msgid "Reference scroll position"
 msgstr "참조 스크롤 위치"
 
+msgid "Christmas Theme"
+msgstr ""
+
+msgid "Let it snow in the Agent island and give its status pill a Santa hat"
+msgstr ""
+
 msgid "Dismiss Agent Card"
 msgstr "에이전트 카드 닫기"
 
@@ -953,6 +959,9 @@ msgstr "이 에셋을 렌더링하기 전에 미리보기 워커가 종료되었
 msgid "{count} assets were not rendered (worker exited early)"
 msgstr "에셋 {count}개가 렌더링되지 않았습니다 (워커가 일찍 종료됨)"
 
+msgid "No trained model found. Please train first."
+msgstr "학습된 모델이 없습니다. 먼저 학습하세요."
+
 msgid "Server returned {status}"
 msgstr "서버 응답: {status}"
 
@@ -1015,6 +1024,9 @@ msgstr "{total}개 중 {count}개 선택됨"
 
 msgid "None"
 msgstr "None"
+
+msgid "Scanning libraries…"
+msgstr "라이브러리 스캔 중…"
 
 msgid "Counts show after Refresh; only ticked libraries are trained"
 msgstr "새로고침 후 개수가 표시됩니다. 체크된 라이브러리만 학습됩니다"
@@ -1169,9 +1181,6 @@ msgstr "상태를 확인할 수 없습니다"
 msgid "Embeddings are up to date"
 msgstr "임베딩이 최신 상태입니다"
 
-msgid "No trained model found. Please train first."
-msgstr "학습된 모델이 없습니다. 먼저 학습하세요."
-
 msgid "No matching assets found"
 msgstr "일치하는 에셋이 없습니다"
 
@@ -1193,8 +1202,8 @@ msgstr ""
 msgid "Starting…"
 msgstr "시작 중…"
 
-msgid "Scanning libraries…"
-msgstr "라이브러리 스캔 중…"
+msgid "Training cancelled — nothing was changed"
+msgstr "학습이 취소되었습니다 — 변경된 사항이 없습니다"
 
 msgid "No libraries selected — tick the libraries to train in the list below, then train"
 msgstr "선택된 라이브러리가 없습니다 — 아래 목록에서 학습할 라이브러리를 체크한 후 학습하세요"
@@ -1252,9 +1261,6 @@ msgstr "업로드 및 임베딩 마무리 중…"
 
 msgid "Cancelled — saving the {count} finished assets…"
 msgstr "취소됨 — 완료된 에셋 {count}개 저장 중…"
-
-msgid "Training cancelled — nothing was changed"
-msgstr "학습이 취소되었습니다 — 변경된 사항이 없습니다"
 
 msgid "uploaded {count}"
 msgstr "{count}개 업로드됨"
@@ -3266,6 +3272,9 @@ msgstr ""
 msgid "Shared across Zen, Engine and Texturing workspaces."
 msgstr ""
 
+msgid "Snow in the Agent island and a Santa hat on its status pill."
+msgstr ""
+
 msgid "Workspace Backgrounds"
 msgstr ""
 
@@ -3458,6 +3467,15 @@ msgstr ""
 msgid "Mixar will update once its background tasks finish"
 msgstr ""
 
+msgid "Render worker"
+msgstr ""
+
+msgid "Asset preview worker"
+msgstr ""
+
+msgid "Local model server"
+msgstr ""
+
 msgid "In-app updates aren't supported on this platform"
 msgstr "이 플랫폼에서는 앱 내 업데이트가 지원되지 않습니다"
 
@@ -3641,7 +3659,10 @@ msgstr ""
 msgid "Finishing background work"
 msgstr ""
 
-msgid "The update starts automatically when Mixar's background tasks finish."
+msgid "The update starts when this work finishes: {work}."
+msgstr ""
+
+msgid "Still running: {work}. Click Restart & Update when it finishes."
 msgstr ""
 
 msgid "Mixar is finishing an update"
@@ -4325,6 +4346,12 @@ msgstr "제자리에서 180도 돕니다"
 msgid "Stay in place with a gentle breathing sway"
 msgstr "제자리에서 숨 쉬듯 부드럽게 흔들립니다"
 
+msgid "That camera is no longer in the scene"
+msgstr ""
+
+msgid "Only cameras local to this scene can be deleted here"
+msgstr ""
+
 msgid "Orbit Left"
 msgstr "오비트 왼쪽"
 
@@ -4556,6 +4583,15 @@ msgstr "조감 뷰 나가기"
 msgid "Return from the aerial view to the camera"
 msgstr "조감 뷰에서 카메라로 돌아갑니다"
 
+msgid "Set Aspect"
+msgstr "종횡비 설정"
+
+msgid "Apply a director-facing aspect preset to native render settings"
+msgstr "연출용 종횡비 프리셋을 기본 렌더 설정에 적용합니다"
+
+msgid "Aspect"
+msgstr "측면"
+
 msgid "Custom Aspect Ratio"
 msgstr "커스텀 종횡비"
 
@@ -4579,9 +4615,6 @@ msgstr "카메라 삭제"
 
 msgid "Remove this camera from the scene, along with the shots and camera motion that belong to it"
 msgstr "이 카메라와 여기에 속한 샷 및 카메라 모션을 씬에서 제거합니다"
-
-msgid "That camera is no longer in the file"
-msgstr "해당 카메라가 더 이상 파일에 없습니다"
 
 msgid "Could not delete {name}: {error}"
 msgstr "{name}을(를) 삭제할 수 없습니다: {error}"
@@ -4657,15 +4690,6 @@ msgstr "활성 샷 카메라에 익숙한 초점 거리 프리셋을 적용합�
 
 msgid "Lens"
 msgstr "렌즈"
-
-msgid "Set Aspect"
-msgstr "종횡비 설정"
-
-msgid "Apply a director-facing aspect preset to native render settings"
-msgstr "연출용 종횡비 프리셋을 기본 렌더 설정에 적용합니다"
-
-msgid "Aspect"
-msgstr "측면"
 
 msgid "Set Lens Type"
 msgstr "렌즈 유형 설정"
@@ -6374,6 +6398,9 @@ msgstr "비디오 생성"
 msgid "Upscale Video"
 msgstr "비디오 업스케일"
 
+msgid "Upscale Image"
+msgstr ""
+
 msgid "Generate Splat"
 msgstr "스플랫 생성"
 
@@ -6722,6 +6749,183 @@ msgstr "씬 생성 실패"
 msgid "Skipping '{name}': exported file is {size:.1f}MB (max {limit}MB)"
 msgstr "'{name}' 건너뜀: 내보낸 파일 크기가 {size:.1f}MB입니다 (최대 {limit}MB)"
 
+msgid "Create a new image from the prompt"
+msgstr ""
+
+msgid "Describe your idea…"
+msgstr "아이디어를 설명하세요…"
+
+msgid "Split into Layers"
+msgstr ""
+
+msgid "Separate the background and each element into full-size layers"
+msgstr ""
+
+msgid "Optional: which elements to separate"
+msgstr ""
+
+msgid "Cut Out"
+msgstr ""
+
+msgid "Cut out what you describe onto a transparent background"
+msgstr ""
+
+msgid "What to cut out, e.g. the red chair"
+msgstr ""
+
+msgid "Remove Background"
+msgstr ""
+
+msgid "Cut the subject out onto a transparent background"
+msgstr ""
+
+msgid "Optional: which subject to keep"
+msgstr ""
+
+msgid "Edit Masked Area"
+msgstr ""
+
+msgid "Change only the white area of the connected mask and keep every other pixel"
+msgstr ""
+
+msgid "What the masked area should become"
+msgstr ""
+
+msgid "Upscale"
+msgstr ""
+
+msgid "Upscale without changing the content, at the chosen resolution"
+msgstr ""
+
+msgid "Vectorize to SVG"
+msgstr ""
+
+msgid "Redraw as a layered SVG with editable text"
+msgstr ""
+
+msgid "Optional: how the vector version should look"
+msgstr ""
+
+msgid "Depth Map"
+msgstr "깊이 맵"
+
+msgid "A depth map aligned to the image"
+msgstr ""
+
+msgid "Optional: what to focus on"
+msgstr ""
+
+msgid "Normal Map"
+msgstr "노멀 맵"
+
+msgid "A camera-space normal map aligned to the image"
+msgstr ""
+
+msgid "Instance Segmentation"
+msgstr ""
+
+msgid "Each object in its own flat colour, everything else black"
+msgstr ""
+
+msgid "Optional: which objects, e.g. each person"
+msgstr ""
+
+msgid "Describe what you want first"
+msgstr ""
+
+msgid "Connect an image to this node first"
+msgstr ""
+
+msgid "This purpose takes one image: connect only the image to work on"
+msgstr ""
+
+msgid "Too many images are connected for this purpose"
+msgstr ""
+
+msgid "Connect a mask to the Mask input (white = the area to change)"
+msgstr ""
+
+msgid "No enabled image model is available"
+msgstr "사용 가능한 활성 이미지 모델이 없습니다"
+
+msgid "Image generation failed"
+msgstr "이미지 생성 실패"
+
+msgid "Cut Out…"
+msgstr ""
+
+msgid "Upscale to 2K"
+msgstr ""
+
+msgid "Upscale without changing the content"
+msgstr ""
+
+msgid "Upscale to 4K"
+msgstr ""
+
+msgid "Upscale to 8K"
+msgstr ""
+
+msgid "Upscale without changing the content (costs more)"
+msgstr ""
+
+msgid "A grayscale depth map aligned to the image (near is white)"
+msgstr ""
+
+msgid "A tangent-space normal map aligned to the image"
+msgstr ""
+
+msgid "Vectorize to SVG…"
+msgstr ""
+
+msgid "Redraw the image as a layered SVG you can save"
+msgstr ""
+
+msgid "Edit Masked Area…"
+msgstr ""
+
+msgid "Change only the active mask's area and keep every other pixel"
+msgstr ""
+
+msgid "Make a mask on this image first (Magic Select, Box or Lasso)"
+msgstr ""
+
+msgid "The image has no pixels to upscale"
+msgstr ""
+
+msgid "The image is {width}x{height}; Image Upscale takes images up to {megapixels} megapixels"
+msgstr ""
+
+msgid "Upscaling {width}x{height} by {factor}x would pass the {megapixels} megapixel output limit; use a factor of {best}x or less"
+msgstr ""
+
+msgid "Image Upscale is not available right now"
+msgstr ""
+
+msgid "The selected upscale service needs a newer app version"
+msgstr "선택한 업스케일 서비스에는 최신 앱 버전이 필요합니다"
+
+msgid "No enabled image upscale model is available"
+msgstr ""
+
+msgid "The image file is {size} MB; Image Upscale takes files up to {limit} MB"
+msgstr ""
+
+msgid "Image upscale catalog config is incomplete"
+msgstr ""
+
+msgid "Choose one image to upscale"
+msgstr ""
+
+msgid "Upscale {name}"
+msgstr "{name} 업스케일"
+
+msgid "Image upscale failed"
+msgstr ""
+
+msgid "Connect one image to the Upscale Image node"
+msgstr ""
+
 msgid "PBR generation failed"
 msgstr "PBR 생성 실패"
 
@@ -6748,6 +6952,9 @@ msgstr "정제 마스크와 가이드 마스크가 모두 필요합니다"
 
 msgid "SAM3 result does not overlap the original lasso"
 msgstr "SAM3 결과가 원래 올가미와 겹치지 않습니다"
+
+msgid "Mask Result"
+msgstr ""
 
 msgid "Cannot decode media preview"
 msgstr "미디어 미리보기를 디코딩할 수 없습니다"
@@ -6830,6 +7037,9 @@ msgstr ""
 msgid "Re-unwrap the connected 3D mesh's UVs"
 msgstr ""
 
+msgid "Upscale the connected image up to 4x"
+msgstr ""
+
 msgid "Use Image Style Only"
 msgstr "이미지 스타일만 사용"
 
@@ -6842,9 +7052,6 @@ msgstr "이미지 노드에 프롬프트를 입력하세요"
 msgid "The selected image service needs a newer app version"
 msgstr "선택한 이미지 서비스에는 최신 앱 버전이 필요합니다"
 
-msgid "No enabled image model is available"
-msgstr "사용 가능한 활성 이미지 모델이 없습니다"
-
 msgid "Connect your character sheet to this card first"
 msgstr "먼저 캐릭터 시트를 이 카드에 연결하세요"
 
@@ -6853,9 +7060,6 @@ msgstr "이 모델은 참조 이미지를 최대 {count}개까지 허용합니�
 
 msgid "This model does not accept reference images"
 msgstr "이 모델은 참조 이미지를 허용하지 않습니다"
-
-msgid "Image generation failed"
-msgstr "이미지 생성 실패"
 
 msgid "Model Gen is unavailable in the generation catalog"
 msgstr "생성 카탈로그에서 모델 생성을 사용할 수 없습니다"
@@ -6949,6 +7153,9 @@ msgstr "3D 메시 노드에서 연결하세요"
 
 msgid "Upscale Video needs one selected video"
 msgstr "비디오 업스케일에는 선택한 비디오 하나가 필요합니다"
+
+msgid "Upscale Image needs one selected image"
+msgstr ""
 
 msgid "Character Parts needs one selected image with component masks"
 msgstr "캐릭터 파트에는 구성 요소 마스크가 있는 선택 이미지 하나가 필요합니다"
@@ -7199,26 +7406,8 @@ msgstr "복원 작업을 제출하지 못했습니다"
 msgid "No image provided"
 msgstr "제공된 이미지가 없습니다"
 
-msgid "Image not uploaded"
-msgstr "이미지가 업로드되지 않았습니다"
-
-msgid "No request_id in response"
-msgstr "응답에 request_id가 없습니다"
-
-msgid "Segmentation timed out; please try again"
-msgstr "분할 시간이 초과되었습니다. 다시 시도하세요"
-
-msgid "Empty mask response"
-msgstr "마스크 응답이 비어 있습니다"
-
-msgid "Segmentation timed out"
-msgstr "분할 시간이 초과되었습니다"
-
-msgid "Compression failed: {error}"
-msgstr "압축 실패: {error}"
-
-msgid "No job_id in response"
-msgstr "응답에 job_id가 없습니다"
+msgid "Couldn't prepare the image"
+msgstr ""
 
 msgid "Unsupported splat file type '{ext}' (expected .spz or .ply)"
 msgstr "지원되지 않는 스플랫 파일 유형 '{ext}' (.spz 또는 .ply 필요)"
@@ -7340,17 +7529,11 @@ msgstr "형식: {formats}"
 msgid "Video Upscale is not available right now"
 msgstr "지금은 비디오 업스케일을 사용할 수 없습니다"
 
-msgid "The selected upscale service needs a newer app version"
-msgstr "선택한 업스케일 서비스에는 최신 앱 버전이 필요합니다"
-
 msgid "No enabled video upscale model is available"
 msgstr "사용 가능한 활성 비디오 업스케일 모델이 없습니다"
 
 msgid "Video upscale catalog config is incomplete"
 msgstr "비디오 업스케일 카탈로그 구성이 불완전합니다"
-
-msgid "Upscale {name}"
-msgstr "{name} 업스케일"
 
 msgid "Video upscale failed"
 msgstr "비디오 업스케일 실패"
@@ -7499,8 +7682,8 @@ msgstr "참조 이미지를 2개 이상 지원하는 카탈로그 모델을 선�
 msgid "Optional direction"
 msgstr "선택적 지시 사항"
 
-msgid "Each component job generates the selected number of distinct views from its cutout and lossless SAM3 mask"
-msgstr "각 구성 요소 작업은 잘라낸 이미지와 무손실 SAM3 마스크로부터 선택한 수만큼의 서로 다른 뷰를 생성합니다"
+msgid "Each component job generates the selected number of distinct views from its cutout and lossless mask"
+msgstr ""
 
 msgid "Generate {components} Component(s) × {views} View(s)"
 msgstr "구성 요소 {components}개 × 뷰 {views}개 생성"
@@ -7685,8 +7868,8 @@ msgstr "박스 분할 API 요청이 진행 중인지 여부입니다"
 msgid "Box Select Has Selection"
 msgstr "박스 선택 영역 있음"
 
-msgid "Whether a valid box selection exists for SAM processing"
-msgstr "SAM 처리를 위한 유효한 박스 선택 영역이 있는지 여부입니다"
+msgid "Whether a valid box selection exists for AI segmentation"
+msgstr ""
 
 msgid "Lasso Select SAM Pending"
 msgstr "올가미 선택 SAM 대기 중"
@@ -7697,8 +7880,8 @@ msgstr "올가미/마스크 분할 API 요청이 진행 중인지 여부입니�
 msgid "Lasso Select Has Selection"
 msgstr "올가미 선택 영역 있음"
 
-msgid "Whether a valid lasso selection exists for SAM refinement"
-msgstr "SAM 정제를 위한 유효한 올가미 선택 영역이 있는지 여부입니다"
+msgid "Whether a valid lasso selection exists for AI refinement"
+msgstr ""
 
 msgid "Lasso Creates Nodes"
 msgstr "올가미로 노드 생성"
@@ -8132,6 +8315,30 @@ msgstr "모델 슬러그"
 msgid "Saved catalog model slug backing the Model dropdown"
 msgstr "모델 드롭다운에 사용되는 저장된 카탈로그 모델 슬러그입니다"
 
+msgid "What this node asks the image model to do"
+msgstr ""
+
+msgid "Purpose ID"
+msgstr ""
+
+msgid "Saved purpose (an image task name) backing the Purpose dropdown"
+msgstr ""
+
+msgid "Purpose Label"
+msgstr ""
+
+msgid "Show Purpose"
+msgstr ""
+
+msgid "The selected model offers purposes besides Generate"
+msgstr ""
+
+msgid "Prompt Placeholder"
+msgstr ""
+
+msgid "Untranslated hint the native prompt shows while empty"
+msgstr ""
+
 msgid "Node Schema"
 msgstr "노드 스키마"
 
@@ -8212,6 +8419,12 @@ msgstr "놓은 링크가 이어가기 메뉴를 열었는지 여부입니다"
 
 msgid "Canvas position where the dragged link was released"
 msgstr "드래그한 링크를 놓은 캔버스 위치입니다"
+
+msgid "Image Tools"
+msgstr ""
+
+msgid "No image tools are available right now"
+msgstr ""
 
 msgid "Group name"
 msgstr "그룹 이름입니다"
@@ -8443,6 +8656,12 @@ msgstr "선택 윤곽선"
 msgid "Original lasso polygon stored as normalized JSON coordinates"
 msgstr "정규화된 JSON 좌표로 저장된 원래 올가미 다각형입니다"
 
+msgid "On Result Card"
+msgstr ""
+
+msgid "Shown on its own result card, so the source image stays clean"
+msgstr ""
+
 msgid "Include Detail"
 msgstr "디테일 포함"
 
@@ -8554,11 +8773,41 @@ msgstr "표시 이미지"
 msgid "Cached image with segment overlays applied"
 msgstr "세그먼트 오버레이가 적용된 캐시 이미지입니다"
 
+msgid "Mask View"
+msgstr ""
+
+msgid "Cut-out"
+msgstr ""
+
+msgid "Only the masked object, on transparency"
+msgstr ""
+
+msgid "Mask"
+msgstr "마스크"
+
+msgid "The mask in black and white"
+msgstr ""
+
+msgid "Overlay"
+msgstr "오버레이"
+
+msgid "The source image with the mask drawn over it"
+msgstr ""
+
+msgid "Cut-out View"
+msgstr ""
+
+msgid "Mask View Image"
+msgstr ""
+
+msgid "Overlay View"
+msgstr ""
+
 msgid "Compressed Image"
 msgstr "압축된 이미지"
 
-msgid "Compressed version of image used for SAM segmentation"
-msgstr "SAM 분할에 사용하는 압축된 이미지입니다"
+msgid "Compressed version of the image sent for AI segmentation"
+msgstr ""
 
 msgid "Scene Gen Job ID"
 msgstr "씬 생성 작업 ID"
@@ -8587,8 +8836,8 @@ msgstr "소스 캐릭터 참조의 영구 무드보드 항목 ID입니다"
 msgid "Component Source Segment"
 msgstr "구성 요소 소스 세그먼트"
 
-msgid "Persistent SAM3 segment ID that guided this detail image"
-msgstr "이 디테일 이미지를 안내한 영구 SAM3 세그먼트 ID입니다"
+msgid "Persistent segment ID that guided this detail image"
+msgstr ""
 
 msgid "Component Name"
 msgstr "구성 요소 이름"
@@ -9253,8 +9502,8 @@ msgstr "선택된 활성 세그먼트의 수"
 msgid "Character Component Details"
 msgstr "캐릭터 구성 요소 디테일"
 
-msgid "Settings for SAM3-guided component detail images"
-msgstr "SAM3 기반 구성 요소 디테일 이미지 설정"
+msgid "Settings for mask-guided component detail images"
+msgstr ""
 
 msgid "Image to 3D Subtab"
 msgstr "이미지 → 3D 하위 탭"
@@ -9532,8 +9781,8 @@ msgstr "다중 올가미 선택:"
 msgid "Draw another loop or press Enter to finish"
 msgstr "루프를 더 그리거나 Enter 키를 눌러 완료하세요"
 
-msgid "Finish & Refine with SAM3"
-msgstr "완료 후 SAM3로 다듬기"
+msgid "Finish & Refine with AI"
+msgstr ""
 
 msgid "No segments yet"
 msgstr "아직 세그먼트가 없습니다"
@@ -9724,15 +9973,6 @@ msgstr "마지막 스트로크 실행 취소"
 msgid "Clear Annotations"
 msgstr "주석 지우기"
 
-msgid "Node Templates"
-msgstr "노드 템플릿"
-
-msgid "Start with an editable node template"
-msgstr "편집 가능한 노드 템플릿으로 시작합니다"
-
-msgid "Connect to load generation models"
-msgstr "생성 모델을 불러오려면 연결하세요"
-
 msgid "Board"
 msgstr "보드"
 
@@ -9808,6 +10048,24 @@ msgstr ""
 msgid "Auto-rig started..."
 msgstr "자동 리깅을 시작했습니다..."
 
+msgid "Agent Image Upscale"
+msgstr ""
+
+msgid "Upscale the named moodboard image with Topaz"
+msgstr ""
+
+msgid "bpy.data.images name of the moodboard still to upscale"
+msgstr ""
+
+msgid "Model slug from the catalog (empty = catalog default)"
+msgstr "카탈로그의 모델 슬러그 (비어 있으면 카탈로그 기본값)"
+
+msgid "The model's catalog parameters as a JSON object"
+msgstr ""
+
+msgid "Image upscale started..."
+msgstr ""
+
 msgid "Agent PBR Generation"
 msgstr "에이전트 PBR 생성"
 
@@ -9819,9 +10077,6 @@ msgstr "텍스처를 입힐 씬 내 메시 오브젝트의 이름"
 
 msgid "Optional bpy.data.images name guiding the textures"
 msgstr "텍스처를 유도할 bpy.data.images 이름 (선택 사항)"
-
-msgid "Model slug from the catalog (empty = catalog default)"
-msgstr "카탈로그의 모델 슬러그 (비어 있으면 카탈로그 기본값)"
 
 msgid "PBR generation started..."
 msgstr "PBR 생성을 시작했습니다..."
@@ -9910,9 +10165,6 @@ msgstr ""
 msgid "Comma-separated bpy.data.images names of moodboard movies"
 msgstr ""
 
-msgid "The model's catalog parameters as a JSON object"
-msgstr ""
-
 msgid "Video generation started..."
 msgstr ""
 
@@ -9949,8 +10201,8 @@ msgstr "선택한 이미지에서 모든 주석 스트로크를 제거합니다.
 msgid "Identify and Select"
 msgstr "식별 및 선택"
 
-msgid "Identify and select objects within box using SAM"
-msgstr "SAM을 사용하여 박스 안의 오브젝트를 식별하고 선택합니다"
+msgid "Cut out the object inside the box with AI"
+msgstr ""
 
 msgid "No target image"
 msgstr "대상 이미지가 없습니다"
@@ -10420,6 +10672,54 @@ msgstr "클립보드에서 이미지를 붙여 넣었습니다"
 msgid "Failed to save clipboard image: {error}"
 msgstr "클립보드 이미지를 저장하지 못했습니다: {error}"
 
+msgid "Save SVG"
+msgstr ""
+
+msgid "Save the selected Vectorize result as an SVG file"
+msgstr ""
+
+msgid "Select a Vectorize result first"
+msgstr ""
+
+msgid "Couldn't save the SVG: {error}"
+msgstr ""
+
+msgid "SVG saved"
+msgstr ""
+
+msgid "Image Tool"
+msgstr ""
+
+msgid "Run an image tool on the selected image"
+msgstr ""
+
+msgid "Describe"
+msgstr ""
+
+msgid "What to cut out, which elements to split, or what the masked area should become"
+msgstr ""
+
+msgid "Run"
+msgstr ""
+
+msgid "e.g. the red chair"
+msgstr ""
+
+msgid "e.g. a blue ceramic mug"
+msgstr ""
+
+msgid "Select one image first"
+msgstr ""
+
+msgid "No image model offers this tool right now"
+msgstr ""
+
+msgid "This is already running"
+msgstr ""
+
+msgid "Image tool failed"
+msgstr ""
+
 msgid "Generate 3D Model"
 msgstr "3D 모델 생성"
 
@@ -10588,8 +10888,8 @@ msgstr "참조 이미지를 찾을 수 없습니다"
 msgid "Refine Selection"
 msgstr "선택 영역 다듬기"
 
-msgid "Refine lasso selection using SAM"
-msgstr "SAM을 사용하여 올가미 선택 영역을 다듬습니다"
+msgid "Refine the lasso selection into a clean cut-out with AI"
+msgstr ""
 
 msgid "No valid lasso loops"
 msgstr "유효한 올가미 루프가 없습니다"
@@ -10744,8 +11044,8 @@ msgstr "세그먼트를 삭제합니다"
 msgid "Upload for Segmentation"
 msgstr "세그멘테이션용 업로드"
 
-msgid "Upload image for AI segmentation"
-msgstr "AI 세그멘테이션을 위해 이미지를 업로드합니다"
+msgid "Prepare the image for AI segmentation"
+msgstr ""
 
 msgid "Image Index"
 msgstr "이미지 인덱스"
@@ -10776,6 +11076,24 @@ msgstr "매직 선택 도구"
 
 msgid "Activate Magic Select - click on image to segment object with AI"
 msgstr "매직 선택을 활성화합니다 - 이미지를 클릭하면 AI로 오브젝트를 분할합니다"
+
+msgid "Original + Overlay"
+msgstr ""
+
+msgid "Result View"
+msgstr ""
+
+msgid "Show this result as the cut-out, the black-and-white mask, or the original with the mask over it"
+msgstr ""
+
+msgid "Show"
+msgstr ""
+
+msgid "Set Result View"
+msgstr ""
+
+msgid "Change what this mask result card shows"
+msgstr ""
 
 msgid "Select Mesh"
 msgstr "메시 선택"
@@ -11080,6 +11398,9 @@ msgstr "정리할 항목이 없습니다"
 msgid "Tidied {moved} item(s)"
 msgstr "항목 {moved}개를 정리했습니다"
 
+msgid "What this node asks the model to do: generate a new image, or work on the connected image (split into layers, cut out, upscale and more)."
+msgstr ""
+
 msgid "Node Settings"
 msgstr "노드 설정"
 
@@ -11130,6 +11451,9 @@ msgstr "세그먼트 → 3D"
 
 msgid "Open segment to 3D dialog for image segmentation and scene generation"
 msgstr "이미지 세그멘테이션 및 씬 생성을 위한 세그먼트 → 3D 대화 상자를 엽니다"
+
+msgid "Finish & Refine with SAM3"
+msgstr "완료 후 SAM3로 다듬기"
 
 msgid "Segments ({count}):"
 msgstr ""
@@ -13795,9 +14119,6 @@ msgstr "레이어"
 msgid "Create new layer with baked image"
 msgstr "베이크된 이미지로 새 레이어를 만듭니다"
 
-msgid "Mask"
-msgstr "마스크"
-
 msgid "Create new mask with baked image"
 msgstr "베이크된 이미지로 새 마스크를 만듭니다"
 
@@ -15140,9 +15461,6 @@ msgstr "모든 체널"
 msgid "Bump Map"
 msgstr "범프 맵"
 
-msgid "Normal Map"
-msgstr "노멀 맵"
-
 msgid "Bump + Normal Map"
 msgstr "범프 + 노멀 맵"
 
@@ -16060,9 +16378,6 @@ msgid "Generate Mask with AI"
 msgstr ""
 
 msgid "Describe where the layer should show; AI generates a grayscale mask for it"
-msgstr ""
-
-msgid "Describe"
 msgstr ""
 
 msgid "What the mask shows, e.g. rust streaks, moss patches, chipped paint"
@@ -18093,9 +18408,6 @@ msgstr "빼기"
 
 msgid "Screen"
 msgstr "스크린"
-
-msgid "Overlay"
-msgstr "오버레이"
 
 msgid "Darken"
 msgstr "어둡게"
@@ -20190,23 +20502,26 @@ msgstr "{name}에 마크 추가됨"
 msgid "no 3D viewport is open"
 msgstr "열린 3D 뷰포트가 없습니다"
 
-msgid "the viewport is in camera view"
-msgstr "뷰포트가 카메라 뷰 상태입니다"
-
 msgid "the viewport could not be frozen"
 msgstr "뷰포트를 고정할 수 없습니다"
 
 msgid "Cannot sketch: {reason}"
 msgstr "스케치할 수 없음: {reason}"
 
-msgid "Open a 3D viewport outside camera view (Numpad 0 leaves it), then try again."
-msgstr "카메라 뷰가 아닌 3D 뷰포트를 연 후 다시 시도하세요 (Numpad 0으로 카메라 뷰를 나갈 수 있습니다)."
+msgid "Open a 3D viewport, then try again."
+msgstr ""
 
 msgid "Sketch Viewport"
 msgstr "뷰포트 스케치"
 
 msgid "Draw what to build or circle what to change on the 3D view. The Agent minimizes and shows your typed instructions. Enter sends; Escape or Done opens the drawing preview"
 msgstr "3D 뷰에 만들 것을 그리거나 변경할 부분에 동그라미를 그립니다. 에이전트 창이 최소화되고 입력한 지시 사항이 표시됩니다. Enter를 누르면 보내고, Escape 또는 완료를 누르면 그림 미리보기가 열립니다"
+
+msgid "Finish Sketch"
+msgstr ""
+
+msgid "Finish sketching and show the drawing preview, keeping your instructions"
+msgstr ""
 
 msgid "Undo Last Mark"
 msgstr "마지막 마크 실행 취소"
@@ -20231,9 +20546,6 @@ msgstr "뷰포트를 고정하고 에이전트를 위해 마크를 그립니다"
 
 msgid "No 3D viewport to mark"
 msgstr "마크할 3D 뷰포트가 없습니다"
-
-msgid "Leave camera view (Numpad 0) before marking"
-msgstr "마크하기 전에 카메라 뷰를 나가세요 (Numpad 0)"
 
 msgid "Could not freeze the viewport"
 msgstr "뷰포트를 고정할 수 없습니다"
@@ -20718,9 +21030,6 @@ msgstr "생성된 머티리얼이 적용되었는지 여부"
 msgid "Last error message from Lookdev 360 generation"
 msgstr "Lookdev 360 생성의 마지막 오류 메시지"
 
-msgid "Depth Map"
-msgstr "깊이 맵"
-
 msgid "Depth map image for lookdev generation"
 msgstr "Lookdev 생성에 사용할 깊이 맵 이미지"
 
@@ -20975,6 +21284,9 @@ msgstr "입력을 보내지 못했습니다"
 
 msgid "Failed to send message"
 msgstr "메시지를 보내지 못했습니다"
+
+msgid "I created “{scene}”. You can open it from Scene tabs."
+msgstr ""
 
 msgid "You're out of credits"
 msgstr "크레딧이 모두 소진되었습니다"
@@ -21780,6 +22092,9 @@ msgstr "WebSocket을 통해 채팅 메시지를 보냅니다"
 
 msgid "Send shortcut text while preserving the main composer draft"
 msgstr "기본 입력란의 초안을 유지하면서 단축 텍스트를 보냅니다"
+
+msgid "Leave draft text, media, and viewport marks in the composer"
+msgstr ""
 
 msgid "Converting handwriting…"
 msgstr "필기 변환 중…"
@@ -26565,6 +26880,12 @@ msgstr ""
 msgid "The account has no plan: ask for a subscription instead of an upgrade"
 msgstr ""
 
+msgid "Not enough memory to separate mesh"
+msgstr ""
+
+msgid "Not enough memory to allocate the bake pixel buffer"
+msgstr ""
+
 msgid "Add a Paint Layer in the Layers panel to start painting"
 msgstr "칠하기를 시작하려면 레이어 패널에서 페인트 레이어를 추가하세요"
 
@@ -27603,6 +27924,12 @@ msgstr ""
 "\n"
 "이 이미지나 비디오 바로 위에서 이름을 직접 편집합니다. Enter 키로 적용하고, Escape 키로 이전 이름을 유지합니다."
 
+msgid ""
+"Result View\n"
+"\n"
+"Show this result as the cut-out, the mask in black and white, or the original image with the mask drawn over it."
+msgstr ""
+
 msgid "Model unavailable"
 msgstr ""
 
@@ -27638,9 +27965,6 @@ msgstr ""
 "편집\n"
 "\n"
 "이 노드의 설정과 프롬프트를 표시하여 조정하고 다시 실행할 수 있게 합니다."
-
-msgid "Describe your idea…"
-msgstr "아이디어를 설명하세요…"
 
 msgid ""
 "Prompt\n"
@@ -27990,6 +28314,27 @@ msgstr "템플릿을 놓은 위치에 편집 가능한 노드를 배치합니다
 msgid "Template to place"
 msgstr "배치할 템플릿"
 
+msgid "Show the next node templates"
+msgstr ""
+
+msgid "Show the previous node templates"
+msgstr ""
+
+msgid "Scroll the node templates"
+msgstr ""
+
+msgid "Scroll Node Templates"
+msgstr ""
+
+msgid "Delta"
+msgstr "델타"
+
+msgid "Wheel notches, positive scrolls toward the end"
+msgstr ""
+
+msgid "Bring the next cut-off template into view: 1 forward, -1 back"
+msgstr ""
+
 msgid "Nothing to play: not a video"
 msgstr ""
 
@@ -28253,9 +28598,6 @@ msgstr "에이전트 패널 스크롤"
 
 msgid "Scroll the parallel agent cards"
 msgstr "병렬 에이전트 카드를 스크롤합니다"
-
-msgid "Delta"
-msgstr "델타"
 
 msgid "Scroll steps; positive scrolls towards later agents"
 msgstr "스크롤 단계입니다. 양수이면 이후 에이전트 쪽으로 스크롤합니다"
@@ -28861,6 +29203,9 @@ msgid "Reveal Scenes Drawer"
 msgstr ""
 
 msgid "Slide out the scene tabs without toggling an open drawer"
+msgstr ""
+
+msgid "Optional ID session_uid of the scene card to bring into view"
 msgstr ""
 
 msgid "Toggle Scenes Drawer"

@@ -259,7 +259,8 @@ class TestAnnotationUnavailableIsVisible:
         import inspect
         text = inspect.getsource(scribble_mode)
         assert "no 3D viewport is open" in text
-        assert "camera view" in text
+        # Camera view is no longer a refusal: the capture frames the region.
+        assert "camera view" not in text
         assert "get_notification_store" in text
         assert 'id="scribble_annotation_unavailable"' in text
 

@@ -2926,15 +2926,20 @@ class FbxImportHelperNode:
             view_layer.objects.active = arm
             is_hidden = arm.hide_viewport
             arm.hide_viewport = False  # Can't switch to Edit mode hidden objects...
-            bpy.ops.object.mode_set(mode='EDIT')
+            # MIXAR-2262: `object.mode_set` decides from the context's active object but switches the
+            # view layer's. Under a caller's `temp_override(active_object=...)` the two differ, so the
+            # OBJECT switch was skipped, the armature stayed in Edit mode with no pose bones and the
+            # first `pose.bones[...]` lookup raised KeyError. Pin the context's active object to `arm`.
+            with bpy.context.temp_override(active_object=arm):
+                bpy.ops.object.mode_set(mode='EDIT')
 
-            for child in self.children:
-                if child.ignore:
-                    continue
-                if child.is_bone:
-                    child.build_skeleton(self, Matrix(), settings)
+                for child in self.children:
+                    if child.ignore:
+                        continue
+                    if child.is_bone:
+                        child.build_skeleton(self, Matrix(), settings)
 
-            bpy.ops.object.mode_set(mode='OBJECT')
+                bpy.ops.object.mode_set(mode='OBJECT')
 
             arm.hide_viewport = is_hidden
 

@@ -1257,6 +1257,12 @@ void block_direction_set(Block *block, char direction);
 void block_flag_enable(Block *block, int flag);
 void block_flag_disable(Block *block, int flag);
 void block_translate(Block *block, float x, float y);
+/**
+ * Mixar: scale every button's horizontal extent about `x_origin` by `factor`, for a laid-out
+ * block that must become narrower without being drawn again. Only suits layouts whose widths
+ * are proportional (rows, columns and splits), as the splash menu's are.
+ */
+void block_mixar_scale_x(Block *block, float x_origin, float factor);
 
 int button_return_value_get(Button *but);
 

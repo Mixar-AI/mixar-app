@@ -39,14 +39,6 @@ def test_scene_gen_clear_all_clears_all_job_state_maps():
         assert f"self.{attr}.clear()" in source
 
 
-def test_scene_segment_completed_requests_are_pruned():
-    source = read_src("moodboard/core/scene_segment_requests.py")
-
-    assert "state.requests.pop(request.request_id, None)" in source
-    assert "state.requests.pop(request_id, None)" in source
-    assert "request.callback = None" in source
-
-
 def test_dither_early_returns_recover_composite_settings():
     source = read_src("paint/ui/bake/utils/compositor_effects.py")
     tree = ast.parse(source)

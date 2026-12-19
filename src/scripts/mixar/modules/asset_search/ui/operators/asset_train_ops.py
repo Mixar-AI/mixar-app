@@ -11,9 +11,7 @@ with UPLOADING inserted only when uploads cannot be streamed.
 This module is the modal state machine and its lifecycle; the phases live
 beside it — ``asset_train_render_phase`` (planning, in-process ticks,
 completion/cancel), ``asset_train_worker_phase`` (the headless fan-out) and
-``asset_train_upload_phase`` (streamed and barrier uploads). Small plans render
-in-process, a few assets per timer tick (embedded-preview reuse makes most
-instant); large plans render across HEADLESS WORKER processes
+``asset_train_upload_phase`` (streamed and barrier uploads). Plans render across HEADLESS WORKER processes
 (core/preview_worker) so the app never freezes. Batches upload WHILE rendering
 continues (core/train_stream). State PropertyGroups live in
 ui/properties/training_props.py.
@@ -21,16 +19,18 @@ ui/properties/training_props.py.
 
 import threading
 import time
+import weakref
 
 import bpy
 from bpy.types import Operator
 
 from mixar.config.logging_config import get_logger
-from mixar.modules.asset_search.core import preview_worker
+from mixar.modules.asset_search.core import library_scan, preview_worker
 from mixar.modules.asset_search.core.train_api import prepare_api
 from mixar.modules.asset_search.core.train_support import (
     W_RENDER_END,
     W_SCAN_END,
+    UploadProgress,
     fmt_duration,
 )
 from mixar.modules.common.i18n import iface_, n_, rpt_
@@ -52,7 +52,6 @@ class MIXIE_OT_train_asset_model(Operator):
     _timer = None
     _phase = 'INIT'
     _bg_thread = None
-    _bg_result = None
     _scan_metadata = None
     _train_mode = "full"
     _removed_assets = []
@@ -73,10 +72,6 @@ class MIXIE_OT_train_asset_model(Operator):
     _worker_failures = []
     _render_started_at = 0.0
     _started_at = 0.0
-    # Upload progress fields written by the post_batches thread:
-    _upload_done = 0
-    _upload_total = 0
-    _upload_embedded = 0
 
     # Set True by the auto-train scheduler (enrollment change / file load /
     # generation drain). Suppresses the "nothing to do" panel summary so a
@@ -114,9 +109,11 @@ class MIXIE_OT_train_asset_model(Operator):
         state.cancel_requested = False
         state.last_summary = ""
 
+        self._scan = None
+        self._progress = UploadProgress()
+        self._backfill = None
         self._phase = 'INIT'
         self._bg_thread = None
-        self._bg_result = None
         self._scan_metadata = None
         self._train_mode = "full"
         self._removed_assets = []
@@ -131,9 +128,6 @@ class MIXIE_OT_train_asset_model(Operator):
         self._stream_uploads = False
         self._worker_failures = []
         self._started_at = time.time()
-        self._upload_done = 0
-        self._upload_total = 0
-        self._upload_embedded = 0
 
         wm = context.window_manager
         self._timer = wm.event_timer_add(0.1, window=context.window)
@@ -149,6 +143,7 @@ class MIXIE_OT_train_asset_model(Operator):
 
         if self._phase == 'INIT':
             state.phase_text = n_("Scanning libraries…")
+            self._scan = library_scan.start_scan(context)
             self._phase = 'SCANNING'
             self._redraw(context)
             return {"RUNNING_MODAL"}
@@ -160,9 +155,20 @@ class MIXIE_OT_train_asset_model(Operator):
     # ------------------------------------------------------------------ #
 
     def _handle_scanning(self, context, state):
-        from .asset_search_ops import _scan_asset_library_metadata
-
-        self._scan_metadata = _scan_asset_library_metadata(context)
+        if state.cancel_requested:
+            self._scan.cancelled.set()
+            self._finish(context, success=False, message="Training cancelled — nothing was changed")
+            return {"CANCELLED"}
+        if not self._scan.done.is_set():
+            return {"RUNNING_MODAL"}
+        # An incomplete inventory must never turn into embedding deletions.
+        if not self._scan.valid(context) or self._scan.failures:
+            from mixar.modules.asset_search.core.train_support import set_failures
+            if self._scan.valid(context):
+                set_failures(state, self._scan.failures)
+            self._finish(context, success=False, message="Could not check status")
+            return {"CANCELLED"}
+        self._scan_metadata = self._scan.metadata
         if not self._scan_metadata and not self.auto:
             from mixar.modules.asset_search.core.library_enrollment import (
                 enrolled_names,
@@ -183,9 +189,8 @@ class MIXIE_OT_train_asset_model(Operator):
         state.progress = W_SCAN_END
         state.phase_text = iface_("Checking what's new ({count} assets scanned)…").format(
             count=len(self._scan_metadata))
-        self._bg_result = None
         self._bg_thread = threading.Thread(
-            target=prepare_api, args=(self._scan_metadata, self), daemon=True,
+            target=prepare_api, args=(self._scan_metadata, weakref.proxy(self._progress)), daemon=True,
         )
         self._bg_thread.start()
         self._phase = 'PREPARING'
@@ -193,10 +198,15 @@ class MIXIE_OT_train_asset_model(Operator):
         return {"RUNNING_MODAL"}
 
     def _handle_preparing(self, context, state):
+        if state.cancel_requested:
+            self._finish(context, success=False, message="Training cancelled — nothing was changed")
+            return {"CANCELLED"}
         if self._bg_thread and self._bg_thread.is_alive():
             return {"RUNNING_MODAL"}
-
-        res = self._bg_result or {}
+        if not self._scan.valid(context):
+            self._finish(context, success=False, message="Training cancelled — nothing was changed")
+            return {"CANCELLED"}
+        res = self._progress._bg_result or {}
         scanned = len(self._scan_metadata or [])
         if not res.get("success"):
             logger.warning("[Asset Training] Prepare failed: %s — full train",
@@ -325,22 +335,11 @@ class MIXIE_OT_train_asset_model(Operator):
             except Exception:
                 pass
             self._session = None
-        if self._worker is not None:
-            preview_worker.stop(self._worker)
-            preview_worker.cleanup(self._worker)
-            self._worker = None
-        # An uploader thread still reading previews must not race the rmtree
-        # below. WAITING only finishes once the thread is dead; the error and
-        # stall paths land here with it alive, so drop and wait it out.
         self._stop_upload_stream(drop=True)
         self._stream = None
-        if self._bg_thread is not None and self._bg_thread.is_alive():
-            self._bg_thread.join(timeout=5.0)
-        # The run is over either way — the preview JPEGs have been uploaded,
-        # discarded, or abandoned, so the directory goes with it.
-        if self._image_dir:
-            preview_worker.cleanup(self._image_dir)
-            self._image_dir = None
+        preview_worker.retire(self._worker, self._image_dir, self._bg_thread, self._backfill)
+        self._progress = None
+        self._worker = self._image_dir = self._scan = self._launch = None
         clear_render_filter()
 
         state = context.scene.mixie_asset_training
@@ -372,7 +371,6 @@ class MIXIE_OT_train_asset_model(Operator):
             wm.event_timer_remove(self._timer)
             self._timer = None
         self._bg_thread = None
-        self._bg_result = None
         self._scan_metadata = None
         self._removed_assets = []
         self._metadata_checksum = None

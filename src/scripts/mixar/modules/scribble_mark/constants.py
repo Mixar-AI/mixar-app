@@ -322,7 +322,8 @@ ANNOTATED_IMAGE_NAME = "mixar_mark_frame_annotated"
 MARK_INK_WIDTH = 3.0
 
 #: Scrim laid over the frozen frame so it reads as paused, not merely idle.
-MARK_SCRIM_COLOR = (0.02, 0.03, 0.04, 0.18)
+#: Kept light: the frame must stay clearly readable to draw on.
+MARK_SCRIM_COLOR = (0.02, 0.03, 0.04, 0.25)
 
 #: Marks stay drawn while the freeze is up. Sending lowers the freeze, so the
 #: ink comes off the viewport and the count on the toolbar toggle becomes the

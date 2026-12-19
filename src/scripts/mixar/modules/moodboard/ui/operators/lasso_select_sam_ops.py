@@ -74,8 +74,9 @@ def _create_segment_from_mask(
         segment = img_item.segments.add()
         segment.mask_image = mask_img
         segment.active = True
-        # Keep the source artwork visible after SAM3 refinement while leaving
-        # a magenta boundary so each original lasso remains identifiable.
+        # The result shows on its own card; the source keeps no overlay. The
+        # outline is still stored for older consumers and the overlay view.
+        segment.on_result_card = True
         segment.show_overlay = True
         segment.outline_only = True
         if outline_points:
@@ -84,6 +85,9 @@ def _create_segment_from_mask(
         segment.name = segment_name
 
         recomposite_display_image(img_item)
+        from ...core.mask_result_card import add_mask_result_card
+
+        add_mask_result_card(scene, img_item, mask_bytes)
 
         # Multi Lasso Mask node action: spawn one connected MASK_DETAIL node per
         # refined loop. Best-effort — a node failure must not abort segmentation.
@@ -284,7 +288,7 @@ def _build_lasso_mask(img_item, points):
 
 
 class MIXIE_OT_lasso_select_sam(Operator):
-    """Refine lasso selection using SAM"""
+    """Refine the lasso selection into a clean cut-out with AI"""
     bl_idname = "mixie.lasso_select_sam"
     bl_label = "Refine Selection"
     bl_options = {'REGISTER'}

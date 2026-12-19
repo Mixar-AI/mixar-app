@@ -34,6 +34,7 @@ set(SRC
   bpy_audaspace.cc
   bpy_mixar_capture.cc
   bpy_mixar_stall_watchdog.cc
+  bpy_rna_node_liveness.cc
   bpy_capi_utils.cc
   bpy_cli_command.cc
   bpy_driver.cc
@@ -107,6 +108,7 @@ set(SRC
   bpy_rna_callback.hh
   bpy_mixar_stall.hh
   bpy_mixar_pycache.hh
+  bpy_rna_node_liveness.hh
   bpy_rna_context.hh
   bpy_rna_data.hh
   bpy_rna_driver.hh
@@ -125,6 +127,10 @@ set(SRC
   ../BPY_extern_python.hh
   ../BPY_extern_run.hh
 )
+
+if(APPLE)
+  list(APPEND SRC bpy_mixar_agent_activity.mm)
+endif()
 
 set(LIB
   PRIVATE bf::blenkernel

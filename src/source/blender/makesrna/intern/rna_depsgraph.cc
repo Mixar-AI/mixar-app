@@ -431,6 +431,12 @@ static void rna_Depsgraph_object_instances_end(CollectionPropertyIterator *iter)
     DEG_iterator_objects_end(&di->iter);
 
 #  ifdef WITH_PYTHON
+    /* MIXAR-2205 begin */
+    /* `inst.object` of an instance is this iterator's temporary object, freed just below with
+     * the iterator: invalidate what Python still holds of it (`inst.object.matrix_world` kept
+     * past the loop read freed memory), as freeing a real ID does. */
+    BPY_id_release(&data->temp_dupli_object.id);
+    /* MIXAR-2205 end */
     if (di->py_instance) {
       BPY_DECREF_RNA_INVALIDATE(di->py_instance);
     }

@@ -10,8 +10,8 @@ and the quit are stubbed and telemetry is muted, so nothing installs, quits or
 reports. Every patch is restored at the end.
 
 1. Restart & Update (the operator) with another Mixar window, a Claude-hosted
-   connector and an abandoned connector: the abandoned one is ended, the
-   "Close other apps to update" toast names the other two.
+   connector and an abandoned connector: the window is named, the connectors
+   stay up. A live connector that refuses to exit is named for its host.
 2. Only Mixar's own background work: the "Finishing background work" toast
    with Cancel, one poll timer. A real click on Cancel stops it; "Mixar
    Update Ready" returns.
@@ -23,28 +23,32 @@ import os
 from pathlib import Path
 import sys
 
-sys.path.insert(0, str(Path(os.environ['QA_HARNESS']) / 'scenarios'))
+if 'QA_HARNESS' in os.environ:
+    sys.path.insert(0, str(Path(os.environ['QA_HARNESS']) / 'scenarios'))
 from lib import ScenarioFail, run_scenario
 
 SETUP = r"""
-import bpy, os, sys, types
-from mixar.modules.common.analytics import update_events
+import bpy, os, sys, tempfile, types
+from mixar.modules.common.render_worker import supervisor
 from mixar.modules.common.updates.core import (
-    app_paths, install_flow, install_gate, installer, result_report, staging, win_processes)
+    app_paths, install_flow, install_gate, installer, install_start, result_report, staging, win_processes)
 from mixar.modules.common.updates.core.state import UpdateInfo, get_update_state
 from mixar.modules.common.notifications.store import get_notification_store
 
 q = types.ModuleType('qa_update_gate')
 sys.modules['qa_update_gate'] = q
 q.saved = [(install_gate, '_is_windows'), (installer, 'check_eligibility'),
-           (installer, 'begin_install'), (win_processes, '_process_table'),
+           (install_start, 'start_helper'), (supervisor, 'workers'), (win_processes, '_process_table'),
            (win_processes, 'terminate'), (install_flow, '_quit'),
-           (install_flow, '_quit_watchdog'), (update_events, 'capture_update_started'),
+           (install_flow, '_quit_watchdog'), (staging, 'resolve_staging_dir'), (staging, 'result_dirs'),
            (result_report, '_capture_result')]
 q.saved = [(owner, name, getattr(owner, name)) for owner, name in q.saved]
 q.install_dir = r'C:\Program Files\Mixar'
 q.own = os.getpid()
 q.table, q.ended, q.began = [], [], []
+q.active, q.refuse = None, None
+supervisor.workers = lambda: ({'preview': {'pid': q.active, 'job': 'preview-job', 'alive': True}}
+                              if q.active else {})
 
 def row(pid, ppid, name, path, created, window=False):
     return {'pid': pid, 'ppid': ppid, 'name': name, 'path': path,
@@ -58,10 +62,12 @@ class Helper:
     def kill(self): pass
 
 def begin_install(**kwargs):
-    q.began.append(kwargs.get('signer_thumbprint'))
+    q.began.append(kwargs.get('signer'))
     return Helper()
 
 def terminate(holder):
+    if holder.pid == q.refuse:
+        return False
     q.ended.append(holder.pid)
     return True
 
@@ -69,15 +75,17 @@ location = app_paths.InstallLocation(q.install_dir, True, '', kind='msi')
 install_gate._is_windows = lambda: True
 installer.check_eligibility = lambda info: installer.Eligibility(
     True, location=location, extension='.msi')
-installer.begin_install = begin_install
+install_start.start_helper = begin_install
 win_processes._process_table = lambda: list(q.table)
 win_processes.terminate = terminate
 install_flow._quit = lambda: None
 install_flow._quit_watchdog = lambda: None
-update_events.capture_update_started = lambda *a, **k: None
 result_report._capture_result = lambda *a, **k: None
 
-q.staging = staging.resolve_staging_dir().path
+q.directory = tempfile.TemporaryDirectory()
+q.staging = q.directory.name
+staging.resolve_staging_dir = lambda: staging.StagingDir(q.staging, False)
+staging.result_dirs = lambda resolved: [resolved]
 msi = os.path.join(q.staging, 'Mixar-9.9.9.msi')
 open(msi, 'wb').write(b'MIXAR_QA_ONLY')
 state = get_update_state()
@@ -128,11 +136,7 @@ q = sys.modules.pop('qa_update_gate', None)
 if q is not None:
     for owner, name, value in q.saved:
         setattr(owner, name, value)
-    for name in ('Mixar-9.9.9.msi', 'update-result.txt'):
-        try:
-            os.remove(os.path.join(q.staging, name))
-        except OSError:
-            pass
+    q.directory.cleanup()
 install_gate.cancel_wait() if install_gate.is_waiting() else None
 get_update_state().set_idle()
 get_notification_store().clear_all()
@@ -164,11 +168,14 @@ def run(qa):
     out = Path(os.environ['QA_SCENARIO_OUT']).resolve()
     out.mkdir(parents=True, exist_ok=True)
     mixar, python = r'C:\Program Files\Mixar\mixar.exe', r'C:\Program Files\Mixar\5.2\python\bin\python.exe'
+    qa.wait("hasattr(bpy.context.scene, 'mixie_chat_messages') and "
+            "'restart_to_update' in dir(bpy.ops.mixar)", timeout=120)
+    qa.dismiss_splash()
     verdict = {'setup': qa.eval(SETUP)}
     if verdict['setup']['dirty']:
         raise ScenarioFail('the QA file is dirty: Restart & Update would refuse to run')
     try:
-        # 1. Programs to close, plus an abandoned connector that is ended.
+        # 1. Another window blocks the update before any connector is ended.
         own = qa.eval("import os; result = os.getpid()")
         _table(qa, (2001, 1, 'mixar.exe', mixar, 5, True),
                (2100, 1, 'Claude.exe', r'C:\Users\u\AppData\Local\AnthropicClaude\Claude.exe', 3),
@@ -177,17 +184,24 @@ def run(qa):
                (2200, 99999, 'python.exe', python, 30))
         verdict['close_apps_op'] = qa.eval(CLICK)
         toast = verdict['close_apps'] = _toast(qa)
-        if toast['title'] != 'Close other apps to update' or toast['ended'] != [2200]:
+        if toast['title'] != 'Close other apps to update' or toast['ended']:
             raise ScenarioFail(f'close-apps: {toast}')
-        for line in ('Another Mixar window', 'Claude (using the Mixar connector)'):
-            if line not in toast['body']:
-                raise ScenarioFail(f'close-apps toast lacks {line!r}: {toast}')
+        if 'Another Mixar window' not in toast['body'] or 'Claude' in toast['body']:
+            raise ScenarioFail(f'close-apps must name only the other window: {toast}')
         if toast['polling'] or toast['began'] or toast['install_state'] != 'ready':
             raise ScenarioFail(f'close-apps must not wait or install: {toast}')
         qa.snap(str(out / 'update-close-apps.png'))
 
-        # 2. Only our own background work: wait, then Cancel.
-        background = [(2300, own, 'mixar.exe', mixar, 20), (2301, 99999, 'mixar.exe', mixar, 40)]
+        qa.eval("import sys; q = sys.modules['qa_update_gate']; q.refuse = 2102; "
+                "q.table[:] = [r for r in q.table if r['pid'] not in (2001, 2200)]; result = True")
+        qa.eval(CLICK)
+        toast = verdict['connector_refused'] = _toast(qa)
+        if 'Claude (using the Mixar connector)' not in toast['body'] or toast['began']:
+            raise ScenarioFail(f'connector refusal lacks its host app: {toast}')
+
+        # 2. An active render job remains the user’s to finish: wait, then Cancel.
+        qa.eval("import sys; sys.modules['qa_update_gate'].active = 2300; result = True")
+        background = [(2300, own, 'mixar.exe', mixar, 20)]
         _table(qa, *background)
         verdict['wait_op'] = qa.eval(CLICK)
         toast = verdict['waiting'] = _toast(qa)
@@ -208,6 +222,7 @@ def run(qa):
         # 3. Wait again; the work ends and the poll continues by itself.
         verdict['rewait_op'] = qa.eval(CLICK)
         _table(qa)
+        qa.eval("import sys; sys.modules['qa_update_gate'].active = None; result = True")
         qa.wait("__import__('sys').modules['qa_update_gate'].began", timeout=15)
         toast = verdict['continued'] = _toast(qa)
         if toast['began'] != ['AB' * 20] or toast['install_state'] != 'installing':

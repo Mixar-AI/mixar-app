@@ -25,3 +25,10 @@ the user's main thread is free while it works.
 Nothing here imports ``bpy`` at module level except :mod:`snapshot` and the
 child modules, so the process logic is testable outside Blender.
 """
+
+
+def active_worker_jobs():
+    from . import supervisor
+
+    return {worker["pid"]: bool(worker["job"] or supervisor._queue.get(kind))
+            for kind, worker in supervisor.workers().items() if worker["alive"]}

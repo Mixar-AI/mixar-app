@@ -10,7 +10,6 @@ from unittest.mock import MagicMock
 
 def _install_bpy_stubs():
     """Install minimal bpy stub hierarchy into sys.modules."""
-    bpy_mock = MagicMock(name='bpy')
     # Register top-level and all known sub-modules that Mixar code imports.
     stub_names = [
         'bpy', 'bpy.types', 'bpy.props', 'bpy.utils', 'bpy.app',
@@ -33,9 +32,14 @@ def _install_bpy_stubs():
     # @persistent must stay a transparent decorator, or every decorated
     # handler imports as a MagicMock and can never be exercised in tests.
     sys.modules['bpy.app.handlers'].persistent = lambda func: func
-    # Ensure top-level 'bpy' is the same mock (not two separate ones)
-    if 'bpy' not in sys.modules:
-        sys.modules['bpy'] = bpy_mock
+    # Keep frequently patched RNA namespaces on the mock itself. Pytest
+    # restores instance attributes from __dict__; deleting a dynamic
+    # MagicMock child during teardown otherwise hides it from later tests.
+    bpy = sys.modules['bpy']
+    bpy.context = sys.modules['bpy.context']
+    bpy.data = sys.modules['bpy.data']
+    bpy.data.objects.get = MagicMock(name="bpy.data.objects.get")
+    bpy.app.timers.is_registered = MagicMock(name="bpy.app.timers.is_registered")
 
 
 _install_bpy_stubs()

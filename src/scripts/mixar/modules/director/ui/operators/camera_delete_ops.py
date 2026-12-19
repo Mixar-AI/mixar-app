@@ -4,7 +4,6 @@
 
 """Delete a camera from the "My Cameras" card."""
 
-import bpy
 from bpy.props import StringProperty
 from bpy.types import Operator
 
@@ -35,11 +34,11 @@ class MIXAR_OT_director_delete_camera(Operator):
         return context.window_manager.invoke_confirm(self, event)
 
     def execute(self, context):
-        camera = bpy.data.objects.get(self.camera_name)
+        camera = context.scene.objects.get(self.camera_name)
         if camera is None or camera.type != 'CAMERA':
             # The row's name is read at draw time; by the time the click
             # lands the camera may already be gone (outliner, a script).
-            self.report({'WARNING'}, "That camera is no longer in the file")
+            self.report({'WARNING'}, "That camera is no longer in the scene")
             return {'CANCELLED'}
         name = camera.name
         try:

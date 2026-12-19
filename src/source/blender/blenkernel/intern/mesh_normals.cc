@@ -81,12 +81,11 @@ Span<float3> NormalsCache::get_span() const
 
 void NormalsCache::store_varray(const VArray<float3> &data)
 {
-  if (data.is_span()) {
-    this->data = data.get_internal_span();
-  }
-  else {
-    data.materialize(this->ensure_vector_size(data.size()));
-  }
+  /* MIXAR-2270 begin */
+  /* Mesh copies share this cache. Attribute storage can detach independently on writable
+   * access, leaving a borrowed span pointing into another mesh's mutable or freed array. */
+  data.materialize(this->ensure_vector_size(data.size()));
+  /* MIXAR-2270 end */
 }
 
 void NormalsCache::store_vector(Vector<float3> &&data)

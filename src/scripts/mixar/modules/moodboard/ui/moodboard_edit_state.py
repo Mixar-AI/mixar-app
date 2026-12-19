@@ -132,7 +132,7 @@ class MoodboardEditToolState(PropertyGroup):
     )
     box_select_has_selection: BoolProperty(
         name="Box Select Has Selection",
-        description="Whether a valid box selection exists for SAM processing",
+        description="Whether a valid box selection exists for AI segmentation",
         default=False,
         options={'SKIP_SAVE'},
     )
@@ -146,7 +146,7 @@ class MoodboardEditToolState(PropertyGroup):
     )
     lasso_select_has_selection: BoolProperty(
         name="Lasso Select Has Selection",
-        description="Whether a valid lasso selection exists for SAM refinement",
+        description="Whether a valid lasso selection exists for AI refinement",
         default=False,
         options={'SKIP_SAVE'},
     )

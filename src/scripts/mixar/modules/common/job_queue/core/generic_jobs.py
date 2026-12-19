@@ -18,7 +18,7 @@ from mixar.config.logging_config import get_logger
 from mixar.modules.common.i18n import n_
 from .job import FAILED_BACKEND_STATUSES, Job, JobState
 from .image_results import download_images_to_moodboard
-from .helpers import extract_image_name, extract_image_urls
+from .helpers import extract_image_name, extract_image_urls, extract_svg_urls
 
 logger = get_logger(__name__)
 
@@ -153,6 +153,8 @@ class SyncImageJob(Job):
     _on_imported_hook: Optional[Callable] = field(default=None, repr=False)
 
     _image_urls: List[str] = field(default_factory=list, repr=False)
+    # Vector files an ``svg`` image task returned beside its PNG preview.
+    svg_urls: List[str] = field(default_factory=list, repr=False)
     # Backend-suggested display name (model-generated for Gemini image gen).
     # Used only when no explicit base_name was provided.
     _server_image_name: str = field(default="", repr=False)
@@ -184,6 +186,7 @@ class SyncImageJob(Job):
         if status == "DONE" and isinstance(result, dict):
             self._image_urls = extract_image_urls(result)
             self._server_image_name = extract_image_name(result)
+            self.svg_urls = extract_svg_urls(result)
 
         if not self.backend_job_id and not self._image_urls:
             raise ValueError("Enqueue response missing job_id")
@@ -212,6 +215,7 @@ class SyncImageJob(Job):
             if isinstance(result, dict):
                 self._image_urls = extract_image_urls(result)
                 self._server_image_name = extract_image_name(result)
+                self.svg_urls = extract_svg_urls(result)
             return ("DONE", [])
         if status in FAILED_BACKEND_STATUSES:
             self.error = (inner.get("error") or self.fail_message)

@@ -62,6 +62,21 @@ bool director_walk_aim(float4x4 &matrix, float dx, float dy);
 struct Object *director_move_camera(struct Scene *scene, bool *r_locked);
 
 /**
+ * #director_move_camera for a mover that keeps a running WORLD \a matrix
+ * (the Cinema walk) across events, re-resolved before every write so a stale
+ * \a camera is never written through. A camera other than \a camera is
+ * ADOPTED, \a matrix reseeded from its own pose: + Add Camera or a shot
+ * switch makes another camera the directed one, and Navigate is the
+ * session's mode, not one camera's — ending the walk there dropped the
+ * director out of Navigate the moment they added the camera they meant to
+ * fly. Null when nothing can move (no camera, or a locked take): the mover
+ * ends.
+ */
+struct Object *director_follow_move_camera(struct Scene *scene,
+                                           struct Object *&camera,
+                                           float4x4 &matrix);
+
+/**
  * Is \a event's pointer over the free STAGE of the Cinema viewport — the
  * part with no card, dock or header painted on it?
  *

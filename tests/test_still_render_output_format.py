@@ -132,19 +132,6 @@ def test_agent_preview_switches_and_restores_a_video_scene(agent_preview, video_
     assert (video_settings.snapshot(), render.resolution_percentage) == before
 
 
-def test_clipboard_png_switches_and_restores_a_video_scene(video_settings, tmp_path):
-    clipboard = _load("moodboard/core/system_clipboard.py", "system_clipboard_under_test")
-    scene = SimpleNamespace(render=SimpleNamespace(image_settings=video_settings))
-    before = video_settings.snapshot()
-    seen = []
-    image = mock.Mock(channels=4)
-    image.save_render.side_effect = lambda *_a, **_k: seen.append(
-        (video_settings.media_type, video_settings.file_format))
-    clipboard.save_blender_image_to_png(image, str(tmp_path / "c.png"), scene)
-    assert seen == [("IMAGE", "PNG")]
-    assert video_settings.snapshot() == before
-
-
 def _depth_scene(settings, objects):
     render = SimpleNamespace(engine="CYCLES", film_transparent=False, use_compositing=False,
                              resolution_x=1920, resolution_y=1080, resolution_percentage=100,

@@ -332,3 +332,19 @@ def test_finish_is_scoped_to_the_current_attempt(env):
     assert sign_in.finish_sign_in(a2) is True
     assert sign_in.finish_sign_in(a2) is False
     assert sign_in.sign_in_pending() is False
+
+
+def test_running_account_is_signed_out_while_session_expired_prompt_is_open(env):
+    env.wm.mixie_chat_is_logged_in = True
+    auth_ops.bpy.context.scene.mixie_chat_user_id = "previous-account"
+
+    def while_prompt_is_open(cancel):
+        assert env.wm.mixie_chat_session_expired
+        assert not env.wm.mixie_chat_is_logged_in
+        assert auth_ops.bpy.context.scene.mixie_chat_user_id == "previous-account"
+        return CANCELLED
+
+    env.outcomes = [while_prompt_is_open]
+    auth_ops._recover_session_background()
+    assert not env.wm.mixie_chat_is_logged_in
+    assert env.browsers == 1

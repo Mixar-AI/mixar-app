@@ -117,6 +117,14 @@ msgid "Character Parts is unavailable in the generation catalog"
 msgstr "Character Parts is unavailable in the generation catalogue"
 
 # derived
+msgid "A grayscale depth map aligned to the image (near is white)"
+msgstr "A greyscale depth map aligned to the image (near is white)"
+
+# derived
+msgid "Image upscale catalog config is incomplete"
+msgstr "Image upscale catalogue config is incomplete"
+
+# derived
 msgid "Model Gen is unavailable in the generation catalog"
 msgstr "Model Gen is unavailable in the generation catalogue"
 
@@ -262,12 +270,12 @@ msgid "Model slug from the catalog (empty = catalog default)"
 msgstr "Model slug from the catalogue (empty = catalogue default)"
 
 # derived
-msgid "Catalog model slug; empty uses the catalog default"
-msgstr "Catalogue model slug; empty uses the catalogue default"
-
-# derived
 msgid "The model's catalog parameters as a JSON object"
 msgstr "The model's catalogue parameters as a JSON object"
+
+# derived
+msgid "Catalog model slug; empty uses the catalog default"
+msgstr "Catalogue model slug; empty uses the catalogue default"
 
 # derived
 msgid "Generation catalog not loaded yet — retry shortly"

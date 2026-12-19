@@ -218,6 +218,17 @@ int chat_ui_mono_font();
  * false only measurement happens. Returns the total height; out_max_width
  * (nullable) receives the widest rendered line. Both the layout and draw passes
  * call this so they agree exactly. */
+/* Consult the same styled runs as the painter. Offsets index the displayed UTF-8 text. */
+struct ChatRunSelection {
+  int start = 0, end = 0;
+  float x = 0, y = 0;
+  int offset = 0;
+  float nearest = -1;
+  void visit(const rctf &bounds, const char *text, int begin, int length, int font,
+             float left, float width, float top, float height);
+};
+void chat_ui_select_unit(const MarkdownSegHit &hit, const char *text, ChatRunSelection &selection);
+const char *chat_ui_rich_plain_text(const char *text);
 float chat_ui_rich_text(const char *text,
                         const rctf *rect,
                         int font_size,
@@ -225,7 +236,8 @@ float chat_ui_rich_text(const char *text,
                         const float color[4],
                         float scale_factor,
                         bool do_draw,
-                        float *out_max_width);
+                        float *out_max_width,
+                        ChatRunSelection *selection = nullptr);
 
 void chat_ui_draw_label(const char *text,
                         float x,
@@ -422,19 +434,23 @@ void chat_ui_draw_markdown(const char *metadata_json,
 
 /* Raw text of the text-bearing segment at `seg_index` (paragraph, heading,
  * code block, quote), or nullptr when out of range or not a text segment.
- * Served from the markdown parse cache; the pointer is only valid until the
- * next parse-cache access, so consume it immediately. Pass `code_only` to
+ * `seg_index` may be a selectable unit (mixie_chat_md_unit): a list item or
+ * a table cell. Served from the markdown parse cache (a table cell from a
+ * static buffer); the pointer is only valid until the next lookup or
+ * parse-cache access, so consume it immediately. Pass `code_only` to
  * restrict to code blocks (the copy chips). */
 const char *chat_ui_markdown_segment_text(const char *metadata_json,
                                           int seg_index,
-                                          bool code_only);
+                                          bool code_only,
+                                          bool display_text = false);
 
 /* Resolve a message's markdown segment text through Scene RNA + the parse
  * cache (mixie_chat_code_copy.cc). Same lifetime caveat as above. */
 const char *mixie_chat_message_segment_text(const bContext *C,
                                             int message_index,
                                             int seg_index,
-                                            bool code_only);
+                                            bool code_only,
+                                            bool display_text = false);
 
 /* Code-block copy chips (mixie_chat_code_copy.cc).
  * Collector: the messages render pass resets the hit list, then brackets
@@ -452,9 +468,19 @@ void mixie_chat_code_hits_set_segment(int seg_index);
  * draw path always passes scale_factor 1.0, so px constants scaled by it
  * would ignore the UI scale entirely. */
 void mixie_chat_code_chip_draw(float right_x, float top_y, float scale_factor, int font_size);
-/* Record the rendered text rect of the current (message, segment) so
- * selection can map clicks against the segment's own text/font/wrap. */
-void mixie_chat_md_seg_record(const rctf *text_rect, bool mono, int font_size);
+/* A selectable markdown unit packed into the segment index that hits and
+ * selection carry: the whole segment (item -1), one list item, or one table
+ * cell (item = row * MARKDOWN_TABLE_MAX_COLS + column). */
+inline int mixie_chat_md_unit(int seg_index, int item)
+{
+  return seg_index | ((item + 1) << 16);
+}
+/* Record the rendered text rect of the current (message, segment[, item]) so
+ * selection can map clicks against that unit's own text/font/wrap. */
+void mixie_chat_md_seg_record(const rctf *text_rect, bool mono, int font_size, int item = -1,
+                              MarkdownTextLayout layout = MarkdownTextLayout::Wrapped);
+/* Text of one table cell (mixie_chat_table.cc); static buffer, see above. */
+const char *chat_ui_table_cell_text(const char *table_text, int item);
 /* Find the recorded rect for (message, segment); false when not drawn. */
 bool mixie_chat_md_seg_find(MixieChatRuntime *rt,
                             int message_index,

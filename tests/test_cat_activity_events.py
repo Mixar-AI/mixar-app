@@ -54,7 +54,7 @@ def fixture(monkeypatch):
     processor = slot_processor.SlotEventProcessor.__new__(slot_processor.SlotEventProcessor)
     processor._reparse_content_markdown = lambda *args, **kwargs: None
     yield scene, bubble, processor, clock
-    SessionManager._active_scenes.discard(scene.name)
+    SessionManager._active_scenes.pop(scene.name, None)
 
 
 @pytest.mark.parametrize(('tool', 'activity'), [('get_scene', 'READING'),
@@ -160,6 +160,20 @@ def _bubble(bubble_id):
                   thinking_active=False, thinking_text='', thinking_collapsed=True,
                   thinking_start_time=0.0, thinking_duration_ms=0, ephemeral='',
                   content='', text='', images_collapsed=False)
+
+
+def test_script_and_stream_activity_after_created_scene_notice_use_reply(fixture):
+    scene, reply, _, _ = fixture
+    notice = _bubble('local-notice:created-scene')
+    scene.mixie_chat_messages.append(notice)
+    steps_recorder.record_step_start(scene, 'r1', 'get_scene')
+    steps_recorder.record_step_end(scene, 'r1', {'success': True})
+    steps_recorder.record_activity(scene, {'call_id': 'call-2', 'tool': 'get_scene',
+                                           'label': 'Read scene', 'status': 'running', 'kind': 'tool'})
+    assert len(reply.step_items) == 2
+    assert reply.step_items[0].status == 'DONE'
+    assert reply.step_items[1].call_id == 'call-2'
+    assert notice.step_items == []
 
 
 def test_script_row_joins_the_bubble_its_activity_opened(fixture):

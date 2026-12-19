@@ -20,6 +20,7 @@ from ..constants import (
     KIND_IMAGE,
     KIND_MODEL,
     KIND_OTHER,
+    KIND_SCENE,
     KIND_TEXT,
     KIND_VIDEO,
     MAX_FOLDERS,
@@ -35,10 +36,11 @@ from .files import publish_set
 from .indexer import index_folder
 from .paths import existing_file
 from .registry import get_registry
+from .server_support import for_server
 
 # Which files earn a manifest line first when a folder is larger than the
 # listing: the material a brief is made of before the rest.
-_KIND_RANK = {KIND_TEXT: 0, KIND_IMAGE: 1, KIND_MODEL: 2, KIND_DOCUMENT: 3,
+_KIND_RANK = {KIND_TEXT: 0, KIND_IMAGE: 1, KIND_MODEL: 2, KIND_SCENE: 2, KIND_DOCUMENT: 3,
               KIND_VIDEO: 4, KIND_AUDIO: 5, KIND_OTHER: 6}
 
 
@@ -133,4 +135,5 @@ def build_folder_context(scene) -> dict:
     folders = [describe_folder(folder_id, label) for (folder_id, _), label in zip(entries, labels)]
     if set_id:
         folders.append(describe_folder(set_id, set_label))
-    return {"version": PROTOCOL_VERSION, "folders": folders}
+    # An older server drops the whole snapshot on a kind it does not know.
+    return {"version": PROTOCOL_VERSION, "folders": [for_server(folder) for folder in folders]}

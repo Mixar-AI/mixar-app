@@ -42,6 +42,15 @@ class MIXAR_PT_theme_preferences(Panel):
         theme = context.preferences.themes[0]
         layout.label(text="Shared across Zen, Engine and Texturing workspaces.")
         layout.operator("mixar.apply_forest_theme", text="Apply Mixar Forest", icon='BRUSH_DATA')
+        wm = context.window_manager
+        if hasattr(wm, "mixar_christmas_theme"):
+            # Registered by agent_bubble (seasonal_theme_props.py); on by
+            # default through the holidays.
+            col = layout.column()
+            col.prop(wm, "mixar_christmas_theme", icon='FREEZE')
+            sub = col.column()
+            sub.active = False
+            sub.label(text="Snow in the Agent island and a Santa hat on its status pill.")
         header, body = layout.panel("mixar_theme_canvases", default_closed=False)
         header.label(text="Workspace Backgrounds")
         if body:

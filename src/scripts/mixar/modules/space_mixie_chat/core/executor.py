@@ -49,7 +49,7 @@ from .executor_result import ExecutionResult  # noqa: F401 — re-exported
 from .sandbox_validator import validate_script_ast
 from .sandbox_transform import SNAPSHOT_FUNC_NAME, snapshot_collection_iterations, snapshot_iterable
 from .sandbox_evaluated import NOTE as EVALUATED_NOTE, may_store_evaluated, restore_original_materials
-from .sandbox_mesh import guard_from_mesh, guard_mesh_conversions
+from .sandbox_mesh import check_bmesh_owner, guard_from_mesh, guard_mesh_conversions
 from .sandbox_editmesh import may_edit_bmesh, refresh_edit_meshes
 from .sandbox_topology import NOTE as TOPOLOGY_NOTE, repair_changed_meshes, snapshot_mesh_sizes
 from .executor_scene_state import SceneStateMixin
@@ -228,8 +228,8 @@ class ScriptExecutor(SceneStateMixin, HandlerCleanupMixin):
             except (RuntimeError, TypeError, AttributeError):
                 logger.debug("mixar_undo_push failed; falling back to ed.undo_push", exc_info=True)
         try:
-            bpy.ops.ed.undo_push(message=message)
-            return True
+            if "FINISHED" in bpy.ops.ed.undo_push(message=message):
+                return True
         except RuntimeError:
             pass
         try:
@@ -237,8 +237,7 @@ class ScriptExecutor(SceneStateMixin, HandlerCleanupMixin):
             if not windows:
                 return False
             with bpy.context.temp_override(window=windows[0]):
-                bpy.ops.ed.undo_push(message=message)
-            return True
+                return "FINISHED" in bpy.ops.ed.undo_push(message=message)
         except (RuntimeError, AttributeError):
             return False
 
@@ -311,6 +310,7 @@ class ScriptExecutor(SceneStateMixin, HandlerCleanupMixin):
         turn_record = self._turn()
         if turn_record is not None and push_undo and not undo_neutral:
             turn_record[2] = True
+        checkpoint_missing = False
         if push_undo and not undo_neutral and self._should_push_undo():
             if self._lane_pin_blocks_push():
                 # The routing pin has the window on a worker lane: a memfile
@@ -319,7 +319,7 @@ class ScriptExecutor(SceneStateMixin, HandlerCleanupMixin):
                 # uncounted: the next MAIN-pinned script pushes the checkpoint.
                 logger.debug("Undo checkpoint skipped: window pinned to a lane scene")
             else:
-                self._push_undo_for_script()
+                checkpoint_missing = not self._push_undo_for_script()
 
         # Snapshot handlers before execution to detect additions
         handler_snapshot = self._snapshot_handlers()
@@ -464,6 +464,7 @@ class ScriptExecutor(SceneStateMixin, HandlerCleanupMixin):
             tree = snapshot_collection_iterations(tree)
             exec_namespace[SNAPSHOT_FUNC_NAME] = snapshot_iterable
             tree = guard_mesh_conversions(tree)
+            exec_namespace["_mixar_check_bmesh_owner"] = check_bmesh_owner
             exec_namespace["_mixar_guard_from_mesh"] = guard_from_mesh
             if time_limit_s:
                 add_stop_checkpoints(tree, script)
@@ -539,6 +540,12 @@ class ScriptExecutor(SceneStateMixin, HandlerCleanupMixin):
 
             # Capture output
             result.output = captured_stdout.getvalue()
+            if checkpoint_missing:
+                result.output = (
+                    "Undo checkpoint unavailable for this edit. "
+                    "Tell the user that their ability to undo this edit is unconfirmed.\n"
+                    + result.output
+                )
             stderr_output = captured_stderr.getvalue()
             if stderr_output:
                 result.output += f"\nStderr:\n{stderr_output}"

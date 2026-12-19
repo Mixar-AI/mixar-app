@@ -49,6 +49,7 @@ PASSIVE_MODALS = frozenset({
     "MIXIE_OT_train_asset_model",
     "MIXIE_OT_search_assets",
     "MIXIE_OT_refresh_asset_status",
+    "MIXIE_OT_refresh_libraries",
     "MIXIE_OT_delete_asset_embeddings",
     "MIXIE_CHAT_OT_snip_image",
     "MIXAR_OT_credits_banner",
@@ -58,6 +59,7 @@ PASSIVE_MODALS = frozenset({
     "MIXAR_OT_agent_engine_card",
     "VIEW3D_OT_workspace_viewer",
     "MIXIE_OT_moodboard_video_player",
+    "MIXIE_OT_moodboard_template_scroll",
 })
 _BUSY_JOBS = ("RENDER", "OBJECT_BAKE", "COMPOSITE")
 _AGENT_WORKING = ("busy", "modifying", "awaiting_input")
@@ -746,14 +748,15 @@ def _report(text: str) -> None:
 # Continue puts the notice back.
 _notice_saved_at: dict = {}
 _continue_sent: dict = {}
+_pending_continue: set[tuple[int, str, str]] = set()
 
 
 def add_continue_notice(scene, session_id: str, saved_at: float, *, reshown: bool = False) -> None:
     """A notice bubble: the agent was working, Continue or Start fresh."""
-    if scene is None or not session_id or not hasattr(scene, "mixie_chat_messages"):
+    if scene is None or not session_id or getattr(scene, "mixie_session_id", "") != session_id:
         return
     telemetry.track("continue_offered", _state.get("offer"), surface="chat", reshown=reshown)
-    _notice_saved_at[scene.name] = saved_at
+    remove_notice(scene)
     stamp = time.strftime("%H:%M", time.localtime(saved_at or _now()))
     title = rpt_("Mixar closed while the agent was working")
     body = rpt_("Your scene is back from the save point at {time}. Continue lets the agent "
@@ -761,6 +764,7 @@ def add_continue_notice(scene, session_id: str, saved_at: float, *, reshown: boo
     content = f"**{title}**\n\n{body}"
     msg = scene.mixie_chat_messages.add()
     msg.bubble_id = f"{BUBBLE_PREFIX}{uuid.uuid4().hex[:8]}"
+    _notice_saved_at[msg.bubble_id] = saved_at
     msg.sender = "AGENT"
     msg.message_type = "AGENT"
     msg.content = content
@@ -789,6 +793,7 @@ def remove_notice(scene) -> None:
     stale = [i for i, m in enumerate(scene.mixie_chat_messages)
              if getattr(m, "bubble_id", "").startswith(BUBBLE_PREFIX)]
     for index in reversed(stale):
+        _notice_saved_at.pop(scene.mixie_chat_messages[index].bubble_id, None)
         scene.mixie_chat_messages.remove(index)
     _redraw()
 
@@ -799,28 +804,51 @@ def dismiss_continue(scene) -> None:
     remove_notice(scene)
 
 
-def continue_deferred(scene_name: str) -> None:
-    """Continue on the next tick (never inside the bubble's click handler)."""
+def continue_deferred(scene, session_id: str, bubble_id: str) -> bool:
+    """Continue once on the next tick, for the exact restored scene and notice."""
+    if not session_id or session_id != scene.mixie_session_id or not bubble_id.startswith(BUBBLE_PREFIX):
+        return False
+    scene_uid = scene.session_uid
+    key = (scene_uid, session_id, bubble_id)
+    if key in _pending_continue:
+        return True
+    _pending_continue.add(key)
+
     def _run():
-        scene = bpy.data.scenes.get(scene_name)
-        if scene is None:
-            return None
-        from mixar.modules.space_mixie_chat.core.parked_resume import send_continue
-        if send_continue(scene, text=CONTINUE_TEXT):
-            sent = next((m.bubble_id for m in reversed(scene.mixie_chat_messages)
-                         if m.sender == "USER"), "")
-            if sent:
-                _continue_sent[sent] = (getattr(scene, "mixie_session_id", "") or "",
-                                        _notice_saved_at.get(scene.name, 0.0), time.monotonic())
-            telemetry.track("continued", _state.get("offer"), surface="chat")
-            remove_notice(scene)
-        else:
-            telemetry.track("continue_blocked", _state.get("offer"), surface="chat")
-            _report(rpt_("The agent can continue once Mixar is connected and the chat is idle. "
-                         "Press Continue again then."))
+        try:
+            target = next((item for item in bpy.data.scenes if item.session_uid == scene_uid), None)
+            if target is None or target.mixie_session_id != session_id:
+                return None
+            messages = target.mixie_chat_messages
+            notice = next((item for item in messages if item.bubble_id == bubble_id), None)
+            if notice is None or not any(action.value == f"{CONTINUE_PREFIX}{session_id}"
+                                         for action in notice.action_items):
+                return None
+            previous = {item.bubble_id for item in messages if item.sender == "USER"}
+            from mixar.modules.space_mixie_chat.core.parked_resume import send_continue
+
+            if send_continue(target, text=CONTINUE_TEXT):
+                sent = next((item.bubble_id for item in reversed(messages)
+                             if item.sender == "USER" and item.bubble_id not in previous), "")
+                if sent:
+                    _continue_sent[sent] = (session_id, _notice_saved_at.get(bubble_id, 0.0),
+                                            time.monotonic())
+                telemetry.track("continued", _state.get("offer"), surface="chat")
+                remove_notice(target)
+            else:
+                telemetry.track("continue_blocked", _state.get("offer"), surface="chat")
+                _report(rpt_("The agent can continue once Mixar is connected and the chat is idle. "
+                             "Press Continue again then."))
+        finally:
+            _pending_continue.discard(key)
         return None
 
-    bpy.app.timers.register(_run, first_interval=0.05)
+    try:
+        bpy.app.timers.register(_run, first_interval=0.05)
+    except Exception:
+        _pending_continue.discard(key)
+        raise
+    return True
 
 
 def continue_refused(scene, command_id: str) -> None:
@@ -831,7 +859,7 @@ def continue_refused(scene, command_id: str) -> None:
     if entry is None:
         return
     telemetry.track("continue_refused", _state.get("offer"), surface="chat")
-    if scene is not None:
+    if scene is not None and scene.mixie_session_id == entry[0]:
         add_continue_notice(scene, entry[0], entry[1], reshown=True)
 
 
@@ -888,7 +916,7 @@ def register() -> None:
     try:
         version = getattr(bpy.app, "version_string", "") or ""
         _state["journal"] = journal.Journal(root, os.getpid(), app_version=version, now=_now(),
-                                            app_session_id=telemetry.app_session_id())
+                                            app_session_id=telemetry.app_session_id(), defer_cleanup=True)
     except Exception as e:  # noqa: BLE001
         logger.warning(f"[RECOVERY] journal unavailable, save points off: {e}")
         return

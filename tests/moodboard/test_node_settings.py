@@ -37,6 +37,7 @@ def popup():
             body.append(item)
     namespace = {
         'math': math,
+        'n_': lambda text: text,
         'integer_window': integer_window,
         'parameter_help': parameter_help,
         'parameter_specs': parameter_specs,

@@ -9,6 +9,7 @@
  * Cached message rendering, interaction state, and cursor updates.
  */
 
+#include <algorithm>
 #include <cmath>
 #include <cstring>
 
@@ -422,16 +423,24 @@ void mixie_chat_render_messages(const bContext *C,
             const char *seg_text = mixie_chat_message_segment_text(
                 C, message_index, rt->sel_md_seg, /*code_only=*/false);
             if (seg_text && seg_text[0] != '\0') {
-              const int sel_font = seg_hit.mono ? chat_ui_mono_font() : BLF_default();
-              BLF_size(sel_font, seg_hit.font_size);
-              const float line_h = seg_hit.mono ?
-                                       float(BLF_height_max(sel_font)) :
-                                       float(BLF_height_max(sel_font)) * 1.15f;
-              chat_ui_draw_text_selection(&seg_hit.text_rect, seg_text,
-                                          smixie->sel_start, smixie->sel_end,
-                                          seg_hit.font_size, sel_font, line_h,
-                                          seg_hit.mono ? BLFWrapMode::HardLimit :
-                                                         CHAT_PROSE_WRAP);
+              if (seg_hit.layout != MarkdownTextLayout::Wrapped) {
+                ChatRunSelection selection;
+                selection.start = std::min(smixie->sel_start, smixie->sel_end);
+                selection.end = std::max(smixie->sel_start, smixie->sel_end);
+                chat_ui_select_unit(seg_hit, seg_text, selection);
+              }
+              else {
+                const int sel_font = seg_hit.mono ? chat_ui_mono_font() : BLF_default();
+                BLF_size(sel_font, seg_hit.font_size);
+                const float line_h = seg_hit.mono ?
+                                         float(BLF_height_max(sel_font)) :
+                                         float(BLF_height_max(sel_font)) * 1.15f;
+                chat_ui_draw_text_selection(&seg_hit.text_rect, seg_text,
+                                            smixie->sel_start, smixie->sel_end,
+                                            seg_hit.font_size, sel_font, line_h,
+                                            seg_hit.mono ? BLFWrapMode::HardLimit :
+                                                           CHAT_PROSE_WRAP);
+              }
             }
           }
         }

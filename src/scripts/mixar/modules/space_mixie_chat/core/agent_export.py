@@ -23,6 +23,7 @@ from __future__ import annotations
 
 import os
 import re
+import stat
 import time
 from contextlib import nullcontext
 
@@ -98,6 +99,26 @@ def _run_operator(fmt: str, filepath: str, use_case: str, animations,
     return status, kwargs, mode, warning
 
 
+def _destination_stat(filepath: str) -> os.stat_result | None:
+    try:
+        return os.stat(filepath)
+    except FileNotFoundError:
+        return None
+
+
+def _file_revision(info: os.stat_result) -> tuple[int, int, int, int, int]:
+    return info.st_dev, info.st_ino, info.st_size, info.st_mtime_ns, info.st_ctime_ns
+
+
+def _require_written_file(filepath: str, before: os.stat_result | None) -> int:
+    after = _destination_stat(filepath)
+    if after is None or not stat.S_ISREG(after.st_mode) or after.st_size <= 0:
+        raise RuntimeError("The exporter did not create a non-empty file")
+    if before is not None and _file_revision(after) == _file_revision(before):
+        raise RuntimeError("The exporter left the previous file unchanged")
+    return after.st_size
+
+
 def scrub_error(exc: BaseException) -> str:
     """Blender's exporters echo absolute paths; drop every path-like word."""
     words = str(exc).replace("\n", " ").split(" ")
@@ -141,9 +162,22 @@ def _telemetry_initiated(context, fmt, via="agent", tool="export_scene"):
         pass
 
 
+def _native_save_required(spec: dict) -> dict | None:
+    if str(spec.get("format") or "").lower().lstrip(".") in {"blend", "mixar"}:
+        return {
+            "success": False,
+            "delivery_status": "native_save_required",
+            "error": "Use File > Save As in Mixar to save an editable project.",
+        }
+    return None
+
+
 def run_export(session_id: str, spec: dict) -> dict:
     """Consume the local destination and export while restoring UI state."""
     filepath = pop_destination(session_id)
+    if result := _native_save_required(spec):
+        clear_repair_cache(session_id)
+        return result
     if not filepath:
         return {"success": False, "error": "No export destination was selected"}
     try:
@@ -163,6 +197,8 @@ def export_to_path(filepath: str, spec: dict, *, via: str = "agent",
     started = time.perf_counter()
     fmt = str(spec.get("format") or "").lower().lstrip(".")
     extension = EXTENSIONS.get(fmt)
+    if result := _native_save_required(spec):
+        return result
     if extension is None or os.path.splitext(filepath)[1].lower() != extension:
         return {"success": False, "error": "Export destination extension mismatch"}
     context = bpy.context
@@ -178,6 +214,7 @@ def export_to_path(filepath: str, spec: dict, *, via: str = "agent",
     counts = {}
     stage = "prepare"
     try:
+        before = _destination_stat(filepath)
         if active and mode != 'OBJECT':
             bpy.ops.object.mode_set(mode='OBJECT')
         # The meshes the preflight resolved (names carried in the spec or
@@ -229,6 +266,8 @@ def export_to_path(filepath: str, spec: dict, *, via: str = "agent",
                     if 'FINISHED' not in status:
                         raise RuntimeError(f"Blender exporter returned {sorted(status)}")
                     stage = "restore_staging"
+        stage = "confirm_write"
+        size = _require_written_file(filepath, before)
         stage = "sanitize"
         # Privacy: custom-property extras would carry Mixar's registered
         # scene state (chat draft, transcript…). A failed strip fails the export.
@@ -238,11 +277,8 @@ def export_to_path(filepath: str, spec: dict, *, via: str = "agent",
             warning = STATIC_WARNINGS[fmt]
             clips = []
         warning = " ".join(w for w in (warning.strip(), web_warning) if w)
-        size = 0
-        try:
-            size = os.path.getsize(filepath)
-        except OSError:
-            pass
+        if extras_stripped:
+            size = _require_written_file(filepath, before)
         stage = "verify"
         verification = verify_export(filepath, fmt, {
             "mesh_count": len(meshes), "armature_count": len(armatures),
@@ -303,8 +339,11 @@ def export_to_path(filepath: str, spec: dict, *, via: str = "agent",
                           # Exception text can contain local paths and asset names.
                           "failure_stage": stage, "error_type": type(exc).__name__,
                           "error_errno": exc.errno if isinstance(exc, OSError) else None})
-        return {"success": False,
-                "error": f"Export failed during {stage} ({type(exc).__name__}): {scrub_error(exc)}"}
+        result = {"success": False,
+                  "error": f"Export failed during {stage} ({type(exc).__name__}): {scrub_error(exc)}"}
+        if stage == "confirm_write":
+            result["delivery_status"] = "write_failed"
+        return result
     finally:
         try:
             if bpy.ops.object.select_all.poll():
@@ -358,6 +397,8 @@ def run_export_to(session_id: str, spec: dict, folder_kind: str = "downloads") -
     """Picker-less export: write ``<suggested_filename>.<ext>`` into the user's
     Downloads (or library / temp) folder, never overwriting, and report the
     basename plus the folder KIND."""
+    if result := _native_save_required(spec):
+        return result
     fmt = str(spec.get("format") or "").lower().lstrip(".")
     extension = EXTENSIONS.get(fmt)
     if extension is None:
@@ -384,6 +425,8 @@ def run_export_to_remembered(session_id: str, request_id: str, spec: dict) -> di
     (see ``export_destination.remember_export_folder``), never overwriting.
     Without such a folder returns ``{"success": False, "remembered": False}``
     with NO error text — the backend then opens the picker. Never a path."""
+    if result := _native_save_required(spec):
+        return {**result, "remembered": False}
     from .export_destination import has_destination, remembered_export_folder, set_destination
     if has_destination(session_id):
         # The picker just parked a path for THIS call (the tool re-runs after its
@@ -407,6 +450,8 @@ def run_export_to_remembered(session_id: str, request_id: str, spec: dict) -> di
 
 def inspect_export(spec: dict) -> dict:
     """RPC entrypoint used before the native save picker is opened."""
+    if result := _native_save_required(spec):
+        return {**result, "ready": False}
     try:
         return run_preflight(spec)
     except Exception as exc:

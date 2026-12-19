@@ -19,24 +19,16 @@ end run
 """
 
 
-def save_blender_image_to_png(image, dest_path: str, scene) -> None:
-    """Save a Blender image to PNG while restoring render output settings."""
-    settings = scene.render.image_settings
-    previous_media_type = getattr(settings, "media_type", None)
-    previous_format = settings.file_format
-    previous_color_mode = settings.color_mode
-    try:
-        # media_type BEFORE file_format: a video-output scene rejects PNG on Blender 5.
-        if previous_media_type is not None:
-            settings.media_type = 'IMAGE'
-        settings.file_format = 'PNG'
-        settings.color_mode = 'RGBA' if image.channels == 4 else 'RGB'
-        image.save_render(dest_path, scene=scene)
-    finally:
-        if previous_media_type is not None:
-            settings.media_type = previous_media_type
-        settings.file_format = previous_format
-        settings.color_mode = previous_color_mode
+def save_blender_image_to_png(image, dest_path: str, scene=None) -> None:
+    """Save a Blender image to PNG with its colours unchanged.
+
+    Never through *scene* (kept for callers): the user's scene renders with
+    the AgX view transform, which washed out every copied picture. The user's
+    render settings are not touched at all.
+    """
+    from mixar.modules.common.utils.image_save import save_image_unchanged
+
+    save_image_unchanged(image, dest_path, "PNG")
 
 
 def _copy_png_to_clipboard_macos(png_path: str) -> None:

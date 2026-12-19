@@ -29,6 +29,7 @@ class Operation:
     #: Job-queue features its scripts may not submit (``blocked_job_features``,
     #: sent only for a connection without media generation).
     blocked_features: frozenset = frozenset()
+    inspection: bool = False
 
 
 _lock = threading.RLock()
@@ -141,7 +142,9 @@ def begin_operation(params):
     if existing_session and sum(session.get_session_id(s) == existing_session for s in scenes) != 1:
         return _failure("scene_unavailable", "Scene session identity is duplicated")
     from mixar.modules.space_mixie_chat.core.scene_identity import adopt_scene
-    adopt_scene(scene)  # Made by a script moments ago: ready, not OFFLINE.
+    inspection = params.get("inspection") is True
+    if not inspection:
+        adopt_scene(scene)  # A write may immediately adopt a newly made tab.
     scene_pointer = _pointer(scene)
     with _lock:
         if operation_id in _retired:
@@ -163,6 +166,8 @@ def begin_operation(params):
         if len(_operations) >= MAX_ACTIVE_OPERATIONS:
             return _failure("operation_limit", "Too many active MCP operations")
         if not session.get_session_id(scene):
+            if inspection:
+                return _failure("scene_unavailable", "Scene identity is still initializing")
             scene.mixie_session_id = str(uuid.uuid4())
         session_id = session.get_session_id(scene)
         # Legacy/lane routing aliases must never become MCP scene identities.
@@ -170,11 +175,12 @@ def begin_operation(params):
             _uuid(session_id)
         except (ValueError, TypeError, AttributeError):
             return _failure("scene_unavailable", "Scene has an unsupported session identity")
-        session.set_state(scene, SessionState.BUSY)
-        if hasattr(scene, "mixie_chat_active_turn_mode"):
-            scene.mixie_chat_active_turn_mode = "AGENT"
+        if not inspection:
+            session.set_state(scene, SessionState.BUSY)
+            if hasattr(scene, "mixie_chat_active_turn_mode"):
+                scene.mixie_chat_active_turn_mode = "AGENT"
         operation = Operation(operation_id, session_id, scene_pointer, scene.name,
-                              _state_generations.get(scene_pointer, 0), time.monotonic() + timeout, blocked)
+                              _state_generations.get(scene_pointer, 0), time.monotonic() + timeout, blocked, inspection)
         _operations[session_id] = operation
     return _receipt(operation)
 
@@ -213,6 +219,14 @@ def authorize_script(session_id, agent_ctx):
                 or context_session != operation.session_id):
             return _failure("mcp_operation_expired", "MCP operation is missing, expired or belongs to another scene")
     return None
+
+
+def is_inspection(session_id, agent_ctx):
+    """Only the owning backend-granted lease can select read-only script handling."""
+    operation_id = (agent_ctx or {}).get(OPERATION_CONTEXT_KEY)
+    with _lock:
+        operation = _operations.get(session_id)
+        return bool(operation and operation.operation_id == operation_id and operation.inspection)
 
 
 def script_scope(session_id, agent_ctx):
@@ -273,6 +287,8 @@ def invalidate_transport(client):
 
 
 def _restore(operation):
+    if operation.inspection:
+        return  # An inspection owns a lease but never changes chat state.
     bpy, session = _runtime()
     from mixar.modules.space_mixie_chat.constants import SessionState
     with _lock:

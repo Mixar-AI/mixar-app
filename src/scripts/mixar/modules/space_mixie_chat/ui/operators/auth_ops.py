@@ -664,15 +664,13 @@ def _reauthenticate() -> None:
                 wm.mixie_chat_session_expired = True
             if attempt is not None and hasattr(wm, 'mixie_chat_login_error'):
                 wm.mixie_chat_login_error = ""
+            wm.mixie_chat_is_logged_in = False
             if guest.is_guest():
-                # A dead guest has no account to re-sign: drop its identity,
-                # or the top bar shows its placeholder address as an account.
-                wm.mixie_chat_is_logged_in = False
                 scene = getattr(bpy.context, 'scene', None)
                 if scene is not None:
                     scene.mixie_chat_user_id = ""
-                from ....common.updates.core.toasts import tag_topbar_redraw
-                tag_topbar_redraw()
+            from ....common.updates.core.toasts import tag_topbar_redraw
+            tag_topbar_redraw()
             if hasattr(wm, 'mixie_chat_is_guest'):
                 wm.mixie_chat_is_guest = False
             sync_pending_flag(wm)

@@ -50,52 +50,22 @@ def test_macos_path_is_an_argv_value_not_applescript_source(monkeypatch):
     assert kwargs == {"check": True, "capture_output": True}
 
 
-@pytest.mark.parametrize("channels, expected_mode", [(4, 'RGBA'), (3, 'RGB')])
-def test_blender_png_export_uses_explicit_scene_and_restores_settings(
-    channels,
-    expected_mode,
-):
+def test_blender_png_export_never_uses_the_user_scene(monkeypatch):
+    """The user's scene renders with AgX, which washed copied images out."""
     module = _load_module()
-    settings = SimpleNamespace(file_format='JPEG', color_mode='BW')
-    scene = SimpleNamespace(
-        render=SimpleNamespace(image_settings=settings),
-    )
+    from mixar.modules.common.utils import image_save
+
     calls = []
-    image = SimpleNamespace(
-        channels=channels,
-        save_render=lambda path, **kwargs: calls.append(
-            (path, kwargs, settings.file_format, settings.color_mode)
-        ),
-    )
+    monkeypatch.setattr(image_save, "save_image_unchanged",
+                        lambda image, path, fmt=None: calls.append((image, path, fmt)))
+    settings = SimpleNamespace(file_format='JPEG', color_mode='BW')
+    scene = SimpleNamespace(render=SimpleNamespace(image_settings=settings))
+    image = SimpleNamespace(channels=4, save_render=lambda *a, **k: pytest.fail("user scene"))
 
     module.save_blender_image_to_png(image, "/tmp/output.png", scene)
 
-    assert calls == [
-        ("/tmp/output.png", {"scene": scene}, 'PNG', expected_mode),
-    ]
-    assert settings.file_format == 'JPEG'
-    assert settings.color_mode == 'BW'
-
-
-def test_blender_png_export_restores_settings_after_failure():
-    module = _load_module()
-    settings = SimpleNamespace(file_format='OPEN_EXR', color_mode='RGB')
-    scene = SimpleNamespace(
-        render=SimpleNamespace(image_settings=settings),
-    )
-
-    def fail(*_args, **_kwargs):
-        assert settings.file_format == 'PNG'
-        assert settings.color_mode == 'RGBA'
-        raise RuntimeError("save failed")
-
-    image = SimpleNamespace(channels=4, save_render=fail)
-
-    with pytest.raises(RuntimeError, match="save failed"):
-        module.save_blender_image_to_png(image, "/tmp/output.png", scene)
-
-    assert settings.file_format == 'OPEN_EXR'
-    assert settings.color_mode == 'RGB'
+    assert calls == [(image, "/tmp/output.png", "PNG")]
+    assert (settings.file_format, settings.color_mode) == ('JPEG', 'BW')
 
 
 def test_temporary_png_is_removed_after_clipboard_copy(monkeypatch, tmp_path):

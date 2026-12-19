@@ -105,7 +105,7 @@ class MIXIE_OT_delete_segment(Operator):
 
 
 class MIXIE_OT_moodboard_upload_to_sam(Operator):
-    """Upload image for AI segmentation"""
+    """Prepare the image for AI segmentation"""
     bl_idname = "mixie.moodboard_upload_to_sam"
     bl_label = "Upload for Segmentation"
     bl_options = {'REGISTER'}

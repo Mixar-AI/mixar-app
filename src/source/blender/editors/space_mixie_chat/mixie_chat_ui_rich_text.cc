@@ -66,12 +66,21 @@ static int rt_parse(const char *text, int base_rt, char *out, unsigned char *sty
       continue;
     }
     out[n] = *p;
-    style_out[n] = (unsigned char)(style | base_rt);
+    if (style_out) {
+      style_out[n] = (unsigned char)(style | base_rt);
+    }
     n++;
     p++;
   }
   out[n] = '\0';
   return n;
+}
+
+const char *chat_ui_rich_plain_text(const char *text)
+{
+  static char plain[RT_MAX_CHARS];
+  rt_parse(text, 0, plain, nullptr);
+  return plain;
 }
 
 static int rt_blf_flags(unsigned char rt)
@@ -157,7 +166,8 @@ float chat_ui_rich_text(const char *text,
                         const float color[4],
                         float scale_factor,
                         bool do_draw,
-                        float *out_max_width)
+                        float *out_max_width,
+                        ChatRunSelection *selection)
 {
   if (out_max_width) {
     *out_max_width = 0.0f;
@@ -194,12 +204,13 @@ float chat_ui_rich_text(const char *text,
 
   /* Inline-code styling. */
   const float code_bg[4] = {0.32f, 0.34f, 0.42f, 0.55f};
-  float code_col[4] = {
-      fminf(color[0] * 0.6f + 0.45f, 1.0f),
-      fminf(color[1] * 0.6f + 0.5f, 1.0f),
-      fminf(color[2] * 0.6f + 0.6f, 1.0f),
-      color[3],
-  };
+  float code_col[4];
+  if (do_draw) {
+    for (int channel = 0; channel < 3; channel++) {
+      code_col[channel] = fminf(color[channel] * 0.6f + 0.45f, 1.0f);
+    }
+    code_col[3] = color[3];
+  }
   const float code_pad = 2.0f * scale_factor;
 
   int i = 0;
@@ -215,6 +226,9 @@ float chat_ui_rich_text(const char *text,
     if (c == ' ' || c == '\t') {
       while (i < n && (buf[i] == ' ' || buf[i] == '\t')) {
         if (pen_x > left) {
+          if (selection) {
+            selection->visit(*rect, " ", i, 1, def_font, pen_x, space_w, line_top, line_h);
+          }
           pen_x += space_w; /* collapse leading spaces at line start */
         }
         i++;
@@ -243,7 +257,7 @@ float chat_ui_rich_text(const char *text,
     }
     i = we;
 
-    if (do_draw) {
+    if (do_draw || selection) {
       const float baseline = line_top - ascender;
       float wx = pen_x;
       for (int j = ws; j < we;) {
@@ -260,7 +274,10 @@ float chat_ui_rich_text(const char *text,
         }
         const float sub_w = BLF_width(font, buf + j, size_t(k - j));
 
-        if (rf & RT_CODE) {
+        if (selection) {
+          selection->visit(*rect, buf + j, j, k - j, font, wx, sub_w, line_top, line_h);
+        }
+        if (do_draw && (rf & RT_CODE)) {
           rctf bg;
           bg.xmin = wx - code_pad;
           bg.xmax = wx + sub_w + code_pad;
@@ -270,9 +287,11 @@ float chat_ui_rich_text(const char *text,
           chat_ui_draw_rounded_rect(&bg, 3.0f * scale_factor, code_bg);
         }
 
-        BLF_color4fv(font, (rf & RT_CODE) ? code_col : color);
-        BLF_position(font, wx, baseline, 0.0f);
-        BLF_draw(font, buf + j, size_t(k - j));
+        if (do_draw) {
+          BLF_color4fv(font, (rf & RT_CODE) ? code_col : color);
+          BLF_position(font, wx, baseline, 0.0f);
+          BLF_draw(font, buf + j, size_t(k - j));
+        }
         if (bf) {
           BLF_disable(font, FontFlags(bf));
         }

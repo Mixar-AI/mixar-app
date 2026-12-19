@@ -100,6 +100,11 @@ class MIXIE_CHAT_OT_send_message(Operator):
         description="Send shortcut text while preserving the main composer draft",
     )
 
+    preserve_composer: bpy.props.BoolProperty(
+        options={'HIDDEN', 'SKIP_SAVE'},
+        description="Leave draft text, media, and viewport marks in the composer",
+    )
+
     @classmethod
     def poll(cls, context):
         """Idle, modifying, awaiting input — or busy: the message joins the
@@ -117,7 +122,11 @@ class MIXIE_CHAT_OT_send_message(Operator):
 
     def execute(self, context):
         from ...core.attachment_validation import pending_video_attachments
-        if model_change_pending(context.scene) or pending_video_attachments(context.scene):
+        if self.preserve_composer and not self.message_override.strip():
+            return {'CANCELLED'}
+        if model_change_pending(context.scene) or (
+            not self.preserve_composer and pending_video_attachments(context.scene)
+        ):
             self.report({'WARNING'}, can_send(context.scene)[1])
             return {'CANCELLED'}
         metrics = get_metrics()
@@ -125,15 +134,13 @@ class MIXIE_CHAT_OT_send_message(Operator):
 
         scene = context.scene
 
-        # Check if Generate mode - delegate to generate_ops
-        if scene.mixie_chat_mode == 'GENERATE':
+        if not self.preserve_composer and scene.mixie_chat_mode == 'GENERATE':
             capture_generate_message(context)
             metrics.stop_timer('send_message_total')
             return generate_ops.execute_generate_mode(self, context)
 
-        # Library mode: the typed text searches the asset library (empty = show
-        # everything); results render as clickable thumbnails, no backend call.
-        if scene.mixie_chat_mode == 'LIBRARY':
+        # Library mode searches locally and renders the results as thumbnails.
+        if not self.preserve_composer and scene.mixie_chat_mode == 'LIBRARY':
             from ...core import library_browse
             capture(EVENT_MESSAGE_SENT, {"mode": "library"}, context=context)
             metrics.stop_timer('send_message_total')
@@ -151,10 +158,10 @@ class MIXIE_CHAT_OT_send_message(Operator):
         # A turn is streaming and the run is open: this message joins it. The
         # streaming turn's loader and bubbles stay untouched.
         interjecting = is_interjection(scene)
-        # Sent into work already under way (an open run): the bubble says so.
         steering = joins_running_task(scene)
         held = held_sends.is_flushing()  # a queued message: text only, never the composer's media
-        plain = is_modify or is_awaiting_input or held
+        keep_media = held or self.preserve_composer
+        plain = is_modify or is_awaiting_input or keep_media
 
         # Scribble: handwriting still on the chat canvas, or still being
         # converted, belongs to THIS message. Flush the canvas and, if a
@@ -209,7 +216,8 @@ class MIXIE_CHAT_OT_send_message(Operator):
         mark_context = None
 
         project_context = None
-        if scene.mixie_chat_mode == 'ADDON_PROJECT' and not (is_modify or is_awaiting_input):
+        if (scene.mixie_chat_mode == 'ADDON_PROJECT'
+            and not (is_modify or is_awaiting_input or self.preserve_composer)):
             if not str(getattr(scene, "mixie_addon_project_id", "") or ""):
                 from mixar.modules.addon_project.ui.operators import (
                     ensure_addon_project_ready,
@@ -242,9 +250,9 @@ class MIXIE_CHAT_OT_send_message(Operator):
             )
             return {'CANCELLED'}
 
-        # Dev mode: simulate response without backend
         if DEV_MODE:
-            capture_agent_message(context, pending_attachments, is_modify, is_awaiting_input,
+            capture_agent_message(context, [] if self.preserve_composer else pending_attachments,
+                                  is_modify, is_awaiting_input,
                                   message_bytes=len(message_text.encode('utf-8')))
             return self._execute_dev_mode(context, message_text)
 
@@ -279,7 +287,7 @@ class MIXIE_CHAT_OT_send_message(Operator):
 
         # Finalize the annotated previews after preflight. Clean companions
         # belong only to the outgoing encoding list, never the composer/history.
-        outgoing_attachments = [] if held else list(pending_attachments)
+        outgoing_attachments = [] if keep_media else list(pending_attachments)
         if not plain:
             try:
                 from mixar.modules.scribble_mark.core import chat_bridge
@@ -294,7 +302,7 @@ class MIXIE_CHAT_OT_send_message(Operator):
 
         # The finalized outgoing payload determines usage, not merely opening
         # Sketch or keeping a previously sent drawing in the scene.
-        capture_agent_message(context, [] if held else pending_attachments, is_modify,
+        capture_agent_message(context, [] if keep_media else pending_attachments, is_modify,
                               is_awaiting_input, mark_context,
                               message_bytes=len(message_text.encode('utf-8')),
                               interjecting=steering, held=held)
@@ -320,7 +328,6 @@ class MIXIE_CHAT_OT_send_message(Operator):
             from ...core import turn_checkpoints
             checkpoint = turn_checkpoints.capture(scene, message_text)
 
-        # OPTIMISTIC UPDATE: Add user message immediately for instant feedback
         user_msg = scene.mixie_chat_messages.add()
         user_index = len(scene.mixie_chat_messages) - 1
         user_msg.sender = 'USER'
@@ -334,7 +341,7 @@ class MIXIE_CHAT_OT_send_message(Operator):
                 msg_att.image_source = att.image_source
                 msg_att.display_name = iface_("Sketch") if att.scribble_view else att.display_name
 
-        # Clear input field immediately for better UX
+        # Clear input field only for sends using the main draft.
         if not self.message_override:
             scene.mixie_chat_input = ""
 
@@ -350,7 +357,6 @@ class MIXIE_CHAT_OT_send_message(Operator):
             # stale bubble). Resolve the user bubble again by index.
             user_msg = scene.mixie_chat_messages[user_index]
 
-        # Trigger immediate redraw to show user message + loader together
         metrics.start_timer('optimistic_ui_redraw')
         redraw_chat_areas()
         metrics.stop_timer('optimistic_ui_redraw')
@@ -420,7 +426,7 @@ class MIXIE_CHAT_OT_send_message(Operator):
             from mixar.modules.moodboard.core.chat_sync import (
                 deselect_all_moodboard_origin_attachments,
             )
-            if not held:
+            if not keep_media:
                 deselect_all_moodboard_origin_attachments(scene)
         except Exception as e:  # noqa: BLE001
             # Moodboard module may not be loaded — never block the send.
@@ -441,11 +447,9 @@ class MIXIE_CHAT_OT_send_message(Operator):
             except Exception as e:  # noqa: BLE001
                 logger.debug("scribble mark settle skipped: %s", e, exc_info=True)
 
-        # Clear pending attachments (input already cleared above for optimistic update)
-        if not held:
+        if not keep_media:
             pending_attachments.clear()
 
-        # Final UI refresh (already did optimistic redraw above)
         metrics.start_timer('final_ui_redraw')
         redraw_chat_areas()
         metrics.stop_timer('final_ui_redraw')
@@ -458,12 +462,7 @@ class MIXIE_CHAT_OT_send_message(Operator):
         return {'FINISHED'}
 
     def _execute_dev_mode(self, context, message_text: str):
-        """Handle message sending in dev mode with a scripted streaming turn.
-
-        Streams a realistic agent turn (thinking → plan → tools → Markdown
-        answer) through the real slot pipeline so the output UI can be
-        evaluated without a backend.
-        """
+        """Stream a scripted turn through the real slot pipeline without a backend."""
         from ...core.dev_stream import start_demo_stream
 
         scene = context.scene
@@ -471,7 +470,7 @@ class MIXIE_CHAT_OT_send_message(Operator):
 
         # Copy any pending attachments onto a user bubble before streaming,
         # matching the live path. start_demo_stream adds the user text bubble.
-        if len(pending_attachments) > 0:
+        if not self.preserve_composer and len(pending_attachments) > 0:
             user_msg = scene.mixie_chat_messages.add()
             user_msg.sender = 'USER'
             user_msg.text = message_text
@@ -484,9 +483,9 @@ class MIXIE_CHAT_OT_send_message(Operator):
         else:
             start_demo_stream(scene, user_text=message_text)
 
-        # Clear input field and pending attachments
-        scene.mixie_chat_input = ""
-        pending_attachments.clear()
+        if not self.preserve_composer:
+            scene.mixie_chat_input = ""
+            pending_attachments.clear()
         redraw_chat_areas()
 
         logger.debug(f"Dev mode: streaming demo turn for: {message_text[:50]}...")

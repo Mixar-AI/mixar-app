@@ -78,9 +78,9 @@ _watch = {
 }
 
 
-def camera_signature(camera) -> tuple:
-    """A rounded pose fingerprint: world transform plus focal length."""
-    matrix = camera.matrix_world
+def camera_signature(camera, matrix=None) -> tuple:
+    """A rounded pose fingerprint: a transform (the world one by default) plus focal length."""
+    matrix = camera.matrix_world if matrix is None else matrix
     values = [round(matrix[row][col], 5) for row in range(4) for col in range(4)]
     values.append(round(float(camera.data.lens), 3))
     return tuple(values)

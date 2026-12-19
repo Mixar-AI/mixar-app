@@ -223,6 +223,7 @@ class SocketConnection:
                     )
                 return False
 
+            self._socket_token = token
             self._handshake_complete = True
             self._failed_sockets = 0
             if self._archive_sync:
@@ -293,7 +294,7 @@ class SocketConnection:
         """
         try:
             from ...auth.core.auth import refresh_access_token, get_access_token
-            result = refresh_access_token()
+            result = refresh_access_token(rejected_token=self._auth.last_failed_token)
             if result.get("success"):
                 logger.info("Token refreshed successfully before reconnect")
                 return get_access_token(), True
@@ -317,10 +318,11 @@ class SocketConnection:
         from ...addon_project.constants import CAPABILITY as ADDON_PROJECT_CAPABILITY
         from ...addon_project.constants import TESTS_CAPABILITY as ADDON_PROJECT_TESTS_CAPABILITY
         from ...addon_project.constants import VERIFY_CAPABILITY as ADDON_PROJECT_VERIFY_CAPABILITY
-        from ...mcp_bridge.constants import CAPABILITY as MCP_CAPABILITY
+        from ...mcp_bridge.constants import CAPABILITY as MCP_CAPABILITY, CLAUDE_SCENE_CAPABILITY, GENERATION_OPERATIONS_CAPABILITY
         from ...context_folder.constants import CAPABILITY as CONTEXT_FOLDER_CAPABILITY
         from ...context_folder.constants import VIDEO_CAPABILITY as CONTEXT_FOLDER_VIDEO_CAPABILITY
         from ...context_folder.constants import PDF_CAPABILITY as CONTEXT_FOLDER_PDF_CAPABILITY
+        from ...context_folder.constants import SCENE_CAPABILITY as CONTEXT_FOLDER_SCENE_CAPABILITY
         from ...context_folder.core import pdf as context_folder_pdf
         from ...moodboard.constants import VIDEO_CAPABILITY as MOODBOARD_VIDEO_CAPABILITY
         from ...scene_render.constants import CALLBACKS_CAPABILITY as SCENE_RENDER_CALLBACKS_CAPABILITY
@@ -367,7 +369,7 @@ class SocketConnection:
                 # backend only probes instances that advertise it (older
                 # clients would silently never reply).
                 "liveness",
-                *([MCP_CAPABILITY] if not self._role else []),
+                *([MCP_CAPABILITY, CLAUDE_SCENE_CAPABILITY, GENERATION_OPERATIONS_CAPABILITY] if not self._role else []),
                 *(["mixar_ui_v1"] if not self._role else []),
                 # engine.* tools through the composer's engine chip; the
                 # chip shows only when the server lists it back.
@@ -384,6 +386,9 @@ class SocketConnection:
                 # PDF text through context_folder.read/search, pages through
                 # context_folder.view_pdf_pages: only when pypdfium2 imports.
                 *([CONTEXT_FOLDER_PDF_CAPABILITY] if context_folder_pdf.available() else []),
+                # inspect/view/query an attached .mixar/.blend in the background
+                # worker; import_folder_file takes names for scene files.
+                CONTEXT_FOLDER_SCENE_CAPABILITY,
                 # moodboard.view_video: the agent reviews board videos as frames.
                 MOODBOARD_VIDEO_CAPABILITY,
                 # mixar.scene_render_start accepts agent_ref_json and reports
@@ -469,3 +474,6 @@ class SocketConnection:
         # The engine chip; kept across a reconnect (only a reply changes it).
         from .engine_connect import set_server_capabilities
         set_server_capabilities(capabilities)
+        # Whether .mixar/.blend may be sent as the "scene" folder kind.
+        from mixar.modules.context_folder.core import server_support
+        server_support.set_server_capabilities(capabilities)

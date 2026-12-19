@@ -478,7 +478,7 @@ class MixieMoodboardTabSegmentTo3DProps(PropertyGroup):
     character_components: PointerProperty(
         type=MixieCharacterComponentSettings,
         name="Character Component Details",
-        description="Settings for SAM3-guided component detail images",
+        description="Settings for mask-guided component detail images",
     )
 
 

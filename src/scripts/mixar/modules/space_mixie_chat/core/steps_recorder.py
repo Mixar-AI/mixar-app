@@ -15,7 +15,7 @@ Runs on the main thread only (called from the executor timer callback).
 
 from mixar.config.logging_config import get_logger
 
-from ..constants import TEMP_PLACEHOLDER_PREFIX
+from ..constants import is_agent_reply
 from .capture_store import fetch_backend_image, save_captures
 from .steps_format import (
     apply_activity_to_bubble,
@@ -31,13 +31,13 @@ logger = get_logger(__name__)
 
 
 def _find_active_agent_bubble(scene):
-    """Return the most recent non-placeholder AGENT bubble, or None."""
+    """Return the latest agent response that can own tool activity."""
     messages = getattr(scene, "mixie_chat_messages", None)
     if not messages:
         return None
     for idx in range(len(messages) - 1, -1, -1):
         msg = messages[idx]
-        if msg.sender == 'AGENT' and not msg.bubble_id.startswith(TEMP_PLACEHOLDER_PREFIX):
+        if is_agent_reply(msg):
             return msg
     return None
 

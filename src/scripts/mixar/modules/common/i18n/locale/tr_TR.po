@@ -843,6 +843,12 @@ msgstr "Kuyruk kaydırma konumu"
 msgid "Reference scroll position"
 msgstr "Referans kaydırma konumu"
 
+msgid "Christmas Theme"
+msgstr ""
+
+msgid "Let it snow in the Agent island and give its status pill a Santa hat"
+msgstr ""
+
 msgid "Dismiss Agent Card"
 msgstr "Ajan Kartını Kapat"
 
@@ -953,6 +959,9 @@ msgstr "önizleme çalışanı bu varlığın sunumunu oluşturmadan önce sonla
 msgid "{count} assets were not rendered (worker exited early)"
 msgstr "{count} varlığın sunumu oluşturulmadı (çalışan erken sonlandı)"
 
+msgid "No trained model found. Please train first."
+msgstr "Eğitilmiş model bulunamadı. Lütfen önce eğitin."
+
 msgid "Server returned {status}"
 msgstr "Sunucu {status} döndürdü"
 
@@ -1015,6 +1024,9 @@ msgstr "{total} içinden {count} seçili"
 
 msgid "None"
 msgstr "Hiçbiri"
+
+msgid "Scanning libraries…"
+msgstr "Kütüphaneler taranıyor…"
 
 msgid "Counts show after Refresh; only ticked libraries are trained"
 msgstr "Sayılar Yenile'den sonra görünür; yalnızca işaretli kütüphaneler eğitilir"
@@ -1169,9 +1181,6 @@ msgstr "Durum denetlenemedi"
 msgid "Embeddings are up to date"
 msgstr "Gömmeler güncel"
 
-msgid "No trained model found. Please train first."
-msgstr "Eğitilmiş model bulunamadı. Lütfen önce eğitin."
-
 msgid "No matching assets found"
 msgstr "Eşleşen varlık bulunamadı"
 
@@ -1193,8 +1202,8 @@ msgstr ""
 msgid "Starting…"
 msgstr "Başlatılıyor…"
 
-msgid "Scanning libraries…"
-msgstr "Kütüphaneler taranıyor…"
+msgid "Training cancelled — nothing was changed"
+msgstr "Eğitim iptal edildi — hiçbir şey değiştirilmedi"
 
 msgid "No libraries selected — tick the libraries to train in the list below, then train"
 msgstr "Kütüphane seçilmedi — aşağıdaki listede eğitilecek kütüphaneleri işaretleyin, ardından eğitin"
@@ -1252,9 +1261,6 @@ msgstr "Yükleme ve gömme tamamlanıyor…"
 
 msgid "Cancelled — saving the {count} finished assets…"
 msgstr "İptal edildi — tamamlanan {count} varlık kaydediliyor…"
-
-msgid "Training cancelled — nothing was changed"
-msgstr "Eğitim iptal edildi — hiçbir şey değiştirilmedi"
 
 msgid "uploaded {count}"
 msgstr "{count} yüklendi"
@@ -3266,6 +3272,9 @@ msgstr ""
 msgid "Shared across Zen, Engine and Texturing workspaces."
 msgstr ""
 
+msgid "Snow in the Agent island and a Santa hat on its status pill."
+msgstr ""
+
 msgid "Workspace Backgrounds"
 msgstr ""
 
@@ -3458,6 +3467,15 @@ msgstr ""
 msgid "Mixar will update once its background tasks finish"
 msgstr ""
 
+msgid "Render worker"
+msgstr ""
+
+msgid "Asset preview worker"
+msgstr ""
+
+msgid "Local model server"
+msgstr ""
+
 msgid "In-app updates aren't supported on this platform"
 msgstr "Uygulama içi güncellemeler bu platformda desteklenmiyor"
 
@@ -3641,7 +3659,10 @@ msgstr ""
 msgid "Finishing background work"
 msgstr ""
 
-msgid "The update starts automatically when Mixar's background tasks finish."
+msgid "The update starts when this work finishes: {work}."
+msgstr ""
+
+msgid "Still running: {work}. Click Restart & Update when it finishes."
 msgstr ""
 
 msgid "Mixar is finishing an update"
@@ -4325,6 +4346,12 @@ msgstr "Yerinde tam 180 derece döner"
 msgid "Stay in place with a gentle breathing sway"
 msgstr "Hafif bir nefes salınımıyla yerinde kalır"
 
+msgid "That camera is no longer in the scene"
+msgstr ""
+
+msgid "Only cameras local to this scene can be deleted here"
+msgstr ""
+
 msgid "Orbit Left"
 msgstr "Sol Yörünge"
 
@@ -4556,6 +4583,15 @@ msgstr "Havadan Görünümden Çık"
 msgid "Return from the aerial view to the camera"
 msgstr "Havadan görünümden kameraya döner"
 
+msgid "Set Aspect"
+msgstr "En Boy Oranını Ayarla"
+
+msgid "Apply a director-facing aspect preset to native render settings"
+msgstr "Yönetmene yönelik bir en boy oranı ön ayarını yerel sunum ayarlarına uygular"
+
+msgid "Aspect"
+msgstr "Bakış"
+
 msgid "Custom Aspect Ratio"
 msgstr "Özel En Boy Oranı"
 
@@ -4579,9 +4615,6 @@ msgstr "Kamerayı Sil"
 
 msgid "Remove this camera from the scene, along with the shots and camera motion that belong to it"
 msgstr "Bu kamerayı, ona ait çekimler ve kamera hareketiyle birlikte sahneden kaldırır"
-
-msgid "That camera is no longer in the file"
-msgstr "Bu kamera artık dosyada değil"
 
 msgid "Could not delete {name}: {error}"
 msgstr "{name} silinemedi: {error}"
@@ -4657,15 +4690,6 @@ msgstr "Etkin çekim kamerasına bilindik bir odak uzaklığı ön ayarı uygula
 
 msgid "Lens"
 msgstr "Mercek"
-
-msgid "Set Aspect"
-msgstr "En Boy Oranını Ayarla"
-
-msgid "Apply a director-facing aspect preset to native render settings"
-msgstr "Yönetmene yönelik bir en boy oranı ön ayarını yerel sunum ayarlarına uygular"
-
-msgid "Aspect"
-msgstr "Bakış"
 
 msgid "Set Lens Type"
 msgstr "Mercek Türünü Ayarla"
@@ -6374,6 +6398,9 @@ msgstr "Video Oluşturma"
 msgid "Upscale Video"
 msgstr "Video Çözünürlük Artırma"
 
+msgid "Upscale Image"
+msgstr ""
+
 msgid "Generate Splat"
 msgstr "Splat Oluştur"
 
@@ -6722,6 +6749,183 @@ msgstr "Sahne oluşturma başarısız"
 msgid "Skipping '{name}': exported file is {size:.1f}MB (max {limit}MB)"
 msgstr "'{name}' atlanıyor: dışa aktarılan dosya {size:.1f}MB (en fazla {limit}MB)"
 
+msgid "Create a new image from the prompt"
+msgstr ""
+
+msgid "Describe your idea…"
+msgstr "Fikrinizi tarif edin…"
+
+msgid "Split into Layers"
+msgstr ""
+
+msgid "Separate the background and each element into full-size layers"
+msgstr ""
+
+msgid "Optional: which elements to separate"
+msgstr ""
+
+msgid "Cut Out"
+msgstr ""
+
+msgid "Cut out what you describe onto a transparent background"
+msgstr ""
+
+msgid "What to cut out, e.g. the red chair"
+msgstr ""
+
+msgid "Remove Background"
+msgstr ""
+
+msgid "Cut the subject out onto a transparent background"
+msgstr ""
+
+msgid "Optional: which subject to keep"
+msgstr ""
+
+msgid "Edit Masked Area"
+msgstr ""
+
+msgid "Change only the white area of the connected mask and keep every other pixel"
+msgstr ""
+
+msgid "What the masked area should become"
+msgstr ""
+
+msgid "Upscale"
+msgstr ""
+
+msgid "Upscale without changing the content, at the chosen resolution"
+msgstr ""
+
+msgid "Vectorize to SVG"
+msgstr ""
+
+msgid "Redraw as a layered SVG with editable text"
+msgstr ""
+
+msgid "Optional: how the vector version should look"
+msgstr ""
+
+msgid "Depth Map"
+msgstr "Derinlik Haritası"
+
+msgid "A depth map aligned to the image"
+msgstr ""
+
+msgid "Optional: what to focus on"
+msgstr ""
+
+msgid "Normal Map"
+msgstr "Normal Harita"
+
+msgid "A camera-space normal map aligned to the image"
+msgstr ""
+
+msgid "Instance Segmentation"
+msgstr ""
+
+msgid "Each object in its own flat colour, everything else black"
+msgstr ""
+
+msgid "Optional: which objects, e.g. each person"
+msgstr ""
+
+msgid "Describe what you want first"
+msgstr ""
+
+msgid "Connect an image to this node first"
+msgstr ""
+
+msgid "This purpose takes one image: connect only the image to work on"
+msgstr ""
+
+msgid "Too many images are connected for this purpose"
+msgstr ""
+
+msgid "Connect a mask to the Mask input (white = the area to change)"
+msgstr ""
+
+msgid "No enabled image model is available"
+msgstr "Etkin görsel modeli yok"
+
+msgid "Image generation failed"
+msgstr "Görsel oluşturma başarısız"
+
+msgid "Cut Out…"
+msgstr ""
+
+msgid "Upscale to 2K"
+msgstr ""
+
+msgid "Upscale without changing the content"
+msgstr ""
+
+msgid "Upscale to 4K"
+msgstr ""
+
+msgid "Upscale to 8K"
+msgstr ""
+
+msgid "Upscale without changing the content (costs more)"
+msgstr ""
+
+msgid "A grayscale depth map aligned to the image (near is white)"
+msgstr ""
+
+msgid "A tangent-space normal map aligned to the image"
+msgstr ""
+
+msgid "Vectorize to SVG…"
+msgstr ""
+
+msgid "Redraw the image as a layered SVG you can save"
+msgstr ""
+
+msgid "Edit Masked Area…"
+msgstr ""
+
+msgid "Change only the active mask's area and keep every other pixel"
+msgstr ""
+
+msgid "Make a mask on this image first (Magic Select, Box or Lasso)"
+msgstr ""
+
+msgid "The image has no pixels to upscale"
+msgstr ""
+
+msgid "The image is {width}x{height}; Image Upscale takes images up to {megapixels} megapixels"
+msgstr ""
+
+msgid "Upscaling {width}x{height} by {factor}x would pass the {megapixels} megapixel output limit; use a factor of {best}x or less"
+msgstr ""
+
+msgid "Image Upscale is not available right now"
+msgstr ""
+
+msgid "The selected upscale service needs a newer app version"
+msgstr "Seçili çözünürlük artırma hizmeti daha yeni bir uygulama sürümü gerektiriyor"
+
+msgid "No enabled image upscale model is available"
+msgstr ""
+
+msgid "The image file is {size} MB; Image Upscale takes files up to {limit} MB"
+msgstr ""
+
+msgid "Image upscale catalog config is incomplete"
+msgstr ""
+
+msgid "Choose one image to upscale"
+msgstr ""
+
+msgid "Upscale {name}"
+msgstr "Çözünürlük Artır: {name}"
+
+msgid "Image upscale failed"
+msgstr ""
+
+msgid "Connect one image to the Upscale Image node"
+msgstr ""
+
 msgid "PBR generation failed"
 msgstr "PBR oluşturma başarısız"
 
@@ -6748,6 +6952,9 @@ msgstr "Hem iyileştirilmiş hem de kılavuz maskeler gereklidir"
 
 msgid "SAM3 result does not overlap the original lasso"
 msgstr "SAM3 sonucu özgün kementle örtüşmüyor"
+
+msgid "Mask Result"
+msgstr ""
 
 msgid "Cannot decode media preview"
 msgstr "Medya önizlemesi çözülemiyor"
@@ -6830,6 +7037,9 @@ msgstr ""
 msgid "Re-unwrap the connected 3D mesh's UVs"
 msgstr ""
 
+msgid "Upscale the connected image up to 4x"
+msgstr ""
+
 msgid "Use Image Style Only"
 msgstr "Yalnızca Görsel Stilini Kullan"
 
@@ -6842,9 +7052,6 @@ msgstr "Görsel düğümüne bir istem girin"
 msgid "The selected image service needs a newer app version"
 msgstr "Seçili görsel hizmeti daha yeni bir uygulama sürümü gerektiriyor"
 
-msgid "No enabled image model is available"
-msgstr "Etkin görsel modeli yok"
-
 msgid "Connect your character sheet to this card first"
 msgstr "Önce karakter sayfanızı bu karta bağlayın"
 
@@ -6853,9 +7060,6 @@ msgstr "Bu model en fazla {count} referans görsel kabul eder"
 
 msgid "This model does not accept reference images"
 msgstr "Bu model referans görsel kabul etmez"
-
-msgid "Image generation failed"
-msgstr "Görsel oluşturma başarısız"
 
 msgid "Model Gen is unavailable in the generation catalog"
 msgstr "Model Oluşturma, oluşturma kataloğunda mevcut değil"
@@ -6949,6 +7153,9 @@ msgstr "Bunu bir 3B örgü düğümünden bağlayın"
 
 msgid "Upscale Video needs one selected video"
 msgstr "Video Çözünürlük Artırma bir seçili video gerektirir"
+
+msgid "Upscale Image needs one selected image"
+msgstr ""
 
 msgid "Character Parts needs one selected image with component masks"
 msgstr "Karakter Parçaları, bileşen maskeli bir seçili görsel gerektirir"
@@ -7199,26 +7406,8 @@ msgstr "Yeniden yapılandırma işi gönderilemedi"
 msgid "No image provided"
 msgstr "Görsel sağlanmadı"
 
-msgid "Image not uploaded"
-msgstr "Görsel yüklenmedi"
-
-msgid "No request_id in response"
-msgstr "Yanıtta request_id yok"
-
-msgid "Segmentation timed out; please try again"
-msgstr "Bölütleme zaman aşımına uğradı; lütfen tekrar deneyin"
-
-msgid "Empty mask response"
-msgstr "Boş maske yanıtı"
-
-msgid "Segmentation timed out"
-msgstr "Bölütleme zaman aşımına uğradı"
-
-msgid "Compression failed: {error}"
-msgstr "Sıkıştırma başarısız: {error}"
-
-msgid "No job_id in response"
-msgstr "Yanıtta job_id yok"
+msgid "Couldn't prepare the image"
+msgstr ""
 
 msgid "Unsupported splat file type '{ext}' (expected .spz or .ply)"
 msgstr "Desteklenmeyen splat dosya türü '{ext}' (.spz veya .ply bekleniyordu)"
@@ -7340,17 +7529,11 @@ msgstr "Biçimler: {formats}"
 msgid "Video Upscale is not available right now"
 msgstr "Video Çözünürlük Artırma şu anda kullanılamıyor"
 
-msgid "The selected upscale service needs a newer app version"
-msgstr "Seçili çözünürlük artırma hizmeti daha yeni bir uygulama sürümü gerektiriyor"
-
 msgid "No enabled video upscale model is available"
 msgstr "Etkin video çözünürlük artırma modeli yok"
 
 msgid "Video upscale catalog config is incomplete"
 msgstr "Video çözünürlük artırma kataloğu yapılandırması eksik"
-
-msgid "Upscale {name}"
-msgstr "Çözünürlük Artır: {name}"
 
 msgid "Video upscale failed"
 msgstr "Video çözünürlük artırma başarısız"
@@ -7499,8 +7682,8 @@ msgstr "2+ referans görseli destekleyen bir katalog modeli seçin"
 msgid "Optional direction"
 msgstr "İsteğe bağlı yönerge"
 
-msgid "Each component job generates the selected number of distinct views from its cutout and lossless SAM3 mask"
-msgstr "Her bileşen işi, kesiti ve kayıpsız SAM3 maskesinden seçilen sayıda farklı görünüm oluşturur"
+msgid "Each component job generates the selected number of distinct views from its cutout and lossless mask"
+msgstr ""
 
 msgid "Generate {components} Component(s) × {views} View(s)"
 msgstr "{components} Bileşen × {views} Görünüm Oluştur"
@@ -7685,8 +7868,8 @@ msgstr "Bir kutu bölütleme API isteğinin sürüp sürmediği"
 msgid "Box Select Has Selection"
 msgstr "Kutu Seçiminde Seçim Var"
 
-msgid "Whether a valid box selection exists for SAM processing"
-msgstr "SAM işleme için geçerli bir kutu seçiminin olup olmadığı"
+msgid "Whether a valid box selection exists for AI segmentation"
+msgstr ""
 
 msgid "Lasso Select SAM Pending"
 msgstr "Kement Seçimi SAM Beklemede"
@@ -7697,8 +7880,8 @@ msgstr "Bir kement/maske bölütleme API isteğinin sürüp sürmediği"
 msgid "Lasso Select Has Selection"
 msgstr "Kement Seçiminde Seçim Var"
 
-msgid "Whether a valid lasso selection exists for SAM refinement"
-msgstr "SAM iyileştirmesi için geçerli bir kement seçiminin olup olmadığı"
+msgid "Whether a valid lasso selection exists for AI refinement"
+msgstr ""
 
 msgid "Lasso Creates Nodes"
 msgstr "Kement Düğüm Oluşturur"
@@ -8132,6 +8315,30 @@ msgstr "Model Kısa Adı"
 msgid "Saved catalog model slug backing the Model dropdown"
 msgstr "Model açılır menüsünü besleyen kaydedilmiş katalog model kısa adı"
 
+msgid "What this node asks the image model to do"
+msgstr ""
+
+msgid "Purpose ID"
+msgstr ""
+
+msgid "Saved purpose (an image task name) backing the Purpose dropdown"
+msgstr ""
+
+msgid "Purpose Label"
+msgstr ""
+
+msgid "Show Purpose"
+msgstr ""
+
+msgid "The selected model offers purposes besides Generate"
+msgstr ""
+
+msgid "Prompt Placeholder"
+msgstr ""
+
+msgid "Untranslated hint the native prompt shows while empty"
+msgstr ""
+
 msgid "Node Schema"
 msgstr "Düğüm Şeması"
 
@@ -8212,6 +8419,12 @@ msgstr "Bırakılan bir bağlantının devam menüsünü açıp açmadığı"
 
 msgid "Canvas position where the dragged link was released"
 msgstr "Sürüklenen bağlantının bırakıldığı tuval konumu"
+
+msgid "Image Tools"
+msgstr ""
+
+msgid "No image tools are available right now"
+msgstr ""
 
 msgid "Group name"
 msgstr "Grup adı"
@@ -8443,6 +8656,12 @@ msgstr "Seçim Dış Hattı"
 msgid "Original lasso polygon stored as normalized JSON coordinates"
 msgstr "Normalize JSON koordinatları olarak saklanan özgün kement çokgeni"
 
+msgid "On Result Card"
+msgstr ""
+
+msgid "Shown on its own result card, so the source image stays clean"
+msgstr ""
+
 msgid "Include Detail"
 msgstr "Ayrıntıyı Dahil Et"
 
@@ -8554,11 +8773,41 @@ msgstr "Görüntüleme Görseli"
 msgid "Cached image with segment overlays applied"
 msgstr "Bölüm kaplamaları uygulanmış önbellekteki görsel"
 
+msgid "Mask View"
+msgstr ""
+
+msgid "Cut-out"
+msgstr ""
+
+msgid "Only the masked object, on transparency"
+msgstr ""
+
+msgid "Mask"
+msgstr "Maske"
+
+msgid "The mask in black and white"
+msgstr ""
+
+msgid "Overlay"
+msgstr "Kaplama"
+
+msgid "The source image with the mask drawn over it"
+msgstr ""
+
+msgid "Cut-out View"
+msgstr ""
+
+msgid "Mask View Image"
+msgstr ""
+
+msgid "Overlay View"
+msgstr ""
+
 msgid "Compressed Image"
 msgstr "Sıkıştırılmış Görsel"
 
-msgid "Compressed version of image used for SAM segmentation"
-msgstr "SAM bölütleme için kullanılan görselin sıkıştırılmış sürümü"
+msgid "Compressed version of the image sent for AI segmentation"
+msgstr ""
 
 msgid "Scene Gen Job ID"
 msgstr "Sahne Oluşturma İş Kimliği"
@@ -8587,8 +8836,8 @@ msgstr "Kaynak karakter referansının kalıcı moodboard öğe kimliği"
 msgid "Component Source Segment"
 msgstr "Bileşen Kaynak Bölümü"
 
-msgid "Persistent SAM3 segment ID that guided this detail image"
-msgstr "Bu ayrıntı görselini yönlendiren kalıcı SAM3 bölüm kimliği"
+msgid "Persistent segment ID that guided this detail image"
+msgstr ""
 
 msgid "Component Name"
 msgstr "Bileşen Adı"
@@ -9253,8 +9502,8 @@ msgstr "Seçili etkin segment sayısı"
 msgid "Character Component Details"
 msgstr "Karakter Bileşeni Ayrıntıları"
 
-msgid "Settings for SAM3-guided component detail images"
-msgstr "SAM3 destekli bileşen ayrıntı görselleri için ayarlar"
+msgid "Settings for mask-guided component detail images"
+msgstr ""
 
 msgid "Image to 3D Subtab"
 msgstr "Görselden 3D Alt Sekmesi"
@@ -9532,8 +9781,8 @@ msgstr "Çoklu Kement Seçimi:"
 msgid "Draw another loop or press Enter to finish"
 msgstr "Başka bir döngü çizin veya bitirmek için Enter'a basın"
 
-msgid "Finish & Refine with SAM3"
-msgstr "Bitir ve SAM3 ile İyileştir"
+msgid "Finish & Refine with AI"
+msgstr ""
 
 msgid "No segments yet"
 msgstr "Henüz segment yok"
@@ -9724,15 +9973,6 @@ msgstr "Son Vuruşu Geri Al"
 msgid "Clear Annotations"
 msgstr "Dipnotları Temizle"
 
-msgid "Node Templates"
-msgstr "Düğüm Şablonları"
-
-msgid "Start with an editable node template"
-msgstr "Düzenlenebilir bir düğüm şablonuyla başlar"
-
-msgid "Connect to load generation models"
-msgstr "Oluşturma modellerini yüklemek için bağlanın"
-
 msgid "Board"
 msgstr "Pano"
 
@@ -9808,6 +10048,24 @@ msgstr ""
 msgid "Auto-rig started..."
 msgstr "Otomatik rig başlatıldı..."
 
+msgid "Agent Image Upscale"
+msgstr ""
+
+msgid "Upscale the named moodboard image with Topaz"
+msgstr ""
+
+msgid "bpy.data.images name of the moodboard still to upscale"
+msgstr ""
+
+msgid "Model slug from the catalog (empty = catalog default)"
+msgstr "Katalogdaki model kısa adı (boş = katalog varsayılanı)"
+
+msgid "The model's catalog parameters as a JSON object"
+msgstr ""
+
+msgid "Image upscale started..."
+msgstr ""
+
 msgid "Agent PBR Generation"
 msgstr "Ajan PBR Oluşturma"
 
@@ -9819,9 +10077,6 @@ msgstr "Sahnede dokulanacak örgü nesnesinin adı"
 
 msgid "Optional bpy.data.images name guiding the textures"
 msgstr "Dokulara yön veren isteğe bağlı bpy.data.images adı"
-
-msgid "Model slug from the catalog (empty = catalog default)"
-msgstr "Katalogdaki model kısa adı (boş = katalog varsayılanı)"
 
 msgid "PBR generation started..."
 msgstr "PBR oluşturma başlatıldı..."
@@ -9910,9 +10165,6 @@ msgstr ""
 msgid "Comma-separated bpy.data.images names of moodboard movies"
 msgstr ""
 
-msgid "The model's catalog parameters as a JSON object"
-msgstr ""
-
 msgid "Video generation started..."
 msgstr ""
 
@@ -9949,8 +10201,8 @@ msgstr "Seçili görseldeki tüm dipnot vuruşlarını kaldırır."
 msgid "Identify and Select"
 msgstr "Tanımla ve Seç"
 
-msgid "Identify and select objects within box using SAM"
-msgstr "SAM kullanarak kutu içindeki nesneleri tanımlar ve seçer"
+msgid "Cut out the object inside the box with AI"
+msgstr ""
 
 msgid "No target image"
 msgstr "Hedef görsel yok"
@@ -10420,6 +10672,54 @@ msgstr "Görsel panodan yapıştırıldı"
 msgid "Failed to save clipboard image: {error}"
 msgstr "Panodaki görsel kaydedilemedi: {error}"
 
+msgid "Save SVG"
+msgstr ""
+
+msgid "Save the selected Vectorize result as an SVG file"
+msgstr ""
+
+msgid "Select a Vectorize result first"
+msgstr ""
+
+msgid "Couldn't save the SVG: {error}"
+msgstr ""
+
+msgid "SVG saved"
+msgstr ""
+
+msgid "Image Tool"
+msgstr ""
+
+msgid "Run an image tool on the selected image"
+msgstr ""
+
+msgid "Describe"
+msgstr ""
+
+msgid "What to cut out, which elements to split, or what the masked area should become"
+msgstr ""
+
+msgid "Run"
+msgstr ""
+
+msgid "e.g. the red chair"
+msgstr ""
+
+msgid "e.g. a blue ceramic mug"
+msgstr ""
+
+msgid "Select one image first"
+msgstr ""
+
+msgid "No image model offers this tool right now"
+msgstr ""
+
+msgid "This is already running"
+msgstr ""
+
+msgid "Image tool failed"
+msgstr ""
+
 msgid "Generate 3D Model"
 msgstr "3D Model Oluştur"
 
@@ -10588,8 +10888,8 @@ msgstr "Referans görsel bulunamadı"
 msgid "Refine Selection"
 msgstr "Seçimi İyileştir"
 
-msgid "Refine lasso selection using SAM"
-msgstr "Kement seçimini SAM ile iyileştirir"
+msgid "Refine the lasso selection into a clean cut-out with AI"
+msgstr ""
 
 msgid "No valid lasso loops"
 msgstr "Geçerli kement döngüsü yok"
@@ -10744,8 +11044,8 @@ msgstr "Bir segmenti siler"
 msgid "Upload for Segmentation"
 msgstr "Bölütleme için Yükle"
 
-msgid "Upload image for AI segmentation"
-msgstr "Görseli YZ bölütleme için yükler"
+msgid "Prepare the image for AI segmentation"
+msgstr ""
 
 msgid "Image Index"
 msgstr "Görsel Dizini"
@@ -10776,6 +11076,24 @@ msgstr "Sihirli Seçim Aracı"
 
 msgid "Activate Magic Select - click on image to segment object with AI"
 msgstr "Sihirli Seçim'i etkinleştirir - nesneyi YZ ile bölütlemek için görsele tıklayın"
+
+msgid "Original + Overlay"
+msgstr ""
+
+msgid "Result View"
+msgstr ""
+
+msgid "Show this result as the cut-out, the black-and-white mask, or the original with the mask over it"
+msgstr ""
+
+msgid "Show"
+msgstr ""
+
+msgid "Set Result View"
+msgstr ""
+
+msgid "Change what this mask result card shows"
+msgstr ""
 
 msgid "Select Mesh"
 msgstr "Örgü Seç"
@@ -11080,6 +11398,9 @@ msgstr "Düzenlenecek bir şey yok"
 msgid "Tidied {moved} item(s)"
 msgstr "{moved} öğe düzenlendi"
 
+msgid "What this node asks the model to do: generate a new image, or work on the connected image (split into layers, cut out, upscale and more)."
+msgstr ""
+
 msgid "Node Settings"
 msgstr "Düğüm Ayarları"
 
@@ -11130,6 +11451,9 @@ msgstr "Segmentten 3D"
 
 msgid "Open segment to 3D dialog for image segmentation and scene generation"
 msgstr "Görsel bölütleme ve sahne oluşturma için Segmentten 3D iletişim kutusunu açar"
+
+msgid "Finish & Refine with SAM3"
+msgstr "Bitir ve SAM3 ile İyileştir"
 
 msgid "Segments ({count}):"
 msgstr ""
@@ -13795,9 +14119,6 @@ msgstr "Katman"
 msgid "Create new layer with baked image"
 msgstr "Pişirilmiş görselle yeni katman oluşturur"
 
-msgid "Mask"
-msgstr "Maske"
-
 msgid "Create new mask with baked image"
 msgstr "Pişirilmiş görselle yeni maske oluşturur"
 
@@ -15140,9 +15461,6 @@ msgstr "Tüm Kanallar"
 msgid "Bump Map"
 msgstr "Tümsek Haritası"
 
-msgid "Normal Map"
-msgstr "Normal Harita"
-
 msgid "Bump + Normal Map"
 msgstr "Tümsek + Normal Harita"
 
@@ -16060,9 +16378,6 @@ msgid "Generate Mask with AI"
 msgstr ""
 
 msgid "Describe where the layer should show; AI generates a grayscale mask for it"
-msgstr ""
-
-msgid "Describe"
 msgstr ""
 
 msgid "What the mask shows, e.g. rust streaks, moss patches, chipped paint"
@@ -18093,9 +18408,6 @@ msgstr "Çıkar"
 
 msgid "Screen"
 msgstr "Ekran"
-
-msgid "Overlay"
-msgstr "Kaplama"
 
 msgid "Darken"
 msgstr "Karartmak"
@@ -20190,23 +20502,26 @@ msgstr "İşaret {name} üzerine eklendi"
 msgid "no 3D viewport is open"
 msgstr "açık bir 3B görüş alanı yok"
 
-msgid "the viewport is in camera view"
-msgstr "görüş alanı kamera görünümünde"
-
 msgid "the viewport could not be frozen"
 msgstr "görüş alanı dondurulamadı"
 
 msgid "Cannot sketch: {reason}"
 msgstr "Eskiz çizilemiyor: {reason}"
 
-msgid "Open a 3D viewport outside camera view (Numpad 0 leaves it), then try again."
-msgstr "Kamera görünümü dışında bir 3B görüş alanı açın (Numpad 0 ile çıkılır) ve yeniden deneyin."
+msgid "Open a 3D viewport, then try again."
+msgstr ""
 
 msgid "Sketch Viewport"
 msgstr "Görüş Alanına Eskiz Çiz"
 
 msgid "Draw what to build or circle what to change on the 3D view. The Agent minimizes and shows your typed instructions. Enter sends; Escape or Done opens the drawing preview"
 msgstr "3B görünüm üzerinde inşa edilecek şeyi çizin veya değiştirilecek yeri daire içine alın. Ajan küçülür ve yazdığınız talimatları gösterir. Enter gönderir; Escape veya Bitti çizim önizlemesini açar"
+
+msgid "Finish Sketch"
+msgstr ""
+
+msgid "Finish sketching and show the drawing preview, keeping your instructions"
+msgstr ""
 
 msgid "Undo Last Mark"
 msgstr "Son İşareti Geri Al"
@@ -20231,9 +20546,6 @@ msgstr "Görüş alanını dondurur ve ajan için üzerine işaretler çizer"
 
 msgid "No 3D viewport to mark"
 msgstr "İşaretlenecek 3B görüş alanı yok"
-
-msgid "Leave camera view (Numpad 0) before marking"
-msgstr "İşaretlemeden önce kamera görünümünden çıkın (Numpad 0)"
 
 msgid "Could not freeze the viewport"
 msgstr "Görüş alanı dondurulamadı"
@@ -20718,9 +21030,6 @@ msgstr "Oluşturulan malzemelerin uygulanıp uygulanmadığı"
 msgid "Last error message from Lookdev 360 generation"
 msgstr "Lookdev 360 oluşturmadan gelen son hata mesajı"
 
-msgid "Depth Map"
-msgstr "Derinlik Haritası"
-
 msgid "Depth map image for lookdev generation"
 msgstr "Lookdev oluşturma için derinlik haritası görseli"
 
@@ -20975,6 +21284,9 @@ msgstr "Giriş gönderilemedi"
 
 msgid "Failed to send message"
 msgstr "Mesaj gönderilemedi"
+
+msgid "I created “{scene}”. You can open it from Scene tabs."
+msgstr ""
 
 msgid "You're out of credits"
 msgstr "Krediniz bitti"
@@ -21780,6 +22092,9 @@ msgstr "WebSocket üzerinden bir sohbet mesajı gönderir"
 
 msgid "Send shortcut text while preserving the main composer draft"
 msgstr "Ana yazım alanındaki taslağı koruyarak kısayol metnini gönderir"
+
+msgid "Leave draft text, media, and viewport marks in the composer"
+msgstr ""
 
 msgid "Converting handwriting…"
 msgstr "El yazısı dönüştürülüyor…"
@@ -26565,6 +26880,12 @@ msgstr ""
 msgid "The account has no plan: ask for a subscription instead of an upgrade"
 msgstr ""
 
+msgid "Not enough memory to separate mesh"
+msgstr ""
+
+msgid "Not enough memory to allocate the bake pixel buffer"
+msgstr ""
+
 msgid "Add a Paint Layer in the Layers panel to start painting"
 msgstr "Boyamaya başlamak için Katmanlar panelinde bir Boya Katmanı ekleyin"
 
@@ -27603,6 +27924,12 @@ msgstr ""
 "\n"
 "Bu görselin veya videonun adını yerinde, hemen üstünde düzenler. Enter uygular, Escape eski adı korur."
 
+msgid ""
+"Result View\n"
+"\n"
+"Show this result as the cut-out, the mask in black and white, or the original image with the mask drawn over it."
+msgstr ""
+
 msgid "Model unavailable"
 msgstr ""
 
@@ -27638,9 +27965,6 @@ msgstr ""
 "Düzenle\n"
 "\n"
 "Bu düğümün ayarlarını ve istemini gösterir; böylece ayarlanıp yeniden çalıştırılabilir."
-
-msgid "Describe your idea…"
-msgstr "Fikrinizi tarif edin…"
 
 msgid ""
 "Prompt\n"
@@ -27990,6 +28314,27 @@ msgstr "Şablonun bırakıldığı yere düzenlenebilir bir düğüm yerleştiri
 msgid "Template to place"
 msgstr "Yerleştirilecek şablon"
 
+msgid "Show the next node templates"
+msgstr ""
+
+msgid "Show the previous node templates"
+msgstr ""
+
+msgid "Scroll the node templates"
+msgstr ""
+
+msgid "Scroll Node Templates"
+msgstr ""
+
+msgid "Delta"
+msgstr "Delta"
+
+msgid "Wheel notches, positive scrolls toward the end"
+msgstr ""
+
+msgid "Bring the next cut-off template into view: 1 forward, -1 back"
+msgstr ""
+
 msgid "Nothing to play: not a video"
 msgstr ""
 
@@ -28253,9 +28598,6 @@ msgstr "Ajan Panelini Kaydır"
 
 msgid "Scroll the parallel agent cards"
 msgstr "Paralel ajan kartlarını kaydırır"
-
-msgid "Delta"
-msgstr "Delta"
 
 msgid "Scroll steps; positive scrolls towards later agents"
 msgstr "Kaydırma adımları; pozitif değer sonraki ajanlara doğru kaydırır"
@@ -28861,6 +29203,9 @@ msgid "Reveal Scenes Drawer"
 msgstr ""
 
 msgid "Slide out the scene tabs without toggling an open drawer"
+msgstr ""
+
+msgid "Optional ID session_uid of the scene card to bring into view"
 msgstr ""
 
 msgid "Toggle Scenes Drawer"

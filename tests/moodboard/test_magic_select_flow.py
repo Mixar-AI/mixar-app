@@ -216,18 +216,10 @@ def test_error_message_classifies_the_exception_at_the_callback():
     assert title == feedback.FAILED_TITLE
 
 
-@pytest.mark.parametrize("name", ["scene_segment_requests.py", "scene_segment_upload.py"])
-def test_segment_error_callbacks_pass_the_classified_message(name):
-    source = (ROOT / "src/scripts/mixar/modules/moodboard/core" / name).read_text(
-        encoding="utf-8"
-    )
-    tree = ast.parse(source)
-    for node in ast.walk(tree):
-        if isinstance(node, ast.FunctionDef) and node.name == "on_error":
-            body = ast.unparse(node)
-            # Every error callback that hands a message to a mask tool.
-            if "_finish_" in body or "on_complete(" in body:
-                assert "error_message(error)" in body, body
+def test_segment_failures_pass_the_classified_message():
+    for path in ("core/segment_mask_job.py", "core/scene_segment_manager.py"):
+        source = (ROOT / "src/scripts/mixar/modules/moodboard" / path).read_text(encoding="utf-8")
+        assert "error_message(exc)" in source, path
 
 
 def test_no_object_is_a_warning_not_an_error(monkeypatch):
@@ -287,10 +279,9 @@ def test_marker_props_are_mirrored_for_the_painter():
         assert f'"{prop}"' in painter
 
 
-def test_upload_outlasts_the_backend_timeout():
+def test_cutouts_use_the_queue_deadlines():
     from mixar.modules.moodboard import constants
 
-    assert constants.SCENE_SEGMENT_UPLOAD_TIMEOUT_SECONDS > 120.0
-    src = (ROOT / "src/scripts/mixar/modules/moodboard/core/scene_segment_upload.py").read_text(
-        encoding="utf-8")
-    assert "timeout=SCENE_SEGMENT_UPLOAD_TIMEOUT_SECONDS" in src
+    # A cut-out is a queue job: the queue's poll and download watchdogs own
+    # its deadlines, so the tools keep no timer of their own.
+    assert not hasattr(constants, "SCENE_SEGMENT_REQUEST_TIMEOUT_SECONDS")

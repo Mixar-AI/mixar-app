@@ -26,6 +26,9 @@ class Window:
         self._scene = scene
         self.switches = []
 
+    def as_pointer(self):
+        return id(self)
+
     @property
     def scene(self):
         return self._scene
@@ -40,19 +43,19 @@ class Window:
 def routing(monkeypatch):
     from mixar.modules.space_mixie_chat.core import main_thread_routing as module
 
-    user = SimpleNamespace(name="User Tab", mixie_session_id="chat-1")
-    lane = SimpleNamespace(name="Workspace_abc", mixie_session_id="agentlane:abc")
+    user = SimpleNamespace(name="User Tab", mixie_session_id="chat-1", session_uid=1)
+    lane = SimpleNamespace(name="Workspace_abc", mixie_session_id="agentlane:abc", session_uid=2)
     window = Window(user)
     fake = MagicMock(name="bpy")
     fake.context.window = window
+    fake.context.window_manager.windows = [window]
     fake.data.scenes = MagicMock()
     fake.data.scenes.__iter__.side_effect = lambda: iter([user, lane])
     fake.data.scenes.get.side_effect = {"User Tab": user, "Workspace_abc": lane}.get
     monkeypatch.setattr(module, "bpy", fake)
     monkeypatch.setattr(module, "slog", MagicMock())
-    for name, value in (("_restore_scene_name", ""), ("_restore_session_id", ""),
-                        ("_user_foreground_scene_name", ""), ("_pin_active", False)):
-        monkeypatch.setattr(module, name, value)
+    monkeypatch.setattr(module, "_routes", [])
+    monkeypatch.setattr(module, "_foreground_uid", 0)
     module.window, module.user, module.lane = window, user, lane
     return module
 
@@ -95,3 +98,40 @@ def test_the_restore_target_is_known_only_while_a_pin_is_live(routing):
     assert routing.pin_restore_target() is routing.user
     routing.release_pin("native_render")
     assert routing.pin_restore_target() is None
+
+
+def test_script_that_moves_its_own_window_can_release_before_the_render_starts(routing):
+    _, switched, _ = routing.route_request("chat-1", "execute_bpy_script", "r1")
+    assert not switched
+    routing.window.scene = routing.lane
+    assert routing.pin_restore_target() is routing.user
+    assert routing.release_pin("native_render")
+    routing.restore_after(switched)
+    assert routing.window.switches == ["Workspace_abc", "User Tab"]
+
+
+def test_companion_displacement_is_released_when_render_source_already_has_focus(routing):
+    companion = Window(routing.user)
+    routing.bpy.context.window_manager.windows.append(companion)
+    _, did_switch, _ = routing.route_request("chat-1", "execute_bpy_script", "r1")
+    assert not did_switch
+    companion.scene = routing.lane
+    assert routing.pin_restore_target() is routing.user
+    assert routing.release_pin("native_render")
+    assert companion.scene is routing.user and routing.window.switches == []
+    routing.restore_after(did_switch)
+    assert companion.switches == ["Workspace_abc", "User Tab"]
+
+
+def test_preview_releases_surviving_window_when_the_routing_window_was_closed(routing):
+    other = Window(routing.user)
+    windows = routing.bpy.context.window_manager.windows
+    windows.append(other)
+    _, did_switch, _ = routing.route_request("chat-1", "execute_bpy_script", "r1")
+    other.scene = routing.lane
+    windows.remove(routing.window)
+    routing.bpy.context.window = None
+    assert routing.pin_restore_target() is routing.user
+    assert routing.release_pin("native_render")
+    routing.restore_after(did_switch)
+    assert other.switches == ["Workspace_abc", "User Tab"]

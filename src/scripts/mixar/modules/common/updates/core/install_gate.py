@@ -12,11 +12,9 @@ says who holds it; this module acts on the answer, on the main thread:
 
 - another Mixar window or any other program is the user's to close: the
   "Close other apps to update" toast names them;
-- Mixar's own background work ends by itself: the "Finishing background
-  work" toast stays up while a timer re-checks every BACKGROUND_POLL_S and
-  continues the update once it is clear. Cancel stops it. A wait that
-  outlasts BACKGROUND_WAIT_MAX_S stops waiting here and leaves what is
-  left to the helper's own bounded wait;
+- idle, identified internal workers can be ended; active jobs appear by
+  name during a short cancellable wait. If they continue, leave them
+  running and ask the user to try again after they finish;
 - a Mixar connector (the python an AI app such as Claude or Codex keeps
   running as its MCP server, or one whose AI app is gone) holds no user
   work and is stale once Mixar restarts, so it is ended — but only once
@@ -36,7 +34,7 @@ import time
 import bpy
 
 from mixar.config.logging_config import get_logger
-from mixar.modules.common.i18n import n_
+from mixar.modules.common.i18n import n_, rpt_
 
 from ..constants import BACKGROUND_POLL_S, BACKGROUND_WAIT_MAX_S, InstallState
 from .state import get_update_state
@@ -50,8 +48,7 @@ WAITING_FOR_BACKGROUND = n_("Mixar will update once its background tasks finish"
 
 # time.monotonic() when the current wait began; None while not waiting.
 _wait_since = None
-# A wait ran out: the next check lets background work through to the helper.
-_waited_out = False
+_wait_names = ()
 
 
 def _is_windows() -> bool:
@@ -72,22 +69,13 @@ def _silent_holders(install_dir):
     return win_processes.blocking_apps(install_dir, os.getpid(), descendants=False, strict=True)
 
 
-def _end_connectors(holders):
-    """End every Mixar connector, live or abandoned; one still running is named instead.
-
-    A live connector keeps its kind so the toast names the AI app behind it;
-    an abandoned one has no app to name and is shown by its basename.
-    """
+def _end_holders(holders):
     from . import win_processes
 
     remaining = []
     for holder in holders:
-        if holder.kind not in win_processes.ENDED_BY_UPDATE:
-            remaining.append(holder)
-            continue
         live = holder.kind == win_processes.CONNECTOR
-        what = "Mixar connector of %s" % holder.name if live else (
-            "abandoned Mixar connector %s" % holder.name)
+        what = "Mixar connector of %s" % holder.name if live else holder.name
         if win_processes.terminate(holder):
             logger.info("Ended %s (pid %s)", what, holder.pid)
         else:
@@ -97,13 +85,57 @@ def _end_connectors(holders):
 
 
 def _stop() -> None:
-    global _wait_since, _waited_out
-    _wait_since, _waited_out = None, False
+    global _wait_since, _wait_names
+    _wait_since, _wait_names = None, ()
 
 
 def is_waiting() -> bool:
     """True while Restart & Update waits for Mixar's background work."""
     return _wait_since is not None
+
+
+def waiting_for():
+    return ", ".join(_wait_names)
+
+
+def _worker_actions(holders):
+    from mixar.modules.common.render_worker import active_worker_jobs
+    from mixar.modules.local_models.core import server_supervisor
+    from . import win_processes as wp
+
+    render_workers = active_worker_jobs()
+    server = server_supervisor.current()
+    closable, end, active = [], [], []
+    for holder in holders:
+        if holder.kind in wp.ENDED_BY_UPDATE:
+            end.append(holder)
+        elif holder.kind in wp.USER_CLOSABLE:
+            closable.append(holder)
+        elif server and holder.pid == server["pid"]:
+            continue  # Stopped through its supervisor below.
+        elif holder.pid in render_workers and holder.created is not None:
+            name = rpt_("Render worker")
+            if render_workers[holder.pid]:
+                active.append(name)
+            else:
+                end.append(holder._replace(name=name))
+        elif holder.kind == wp.INTERNAL_PREVIEW:
+            name = rpt_("Asset preview worker")
+            if any(getattr(getattr(s, "mixie_asset_training", None), "is_training", False)
+                   for s in bpy.data.scenes):
+                active.append(name)
+            else:
+                end.append(holder._replace(name=name))
+        elif holder.kind == wp.INTERNAL_RENDER:
+            end.append(holder._replace(name=rpt_("Render worker")))
+        else:
+            # Unknown windowless processes may be user-launched CLI jobs.
+            closable.append(holder._replace(kind=wp.OTHER))
+    if server and any(getattr(s, "mixie_run_open", False)
+                      or getattr(s, "mixie_chat_state", "") in ("BUSY", "MODIFYING")
+                      for s in bpy.data.scenes):
+        active.append(rpt_("Local model server"))
+    return closable, end, tuple(sorted(set(active))), server
 
 
 def check(eligibility) -> str:
@@ -115,51 +147,49 @@ def check(eligibility) -> str:
     if the update then stopped, and a background wait polls this every
     BACKGROUND_POLL_S while the user keeps working with that app.
     """
-    global _wait_since, _waited_out
+    global _wait_since, _wait_names
     if not _is_windows() or eligibility.location is None:
         return ""
-    from . import win_processes
-
-    holders = _holders(eligibility.location.target)
-    connectors = [holder for holder in holders if holder.kind in win_processes.ENDED_BY_UPDATE]
-    others = [holder for holder in holders if holder.kind not in win_processes.ENDED_BY_UPDATE]
-    closable = [holder for holder in others if holder.kind in win_processes.USER_CLOSABLE]
+    closable, end, active, server = _worker_actions(_holders(eligibility.location.target))
     if closable:
         _stop()
         from .toasts import push_close_apps_toast
 
         push_close_apps_toast(closable)
         return BLOCKED_BY_OTHER_APPS
-    if others and not _waited_out:
-        names = ", ".join(sorted({holder.name for holder in others}))
+    if active:
         now = time.monotonic()
         if _wait_since is None:
             _wait_since = now
-            logger.info("Update waiting for Mixar background work: %s", names)
+        if now - _wait_since >= BACKGROUND_WAIT_MAX_S:
+            from .toasts import push_background_busy_toast
+
+            _stop()
+            push_background_busy_toast(", ".join(active))
+            return BLOCKED_BY_OTHER_APPS
+        if _wait_names != active:
             from .toasts import push_background_wait_toast
 
+            _wait_names = active
+            logger.info("Update waiting for %s", waiting_for())
             push_background_wait_toast()
-        elif now - _wait_since >= BACKGROUND_WAIT_MAX_S:
-            logger.warning(
-                "Mixar background work (%s) still running after %.0fs - updating anyway; "
-                "the helper waits for it", names, now - _wait_since)
-            # One-shot: the caller re-checks at once, and that check proceeds.
-            _wait_since, _waited_out = None, True
-            return ""
         if not bpy.app.timers.is_registered(_poll):
             # Persistent: opening a file while waiting would otherwise drop
             # the timer and leave the wait toast up with nothing polling.
             bpy.app.timers.register(_poll, first_interval=BACKGROUND_POLL_S, persistent=True)
         return WAITING_FOR_BACKGROUND
 
-    # The update goes ahead: now the connectors are ended.
-    survivors = _end_connectors(connectors)
+    survivors = _end_holders(end)
     _stop()
     if survivors:
         from .toasts import push_close_apps_toast
 
         push_close_apps_toast(survivors)
         return BLOCKED_BY_OTHER_APPS
+    if server:
+        from mixar.modules.local_models.core import server_supervisor
+
+        server_supervisor.stop_server()
     return ""
 
 

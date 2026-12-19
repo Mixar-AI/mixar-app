@@ -146,8 +146,13 @@ def main():
     parser.add_argument("--config", choices=("claude", "codex"))
     parser.add_argument("--instance", help="Pin one running Mixar instance")
     parser.add_argument("--session", help="Pin a scene session UUID")
-    parser.add_argument("--legacy-proxy", action="store_true", help=argparse.SUPPRESS)
+    modes = parser.add_mutually_exclusive_group()
+    modes.add_argument("--claude-scene-tools", action="store_true", help="Use the Claude plugin's scene-only tools")
+    modes.add_argument("--generation-operations", action="store_true", help="Serve the OpenAI per-operation tool catalog")
+    modes.add_argument("--legacy-proxy", action="store_true", help=argparse.SUPPRESS)
     options = parser.parse_args()
+    if options.generation_operations and options.legacy_proxy:
+        parser.error("--generation-operations requires the SDK server")
     if options.config:
         print(configuration(options.config))
         return
@@ -171,7 +176,8 @@ def main():
             package.__path__ = [str(root / suffix)]
             sys.modules[name] = package
         from mixar.modules.mcp_bridge.core.stdio_server import run
-        asyncio.run(run(options.instance, options.session))
+        asyncio.run(run(options.instance, options.session, scene_only=options.claude_scene_tools,
+                        operations=options.generation_operations))
         return
     bridge = StdioBridge(options.instance, options.session)
     pending = threading.BoundedSemaphore(MAX_PENDING_REQUESTS)

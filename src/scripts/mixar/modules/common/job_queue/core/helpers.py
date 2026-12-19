@@ -353,6 +353,12 @@ def extract_image_name(result: dict) -> str:
     return str(_unwrap_result_envelope(result).get("image_name") or "").strip()
 
 
+def extract_svg_urls(result: dict) -> list:
+    """SVG URLs an image job returned beside its PNG previews (``svg`` task)."""
+    urls = _unwrap_result_envelope(result).get("svg_urls") or []
+    return [str(url) for url in urls if isinstance(url, str) and url]
+
+
 def extract_image_urls(result: dict) -> list:
     """Extract image URLs from a generation result dict.
 

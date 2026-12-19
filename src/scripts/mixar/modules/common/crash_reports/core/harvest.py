@@ -9,7 +9,8 @@ Sources (newest first, at most ``MAX_REPORTS_PER_LAUNCH`` per launch):
   in the Mixar binary count; a vanilla Blender's log in the same folder is
   skipped.
 - ``~/Library/Logs/DiagnosticReports/Mixar*.ips`` on macOS: crashes Blender's
-  handler does not catch (abort, terminate, the pre-4.3.1 SIGBUS path).
+  handler does not catch (abort, terminate, the pre-4.3.1 SIGBUS path). An
+  ``.ips`` of a crash the handler logged too is never sent (:func:`is_twin`).
 - the background render worker's crash logs, which its supervisor moves to
   ``<tmp>/mixar_render_worker_crashes/<pid>-<kind>-<n>.crash.txt`` (or, if it
   could not, still in ``<tmp>/mixar_render_worker/<app pid>/worker-<kind>/tmp/``).
@@ -55,16 +56,17 @@ from ..constants import (
     PYFAULT_PREFIX,
     PYFAULT_SUFFIX,
     SESSION_MATCH_SLACK_S,
+    TWIN_MATCH_S,
     WORKER_CRASH_DIR,
     WORKER_PYFAULT_SUFFIX,
 )
 from .parse_crash_txt import parse_crash_txt
-from .parse_ips import parse_ips
+from .parse_ips import HANDLED_SIGNALS, parse_ips, raw_text as ips_raw_text
 from .parse_pyfault import parse_pyfault
 from .report import native_report, report_id_for
 
 # <pid>-<kind>-<n>.crash.txt in mixar_render_worker_crashes
-_WORKER_FILE_RE = re.compile(r"^\d+-(?P<kind>.+)-\d+\.crash\.txt$")
+_WORKER_FILE_RE = re.compile(r"^(?P<pid>\d+)-(?P<kind>.+)-\d+\.crash\.txt$")
 _CRASH_SUFFIX = ".crash.txt"
 _PYFAULT_RE = re.compile(rf"^{re.escape(PYFAULT_PREFIX)}(?P<pid>\d+){re.escape(PYFAULT_SUFFIX)}$")
 
@@ -141,26 +143,31 @@ def build_reports(
 ) -> list[dict]:
     """Wire reports for crash files not yet handled (worker thread)."""
     sessions = store.sessions(own_pid)
-    reports = []
+    files = []
     for path, source, mtime in candidate_files(temp_dirs, report_dirs):
         text = _read(path)
         if not text:
             continue
-        kind = "native"
         if source in ("crash_txt", "worker_crash_txt"):
             parsed = parse_crash_txt(text)
             report_id = report_id_for("crash_txt", text)
-            if source == "worker_crash_txt":
-                kind = "worker_crash"
-                if parsed is not None:
-                    parsed["worker_kind"] = worker_kind(path)
+            if source == "worker_crash_txt" and parsed is not None:
+                parsed["kind"] = "worker_crash"
+                parsed["worker_kind"] = worker_kind(path)
         else:
             parsed = parse_ips(text)
             report_id = report_id_for("ips", str((parsed or {}).get("report_key") or text))
-        if not parsed or not parsed.get("is_mixar"):
-            continue
-        kind = parsed.get("kind") or kind
+        if parsed and parsed.get("is_mixar"):
+            files.append((path, source, mtime, text, parsed, report_id))
+    logs = [(parsed.get("kind") or "native", mtime, _log_pid(path, source, session_for(sessions, mtime)))
+            for path, source, mtime, _text, parsed, _id in files if source != "macos_ips"]
+    reports = []
+    for path, source, mtime, text, parsed, report_id in files:
+        kind = parsed.get("kind") or "native"
         if store.is_sent(report_id):
+            continue
+        if source == "macos_ips" and is_twin(parsed, mtime, logs):
+            store.mark_sent(report_id, "duplicate")  # its crash log is the report, sent or not
             continue
         session = session_for(sessions, mtime)
         pyfault_path, pyfault = pyfault_for(path, source, mtime, parsed, store=store, own_pid=own_pid,
@@ -178,7 +185,7 @@ def build_reports(
             static=static,
             session=session,
             current=current,
-            raw_text=text if source != "macos_ips" else None,
+            raw_text=ips_raw_text(text) if source == "macos_ips" else text,
         )
         if pyfault_path and _deletable_pyfault(pyfault_path, store, temp_dirs):
             report["_pyfault_path"] = pyfault_path
@@ -186,6 +193,50 @@ def build_reports(
         if len(reports) >= limit:
             break
     return reports
+
+
+# An .ips that repeats a crash log ---------------------------------------------
+
+def _log_pid(path: str, source: str, session: dict | None) -> int | None:
+    """The app pid a crash log belongs to: a moved worker log's file name, else
+    the breadcrumb of the session that wrote it."""
+    if source == "worker_crash_txt":
+        match = _WORKER_FILE_RE.match(os.path.basename(path))
+        return int(match.group("pid")) if match else None
+    pid = (session or {}).get("pid")
+    return pid if isinstance(pid, int) else None
+
+
+def _epoch(iso: str | None) -> float | None:
+    try:
+        return datetime.fromisoformat(iso).timestamp() if iso else None
+    except ValueError:
+        return None
+
+
+def is_twin(parsed: dict, mtime: float, logs: list[tuple[str, float, int | None]]) -> bool:
+    """Whether an ``.ips`` records a crash Blender's handler also logged.
+
+    Behind faulthandler (4.4.0 on) a handled ``SIGSEGV`` / ``SIGBUS`` ends with
+    the faulting instruction run again under the default action, so macOS
+    records the original ``EXC_BAD_ACCESS``, not the re-raise ``parse_ips``
+    skips, and the crash came in twice (mixar-backend#2268). The crash log is
+    the report: it has the native stack, the symbolication block and the
+    Python backtrace. The pair: same process (app, or a worker of the same
+    app), a crash log written within ``TWIN_MATCH_S`` of the crash, and the
+    same pid when both sides know it."""
+    if parsed.get("crash_type") not in HANDLED_SIGNALS:
+        return False
+    crashed = _epoch(parsed.get("crashed_at")) or mtime
+    worker = parsed.get("kind") == "worker_crash"
+    pid = parsed.get("parent_pid") if worker else parsed.get("pid")
+    for kind, written, log_pid in logs:
+        if (kind == "worker_crash") != worker or abs(written - crashed) > TWIN_MATCH_S:
+            continue
+        if isinstance(pid, int) and isinstance(log_pid, int) and pid != log_pid:
+            continue
+        return True
+    return False
 
 
 # faulthandler dumps ------------------------------------------------------------

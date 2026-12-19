@@ -10,11 +10,13 @@ shared helpers for slot loaders and authentication.
 """
 
 import json
+import uuid
 from mixar.config.logging_config import get_logger
 from mixar.modules.common.i18n import iface_
 
 import bpy
 
+from ..constants import LOCAL_NOTICE_PREFIX
 from .animation_manager import start_loader_animation
 from .ui_utils import redraw_chat_areas
 
@@ -76,7 +78,6 @@ def add_slot_loader(scene, text):
     Returns:
         The bubble_id string so callers can find and update the bubble on completion.
     """
-    import uuid
     bubble_id = str(uuid.uuid4())
 
     msg = scene.mixie_chat_messages.add()
@@ -106,7 +107,6 @@ def add_turn_placeholder(scene) -> None:
     turn is the reliable point to clear it. The placeholder is replaced by the
     first real bubble the slot processor creates.
     """
-    import uuid
 
     from ..constants import TEMP_PLACEHOLDER_PREFIX
 
@@ -137,12 +137,13 @@ def get_auth_token() -> str:
         return ""
 
 
-def add_agent_message(scene, text: str) -> None:
+def add_agent_message(scene, text: str, *, local_notice: bool = False) -> None:
     """Add an agent message to the chat history.
 
     Args:
         scene: Blender scene (can be None)
         text: Message text (truncated to 4096 chars)
+        local_notice: Display an informational bubble outside the streamed response.
     """
     logger.debug(f"Adding agent message: {len(text)} chars")
     try:
@@ -150,6 +151,9 @@ def add_agent_message(scene, text: str) -> None:
             agent_msg = scene.mixie_chat_messages.add()
             agent_msg.sender = 'AGENT'
             agent_msg.text = text[:4096]
+            if local_notice:
+                agent_msg.bubble_id = LOCAL_NOTICE_PREFIX + uuid.uuid4().hex
+                agent_msg.content = agent_msg.text
             from .animation_manager import start_slide_redraw_burst
             start_slide_redraw_burst()
         else:

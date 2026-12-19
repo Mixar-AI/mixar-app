@@ -326,6 +326,13 @@ static int mixie_chat_ink_footer_ui_handler(bContext *C, const wmEvent *event, v
   }
 
   if (rt->ink_overlay_active) {
+    if (event->type == EVT_ESCKEY && event->val == KM_PRESS) {
+      /* Escape over the composer closes Handwriting as over the pad body.
+       * Passed on, it reached the Window keymap's mixar.scribble_done and
+       * ended Sketch instead, leaving Handwriting open. */
+      ink_flush_and_close(C, rt);
+      return WM_UI_HANDLER_BREAK;
+    }
     ARegion *main_region = ink_area_main_region(area);
     if (main_region) {
       const float mx = float(event->mval[0] + region->winrct.xmin - main_region->winrct.xmin);
@@ -390,6 +397,11 @@ int mixie_chat_ink_header_ui_handler(bContext *C, const wmEvent *event, void * /
   MixieChatRuntime *rt = mixie_chat_ensure_runtime(smixie);
   if (!rt->ink_overlay_active) {
     return WM_UI_HANDLER_CONTINUE;
+  }
+  if (event->type == EVT_ESCKEY && event->val == KM_PRESS) {
+    /* Same as the pad body and the composer: Escape closes Handwriting. */
+    ink_flush_and_close(C, rt);
+    return WM_UI_HANDLER_BREAK;
   }
 
   ARegion *main_region = ink_area_main_region(area);
