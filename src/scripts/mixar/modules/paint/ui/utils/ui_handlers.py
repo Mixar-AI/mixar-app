@@ -124,7 +124,12 @@ def on_depsgraph_update_post_targeted(scene, depsgraph):
     global _prev_active_object_name, _prev_material_slots_count
 
     try:
-        obj = bpy.context.active_object
+        # ViewLayer.update() can evaluate a different layer from the window's.
+        # Avoid screen_ctx_active_object while that window is switching layers.
+        layer = depsgraph.view_layer
+        if layer is None:
+            return
+        obj = layer.objects.active
         current_name = obj.name if obj else ""
         current_slots = len(obj.material_slots) if obj else 0
 
