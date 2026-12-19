@@ -5828,13 +5828,18 @@ void Layout::resolve()
   }
 }
 
-static void resolve_label_multiline(ButtonLabel *button)
+void label_multiline_wrap(ButtonLabel *button)
 {
   int icon_pad = 0;
   if (button->flag & UI_HAS_ICON) {
     icon_pad = UI_UNIT_X * (text_pad_none.icon + text_pad_none.text);
   }
   label_multiline_wrap_lines(button, icon_pad);
+}
+
+static void resolve_label_multiline(ButtonLabel *button)
+{
+  label_multiline_wrap(button);
   const float line_height = ui::fontstyle_height_max(UI_FSTYLE_WIDGET);
   /* Top and bottom text padding. */
   const float padding = std::max(UI_UNIT_Y - line_height, 0.0f);
