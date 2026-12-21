@@ -3361,8 +3361,11 @@ static void widget_draw_multiline_text(const uiFontStyle *fstyle,
                                        Button *but,
                                        rcti *rect)
 {
-  /* Draw multiline text. */
   ButtonLabel *multiline_label = static_cast<ButtonLabel *>(but);
+  /* A font change invalidates the wrap cache even for popups that redraw without layout. */
+  if (!multiline_label->wrap_cache) {
+    label_multiline_wrap(multiline_label);
+  }
   const int total_lines = multiline_label->wrap_cache->wrapped_lines.size();
   const int lines = multiline_label->max_lines > 0 ?
                         std::min(multiline_label->max_lines, total_lines) :
