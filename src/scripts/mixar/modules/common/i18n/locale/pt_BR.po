@@ -3320,6 +3320,21 @@ msgstr ""
 msgid "{monthly} monthly · {bonus} bonus"
 msgstr ""
 
+msgid "{count} gift credit · expires {date}"
+msgstr ""
+
+msgid "{count} gift credits · expire {date}"
+msgstr ""
+
+msgid "{count} gift credit"
+msgstr ""
+
+msgid "{count} gift credits"
+msgstr ""
+
+msgid "Only for Mixie Agent and generations"
+msgstr ""
+
 msgid "Subscription"
 msgstr "Assinatura"
 
@@ -3387,6 +3402,18 @@ msgid "Bonus Credits Remaining"
 msgstr ""
 
 msgid "Top-up and referral credits left"
+msgstr ""
+
+msgid "Gift Credits Remaining"
+msgstr ""
+
+msgid "Promotional gift credits still unspent"
+msgstr ""
+
+msgid "Gift Credits Expiry"
+msgstr ""
+
+msgid "Preformatted UTC expiry date for promotional gift credits"
 msgstr ""
 
 msgid "Has Allowance"
@@ -26398,6 +26425,18 @@ msgid "%s credits"
 msgstr "%s créditos"
 
 msgid "%s monthly · %s bonus"
+msgstr ""
+
+msgid "%s gift credit · expires %s"
+msgstr ""
+
+msgid "%s gift credits · expire %s"
+msgstr ""
+
+msgid "%s gift credit"
+msgstr ""
+
+msgid "%s gift credits"
 msgstr ""
 
 msgid "Buy Credits"

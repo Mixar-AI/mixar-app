@@ -61,20 +61,11 @@ constexpr const char *MIXAR_URL_BUG = "https://www.mixar.app/bug-report";
 constexpr const char *MIXAR_TARGET_BUY_CREDITS = "buy-credits";
 constexpr const char *MIXAR_TARGET_PRICING = "pricing";
 
-/* Element heights, in UI units, applied with `scale_y_set()`.
- *
- * **Not** `ui_units_y_set()**: that forces the enclosing *layout item's*
- * height, while `ui_item_size()` still reports each button's own rect —
- * created one unit tall and never told about its parent. The row grows,
- * the button does not, and the extra height becomes dead space. Only
- * `ui_item_scale()`, which `scale_y` drives, multiplies a child button's
- * height.
- *
- * That distinction is what the card's proportions rest on: #MX_R_MD is a
- * fixed 8px radius, so on a stock 20px button it lands at 0.4 of the
- * height (and the roundbox clamp takes it to h/2), which draws every
- * action as a lozenge. At #ROW_ACTION the same radius is roughly a
- * quarter of the height and reads as the intended rounded rect. */
+/* Element heights, in UI units, applied with `scale_y_set()` — never
+ * `ui_units_y_set()`, which grows the enclosing layout item but not the
+ * button inside it (only `ui_item_scale()`, driven by `scale_y`, does).
+ * #MX_R_MD is a fixed 8px radius: on a stock 20px button it draws every
+ * action as a lozenge; at #ROW_ACTION it reads as the intended rounded rect. */
 constexpr float ROW_HEADING = mixar_chrome::card_row_heading;
 constexpr float ROW_CREDIT_BALANCE = mixar_chrome::card_row_heading;
 constexpr float ROW_CTA = mixar_chrome::card_row_cta;
@@ -88,18 +79,11 @@ constexpr float ROW_DIVIDER = mixar_chrome::card_row_divider;
 /**
  * Width in UI units that \a text needs when the card paints it itself.
  *
- * The card suppresses the stock text pass and draws with its own font
- * scale and padding, but the *layout* still sizes each button from the
- * default widget font — so anything the painter spends beyond that
- * estimate comes off the end of the string. #fontstyle_draw clips to
- * the rect through #BLF_clipping with no ellipsis, so the overflow is
- * silent: "Logout" simply renders as "Log".
+ * The layout sizes buttons from the default widget font while the card paints
+ * with its own scale and padding; #fontstyle_draw clips through #BLF_clipping
+ * with no ellipsis ("Logout" renders as "Log"). Measured in the UI's language.
  *
- * Measuring here closes that gap at the only point that knows both
- * numbers, and does it in whatever language the UI is running in.
- *
- * \param chrome_px: Everything the painter draws besides the glyphs —
- * padding, icon slot and gap.
+ * \param chrome_px: Padding, icon slot and gap the painter adds to the glyphs.
  */
 float card_units_for_text(const char *text,
                           const float scale,
@@ -135,6 +119,7 @@ struct AccountInfo {
   char name[128] = {0};
   char email[256] = {0};
   char plan_name[64] = {0};
+  char gift_expires[32] = {0};
   bool logged_in = false;
   bool usage_ready = false;
   bool has_subscription = false;
@@ -144,6 +129,7 @@ struct AccountInfo {
   int credits_remaining = 0;
   int monthly_remaining = 0;
   int bonus_remaining = 0;
+  int gift_remaining = 0;
 };
 
 /** Read a string property, leaving \a dst empty when it is absent. */
@@ -200,8 +186,10 @@ AccountInfo read_account(bContext *C)
     info.credits_remaining = read_int(&wm_ptr, "mixar_usage_credits_remaining");
     info.monthly_remaining = read_int(&wm_ptr, "mixar_usage_monthly_remaining");
     info.bonus_remaining = read_int(&wm_ptr, "mixar_usage_bonus_remaining");
+    info.gift_remaining = read_int(&wm_ptr, "mixar_usage_gift_remaining");
     read_string(&wm_ptr, "mixar_account_name", info.name, sizeof(info.name));
     read_string(&wm_ptr, "mixar_usage_plan_name", info.plan_name, sizeof(info.plan_name));
+    read_string(&wm_ptr, "mixar_usage_gift_expires", info.gift_expires, sizeof(info.gift_expires));
   }
 
   if (Scene *scene = CTX_data_scene(C)) {
@@ -294,12 +282,12 @@ void add_header(Layout *layout, const AccountInfo &info)
 
 /**
  * The credit balance as a number — "6,800 credits" — with its monthly /
- * bonus split underneath when both make it up.
+ * bonus split underneath when both make it up, then any gift credits left.
  *
  * No percentage and no bar: the web dashboard prints the same figures from
  * the same backend buckets, and a meter needs a denominator the two
- * surfaces used to pick differently. Mirrors `state.format_balance_label`
- * and `state.format_breakdown_label`.
+ * surfaces used to pick differently. Mirrors `state.format_balance_label`,
+ * `state.format_breakdown_label` and `state.format_gift_label`.
  */
 void add_usage(Layout *layout, const AccountInfo &info)
 {
@@ -338,18 +326,35 @@ void add_usage(Layout *layout, const AccountInfo &info)
     mark_last(layout, MixarCardElement::Muted);
   }
 
+  /* Gift credits (already inside the balance), their UTC expiry date ("Dec 28")
+   * and that a hand-picked agent model does not spend them. */
+  if (info.gift_remaining > 0) {
+    char gift_count[32], gift_line[160];
+    format_credits(info.gift_remaining, gift_count, sizeof(gift_count));
+    const bool one = info.gift_remaining == 1;
+    if (info.gift_expires[0]) {
+      SNPRINTF(gift_line,
+               one ? IFACE_("%s gift credit · expires %s") : IFACE_("%s gift credits · expire %s"),
+               gift_count,
+               info.gift_expires);
+    }
+    else {
+      SNPRINTF(gift_line, one ? IFACE_("%s gift credit") : IFACE_("%s gift credits"), gift_count);
+    }
+    layout->label(gift_line, ICON_NONE);
+    mark_last(layout, MixarCardElement::Muted);
+    layout->label(IFACE_("Only for Mixie Agent and generations"), ICON_NONE);
+    mark_last(layout, MixarCardElement::Muted);
+  }
+
   Layout &foot = layout->row(false);
 
   Layout &cta = foot.row(false);
   cta.alignment_set(blender::ui::LayoutAlign::Left);
-  /* Scaled, not unit-sized: only `scale_y` reaches the button itself, and
-   * the CTA at stock height is the flattest lozenge on the card. */
+  /* Scaled, not unit-sized: only `scale_y` reaches the button itself. */
   cta.scale_y_set(ROW_CTA);
-
-  /* A left-aligned row collapses to its estimated width, which is
-   * measured from the default font and knows nothing about the accent
-   * button's padding — so the CTA has to declare what it needs or lose
-   * its last letters ("See Plans" -> "See Plan"). */
+  /* A left-aligned row collapses to its default-font estimate, which knows
+   * nothing of the accent button's padding ("See Plans" -> "See Plan"). */
   const char *cta_label = info.can_top_up ? IFACE_("Buy Credits") : IFACE_("See Plans");
   cta.ui_units_x_set(card_units_for_text(cta_label, 1.0f, 0, mixar_card_button_chrome(false)));
 

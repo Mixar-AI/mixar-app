@@ -33,6 +33,8 @@ _PROP_NAMES = (
     "mixar_usage_credits_remaining",
     "mixar_usage_monthly_remaining",
     "mixar_usage_bonus_remaining",
+    "mixar_usage_gift_remaining",
+    "mixar_usage_gift_expires",
     "mixar_usage_has_allowance",
     "mixar_usage_can_top_up",
     "mixar_usage_stale",
@@ -84,6 +86,20 @@ def register() -> None:
         default=0,
         min=0,
         **session_value("mixar_usage_bonus_remaining", 0),
+    )
+    wm.mixar_usage_gift_remaining = IntProperty(
+        name="Gift Credits Remaining",
+        description="Promotional gift credits still unspent",
+        default=0,
+        min=0,
+        **session_value("mixar_usage_gift_remaining", 0),
+    )
+    wm.mixar_usage_gift_expires = StringProperty(
+        name="Gift Credits Expiry",
+        description="Preformatted UTC expiry date for promotional gift credits",
+        default="",
+        maxlen=32,
+        **session_value("mixar_usage_gift_expires", ""),
     )
     wm.mixar_usage_has_allowance = BoolProperty(
         name="Has Allowance",
