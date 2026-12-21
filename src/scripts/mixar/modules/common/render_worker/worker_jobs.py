@@ -206,7 +206,12 @@ def render_preview(context, scene, view_layer, key="", width=0, height=0, engine
 
 
 def _run_preview(job, scene, view_layer):
+    from . import metal_cache
+
     params = dict(job.get("params") or {})
+    # Only the app knows the live preference, which may be unsaved.
+    if job.get("auto_device") is True and metal_cache.cold_preview(params):
+        params["use_gpu"] = False
     with bpy.context.temp_override(scene=scene, view_layer=view_layer):
         return render_preview(bpy.context, scene, view_layer, **params)
 
