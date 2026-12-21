@@ -1,8 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Adeveda Enterprises Private Limited
 # SPDX-License-Identifier: GPL-3.0-or-later
 
-"""Worker-thread login storage preflight; never write credentials to a file."""
-import platform
+"""Worker-thread Linux login preflight; never write credentials to a file."""
 import secrets
 
 from mixar.modules.common.i18n import rpt_
@@ -27,21 +26,13 @@ def check_login_storage():
 
 
 def storage_error_result():
-    if platform.system() != "Linux":
-        message = rpt_(
-            "Mixar cannot use this computer's secure storage for your sign-in. "
-            "Unlock it (on a Mac, the login keychain in Keychain Access); "
-            "Mixar keeps trying in the background."
-        )
-    else:
-        message = rpt_(
+    return {
+        "success": False,
+        "failure_kind": "credential_storage",
+        "message": rpt_(
             "Mixar cannot save your sign-in securely. Enable and unlock a "
             "Secret Service keyring (such as GNOME Keyring or KWallet) in your "
             "desktop D-Bus session, check that its configuration is writable, "
             "then try Sign in again."
-        )
-    return {
-        "success": False,
-        "failure_kind": "credential_storage",
-        "message": message,
+        ),
     }

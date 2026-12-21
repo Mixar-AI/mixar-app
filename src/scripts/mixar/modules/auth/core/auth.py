@@ -30,9 +30,9 @@ from .device import get_device_id
 
 logger = get_logger(__name__)
 
-# Windows-specific credential handling: TargetName "<item>@MixarSafeStorage",
-# the name every release has stored the sign-in under, which Python keyring's
-# compound format would not produce.
+# Windows-specific credential handling to match the C++ implementation
+# (creator_auth.cc): TargetName "<item>@MixarSafeStorage", which Python
+# keyring's compound format would not produce.
 
 _is_windows = platform.system() == "Windows"
 
@@ -85,9 +85,7 @@ if _is_windows:
     CredFree.restype = None
 
     def _win_get_password(target_name: str) -> str:
-        """The stored value, "" when the entry is absent; raises OSError when
-        Credential Manager refused the read (never "" — absent and unreadable
-        lead to different sessions)."""
+        """Read password from Windows Credential Manager using exact C++ format."""
         cred_ptr = ctypes.POINTER(CREDENTIAL)()
         if CredReadW(target_name, CRED_TYPE_GENERIC, 0, ctypes.byref(cred_ptr)):
             try:
@@ -97,11 +95,7 @@ if _is_windows:
                     return blob_bytes.decode("utf-8")
             finally:
                 CredFree(cred_ptr)
-            return ""
-        error = ctypes.get_last_error()
-        if error == 1168:  # ERROR_NOT_FOUND
-            return ""
-        raise OSError(f"CredReadW failed: {error}")
+        return ""
 
     def _win_set_password(target_name: str, username: str, password: str) -> bool:
         """Write password to Windows Credential Manager using exact C++ format."""
@@ -144,7 +138,8 @@ else:
         )
 
 
-# Item names. On macOS they carry a "Mixar." prefix
+# Item names (shared with the C++ shell, creator_auth.cc, which reads the
+# access token before Python runs). On macOS they carry a "Mixar." prefix
 # since the bundle id lost its version stamp: an item created by an older
 # signing identity can be neither read nor deleted without a Keychain dialog,
 # so the stable identity uses new names and never touches the old items —
@@ -158,24 +153,13 @@ REFRESH_TOKEN_ITEM = "Mixar.RefreshToken" if _is_macos else "RefreshToken"
 
 
 def _read_token(item, win_target):
-    """The token under its item name, "" when absent; raises when the store
-    refused the read."""
+    """The token under its item name, or "" when absent."""
     if _is_windows:
         return _win_get_password(win_target) or ""
     # macOS: dialog-free reads (common/utils/credential_store); Linux: SecretService.
     from mixar.modules.common.utils import credential_store
 
-    return credential_store._read_secret(item) or ""
-
-
-def read_stored_pair():
-    """``(access, refresh)``, "" for an item the store says is absent. Raises
-    when the store cannot be read (locked keychain, no Secret Service): the
-    caller must not take that for "nobody has signed in here"."""
-    return (
-        _read_token(ACCESS_TOKEN_ITEM, WIN_TARGET_NAME_ACCESS if _is_windows else None),
-        _read_token(REFRESH_TOKEN_ITEM, WIN_TARGET_NAME_REFRESH if _is_windows else None),
-    )
+    return credential_store.get_secret(item) or ""
 
 
 def user_id_from_token(token):
@@ -198,7 +182,7 @@ def get_access_token():
     try:
         return _read_token(ACCESS_TOKEN_ITEM, WIN_TARGET_NAME_ACCESS if _is_windows else None)
     except Exception as e:
-        logger.debug("Failed to retrieve access token: %s", type(e).__name__)
+        logger.warning(f"Failed to retrieve access token: {e}")
         return ""
 
 
@@ -235,7 +219,7 @@ def get_refresh_token():
     try:
         return _read_token(REFRESH_TOKEN_ITEM, WIN_TARGET_NAME_REFRESH if _is_windows else None)
     except Exception as e:
-        logger.debug("Failed to retrieve refresh token: %s", type(e).__name__)
+        logger.warning(f"Failed to retrieve refresh token: {e}")
         return ""
 
 
@@ -597,14 +581,6 @@ def refresh_access_token(rejected_token=None):
 
         refresh_token = credentials[1]
         if not refresh_token:
-            try:
-                read_stored_pair()
-            except Exception:  # noqa: BLE001 — unreadable, not absent: the pair may be fine
-                return {
-                    "success": False,
-                    "message": "Credential store cannot be read",
-                    "retryable": True,
-                }
             _clear_refresh_state_locked()
             return {
                 "success": False,
@@ -685,43 +661,21 @@ def take_replaced_refresh_token():
         return token
 
 
-# Account sign-ins stored by this process. A guest attempt remembers the count
-# it started from: once it moved, the sign-in owns the session.
-_login_count = 0
-
-
-def login_count():
-    """How many account sign-ins this process has stored (any thread)."""
-    return _login_count
-
-
-def store_login_token_pair(access_token, refresh_token, cancel=None, guest=False):
+def store_login_token_pair(access_token, refresh_token, cancel=None):
     """Atomically fence an explicit login pair against refresh operations.
 
     ``cancel``: the attempt's Event. Once set (Cancel, or a newer sign-in)
     the pair is refused as ``(False, None)``, checked under the lock the
     newer sign-in stores under, so it can never land after that login.
-
-    ``guest``: the pair is a new guest's. It only ever takes an empty store,
-    checked under the same lock: refused as ``(False, None)`` when a sign-in
-    landed first, or when the store cannot be read.
     """
-    global _login_count, _replaced_refresh_token
+    global _replaced_refresh_token
     with _refresh_lock:
         if cancel is not None and cancel.is_set():
             return False, None
-        if guest:
-            try:
-                if any(read_stored_pair()):
-                    return False, None
-            except Exception:  # noqa: BLE001 — unreadable: an account may be stored
-                return False, None
         _, previous_refresh_token = _credentials_snapshot()
         stored, error = _replace_token_pair_locked(access_token, refresh_token)
         if stored:
             _replaced_refresh_token = previous_refresh_token
-            if not guest:
-                _login_count += 1
             # Login establishes a new credential lineage. A stale durable
             # attempt is harmless if deletion fails (digest mismatch prevents
             # replay), but report it so safe-storage health remains visible.

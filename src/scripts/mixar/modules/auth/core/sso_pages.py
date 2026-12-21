@@ -6,6 +6,7 @@
 
 Clash Grotesk Regular/Medium WOFF2: the same unmodified fonts as the website.
 License: src/release/datafiles/fonts/ClashGrotesk-LICENSE.txt.
+After editing, run python3 scripts/generate_sso_success_page.py.
 """
 
 _REGULAR_WOFF2 = (

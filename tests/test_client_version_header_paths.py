@@ -47,6 +47,12 @@ def test_auth_module_raw_requests_use_the_shared_headers():
         assert '"accept": "application/json"' not in src and "'accept': 'application/json'" not in src, rel
 
 
+def test_native_desktop_token_exchange_sends_the_version():
+    src = (ROOT / "src/source/creator/creator_startup.cc").read_text(encoding="utf-8")
+    # Both transport branches: WinHTTP (Windows) and libcurl (macOS/Linux).
+    assert src.count("X-Client-Version") >= 2
+
+
 def test_the_client_version_report_sends_the_version(monkeypatch):
     """PUT /notifications/me/client-version builds its own headers."""
     from mixar.modules.common.api import client_version

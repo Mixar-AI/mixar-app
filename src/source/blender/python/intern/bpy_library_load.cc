@@ -17,9 +17,6 @@
 #include <Python.h>
 #include <cstddef>
 
-#include <map>
-#include <string>
-
 #include "BLI_linklist.hh"
 #include "BLI_math_vector_types.hh"
 #include "BLI_path_utils.hh"
@@ -783,9 +780,6 @@ static PyObject *bpy_lib_exit(BPy_Library *self, PyObject * /*args*/)
   BKE_blendfile_link_append_context_library_add(lapp_context, self->abspath, self->blo_handle);
   self->blo_handle = nullptr;
 
-  /* Making an ID local clears its library. Never queue the same ID twice for append,
-   * but preserve every requested position in the Python result. */
-  std::multimap<short, std::pair<Py_ssize_t, Py_ssize_t>> duplicates;
   int idcode_step = 0;
   short idcode;
   while ((idcode = BKE_idtype_idcode_iter_step(&idcode_step))) {
@@ -805,7 +799,7 @@ static PyObject *bpy_lib_exit(BPy_Library *self, PyObject * /*args*/)
       continue;
     }
 
-    std::map<std::string, Py_ssize_t> first_index;
+    /* loop */
     for (Py_ssize_t i = 0; i < size; i++) {
       PyObject *item_src = PyList_GET_ITEM(ls, i);
       const char *item_idname = PyUnicode_AsUTF8(item_src);
@@ -815,13 +809,6 @@ static PyObject *bpy_lib_exit(BPy_Library *self, PyObject * /*args*/)
       /* NOTE: index of item in py list is stored in userdata pointer, so that it can be found
        * later on to replace the ID name by the actual ID pointer. */
       if (item_idname != nullptr) {
-        if (do_append) {
-          const auto [first, inserted] = first_index.emplace(item_idname, i);
-          if (!inserted) {
-            duplicates.emplace(idcode, std::make_pair(i, first->second));
-            continue;
-          }
-        }
         BlendfileLinkAppendContextItem *item = BKE_blendfile_link_append_context_item_add(
             lapp_context, item_idname, idcode, POINTER_FROM_INT(i));
         BKE_blendfile_link_append_context_item_library_index_enable(lapp_context, item, 0);
@@ -858,9 +845,8 @@ static PyObject *bpy_lib_exit(BPy_Library *self, PyObject * /*args*/)
 
 /* If enabled, replace named items in given lists by the final matching new ID pointer. */
 #ifdef USE_RNA_DATABLOCKS
-  bool duplicates_resolved = true;
   idcode_step = 0;
-  while (duplicates_resolved && (idcode = BKE_idtype_idcode_iter_step(&idcode_step))) {
+  while ((idcode = BKE_idtype_idcode_iter_step(&idcode_step))) {
     if (!BKE_idtype_idcode_is_linkable(idcode) || (idcode == ID_WS && !do_append)) {
       continue;
     }
@@ -890,17 +876,6 @@ static PyObject *bpy_lib_exit(BPy_Library *self, PyObject * /*args*/)
           return bpy_lib_exit_lapp_context_items_cb(lapp_context, item, iter_data);
         },
         BKE_BLENDFILE_LINK_APPEND_FOREACH_ITEM_FLAG_DO_DIRECT);
-    const auto [begin, end] = duplicates.equal_range(idcode);
-    for (auto it = begin; it != end; ++it) {
-      const auto [index, first] = it->second;
-      /* Dropping a replaced name can run Python code (a `str` subclass) that resizes the list,
-       * so both accesses are bounds checked. `PyList_SetItem` steals the reference either way. */
-      PyObject *resolved = PyList_GetItem(ls, first);
-      if (resolved == nullptr || PyList_SetItem(ls, index, Py_NewRef(resolved)) == -1) {
-        duplicates_resolved = false;
-        break;
-      }
-    }
   }
 #endif  // USE_RNA_DATABLOCKS
 
@@ -908,12 +883,6 @@ static PyObject *bpy_lib_exit(BPy_Library *self, PyObject * /*args*/)
   BKE_main_id_tag_all(bmain, ID_TAG_PRE_EXISTING, false);
 
   BKE_reports_free(&self->reports);
-
-#ifdef USE_RNA_DATABLOCKS
-  if (!duplicates_resolved) {
-    return nullptr; /* `IndexError` set by the list access. */
-  }
-#endif
 
   Py_RETURN_NONE;
 }

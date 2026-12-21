@@ -18,8 +18,9 @@ until the bundle id lost its version stamp, every minor release) is asked
 lives in a single JSON bundle under one entry (`BUNDLE_ENTRY`): the BYOK
 record of every Mixar account on this machine and the auth module's
 refresh-attempt marker. One item, one approval at most. The two login tokens
-stay in their own items, the names every release has stored them under, so an
-update keeps the session. The bundle is read ONCE per process and cached (`get_value`),
+stay in their own items because the C++ shell reads them before Python runs
+(`creator_auth.cc`, which already suppresses the prompt and self-heals a
+stale item). The bundle is read ONCE per process and cached (`get_value`),
 so the store is not touched per agent message; a read the store refused
 (locked keychain, unexpected status) is remembered for `BUNDLE_RETRY_S` and
 then tried again, so a locked keychain is not hammered per message but is
@@ -107,7 +108,9 @@ def _mark_foreign(name: str) -> None:
 # Read by a different identity (an earlier build, before the bundle id lost
 # its version stamp), the default is a "Mixar wants to access…" dialog whose
 # "Allow" grants ONE read — and the app reads tokens on every request, so a
-# user saw the dialog dozens of times until they found "Always Allow". So
+# user saw the dialog dozens of times until they found "Always Allow". The C++
+# shell already reads with `kSecUseAuthenticationUIFail` and drops a stale
+# item (`creator_auth.cc`); this is the same rule for every item Python reads:
 # never a dialog — a stale token means signing in again, a stale bundle means
 # entering the key again, both once, since the identity is now stable.
 # A LOCKED keychain also answers "interaction not allowed", so the lock state

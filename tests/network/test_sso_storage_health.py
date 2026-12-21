@@ -98,10 +98,8 @@ def test_usable_storage_completes_login(store, monkeypatch):
     server.server_close.assert_called_once()
 
 
-def test_expired_session_does_not_hide_storage_error(monkeypatch):
+def test_expired_session_does_not_hide_storage_error():
     from mixar.modules.space_mixie_chat.ui.login_panel import draw_login_feedback
-
-    monkeypatch.setattr(storage_health.platform, 'system', lambda: 'Linux')
 
     layout = Mock()
     wm = SimpleNamespace(mixie_chat_session_expired=True,

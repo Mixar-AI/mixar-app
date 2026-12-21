@@ -31,9 +31,7 @@ from ....auth.core.auth import (
     clear_credentials,
     get_access_token,
     get_user_info,
-    login_count,
     open_dashboard_with_handoff,
-    read_stored_pair,
     refresh_access_token,
 )
 from ....auth.core import guest
@@ -45,7 +43,6 @@ from ....auth.core.auth_hooks import (
     refresh_generation_caches,
 )
 from ....auth.core.sso import sso_login
-from ....auth.core.storage_health import storage_error_result
 from ....auth.utils.constants import SSO_LOGIN_TIMEOUT_S
 
 logger = get_logger(__name__)
@@ -352,18 +349,10 @@ def _schedule_apply_login(user_info: dict, refreshed: bool) -> None:
     write bpy properties back on the main thread. A validated account first
     retries a guest claim that failed transiently at its sign-in.
     """
-    global _guest_retry_backoff
-    _guest_retry_backoff = 0.0
-    a_guest = bool(user_info["data"].get("is_guest"))
-    claim = {} if a_guest else guest.retry_pending_claim()
-    logins = _check_logins
+    claim = {} if user_info["data"].get("is_guest") else guest.retry_pending_claim()
 
     def _apply() -> None:
         global _auth_check_started
-        if a_guest and login_count() != logins:
-            logger.info("Guest session not applied: an account signed in meanwhile")
-            _auth_check_started = False
-            return None
         try:
             wm = bpy.context.window_manager
             scene = bpy.context.scene
@@ -387,103 +376,51 @@ def _schedule_apply_login(user_info: dict, refreshed: bool) -> None:
     bpy.app.timers.register(_apply, first_interval=0.0)
 
 
-# A launch or sign-out that ends with no session at all — a refused guest (the
-# per-network limit, a network error), a stored pair the server could not be
-# asked about, a credential store that cannot be read — is retried on a backoff
+# A sign-out whose fresh guest was refused (the per-network limit, a network
+# error) left the app with no session at all: the agent sat offline with no
+# word why and nothing tried again. The guest seat is retried on a backoff
 # (never sooner than the server's Retry-After) until a guest or an account
 # takes it; the chat says why at once, and a send in between says it again
 # (the send operator's poll lets it through: `guest_seat_pending`).
 _GUEST_RETRY_MIN_S = 30.0
 _GUEST_RETRY_MAX_S = 600.0
-# Why there is no session: the refused create_guest_session() result, or
-# {"message", "pair_kept": True} while a stored pair waits to be validated.
-_guest_refusal: dict = {}
+_guest_refusal: dict = {}      # the last refused create_guest_session() result
 _guest_retry_backoff = 0.0     # 0 = no retry pending
 _guest_retry_due = 0.0         # time.monotonic() of the next attempt
-# login_count() when the running session check began. Once it moved, a browser
-# sign-in finished during the check: that sign-in owns the session, and the
-# check may neither mark it signed out nor put a guest over it.
-_check_logins = 0
 
 
 def _guest_seat_refused() -> None:
-    """Daemon thread: no session for now. Say why in the chat and try again;
-    the app stays open and usable signed out."""
+    """Daemon thread: the sign-out fallback when no fresh guest was issued."""
     global _auth_check_started, _guest_retry_backoff, _guest_retry_due
     _auth_check_started = False
-    refusal = _guest_refusal
-    logins = _check_logins
-    if refusal.get("disabled"):
-        # Guests are off on this backend: signed out is the seat.
-        _guest_retry_backoff = 0.0
-
-        def _signed_out():
-            if login_count() == logins:
-                _mark_signed_out()
-            return None
-
-        bpy.app.timers.register(_signed_out, first_interval=0.0)
-        return
+    if _guest_refusal.get("disabled"):
+        return  # Guests are off on this backend: signed out is the seat.
     _guest_retry_backoff = min(
         _GUEST_RETRY_MAX_S, max(_GUEST_RETRY_MIN_S, _guest_retry_backoff * 2))
-    delay = max(_guest_retry_backoff, float(refusal.get("retry_after") or 0))
+    delay = max(_guest_retry_backoff, float(_guest_refusal.get("retry_after") or 0))
     _guest_retry_due = time.monotonic() + delay
-    logger.info("No session (%s); retrying in %.0fs", refusal.get("message"), delay)
+    logger.info("No guest session after sign-out (%s); retrying in %.0fs",
+                _guest_refusal.get("message"), delay)
 
     def _schedule():
-        global _guest_retry_backoff
-        if login_count() != logins:
-            _guest_retry_backoff = 0.0  # Someone signed in meanwhile.
-            return None
-        if not refusal.get("pair_kept"):
-            _mark_signed_out()
-        elif refusal.get("failure_kind") == "credential_storage":
-            # No request can carry the pair until the store opens; the guest
-            # marker stays, it describes the stored pair.
-            bpy.context.window_manager.mixie_chat_is_logged_in = False
         if bpy.app.timers.is_registered(_retry_guest_seat):
             bpy.app.timers.unregister(_retry_guest_seat)
         bpy.app.timers.register(_retry_guest_seat, first_interval=delay)
-        if guest_seat_pending():
-            _explain_guest_seat(getattr(bpy.context, 'scene', None), delay)
+        _explain_guest_seat(getattr(bpy.context, 'scene', None), delay)
         return None
 
     bpy.app.timers.register(_schedule, first_interval=0.0)
 
 
-def _keep_pair_and_retry(message, **refusal) -> None:
-    """Daemon thread: a pair is stored but could not be used just now. It is
-    never replaced or cleared for that; the check runs again on the backoff."""
-    global _guest_refusal
-    _guest_refusal = {"message": message, "pair_kept": True, **refusal}
-    _guest_seat_refused()
-
-
-def _mark_signed_out() -> None:
-    """Main thread: the session is gone; drop the signed-in and guest marks."""
-    wm = getattr(bpy.context, 'window_manager', None)
-    if wm:
-        wm.mixie_chat_is_logged_in = False
-        if guest.is_guest():
-            scene = getattr(bpy.context, 'scene', None)
-            if scene is not None:
-                scene.mixie_chat_user_id = ""
-        from ....common.updates.core.toasts import tag_topbar_redraw
-        tag_topbar_redraw()
-        if hasattr(wm, 'mixie_chat_is_guest'):
-            wm.mixie_chat_is_guest = False
-        redraw_sign_in_surfaces(wm)
-    guest.mark(False)
-
-
 def _seat_is_empty() -> bool:
-    """Main thread, no keyring read: a retry is pending and no check is
-    running. What is stored is the worker's question (`_auth_check_background`)."""
+    """Main thread, no keyring read: a refused guest seat is pending and no
+    check is running. A pair stored meanwhile is the worker's question
+    (`_retry_guest_seat_background`)."""
     return guest_seat_pending() and not _auth_check_started
 
 
 def _retry_guest_seat():
-    """Timer: check the session again unless someone has taken the seat."""
+    """Timer: try the guest seat again unless someone has taken it."""
     global _auth_check_started, _guest_retry_backoff
     if not _seat_is_empty():
         if _auth_check_started:
@@ -492,9 +429,21 @@ def _retry_guest_seat():
         return None
     _auth_check_started = True
     threading.Thread(
-        target=_auth_check_background_safe, daemon=True, name="MixarGuestSession",
+        target=_retry_guest_seat_background, daemon=True, name="MixarGuestSession",
     ).start()
     return None
+
+
+def _retry_guest_seat_background() -> None:
+    """Daemon thread: the keyring read stays off the main thread. A pair
+    stored meanwhile (another Mixar signed in) is checked like a launch;
+    otherwise ask for a guest again."""
+    global _guest_retry_backoff
+    if get_access_token():
+        _guest_retry_backoff = 0.0
+        _auth_check_background_safe()
+        return
+    _enter_guest_session(_guest_seat_refused)
 
 
 def guest_seat_pending() -> bool:
@@ -508,12 +457,7 @@ def guest_seat_pending() -> bool:
 def _explain_guest_seat(scene, wait_s: float) -> None:
     """The sign-in notice saying why there is no session and what happens next."""
     from ...core.login_notice import add_login_required_chat_message
-    if _guest_refusal.get("failure_kind") == "credential_storage":
-        body = _guest_refusal["message"]
-    elif _guest_refusal.get("pair_kept"):
-        body = rpt_("Mixar couldn't reach its server. "
-                    "Mixar keeps trying in the background and continues your session.")
-    elif wait_s <= 0:
+    if wait_s <= 0:
         body = rpt_("Mixar is starting a guest session. Send again in a moment, or sign in.")
     elif _guest_refusal.get("retry_after"):
         body = rpt_("Too many guest sessions were started from this network. "
@@ -584,50 +528,44 @@ def recover_session() -> None:
 def _recover_session_background() -> None:
     """Daemon thread body of ``recover_session``."""
     try:
-        try:
-            pair_gone = not any(read_stored_pair())
-        except Exception:  # noqa: BLE001 — unreadable is not gone; the check says so
-            pair_gone = False
-        if pair_gone and not guest.is_guest():
-            logger.info("Account pair gone while running; session expired")
-            _reauthenticate()
+        if get_access_token():
+            # The pair survived (only the socket's copy was refused): the
+            # ordinary check validates or refreshes it and reconnects.
+            _auth_check_background()
             return
-        # A surviving pair (only the socket's copy was refused) is validated
-        # or refreshed and reconnects; a dead guest pair becomes a fresh guest.
-        _auth_check_background()
+        if guest.is_guest():
+            logger.info("Guest pair gone while running; starting a fresh guest")
+            _enter_guest_session(fallback=_reauthenticate)
+            return
+        logger.info("Account pair gone while running; session expired")
+        _reauthenticate()
     except Exception as e:  # noqa: BLE001 — never leave the latch set
         global _auth_check_started
         logger.warning("Session recovery failed: %s", e)
         _auth_check_started = False
 
 
-def _enter_guest_session() -> None:
-    """Daemon thread: start a fresh guest session, or stay signed out and
-    retry (`_guest_seat_refused`). Only for a store that holds no pair."""
-    global _auth_check_started, _check_logins, _guest_refusal, _guest_retry_backoff
-    _check_logins = login_count()
+def _enter_guest_session(fallback) -> None:
+    """Daemon thread: start a fresh guest session, else run ``fallback``.
+
+    ``fallback`` is the caller's signed-out behaviour — the browser sign-in
+    at startup, a later retry after a sign-out — for a backend whose guest kill
+    switch is off or that cannot be reached.
+    """
+    global _auth_check_started, _guest_refusal, _guest_retry_backoff
     result = guest.create_guest_session()
-    user_info = get_user_info() if result.get("success") else None
-    if login_count() != _check_logins:
-        logger.info("Guest session not needed: an account signed in meanwhile")
-        _guest_refusal = {}
-        _guest_retry_backoff = 0.0
-        _auth_check_started = False
-        return
-    if result.get("taken"):
-        _auth_check_background()  # Another Mixar stored a pair: use that one.
-        return
+    _guest_refusal = {} if result.get("success") else result
     if result.get("success"):
-        _guest_refusal = {}
         _guest_retry_backoff = 0.0
+        user_info = get_user_info()
         if user_info and user_info.get("status") == "success":
             _schedule_apply_login(user_info, refreshed=False)
             return
         logger.warning("Guest session issued but /me failed; keeping its tokens")
-        _keep_pair_and_retry("guest /me failed")
+        _auth_check_started = False
         return
-    _guest_refusal = result
-    _guest_seat_refused()
+    logger.info("No guest session (%s); signed-out behaviour", result.get("message"))
+    fallback()
 
 
 def _auth_check_background() -> None:
@@ -636,24 +574,14 @@ def _auth_check_background() -> None:
     All HTTP I/O (get_user_info, refresh_access_token) happens here.
     bpy property writes are handed back to the main thread via a timer.
     """
-    global _check_logins
-    _check_logins = login_count()
-    try:
-        pair = read_stored_pair()
-    except Exception as e:  # noqa: BLE001 — locked keychain, no Secret Service
-        # Someone may be signed in here: a guest now would overwrite them.
-        logger.warning("Stored sign-in cannot be read: %s", type(e).__name__)
-        _keep_pair_and_retry(**{k: v for k, v in storage_error_result().items() if k != "success"})
-        return
-    if not any(pair):
-        _enter_guest_session()  # Nobody has signed in here (or they signed out).
-        from .....config.config import get_dev_bypass_credentials
-        if _guest_refusal.get("disabled") and all(get_dev_bypass_credentials()):
-            _reauthenticate()  # Dev builds only: the configured test login, no browser.
-        return
-    # None without an access token: the refresh token alone restores the pair.
+    global _auth_check_started
     user_info = get_user_info()
-    if user_info and user_info.get("status") == "success":
+    if user_info is None:
+        # No stored pair: a guest session, or the browser sign-in when the
+        # backend does not issue guests.
+        _enter_guest_session(fallback=_reauthenticate)
+        return
+    if user_info.get("status") == "success":
         _schedule_apply_login(user_info, refreshed=False)
         return
 
@@ -672,7 +600,7 @@ def _auth_check_background() -> None:
         # Rotation succeeded, so the new credential pair is authoritative.
         # A transient /me failure must not delete it and launch SSO.
         logger.warning("Post-refresh user validation failed; preserving credentials")
-        _keep_pair_and_retry("/me failed after a refresh")
+        _auth_check_started = False
         return
 
     if refresh_result and refresh_result.get("retryable"):
@@ -683,7 +611,7 @@ def _auth_check_background() -> None:
             "Token refresh failed transiently; preserving credentials for retry: %s",
             refresh_result.get("message"),
         )
-        _keep_pair_and_retry(refresh_result.get("message"))
+        _auth_check_started = False
         return
 
     # A definitive rejection can also mean a second Blender process won the
@@ -703,7 +631,7 @@ def _auth_check_background() -> None:
             "Refresh rejected but another process stored newer credentials; "
             "preserving them"
         )
-        _keep_pair_and_retry("/me failed for a newer pair")
+        _auth_check_started = False
         return
 
     # A definitive 401/403 requires reauthentication.
@@ -712,16 +640,16 @@ def _auth_check_background() -> None:
     if guest.stored_pair_is_guest():
         # A guest pair that died (idle sweep, kill-switch flip) is replaced
         # by a fresh guest; only an account gets the "session expired" flow.
-        _enter_guest_session()
+        _enter_guest_session(fallback=_reauthenticate)
         return
     _reauthenticate()
+
 
 
 def _reauthenticate() -> None:
     """Daemon thread: the signed-out flow — mark the session expired and run
     the browser sign-in (the pair is already gone)."""
-    global _auth_check_started, _guest_retry_backoff
-    _guest_retry_backoff = 0.0
+    global _auth_check_started
     # Reserve the one in-flight sign-in BEFORE the browser opens: the bubble
     # autoshow gate reads the reservation itself (common/utils/sign_in.py),
     # so no main-thread round trip is needed. A sign-in the user already
@@ -736,8 +664,18 @@ def _reauthenticate() -> None:
                 wm.mixie_chat_session_expired = True
             if attempt is not None and hasattr(wm, 'mixie_chat_login_error'):
                 wm.mixie_chat_login_error = ""
+            wm.mixie_chat_is_logged_in = False
+            if guest.is_guest():
+                scene = getattr(bpy.context, 'scene', None)
+                if scene is not None:
+                    scene.mixie_chat_user_id = ""
+            from ....common.updates.core.toasts import tag_topbar_redraw
+            tag_topbar_redraw()
+            if hasattr(wm, 'mixie_chat_is_guest'):
+                wm.mixie_chat_is_guest = False
             sync_pending_flag(wm)
-        _mark_signed_out()
+            redraw_sign_in_surfaces(wm)
+        guest.mark(False)
         if attempt is not None:
             _arm_login_watchdog(attempt[0], sso_thread)
         return None
@@ -891,7 +829,8 @@ def check_auth_on_startup(_):
 
     # Hand off all HTTP work to a daemon thread; bpy updates come back
     # via a timer scheduled inside _auth_check_background().
-    # With nothing stored, _auth_check_background asks for a guest session.
+    # When no token is stored, _auth_check_background fast-fails the
+    # validation steps (no HTTP requests) and falls through to SSO.
     threading.Thread(
         target=_auth_check_background_safe,
         daemon=True,
@@ -1106,7 +1045,7 @@ class MIXIE_CHAT_OT_logout(Operator):
         # pair); a refused one is retried (`_guest_seat_refused`).
         _auth_check_started = True
         threading.Thread(
-            target=_enter_guest_session,
+            target=_enter_guest_session, args=(_guest_seat_refused,),
             daemon=True, name="MixarGuestSession",
         ).start()
         return {'FINISHED'}

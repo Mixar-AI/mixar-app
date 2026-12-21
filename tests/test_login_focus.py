@@ -123,8 +123,6 @@ def flow(monkeypatch, timers):
     monkeypatch.setattr(auth_ops, "sso_login", fake_sso)
     monkeypatch.setattr(auth_ops, "get_user_info", fake_me)
     monkeypatch.setattr(auth_ops, "get_access_token", lambda: "")
-    monkeypatch.setattr(auth_ops, "read_stored_pair", lambda: ("dead", "dead"))
-    monkeypatch.setattr(auth_ops.guest, "stored_pair_is_guest", lambda: False)
     monkeypatch.setattr(
         auth_ops, "refresh_access_token",
         lambda: {"success": False, "retryable": False},

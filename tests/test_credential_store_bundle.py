@@ -194,7 +194,7 @@ def test_mac_reads_and_writes_use_the_quiet_path():
     auth = (SCRIPTS / "mixar" / "modules" / "auth" / "core" / "auth.py").read_text(encoding="utf-8")
     assert 'keyring.get_password("MixarSafeStorage"' not in auth   # every token read is the quiet path
     assert 'keyring.set_password("MixarSafeStorage"' not in auth
-    assert "credential_store._read_secret(item)" in auth
+    assert "credential_store.get_secret(item)" in auth
 
 
 def test_mac_set_replaces_own_item_silently_and_keeps_a_foreign_name_in_memory():
@@ -248,7 +248,8 @@ def test_token_items_are_renamed_on_macos_only(monkeypatch):
     new names (the user signs in once) — there is no silent move, the old
     item is unreadable by definition. Windows and Linux have no per-app
     access list: they keep the original names, so an upgrade keeps the
-    session. Reads look under exactly one name."""
+    session and the C++ startup gate (which reads before Python runs)
+    finds the token. Reads look under exactly one name."""
     import platform
 
     from mixar.modules.auth.core import auth
@@ -260,10 +261,18 @@ def test_token_items_are_renamed_on_macos_only(monkeypatch):
     assert 'ACCESS_TOKEN_ITEM = "Mixar.AccessToken" if _is_macos else "AccessToken"' in py
     assert 'WIN_TARGET_NAME_ACCESS = "AccessToken@MixarSafeStorage"' in py
     assert "LEGACY" not in py
+    cc = (ROOT / "src" / "source" / "creator" / "creator_auth.cc").read_text(encoding="utf-8")
+    apple = cc[cc.index("#if defined(__APPLE__)\nstatic const char* ACCOUNT_NAME"):cc.index("#endif", cc.index("#if defined(__APPLE__)\nstatic const char* ACCOUNT_NAME"))]
+    assert 'ACCOUNT_NAME = "Mixar.AccessToken"' in apple and 'REFRESH_ACCOUNT_NAME = "Mixar.RefreshToken"' in apple
+    assert '#else\nstatic const char* ACCOUNT_NAME = "AccessToken";' in apple
+    assert 'REFRESH_ACCOUNT_NAME = "RefreshToken";' in apple
+    assert 'WIN_TARGET_NAME = "AccessToken@MixarSafeStorage"' in cc
+    assert 'WIN_REFRESH_TARGET_NAME = "RefreshToken@MixarSafeStorage"' in cc
+
     entries = {auth.ACCESS_TOKEN_ITEM: "tok"}
     looked_up = []
     monkeypatch.setattr(auth, "_is_windows", False)
-    monkeypatch.setattr(credential_store, "_read_secret", lambda n: looked_up.append(n) or entries.get(n))
+    monkeypatch.setattr(credential_store, "get_secret", lambda n: looked_up.append(n) or entries.get(n))
     monkeypatch.setattr(credential_store, "set_secret", lambda n, v: entries.__setitem__(n, v) or True)
     monkeypatch.setattr(credential_store, "delete_secret", lambda n: entries.pop(n, None) or True)
     assert auth.get_access_token() == "tok"

@@ -288,20 +288,3 @@ def test_redo_hud_defers_layout_without_gpu_context():
         ensure, re.S,
     )
     assert "art->layout = hud_region_layout;" in _fn(source, "ED_area_type_hud")
-
-
-def test_library_append_resolves_duplicate_names_once_per_type():
-    source = (ROOT / "src/source/blender/python/intern/bpy_library_load.cc").read_text()
-    body = source[source.index("static PyObject *bpy_lib_exit("):]
-    loop = body.index("while ((idcode =")
-    enqueue = body.index("BKE_blendfile_link_append_context_item_add(")
-    assert loop < body.index("first_index.emplace(item_idname, i)") < enqueue
-    assert re.search(r"if \(!inserted\)\s*\{\s*duplicates.emplace\(idcode,.*?;\s*continue;",
-                     body[:enqueue])
-    resolved = body.index("BKE_blendfile_link_append_context_item_foreach(")
-    assert resolved < body.index("duplicates.equal_range(idcode)")
-    # Replacing a name can run Python code that shrinks the list: no unchecked access here.
-    copy = body[body.index("duplicates.equal_range(idcode)"):]
-    copy = copy[:copy.index("BKE_blendfile_link_append_context_free(")]
-    assert "PyList_GetItem(ls, first)" in copy and "PyList_GET_ITEM" not in copy
-    assert re.search(r"resolved == nullptr \|\| PyList_SetItem\(.*?\) == -1", copy)
