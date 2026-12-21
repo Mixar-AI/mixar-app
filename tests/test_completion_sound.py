@@ -114,3 +114,61 @@ def test_uncached_catalog_sound_does_not_play_sync(cs, monkeypatch):
     mod.set_completion_sound("ping")
     mod.play_completion_sound()
     assert played == []
+
+
+def test_shutdown_releases_only_notification_readers(monkeypatch):
+    import sys
+    from types import SimpleNamespace
+    from unittest.mock import Mock
+
+    mod = completion_sound
+    first, second, third = (Mock(status=True) for _ in range(3))
+    device = Mock()
+    device.play.side_effect = [first, second, third]
+    monkeypatch.setitem(sys.modules, "aud", SimpleNamespace(
+        Device=lambda: device, Sound=lambda p: p))
+    monkeypatch.setattr(mod, "_device", None)
+    monkeypatch.setattr(mod, "_enabled", True)
+    monkeypatch.setattr(mod, "_generation", 0)
+    monkeypatch.setattr(mod, "_handles", [])
+    mod.play_sound("CHIME")
+    assert first.volume == mod._VOLUME
+    first.status = False
+    mod.play_sound("CHIME")
+    mod.play_sound("CHIME")
+    assert mod._handles == [second, third]
+    second.stop.side_effect = RuntimeError("expired")
+    mod.shutdown_playback()
+    mod.shutdown_playback()
+    first.stop.assert_not_called()
+    second.stop.assert_called_once_with()
+    third.stop.assert_called_once_with()
+    device.stopAll.assert_not_called()
+    assert mod._device is None and not mod._handles
+    mod.play_sound("CHIME")
+    assert device.play.call_count == 3
+
+
+def test_late_download_cannot_restart_audio_after_teardown(cs, monkeypatch):
+    import bpy
+    from types import SimpleNamespace
+
+    mod, _, catalog, played = cs
+    catalog.append({"id": "BELL", "label": "Bell", "url": "unused"})
+    timers = []
+    monkeypatch.setattr(mod, "_generation", 0)
+    monkeypatch.setattr(mod, "_enabled", True)
+    monkeypatch.setattr(mod, "_handles", [])
+    monkeypatch.setattr(mod, "_device", None)
+    monkeypatch.setattr(mod.sound_catalog, "download_clip", lambda _: "clip")
+    monkeypatch.setattr(mod, "threading", SimpleNamespace(
+        Thread=lambda target, **kw: SimpleNamespace(start=target)))
+    monkeypatch.setattr(bpy.app.timers, "register", lambda fn, **kw: timers.append(fn))
+    mod.play_sound("BELL")
+    mod.shutdown_playback()
+    mod.enable_playback()
+    timers.pop()()
+    assert not played
+    mod.play_sound("BELL")
+    timers.pop()()
+    assert played == ["clip"]

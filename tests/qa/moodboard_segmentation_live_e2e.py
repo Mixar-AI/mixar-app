@@ -5,10 +5,12 @@
 
 Opt-in companion to ``moodboard_segmentation_e2e.py`` (which replaces the segmentation manager with
 a fixture): this one keeps the real ``SceneSegmentManager`` so the whole transport is
-exercised — local JPEG prep, the ``image_gen`` submit, polling, cut-out download, compositing. It draws
+exercised — local JPEG prep, the ``image_gen`` job in the unified image queue (its progress
+toast and Queue row), cut-out download and the result card beside the source. It draws
 its own reference (an apple and a mug on a table, rendered in-app with PIL so nothing
 personal leaves the machine), clicks the apple, the mug and the bare wall, and records the
-wall-clock time and state transitions of each click plus the toasts on screen.
+wall-clock time and state transitions of each click plus the toasts and queue rows. Finally it
+walks the newest result card through Mask, Original + Overlay and Cut-out with real clicks.
 
 Cost: three ``image_gen`` charges (one per click) on the account the build logs in with.
 Set QA_HARNESS, MIXAR_QA_PORT and QA_SCENARIO_OUT; inspect ``probe.json`` and the PNGs.
@@ -50,6 +52,12 @@ d.rounded_rectangle((760, 300, 900, 470), radius=18, fill=(40, 80, 170))
 d.ellipse((880, 340, 950, 430), outline=(40, 80, 170), width=16)
 im.save(%r)
 result = True
+'''
+
+QUEUE = '''
+from mixar.modules.common.job_queue.constants import FEATURE_IMAGEGEN
+from mixar.modules.common.job_queue.core.queue_manager import get_queue
+result = [(j.display_label, j.state.value) for j in get_queue(FEATURE_IMAGEGEN).snapshot()]
 '''
 
 TOASTS = '''
@@ -94,6 +102,7 @@ def observe(qa, node_id, label, want_segments, timeout=150):
     t0 = time.time()
     log = []
     last = None
+    inflight = {}
     while time.time() - t0 < timeout:
         s = qa.eval(f"result=dict(pending={STATE}.magic_select_pending, "
                     f"has_point={STATE}.magic_select_has_point, "
@@ -103,6 +112,7 @@ def observe(qa, node_id, label, want_segments, timeout=150):
             last = s
             if len(log) == 2:
                 snap(qa, f'{label}-inflight')
+                inflight = dict(toasts=qa.eval(TOASTS), queue=qa.eval(QUEUE))
         if s['segments'] >= want_segments and not s['pending']:
             break
         if not s['pending'] and not s['has_point'] and time.time() - t0 > 3:
@@ -110,7 +120,30 @@ def observe(qa, node_id, label, want_segments, timeout=150):
         time.sleep(.25)
     snap(qa, f'{label}-final')
     return dict(elapsed=round(time.time() - t0, 2), transitions=log,
-                toasts=qa.eval(TOASTS))
+                toasts=qa.eval(TOASTS), inflight=inflight)
+
+
+CARDS = f'[i for i in {IMAGES} if i.mask_view_mask]'
+
+
+def walk_views(qa):
+    """Select the newest result card and switch its view with real clicks."""
+    card = f'{CARDS}[-1]'
+    card_id = qa.eval(f'result={card}.node_id')
+    qa.press('HOME')
+    time.sleep(.4)
+    qa.click(surface='moodboard_media', text=card_id, area_type=HOST)
+    qa.wait(f'{card}.selected', timeout=4)
+    snap(qa, '4-card-cutout')
+    seen = []
+    for label, view in (('Mask', 'mask'), ('Original + Overlay', 'overlay'), ('Cut-out', 'cutout')):
+        qa.click(area_type=HOST, op='MIXIE_OT_moodboard_mask_view_menu')
+        qa.wait("bool(drv.find(popup=True, op='MIXIE_OT_moodboard_set_mask_view'))", timeout=4)
+        qa.click(popup=True, text=label)
+        qa.wait(f'{card}.image == {card}.mask_view_{view}', timeout=4)
+        snap(qa, f'4-card-{view}')
+        seen.append(qa.eval(f'result={card}.image.name'))
+    return seen
 
 
 def run(qa):
@@ -146,6 +179,10 @@ def run(qa):
     report['segments'] = qa.eval(
         f"result=[(s.name, s.active, list(s.mask_image.size) if s.mask_image else None) "
         f"for s in {item(node_id)}.segments]")
+    report['cards'] = qa.eval(
+        f"result=[(c.image.name, list(c.image.size)) for c in {CARDS}]")
+    report['queue'] = qa.eval(QUEUE)
+    report['views'] = walk_views(qa) if report['cards'] else []
     report['upload_ready'] = qa.eval(f'''
 from mixar.modules.moodboard.core.scene_segment_manager import get_scene_segment_manager
 result = get_scene_segment_manager().is_ready({item(node_id)}.image)
@@ -156,6 +193,13 @@ result = get_scene_segment_manager().is_ready({item(node_id)}.image)
     assert report['mug']['transitions'][-1]['segments'] >= 2, report['mug']
     assert report['tool_after'] == 'MAGIC_SELECT', 'the tool must stay armed between clicks'
     assert all(size == [1024, 768] for _, _, size in report['segments']), report['segments']
+    # One result card per mask, at the source's full size.
+    assert len(report['cards']) == len(report['segments']), report['cards']
+    assert all(size == [1024, 768] for _, size in report['cards']), report['cards']
+    # Each click is a visible generation: a Queue row and the progress toast.
+    inflight = report['apple']['inflight']
+    assert any(label.startswith('Magic Select:') for label, _ in inflight['queue']), inflight
+    assert any('in progress' in t['title'] for t in inflight['toasts']), inflight
     return {'screenshots': str(OUT), 'probe': str(OUT / 'probe.json'),
             'seconds_per_click': [report[k]['elapsed'] for k in ('apple', 'mug', 'wall')]}
 

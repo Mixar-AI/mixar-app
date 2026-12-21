@@ -39,6 +39,8 @@ def scene_identity(monkeypatch):
     stubs["mixar.config.logging_config"].get_logger = lambda name: MagicMock(name=name)
     stubs["mixar.modules.common.scenes_log"].slog = lambda *a, **k: None
     stubs["mixar.modules.space_mixie_chat.constants"].SessionState = MagicMock()
+    stubs["mixar.modules.space_mixie_chat.constants"].is_internal_scene = lambda scene: False
+    stubs["mixar.modules.space_mixie_chat.constants"].is_lane_scene = lambda scene: False
     stubs["mixar.modules.space_mixie_chat"].__path__ = [str(_CHAT)]
     stubs["mixar.modules.space_mixie_chat.core"].__path__ = [str(_CHAT / "core")]
     for name, mod in stubs.items():

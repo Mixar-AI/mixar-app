@@ -128,6 +128,10 @@ set(SRC
   ../BPY_extern_run.hh
 )
 
+if(APPLE)
+  list(APPEND SRC bpy_mixar_agent_activity.mm)
+endif()
+
 set(LIB
   PRIVATE bf::blenkernel
   PRIVATE bf::blenlib

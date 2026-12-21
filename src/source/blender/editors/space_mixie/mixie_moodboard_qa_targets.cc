@@ -110,6 +110,7 @@ void moodboard_qa_targets(const wmWindow *win,
   }
 
   blender::Set<std::string> media_title_ids;
+  blender::Set<std::string> media_view_ids;
   if (PropertyRNA *images = RNA_struct_find_property(&scene_ptr, "mixie_moodboard_images")) {
     CollectionPropertyIterator iter{};
     RNA_property_collection_begin(&scene_ptr, images, &iter);
@@ -124,6 +125,9 @@ void moodboard_qa_targets(const wmWindow *win,
           !ed::mixie::moodboard_media_rename_is_active(scene, id))
       {
         media_title_ids.add(id);
+        if (ed::mixie::moodboard_media_has_result_views(&media)) {
+          media_view_ids.add(id);
+        }
       }
       RNA_property_collection_next(&iter);
     }
@@ -148,7 +152,10 @@ void moodboard_qa_targets(const wmWindow *win,
         BLI_rctf_rcti_copy(&card, &card_pixels);
         const bool media_title = media_title_ids.contains(node_id);
         const rctf title = ed::mixie::moodboard_node_title_rect(
-            card, media_title ? ed::mixie::moodboard_node_card_actions_width(true) : 0.0f);
+            card,
+            media_title ? ed::mixie::moodboard_media_card_actions_width(
+                              media_view_ids.contains(node_id)) :
+                          0.0f);
         MixarQATarget heading;
         BLI_rcti_rctf_copy(&heading.rect_win, &title);
         rcti visible = ed::mixie::moodboard_canvas_host_rect(

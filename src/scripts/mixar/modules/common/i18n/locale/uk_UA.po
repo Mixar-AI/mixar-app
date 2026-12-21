@@ -843,6 +843,12 @@ msgstr "Позиція прокручування черги"
 msgid "Reference scroll position"
 msgstr "Позиція прокручування референсів"
 
+msgid "Christmas Theme"
+msgstr ""
+
+msgid "Let it snow in the Agent island and give its status pill a Santa hat"
+msgstr ""
+
 msgid "Dismiss Agent Card"
 msgstr "Прибрати картку агента"
 
@@ -953,6 +959,9 @@ msgstr "обробник передогляду завершив роботу д
 msgid "{count} assets were not rendered (worker exited early)"
 msgstr "Не відрендерено активів: {count} (обробник завершився достроково)"
 
+msgid "No trained model found. Please train first."
+msgstr "Навченої моделі не знайдено. Спершу виконайте навчання."
+
 msgid "Server returned {status}"
 msgstr "Сервер повернув {status}"
 
@@ -1015,6 +1024,9 @@ msgstr "Вибрано {count} з {total}"
 
 msgid "None"
 msgstr "Немає"
+
+msgid "Scanning libraries…"
+msgstr "Сканування бібліотек…"
 
 msgid "Counts show after Refresh; only ticked libraries are trained"
 msgstr "Кількість показується після оновлення; навчаються лише позначені бібліотеки"
@@ -1169,9 +1181,6 @@ msgstr "Не вдалося перевірити стан"
 msgid "Embeddings are up to date"
 msgstr "Ембединги актуальні"
 
-msgid "No trained model found. Please train first."
-msgstr "Навченої моделі не знайдено. Спершу виконайте навчання."
-
 msgid "No matching assets found"
 msgstr "Відповідних активів не знайдено"
 
@@ -1193,8 +1202,8 @@ msgstr ""
 msgid "Starting…"
 msgstr "Запуск…"
 
-msgid "Scanning libraries…"
-msgstr "Сканування бібліотек…"
+msgid "Training cancelled — nothing was changed"
+msgstr "Навчання скасовано — нічого не змінено"
 
 msgid "No libraries selected — tick the libraries to train in the list below, then train"
 msgstr "Бібліотек не вибрано — позначте бібліотеки для навчання в списку нижче, а потім запустіть навчання"
@@ -1252,9 +1261,6 @@ msgstr "Завершення завантаження й векторизаці�
 
 msgid "Cancelled — saving the {count} finished assets…"
 msgstr "Скасовано — збереження завершених активів ({count})…"
-
-msgid "Training cancelled — nothing was changed"
-msgstr "Навчання скасовано — нічого не змінено"
 
 msgid "uploaded {count}"
 msgstr "завантажено {count}"
@@ -2801,6 +2807,9 @@ msgstr ""
 msgid "Shared across Zen, Engine and Texturing workspaces."
 msgstr ""
 
+msgid "Snow in the Agent island and a Santa hat on its status pill."
+msgstr ""
+
 msgid "Workspace Backgrounds"
 msgstr ""
 
@@ -3311,6 +3320,21 @@ msgstr ""
 msgid "{monthly} monthly · {bonus} bonus"
 msgstr ""
 
+msgid "{count} gift credit · expires {date}"
+msgstr ""
+
+msgid "{count} gift credits · expire {date}"
+msgstr ""
+
+msgid "{count} gift credit"
+msgstr ""
+
+msgid "{count} gift credits"
+msgstr ""
+
+msgid "Only for Mixie Agent and generations"
+msgstr ""
+
 msgid "Subscription"
 msgstr "Підписка"
 
@@ -3378,6 +3402,18 @@ msgid "Bonus Credits Remaining"
 msgstr ""
 
 msgid "Top-up and referral credits left"
+msgstr ""
+
+msgid "Gift Credits Remaining"
+msgstr ""
+
+msgid "Promotional gift credits still unspent"
+msgstr ""
+
+msgid "Gift Credits Expiry"
+msgstr ""
+
+msgid "Preformatted UTC expiry date for promotional gift credits"
 msgstr ""
 
 msgid "Has Allowance"
@@ -5924,6 +5960,9 @@ msgstr "Генерація відео"
 msgid "Upscale Video"
 msgstr "Збільшення роздільності відео"
 
+msgid "Upscale Image"
+msgstr ""
+
 msgid "Generate Splat"
 msgstr "Генерування сплату"
 
@@ -6272,22 +6311,109 @@ msgstr "Генерація сцени не вдалася"
 msgid "Skipping '{name}': exported file is {size:.1f}MB (max {limit}MB)"
 msgstr "Пропуск «{name}»: експортований файл має {size:.1f}MB (макс. {limit}MB)"
 
+msgid "Create a new image from the prompt"
+msgstr ""
+
+msgid "Describe your idea…"
+msgstr "Опишіть свою ідею…"
+
+msgid "Split into Layers"
+msgstr ""
+
+msgid "Separate the background and each element into full-size layers"
+msgstr ""
+
+msgid "Optional: which elements to separate"
+msgstr ""
+
+msgid "Cut Out"
+msgstr ""
+
+msgid "Cut out what you describe onto a transparent background"
+msgstr ""
+
+msgid "What to cut out, e.g. the red chair"
+msgstr ""
+
 msgid "Remove Background"
 msgstr ""
 
 msgid "Cut the subject out onto a transparent background"
 msgstr ""
 
+msgid "Optional: which subject to keep"
+msgstr ""
+
+msgid "Edit Masked Area"
+msgstr ""
+
+msgid "Change only the white area of the connected mask and keep every other pixel"
+msgstr ""
+
+msgid "What the masked area should become"
+msgstr ""
+
+msgid "Upscale"
+msgstr ""
+
+msgid "Upscale without changing the content, at the chosen resolution"
+msgstr ""
+
+msgid "Vectorize to SVG"
+msgstr ""
+
+msgid "Redraw as a layered SVG with editable text"
+msgstr ""
+
+msgid "Optional: how the vector version should look"
+msgstr ""
+
+msgid "Depth Map"
+msgstr "Карта глибини"
+
+msgid "A depth map aligned to the image"
+msgstr ""
+
+msgid "Optional: what to focus on"
+msgstr ""
+
+msgid "Normal Map"
+msgstr "Карта нормалей"
+
+msgid "A camera-space normal map aligned to the image"
+msgstr ""
+
+msgid "Instance Segmentation"
+msgstr ""
+
+msgid "Each object in its own flat colour, everything else black"
+msgstr ""
+
+msgid "Optional: which objects, e.g. each person"
+msgstr ""
+
+msgid "Describe what you want first"
+msgstr ""
+
+msgid "Connect an image to this node first"
+msgstr ""
+
+msgid "This purpose takes one image: connect only the image to work on"
+msgstr ""
+
+msgid "Too many images are connected for this purpose"
+msgstr ""
+
+msgid "Connect a mask to the Mask input (white = the area to change)"
+msgstr ""
+
+msgid "No enabled image model is available"
+msgstr "Немає доступної увімкненої моделі зображень"
+
+msgid "Image generation failed"
+msgstr "Генерація зображення не вдалася"
+
 msgid "Cut Out…"
-msgstr ""
-
-msgid "Cut out what you describe onto a transparent background"
-msgstr ""
-
-msgid "Split into Layers"
-msgstr ""
-
-msgid "Separate the background and each element into full-size layers"
 msgstr ""
 
 msgid "Upscale to 2K"
@@ -6305,14 +6431,8 @@ msgstr ""
 msgid "Upscale without changing the content (costs more)"
 msgstr ""
 
-msgid "Depth Map"
-msgstr "Карта глибини"
-
 msgid "A grayscale depth map aligned to the image (near is white)"
 msgstr ""
-
-msgid "Normal Map"
-msgstr "Карта нормалей"
 
 msgid "A tangent-space normal map aligned to the image"
 msgstr ""
@@ -6329,10 +6449,43 @@ msgstr ""
 msgid "Change only the active mask's area and keep every other pixel"
 msgstr ""
 
-msgid "Describe what you want first"
+msgid "Make a mask on this image first (Magic Select, Box or Lasso)"
 msgstr ""
 
-msgid "Make a mask on this image first (Magic Select, Box or Lasso)"
+msgid "The image has no pixels to upscale"
+msgstr ""
+
+msgid "The image is {width}x{height}; Image Upscale takes images up to {megapixels} megapixels"
+msgstr ""
+
+msgid "Upscaling {width}x{height} by {factor}x would pass the {megapixels} megapixel output limit; use a factor of {best}x or less"
+msgstr ""
+
+msgid "Image Upscale is not available right now"
+msgstr ""
+
+msgid "The selected upscale service needs a newer app version"
+msgstr "Вибрана служба збільшення роздільності потребує новішої версії застосунку"
+
+msgid "No enabled image upscale model is available"
+msgstr ""
+
+msgid "The image file is {size} MB; Image Upscale takes files up to {limit} MB"
+msgstr ""
+
+msgid "Image upscale catalog config is incomplete"
+msgstr ""
+
+msgid "Choose one image to upscale"
+msgstr ""
+
+msgid "Upscale {name}"
+msgstr "Збільшити роздільність {name}"
+
+msgid "Image upscale failed"
+msgstr ""
+
+msgid "Connect one image to the Upscale Image node"
 msgstr ""
 
 msgid "PBR generation failed"
@@ -6361,6 +6514,9 @@ msgstr "Потрібні і уточнена, і напрямна маски"
 
 msgid "SAM3 result does not overlap the original lasso"
 msgstr "Результат SAM3 не перекривається з початковим ласо"
+
+msgid "Mask Result"
+msgstr ""
 
 msgid "Cannot decode media preview"
 msgstr "Не вдалося декодувати передогляд медіа"
@@ -6443,6 +6599,9 @@ msgstr ""
 msgid "Re-unwrap the connected 3D mesh's UVs"
 msgstr ""
 
+msgid "Upscale the connected image up to 4x"
+msgstr ""
+
 msgid "Use Image Style Only"
 msgstr "Вжити лише стиль зображення"
 
@@ -6455,9 +6614,6 @@ msgstr "Введіть промпт у вузлі зображення"
 msgid "The selected image service needs a newer app version"
 msgstr "Вибрана служба зображень потребує новішої версії застосунку"
 
-msgid "No enabled image model is available"
-msgstr "Немає доступної увімкненої моделі зображень"
-
 msgid "Connect your character sheet to this card first"
 msgstr "Спершу під'єднайте свій аркуш персонажа до цієї картки"
 
@@ -6466,9 +6622,6 @@ msgstr "Максимум референсних зображень для ціє
 
 msgid "This model does not accept reference images"
 msgstr "Ця модель не приймає референсних зображень"
-
-msgid "Image generation failed"
-msgstr "Генерація зображення не вдалася"
 
 msgid "Model Gen is unavailable in the generation catalog"
 msgstr "«Генерація моделей» недоступна в каталозі генерації"
@@ -6562,6 +6715,9 @@ msgstr "Під'єднайте це з вузла 3D-сіті"
 
 msgid "Upscale Video needs one selected video"
 msgstr "«Збільшення роздільності відео» потребує одного вибраного відео"
+
+msgid "Upscale Image needs one selected image"
+msgstr ""
 
 msgid "Character Parts needs one selected image with component masks"
 msgstr "«Частини персонажа» потребують одного вибраного зображення з масками компонентів"
@@ -6935,17 +7091,11 @@ msgstr "Формати: {formats}"
 msgid "Video Upscale is not available right now"
 msgstr "«Збільшення роздільності відео» зараз недоступне"
 
-msgid "The selected upscale service needs a newer app version"
-msgstr "Вибрана служба збільшення роздільності потребує новішої версії застосунку"
-
 msgid "No enabled video upscale model is available"
 msgstr "Немає доступної увімкненої моделі збільшення роздільності відео"
 
 msgid "Video upscale catalog config is incomplete"
 msgstr "Конфігурація каталогу збільшення роздільності відео неповна"
-
-msgid "Upscale {name}"
-msgstr "Збільшити роздільність {name}"
 
 msgid "Video upscale failed"
 msgstr "Збільшення роздільності відео не вдалося"
@@ -7727,6 +7877,30 @@ msgstr "Slug моделі"
 msgid "Saved catalog model slug backing the Model dropdown"
 msgstr "Збережений slug моделі каталогу, що стоїть за спадним списком «Модель»"
 
+msgid "What this node asks the image model to do"
+msgstr ""
+
+msgid "Purpose ID"
+msgstr ""
+
+msgid "Saved purpose (an image task name) backing the Purpose dropdown"
+msgstr ""
+
+msgid "Purpose Label"
+msgstr ""
+
+msgid "Show Purpose"
+msgstr ""
+
+msgid "The selected model offers purposes besides Generate"
+msgstr ""
+
+msgid "Prompt Placeholder"
+msgstr ""
+
+msgid "Untranslated hint the native prompt shows while empty"
+msgstr ""
+
 msgid "Node Schema"
 msgstr "Схема вузла"
 
@@ -8047,6 +8221,12 @@ msgstr "Контур вибору"
 msgid "Original lasso polygon stored as normalized JSON coordinates"
 msgstr "Початковий полігон ласо, збережений як нормалізовані координати JSON"
 
+msgid "On Result Card"
+msgstr ""
+
+msgid "Shown on its own result card, so the source image stays clean"
+msgstr ""
+
 msgid "Include Detail"
 msgstr "Включити деталі"
 
@@ -8157,6 +8337,36 @@ msgstr "Показуване зображення"
 
 msgid "Cached image with segment overlays applied"
 msgstr "Кешоване зображення із застосованими накладками сегментів"
+
+msgid "Mask View"
+msgstr ""
+
+msgid "Cut-out"
+msgstr ""
+
+msgid "Only the masked object, on transparency"
+msgstr ""
+
+msgid "Mask"
+msgstr "Маска"
+
+msgid "The mask in black and white"
+msgstr ""
+
+msgid "Overlay"
+msgstr "Накладання"
+
+msgid "The source image with the mask drawn over it"
+msgstr ""
+
+msgid "Cut-out View"
+msgstr ""
+
+msgid "Mask View Image"
+msgstr ""
+
+msgid "Overlay View"
+msgstr ""
 
 msgid "Compressed Image"
 msgstr "Стиснене зображення"
@@ -9328,15 +9538,6 @@ msgstr "Скасувати останній штрих"
 msgid "Clear Annotations"
 msgstr "Зчистити анотації"
 
-msgid "Node Templates"
-msgstr "Шаблони вузлів"
-
-msgid "Start with an editable node template"
-msgstr "Почати з редагованого шаблону вузлів"
-
-msgid "Connect to load generation models"
-msgstr "Під'єднайтеся, щоб завантажити моделі генерації"
-
 msgid "Board"
 msgstr "Дошка"
 
@@ -9412,6 +9613,24 @@ msgstr ""
 msgid "Auto-rig started..."
 msgstr "Автооснащення розпочато..."
 
+msgid "Agent Image Upscale"
+msgstr ""
+
+msgid "Upscale the named moodboard image with Topaz"
+msgstr ""
+
+msgid "bpy.data.images name of the moodboard still to upscale"
+msgstr ""
+
+msgid "Model slug from the catalog (empty = catalog default)"
+msgstr "Slug моделі з каталогу (порожньо = стандарт каталогу)"
+
+msgid "The model's catalog parameters as a JSON object"
+msgstr ""
+
+msgid "Image upscale started..."
+msgstr ""
+
 msgid "Agent PBR Generation"
 msgstr "PBR-генерація агентом"
 
@@ -9423,9 +9642,6 @@ msgstr "Назва об'єкта-сіті у сцені для текстуру�
 
 msgid "Optional bpy.data.images name guiding the textures"
 msgstr "Необов'язкова назва bpy.data.images, що спрямовує текстури"
-
-msgid "Model slug from the catalog (empty = catalog default)"
-msgstr "Slug моделі з каталогу (порожньо = стандарт каталогу)"
 
 msgid "PBR generation started..."
 msgstr "PBR-генерацію розпочато..."
@@ -9512,9 +9728,6 @@ msgid "Reference Videos"
 msgstr ""
 
 msgid "Comma-separated bpy.data.images names of moodboard movies"
-msgstr ""
-
-msgid "The model's catalog parameters as a JSON object"
 msgstr ""
 
 msgid "Video generation started..."
@@ -10057,12 +10270,6 @@ msgstr ""
 msgid "e.g. the red chair"
 msgstr ""
 
-msgid "Optional: which elements to separate"
-msgstr ""
-
-msgid "Optional: how the vector version should look"
-msgstr ""
-
 msgid "e.g. a blue ceramic mug"
 msgstr ""
 
@@ -10435,6 +10642,24 @@ msgstr "Інструмент «Магічний вибір»"
 msgid "Activate Magic Select - click on image to segment object with AI"
 msgstr "Активує «Магічний вибір» — клацніть на зображенні, щоб сегментувати об'єкт за допомогою ШІ"
 
+msgid "Original + Overlay"
+msgstr ""
+
+msgid "Result View"
+msgstr ""
+
+msgid "Show this result as the cut-out, the black-and-white mask, or the original with the mask over it"
+msgstr ""
+
+msgid "Show"
+msgstr ""
+
+msgid "Set Result View"
+msgstr ""
+
+msgid "Change what this mask result card shows"
+msgstr ""
+
 msgid "Select Mesh"
 msgstr "Вибрати сіть"
 
@@ -10737,6 +10962,9 @@ msgstr "Нічого впорядковувати"
 
 msgid "Tidied {moved} item(s)"
 msgstr "Упорядковано елементів: {moved}"
+
+msgid "What this node asks the model to do: generate a new image, or work on the connected image (split into layers, cut out, upscale and more)."
+msgstr ""
 
 msgid "Node Settings"
 msgstr "Устави вузла"
@@ -13458,9 +13686,6 @@ msgstr "Шар"
 
 msgid "Create new layer with baked image"
 msgstr "Створює новий шар із запеченим зображенням"
-
-msgid "Mask"
-msgstr "Маска"
 
 msgid "Create new mask with baked image"
 msgstr "Створює нову маску із запеченим зображенням"
@@ -17754,9 +17979,6 @@ msgstr "Відняти"
 
 msgid "Screen"
 msgstr "Екран"
-
-msgid "Overlay"
-msgstr "Накладання"
 
 msgid "Darken"
 msgstr "Лише темне"
@@ -26205,6 +26427,18 @@ msgstr "Кредитів: %s"
 msgid "%s monthly · %s bonus"
 msgstr ""
 
+msgid "%s gift credit · expires %s"
+msgstr ""
+
+msgid "%s gift credits · expire %s"
+msgstr ""
+
+msgid "%s gift credit"
+msgstr ""
+
+msgid "%s gift credits"
+msgstr ""
+
 msgid "Buy Credits"
 msgstr "Купити кредити"
 
@@ -26233,6 +26467,9 @@ msgid "Banner art to draw"
 msgstr ""
 
 msgid "The account has no plan: ask for a subscription instead of an upgrade"
+msgstr ""
+
+msgid "Not enough memory to separate mesh"
 msgstr ""
 
 msgid "Not enough memory to allocate the bake pixel buffer"
@@ -27276,6 +27513,12 @@ msgstr ""
 "\n"
 "Редагування назви цього зображення або відео на місці, просто над ним. Enter застосовує, Escape залишає стару назву."
 
+msgid ""
+"Result View\n"
+"\n"
+"Show this result as the cut-out, the mask in black and white, or the original image with the mask drawn over it."
+msgstr ""
+
 msgid "Model unavailable"
 msgstr ""
 
@@ -27311,9 +27554,6 @@ msgstr ""
 "Редагувати\n"
 "\n"
 "Показує устави та промпт цього вузла, щоб його можна було налаштувати й запустити знову."
-
-msgid "Describe your idea…"
-msgstr "Опишіть свою ідею…"
 
 msgid ""
 "Prompt\n"
@@ -27663,6 +27903,27 @@ msgstr "Розміщує редагований вузол там, куди пе
 msgid "Template to place"
 msgstr "Шаблон для розміщення"
 
+msgid "Show the next node templates"
+msgstr ""
+
+msgid "Show the previous node templates"
+msgstr ""
+
+msgid "Scroll the node templates"
+msgstr ""
+
+msgid "Scroll Node Templates"
+msgstr ""
+
+msgid "Delta"
+msgstr "Дельта"
+
+msgid "Wheel notches, positive scrolls toward the end"
+msgstr ""
+
+msgid "Bring the next cut-off template into view: 1 forward, -1 back"
+msgstr ""
+
 msgid "Nothing to play: not a video"
 msgstr ""
 
@@ -27926,9 +28187,6 @@ msgstr "Прокрутити панель агентів"
 
 msgid "Scroll the parallel agent cards"
 msgstr "Прокручує картки паралельних агентів"
-
-msgid "Delta"
-msgstr "Дельта"
 
 msgid "Scroll steps; positive scrolls towards later agents"
 msgstr "Кроки прокручування; додатне значення прокручує до пізніших агентів"

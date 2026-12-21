@@ -10,7 +10,7 @@ datablocks. Counting opens every .blend metadata-only, so it runs on the
 user's explicit Refresh, never on panel redraw.
 """
 
-from pathlib import Path
+from mixar.modules.asset_search.core import library_scan
 
 import bpy
 from bpy.types import Operator
@@ -20,20 +20,6 @@ from mixar.modules.asset_search.core import library_enrollment as enroll
 from mixar.modules.common.i18n import rpt_
 
 logger = get_logger(__name__)
-
-
-def _count_assets(library_path: Path) -> int:
-    """Count asset-marked objects + collections across a library's .blends."""
-    total = 0
-    for blend_file in library_path.glob("**/*.blend"):
-        try:
-            with bpy.data.libraries.load(
-                str(blend_file), assets_only=True
-            ) as (data_from, _):
-                total += len(data_from.objects) + len(data_from.collections)
-        except Exception:
-            continue
-    return total
 
 
 _names_synced = False
@@ -49,7 +35,7 @@ def ensure_library_list_synced(context):
 
     def _do():
         try:
-            rebuild_library_list(bpy.context, count=False)
+            rebuild_library_list(bpy.context)
         except Exception:
             logger.opt(exception=True).debug("[Enrollment] name sync failed")
         return None  # one-shot
@@ -60,7 +46,7 @@ def ensure_library_list_synced(context):
         pass
 
 
-def rebuild_library_list(context, count=True):
+def rebuild_library_list(context):
     """Sync WM.mixie_asset_libraries with the registered libraries + enrollment."""
     wm = context.window_manager
     coll = wm.mixie_asset_libraries
@@ -74,11 +60,7 @@ def rebuild_library_list(context, count=True):
             item.name = lib.name
             item.path = lib.path
             item.enabled = lib.name in enrolled
-            if count:
-                p = Path(lib.path)
-                item.asset_count = _count_assets(p) if p.is_dir() else 0
-            else:
-                item.asset_count = -1
+            item.asset_count = -1
     finally:
         enroll._SYNCING = False
 
@@ -100,7 +82,46 @@ class MIXIE_OT_refresh_libraries(Operator):
 
     def execute(self, context):
         enroll.invalidate_cache()
-        rebuild_library_list(context, count=True)
+        rebuild_library_list(context)
+        self._scan = library_scan.start_scan(context, enrolled=False)
+        wm = context.window_manager
+        wm.mixie_counting_assets = True
+        self._timer = wm.event_timer_add(0.1, window=context.window)
+        wm.modal_handler_add(self)
+        return {"RUNNING_MODAL"}
+
+    @classmethod
+    def poll(cls, context):
+        return not context.window_manager.mixie_counting_assets
+
+    def cancel(self, context):
+        self._scan.cancelled.set()
+        self._cleanup(context)
+
+    def _cleanup(self, context):
+        wm = context.window_manager
+        wm.mixie_counting_assets = False
+        if self._timer:
+            wm.event_timer_remove(self._timer)
+            self._timer = None
+        for area in context.screen.areas:
+            if area.type == 'FILE_BROWSER':
+                area.tag_redraw()
+
+    def modal(self, context, event):
+        if event.type == 'ESC':
+            self.cancel(context)
+            return {"CANCELLED"}
+        if event.type != 'TIMER':
+            return {"PASS_THROUGH"}
+        if not self._scan.done.is_set():
+            return {"RUNNING_MODAL"}
+        self._cleanup(context)
+        if not self._scan.valid(context, enrolled=False):
+            self.report({"WARNING"}, rpt_("Could not check status"))
+            return {"CANCELLED"}
+        for item in context.window_manager.mixie_asset_libraries:
+            item.asset_count = self._scan.counts[item.name]
         n = len(context.window_manager.mixie_asset_libraries)
         if n == 1:
             self.report({"INFO"}, rpt_("Scanned {count} asset library").format(count=n))
@@ -121,10 +142,12 @@ class MIXIE_OT_set_all_libraries(Operator):
     def execute(self, context):
         coll = context.window_manager.mixie_asset_libraries
         if not coll:
-            rebuild_library_list(context, count=False)
+            rebuild_library_list(context)
             coll = context.window_manager.mixie_asset_libraries
         names = {item.name for item in coll}
-        enroll._write(names if self.enable else set())
+        selected = names if self.enable else set()
+        changed = selected != enroll.enrolled_names()
+        enroll._write(selected)
         enroll.invalidate_cache()
         enroll._SYNCING = True
         try:
@@ -132,6 +155,9 @@ class MIXIE_OT_set_all_libraries(Operator):
                 item.enabled = self.enable
         finally:
             enroll._SYNCING = False
+        if changed:
+            from ..properties.training_props import enrollment_changed
+            enrollment_changed(allow_empty=not selected)
         for area in context.screen.areas:
             if area.type == 'FILE_BROWSER':
                 area.tag_redraw()

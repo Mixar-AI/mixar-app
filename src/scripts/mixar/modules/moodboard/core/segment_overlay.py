@@ -2,7 +2,7 @@
 #
 # SPDX-License-Identifier: GPL-3.0-or-later
 
-"""Fast Moodboard compositing for visible SAM3 segment overlays."""
+"""Fast Moodboard compositing for visible segment overlays on a source still."""
 
 import json
 
@@ -50,9 +50,11 @@ def recomposite_display_image(img_item):
         # a compatibility signal so those selections become visible again.
         return str(getattr(segment, "name", "")).startswith("Lasso Segment")
 
+    # A segment shown on its own result card (core/mask_result_card.py) keeps
+    # the source artwork clean.
     visible_segments = [
         segment for segment in img_item.segments
-        if segment.active and (
+        if segment.active and not getattr(segment, "on_result_card", False) and (
             getattr(segment, "show_overlay", True) or is_lasso_segment(segment)
         )
     ]

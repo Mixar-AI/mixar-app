@@ -22,7 +22,10 @@ Never raises.
 
 from __future__ import annotations
 
+import atexit
 import json
+import queue
+import threading
 import os
 import time
 from typing import Any
@@ -67,17 +70,23 @@ def _fmt(value: Any) -> str:
 
 def slog(event: str, scene: Any = None, session_id: str | None = None, **fields: Any) -> None:
     """Log one ``[SCENES]`` line and append it to the session's dossier."""
-    sid = session_id or session_of(scene)
-    scene_name = getattr(scene, "name", None) if scene is not None else None
-    parts = [f"{TAG} event={event}", f"session={sid or '-'}"]
-    if scene_name:
-        parts.append(f"scene={_fmt(scene_name)}")
-    parts.extend(f"{key}={_fmt(value)}" for key, value in fields.items())
     try:
-        logger.info(" ".join(parts))
-    except Exception:  # noqa: BLE001
+        sid = str(session_id or session_of(scene))
+        scene_name = getattr(scene, "name", None) if scene is not None else None
+        parts = [f"{TAG} event={event}", f"session={sid or '-'}"]
+        if scene_name:
+            parts.append(f"scene={_fmt(scene_name)}")
+        parts.extend(f"{key}={_fmt(value)}" for key, value in fields.items())
+        # Snapshot on the producer. Neither mutable fields nor RNA references
+        # may escape to the writer, and ts must measure the event, not disk lag.
+        root = dossier_root()
+        record = {"ts": time.time(), "side": "client", "event": event,
+                  "session_id": sid, "scene": scene_name, **fields}
+        line = json.dumps(record, default=str) if root else ""
+        _pending.put_nowait((" ".join(parts), root, sid, line))
+    except Exception:
+        # Diagnostic overload or malformed fields must never hold up execution.
         pass
-    _append_dossier(event, sid, scene_name, fields)
 
 
 def _safe_folder_id(root: str, sid: str) -> bool:
@@ -106,20 +115,48 @@ def _safe_folder_id(root: str, sid: str) -> bool:
         return False
 
 
-def _append_dossier(event: str, sid: str, scene_name: Any, fields: dict[str, Any]) -> None:
-    root = dossier_root()
-    if not root:
-        return
-    folder_name = sid if _safe_folder_id(root, sid) else _UNROUTED
-    try:
-        folder = os.path.join(root, folder_name)
-        os.makedirs(folder, exist_ok=True)
-        record = {"ts": time.time(), "side": "client", "event": event,
-                  "session_id": sid, "scene": scene_name, **fields}
-        with open(os.path.join(folder, _DOSSIER_FILE), "a", encoding="utf-8") as fh:
-            fh.write(json.dumps(record, default=str) + "\n")
-    except Exception as exc:  # noqa: BLE001
+def _append_dossier(root: str, sid: str, line: str) -> None:
+    folder = os.path.join(root, sid if _safe_folder_id(root, sid) else _UNROUTED)
+    os.makedirs(folder, exist_ok=True)
+    with open(os.path.join(folder, _DOSSIER_FILE), "a", encoding="utf-8") as fh:
+        fh.write(line + "\n")
+
+
+def _write_loop() -> None:
+    while True:
+        item = _pending.get()
         try:
-            logger.debug("%s dossier write skipped: %s", TAG, exc)
-        except Exception:  # noqa: BLE001
+            if item is None:
+                return
+            message, root, sid, line = item
+            try:
+                logger.info(message)
+            except Exception:
+                pass
+            if root:
+                _append_dossier(root, sid, line)
+        except Exception:
+            # A bad path or unavailable volume must not kill the writer.
             pass
+        finally:
+            _pending.task_done()
+
+
+def _shutdown() -> None:
+    try:
+        _pending.put_nowait(None)
+    except queue.Full:
+        return
+    _writer.join(timeout=0.5)
+
+
+# One FIFO across UI and socket producers. Do not start a thread per event or
+# wait for a slow disk when the bounded queue is full.
+_pending = queue.Queue(maxsize=512)
+_writer = threading.Thread(target=_write_loop, name="mixar-scene-log", daemon=True)
+try:
+    _writer.start()
+except RuntimeError:
+    pass  # Diagnostics are optional even when threads are unavailable.
+else:
+    atexit.register(_shutdown)

@@ -4,8 +4,8 @@
 
 """Render half of the training modal (split from asset_train_ops for file size).
 
-Plans the work, picks the renderer (headless workers for big plans, the
-in-process chunked session otherwise — see asset_train_worker_phase for the
+Plans the work, picks the renderer (headless workers by default, the
+in-process chunked session on startup failure — see asset_train_worker_phase for the
 former), drives the in-process ticks, and owns what completion and cancellation
 mean. Finished assets are handed to the uploader AS THEY LAND, so the network
 works while the remaining assets render.
@@ -35,14 +35,14 @@ logger = get_logger(__name__)
 
 def start_rendering(op, context, state, filter_assets):
     """Build the plan and hand it to the worker fan-out or the in-process session."""
-    from mixar.modules.asset_search.core.render_session import build_render_plan
 
     if filter_assets is not None:
         set_render_filter(filter_assets)
     else:
         clear_render_filter()
 
-    items, discovery_failures = build_render_plan(context, get_render_filter())
+    items = op._scan.filtered(get_render_filter())
+    discovery_failures = op._scan.failures
     if not items and op._train_mode == "full":
         op._finish(context, success=False,
                    message="No objects or collections found in asset libraries")
@@ -57,18 +57,15 @@ def start_rendering(op, context, state, filter_assets):
     # fill, so the upload cost hides inside the render time.
     op._start_upload_stream()
 
-    if len(items) >= preview_worker.WORKER_MIN_ITEMS:
-        op._worker = preview_worker.start_worker(items)
-        if op._worker is not None:
-            state.phase_text = iface_(
-                "Rendering previews in background {done}/{total} (app stays responsive)"
-            ).format(done=0, total=len(items))
-            op._phase = 'RENDER_WORKER'
-            op._redraw(context)
-            return {"RUNNING_MODAL"}
-        logger.warning("[Asset Training] Worker unavailable — in-process render")
-
-    return start_inprocess_session(op, context, state, items)
+    if not items:
+        return complete(op, context, state, [], discovery_failures)
+    op._launch = preview_worker.Launch(items)
+    state.phase_text = iface_(
+        "Rendering previews in background {done}/{total} (app stays responsive)"
+    ).format(done=0, total=len(items))
+    op._phase = 'RENDER_WORKER'
+    op._redraw(context)
+    return {"RUNNING_MODAL"}
 
 
 def start_inprocess_session(op, context, state, items):
@@ -129,7 +126,7 @@ def handle_rendering(op, context, state):
         from mixar.modules.asset_search.core.train_support import (
             launch_thumbnail_backfill,
         )
-        launch_thumbnail_backfill(session.rendered_items)
+        op._backfill = launch_thumbnail_backfill(session.rendered_items)
     return complete(op, context, state, op._collected, session.failures,
                     reused=session.preview_reused)
 

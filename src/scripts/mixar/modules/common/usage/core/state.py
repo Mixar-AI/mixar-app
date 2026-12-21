@@ -21,6 +21,7 @@ from __future__ import annotations
 import threading
 import time
 from dataclasses import dataclass
+from datetime import datetime, timezone
 from typing import Any, Dict, Optional
 
 from mixar.modules.common.i18n import iface_
@@ -55,6 +56,12 @@ class UsageSnapshot:
     #: Top-ups, referral rewards, sign-up bonus left
     #: (``bonus_credits_remaining``).
     bonus_remaining: int = 0
+    #: Promotional gift credits still unspent (``gift_credits_remaining``;
+    #: already included in ``credits_remaining`` and ``bonus_remaining``).
+    gift_remaining: int = 0
+    #: Preformatted UTC short expiry date (e.g. ``"Dec 28"``) from
+    #: ``gift_credits_expire_at``; empty when absent or unparsable.
+    gift_expires: str = ""
     #: The plan's monthly allowance (``credits_per_month``); 0 for none.
     credits_per_month: int = 0
     days_left: int = 0
@@ -181,11 +188,61 @@ def is_stale(now: Optional[float] = None) -> bool:
 # ---------------------------------------------------------------------------
 
 
+_SHORT_MONTHS = (
+    "",
+    "Jan",
+    "Feb",
+    "Mar",
+    "Apr",
+    "May",
+    "Jun",
+    "Jul",
+    "Aug",
+    "Sep",
+    "Oct",
+    "Nov",
+    "Dec",
+)
+
+
 def _coerce_int(value: Any, default: int = 0) -> int:
     try:
         return int(value)
     except (TypeError, ValueError):
         return default
+
+
+def _coerce_count(value: Any) -> int:
+    """A non-negative count that never raises, even on a JSON ``Infinity``,
+    so an odd optional field cannot fail the whole reading."""
+    try:
+        return max(0, int(value))
+    except (TypeError, ValueError, OverflowError):
+        return 0
+
+
+def _format_utc_short_date(value: Any) -> str:
+    """Format an ISO-8601 timestamp's UTC calendar date as ``"Dec 28"``.
+
+    Uses fixed English month abbreviations so the output does not depend
+    on process ``LC_TIME``. Returns ``""`` when absent, null or malformed.
+    """
+    if not isinstance(value, str):
+        return ""
+    text = value.strip()
+    if not text:
+        return ""
+    if text.endswith(("Z", "z")):
+        text = text[:-1] + "+00:00"
+    try:
+        dt = datetime.fromisoformat(text)
+        if dt.tzinfo is not None:
+            # A naive timestamp is already UTC by the backend's contract.
+            dt = dt.astimezone(timezone.utc)
+    except (ValueError, OverflowError):
+        # Malformed, or an offset pushing year 1 / 9999 out of range.
+        return ""
+    return f"{_SHORT_MONTHS[dt.month]} {dt.day}"
 
 
 def snapshot_from_payload(
@@ -228,6 +285,8 @@ def snapshot_from_payload(
         credits_remaining=max(0, balance),
         monthly_remaining=max(0, _coerce_int(data.get("monthly_credits_remaining"))),
         bonus_remaining=max(0, _coerce_int(data.get("bonus_credits_remaining"))),
+        gift_remaining=_coerce_count(data.get("gift_credits_remaining")),
+        gift_expires=_format_utc_short_date(data.get("gift_credits_expire_at")),
         credits_per_month=max(0, _coerce_int(data.get("credits_per_month"))),
         days_left=max(0, _coerce_int(data.get("days_left"))),
         is_cancelling=bool(data.get("subscription_expires_at")),
@@ -268,6 +327,8 @@ def snapshot_error(message: str, now: Optional[float] = None) -> UsageSnapshot:
         credits_remaining=previous.credits_remaining,
         monthly_remaining=previous.monthly_remaining,
         bonus_remaining=previous.bonus_remaining,
+        gift_remaining=previous.gift_remaining,
+        gift_expires=previous.gift_expires,
         credits_per_month=previous.credits_per_month,
         days_left=previous.days_left,
         is_cancelling=previous.is_cancelling,
@@ -309,6 +370,38 @@ def format_breakdown_label(snapshot: UsageSnapshot) -> str:
     )
 
 
+def format_gift_label(snapshot: UsageSnapshot) -> str:
+    """Promotional gift-credit line, e.g. ``"4,000 gift credits · expire Dec 28"``.
+
+    Empty when no gift credits remain. Mirrors the C++ profile card.
+    """
+    count = max(0, snapshot.gift_remaining)
+    if count <= 0:
+        return ""
+    formatted = format_credits(count)
+    date = snapshot.gift_expires
+    if date:
+        if count == 1:
+            return iface_("{count} gift credit · expires {date}").format(
+                count=formatted, date=date
+            )
+        return iface_("{count} gift credits · expire {date}").format(
+            count=formatted, date=date
+        )
+    if count == 1:
+        return iface_("{count} gift credit").format(count=formatted)
+    return iface_("{count} gift credits").format(count=formatted)
+
+
+def format_gift_note_label(snapshot: UsageSnapshot) -> str:
+    """The muted line under the gift count: a hand-picked agent model (any row
+    but "Mixar default" in the model picker) does not spend gift credits.
+    Empty when no gift credits remain. Mirrors the C++ profile card."""
+    if snapshot.gift_remaining <= 0:
+        return ""
+    return iface_("Only for Mixie Agent and generations")
+
+
 def format_cycle_label(snapshot: UsageSnapshot) -> str:
     """Plan + cycle line for the popover header."""
     name = snapshot.plan_name or snapshot.plan_slug or iface_("Subscription")
@@ -332,10 +425,14 @@ def build_snapshot_dict(snapshot: Optional[UsageSnapshot] = None) -> Dict[str, A
         "plan_name": snap.plan_name,
         "label": format_balance_label(snap),
         "breakdown": format_breakdown_label(snap),
+        "gift": format_gift_label(snap),
+        "gift_note": format_gift_note_label(snap),
         "cycle": format_cycle_label(snap),
         "credits_remaining": snap.credits_remaining,
         "monthly_remaining": snap.monthly_remaining,
         "bonus_remaining": snap.bonus_remaining,
+        "gift_remaining": snap.gift_remaining,
+        "gift_expires": snap.gift_expires,
         "can_top_up": snap.can_top_up,
         "error": snap.error,
     }

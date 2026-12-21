@@ -57,6 +57,8 @@ set(SRC
   agent_ui_layout.cc
   agent_ui_motion.cc
   agent_ui_cat_scheduler.cc
+  agent_ui_christmas_hat.cc
+  agent_ui_christmas_snow.cc
   agent_ui_pane_kit.cc
   agent_ui_pane_kit_feedback.cc
   agent_ui_pane_kit_thumbs.cc
@@ -103,6 +105,7 @@ set(SRC
   agent_ui_cat_catch.hh
   agent_ui_cat_cadence.hh
   agent_ui_cat_scheduler.hh
+  agent_ui_christmas.hh
   agent_ui_chip_fit.hh
   agent_ui_voice_motion.hh
   agent_ui_voice_paint.hh

@@ -18,6 +18,7 @@ Both end in ``WAITING``, which just watches the thread and reports progress.
 """
 
 import threading
+import weakref
 
 from mixar.modules.asset_search.core.train_api import build_upload_batches, post_batches
 from mixar.modules.asset_search.core.train_support import W_RENDER_END
@@ -35,11 +36,13 @@ def start_stream(op):
     )
 
     op._stream = BatchStream()
+    # A file load can free the operator while the consumer is waiting for work.
+    weakref.finalize(op._progress, op._stream.abort)
     op._builder = BatchBuilder(op._stream)
-    op._bg_result = None
+    op._progress._bg_result = None
     op._bg_thread = threading.Thread(
         target=post_stream,
-        args=(op._stream, op._train_mode, op._removed_assets, op),
+        args=(op._stream, op._train_mode, op._removed_assets, weakref.proxy(op._progress)),
         daemon=True,
     )
     op._bg_thread.start()
@@ -56,22 +59,23 @@ def feed(op, infos):
 
 def note(op):
     """' · uploaded N' for the render phase text, or '' before the first post."""
-    if not op._upload_done:
+    if not op._progress._upload_done:
         return ""
-    return " · " + iface_("uploaded {count}").format(count=op._upload_done)
+    return " · " + iface_("uploaded {count}").format(count=op._progress._upload_done)
 
 
 def stop_stream(op, drop=False):
     """End the stream. ``drop`` abandons anything not yet posted."""
     if op._stream is None:
         return
+    op._progress._metadata_checksum = op._metadata_checksum
     if drop:
         op._stream.abort()
     elif op._builder is not None:
         # close() pushes the held-back final batch (carrying the checksum) and
         # returns the batch count — only now is the total known, so this is
         # what the WAITING phase reports progress against.
-        op._upload_total = max(op._builder.close(op._metadata_checksum), 1)
+        op._progress._upload_total = max(op._builder.close(op._metadata_checksum), 1)
     else:
         op._stream.close()
     op._builder = None
@@ -92,11 +96,11 @@ def handle_uploading(op, context, state):
     state.phase_text = iface_("Uploading & embedding — batch {done}/{total}").format(
         done=0, total=max(len(batches), 1))
 
-    op._bg_result = None
+    op._progress._bg_result = None
     op._bg_thread = threading.Thread(
         target=post_batches,
         args=(batches, op._train_mode, op._removed_assets,
-              op._metadata_checksum, op),
+              op._metadata_checksum, weakref.proxy(op._progress)),
         daemon=True,
     )
     op._bg_thread.start()
@@ -107,7 +111,7 @@ def handle_uploading(op, context, state):
 
 def handle_waiting(op, context, state):
     """Watch the uploader thread and report its progress."""
-    done, total = op._upload_done, max(op._upload_total, 1)
+    done, total = op._progress._upload_done, max(op._progress._upload_total, 1)
     if done != state.upload_done or state.upload_total != total:
         state.upload_done = done
         state.upload_total = total
@@ -119,7 +123,7 @@ def handle_waiting(op, context, state):
     if op._bg_thread and op._bg_thread.is_alive():
         return {"RUNNING_MODAL"}
 
-    res = op._bg_result or {}
+    res = op._progress._bg_result or {}
     success = res.get("success", False)
     state.progress = 1.0
     if success:

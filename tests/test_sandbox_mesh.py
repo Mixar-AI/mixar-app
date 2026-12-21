@@ -112,3 +112,30 @@ def test_unrelated_methods_and_getattr_defaults_are_unchanged(native):
     assert getter(obj, "from_mesh")(5) == 5
     assert getter(obj, "missing", 8) == 8
     assert getter(object(), "from_mesh", None) is None
+
+
+@pytest.mark.parametrize("collection", ["faces", "verts", "edges", "loops"])
+def test_temporary_bmesh_refused_before_collection_read(native, collection):
+    mesh, bm, cls, _ = native
+    bm.is_wrapped = False
+    namespace = dict(mesh=mesh, make=lambda: bm,
+                     _mixar_guard_from_mesh=guard_from_mesh,
+                     _mixar_check_bmesh_owner=_guard.check_bmesh_owner)
+    script = f"sum(1 for item in (lambda b: (b.from_mesh(mesh), b)[1])(make()).{collection})"
+    with pytest.raises(ValueError, match="assign.*BMesh"):
+        exec(compile(guard_mesh_conversions(ast.parse(script)), "<test>", "exec"), namespace)
+    assert len(bm.calls) == 1
+
+
+def test_named_mesh_wrapped_mesh_and_unrelated_objects(native):
+    _, bm, cls, _ = native
+    bm.is_wrapped = False
+    bm.faces = [1]
+    wrapped = cls()
+    wrapped.is_wrapped = True
+    wrapped.faces = [2]
+    namespace = dict(bm=bm, edit=lambda: wrapped, other=lambda: SimpleNamespace(faces=[3]),
+                     _mixar_check_bmesh_owner=_guard.check_bmesh_owner)
+    script = "result = bm.faces + edit().faces + other().faces"
+    exec(compile(guard_mesh_conversions(ast.parse(script)), "<test>", "exec"), namespace)
+    assert namespace["result"] == [1, 2, 3]

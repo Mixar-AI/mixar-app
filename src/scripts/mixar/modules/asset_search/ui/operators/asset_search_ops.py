@@ -12,7 +12,10 @@ the training embeddings are stale.
 
 import json
 import threading
-from pathlib import Path
+from types import SimpleNamespace
+
+from mixar.modules.asset_search.core import library_scan
+from mixar.modules.asset_search.core.status_check import _start_auto_check, _auto_check_poll
 
 import bpy
 from bpy.types import Operator
@@ -45,7 +48,6 @@ class MIXIE_OT_search_assets(Operator):
     _timer = None
     _phase = 'INIT'
     _thread = None
-    _result = None
     _image_bytes = None  # extracted on main thread before background work
 
     @classmethod
@@ -63,7 +65,7 @@ class MIXIE_OT_search_assets(Operator):
         state.is_searching = True
         self._phase = 'INIT'
         self._thread = None
-        self._result = None
+        self._reply = None
         self._image_bytes = None
 
         # Extract image bytes on main thread (bpy.data access required)
@@ -101,10 +103,10 @@ class MIXIE_OT_search_assets(Operator):
 
         if self._phase == 'INIT':
             prompt = state.search_prompt.strip()
-            self._result = None
+            self._reply = SimpleNamespace(_result=None)
             self._thread = threading.Thread(
                 target=_search_api,
-                args=(prompt, self._image_bytes, self),
+                args=(prompt, self._image_bytes, self._reply),
                 daemon=True,
             )
             self._thread.start()
@@ -115,7 +117,7 @@ class MIXIE_OT_search_assets(Operator):
             if self._thread and self._thread.is_alive():
                 return {"RUNNING_MODAL"}
 
-            res = self._result or {}
+            res = self._reply._result or {}
             state.search_message = res.get("message", n_("Search failed"))
             # Structured rows for the actionable results list (panel).
             state.search_results.clear()
@@ -142,7 +144,7 @@ class MIXIE_OT_search_assets(Operator):
             wm.event_timer_remove(self._timer)
             self._timer = None
         self._thread = None
-        self._result = None
+        self._reply = None
         self._image_bytes = None
         for area in context.screen.areas:
             if area.type == 'FILE_BROWSER':
@@ -167,7 +169,6 @@ class MIXIE_OT_refresh_asset_status(Operator):
     _timer = None
     _phase = 'INIT'
     _thread = None
-    _result = None
     _metadata = None
 
     @classmethod
@@ -182,7 +183,7 @@ class MIXIE_OT_refresh_asset_status(Operator):
         state.is_refreshing = True
         self._phase = 'INIT'
         self._thread = None
-        self._result = None
+        self._reply = None
         self._metadata = None
 
         wm = context.window_manager
@@ -191,21 +192,31 @@ class MIXIE_OT_refresh_asset_status(Operator):
         return {"RUNNING_MODAL"}
 
     def modal(self, context, event):
+        if event.type == 'ESC':
+            self.cancel(context)
+            return {"CANCELLED"}
         if event.type != 'TIMER':
             return {"PASS_THROUGH"}
 
         state = context.scene.mixie_asset_training
 
         if self._phase == 'INIT':
+            self._scan = library_scan.start_scan(context)
             self._phase = 'SCANNING'
             return {"RUNNING_MODAL"}
 
         if self._phase == 'SCANNING':
-            self._metadata = _scan_asset_library_metadata(context)
-            self._result = None
+            if not self._scan.done.is_set():
+                return {"RUNNING_MODAL"}
+            if not self._scan.valid(context) or self._scan.failures:
+                self._cleanup(context)
+                self.report({"WARNING"}, n_("Could not check status"))
+                return {"CANCELLED"}
+            self._metadata = self._scan.metadata
+            self._reply = SimpleNamespace(_result=None)
             self._thread = threading.Thread(
                 target=_status_api,
-                args=(self._metadata, self),
+                args=(self._metadata, self._reply),
                 daemon=True,
             )
             self._thread.start()
@@ -216,7 +227,10 @@ class MIXIE_OT_refresh_asset_status(Operator):
             if self._thread and self._thread.is_alive():
                 return {"RUNNING_MODAL"}
 
-            res = self._result or {}
+            res = self._reply._result or {}
+            if not self._scan.valid(context):
+                self._cleanup(context)
+                return {"CANCELLED"}
             if res.get("success"):
                 state.needs_retraining = res.get("needs_retraining", False)
                 state.retraining_message = res.get("message", "")
@@ -233,6 +247,11 @@ class MIXIE_OT_refresh_asset_status(Operator):
 
         return {"RUNNING_MODAL"}
 
+    def cancel(self, context):
+        if getattr(self, "_scan", None):
+            self._scan.cancelled.set()
+        self._cleanup(context)
+
     def _cleanup(self, context):
         state = context.scene.mixie_asset_training
         state.is_refreshing = False
@@ -241,7 +260,7 @@ class MIXIE_OT_refresh_asset_status(Operator):
             wm.event_timer_remove(self._timer)
             self._timer = None
         self._thread = None
-        self._result = None
+        self._reply = None
         self._metadata = None
         for area in context.screen.areas:
             if area.type == 'FILE_BROWSER':
@@ -398,130 +417,6 @@ def _status_api(metadata, operator):
             "success": False,
             "message": rpt_("Status check failed: {error}").format(error=exc),
         }
-
-
-def _scan_asset_library_metadata(context):
-    """Scan ENROLLED asset libraries for names/metadata without rendering."""
-    from mixar.modules.asset_search.core.library_enrollment import enrolled_libraries
-
-    metadata = []
-    for lib in enrolled_libraries(context):
-        library_path = Path(lib.path)
-        if not library_path.exists():
-            continue
-        for blend_file in library_path.glob("**/*.blend"):
-            rel_path = blend_file.relative_to(library_path)
-            try:
-                with bpy.data.libraries.load(
-                    str(blend_file), assets_only=True
-                ) as (data_from, _):
-                    for name in data_from.objects:
-                        metadata.append({
-                            "name": name,
-                            "library": lib.name,
-                            "blend_file": str(rel_path),
-                        })
-                    for name in data_from.collections:
-                        metadata.append({
-                            "name": name,
-                            "library": lib.name,
-                            "blend_file": str(rel_path),
-                        })
-            except Exception:
-                continue
-    return metadata
-
-
-# ======================================================================
-# Auto-check at startup
-# ======================================================================
-
-_auto_check_thread = None
-_auto_check_result = None
-
-
-def _auto_check_status():
-    """Background thread: GET /api/v1/asset-search/status via backend."""
-    from mixar.modules.auth.core.auth import get_access_token
-
-    global _auto_check_result
-    try:
-        # Skip if user is not logged in (no auth token available)
-        token = get_access_token()
-        if not token:
-            logger.debug("[Asset Search] Skipping auto-check: not logged in")
-            _auto_check_result = {"success": False}
-            return
-
-        client = HTTPClient(base_url=get_server_url())
-        resp = client.get(
-            ASSET_STATUS_ENDPOINT,
-            timeout=5,
-            raise_for_status=False,
-        )
-
-        if not resp.success:
-            _auto_check_result = {"success": False}
-            return
-
-        data = resp.data or {}
-        inner = data.get("data", data)
-        _auto_check_result = {
-            "success": True,
-            "has_embeddings": inner.get("has_embeddings", False),
-            "stored_asset_count": inner.get("stored_asset_count", 0),
-        }
-    except Exception:
-        _auto_check_result = {"success": False}
-
-
-def _auto_check_poll():
-    """Timer: poll thread completion, apply results to scene state."""
-    global _auto_check_thread, _auto_check_result
-
-    if _auto_check_thread and _auto_check_thread.is_alive():
-        return 0.5  # keep polling
-
-    state = getattr(bpy.context.scene, 'mixie_asset_training', None)
-    if state is None:
-        return None
-
-    if _auto_check_result and _auto_check_result.get("success"):
-        state.has_model = _auto_check_result["has_embeddings"]
-        if not state.has_model:
-            state.needs_retraining = True
-            state.retraining_message = n_(
-                "No trained model found. Please train first."
-            )
-    state.auto_check_done = True
-
-    _auto_check_thread = None
-    _auto_check_result = None
-
-    for window in bpy.context.window_manager.windows:
-        for area in window.screen.areas:
-            if area.type == 'FILE_BROWSER':
-                area.tag_redraw()
-    return None  # stop polling
-
-
-def _start_auto_check():
-    """Deferred startup: launch thread + register poll timer."""
-    global _auto_check_thread
-
-    state = getattr(bpy.context.scene, 'mixie_asset_training', None)
-    if state and state.is_refreshing:
-        return None
-
-    if _auto_check_thread and _auto_check_thread.is_alive():
-        return None
-
-    _auto_check_thread = threading.Thread(
-        target=_auto_check_status, daemon=True,
-    )
-    _auto_check_thread.start()
-    bpy.app.timers.register(_auto_check_poll, first_interval=0.5)
-    return None  # one-shot
 
 
 def _start_generation_library():

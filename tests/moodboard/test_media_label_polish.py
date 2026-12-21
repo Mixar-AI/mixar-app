@@ -35,7 +35,7 @@ def test_media_actions_use_toolbar_components_and_screen_space_culling():
     for button in ('save', 'preview', 'rename'):
         assert (f'{button}, ui::MixarComponent::Action, ui::MixarVariant::Secondary'
                 in actions)
-    assert 'moodboard_media_action_row_rect(media_pixels, &row_rect)' in actions
+    assert 'moodboard_media_action_row_rect(media_pixels, has_views, &row_rect)' in actions
     assert 'moodboard_media_action_row_rect(*media_rect' not in actions
     components = (ROOT / 'src/source/blender/editors/interface/mixar/components.cc').read_text()
     assert 'style.component == MixarComponent::Action && button.icon && button.str.empty()' in components
@@ -45,5 +45,6 @@ def test_media_title_capture_uses_the_painted_title_geometry():
     targets = (SPACE / 'mixie_moodboard_qa_targets.cc').read_text()
     assert '"moodboard_media_title"' in targets
     assert 'moodboard_node_title_rect(' in targets
-    assert 'media_title ? ed::mixie::moodboard_node_card_actions_width(true)' in targets
+    assert 'media_title ? ed::mixie::moodboard_media_card_actions_width(' in targets
+    assert 'media_view_ids.contains(node_id)' in targets
     assert '!ed::mixie::moodboard_media_rename_is_active(scene, id)' in targets

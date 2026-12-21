@@ -3,7 +3,7 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 
 """Pins `src/source/blender/blenkernel/intern/mesh_normals.cc`, upstream's file
-plus the hunk fenced by `/* MIXAR-2041 begin */ ... /* MIXAR-2041 end */` in
+plus the custom normal cache fix (#2270) and the MIXAR-2041 hunk in
 `collect_corner_info` (mixar-backend#2041).
 
 A face that uses a vertex twice (`[a, b, c, b]`, which `from_pydata` accepts
@@ -83,7 +83,14 @@ def test_no_sentinel_space_index():
     assert "contains(-1)" not in ov
 
 
-def test_the_overlay_is_upstream_plus_the_marked_hunk():
+def test_shared_normal_cache_owns_custom_attribute_values():
+    """Writable RNA iteration can detach a mesh copy without dirtying the shared cache."""
+    code = _function(OVERLAY.read_text(encoding="utf-8"), "NormalsCache::store_varray")
+    assert "get_internal_span()" not in code
+    assert "data.materialize(this->ensure_vector_size(data.size()));" in code
+
+
+def test_the_overlay_is_upstream_plus_the_marked_hunks():
     """Keep the change fenced so an upstream bump is a re-copy plus re-apply."""
     upstream = next((p for p in UPSTREAM_CANDIDATES if p.exists()), None)
     if upstream is None:
@@ -98,12 +105,19 @@ def test_the_overlay_is_upstream_plus_the_marked_hunk():
     ov = OVERLAY.read_text(encoding="utf-8")
     assert MIXAR_SPDX in ov
     unpatched = MARKED.sub(UPSTREAM_STATEMENT, ov.replace(MIXAR_SPDX, "", 1), count=1)
+    original = _function(up, "NormalsCache::store_varray")
+    assert "this->data = data.get_internal_span();" in original, "Recheck upstream fix for #2270"
+    unpatched = re.sub(
+        r"  /\* MIXAR-2270 begin \*/\n.*?  /\* MIXAR-2270 end \*/\n",
+        original.split("{\n", 1)[1].rsplit("}", 1)[0],
+        unpatched, count=1, flags=re.S,
+    )
     if unpatched != up:
         old, new = unpatched.splitlines(), up.splitlines()
         line = next((i for i, pair in enumerate(zip(old, new)) if pair[0] != pair[1]), min(len(old), len(new)))
         pytest.fail(
             "upstream mesh_normals.cc changed (first difference at upstream line "
             f"{line + 1}), or an overlay edit is not fenced: re-copy the upstream file and "
-            "re-apply the MIXAR-2041 hunk",
+            "re-apply both marked hunks",
             pytrace=False,
         )

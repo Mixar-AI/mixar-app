@@ -1036,6 +1036,12 @@ msgstr "Pozicija pomeranja reda"
 msgid "Reference scroll position"
 msgstr "Pozicija pomeranja reference"
 
+msgid "Christmas Theme"
+msgstr ""
+
+msgid "Let it snow in the Agent island and give its status pill a Santa hat"
+msgstr ""
+
 # derived
 msgid "Dismiss Agent Card"
 msgstr "Odbaci karticu agenta"
@@ -1180,6 +1186,10 @@ msgid "{count} assets were not rendered (worker exited early)"
 msgstr "Resursi koji nisu renderovani: {count} (radnik je izašao ranije)"
 
 # derived
+msgid "No trained model found. Please train first."
+msgstr "Nije pronađen obučeni model. Prvo obučite."
+
+# derived
 msgid "Server returned {status}"
 msgstr "Server je vratio {status}"
 
@@ -1261,6 +1271,10 @@ msgstr "Izabrano {count} od {total}"
 
 msgid "None"
 msgstr "Ništa"
+
+# derived
+msgid "Scanning libraries…"
+msgstr "Skeniranje zbirki…"
 
 # derived
 msgid "Counts show after Refresh; only ticked libraries are trained"
@@ -1466,10 +1480,6 @@ msgid "Embeddings are up to date"
 msgstr "Ugradnje su ažurne"
 
 # derived
-msgid "No trained model found. Please train first."
-msgstr "Nije pronađen obučeni model. Prvo obučite."
-
-# derived
 msgid "No matching assets found"
 msgstr "Nisu pronađeni odgovarajući resursi"
 
@@ -1497,8 +1507,8 @@ msgid "Starting…"
 msgstr "Pokretanje…"
 
 # derived
-msgid "Scanning libraries…"
-msgstr "Skeniranje zbirki…"
+msgid "Training cancelled — nothing was changed"
+msgstr "Obuka je otkazana — ništa nije promenjeno"
 
 # derived
 msgid "No libraries selected — tick the libraries to train in the list below, then train"
@@ -1574,10 +1584,6 @@ msgstr "Završavanje otpremanja i ugradnje…"
 # derived
 msgid "Cancelled — saving the {count} finished assets…"
 msgstr "Otkazano — čuvanje završenih resursa: {count}…"
-
-# derived
-msgid "Training cancelled — nothing was changed"
-msgstr "Obuka je otkazana — ništa nije promenjeno"
 
 # derived
 msgid "uploaded {count}"
@@ -3435,6 +3441,9 @@ msgstr ""
 msgid "Shared across Zen, Engine and Texturing workspaces."
 msgstr ""
 
+msgid "Snow in the Agent island and a Santa hat on its status pill."
+msgstr ""
+
 msgid "Workspace Backgrounds"
 msgstr ""
 
@@ -4054,6 +4063,21 @@ msgstr ""
 msgid "{monthly} monthly · {bonus} bonus"
 msgstr ""
 
+msgid "{count} gift credit · expires {date}"
+msgstr ""
+
+msgid "{count} gift credits · expire {date}"
+msgstr ""
+
+msgid "{count} gift credit"
+msgstr ""
+
+msgid "{count} gift credits"
+msgstr ""
+
+msgid "Only for Mixie Agent and generations"
+msgstr ""
+
 # derived
 msgid "Subscription"
 msgstr "Pretplata"
@@ -4138,6 +4162,18 @@ msgid "Bonus Credits Remaining"
 msgstr ""
 
 msgid "Top-up and referral credits left"
+msgstr ""
+
+msgid "Gift Credits Remaining"
+msgstr ""
+
+msgid "Promotional gift credits still unspent"
+msgstr ""
+
+msgid "Gift Credits Expiry"
+msgstr ""
+
+msgid "Preformatted UTC expiry date for promotional gift credits"
 msgstr ""
 
 msgid "Has Allowance"
@@ -7273,6 +7309,9 @@ msgstr "Generisanje videa"
 msgid "Upscale Video"
 msgstr "Povećanje rezolucije videa"
 
+msgid "Upscale Image"
+msgstr ""
+
 # derived
 msgid "Generate Splat"
 msgstr "Generiši splat"
@@ -7730,22 +7769,113 @@ msgstr "Generisanje scene nije uspelo"
 msgid "Skipping '{name}': exported file is {size:.1f}MB (max {limit}MB)"
 msgstr "Preskakanje „{name}“: izvezena datoteka je {size:.1f}MB (najviše {limit}MB)"
 
+msgid "Create a new image from the prompt"
+msgstr ""
+
+# derived
+msgid "Describe your idea…"
+msgstr "Opišite ideju…"
+
+msgid "Split into Layers"
+msgstr ""
+
+msgid "Separate the background and each element into full-size layers"
+msgstr ""
+
+msgid "Optional: which elements to separate"
+msgstr ""
+
+msgid "Cut Out"
+msgstr ""
+
+msgid "Cut out what you describe onto a transparent background"
+msgstr ""
+
+msgid "What to cut out, e.g. the red chair"
+msgstr ""
+
 msgid "Remove Background"
 msgstr ""
 
 msgid "Cut the subject out onto a transparent background"
 msgstr ""
 
+msgid "Optional: which subject to keep"
+msgstr ""
+
+msgid "Edit Masked Area"
+msgstr ""
+
+msgid "Change only the white area of the connected mask and keep every other pixel"
+msgstr ""
+
+msgid "What the masked area should become"
+msgstr ""
+
+msgid "Upscale"
+msgstr ""
+
+msgid "Upscale without changing the content, at the chosen resolution"
+msgstr ""
+
+msgid "Vectorize to SVG"
+msgstr ""
+
+msgid "Redraw as a layered SVG with editable text"
+msgstr ""
+
+msgid "Optional: how the vector version should look"
+msgstr ""
+
+# derived
+msgid "Depth Map"
+msgstr "Mapa dubine"
+
+msgid "A depth map aligned to the image"
+msgstr ""
+
+msgid "Optional: what to focus on"
+msgstr ""
+
+msgid "Normal Map"
+msgstr "Mapa normala"
+
+msgid "A camera-space normal map aligned to the image"
+msgstr ""
+
+msgid "Instance Segmentation"
+msgstr ""
+
+msgid "Each object in its own flat colour, everything else black"
+msgstr ""
+
+msgid "Optional: which objects, e.g. each person"
+msgstr ""
+
+msgid "Describe what you want first"
+msgstr ""
+
+msgid "Connect an image to this node first"
+msgstr ""
+
+msgid "This purpose takes one image: connect only the image to work on"
+msgstr ""
+
+msgid "Too many images are connected for this purpose"
+msgstr ""
+
+msgid "Connect a mask to the Mask input (white = the area to change)"
+msgstr ""
+
+# derived
+msgid "No enabled image model is available"
+msgstr "Nema dostupnog omogućenog modela slike"
+
+# derived
+msgid "Image generation failed"
+msgstr "Generisanje slike nije uspelo"
+
 msgid "Cut Out…"
-msgstr ""
-
-msgid "Cut out what you describe onto a transparent background"
-msgstr ""
-
-msgid "Split into Layers"
-msgstr ""
-
-msgid "Separate the background and each element into full-size layers"
 msgstr ""
 
 msgid "Upscale to 2K"
@@ -7763,15 +7893,8 @@ msgstr ""
 msgid "Upscale without changing the content (costs more)"
 msgstr ""
 
-# derived
-msgid "Depth Map"
-msgstr "Mapa dubine"
-
 msgid "A grayscale depth map aligned to the image (near is white)"
 msgstr ""
-
-msgid "Normal Map"
-msgstr "Mapa normala"
 
 msgid "A tangent-space normal map aligned to the image"
 msgstr ""
@@ -7788,10 +7911,45 @@ msgstr ""
 msgid "Change only the active mask's area and keep every other pixel"
 msgstr ""
 
-msgid "Describe what you want first"
+msgid "Make a mask on this image first (Magic Select, Box or Lasso)"
 msgstr ""
 
-msgid "Make a mask on this image first (Magic Select, Box or Lasso)"
+msgid "The image has no pixels to upscale"
+msgstr ""
+
+msgid "The image is {width}x{height}; Image Upscale takes images up to {megapixels} megapixels"
+msgstr ""
+
+msgid "Upscaling {width}x{height} by {factor}x would pass the {megapixels} megapixel output limit; use a factor of {best}x or less"
+msgstr ""
+
+msgid "Image Upscale is not available right now"
+msgstr ""
+
+# derived
+msgid "The selected upscale service needs a newer app version"
+msgstr "Izabranoj usluzi povećanja rezolucije treba novija verzija aplikacije"
+
+msgid "No enabled image upscale model is available"
+msgstr ""
+
+msgid "The image file is {size} MB; Image Upscale takes files up to {limit} MB"
+msgstr ""
+
+msgid "Image upscale catalog config is incomplete"
+msgstr ""
+
+msgid "Choose one image to upscale"
+msgstr ""
+
+# derived
+msgid "Upscale {name}"
+msgstr "Povećaj rezoluciju {name}"
+
+msgid "Image upscale failed"
+msgstr ""
+
+msgid "Connect one image to the Upscale Image node"
 msgstr ""
 
 # derived
@@ -7828,6 +7986,9 @@ msgstr "Potrebne su i dorađena i vođeća maska"
 # derived
 msgid "SAM3 result does not overlap the original lasso"
 msgstr "SAM3 rezultat se ne preklapa sa originalnim lasom"
+
+msgid "Mask Result"
+msgstr ""
 
 # derived
 msgid "Cannot decode media preview"
@@ -7935,6 +8096,9 @@ msgstr ""
 msgid "Re-unwrap the connected 3D mesh's UVs"
 msgstr ""
 
+msgid "Upscale the connected image up to 4x"
+msgstr ""
+
 # derived
 msgid "Use Image Style Only"
 msgstr "Koristi samo stil slike"
@@ -7952,10 +8116,6 @@ msgid "The selected image service needs a newer app version"
 msgstr "Izabranoj usluzi slike treba novija verzija aplikacije"
 
 # derived
-msgid "No enabled image model is available"
-msgstr "Nema dostupnog omogućenog modela slike"
-
-# derived
 msgid "Connect your character sheet to this card first"
 msgstr "Prvo povežite list lika sa ovom karticom"
 
@@ -7966,10 +8126,6 @@ msgstr "Ovaj model prihvata najviše referentnih slika: {count}"
 # derived
 msgid "This model does not accept reference images"
 msgstr "Ovaj model ne prihvata referentne slike"
-
-# derived
-msgid "Image generation failed"
-msgstr "Generisanje slike nije uspelo"
 
 # derived
 msgid "Model Gen is unavailable in the generation catalog"
@@ -8093,6 +8249,9 @@ msgstr "Povežite ovo iz čvora 3D meša"
 # derived
 msgid "Upscale Video needs one selected video"
 msgstr "Povećanje rezolucije videa treba jedan izabrani video"
+
+msgid "Upscale Image needs one selected image"
+msgstr ""
 
 # derived
 msgid "Character Parts needs one selected image with component masks"
@@ -8582,20 +8741,12 @@ msgid "Video Upscale is not available right now"
 msgstr "Povećanje rezolucije videa trenutno nije dostupno"
 
 # derived
-msgid "The selected upscale service needs a newer app version"
-msgstr "Izabranoj usluzi povećanja rezolucije treba novija verzija aplikacije"
-
-# derived
 msgid "No enabled video upscale model is available"
 msgstr "Nema dostupnog omogućenog modela za povećanje rezolucije videa"
 
 # derived
 msgid "Video upscale catalog config is incomplete"
 msgstr "Podešavanje kataloga povećanja rezolucije videa je nepotpuno"
-
-# derived
-msgid "Upscale {name}"
-msgstr "Povećaj rezoluciju {name}"
 
 # derived
 msgid "Video upscale failed"
@@ -9602,6 +9753,30 @@ msgstr "Oznaka modela"
 msgid "Saved catalog model slug backing the Model dropdown"
 msgstr "Sačuvana oznaka modela kataloga iza padajućeg menija Model"
 
+msgid "What this node asks the image model to do"
+msgstr ""
+
+msgid "Purpose ID"
+msgstr ""
+
+msgid "Saved purpose (an image task name) backing the Purpose dropdown"
+msgstr ""
+
+msgid "Purpose Label"
+msgstr ""
+
+msgid "Show Purpose"
+msgstr ""
+
+msgid "The selected model offers purposes besides Generate"
+msgstr ""
+
+msgid "Prompt Placeholder"
+msgstr ""
+
+msgid "Untranslated hint the native prompt shows while empty"
+msgstr ""
+
 # derived
 msgid "Node Schema"
 msgstr "Šema čvora"
@@ -10009,6 +10184,12 @@ msgstr "Kontura izbora"
 msgid "Original lasso polygon stored as normalized JSON coordinates"
 msgstr "Originalni poligon lasa sačuvan kao normalizovane JSON koordinate"
 
+msgid "On Result Card"
+msgstr ""
+
+msgid "Shown on its own result card, so the source image stays clean"
+msgstr ""
+
 # derived
 msgid "Include Detail"
 msgstr "Uključi detalj"
@@ -10152,6 +10333,36 @@ msgstr "Slika za prikaz"
 # derived
 msgid "Cached image with segment overlays applied"
 msgstr "Keširana slika sa primenjenim preklapanjima segmenata"
+
+msgid "Mask View"
+msgstr ""
+
+msgid "Cut-out"
+msgstr ""
+
+msgid "Only the masked object, on transparency"
+msgstr ""
+
+msgid "Mask"
+msgstr "Maska"
+
+msgid "The mask in black and white"
+msgstr ""
+
+msgid "Overlay"
+msgstr "Preklapanje"
+
+msgid "The source image with the mask drawn over it"
+msgstr ""
+
+msgid "Cut-out View"
+msgstr ""
+
+msgid "Mask View Image"
+msgstr ""
+
+msgid "Overlay View"
+msgstr ""
 
 # derived
 msgid "Compressed Image"
@@ -11690,18 +11901,6 @@ msgid "Clear Annotations"
 msgstr "Očisti anotacije"
 
 # derived
-msgid "Node Templates"
-msgstr "Šabloni čvorova"
-
-# derived
-msgid "Start with an editable node template"
-msgstr "Počnite od uredivog šablona čvorova"
-
-# derived
-msgid "Connect to load generation models"
-msgstr "Povežite se da biste učitali modele za generisanje"
-
-# derived
 msgid "Board"
 msgstr "Tabla"
 
@@ -11789,6 +11988,25 @@ msgstr ""
 msgid "Auto-rig started..."
 msgstr "Automatski rig je pokrenut..."
 
+msgid "Agent Image Upscale"
+msgstr ""
+
+msgid "Upscale the named moodboard image with Topaz"
+msgstr ""
+
+msgid "bpy.data.images name of the moodboard still to upscale"
+msgstr ""
+
+# derived
+msgid "Model slug from the catalog (empty = catalog default)"
+msgstr "Oznaka modela iz kataloga (prazno = podrazumevano iz kataloga)"
+
+msgid "The model's catalog parameters as a JSON object"
+msgstr ""
+
+msgid "Image upscale started..."
+msgstr ""
+
 # derived
 msgid "Agent PBR Generation"
 msgstr "PBR generisanje agenta"
@@ -11804,10 +12022,6 @@ msgstr "Ime meš objekta u sceni koji treba teksturisati"
 # derived
 msgid "Optional bpy.data.images name guiding the textures"
 msgstr "Opciono ime iz bpy.data.images koje vodi teksture"
-
-# derived
-msgid "Model slug from the catalog (empty = catalog default)"
-msgstr "Oznaka modela iz kataloga (prazno = podrazumevano iz kataloga)"
 
 # derived
 msgid "PBR generation started..."
@@ -11912,9 +12126,6 @@ msgid "Reference Videos"
 msgstr ""
 
 msgid "Comma-separated bpy.data.images names of moodboard movies"
-msgstr ""
-
-msgid "The model's catalog parameters as a JSON object"
 msgstr ""
 
 msgid "Video generation started..."
@@ -12612,12 +12823,6 @@ msgstr ""
 msgid "e.g. the red chair"
 msgstr ""
 
-msgid "Optional: which elements to separate"
-msgstr ""
-
-msgid "Optional: how the vector version should look"
-msgstr ""
-
 msgid "e.g. a blue ceramic mug"
 msgstr ""
 
@@ -13106,6 +13311,24 @@ msgstr "Alatka magičnog izbora"
 msgid "Activate Magic Select - click on image to segment object with AI"
 msgstr "Uključi magični izbor — kliknite na sliku da segmentirate objekat pomoću VI"
 
+msgid "Original + Overlay"
+msgstr ""
+
+msgid "Result View"
+msgstr ""
+
+msgid "Show this result as the cut-out, the black-and-white mask, or the original with the mask over it"
+msgstr ""
+
+msgid "Show"
+msgstr ""
+
+msgid "Set Result View"
+msgstr ""
+
+msgid "Change what this mask result card shows"
+msgstr ""
+
 # derived
 msgid "Select Mesh"
 msgstr "Izaberi meš"
@@ -13504,6 +13727,9 @@ msgstr "Nema šta da se sredi"
 # derived
 msgid "Tidied {moved} item(s)"
 msgstr "Sređeno stavki: {moved}"
+
+msgid "What this node asks the model to do: generate a new image, or work on the connected image (split into layers, cut out, upscale and more)."
+msgstr ""
 
 # derived
 msgid "Node Settings"
@@ -16988,9 +17214,6 @@ msgstr "Sloj"
 # derived
 msgid "Create new layer with baked image"
 msgstr "Napravi novi sloj sa ispečenom slikom"
-
-msgid "Mask"
-msgstr "Maska"
 
 # derived
 msgid "Create new mask with baked image"
@@ -22577,9 +22800,6 @@ msgstr "Oduzimanje"
 
 msgid "Screen"
 msgstr "Ekran"
-
-msgid "Overlay"
-msgstr "Preklapanje"
 
 msgid "Darken"
 msgstr "Tamnije"
@@ -33101,6 +33321,18 @@ msgstr "krediti: %s"
 msgid "%s monthly · %s bonus"
 msgstr ""
 
+msgid "%s gift credit · expires %s"
+msgstr ""
+
+msgid "%s gift credits · expire %s"
+msgstr ""
+
+msgid "%s gift credit"
+msgstr ""
+
+msgid "%s gift credits"
+msgstr ""
+
 # derived
 msgid "Buy Credits"
 msgstr "Kupi kredite"
@@ -33136,6 +33368,9 @@ msgid "Banner art to draw"
 msgstr ""
 
 msgid "The account has no plan: ask for a subscription instead of an upgrade"
+msgstr ""
+
+msgid "Not enough memory to separate mesh"
 msgstr ""
 
 msgid "Not enough memory to allocate the bake pixel buffer"
@@ -34454,6 +34689,12 @@ msgstr ""
 "\n"
 "Uredite ime ove slike ili videa na mestu, ovde iznad nje. Enter primenjuje, Escape zadržava staro ime."
 
+msgid ""
+"Result View\n"
+"\n"
+"Show this result as the cut-out, the mask in black and white, or the original image with the mask drawn over it."
+msgstr ""
+
 msgid "Model unavailable"
 msgstr ""
 
@@ -34492,10 +34733,6 @@ msgstr ""
 "Uredi\n"
 "\n"
 "Prikazuje podešavanja i prompt ovog čvora da bi se mogli podesiti i ponovo pokrenuti."
-
-# derived
-msgid "Describe your idea…"
-msgstr "Opišite ideju…"
 
 # derived
 msgid ""
@@ -34949,6 +35186,27 @@ msgstr "Postavlja uredljiv čvor tamo gde je šablon otpušten"
 msgid "Template to place"
 msgstr "Šablon za postavljanje"
 
+msgid "Show the next node templates"
+msgstr ""
+
+msgid "Show the previous node templates"
+msgstr ""
+
+msgid "Scroll the node templates"
+msgstr ""
+
+msgid "Scroll Node Templates"
+msgstr ""
+
+msgid "Delta"
+msgstr "Delta"
+
+msgid "Wheel notches, positive scrolls toward the end"
+msgstr ""
+
+msgid "Bring the next cut-off template into view: 1 forward, -1 back"
+msgstr ""
+
 msgid "Nothing to play: not a video"
 msgstr ""
 
@@ -35287,9 +35545,6 @@ msgstr "Pomeraj panel agenta"
 # derived
 msgid "Scroll the parallel agent cards"
 msgstr "Pomera kartice paralelnih agenata"
-
-msgid "Delta"
-msgstr "Delta"
 
 # derived
 msgid "Scroll steps; positive scrolls towards later agents"

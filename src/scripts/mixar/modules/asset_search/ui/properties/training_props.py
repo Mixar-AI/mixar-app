@@ -26,13 +26,19 @@ def _enrolled_update(self, context):
     Enrolling a library must make its assets searchable without a manual Train
     click; unenrolling must drop them. Either way the enrolled set changed, so
     schedule a debounced auto-train (silent no-op if there's nothing to embed)."""
-    from mixar.modules.asset_search.core.library_enrollment import set_enrolled
-    set_enrolled(self.name, self.enabled)
+    from mixar.modules.asset_search.core import library_enrollment as enroll
+    if enroll._SYNCING:
+        return
+    enroll.set_enrolled(self.name, self.enabled)
+    enrollment_changed(allow_empty=not self.enabled)
+
+
+def enrollment_changed(*, allow_empty):
     try:
         from mixar.modules.asset_search.core.auto_train import schedule_auto_train
         # Unenrolling the LAST library leaves nothing enrolled; allow_empty lets
         # the train still run so the removed library's embeddings are dropped.
-        schedule_auto_train("enrollment", allow_empty=not self.enabled)
+        schedule_auto_train("enrollment", allow_empty=allow_empty)
     except Exception:  # noqa: BLE001 — enrollment persistence must never fail
         pass
     try:
@@ -133,6 +139,7 @@ def register():
     )
     # Enrollment list is per-user/session state — WindowManager, not saved
     # into the .blend (rebuilt from the enrollment config on demand).
+    bpy.types.WindowManager.mixie_counting_assets = BoolProperty(options={"SKIP_SAVE"})
     bpy.types.WindowManager.mixie_asset_libraries = bpy.props.CollectionProperty(
         type=MixieAssetLibraryItem,
     )
@@ -143,7 +150,7 @@ def register():
 
 def unregister():
     from bpy.utils import unregister_class
-    for attr in ("mixie_asset_libraries", "mixie_asset_libraries_index"):
+    for attr in ("mixie_counting_assets", "mixie_asset_libraries", "mixie_asset_libraries_index"):
         if hasattr(bpy.types.WindowManager, attr):
             delattr(bpy.types.WindowManager, attr)
     if hasattr(bpy.types.Scene, 'mixie_asset_training'):

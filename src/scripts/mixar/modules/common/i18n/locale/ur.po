@@ -843,6 +843,12 @@ msgstr "ﻦﺸﯾﺯﻮﭘ ﻝﻭﺮﮑﺳ ﯽﮐ ﺭﺎﻄﻗ"
 msgid "Reference scroll position"
 msgstr "ﻦﺸﯾﺯﻮﭘ ﻝﻭﺮﮑﺳ ﯽﮐ ﮯﻟﺍﻮﺣ"
 
+msgid "Christmas Theme"
+msgstr ""
+
+msgid "Let it snow in the Agent island and give its status pill a Santa hat"
+msgstr ""
+
 msgid "Dismiss Agent Card"
 msgstr "ﮟﯿﺋﺎﭩﮨ ﮈﺭﺎﮐ ﭧﻨﺠﯾﺍ"
 
@@ -953,6 +959,9 @@ msgstr "ﺎﯿﮔ ﻮﮨ ﺪﻨﺑ ﮯﻠﮩﭘ ﮯﺳ ﺭﮉﻨﯾﺭ ﮯﮐ �
 msgid "{count} assets were not rendered (worker exited early)"
 msgstr "(ﺍﻮﮨ ﺪﻨﺑ ﺪﻠﺟ ﺮﮐﺭﻭ) {count} :ﮯﺋﻮﮨ ﮟﯿﮩﻧ ﺭﮉﻨﯾﺭ ﮯﺛﺎﺛﺍ"
 
+msgid "No trained model found. Please train first."
+msgstr "۔ﮟﯾﺮﮐ ﺖﯿﺑﺮﺗ ﮯﻠﮩﭘ ﻡﺮﮐ ﮦﺍﺮﺑ ۔ﻼ﻿ﻣ ﮟﯿﮩﻧ ﻝﮈﺎﻣ ﮧﺘﻓﺎﯾ ﺖﯿﺑﺮﺗ ﯽﺋﻮﮐ"
+
 msgid "Server returned {status}"
 msgstr "ﺎﯿﮐ ﺲﭘﺍﻭ {status} ﮯﻧ ﺭﻭﺮﺳ"
 
@@ -1015,6 +1024,9 @@ msgstr "{total} ﮯﺳ ﮟﯿﻣ {count} ﺐﺨﺘﻨﻣ"
 
 msgid "None"
 msgstr "ﮟﯿﮩﻧ ﯽﺋﻮﮐ"
+
+msgid "Scanning libraries…"
+msgstr "…ﮟﯿﮨ ﯽﮨﺭ ﻮﮨ ﻦﯿﮑﺳﺍ ﮞﺎﯾﺮﯾﺮﺒﺋﻻ﻿"
 
 msgid "Counts show after Refresh; only ticked libraries are trained"
 msgstr "ﮯﮨ ﯽﺗﻮﮨ ﺖﯿﺑﺮﺗ ﯽﮐ ﮞﻮﯾﺮﯾﺮﺒﺋﻻ﻿ ﺩﺯ ﻥﺎﺸﻧ ﻑﺮﺻ ؛ﮯﮨ ﯽﺘﮭﮐﺩ ﺪﻌﺑ ﮯﮐ ﺶﯾﺮﻔﯾﺭ ﯽﺘﻨﮔ"
@@ -1169,9 +1181,6 @@ msgstr "ﯽﮑﺳ ﺎﺟ ﯽﮭﮑﯾﺩ ﮟﯿﮩﻧ ﺖﯿﺜﯿﺣ"
 msgid "Embeddings are up to date"
 msgstr "ﮟﯿﮨ ﮦﺯﺎﺗ ﺰﮕﻧﮉﯿﺒﻤﯾﺍ"
 
-msgid "No trained model found. Please train first."
-msgstr "۔ﮟﯾﺮﮐ ﺖﯿﺑﺮﺗ ﮯﻠﮩﭘ ﻡﺮﮐ ﮦﺍﺮﺑ ۔ﻼ﻿ﻣ ﮟﯿﮩﻧ ﻝﮈﺎﻣ ﮧﺘﻓﺎﯾ ﺖﯿﺑﺮﺗ ﯽﺋﻮﮐ"
-
 msgid "No matching assets found"
 msgstr "ﻼ﻿ﻣ ﮟﯿﮩﻧ ﮧﺛﺎﺛﺍ ﻞﺛﺎﻤﻣ ﯽﺋﻮﮐ"
 
@@ -1193,8 +1202,8 @@ msgstr ""
 msgid "Starting…"
 msgstr "…ﮯﮨ ﺎﮨﺭ ﻮﮨ ﻉﻭﺮﺷ"
 
-msgid "Scanning libraries…"
-msgstr "…ﮟﯿﮨ ﯽﮨﺭ ﻮﮨ ﻦﯿﮑﺳﺍ ﮞﺎﯾﺮﯾﺮﺒﺋﻻ﻿"
+msgid "Training cancelled — nothing was changed"
+msgstr "ﻻ﻿ﺪﺑ ﮟﯿﮩﻧ ﮫﭽﮐ — ﺥﻮﺴﻨﻣ ﺖﯿﺑﺮﺗ"
 
 msgid "No libraries selected — tick the libraries to train in the list below, then train"
 msgstr "ﮟﯾﺮﮐ ﺖﯿﺑﺮﺗ ﺮﮭﭘ ،ﮟﯾﺮﮐ ﺩﺯ ﻥﺎﺸﻧ ﮞﺎﯾﺮﯾﺮﺒﺋﻻ﻿ ﮯﯿﻟ ﮯﮐ ﺖﯿﺑﺮﺗ ﮟﯿﻣ ﺖﺳﺮﮩﻓ ﮯﭽﯿﻧ — ﮟﯿﮩﻧ ﺐﺨﺘﻨﻣ ﯼﺮﯾﺮﺒﺋﻻ﻿ ﯽﺋﻮﮐ"
@@ -1252,9 +1261,6 @@ msgstr "…ﮯﮨ ﯽﮨﺭ ﻮﮨ ﻞﻤﮑﻣ ﮓﻧﮉﯿﺒﻤﯾﺍ ﺭﻭ�
 
 msgid "Cancelled — saving the {count} finished assets…"
 msgstr "…{count} :ﮟﯿﮨ ﮯﮨﺭ ﻮﮨ ﻅﻮﻔﺤﻣ ﮯﺛﺎﺛﺍ ﻞﻤﮑﻣ — ﺥﻮﺴﻨﻣ"
-
-msgid "Training cancelled — nothing was changed"
-msgstr "ﻻ﻿ﺪﺑ ﮟﯿﮩﻧ ﮫﭽﮐ — ﺥﻮﺴﻨﻣ ﺖﯿﺑﺮﺗ"
 
 msgid "uploaded {count}"
 msgstr "{count} :ﮯﺋﻮﮨ ﮈﻮﻟ ﭖﺍ"
@@ -2801,6 +2807,9 @@ msgstr ""
 msgid "Shared across Zen, Engine and Texturing workspaces."
 msgstr ""
 
+msgid "Snow in the Agent island and a Santa hat on its status pill."
+msgstr ""
+
 msgid "Workspace Backgrounds"
 msgstr ""
 
@@ -3311,6 +3320,21 @@ msgstr ""
 msgid "{monthly} monthly · {bonus} bonus"
 msgstr ""
 
+msgid "{count} gift credit · expires {date}"
+msgstr ""
+
+msgid "{count} gift credits · expire {date}"
+msgstr ""
+
+msgid "{count} gift credit"
+msgstr ""
+
+msgid "{count} gift credits"
+msgstr ""
+
+msgid "Only for Mixie Agent and generations"
+msgstr ""
+
 msgid "Subscription"
 msgstr "ﻦﺸﭘﺮﮑﺴﺒﺳ"
 
@@ -3378,6 +3402,18 @@ msgid "Bonus Credits Remaining"
 msgstr ""
 
 msgid "Top-up and referral credits left"
+msgstr ""
+
+msgid "Gift Credits Remaining"
+msgstr ""
+
+msgid "Promotional gift credits still unspent"
+msgstr ""
+
+msgid "Gift Credits Expiry"
+msgstr ""
+
+msgid "Preformatted UTC expiry date for promotional gift credits"
 msgstr ""
 
 msgid "Has Allowance"
@@ -5924,6 +5960,9 @@ msgstr "ﻖﯿﻠﺨﺗ ﻮﯾﮉﯾﻭ"
 msgid "Upscale Video"
 msgstr "ﻞﯿﮑﺳﺍ ﭖﺍ ﻮﯾﮉﯾﻭ"
 
+msgid "Upscale Image"
+msgstr ""
+
 msgid "Generate Splat"
 msgstr "ﮟﯾﺮﮐ ﺍﺪﯿﭘ ﭧﯿﻠﭙﺳﺍ"
 
@@ -6272,22 +6311,109 @@ msgstr "ﻡﺎﮐﺎﻧ ﻖﯿﻠﺨﺗ ﺮﻈﻨﻣ"
 msgid "Skipping '{name}': exported file is {size:.1f}MB (max {limit}MB)"
 msgstr "'{name}' ﻞﺋﺎﻓ ﺪﻣﺁﺮﺑ :ﮯﮨ ﺎﮨﺭ ﺎﺟ ﺍﮌﻮﮭﭼ {size:.1f}MB ﮦﺩﺎﯾﺯ ﮯﺳ ﮦﺩﺎﯾﺯ) ﮯﮨ {limit}MB)"
 
+msgid "Create a new image from the prompt"
+msgstr ""
+
+msgid "Describe your idea…"
+msgstr "…ﮟﯾﺮﮐ ﻥﺎﯿﺑ ﻝﺎﯿﺧ ﺎﻨﭘﺍ"
+
+msgid "Split into Layers"
+msgstr ""
+
+msgid "Separate the background and each element into full-size layers"
+msgstr ""
+
+msgid "Optional: which elements to separate"
+msgstr ""
+
+msgid "Cut Out"
+msgstr ""
+
+msgid "Cut out what you describe onto a transparent background"
+msgstr ""
+
+msgid "What to cut out, e.g. the red chair"
+msgstr ""
+
 msgid "Remove Background"
 msgstr ""
 
 msgid "Cut the subject out onto a transparent background"
 msgstr ""
 
+msgid "Optional: which subject to keep"
+msgstr ""
+
+msgid "Edit Masked Area"
+msgstr ""
+
+msgid "Change only the white area of the connected mask and keep every other pixel"
+msgstr ""
+
+msgid "What the masked area should become"
+msgstr ""
+
+msgid "Upscale"
+msgstr ""
+
+msgid "Upscale without changing the content, at the chosen resolution"
+msgstr ""
+
+msgid "Vectorize to SVG"
+msgstr ""
+
+msgid "Redraw as a layered SVG with editable text"
+msgstr ""
+
+msgid "Optional: how the vector version should look"
+msgstr ""
+
+msgid "Depth Map"
+msgstr "ﮧﺸﻘﻧ ﯽﺋﺍﺮﮩﮔ"
+
+msgid "A depth map aligned to the image"
+msgstr ""
+
+msgid "Optional: what to focus on"
+msgstr ""
+
+msgid "Normal Map"
+msgstr "ﮧﺸﻘﻧ ﯽﻣﻮﻤﻋ"
+
+msgid "A camera-space normal map aligned to the image"
+msgstr ""
+
+msgid "Instance Segmentation"
+msgstr ""
+
+msgid "Each object in its own flat colour, everything else black"
+msgstr ""
+
+msgid "Optional: which objects, e.g. each person"
+msgstr ""
+
+msgid "Describe what you want first"
+msgstr ""
+
+msgid "Connect an image to this node first"
+msgstr ""
+
+msgid "This purpose takes one image: connect only the image to work on"
+msgstr ""
+
+msgid "Too many images are connected for this purpose"
+msgstr ""
+
+msgid "Connect a mask to the Mask input (white = the area to change)"
+msgstr ""
+
+msgid "No enabled image model is available"
+msgstr "ﮟﯿﮩﻧ ﺏﺎﯿﺘﺳﺩ ﻝﮈﺎﻣ ﺮﯾﻮﺼﺗ ﻝﺎﻌﻓ ﯽﺋﻮﮐ"
+
+msgid "Image generation failed"
+msgstr "ﻡﺎﮐﺎﻧ ﻖﯿﻠﺨﺗ ﺮﯾﻮﺼﺗ"
+
 msgid "Cut Out…"
-msgstr ""
-
-msgid "Cut out what you describe onto a transparent background"
-msgstr ""
-
-msgid "Split into Layers"
-msgstr ""
-
-msgid "Separate the background and each element into full-size layers"
 msgstr ""
 
 msgid "Upscale to 2K"
@@ -6305,14 +6431,8 @@ msgstr ""
 msgid "Upscale without changing the content (costs more)"
 msgstr ""
 
-msgid "Depth Map"
-msgstr "ﮧﺸﻘﻧ ﯽﺋﺍﺮﮩﮔ"
-
 msgid "A grayscale depth map aligned to the image (near is white)"
 msgstr ""
-
-msgid "Normal Map"
-msgstr "ﮧﺸﻘﻧ ﯽﻣﻮﻤﻋ"
 
 msgid "A tangent-space normal map aligned to the image"
 msgstr ""
@@ -6329,10 +6449,43 @@ msgstr ""
 msgid "Change only the active mask's area and keep every other pixel"
 msgstr ""
 
-msgid "Describe what you want first"
+msgid "Make a mask on this image first (Magic Select, Box or Lasso)"
 msgstr ""
 
-msgid "Make a mask on this image first (Magic Select, Box or Lasso)"
+msgid "The image has no pixels to upscale"
+msgstr ""
+
+msgid "The image is {width}x{height}; Image Upscale takes images up to {megapixels} megapixels"
+msgstr ""
+
+msgid "Upscaling {width}x{height} by {factor}x would pass the {megapixels} megapixel output limit; use a factor of {best}x or less"
+msgstr ""
+
+msgid "Image Upscale is not available right now"
+msgstr ""
+
+msgid "The selected upscale service needs a newer app version"
+msgstr "ﮯﯿﮨﺎﭼ ﻥﮊﺭﻭ ﭗﯾﺍ ﯽﺌﻧ ﻮﮐ ﺱﻭﺮﺳ ﻞﯿﮑﺳﺍ ﭖﺍ ﺐﺨﺘﻨﻣ"
+
+msgid "No enabled image upscale model is available"
+msgstr ""
+
+msgid "The image file is {size} MB; Image Upscale takes files up to {limit} MB"
+msgstr ""
+
+msgid "Image upscale catalog config is incomplete"
+msgstr ""
+
+msgid "Choose one image to upscale"
+msgstr ""
+
+msgid "Upscale {name}"
+msgstr "{name} ﮟﯾﺮﮐ ﻞﯿﮑﺳﺍ ﭖﺍ"
+
+msgid "Image upscale failed"
+msgstr ""
+
+msgid "Connect one image to the Upscale Image node"
 msgstr ""
 
 msgid "PBR generation failed"
@@ -6361,6 +6514,9 @@ msgstr "ﮟﯿﮨ ﺭﺎﮐﺭﺩ ﮏﺳﺎﻣ ﮞﻮﻧﻭﺩ ﺎﻤﻨﮨﺭ �
 
 msgid "SAM3 result does not overlap the original lasso"
 msgstr "SAM3 ﺎﺘﻠﻣ ﮟﯿﮩﻧ ﮯﺳ ﻮﺳﻻ﻿ ﻞﺻﺍ ﮧﺠﯿﺘﻧ"
+
+msgid "Mask Result"
+msgstr ""
 
 msgid "Cannot decode media preview"
 msgstr "ﺎﺘﮑﺳ ﻮﮨ ﮟﯿﮩﻧ ﮈﻮﮐ ﯼﮈ ﻮﯾﻮﯾﺮﭘ ﺎﯾﮉﯿﻣ"
@@ -6443,6 +6599,9 @@ msgstr ""
 msgid "Re-unwrap the connected 3D mesh's UVs"
 msgstr ""
 
+msgid "Upscale the connected image up to 4x"
+msgstr ""
+
 msgid "Use Image Style Only"
 msgstr "ﮟﯾﺮﮐ ﻝﺎﻤﻌﺘﺳﺍ ﺯﺍﺪﻧﺍ ﺮﯾﻮﺼﺗ ﻑﺮﺻ"
 
@@ -6455,9 +6614,6 @@ msgstr "ﮟﯾﺮﮐ ﺝﺭﺩ ﭧﭙﻣﺍﺮﭘ ﮟﯿﻣ ﮈﻮﻧ ﺮﯾﻮ�
 msgid "The selected image service needs a newer app version"
 msgstr "ﮯﯿﮨﺎﭼ ﻥﮊﺭﻭ ﭗﯾﺍ ﯽﺌﻧ ﻮﮐ ﺱﻭﺮﺳ ﺮﯾﻮﺼﺗ ﺐﺨﺘﻨﻣ"
 
-msgid "No enabled image model is available"
-msgstr "ﮟﯿﮩﻧ ﺏﺎﯿﺘﺳﺩ ﻝﮈﺎﻣ ﺮﯾﻮﺼﺗ ﻝﺎﻌﻓ ﯽﺋﻮﮐ"
-
 msgid "Connect your character sheet to this card first"
 msgstr "ﮟﯾﮌﻮﺟ ﮯﺳ ﮈﺭﺎﮐ ﺱﺍ ﭧﯿﺷ ﺭﺍﺩﺮﮐ ﯽﻨﭘﺍ ﮯﻠﮩﭘ"
 
@@ -6466,9 +6622,6 @@ msgstr "ﮯﮨ ﺎﺘﯿﻟ ﺮﯾﻭﺎﺼﺗ ﮧﻟﺍﻮﺣ {count} ﮦﺩﺎ
 
 msgid "This model does not accept reference images"
 msgstr "ﺎﺗﺮﮐ ﮟﯿﮩﻧ ﻝﻮﺒﻗ ﺮﯾﻭﺎﺼﺗ ﮧﻟﺍﻮﺣ ﻝﮈﺎﻣ ﮧﯾ"
-
-msgid "Image generation failed"
-msgstr "ﻡﺎﮐﺎﻧ ﻖﯿﻠﺨﺗ ﺮﯾﻮﺼﺗ"
 
 msgid "Model Gen is unavailable in the generation catalog"
 msgstr "ﮟﯿﮩﻧ ﺏﺎﯿﺘﺳﺩ ﮟﯿﻣ ﮒﻼ﻿ﭩﯿﮐ ﻖﯿﻠﺨﺗ ﻦﺸﯾﺮﻨﺟ ﻝﮈﺎﻣ"
@@ -6562,6 +6715,9 @@ msgstr "ﮟﯾﮌﻮﺟ ﮯﺳ ﮈﻮﻧ ﻝﺎﺟ 3D ﮯﺳﺍ"
 
 msgid "Upscale Video needs one selected video"
 msgstr "ﮯﯿﮨﺎﭼ ﻮﯾﮉﯾﻭ ﺐﺨﺘﻨﻣ ﮏﯾﺍ ﻮﮐ ﻞﯿﮑﺳﺍ ﭖﺍ ﻮﯾﮉﯾﻭ"
+
+msgid "Upscale Image needs one selected image"
+msgstr ""
 
 msgid "Character Parts needs one selected image with component masks"
 msgstr "ﮯﯿﮨﺎﭼ ﺮﯾﻮﺼﺗ ﺐﺨﺘﻨﻣ ﮏﯾﺍ ﯽﻟﺍﻭ ﮏﺳﺎﻣ ﻭﺰﺟ ﻮﮐ ﮞﻮﺼﺣ ﮯﮐ ﺭﺍﺩﺮﮐ"
@@ -6935,17 +7091,11 @@ msgstr "{formats} :ﭧﯿﻣﺭﺎﻓ"
 msgid "Video Upscale is not available right now"
 msgstr "ﮟﯿﮩﻧ ﺏﺎﯿﺘﺳﺩ ﺖﻗﻭ ﺱﺍ ﻞﯿﮑﺳﺍ ﭖﺍ ﻮﯾﮉﯾﻭ"
 
-msgid "The selected upscale service needs a newer app version"
-msgstr "ﮯﯿﮨﺎﭼ ﻥﮊﺭﻭ ﭗﯾﺍ ﯽﺌﻧ ﻮﮐ ﺱﻭﺮﺳ ﻞﯿﮑﺳﺍ ﭖﺍ ﺐﺨﺘﻨﻣ"
-
 msgid "No enabled video upscale model is available"
 msgstr "ﮟﯿﮩﻧ ﺏﺎﯿﺘﺳﺩ ﻝﮈﺎﻣ ﻞﯿﮑﺳﺍ ﭖﺍ ﻮﯾﮉﯾﻭ ﻝﺎﻌﻓ ﯽﺋﻮﮐ"
 
 msgid "Video upscale catalog config is incomplete"
 msgstr "ﮯﮨ ﻞﻤﮑﻣﺎﻧ ﺐﯿﺗﺮﺗ ﯽﮐ ﮒﻼ﻿ﭩﯿﮐ ﻞﯿﮑﺳﺍ ﭖﺍ ﻮﯾﮉﯾﻭ"
-
-msgid "Upscale {name}"
-msgstr "{name} ﮟﯾﺮﮐ ﻞﯿﮑﺳﺍ ﭖﺍ"
 
 msgid "Video upscale failed"
 msgstr "ﻡﺎﮐﺎﻧ ﻞﯿﮑﺳﺍ ﭖﺍ ﻮﯾﮉﯾﻭ"
@@ -7727,6 +7877,30 @@ msgstr "ﮓﻠﺳ ﻝﮈﺎﻣ"
 msgid "Saved catalog model slug backing the Model dropdown"
 msgstr "ﮓﻠﺳ ﻝﮈﺎﻣ ﮒﻼ﻿ﭩﯿﮐ ﻅﻮﻔﺤﻣ ﮯﮭﭽﯿﭘ ﮯﮐ ﻥﺅﺍﮈ ﭖﺍﺭﮈ ﻝﮈﺎﻣ"
 
+msgid "What this node asks the image model to do"
+msgstr ""
+
+msgid "Purpose ID"
+msgstr ""
+
+msgid "Saved purpose (an image task name) backing the Purpose dropdown"
+msgstr ""
+
+msgid "Purpose Label"
+msgstr ""
+
+msgid "Show Purpose"
+msgstr ""
+
+msgid "The selected model offers purposes besides Generate"
+msgstr ""
+
+msgid "Prompt Placeholder"
+msgstr ""
+
+msgid "Untranslated hint the native prompt shows while empty"
+msgstr ""
+
 msgid "Node Schema"
 msgstr "ﮧﻤﯿﮑﺳﺍ ﮈﻮﻧ"
 
@@ -8047,6 +8221,12 @@ msgstr "ﮧﮐﺎﺧ ﺎﮐ ﺏﺎﺨﺘﻧﺍ"
 msgid "Original lasso polygon stored as normalized JSON coordinates"
 msgstr "ﻅﻮﻔﺤﻣ ﺮﭘ ﺭﻮﻃ ﮯﮐ ﻁﺎﻘﻧ JSON ﮈﺰﺋﻼ﻿ﻣﺭﺎﻧ ﻉﻼ﻿ﺿﻻ﻿ﺍﺮﯿﺜﮐ ﻮﺳﻻ﻿ ﻞﺻﺍ"
 
+msgid "On Result Card"
+msgstr ""
+
+msgid "Shown on its own result card, so the source image stays clean"
+msgstr ""
+
 msgid "Include Detail"
 msgstr "ﮟﯾﺮﮐ ﻞﻣﺎﺷ ﻞﯿﺼﻔﺗ"
 
@@ -8157,6 +8337,36 @@ msgstr "ﺮﯾﻮﺼﺗ ﮯﻠﭙﺳﮈ"
 
 msgid "Cached image with segment overlays applied"
 msgstr "ﺮﯾﻮﺼﺗ ﺶﯿﮐ ﯽﮕﻟ ﮯﻟﺭﻭﻭﺍ ﮧﻘﺒﻃ"
+
+msgid "Mask View"
+msgstr ""
+
+msgid "Cut-out"
+msgstr ""
+
+msgid "Only the masked object, on transparency"
+msgstr ""
+
+msgid "Mask"
+msgstr "ﮏﺳﺎﻣ"
+
+msgid "The mask in black and white"
+msgstr ""
+
+msgid "Overlay"
+msgstr "ﮯﻟﺭﻭﻭﺍ"
+
+msgid "The source image with the mask drawn over it"
+msgstr ""
+
+msgid "Cut-out View"
+msgstr ""
+
+msgid "Mask View Image"
+msgstr ""
+
+msgid "Overlay View"
+msgstr ""
 
 msgid "Compressed Image"
 msgstr "ﺮﯾﻮﺼﺗ ﯼﮍﯿﮑﺳ"
@@ -9328,15 +9538,6 @@ msgstr "ﻡﺪﻌﻟﺎﮐ ﮎﻭﺮﭩﺳ ﯼﺮﺧﺁ"
 msgid "Clear Annotations"
 msgstr "ﮟﯾﺮﮐ ﻑﺎﺻ ﺕﺎﺤﯾﺮﺸﺗ"
 
-msgid "Node Templates"
-msgstr "ﺲﭩﯿﻠﭙﻤﯿﭨ ﮈﻮﻧ"
-
-msgid "Start with an editable node template"
-msgstr "ﮟﯾﺮﮐ ﻉﻭﺮﺷ ﮯﺳ ﭧﯿﻠﭙﻤﯿﭨ ﮈﻮﻧ ﻢﯿﻣﺮﺗ ﻞﺑﺎﻗ"
-
-msgid "Connect to load generation models"
-msgstr "ﮟﯾﮍﺟ ﮯﯿﻟ ﮯﮐ ﮯﻧﺮﮐ ﮈﻮﻟ ﻝﮈﺎﻣ ﮯﮐ ﻖﯿﻠﺨﺗ"
-
 msgid "Board"
 msgstr "ﮈﺭﻮﺑ"
 
@@ -9412,6 +9613,24 @@ msgstr ""
 msgid "Auto-rig started..."
 msgstr "...ﯽﺌﮔ ﻮﮨ ﻉﻭﺮﺷ ﮒﺭ ﺭﺎﮐﺩﻮﺧ"
 
+msgid "Agent Image Upscale"
+msgstr ""
+
+msgid "Upscale the named moodboard image with Topaz"
+msgstr ""
+
+msgid "bpy.data.images name of the moodboard still to upscale"
+msgstr ""
+
+msgid "Model slug from the catalog (empty = catalog default)"
+msgstr "(ﮦﺪﺷ ﮯﻃ ﮒﻼ﻿ﭩﯿﮐ = ﯽﻟﺎﺧ) ﮓﻠﺳ ﻝﮈﺎﻣ ﮯﺳ ﮒﻼ﻿ﭩﯿﮐ"
+
+msgid "The model's catalog parameters as a JSON object"
+msgstr ""
+
+msgid "Image upscale started..."
+msgstr ""
+
 msgid "Agent PBR Generation"
 msgstr "ﻖﯿﻠﺨﺗ PBR ﭧﻨﺠﯾﺍ"
 
@@ -9423,9 +9642,6 @@ msgstr "ﮯﮨ ﯽﻧﺎﮕﻟ ﺖﺧﺎﺳ ﺮﭘ ﺲﺟ ﻡﺎﻧ ﺎﮐ ﺰ�
 
 msgid "Optional bpy.data.images name guiding the textures"
 msgstr "ﻡﺎﻧ bpy.data.images ﯼﺭﺎﯿﺘﺧﺍ ﮯﯿﻟ ﮯﮐ ﯽﺋﺎﻤﻨﮨﺭ ﯽﮐ ﺖﺧﺎﺳ"
-
-msgid "Model slug from the catalog (empty = catalog default)"
-msgstr "(ﮦﺪﺷ ﮯﻃ ﮒﻼ﻿ﭩﯿﮐ = ﯽﻟﺎﺧ) ﮓﻠﺳ ﻝﮈﺎﻣ ﮯﺳ ﮒﻼ﻿ﭩﯿﮐ"
 
 msgid "PBR generation started..."
 msgstr "PBR ﯽﺌﮔ ﻮﮨ ﻉﻭﺮﺷ ﻖﯿﻠﺨﺗ..."
@@ -9512,9 +9728,6 @@ msgid "Reference Videos"
 msgstr ""
 
 msgid "Comma-separated bpy.data.images names of moodboard movies"
-msgstr ""
-
-msgid "The model's catalog parameters as a JSON object"
 msgstr ""
 
 msgid "Video generation started..."
@@ -10057,12 +10270,6 @@ msgstr ""
 msgid "e.g. the red chair"
 msgstr ""
 
-msgid "Optional: which elements to separate"
-msgstr ""
-
-msgid "Optional: how the vector version should look"
-msgstr ""
-
 msgid "e.g. a blue ceramic mug"
 msgstr ""
 
@@ -10435,6 +10642,24 @@ msgstr "ﻝﻮﭨ ﺏﺎﺨﺘﻧﺍ ﯽﺋﻭﺩﺎﺟ"
 msgid "Activate Magic Select - click on image to segment object with AI"
 msgstr "ﮟﯾﺮﮐ ﮏﻠﮐ ﺮﭘ ﺮﯾﻮﺼﺗ ﮯﯿﻟ ﮯﮐ ﮯﻧﺮﮐ ﻢﯿﺴﻘﺗ ﺰﯿﭼ ﮯﺳ AI - ﮯﮨ ﺎﺗﺮﮐ ﻝﺎﻌﻓ ﺏﺎﺨﺘﻧﺍ ﯽﺋﻭﺩﺎﺟ"
 
+msgid "Original + Overlay"
+msgstr ""
+
+msgid "Result View"
+msgstr ""
+
+msgid "Show this result as the cut-out, the black-and-white mask, or the original with the mask over it"
+msgstr ""
+
+msgid "Show"
+msgstr ""
+
+msgid "Set Result View"
+msgstr ""
+
+msgid "Change what this mask result card shows"
+msgstr ""
+
 msgid "Select Mesh"
 msgstr "ﮟﯾﺮﮐ ﺐﺨﺘﻨﻣ ﻝﺎﺟ"
 
@@ -10737,6 +10962,9 @@ msgstr "ﮟﯿﮩﻧ ﮫﭽﮐ ﮯﯿﻟ ﮯﮐ ﮯﻧﺭﺍﻮﻨﺳ"
 
 msgid "Tidied {moved} item(s)"
 msgstr "{moved} ﮯﺌﮔ ﺭﻮﻨﺳ ﻢﭩﺋﺁ"
+
+msgid "What this node asks the model to do: generate a new image, or work on the connected image (split into layers, cut out, upscale and more)."
+msgstr ""
 
 msgid "Node Settings"
 msgstr "ﺕﺎﺒﯿﺗﺮﺗ ﮈﻮﻧ"
@@ -13458,9 +13686,6 @@ msgstr "ﮧﮩﺗ"
 
 msgid "Create new layer with baked image"
 msgstr "ﮯﮨ ﺎﺗﺎﻨﺑ ﮧﮩﺗ ﯽﺌﻧ ﮫﺗﺎﺳ ﮯﮐ ﺮﯾﻮﺼﺗ ﯽﺋﻮﮨ ﯽﮑﭘ"
-
-msgid "Mask"
-msgstr "ﮏﺳﺎﻣ"
 
 msgid "Create new mask with baked image"
 msgstr "ﮯﮨ ﺎﺗﺎﻨﺑ ﮏﺳﺎﻣ ﺎﯿﻧ ﮫﺗﺎﺳ ﮯﮐ ﺮﯾﻮﺼﺗ ﯽﺋﻮﮨ ﯽﮑﭘ"
@@ -17754,9 +17979,6 @@ msgstr "ﮟﯿﺋﺎﭩﮭﮔ"
 
 msgid "Screen"
 msgstr "ﻦﯾﺮﮑﺳ"
-
-msgid "Overlay"
-msgstr "ﮯﻟﺭﻭﻭﺍ"
 
 msgid "Darken"
 msgstr "ﺎﻧﺮﮐ ﺍﺮﯿﮬﺪﻧﺍ"
@@ -26205,6 +26427,18 @@ msgstr "%s ﺲﭨﮉﯾﺮﮐ"
 msgid "%s monthly · %s bonus"
 msgstr ""
 
+msgid "%s gift credit · expires %s"
+msgstr ""
+
+msgid "%s gift credits · expire %s"
+msgstr ""
+
+msgid "%s gift credit"
+msgstr ""
+
+msgid "%s gift credits"
+msgstr ""
+
 msgid "Buy Credits"
 msgstr "ﮟﯾﺪﯾﺮﺧ ﺲﭨﮉﯾﺮﮐ"
 
@@ -26233,6 +26467,9 @@ msgid "Banner art to draw"
 msgstr ""
 
 msgid "The account has no plan: ask for a subscription instead of an upgrade"
+msgstr ""
+
+msgid "Not enough memory to separate mesh"
 msgstr ""
 
 msgid "Not enough memory to allocate the bake pixel buffer"
@@ -27276,6 +27513,12 @@ msgstr ""
 "\n"
 "۔ﮯﮨ ﺎﺘﮭﮐﺭ ﻡﺎﻧ ﺎﻧﺍﺮﭘ Escape ،ﮯﮨ ﺎﺗﺎﮕﻟ Enter ۔ﮟﯾﺮﮐ ﻢﯿﻣﺮﺗ ﺮﭘ ﮧﮕﺟ ﺮﭘﻭﺍ ﮯﮐ ﺱﺍ ﮟﯿﮩﯾ ﻡﺎﻧ ﺎﮐ ﻮﯾﮉﯾﻭ ﺎﯾ ﺮﯾﻮﺼﺗ ﺱﺍ"
 
+msgid ""
+"Result View\n"
+"\n"
+"Show this result as the cut-out, the mask in black and white, or the original image with the mask drawn over it."
+msgstr ""
+
 msgid "Model unavailable"
 msgstr ""
 
@@ -27311,9 +27554,6 @@ msgstr ""
 "ﮟﯾﺮﮐ ﻢﯿﻣﺮﺗ\n"
 "\n"
 "۔ﮯﮑﺳ ﺎﺟ ﺎﯾﻼ﻿ﭼ ﮦﺭﺎﺑﻭﺩ ﺮﮐ ﻝﺪﺑ ﮯﺳﺍ ﮧﮐﺎﺗ ﮟﯿﺋﺎﮭﮐﺩ ﭧﭙﻣﺍﺮﭘ ﺭﻭﺍ ﺕﺎﺒﯿﺗﺮﺗ ﯽﮐ ﮈﻮﻧ ﺱﺍ"
-
-msgid "Describe your idea…"
-msgstr "…ﮟﯾﺮﮐ ﻥﺎﯿﺑ ﻝﺎﯿﺧ ﺎﻨﭘﺍ"
 
 msgid ""
 "Prompt\n"
@@ -27663,6 +27903,27 @@ msgstr "۔ﮯﮨ ﺎﺘﮭﮐﺭ ﮈﻮﻧ ﻢﯿﻣﺮﺗ ﻞِﺑﺎﻗ ﮞﺎ
 msgid "Template to place"
 msgstr "ﭧﯿﻠﭙﻤﯿﭨ ﻻ﻿ﺍﻭ ﮯﻨﮭﮐﺭ"
 
+msgid "Show the next node templates"
+msgstr ""
+
+msgid "Show the previous node templates"
+msgstr ""
+
+msgid "Scroll the node templates"
+msgstr ""
+
+msgid "Scroll Node Templates"
+msgstr ""
+
+msgid "Delta"
+msgstr "ﺎﭩﻠﯾﮈ"
+
+msgid "Wheel notches, positive scrolls toward the end"
+msgstr ""
+
+msgid "Bring the next cut-off template into view: 1 forward, -1 back"
+msgstr ""
+
 msgid "Nothing to play: not a video"
 msgstr ""
 
@@ -27926,9 +28187,6 @@ msgstr "ﮟﯾﺮﮐ ﻝﻭﺮﮑﺳﺍ ﻞﻨﯿﭘ ﭧﻨﺠﯾﺍ"
 
 msgid "Scroll the parallel agent cards"
 msgstr "۔ﮯﮨ ﺎﺗﺮﮐ ﻝﻭﺮﮑﺳﺍ ﺯﮈﺭﺎﮐ ﭧﻨﺠﯾﺍ ﯼﺯﺍﻮﺘﻣ"
-
-msgid "Delta"
-msgstr "ﺎﭩﻠﯾﮈ"
 
 msgid "Scroll steps; positive scrolls towards later agents"
 msgstr "ﮯﮨ ﯽﺗﺮﮐ ﻝﻭﺮﮑﺳﺍ ﻑﺮﻃ ﯽﮐ ﮞﻮﭩﻨﺠﯾﺍ ﮯﻟﺍﻭ ﺪﻌﺑ ﺭﺪﻗ ﺖﺒﺜﻣ ؛ﻡﺪﻗ ﻝﻭﺮﮑﺳﺍ"

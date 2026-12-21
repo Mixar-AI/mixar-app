@@ -843,6 +843,12 @@ msgstr "Θέση κύλισης ουράς"
 msgid "Reference scroll position"
 msgstr "Θέση κύλισης αναφορών"
 
+msgid "Christmas Theme"
+msgstr ""
+
+msgid "Let it snow in the Agent island and give its status pill a Santa hat"
+msgstr ""
+
 msgid "Dismiss Agent Card"
 msgstr "Απόρριψη κάρτας πράκτορα"
 
@@ -953,6 +959,9 @@ msgstr "ο εργάτης προεπισκόπησης τερμάτισε πρι
 msgid "{count} assets were not rendered (worker exited early)"
 msgstr "Πόροι που δεν αποδόθηκαν: {count} (ο εργάτης τερμάτισε νωρίς)"
 
+msgid "No trained model found. Please train first."
+msgstr "Δεν βρέθηκε εκπαιδευμένο μοντέλο. Εκπαιδεύστε πρώτα."
+
 msgid "Server returned {status}"
 msgstr "Ο διακομιστής επέστρεψε {status}"
 
@@ -1015,6 +1024,9 @@ msgstr "Επιλέχθηκαν {count} από {total}"
 
 msgid "None"
 msgstr "Κανένα"
+
+msgid "Scanning libraries…"
+msgstr "Σάρωση βιβλιοθηκών…"
 
 msgid "Counts show after Refresh; only ticked libraries are trained"
 msgstr "Οι μετρήσεις εμφανίζονται μετά την Ανανέωση· εκπαιδεύονται μόνο οι σημειωμένες βιβλιοθήκες"
@@ -1169,9 +1181,6 @@ msgstr "Δεν ήταν δυνατός ο έλεγχος κατάστασης"
 msgid "Embeddings are up to date"
 msgstr "Οι ενσωματώσεις είναι ενημερωμένες"
 
-msgid "No trained model found. Please train first."
-msgstr "Δεν βρέθηκε εκπαιδευμένο μοντέλο. Εκπαιδεύστε πρώτα."
-
 msgid "No matching assets found"
 msgstr "Δεν βρέθηκαν αντίστοιχοι πόροι"
 
@@ -1193,8 +1202,8 @@ msgstr ""
 msgid "Starting…"
 msgstr "Έναρξη…"
 
-msgid "Scanning libraries…"
-msgstr "Σάρωση βιβλιοθηκών…"
+msgid "Training cancelled — nothing was changed"
+msgstr "Η εκπαίδευση ακυρώθηκε — δεν άλλαξε τίποτα"
 
 msgid "No libraries selected — tick the libraries to train in the list below, then train"
 msgstr "Δεν επιλέχθηκαν βιβλιοθήκες — σημειώστε τις βιβλιοθήκες προς εκπαίδευση στη λίστα παρακάτω και μετά εκπαιδεύστε"
@@ -1252,9 +1261,6 @@ msgstr "Ολοκλήρωση μεταφόρτωσης και ενσωμάτωσ�
 
 msgid "Cancelled — saving the {count} finished assets…"
 msgstr "Ακυρώθηκε — αποθήκευση των {count} ολοκληρωμένων πόρων…"
-
-msgid "Training cancelled — nothing was changed"
-msgstr "Η εκπαίδευση ακυρώθηκε — δεν άλλαξε τίποτα"
 
 msgid "uploaded {count}"
 msgstr "μεταφορτώθηκαν {count}"
@@ -2801,6 +2807,9 @@ msgstr ""
 msgid "Shared across Zen, Engine and Texturing workspaces."
 msgstr ""
 
+msgid "Snow in the Agent island and a Santa hat on its status pill."
+msgstr ""
+
 msgid "Workspace Backgrounds"
 msgstr ""
 
@@ -3311,6 +3320,21 @@ msgstr ""
 msgid "{monthly} monthly · {bonus} bonus"
 msgstr ""
 
+msgid "{count} gift credit · expires {date}"
+msgstr ""
+
+msgid "{count} gift credits · expire {date}"
+msgstr ""
+
+msgid "{count} gift credit"
+msgstr ""
+
+msgid "{count} gift credits"
+msgstr ""
+
+msgid "Only for Mixie Agent and generations"
+msgstr ""
+
 msgid "Subscription"
 msgstr "Συνδρομή"
 
@@ -3378,6 +3402,18 @@ msgid "Bonus Credits Remaining"
 msgstr ""
 
 msgid "Top-up and referral credits left"
+msgstr ""
+
+msgid "Gift Credits Remaining"
+msgstr ""
+
+msgid "Promotional gift credits still unspent"
+msgstr ""
+
+msgid "Gift Credits Expiry"
+msgstr ""
+
+msgid "Preformatted UTC expiry date for promotional gift credits"
 msgstr ""
 
 msgid "Has Allowance"
@@ -5924,6 +5960,9 @@ msgstr "Παραγωγή βίντεο"
 msgid "Upscale Video"
 msgstr "Αναβάθμιση ανάλυσης βίντεο"
 
+msgid "Upscale Image"
+msgstr ""
+
 msgid "Generate Splat"
 msgstr "Δημιουργία splat"
 
@@ -6272,22 +6311,109 @@ msgstr "Η παραγωγή σκηνής απέτυχε"
 msgid "Skipping '{name}': exported file is {size:.1f}MB (max {limit}MB)"
 msgstr "Παράλειψη «{name}»: το εξαγόμενο αρχείο είναι {size:.1f}MB (μέγ. {limit}MB)"
 
+msgid "Create a new image from the prompt"
+msgstr ""
+
+msgid "Describe your idea…"
+msgstr "Περιγράψτε την ιδέα σας…"
+
+msgid "Split into Layers"
+msgstr ""
+
+msgid "Separate the background and each element into full-size layers"
+msgstr ""
+
+msgid "Optional: which elements to separate"
+msgstr ""
+
+msgid "Cut Out"
+msgstr ""
+
+msgid "Cut out what you describe onto a transparent background"
+msgstr ""
+
+msgid "What to cut out, e.g. the red chair"
+msgstr ""
+
 msgid "Remove Background"
 msgstr ""
 
 msgid "Cut the subject out onto a transparent background"
 msgstr ""
 
+msgid "Optional: which subject to keep"
+msgstr ""
+
+msgid "Edit Masked Area"
+msgstr ""
+
+msgid "Change only the white area of the connected mask and keep every other pixel"
+msgstr ""
+
+msgid "What the masked area should become"
+msgstr ""
+
+msgid "Upscale"
+msgstr ""
+
+msgid "Upscale without changing the content, at the chosen resolution"
+msgstr ""
+
+msgid "Vectorize to SVG"
+msgstr ""
+
+msgid "Redraw as a layered SVG with editable text"
+msgstr ""
+
+msgid "Optional: how the vector version should look"
+msgstr ""
+
+msgid "Depth Map"
+msgstr "Χάρτης βάθους"
+
+msgid "A depth map aligned to the image"
+msgstr ""
+
+msgid "Optional: what to focus on"
+msgstr ""
+
+msgid "Normal Map"
+msgstr "Χάρτης κανονικών"
+
+msgid "A camera-space normal map aligned to the image"
+msgstr ""
+
+msgid "Instance Segmentation"
+msgstr ""
+
+msgid "Each object in its own flat colour, everything else black"
+msgstr ""
+
+msgid "Optional: which objects, e.g. each person"
+msgstr ""
+
+msgid "Describe what you want first"
+msgstr ""
+
+msgid "Connect an image to this node first"
+msgstr ""
+
+msgid "This purpose takes one image: connect only the image to work on"
+msgstr ""
+
+msgid "Too many images are connected for this purpose"
+msgstr ""
+
+msgid "Connect a mask to the Mask input (white = the area to change)"
+msgstr ""
+
+msgid "No enabled image model is available"
+msgstr "Δεν υπάρχει διαθέσιμο ενεργοποιημένο μοντέλο εικόνας"
+
+msgid "Image generation failed"
+msgstr "Η παραγωγή εικόνας απέτυχε"
+
 msgid "Cut Out…"
-msgstr ""
-
-msgid "Cut out what you describe onto a transparent background"
-msgstr ""
-
-msgid "Split into Layers"
-msgstr ""
-
-msgid "Separate the background and each element into full-size layers"
 msgstr ""
 
 msgid "Upscale to 2K"
@@ -6305,14 +6431,8 @@ msgstr ""
 msgid "Upscale without changing the content (costs more)"
 msgstr ""
 
-msgid "Depth Map"
-msgstr "Χάρτης βάθους"
-
 msgid "A grayscale depth map aligned to the image (near is white)"
 msgstr ""
-
-msgid "Normal Map"
-msgstr "Χάρτης κανονικών"
 
 msgid "A tangent-space normal map aligned to the image"
 msgstr ""
@@ -6329,10 +6449,43 @@ msgstr ""
 msgid "Change only the active mask's area and keep every other pixel"
 msgstr ""
 
-msgid "Describe what you want first"
+msgid "Make a mask on this image first (Magic Select, Box or Lasso)"
 msgstr ""
 
-msgid "Make a mask on this image first (Magic Select, Box or Lasso)"
+msgid "The image has no pixels to upscale"
+msgstr ""
+
+msgid "The image is {width}x{height}; Image Upscale takes images up to {megapixels} megapixels"
+msgstr ""
+
+msgid "Upscaling {width}x{height} by {factor}x would pass the {megapixels} megapixel output limit; use a factor of {best}x or less"
+msgstr ""
+
+msgid "Image Upscale is not available right now"
+msgstr ""
+
+msgid "The selected upscale service needs a newer app version"
+msgstr "Η επιλεγμένη υπηρεσία αναβάθμισης ανάλυσης χρειάζεται νεότερη έκδοση εφαρμογής"
+
+msgid "No enabled image upscale model is available"
+msgstr ""
+
+msgid "The image file is {size} MB; Image Upscale takes files up to {limit} MB"
+msgstr ""
+
+msgid "Image upscale catalog config is incomplete"
+msgstr ""
+
+msgid "Choose one image to upscale"
+msgstr ""
+
+msgid "Upscale {name}"
+msgstr "Αναβάθμιση ανάλυσης {name}"
+
+msgid "Image upscale failed"
+msgstr ""
+
+msgid "Connect one image to the Upscale Image node"
 msgstr ""
 
 msgid "PBR generation failed"
@@ -6361,6 +6514,9 @@ msgstr "Απαιτούνται και η εκλεπτυσμένη μάσκα κ�
 
 msgid "SAM3 result does not overlap the original lasso"
 msgstr "Το αποτέλεσμα SAM3 δεν επικαλύπτει το αρχικό λάσο"
+
+msgid "Mask Result"
+msgstr ""
 
 msgid "Cannot decode media preview"
 msgstr "Δεν είναι δυνατή η αποκωδικοποίηση της προεπισκόπησης μέσου"
@@ -6443,6 +6599,9 @@ msgstr ""
 msgid "Re-unwrap the connected 3D mesh's UVs"
 msgstr ""
 
+msgid "Upscale the connected image up to 4x"
+msgstr ""
+
 msgid "Use Image Style Only"
 msgstr "Χρήση μόνο του στυλ εικόνας"
 
@@ -6455,9 +6614,6 @@ msgstr "Εισαγάγετε προτροπή στον κόμβο εικόνας
 msgid "The selected image service needs a newer app version"
 msgstr "Η επιλεγμένη υπηρεσία εικόνας χρειάζεται νεότερη έκδοση εφαρμογής"
 
-msgid "No enabled image model is available"
-msgstr "Δεν υπάρχει διαθέσιμο ενεργοποιημένο μοντέλο εικόνας"
-
 msgid "Connect your character sheet to this card first"
 msgstr "Συνδέστε πρώτα το φύλλο χαρακτήρα σε αυτή την κάρτα"
 
@@ -6466,9 +6622,6 @@ msgstr "Αυτό το μοντέλο δέχεται το πολύ {count} εικ
 
 msgid "This model does not accept reference images"
 msgstr "Αυτό το μοντέλο δεν δέχεται εικόνες αναφοράς"
-
-msgid "Image generation failed"
-msgstr "Η παραγωγή εικόνας απέτυχε"
 
 msgid "Model Gen is unavailable in the generation catalog"
 msgstr "Η Παραγωγή μοντέλου δεν είναι διαθέσιμη στον κατάλογο παραγωγής"
@@ -6562,6 +6715,9 @@ msgstr "Συνδέστε το από έναν κόμβο πολυγώνων 3D"
 
 msgid "Upscale Video needs one selected video"
 msgstr "Η Αναβάθμιση ανάλυσης βίντεο χρειάζεται ένα επιλεγμένο βίντεο"
+
+msgid "Upscale Image needs one selected image"
+msgstr ""
 
 msgid "Character Parts needs one selected image with component masks"
 msgstr "Τα Μέρη χαρακτήρα χρειάζονται μία επιλεγμένη εικόνα με μάσκες συστατικών"
@@ -6935,17 +7091,11 @@ msgstr "Μορφές: {formats}"
 msgid "Video Upscale is not available right now"
 msgstr "Η αναβάθμιση ανάλυσης βίντεο δεν είναι διαθέσιμη αυτή τη στιγμή"
 
-msgid "The selected upscale service needs a newer app version"
-msgstr "Η επιλεγμένη υπηρεσία αναβάθμισης ανάλυσης χρειάζεται νεότερη έκδοση εφαρμογής"
-
 msgid "No enabled video upscale model is available"
 msgstr "Δεν υπάρχει διαθέσιμο ενεργοποιημένο μοντέλο αναβάθμισης ανάλυσης βίντεο"
 
 msgid "Video upscale catalog config is incomplete"
 msgstr "Η ρύθμιση καταλόγου αναβάθμισης ανάλυσης βίντεο είναι ημιτελής"
-
-msgid "Upscale {name}"
-msgstr "Αναβάθμιση ανάλυσης {name}"
 
 msgid "Video upscale failed"
 msgstr "Η αναβάθμιση ανάλυσης βίντεο απέτυχε"
@@ -7727,6 +7877,30 @@ msgstr "Αναγνωριστικό μοντέλου"
 msgid "Saved catalog model slug backing the Model dropdown"
 msgstr "Αποθηκευμένο slug μοντέλου καταλόγου πίσω από την αναπτυσσόμενη λίστα Μοντέλου"
 
+msgid "What this node asks the image model to do"
+msgstr ""
+
+msgid "Purpose ID"
+msgstr ""
+
+msgid "Saved purpose (an image task name) backing the Purpose dropdown"
+msgstr ""
+
+msgid "Purpose Label"
+msgstr ""
+
+msgid "Show Purpose"
+msgstr ""
+
+msgid "The selected model offers purposes besides Generate"
+msgstr ""
+
+msgid "Prompt Placeholder"
+msgstr ""
+
+msgid "Untranslated hint the native prompt shows while empty"
+msgstr ""
+
 msgid "Node Schema"
 msgstr "Σχήμα κόμβου"
 
@@ -8047,6 +8221,12 @@ msgstr "Περίγραμμα επιλογής"
 msgid "Original lasso polygon stored as normalized JSON coordinates"
 msgstr "Αρχικό πολύγωνο λάσου αποθηκευμένο ως κανονικοποιημένες συντεταγμένες JSON"
 
+msgid "On Result Card"
+msgstr ""
+
+msgid "Shown on its own result card, so the source image stays clean"
+msgstr ""
+
 msgid "Include Detail"
 msgstr "Συμπερίληψη λεπτομέρειας"
 
@@ -8157,6 +8337,36 @@ msgstr "Εικόνα εμφάνισης"
 
 msgid "Cached image with segment overlays applied"
 msgstr "Αποθηκευμένη εικόνα με εφαρμοσμένες επικαλύψεις τμημάτων"
+
+msgid "Mask View"
+msgstr ""
+
+msgid "Cut-out"
+msgstr ""
+
+msgid "Only the masked object, on transparency"
+msgstr ""
+
+msgid "Mask"
+msgstr "Μάσκα"
+
+msgid "The mask in black and white"
+msgstr ""
+
+msgid "Overlay"
+msgstr "Επικάλυψη"
+
+msgid "The source image with the mask drawn over it"
+msgstr ""
+
+msgid "Cut-out View"
+msgstr ""
+
+msgid "Mask View Image"
+msgstr ""
+
+msgid "Overlay View"
+msgstr ""
 
 msgid "Compressed Image"
 msgstr "Συμπιεσμένη εικόνα"
@@ -9328,15 +9538,6 @@ msgstr "Αναίρεση τελευταίας πινελιάς"
 msgid "Clear Annotations"
 msgstr "Καθαρισμός σχολιασμών"
 
-msgid "Node Templates"
-msgstr "Πρότυπα κόμβων"
-
-msgid "Start with an editable node template"
-msgstr "Ξεκινήστε με ένα επεξεργάσιμο πρότυπο κόμβου"
-
-msgid "Connect to load generation models"
-msgstr "Συνδεθείτε για να φορτωθούν τα μοντέλα παραγωγής"
-
 msgid "Board"
 msgstr "Πίνακας"
 
@@ -9412,6 +9613,24 @@ msgstr ""
 msgid "Auto-rig started..."
 msgstr "Ο αυτόματος σκελετός ξεκίνησε…"
 
+msgid "Agent Image Upscale"
+msgstr ""
+
+msgid "Upscale the named moodboard image with Topaz"
+msgstr ""
+
+msgid "bpy.data.images name of the moodboard still to upscale"
+msgstr ""
+
+msgid "Model slug from the catalog (empty = catalog default)"
+msgstr "Αναγνωριστικό μοντέλου από τον κατάλογο (κενό = προεπιλογή καταλόγου)"
+
+msgid "The model's catalog parameters as a JSON object"
+msgstr ""
+
+msgid "Image upscale started..."
+msgstr ""
+
 msgid "Agent PBR Generation"
 msgstr "Παραγωγή PBR πράκτορα"
 
@@ -9423,9 +9642,6 @@ msgstr "Όνομα του αντικειμένου πολυγώνων στη σ�
 
 msgid "Optional bpy.data.images name guiding the textures"
 msgstr "Προαιρετικό όνομα bpy.data.images που καθοδηγεί τις υφές"
-
-msgid "Model slug from the catalog (empty = catalog default)"
-msgstr "Αναγνωριστικό μοντέλου από τον κατάλογο (κενό = προεπιλογή καταλόγου)"
 
 msgid "PBR generation started..."
 msgstr "Η παραγωγή PBR ξεκίνησε…"
@@ -9512,9 +9728,6 @@ msgid "Reference Videos"
 msgstr ""
 
 msgid "Comma-separated bpy.data.images names of moodboard movies"
-msgstr ""
-
-msgid "The model's catalog parameters as a JSON object"
 msgstr ""
 
 msgid "Video generation started..."
@@ -10057,12 +10270,6 @@ msgstr ""
 msgid "e.g. the red chair"
 msgstr ""
 
-msgid "Optional: which elements to separate"
-msgstr ""
-
-msgid "Optional: how the vector version should look"
-msgstr ""
-
 msgid "e.g. a blue ceramic mug"
 msgstr ""
 
@@ -10435,6 +10642,24 @@ msgstr "Εργαλείο μαγικής επιλογής"
 msgid "Activate Magic Select - click on image to segment object with AI"
 msgstr "Ενεργοποιεί τη μαγική επιλογή - κάντε κλικ στην εικόνα για τμηματοποίηση αντικειμένου με AI"
 
+msgid "Original + Overlay"
+msgstr ""
+
+msgid "Result View"
+msgstr ""
+
+msgid "Show this result as the cut-out, the black-and-white mask, or the original with the mask over it"
+msgstr ""
+
+msgid "Show"
+msgstr ""
+
+msgid "Set Result View"
+msgstr ""
+
+msgid "Change what this mask result card shows"
+msgstr ""
+
 msgid "Select Mesh"
 msgstr "Επιλογή πολυγώνων"
 
@@ -10737,6 +10962,9 @@ msgstr "Δεν υπάρχει κάτι για τακτοποίηση"
 
 msgid "Tidied {moved} item(s)"
 msgstr "Τακτοποιήθηκαν στοιχεία: {moved}"
+
+msgid "What this node asks the model to do: generate a new image, or work on the connected image (split into layers, cut out, upscale and more)."
+msgstr ""
 
 msgid "Node Settings"
 msgstr "Ρυθμίσεις κόμβου"
@@ -13458,9 +13686,6 @@ msgstr "Στρώμα"
 
 msgid "Create new layer with baked image"
 msgstr "Δημιουργία νέου στρώματος με τη φτιαγμένη εικόνα"
-
-msgid "Mask"
-msgstr "Μάσκα"
 
 msgid "Create new mask with baked image"
 msgstr "Δημιουργία νέας μάσκας με τη φτιαγμένη εικόνα"
@@ -17754,9 +17979,6 @@ msgstr "Αφαίρεση"
 
 msgid "Screen"
 msgstr "Οθόνη"
-
-msgid "Overlay"
-msgstr "Επικάλυψη"
 
 msgid "Darken"
 msgstr "Σκούρεμα"
@@ -26205,6 +26427,18 @@ msgstr "%s πιστώσεις"
 msgid "%s monthly · %s bonus"
 msgstr ""
 
+msgid "%s gift credit · expires %s"
+msgstr ""
+
+msgid "%s gift credits · expire %s"
+msgstr ""
+
+msgid "%s gift credit"
+msgstr ""
+
+msgid "%s gift credits"
+msgstr ""
+
 msgid "Buy Credits"
 msgstr "Αγορά πιστώσεων"
 
@@ -26233,6 +26467,9 @@ msgid "Banner art to draw"
 msgstr ""
 
 msgid "The account has no plan: ask for a subscription instead of an upgrade"
+msgstr ""
+
+msgid "Not enough memory to separate mesh"
 msgstr ""
 
 msgid "Not enough memory to allocate the bake pixel buffer"
@@ -27276,6 +27513,12 @@ msgstr ""
 "\n"
 "Επεξεργασία του ονόματος αυτής της εικόνας ή του βίντεο επιτόπου, εδώ από πάνω του. Το Enter εφαρμόζει, το Escape κρατά το παλιό όνομα."
 
+msgid ""
+"Result View\n"
+"\n"
+"Show this result as the cut-out, the mask in black and white, or the original image with the mask drawn over it."
+msgstr ""
+
 msgid "Model unavailable"
 msgstr ""
 
@@ -27311,9 +27554,6 @@ msgstr ""
 "Επεξεργασία\n"
 "\n"
 "Εμφάνιση των ρυθμίσεων και της προτροπής αυτού του κόμβου ώστε να προσαρμοστεί και να εκτελεστεί ξανά."
-
-msgid "Describe your idea…"
-msgstr "Περιγράψτε την ιδέα σας…"
 
 msgid ""
 "Prompt\n"
@@ -27663,6 +27903,27 @@ msgstr "Τοποθετεί επεξεργάσιμο κόμβο εκεί όπου
 msgid "Template to place"
 msgstr "Πρότυπο για τοποθέτηση"
 
+msgid "Show the next node templates"
+msgstr ""
+
+msgid "Show the previous node templates"
+msgstr ""
+
+msgid "Scroll the node templates"
+msgstr ""
+
+msgid "Scroll Node Templates"
+msgstr ""
+
+msgid "Delta"
+msgstr "Δέλτα"
+
+msgid "Wheel notches, positive scrolls toward the end"
+msgstr ""
+
+msgid "Bring the next cut-off template into view: 1 forward, -1 back"
+msgstr ""
+
 msgid "Nothing to play: not a video"
 msgstr ""
 
@@ -27926,9 +28187,6 @@ msgstr "Κύλιση ταμπλό πράκτορα"
 
 msgid "Scroll the parallel agent cards"
 msgstr "Κύλιση των καρτών παράλληλων πρακτόρων"
-
-msgid "Delta"
-msgstr "Δέλτα"
 
 msgid "Scroll steps; positive scrolls towards later agents"
 msgstr "Βήματα κύλισης· θετικό κυλά προς μεταγενέστερους πράκτορες"

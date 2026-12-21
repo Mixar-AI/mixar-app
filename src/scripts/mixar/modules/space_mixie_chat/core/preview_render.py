@@ -18,8 +18,8 @@ Thread rules (docs/render-job-contract.md):
   handlers here only mark the job and register a one-shot ``bpy.app.timers``
   callback; ``_finish`` does every ``bpy.data`` / RNA write on the main thread
   and waits until the WM job has torn down before reading the Render Result.
-- ``poll()`` is cheap: no ``view_layer.update()``; a depsgraph revision counter
-  (VIEWPORT updates only) is what decides ``scene_advanced``.
+- ``poll()`` is cheap: no ``view_layer.update()``; the preview revision counts
+  viewport updates and agent shader writes to decide ``scene_advanced``.
 - Lock Interface and Preferences are never written. Every temporary render
   setting is restored on every exit path, each only if it still holds the
   value we applied (a user's own change during the job wins).
@@ -72,7 +72,7 @@ _EEVEE_ENGINES = ("BLENDER_EEVEE", "BLENDER_EEVEE_NEXT")
 _ENGINE_REQUESTS = {"auto": ("CYCLES",), "eevee": _EEVEE_ENGINES, "cycles": ("CYCLES",)}
 
 _job = None        # the ONE in-flight job dict, main thread only
-_revision = 0      # VIEWPORT depsgraph updates seen so far
+_revision = 0      # viewport updates and agent shader writes
 _records = {}      # key -> terminal result, bounded to MAX_RESULTS
 
 
@@ -105,6 +105,12 @@ def _changed(_scene, depsgraph):
     # The render evaluates its own graph; only viewport changes invalidate it.
     if depsgraph.mode == "VIEWPORT" and depsgraph.updates:
         _revision += 1
+
+
+def note_shader_write():
+    """A private workspace shader can change without a viewport update."""
+    global _revision
+    _revision += 1
 
 
 def _publish(key, value):
@@ -668,8 +674,8 @@ def _start_worker(context, key, source, session, args):
         job_id = supervisor.submit("preview", {
             "kind": "preview", "snapshot": record["path"], "images": record["images"],
             "scene": source.name, "view_layer": getattr(view_layer, "name", ""),
-            "params": params, "out": out}, timeout_s=WORKER_TIMEOUT_S,
-            ready=lambda: snapshot.ready(record))
+            "params": params, "out": out, "auto_device": render_device.preference() == "AUTO"},
+            timeout_s=WORKER_TIMEOUT_S, ready=lambda: snapshot.ready(record))
     except Exception:
         snapshot.release(record)
         return None
