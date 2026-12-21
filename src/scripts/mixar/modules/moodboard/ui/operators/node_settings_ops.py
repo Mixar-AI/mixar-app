@@ -9,6 +9,7 @@ import bpy
 from bpy.types import Operator
 
 from mixar.modules.common.generation_params.core.bounds import integer_window
+from mixar.modules.common.i18n import n_
 from mixar.modules.common.generation_params.core.draw import draw_model_description
 from mixar.modules.common.generation_params.core.multi_select import draw_multi_select
 from mixar.modules.moodboard.core.node_schema import node_model_slug, node_service_key
@@ -76,6 +77,8 @@ def _clamp_numeric_settings(node):
 
 MODE_HELP = "The kind of generation this node runs."
 MODEL_HELP = "The AI model this node generates with."
+PURPOSE_HELP = n_("What this node asks the model to do: generate a new image, or work on the "
+                  "connected image (split into layers, cut out, upscale and more).")
 
 
 def _draw_parameter(layout, parameter, spec=None):
@@ -137,6 +140,13 @@ def _draw_settings(layout, node, scene=None, width=None):
     # its lines are not given the generic Model help.
     draw_model_description(model, node_service_key(node), node_model_slug(node),
                            width=width)
+    if getattr(node, "show_purpose", False):
+        # Between Model and the settings: only a model with image tasks offers it.
+        settings.separator(factor=FIELD_GAP)
+        purpose = settings.column(align=True)
+        purpose.label(text="Purpose")
+        draw_dropdown(purpose, node, 'purpose', text="")
+        draw_tooltip(purpose, PURPOSE_HELP)
     specs = parameter_specs(node)
     for parameter in node.parameters:
         if parameter.visible:

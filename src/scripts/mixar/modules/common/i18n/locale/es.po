@@ -843,6 +843,12 @@ msgstr "Posición de desplazamiento de la cola"
 msgid "Reference scroll position"
 msgstr "Posición de desplazamiento de las referencias"
 
+msgid "Christmas Theme"
+msgstr ""
+
+msgid "Let it snow in the Agent island and give its status pill a Santa hat"
+msgstr ""
+
 msgid "Dismiss Agent Card"
 msgstr "Descartar tarjeta del agente"
 
@@ -953,6 +959,9 @@ msgstr "el proceso de previsualización terminó antes de procesar este recurso"
 msgid "{count} assets were not rendered (worker exited early)"
 msgstr "{count} recursos no se procesaron (el proceso terminó antes de tiempo)"
 
+msgid "No trained model found. Please train first."
+msgstr "No se encontró ningún modelo entrenado. Entrena primero."
+
 msgid "Server returned {status}"
 msgstr "El servidor devolvió {status}"
 
@@ -1015,6 +1024,9 @@ msgstr "{count} de {total} seleccionadas"
 
 msgid "None"
 msgstr "Ninguno"
+
+msgid "Scanning libraries…"
+msgstr "Examinando bibliotecas…"
 
 msgid "Counts show after Refresh; only ticked libraries are trained"
 msgstr "Los recuentos aparecen tras Refrescar; solo se entrenan las bibliotecas marcadas"
@@ -1169,9 +1181,6 @@ msgstr "No se pudo comprobar el estado"
 msgid "Embeddings are up to date"
 msgstr "Los embeddings están actualizados"
 
-msgid "No trained model found. Please train first."
-msgstr "No se encontró ningún modelo entrenado. Entrena primero."
-
 msgid "No matching assets found"
 msgstr "No se encontraron recursos coincidentes"
 
@@ -1193,8 +1202,8 @@ msgstr ""
 msgid "Starting…"
 msgstr "Iniciando…"
 
-msgid "Scanning libraries…"
-msgstr "Examinando bibliotecas…"
+msgid "Training cancelled — nothing was changed"
+msgstr "Entrenamiento cancelado — no se cambió nada"
 
 msgid "No libraries selected — tick the libraries to train in the list below, then train"
 msgstr "No hay bibliotecas seleccionadas — marca en la lista de abajo las bibliotecas que entrenar y luego entrena"
@@ -1252,9 +1261,6 @@ msgstr "Finalizando subida y embeddings…"
 
 msgid "Cancelled — saving the {count} finished assets…"
 msgstr "Cancelado — guardando los {count} recursos terminados…"
-
-msgid "Training cancelled — nothing was changed"
-msgstr "Entrenamiento cancelado — no se cambió nada"
 
 msgid "uploaded {count}"
 msgstr "{count} subidos"
@@ -2801,6 +2807,9 @@ msgstr ""
 msgid "Shared across Zen, Engine and Texturing workspaces."
 msgstr ""
 
+msgid "Snow in the Agent island and a Santa hat on its status pill."
+msgstr ""
+
 msgid "Workspace Backgrounds"
 msgstr ""
 
@@ -3311,6 +3320,21 @@ msgstr ""
 msgid "{monthly} monthly · {bonus} bonus"
 msgstr ""
 
+msgid "{count} gift credit · expires {date}"
+msgstr ""
+
+msgid "{count} gift credits · expire {date}"
+msgstr ""
+
+msgid "{count} gift credit"
+msgstr ""
+
+msgid "{count} gift credits"
+msgstr ""
+
+msgid "Only for Mixie Agent and generations"
+msgstr ""
+
 msgid "Subscription"
 msgstr "Suscripción"
 
@@ -3378,6 +3402,18 @@ msgid "Bonus Credits Remaining"
 msgstr ""
 
 msgid "Top-up and referral credits left"
+msgstr ""
+
+msgid "Gift Credits Remaining"
+msgstr ""
+
+msgid "Promotional gift credits still unspent"
+msgstr ""
+
+msgid "Gift Credits Expiry"
+msgstr ""
+
+msgid "Preformatted UTC expiry date for promotional gift credits"
 msgstr ""
 
 msgid "Has Allowance"
@@ -5924,6 +5960,9 @@ msgstr "Generación de video"
 msgid "Upscale Video"
 msgstr "Reescalar video"
 
+msgid "Upscale Image"
+msgstr ""
+
 msgid "Generate Splat"
 msgstr "Generar splat"
 
@@ -6272,22 +6311,109 @@ msgstr "Falló la generación de la escena"
 msgid "Skipping '{name}': exported file is {size:.1f}MB (max {limit}MB)"
 msgstr "Omitiendo '{name}': el archivo exportado ocupa {size:.1f}MB (máx. {limit}MB)"
 
+msgid "Create a new image from the prompt"
+msgstr ""
+
+msgid "Describe your idea…"
+msgstr "Describa su idea…"
+
+msgid "Split into Layers"
+msgstr ""
+
+msgid "Separate the background and each element into full-size layers"
+msgstr ""
+
+msgid "Optional: which elements to separate"
+msgstr ""
+
+msgid "Cut Out"
+msgstr ""
+
+msgid "Cut out what you describe onto a transparent background"
+msgstr ""
+
+msgid "What to cut out, e.g. the red chair"
+msgstr ""
+
 msgid "Remove Background"
 msgstr ""
 
 msgid "Cut the subject out onto a transparent background"
 msgstr ""
 
+msgid "Optional: which subject to keep"
+msgstr ""
+
+msgid "Edit Masked Area"
+msgstr ""
+
+msgid "Change only the white area of the connected mask and keep every other pixel"
+msgstr ""
+
+msgid "What the masked area should become"
+msgstr ""
+
+msgid "Upscale"
+msgstr ""
+
+msgid "Upscale without changing the content, at the chosen resolution"
+msgstr ""
+
+msgid "Vectorize to SVG"
+msgstr ""
+
+msgid "Redraw as a layered SVG with editable text"
+msgstr ""
+
+msgid "Optional: how the vector version should look"
+msgstr ""
+
+msgid "Depth Map"
+msgstr "Mapa de profundidad"
+
+msgid "A depth map aligned to the image"
+msgstr ""
+
+msgid "Optional: what to focus on"
+msgstr ""
+
+msgid "Normal Map"
+msgstr "Mapa de normales"
+
+msgid "A camera-space normal map aligned to the image"
+msgstr ""
+
+msgid "Instance Segmentation"
+msgstr ""
+
+msgid "Each object in its own flat colour, everything else black"
+msgstr ""
+
+msgid "Optional: which objects, e.g. each person"
+msgstr ""
+
+msgid "Describe what you want first"
+msgstr ""
+
+msgid "Connect an image to this node first"
+msgstr ""
+
+msgid "This purpose takes one image: connect only the image to work on"
+msgstr ""
+
+msgid "Too many images are connected for this purpose"
+msgstr ""
+
+msgid "Connect a mask to the Mask input (white = the area to change)"
+msgstr ""
+
+msgid "No enabled image model is available"
+msgstr "No hay ningún modelo de imagen habilitado disponible"
+
+msgid "Image generation failed"
+msgstr "Falló la generación de imágenes"
+
 msgid "Cut Out…"
-msgstr ""
-
-msgid "Cut out what you describe onto a transparent background"
-msgstr ""
-
-msgid "Split into Layers"
-msgstr ""
-
-msgid "Separate the background and each element into full-size layers"
 msgstr ""
 
 msgid "Upscale to 2K"
@@ -6305,14 +6431,8 @@ msgstr ""
 msgid "Upscale without changing the content (costs more)"
 msgstr ""
 
-msgid "Depth Map"
-msgstr "Mapa de profundidad"
-
 msgid "A grayscale depth map aligned to the image (near is white)"
 msgstr ""
-
-msgid "Normal Map"
-msgstr "Mapa de normales"
 
 msgid "A tangent-space normal map aligned to the image"
 msgstr ""
@@ -6329,10 +6449,43 @@ msgstr ""
 msgid "Change only the active mask's area and keep every other pixel"
 msgstr ""
 
-msgid "Describe what you want first"
+msgid "Make a mask on this image first (Magic Select, Box or Lasso)"
 msgstr ""
 
-msgid "Make a mask on this image first (Magic Select, Box or Lasso)"
+msgid "The image has no pixels to upscale"
+msgstr ""
+
+msgid "The image is {width}x{height}; Image Upscale takes images up to {megapixels} megapixels"
+msgstr ""
+
+msgid "Upscaling {width}x{height} by {factor}x would pass the {megapixels} megapixel output limit; use a factor of {best}x or less"
+msgstr ""
+
+msgid "Image Upscale is not available right now"
+msgstr ""
+
+msgid "The selected upscale service needs a newer app version"
+msgstr "El servicio de reescalado seleccionado necesita una versión más reciente de la aplicación"
+
+msgid "No enabled image upscale model is available"
+msgstr ""
+
+msgid "The image file is {size} MB; Image Upscale takes files up to {limit} MB"
+msgstr ""
+
+msgid "Image upscale catalog config is incomplete"
+msgstr ""
+
+msgid "Choose one image to upscale"
+msgstr ""
+
+msgid "Upscale {name}"
+msgstr "Reescalar {name}"
+
+msgid "Image upscale failed"
+msgstr ""
+
+msgid "Connect one image to the Upscale Image node"
 msgstr ""
 
 msgid "PBR generation failed"
@@ -6361,6 +6514,9 @@ msgstr "Se requieren tanto la máscara refinada como la máscara guía"
 
 msgid "SAM3 result does not overlap the original lasso"
 msgstr "El resultado de SAM3 no se superpone con el lazo original"
+
+msgid "Mask Result"
+msgstr ""
 
 msgid "Cannot decode media preview"
 msgstr "No se puede decodificar la previsualización del medio"
@@ -6443,6 +6599,9 @@ msgstr ""
 msgid "Re-unwrap the connected 3D mesh's UVs"
 msgstr ""
 
+msgid "Upscale the connected image up to 4x"
+msgstr ""
+
 msgid "Use Image Style Only"
 msgstr "Usar solo el estilo de la imagen"
 
@@ -6455,9 +6614,6 @@ msgstr "Introduce un prompt en el nodo de imagen"
 msgid "The selected image service needs a newer app version"
 msgstr "El servicio de imagen seleccionado necesita una versión más reciente de la aplicación"
 
-msgid "No enabled image model is available"
-msgstr "No hay ningún modelo de imagen habilitado disponible"
-
 msgid "Connect your character sheet to this card first"
 msgstr "Conecte primero su hoja de personaje a esta tarjeta"
 
@@ -6466,9 +6622,6 @@ msgstr "Este modelo acepta como máximo {count} imágenes de referencia"
 
 msgid "This model does not accept reference images"
 msgstr "Este modelo no acepta imágenes de referencia"
-
-msgid "Image generation failed"
-msgstr "Falló la generación de imágenes"
 
 msgid "Model Gen is unavailable in the generation catalog"
 msgstr "Generación de modelos no está disponible en el catálogo de generación"
@@ -6562,6 +6715,9 @@ msgstr "Conecta esto desde un nodo de malla 3D"
 
 msgid "Upscale Video needs one selected video"
 msgstr "Reescalar video necesita un video seleccionado"
+
+msgid "Upscale Image needs one selected image"
+msgstr ""
 
 msgid "Character Parts needs one selected image with component masks"
 msgstr "Partes de personaje necesita una imagen seleccionada con máscaras de componentes"
@@ -6935,17 +7091,11 @@ msgstr "Formatos: {formats}"
 msgid "Video Upscale is not available right now"
 msgstr "Reescalado de video no está disponible en este momento"
 
-msgid "The selected upscale service needs a newer app version"
-msgstr "El servicio de reescalado seleccionado necesita una versión más reciente de la aplicación"
-
 msgid "No enabled video upscale model is available"
 msgstr "No hay ningún modelo de reescalado de video habilitado disponible"
 
 msgid "Video upscale catalog config is incomplete"
 msgstr "La configuración del catálogo de reescalado de video está incompleta"
-
-msgid "Upscale {name}"
-msgstr "Reescalar {name}"
 
 msgid "Video upscale failed"
 msgstr "Falló el reescalado de video"
@@ -7727,6 +7877,30 @@ msgstr "Identificador del modelo"
 msgid "Saved catalog model slug backing the Model dropdown"
 msgstr "Identificador del modelo del catálogo guardado que respalda la lista desplegable Modelo"
 
+msgid "What this node asks the image model to do"
+msgstr ""
+
+msgid "Purpose ID"
+msgstr ""
+
+msgid "Saved purpose (an image task name) backing the Purpose dropdown"
+msgstr ""
+
+msgid "Purpose Label"
+msgstr ""
+
+msgid "Show Purpose"
+msgstr ""
+
+msgid "The selected model offers purposes besides Generate"
+msgstr ""
+
+msgid "Prompt Placeholder"
+msgstr ""
+
+msgid "Untranslated hint the native prompt shows while empty"
+msgstr ""
+
 msgid "Node Schema"
 msgstr "Esquema del nodo"
 
@@ -8047,6 +8221,12 @@ msgstr "Contorno de la selección"
 msgid "Original lasso polygon stored as normalized JSON coordinates"
 msgstr "Polígono de lazo original almacenado como coordenadas JSON normalizadas"
 
+msgid "On Result Card"
+msgstr ""
+
+msgid "Shown on its own result card, so the source image stays clean"
+msgstr ""
+
 msgid "Include Detail"
 msgstr "Incluir detalle"
 
@@ -8157,6 +8337,36 @@ msgstr "Imagen de visualización"
 
 msgid "Cached image with segment overlays applied"
 msgstr "Imagen en caché con las superposiciones de segmentos aplicadas"
+
+msgid "Mask View"
+msgstr ""
+
+msgid "Cut-out"
+msgstr ""
+
+msgid "Only the masked object, on transparency"
+msgstr ""
+
+msgid "Mask"
+msgstr "Máscara"
+
+msgid "The mask in black and white"
+msgstr ""
+
+msgid "Overlay"
+msgstr "Superponer"
+
+msgid "The source image with the mask drawn over it"
+msgstr ""
+
+msgid "Cut-out View"
+msgstr ""
+
+msgid "Mask View Image"
+msgstr ""
+
+msgid "Overlay View"
+msgstr ""
 
 msgid "Compressed Image"
 msgstr "Imagen comprimida"
@@ -9328,15 +9538,6 @@ msgstr "Deshacer último trazo"
 msgid "Clear Annotations"
 msgstr "Borrar anotaciones"
 
-msgid "Node Templates"
-msgstr "Plantillas de nodos"
-
-msgid "Start with an editable node template"
-msgstr "Empiece con una plantilla de nodos editable"
-
-msgid "Connect to load generation models"
-msgstr "Conéctese para cargar los modelos de generación"
-
 msgid "Board"
 msgstr "Tablero"
 
@@ -9412,6 +9613,24 @@ msgstr ""
 msgid "Auto-rig started..."
 msgstr "Rig automático iniciado..."
 
+msgid "Agent Image Upscale"
+msgstr ""
+
+msgid "Upscale the named moodboard image with Topaz"
+msgstr ""
+
+msgid "bpy.data.images name of the moodboard still to upscale"
+msgstr ""
+
+msgid "Model slug from the catalog (empty = catalog default)"
+msgstr "Identificador del modelo en el catálogo (vacío = predefinido del catálogo)"
+
+msgid "The model's catalog parameters as a JSON object"
+msgstr ""
+
+msgid "Image upscale started..."
+msgstr ""
+
 msgid "Agent PBR Generation"
 msgstr "Generación PBR (agente)"
 
@@ -9423,9 +9642,6 @@ msgstr "Nombre del objeto de malla de la escena que se texturizará"
 
 msgid "Optional bpy.data.images name guiding the textures"
 msgstr "Nombre opcional de bpy.data.images que guía las texturas"
-
-msgid "Model slug from the catalog (empty = catalog default)"
-msgstr "Identificador del modelo en el catálogo (vacío = predefinido del catálogo)"
 
 msgid "PBR generation started..."
 msgstr "Generación PBR iniciada..."
@@ -9512,9 +9728,6 @@ msgid "Reference Videos"
 msgstr ""
 
 msgid "Comma-separated bpy.data.images names of moodboard movies"
-msgstr ""
-
-msgid "The model's catalog parameters as a JSON object"
 msgstr ""
 
 msgid "Video generation started..."
@@ -10057,12 +10270,6 @@ msgstr ""
 msgid "e.g. the red chair"
 msgstr ""
 
-msgid "Optional: which elements to separate"
-msgstr ""
-
-msgid "Optional: how the vector version should look"
-msgstr ""
-
 msgid "e.g. a blue ceramic mug"
 msgstr ""
 
@@ -10435,6 +10642,24 @@ msgstr "Herramienta de selección mágica"
 msgid "Activate Magic Select - click on image to segment object with AI"
 msgstr "Activa la selección mágica: haga clic en la imagen para segmentar un objeto con IA"
 
+msgid "Original + Overlay"
+msgstr ""
+
+msgid "Result View"
+msgstr ""
+
+msgid "Show this result as the cut-out, the black-and-white mask, or the original with the mask over it"
+msgstr ""
+
+msgid "Show"
+msgstr ""
+
+msgid "Set Result View"
+msgstr ""
+
+msgid "Change what this mask result card shows"
+msgstr ""
+
 msgid "Select Mesh"
 msgstr "Seleccionar malla"
 
@@ -10737,6 +10962,9 @@ msgstr "Nada que ordenar"
 
 msgid "Tidied {moved} item(s)"
 msgstr "Se ordenaron {moved} elemento(s)"
+
+msgid "What this node asks the model to do: generate a new image, or work on the connected image (split into layers, cut out, upscale and more)."
+msgstr ""
 
 msgid "Node Settings"
 msgstr "Opciones del nodo"
@@ -13458,9 +13686,6 @@ msgstr "Capa"
 
 msgid "Create new layer with baked image"
 msgstr "Crea una nueva capa con la imagen capturada"
-
-msgid "Mask"
-msgstr "Máscara"
 
 msgid "Create new mask with baked image"
 msgstr "Crea una nueva máscara con la imagen capturada"
@@ -17754,9 +17979,6 @@ msgstr "Sustraer"
 
 msgid "Screen"
 msgstr "Trama"
-
-msgid "Overlay"
-msgstr "Superponer"
 
 msgid "Darken"
 msgstr "Oscurecer"
@@ -26205,6 +26427,18 @@ msgstr "%s créditos"
 msgid "%s monthly · %s bonus"
 msgstr ""
 
+msgid "%s gift credit · expires %s"
+msgstr ""
+
+msgid "%s gift credits · expire %s"
+msgstr ""
+
+msgid "%s gift credit"
+msgstr ""
+
+msgid "%s gift credits"
+msgstr ""
+
 msgid "Buy Credits"
 msgstr "Comprar créditos"
 
@@ -26233,6 +26467,9 @@ msgid "Banner art to draw"
 msgstr ""
 
 msgid "The account has no plan: ask for a subscription instead of an upgrade"
+msgstr ""
+
+msgid "Not enough memory to separate mesh"
 msgstr ""
 
 msgid "Not enough memory to allocate the bake pixel buffer"
@@ -27276,6 +27513,12 @@ msgstr ""
 "\n"
 "Edita el nombre de esta imagen o video aquí mismo, justo encima. Enter aplica; Escape conserva el nombre anterior."
 
+msgid ""
+"Result View\n"
+"\n"
+"Show this result as the cut-out, the mask in black and white, or the original image with the mask drawn over it."
+msgstr ""
+
 msgid "Model unavailable"
 msgstr ""
 
@@ -27311,9 +27554,6 @@ msgstr ""
 "Editar\n"
 "\n"
 "Muestra las opciones y el prompt de este nodo para ajustarlo y volver a ejecutarlo."
-
-msgid "Describe your idea…"
-msgstr "Describa su idea…"
 
 msgid ""
 "Prompt\n"
@@ -27663,6 +27903,27 @@ msgstr "Ubica un nodo editable donde se suelta la plantilla"
 msgid "Template to place"
 msgstr "Plantilla a ubicar"
 
+msgid "Show the next node templates"
+msgstr ""
+
+msgid "Show the previous node templates"
+msgstr ""
+
+msgid "Scroll the node templates"
+msgstr ""
+
+msgid "Scroll Node Templates"
+msgstr ""
+
+msgid "Delta"
+msgstr "Variación"
+
+msgid "Wheel notches, positive scrolls toward the end"
+msgstr ""
+
+msgid "Bring the next cut-off template into view: 1 forward, -1 back"
+msgstr ""
+
 msgid "Nothing to play: not a video"
 msgstr ""
 
@@ -27926,9 +28187,6 @@ msgstr "Desplazar panel de agentes"
 
 msgid "Scroll the parallel agent cards"
 msgstr "Desplaza las tarjetas de agentes en paralelo"
-
-msgid "Delta"
-msgstr "Variación"
 
 msgid "Scroll steps; positive scrolls towards later agents"
 msgstr "Pasos de desplazamiento; un valor positivo desplaza hacia los agentes posteriores"

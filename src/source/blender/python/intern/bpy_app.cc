@@ -847,7 +847,17 @@ static PyObject *bpy_app_memory_usage_undo(PyObject * /*self*/, PyObject * /*arg
   return PyLong_FromSize_t(total_memory);
 }
 
+#ifdef __APPLE__
+PyObject *bpy_mixar_agent_activity(PyObject *self, PyObject *callback);
+#endif
+
 static PyMethodDef bpy_app_methods[] = {
+#ifdef __APPLE__
+    {"_mixar_agent_activity",
+     bpy_mixar_agent_activity,
+     METH_O | METH_STATIC,
+     "Run one ready agent request synchronously with App Nap deferred."},
+#endif
     {"is_job_running",
      reinterpret_cast<PyCFunction>(bpy_app_is_job_running),
      METH_VARARGS | METH_KEYWORDS | METH_STATIC,

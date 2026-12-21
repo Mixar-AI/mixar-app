@@ -10,9 +10,6 @@ handles cancel/stall, collects the produced JPEGs on completion, and falls
 back to the in-process session if the worker dies before producing anything.
 """
 
-import json
-import os
-
 from mixar.config.logging_config import get_logger
 from mixar.modules.asset_search.core import preview_worker
 from mixar.modules.asset_search.core.train_support import (
@@ -24,22 +21,16 @@ from mixar.modules.common.i18n import iface_
 logger = get_logger(__name__)
 
 
-def _items_from_plan(worker):
-    """Re-read the combined plan for the in-process fallback path.
-
-    The workers execute per-shard plans in their own subdirectories; the root
-    plan.json is written purely so this fallback can recover the FULL item list.
-    """
-    try:
-        with open(os.path.join(worker.work_dir, "plan.json"),
-                  encoding="utf-8") as fh:
-            return json.load(fh).get("items", [])
-    except OSError:
-        return []
-
-
 def handle_render_worker(op, context, state):
     """One modal tick of the RENDER_WORKER phase. Returns the modal result."""
+    if op._worker is None:
+        if op._launch.thread.is_alive():
+            return {"RUNNING_MODAL"}
+        op._worker = op._launch.worker
+        if op._worker is None:
+            if state.cancel_requested:
+                return op._cancel_render(context, state, [])
+            return op._start_inprocess_session(context, state, op._launch.items)
     worker = op._worker
     new, done, stalled = preview_worker.poll(worker)
 
@@ -61,11 +52,13 @@ def handle_render_worker(op, context, state):
         op._redraw(context)
 
     if state.cancel_requested and not done:
-        preview_worker.stop(worker)
-        # The previews are FILES now — the work dir has to outlive this phase
-        # (an incremental cancel still uploads what finished). _finish owns it.
-        op._image_dir = worker.work_dir
-        op._worker = None
+        # Stop rendering immediately. _finish reaps shards after any partial upload.
+        for shard in worker.shards:
+            if shard.proc.poll() is None:
+                try:
+                    shard.proc.terminate()
+                except OSError:
+                    pass
         return op._cancel_render(context, state, op._collected)
 
     if stalled:
@@ -73,9 +66,6 @@ def handle_render_worker(op, context, state):
                      preview_worker.worker_exit_summary(worker))
         # One hung shard hangs the run: its assets never arrive, so the whole
         # fan-out is torn down (the next train re-renders the remainder).
-        preview_worker.stop(worker)
-        preview_worker.cleanup(worker)
-        op._worker = None
         op._finish(context, success=False,
                    message="Background renderer stalled — try again")
         return {"CANCELLED"}
@@ -88,8 +78,8 @@ def handle_render_worker(op, context, state):
         logger.warning("[Asset Training] Worker died early (%s) — "
                        "falling back to in-process render",
                        preview_worker.worker_exit_summary(worker))
-        items = _items_from_plan(worker)
-        preview_worker.cleanup(worker)
+        items = op._launch.items
+        preview_worker.retire(worker, None, None)
         op._worker = None
         if items:
             return op._start_inprocess_session(context, state, items)
@@ -110,8 +100,8 @@ def handle_render_worker(op, context, state):
     # Rendered because no thumbnail existed -> write the render back as the
     # asset's thumbnail in a DETACHED process, exactly like the in-process
     # path. Fire-and-forget: it re-saves .blend files and must not hold up the
-    # upload (it copies the JPEGs it needs, so the dir below can go).
-    launch_thumbnail_backfill(preview_worker.backfill_entries(worker))
+    # upload. Retirement waits for the JPEG copies before removing the directory.
+    op._backfill = launch_thumbnail_backfill(worker=worker)
     # The work dir holds the JPEGs the upload phase is about to read, so it is
     # handed to the operator instead of being removed here.
     op._image_dir = worker.work_dir

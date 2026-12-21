@@ -500,6 +500,8 @@ def test_every_mixar_modal_operator_is_classified():
 @pytest.mark.parametrize("open_modals,busy", [
     (["MIXAR_OT_credits_banner"], False),            # the banner of #1787
     (["MIXAR_OT_onboarding_tour", "MIXAR_OT_agent_viewport_block"], False),
+    (["mixie.refresh_libraries"], False),
+    (["mixie.refresh_libraries", "TRANSFORM_OT_translate"], True),
     (["MIXAR_OT_credits_banner", "TRANSFORM_OT_translate"], True),   # a real drag
 ])
 def test_popups_never_defer_a_save_point(monkeypatch, open_modals, busy):

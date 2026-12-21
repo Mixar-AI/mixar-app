@@ -6,6 +6,7 @@ import json
 import time
 from types import SimpleNamespace
 
+from mixar.modules.common import scenes_log
 from mixar.modules.common.agent_execution import diagnostics, pump
 from mixar.modules.common.agent_execution.request import ExecutionRequest
 from mixar.modules.space_mixie_chat.core.socket_queue import SocketQueue
@@ -20,6 +21,7 @@ def test_durable_phases_measure_queue_and_execution_without_content(tmp_path, mo
     result = pump.execute_request(req, SimpleNamespace(execute=lambda *a, **kw:
                                   SimpleNamespace(to_dict=lambda: {"success": True, "output": "private output"})))
     assert pump.respond(SimpleNamespace(is_connected=True, queue_response=lambda *a: True), req, result)
+    scenes_log._pending.join()
     records = [json.loads(line) for line in (tmp_path / "chat/events.jsonl").read_text().splitlines()]
     assert [item["event"] for item in records] == ["execution.received", "execution.started",
                                                   "execution.script_finished", "execution.response_queued"]
@@ -49,6 +51,36 @@ def test_disconnected_and_throwing_writer_leave_diagnostic_receipt(tmp_path, mon
         raise RuntimeError("private exception")
     assert not pump.respond(SimpleNamespace(is_connected=True, queue_response=fail),
                             ExecutionRequest("next", "", session_id="chat"), {"success": True})
+    scenes_log._pending.join()
     records = [json.loads(line) for line in (tmp_path / "chat/events.jsonl").read_text().splitlines()]
     assert [r["event"] for r in records] == ["execution.response_unavailable", "execution.response_rejected"]
     assert "private exception" not in json.dumps(records)
+
+
+def test_dispatch_separates_wall_time_and_thread_cpu(tmp_path, monkeypatch):
+    from unittest.mock import Mock
+    monkeypatch.setenv("MIXAR_SCENES_DOSSIER_DIR", str(tmp_path))
+    clock = Mock()
+    clock.monotonic.side_effect = [10, 10.01, 12.01, 12.04, 12.05]
+    clock.thread_time.side_effect = [1, 1.01, 1.02, 1.03]
+    monkeypatch.setattr(diagnostics, "time", clock)
+    req = ExecutionRequest("rpc", "private", session_id="chat", queued_at=9)
+    dispatch = diagnostics.DispatchClock(req)
+    for field in ("admission_ms", "route_ms", "prepare_ms"):
+        dispatch.mark(field)
+    diagnostics.record_phase(req, "started")
+    scenes_log._pending.join()
+    row = json.loads((tmp_path / "chat/events.jsonl").read_text())
+    assert row["dequeue_ms"] == 1000
+    assert row["admission_ms"] == 10
+    assert row["route_ms"] == 2000
+    assert row["prepare_ms"] == row["dispatch_cpu_ms"] == 30
+    assert "private" not in str(row)
+
+
+def test_embedded_python_without_thread_cpu_clock(monkeypatch):
+    monkeypatch.setattr(diagnostics, "time", SimpleNamespace(monotonic=lambda: 10))
+    req = ExecutionRequest("rpc", "", queued_at=9)
+    clock = diagnostics.DispatchClock(req)
+    clock.mark("route_ms")
+    assert req.timing == {"dequeue_ms": 1000, "route_ms": 0}

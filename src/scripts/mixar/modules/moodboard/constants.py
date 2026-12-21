@@ -263,12 +263,8 @@ LASSO_MIN_DISTANCE_THRESHOLD = 0.0001
 # Lasso tool minimum number of points required for mask
 LASSO_MIN_POINTS = 3
 
-# Mask-tool cut-outs run as image_gen ``segment`` jobs (an image model, not a
-# GPU service). A job can sit queued behind other image work, and the model
-# can think for a minute on a busy image; this is the end-to-end deadline a
-# tool waits before it gives up, polling the job at the interval below.
-SCENE_SEGMENT_REQUEST_TIMEOUT_SECONDS = 300.0
-SCENE_SEGMENT_POLL_INTERVAL_SECONDS = 2.0
+# Mask-tool cut-outs run as image_gen ``segment`` jobs in the unified queue
+# (core/segment_mask_job.py), whose watchdogs own their deadlines.
 SCENE_SEGMENT_CREDITS_ERROR = "insufficient_credits"  # 402 marker, like "expired"
 
 # Freehand annotation defaults. Width is measured in display pixels at the

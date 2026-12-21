@@ -10,8 +10,7 @@ user doesn't consider theirs. Enrollment is an explicit opt-in set —
 DEFAULT OFF for every library — persisted per user (not per .blend), keyed
 by library NAME (what the asset browser shows).
 
-The training scan (``render_session.build_render_plan``) and the prepare/status
-scan (``asset_search_ops._scan_asset_library_metadata``) filter to the enrolled
+Training and status share the ``library_scan`` worker and filter to the enrolled
 set, so downstream search / inventory / reuse are auto-scoped: only enrolled
 libraries are ever embedded, and de-enrolling one makes its assets show up as
 "removed" in the next prepare diff (the incremental flow purges them).

@@ -47,9 +47,11 @@ from .sandbox_builtins import get_safe_builtins
 from .executor_handlers import HandlerCleanupMixin
 from .executor_result import ExecutionResult  # noqa: F401 — re-exported
 from .sandbox_validator import validate_script_ast
-from .sandbox_transform import SNAPSHOT_FUNC_NAME, snapshot_collection_iterations, snapshot_iterable
+from .sandbox_transform import (
+    SNAPSHOT_FUNC_NAME, snapshot_collection_iterations, snapshot_iterable, track_shader_writes,
+)
 from .sandbox_evaluated import NOTE as EVALUATED_NOTE, may_store_evaluated, restore_original_materials
-from .sandbox_mesh import guard_from_mesh, guard_mesh_conversions
+from .sandbox_mesh import check_bmesh_owner, guard_from_mesh, guard_mesh_conversions
 from .sandbox_editmesh import may_edit_bmesh, refresh_edit_meshes
 from .sandbox_topology import NOTE as TOPOLOGY_NOTE, repair_changed_meshes, snapshot_mesh_sizes
 from .executor_scene_state import SceneStateMixin
@@ -463,7 +465,14 @@ class ScriptExecutor(SceneStateMixin, HandlerCleanupMixin):
             tree = ast.parse(script, filename="<agent_script>", mode="exec")
             tree = snapshot_collection_iterations(tree)
             exec_namespace[SNAPSHOT_FUNC_NAME] = snapshot_iterable
+            if "numpy" in script:
+                from .sandbox_arrays import guard_array_expressions
+                tree = guard_array_expressions(tree, exec_namespace)
+            preview = sys.modules.get(__package__ + ".preview_render")
+            if preview is not None and tool_name in {"execute_bpy_script", "execute_workspace_script"}:
+                track_shader_writes(tree, exec_namespace, preview.note_shader_write)
             tree = guard_mesh_conversions(tree)
+            exec_namespace["_mixar_check_bmesh_owner"] = check_bmesh_owner
             exec_namespace["_mixar_guard_from_mesh"] = guard_from_mesh
             if time_limit_s:
                 add_stop_checkpoints(tree, script)

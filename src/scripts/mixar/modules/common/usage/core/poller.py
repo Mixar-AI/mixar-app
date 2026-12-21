@@ -101,6 +101,9 @@ def _mirror_to_rna(snapshot: state.UsageSnapshot) -> None:
         wm.mixar_usage_has_allowance = snapshot.has_allowance
         wm.mixar_usage_can_top_up = snapshot.can_top_up
         wm.mixar_usage_stale = bool(snapshot.error)
+        # Last, so an odd gift value can never cost the figures above.
+        wm.mixar_usage_gift_remaining = snapshot.gift_remaining
+        wm.mixar_usage_gift_expires = snapshot.gift_expires
     except AttributeError:
         # Properties not registered yet (UI auto-discovery is time-budgeted
         # and can lag the first fetch); the next refresh mirrors them.

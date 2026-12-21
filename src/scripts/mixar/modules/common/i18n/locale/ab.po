@@ -843,6 +843,12 @@ msgstr "Ацәаҳәа аҵәахра аҭыԥ"
 msgid "Reference scroll position"
 msgstr "Ахьырԥш аҵәахра аҭыԥ"
 
+msgid "Christmas Theme"
+msgstr ""
+
+msgid "Let it snow in the Agent island and give its status pill a Santa hat"
+msgstr ""
+
 msgid "Dismiss Agent Card"
 msgstr "Агент акарточка ақәгара"
 
@@ -953,6 +959,9 @@ msgstr "аресурс архиараанӡа аԥхьаԥшра аусуҩы и
 msgid "{count} assets were not rendered (worker exited early)"
 msgstr "Аресурсқәа иархиам: {count} (аусуҩы маҷкәа иҭыҵит)"
 
+msgid "No trained model found. Please train first."
+msgstr "Иԥышәоу амодель ԥым. Ишәҳәоуп, раԥхьа шәыԥышәа."
+
 msgid "Server returned {status}"
 msgstr "Асервер иаиргеит {status}"
 
@@ -1015,6 +1024,9 @@ msgstr "Иалхын {count} / {total}"
 
 msgid "None"
 msgstr "Акызаамыз"
+
+msgid "Scanning libraries…"
+msgstr "Ашәҟәыԥхьарҭақәа рскан…"
 
 msgid "Counts show after Refresh; only ticked libraries are trained"
 msgstr "Ахыԥхьаӡарақәа Аиҭарҿыцра ашьҭахь иубоит; идыргылоу ашәҟәыԥхьарҭақәа мацара иԥышәоит"
@@ -1169,9 +1181,6 @@ msgstr "Астатус агәаҭара алымшеит"
 msgid "Embeddings are up to date"
 msgstr "Аеиҵатәрақәа еиҭарҿыцуп"
 
-msgid "No trained model found. Please train first."
-msgstr "Иԥышәоу амодель ԥым. Ишәҳәоуп, раԥхьа шәыԥышәа."
-
 msgid "No matching assets found"
 msgstr "Еиқәыршәоу аресурсқәа ԥым"
 
@@ -1193,8 +1202,8 @@ msgstr ""
 msgid "Starting…"
 msgstr "Алагара…"
 
-msgid "Scanning libraries…"
-msgstr "Ашәҟәыԥхьарҭақәа рскан…"
+msgid "Training cancelled — nothing was changed"
+msgstr "Аԥышәара иаҟәыхеит — акгьы иԥсахым"
 
 msgid "No libraries selected — tick the libraries to train in the list below, then train"
 msgstr "Ашәҟәыԥхьарҭа алхым — аҵаҟа асиа аҿы аԥышәаратә шәҟәыԥхьарҭақәа шәдырга, нас шәыԥышәа"
@@ -1252,9 +1261,6 @@ msgstr "Аҭагалара аеиҵатәра алгара…"
 
 msgid "Cancelled — saving the {count} finished assets…"
 msgstr "Иаҟәыхеит — ихиеит аресурсқәа реиқәырхара: {count}…"
-
-msgid "Training cancelled — nothing was changed"
-msgstr "Аԥышәара иаҟәыхеит — акгьы иԥсахым"
 
 msgid "uploaded {count}"
 msgstr "иҭагалан: {count}"
@@ -2801,6 +2807,9 @@ msgstr ""
 msgid "Shared across Zen, Engine and Texturing workspaces."
 msgstr ""
 
+msgid "Snow in the Agent island and a Santa hat on its status pill."
+msgstr ""
+
 msgid "Workspace Backgrounds"
 msgstr ""
 
@@ -3311,6 +3320,21 @@ msgstr ""
 msgid "{monthly} monthly · {bonus} bonus"
 msgstr ""
 
+msgid "{count} gift credit · expires {date}"
+msgstr ""
+
+msgid "{count} gift credits · expire {date}"
+msgstr ""
+
+msgid "{count} gift credit"
+msgstr ""
+
+msgid "{count} gift credits"
+msgstr ""
+
+msgid "Only for Mixie Agent and generations"
+msgstr ""
+
 msgid "Subscription"
 msgstr "Аподписка"
 
@@ -3378,6 +3402,18 @@ msgid "Bonus Credits Remaining"
 msgstr ""
 
 msgid "Top-up and referral credits left"
+msgstr ""
+
+msgid "Gift Credits Remaining"
+msgstr ""
+
+msgid "Promotional gift credits still unspent"
+msgstr ""
+
+msgid "Gift Credits Expiry"
+msgstr ""
+
+msgid "Preformatted UTC expiry date for promotional gift credits"
 msgstr ""
 
 msgid "Has Allowance"
@@ -5924,6 +5960,9 @@ msgstr "Авидео аԥҵамҭа"
 msgid "Upscale Video"
 msgstr "Авидео ардура"
 
+msgid "Upscale Image"
+msgstr ""
+
 msgid "Generate Splat"
 msgstr "Асплат аԥҵара"
 
@@ -6272,22 +6311,109 @@ msgstr "Асцена аԥҵамҭа алымшеит"
 msgid "Skipping '{name}': exported file is {size:.1f}MB (max {limit}MB)"
 msgstr "«{name}» инархуеит: иекспорттәу ашәҟәы {size:.1f}MB ауп (амаксимум {limit}MB)"
 
+msgid "Create a new image from the prompt"
+msgstr ""
+
+msgid "Describe your idea…"
+msgstr "Шәидеиа ара шәыҩы…"
+
+msgid "Split into Layers"
+msgstr ""
+
+msgid "Separate the background and each element into full-size layers"
+msgstr ""
+
+msgid "Optional: which elements to separate"
+msgstr ""
+
+msgid "Cut Out"
+msgstr ""
+
+msgid "Cut out what you describe onto a transparent background"
+msgstr ""
+
+msgid "What to cut out, e.g. the red chair"
+msgstr ""
+
 msgid "Remove Background"
 msgstr ""
 
 msgid "Cut the subject out onto a transparent background"
 msgstr ""
 
+msgid "Optional: which subject to keep"
+msgstr ""
+
+msgid "Edit Masked Area"
+msgstr ""
+
+msgid "Change only the white area of the connected mask and keep every other pixel"
+msgstr ""
+
+msgid "What the masked area should become"
+msgstr ""
+
+msgid "Upscale"
+msgstr ""
+
+msgid "Upscale without changing the content, at the chosen resolution"
+msgstr ""
+
+msgid "Vectorize to SVG"
+msgstr ""
+
+msgid "Redraw as a layered SVG with editable text"
+msgstr ""
+
+msgid "Optional: how the vector version should look"
+msgstr ""
+
+msgid "Depth Map"
+msgstr "Аҵәыда ахсаала"
+
+msgid "A depth map aligned to the image"
+msgstr ""
+
+msgid "Optional: what to focus on"
+msgstr ""
+
+msgid "Normal Map"
+msgstr "Анормаль Ахсаала"
+
+msgid "A camera-space normal map aligned to the image"
+msgstr ""
+
+msgid "Instance Segmentation"
+msgstr ""
+
+msgid "Each object in its own flat colour, everything else black"
+msgstr ""
+
+msgid "Optional: which objects, e.g. each person"
+msgstr ""
+
+msgid "Describe what you want first"
+msgstr ""
+
+msgid "Connect an image to this node first"
+msgstr ""
+
+msgid "This purpose takes one image: connect only the image to work on"
+msgstr ""
+
+msgid "Too many images are connected for this purpose"
+msgstr ""
+
+msgid "Connect a mask to the Mask input (white = the area to change)"
+msgstr ""
+
+msgid "No enabled image model is available"
+msgstr "Аҿактәу асахьанҵа амодель ыҟаӡам"
+
+msgid "Image generation failed"
+msgstr "Асахьанҵа аԥҵамҭа алымшеит"
+
 msgid "Cut Out…"
-msgstr ""
-
-msgid "Cut out what you describe onto a transparent background"
-msgstr ""
-
-msgid "Split into Layers"
-msgstr ""
-
-msgid "Separate the background and each element into full-size layers"
 msgstr ""
 
 msgid "Upscale to 2K"
@@ -6305,14 +6431,8 @@ msgstr ""
 msgid "Upscale without changing the content (costs more)"
 msgstr ""
 
-msgid "Depth Map"
-msgstr "Аҵәыда ахсаала"
-
 msgid "A grayscale depth map aligned to the image (near is white)"
 msgstr ""
-
-msgid "Normal Map"
-msgstr "Анормаль Ахсаала"
 
 msgid "A tangent-space normal map aligned to the image"
 msgstr ""
@@ -6329,10 +6449,43 @@ msgstr ""
 msgid "Change only the active mask's area and keep every other pixel"
 msgstr ""
 
-msgid "Describe what you want first"
+msgid "Make a mask on this image first (Magic Select, Box or Lasso)"
 msgstr ""
 
-msgid "Make a mask on this image first (Magic Select, Box or Lasso)"
+msgid "The image has no pixels to upscale"
+msgstr ""
+
+msgid "The image is {width}x{height}; Image Upscale takes images up to {megapixels} megapixels"
+msgstr ""
+
+msgid "Upscaling {width}x{height} by {factor}x would pass the {megapixels} megapixel output limit; use a factor of {best}x or less"
+msgstr ""
+
+msgid "Image Upscale is not available right now"
+msgstr ""
+
+msgid "The selected upscale service needs a newer app version"
+msgstr "Иалху ардура асервис апрограмма аверсиа ҿыц иаҭахуп"
+
+msgid "No enabled image upscale model is available"
+msgstr ""
+
+msgid "The image file is {size} MB; Image Upscale takes files up to {limit} MB"
+msgstr ""
+
+msgid "Image upscale catalog config is incomplete"
+msgstr ""
+
+msgid "Choose one image to upscale"
+msgstr ""
+
+msgid "Upscale {name}"
+msgstr "{name} ардура"
+
+msgid "Image upscale failed"
+msgstr ""
+
+msgid "Connect one image to the Upscale Image node"
 msgstr ""
 
 msgid "PBR generation failed"
@@ -6361,6 +6514,9 @@ msgstr "Иашатәу анапхгаратәи амаскақәеи иаҭах�
 
 msgid "SAM3 result does not overlap the original lasso"
 msgstr "SAM3 алҵшәа ахалагаратә лассо еиқәыршәаӡам"
+
+msgid "Mask Result"
+msgstr ""
 
 msgid "Cannot decode media preview"
 msgstr "Амедиа аԥхьаԥшра адекод алымшеит"
@@ -6443,6 +6599,9 @@ msgstr ""
 msgid "Re-unwrap the connected 3D mesh's UVs"
 msgstr ""
 
+msgid "Upscale the connected image up to 4x"
+msgstr ""
+
 msgid "Use Image Style Only"
 msgstr "Асахьанҵа Астиль мацара"
 
@@ -6455,9 +6614,6 @@ msgstr "Асахьанҵа аузел аҿы апромпт шәҭага"
 msgid "The selected image service needs a newer app version"
 msgstr "Иалху асахьанҵа асервис апрограмма аверсиа ҿыц иаҭахуп"
 
-msgid "No enabled image model is available"
-msgstr "Аҿактәу асахьанҵа амодель ыҟаӡам"
-
 msgid "Connect your character sheet to this card first"
 msgstr "Раԥхьа шәперсонаж алист ари акарточка ахь шәымада"
 
@@ -6466,9 +6622,6 @@ msgstr "Ари амодель ахьырԥш асахьанҵақәа иднак
 
 msgid "This model does not accept reference images"
 msgstr "Ари амодель ахьырԥш асахьанҵақәа иднакылаӡом"
-
-msgid "Image generation failed"
-msgstr "Асахьанҵа аԥҵамҭа алымшеит"
 
 msgid "Model Gen is unavailable in the generation catalog"
 msgstr "Амодель аԥҵамҭа акаталог аҿы ыҟаӡам"
@@ -6562,6 +6715,9 @@ msgstr "Ари 3D аҿарҧага аузел аҟынтәи шәымада"
 
 msgid "Upscale Video needs one selected video"
 msgstr "Авидео ардура иалху акы авидео иаҭахуп"
+
+msgid "Upscale Image needs one selected image"
+msgstr ""
 
 msgid "Character Parts needs one selected image with component masks"
 msgstr "Аперсонаж ахәҭақәа акомпонент амаскақәа змоу иалху акы асахьанҵа иаҭахуп"
@@ -6935,17 +7091,11 @@ msgstr "Аформатқәа: {formats}"
 msgid "Video Upscale is not available right now"
 msgstr "Авидео ардура уажәы ыҟаӡам"
 
-msgid "The selected upscale service needs a newer app version"
-msgstr "Иалху ардура асервис апрограмма аверсиа ҿыц иаҭахуп"
-
 msgid "No enabled video upscale model is available"
 msgstr "Аҿактәу авидео ардура амодель ыҟаӡам"
 
 msgid "Video upscale catalog config is incomplete"
 msgstr "Авидео ардура акаталог аконфигурациа ыҵәам"
-
-msgid "Upscale {name}"
-msgstr "{name} ардура"
 
 msgid "Video upscale failed"
 msgstr "Авидео ардура алымшеит"
@@ -7727,6 +7877,30 @@ msgstr "Амодель ахьӡ-код"
 msgid "Saved catalog model slug backing the Model dropdown"
 msgstr "Амодель аиҭаҵратә сиа ашьҭахь игылоу иеиқәырхоу акаталог амодель ахьӡ-код"
 
+msgid "What this node asks the image model to do"
+msgstr ""
+
+msgid "Purpose ID"
+msgstr ""
+
+msgid "Saved purpose (an image task name) backing the Purpose dropdown"
+msgstr ""
+
+msgid "Purpose Label"
+msgstr ""
+
+msgid "Show Purpose"
+msgstr ""
+
+msgid "The selected model offers purposes besides Generate"
+msgstr ""
+
+msgid "Prompt Placeholder"
+msgstr ""
+
+msgid "Untranslated hint the native prompt shows while empty"
+msgstr ""
+
 msgid "Node Schema"
 msgstr "Аузел асхема"
 
@@ -8047,6 +8221,12 @@ msgstr "Алхра аконтур"
 msgid "Original lasso polygon stored as normalized JSON coordinates"
 msgstr "Ахалагаратә лассо аполигон инормалтәу JSON акоординатақәа рыла иеиқәырхоуп"
 
+msgid "On Result Card"
+msgstr ""
+
+msgid "Shown on its own result card, so the source image stays clean"
+msgstr ""
+
 msgid "Include Detail"
 msgstr "Адеталь алаҵара"
 
@@ -8157,6 +8337,36 @@ msgstr "Аарԥштә сахьанҵа"
 
 msgid "Cached image with segment overlays applied"
 msgstr "Асегмент ахақәи иларҵаны икештәу асахьанҵа"
+
+msgid "Mask View"
+msgstr ""
+
+msgid "Cut-out"
+msgstr ""
+
+msgid "Only the masked object, on transparency"
+msgstr ""
+
+msgid "Mask"
+msgstr "Амаска"
+
+msgid "The mask in black and white"
+msgstr ""
+
+msgid "Overlay"
+msgstr "Аоверлеи"
+
+msgid "The source image with the mask drawn over it"
+msgstr ""
+
+msgid "Cut-out View"
+msgstr ""
+
+msgid "Mask View Image"
+msgstr ""
+
+msgid "Overlay View"
+msgstr ""
 
 msgid "Compressed Image"
 msgstr "Иеиқәырԥшу асахьанҵа"
@@ -9328,15 +9538,6 @@ msgstr "Аҵыхәтәантәи Ашәаҳәа Аиагара"
 msgid "Clear Annotations"
 msgstr "Аазгәаҭақәа Рықәгара"
 
-msgid "Node Templates"
-msgstr "Аузел Ашаблонқәа"
-
-msgid "Start with an editable node template"
-msgstr "Ииҭакыртәу аузел ашаблон ала алагара"
-
-msgid "Connect to load generation models"
-msgstr "Аимадара, аԥҵара амодельқәа рҭагаларазы"
-
 msgid "Board"
 msgstr "Адоска"
 
@@ -9412,6 +9613,24 @@ msgstr ""
 msgid "Auto-rig started..."
 msgstr "Автоматла абаҩ алагара..."
 
+msgid "Agent Image Upscale"
+msgstr ""
+
+msgid "Upscale the named moodboard image with Topaz"
+msgstr ""
+
+msgid "bpy.data.images name of the moodboard still to upscale"
+msgstr ""
+
+msgid "Model slug from the catalog (empty = catalog default)"
+msgstr "Акаталог амодель аслуг (иҭацәу = акаталог астандарт)"
+
+msgid "The model's catalog parameters as a JSON object"
+msgstr ""
+
+msgid "Image upscale started..."
+msgstr ""
+
 msgid "Agent PBR Generation"
 msgstr "Агент PBR Аԥҵамҭа"
 
@@ -9423,9 +9642,6 @@ msgstr "Асцена аҟны атекстура зызу аҿарҧага ам�
 
 msgid "Optional bpy.data.images name guiding the textures"
 msgstr "Атекстурақәа знапхгароу иахәҭам bpy.data.images ахьӡ"
-
-msgid "Model slug from the catalog (empty = catalog default)"
-msgstr "Акаталог амодель аслуг (иҭацәу = акаталог астандарт)"
 
 msgid "PBR generation started..."
 msgstr "PBR аԥҵара алагара..."
@@ -9512,9 +9728,6 @@ msgid "Reference Videos"
 msgstr ""
 
 msgid "Comma-separated bpy.data.images names of moodboard movies"
-msgstr ""
-
-msgid "The model's catalog parameters as a JSON object"
 msgstr ""
 
 msgid "Video generation started..."
@@ -10057,12 +10270,6 @@ msgstr ""
 msgid "e.g. the red chair"
 msgstr ""
 
-msgid "Optional: which elements to separate"
-msgstr ""
-
-msgid "Optional: how the vector version should look"
-msgstr ""
-
 msgid "e.g. a blue ceramic mug"
 msgstr ""
 
@@ -10435,6 +10642,24 @@ msgstr "Амагиатә Алхра Аинструмент"
 msgid "Activate Magic Select - click on image to segment object with AI"
 msgstr "Амагиатә Алхра аҿартәра — асахьанҵа аҟны шәақәыӷәӷәа, АИ ала амаҭәар асегментациазы"
 
+msgid "Original + Overlay"
+msgstr ""
+
+msgid "Result View"
+msgstr ""
+
+msgid "Show this result as the cut-out, the black-and-white mask, or the original with the mask over it"
+msgstr ""
+
+msgid "Show"
+msgstr ""
+
+msgid "Set Result View"
+msgstr ""
+
+msgid "Change what this mask result card shows"
+msgstr ""
+
 msgid "Select Mesh"
 msgstr "Аҿарҧага Алхра"
 
@@ -10737,6 +10962,9 @@ msgstr "Еиқәыршәатә ыҟаӡам"
 
 msgid "Tidied {moved} item(s)"
 msgstr "{moved} аелемент еиқәыршәан"
+
+msgid "What this node asks the model to do: generate a new image, or work on the connected image (split into layers, cut out, upscale and more)."
+msgstr ""
 
 msgid "Node Settings"
 msgstr "Аузел Аиқәыршәарақәа"
@@ -13458,9 +13686,6 @@ msgstr "Аслои"
 
 msgid "Create new layer with baked image"
 msgstr "Изапекан асахьанҵа змоу аҿыц аслои аԥҵара"
-
-msgid "Mask"
-msgstr "Амаска"
 
 msgid "Create new mask with baked image"
 msgstr "Изапекан асахьанҵа змоу аҿыц амаска аԥҵара"
@@ -17754,9 +17979,6 @@ msgstr "Ацхра"
 
 msgid "Screen"
 msgstr "Аекран"
-
-msgid "Overlay"
-msgstr "Аоверлеи"
 
 msgid "Darken"
 msgstr "Аиқәатәра"
@@ -26205,6 +26427,18 @@ msgstr "%s акредит"
 msgid "%s monthly · %s bonus"
 msgstr ""
 
+msgid "%s gift credit · expires %s"
+msgstr ""
+
+msgid "%s gift credits · expire %s"
+msgstr ""
+
+msgid "%s gift credit"
+msgstr ""
+
+msgid "%s gift credits"
+msgstr ""
+
 msgid "Buy Credits"
 msgstr "Акредитқәа Аахәара"
 
@@ -26233,6 +26467,9 @@ msgid "Banner art to draw"
 msgstr ""
 
 msgid "The account has no plan: ask for a subscription instead of an upgrade"
+msgstr ""
+
+msgid "Not enough memory to separate mesh"
 msgstr ""
 
 msgid "Not enough memory to allocate the bake pixel buffer"
@@ -27276,6 +27513,12 @@ msgstr ""
 "\n"
 "Ари асахьанҵа ма авидео ахьӡ ара, ахахь, аҭыԥ аҿы шәиҭак. Enter ахархәоит, Escape ажәытә ахьӡ еиқәнархоит."
 
+msgid ""
+"Result View\n"
+"\n"
+"Show this result as the cut-out, the mask in black and white, or the original image with the mask drawn over it."
+msgstr ""
+
 msgid "Model unavailable"
 msgstr ""
 
@@ -27311,9 +27554,6 @@ msgstr ""
 "Аиҭакра\n"
 "\n"
 "Ари аузел архиарақәа нас апромпт аарԥшра, аиҭакра нас еиҭа аус адуразы."
-
-msgid "Describe your idea…"
-msgstr "Шәидеиа ара шәыҩы…"
 
 msgid ""
 "Prompt\n"
@@ -27663,6 +27903,27 @@ msgstr "Ашаблон икаҳоу аҭыԥ аҿы аиҭакра ауеит а
 msgid "Template to place"
 msgstr "Иҭыԥлактәу ашаблон"
 
+msgid "Show the next node templates"
+msgstr ""
+
+msgid "Show the previous node templates"
+msgstr ""
+
+msgid "Scroll the node templates"
+msgstr ""
+
+msgid "Scroll Node Templates"
+msgstr ""
+
+msgid "Delta"
+msgstr "Аделта"
+
+msgid "Wheel notches, positive scrolls toward the end"
+msgstr ""
+
+msgid "Bring the next cut-off template into view: 1 forward, -1 back"
+msgstr ""
+
 msgid "Nothing to play: not a video"
 msgstr ""
 
@@ -27926,9 +28187,6 @@ msgstr "Агент Апанель Аскролл"
 
 msgid "Scroll the parallel agent cards"
 msgstr "Апараллель агент акарточкақәа рскролл"
-
-msgid "Delta"
-msgstr "Аделта"
 
 msgid "Scroll steps; positive scrolls towards later agents"
 msgstr "Аскролл ашьаҿақәа; апозитивтә анаҩстәи агентқәа рахь искроллуеит"

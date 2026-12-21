@@ -37,6 +37,32 @@ CHIME = "CHIME"
 _BUNDLED = {CHIME: "task_complete.mp3"}
 
 _device = None
+_handles = []
+_playback_lock = threading.RLock()
+_generation = 0
+_enabled = True
+
+
+def enable_playback() -> None:
+    global _enabled
+    with _playback_lock:
+        _enabled = True
+
+
+def shutdown_playback() -> None:
+    """Release our clip readers before Core Audio and FFmpeg static teardown."""
+    global _device, _enabled, _generation
+    with _playback_lock:
+        _enabled = False
+        _generation += 1  # Discard late downloads even across re-registration.
+        for handle in _handles:
+            try:
+                handle.stop()
+            except Exception:
+                logger.debug("completion sound already closed", exc_info=True)
+        _handles.clear()
+        # The device may be shared with timelines. Never call stopAll().
+        _device = None
 
 
 def available_sounds() -> list:
@@ -80,10 +106,15 @@ def _play_file(path: str) -> None:
     try:
         import aud
 
-        if _device is None:
-            _device = aud.Device()
-        handle = _device.play(aud.Sound(path))
-        handle.volume = _VOLUME
+        with _playback_lock:
+            if not _enabled:
+                return
+            if _device is None:
+                _device = aud.Device()
+            _handles[:] = [h for h in _handles if h.status]
+            handle = _device.play(aud.Sound(path))
+            _handles.append(handle)
+            handle.volume = _VOLUME
     except Exception as exc:  # noqa: BLE001 — sound is never critical
         logger.debug("completion sound unavailable: %s", exc)
 
@@ -95,6 +126,9 @@ def play_sound(value: str) -> None:
     bundled asset; catalog sounds play from the on-disk clip cache, downloading
     it first on a background thread if it is not cached yet.
     """
+    generation = _generation
+    if not _enabled:
+        return
     value = str(value)
     if value == OFF or not value:
         return
@@ -119,14 +153,20 @@ def play_sound(value: str) -> None:
         path = sound_catalog.download_clip(sound)
         if not path:
             return
+
+        def play_download():
+            with _playback_lock:
+                if generation == _generation:
+                    _play_file(path)
+
+        if generation != _generation:
+            return
         try:
             import bpy
 
-            bpy.app.timers.register(
-                lambda: (_play_file(path), None)[1], first_interval=0.0
-            )
+            bpy.app.timers.register(play_download, first_interval=0.0)
         except Exception:  # noqa: BLE001 — headless: play inline
-            _play_file(path)
+            play_download()
 
     threading.Thread(
         target=_worker, name="mixar-sound-fetch", daemon=True

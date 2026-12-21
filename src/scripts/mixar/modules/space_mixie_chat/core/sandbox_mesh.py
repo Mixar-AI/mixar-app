@@ -44,9 +44,28 @@ def guard_from_mesh(method):
     return checked
 
 
+def check_bmesh_owner(owner):
+    """BMesh sequences borrow native storage and do not retain their owner."""
+    import bmesh
+
+    if isinstance(owner, bmesh.types.BMesh) and not owner.is_wrapped:
+        raise ValueError(
+            "Unsafe temporary BMesh access: assign the BMesh to a variable first, "
+            "keep it alive while using its elements, then call free() when finished."
+        )
+    return owner
+
+
 class _GuardMeshMethods(ast.NodeTransformer):
     def visit_Attribute(self, node):
         self.generic_visit(node)
+        # Check the receiver before LOAD_ATTR can release its last reference.
+        if (node.attr in {"faces", "edges", "verts", "loops"}
+                and isinstance(node.ctx, ast.Load) and isinstance(node.value, ast.Call)):
+            node.value = ast.copy_location(ast.Call(
+                func=ast.Name(id="_mixar_check_bmesh_owner", ctx=ast.Load()),
+                args=[node.value], keywords=[],
+            ), node.value)
         if node.attr == "from_mesh" and isinstance(node.ctx, ast.Load):
             return ast.copy_location(ast.Call(
                 func=ast.Name(id="_mixar_guard_from_mesh", ctx=ast.Load()),

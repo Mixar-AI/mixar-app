@@ -3834,10 +3834,37 @@ Scene *WM_window_get_active_scene(const wmWindow *win)
   return win->scene;
 }
 
+/* MIXAR-2168 begin */
+/* Dialog windows keep their real parent (see #wm_window_new), so a dialog opened from a
+ * child window is a grandchild of the main window: the agent pill is a dialog child of the
+ * agent island. Scene and view layer must follow the whole tree, otherwise a grandchild keeps
+ * a scene that was switched away from and deleted, and its next redraw reads a null scene and
+ * view layer. */
+static wmWindow *wm_window_tree_root(wmWindow *win)
+{
+  while (win->parent) {
+    win = win->parent;
+  }
+  return win;
+}
+
+static bool wm_window_in_tree(const wmWindow *win, const wmWindow *root)
+{
+  for (const wmWindow *iter = win; iter; iter = iter->parent) {
+    if (iter == root) {
+      return true;
+    }
+  }
+  return false;
+}
+/* MIXAR-2168 end */
+
 void WM_window_set_active_scene(Main *bmain, bContext *C, wmWindow *win, Scene *scene)
 {
   wmWindowManager *wm = CTX_wm_manager(C);
-  wmWindow *win_parent = (win->parent) ? win->parent : win;
+  /* MIXAR-2168 begin */
+  wmWindow *win_parent = wm_window_tree_root(win);
+  /* MIXAR-2168 end */
   bool changed = false;
 
   /* Set scene in parent and its child windows. */
@@ -3847,7 +3874,11 @@ void WM_window_set_active_scene(Main *bmain, bContext *C, wmWindow *win, Scene *
   }
 
   for (wmWindow &win_child : wm->windows) {
-    if (win_child.parent == win_parent && win_child.scene != scene) {
+    /* MIXAR-2168 begin */
+    if (&win_child != win_parent && wm_window_in_tree(&win_child, win_parent) &&
+        win_child.scene != scene)
+    {
+      /* MIXAR-2168 end */
       ED_screen_scene_change(C, &win_child, scene, true);
       changed = true;
     }
@@ -3889,11 +3920,13 @@ void WM_window_set_active_view_layer(wmWindow *win, ViewLayer *view_layer)
   Main *bmain = G_MAIN;
 
   wmWindowManager *wm = bmain->wm.first();
-  wmWindow *win_parent = (win->parent) ? win->parent : win;
+  /* MIXAR-2168 begin */
+  wmWindow *win_parent = wm_window_tree_root(win);
 
-  /* Set view layer in parent and child windows. */
+  /* Set view layer in the whole window tree (parent, children and dialog grandchildren). */
   for (wmWindow &win_iter : wm->windows) {
-    if ((&win_iter == win_parent) || (win_iter.parent == win_parent)) {
+    if (wm_window_in_tree(&win_iter, win_parent)) {
+      /* MIXAR-2168 end */
       STRNCPY_UTF8(win_iter.view_layer_name, view_layer->name);
       bScreen *screen = BKE_workspace_active_screen_get(win_iter.workspace_hook);
       ED_render_view_layer_changed(bmain, screen);

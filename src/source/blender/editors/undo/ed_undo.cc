@@ -112,6 +112,72 @@ void ED_undo_group_end(bContext *C)
   BKE_undosys_stack_group_end(wm->runtime->undo_stack);
 }
 
+/* MIXAR-node-select-undo begin */
+/* Node-editor selection pushes no undo step (overlay of `space_node/node_select.cc`), so the
+ * step an operator pushes after one holds a selection the step before it lacks. Adjusting
+ * that operator (Adjust Last Operation, F9, the HUD) loads the step before and runs it again,
+ * which would apply it to the old selection: move the nodes selected before the click. Such
+ * steps are remembered here and never redone; undo and redo of them are unchanged. */
+static Set<const UndoStep *> &ed_undo_unsaved_selection_steps()
+{
+  static Set<const UndoStep *> steps;
+  return steps;
+}
+
+static bool ed_undo_is_node_selection_op(const wmOperatorType *ot)
+{
+  static const char *names[] = {"NODE_OT_select",
+                                "NODE_OT_select_box",
+                                "NODE_OT_select_circle",
+                                "NODE_OT_select_lasso",
+                                "NODE_OT_select_all",
+                                "NODE_OT_select_grouped",
+                                "NODE_OT_select_linked_to",
+                                "NODE_OT_select_linked_from",
+                                "NODE_OT_select_same_type_step",
+                                "NODE_OT_find_node"};
+  for (const char *name : names) {
+    if (STREQ(ot->idname, name)) {
+      return true;
+    }
+  }
+  return false;
+}
+
+/** Whether a node selection finished after the last registered operator that pushed a step. */
+static bool ed_undo_selection_unsaved(const wmWindowManager *wm)
+{
+  for (const wmOperator &op : wm->runtime->operators.items_reversed()) {
+    if (op.type->flag & (OPTYPE_UNDO | OPTYPE_UNDO_GROUPED)) {
+      return false;
+    }
+    if (ed_undo_is_node_selection_op(op.type)) {
+      return true;
+    }
+  }
+  return false;
+}
+
+/* Runs after every push: the pushing operator is registered only after its push, so the
+ * walk above sees what ran since the previous one. */
+static void ed_undo_note_pushed_step(wmWindowManager *wm, const eUndoPushReturn push_retval)
+{
+  Set<const UndoStep *> &steps = ed_undo_unsaved_selection_steps();
+  UndoStack *ustack = wm->runtime->undo_stack;
+  /* Forget freed steps, so a new step at a reused address starts unmarked. */
+  steps.remove_if([&](const UndoStep *us) { return BLI_findindex(&ustack->steps, us) == -1; });
+  if (!(push_retval & UNDO_PUSH_RET_SUCCESS) || ustack->step_active == nullptr) {
+    return;
+  }
+  if (ed_undo_selection_unsaved(wm)) {
+    steps.add(ustack->step_active);
+  }
+  else {
+    steps.remove(ustack->step_active);
+  }
+}
+/* MIXAR-node-select-undo end */
+
 /* Mixar: `type` forces the step type (a tab checkpoint is a memfile step
  * whatever the context is in), nullptr keeps the context's choice. */
 static eUndoPushReturn ed_undo_push_ex(bContext *C, const char *str, UndoEncodeHints hints, const UndoType *type)
@@ -172,6 +238,9 @@ static eUndoPushReturn ed_undo_push_ex(bContext *C, const char *str, UndoEncodeH
   if (push_retval & UNDO_PUSH_RET_OVERRIDE_CHANGED) {
     WM_main_add_notifier(NC_WM | ND_LIB_OVERRIDE_CHANGED, nullptr);
   }
+  /* MIXAR-node-select-undo begin */
+  ed_undo_note_pushed_step(wm, push_retval);
+  /* MIXAR-node-select-undo end */
   return push_retval;
 }
 
@@ -836,10 +905,32 @@ void ED_undo_pop_op(bContext *C, wmOperator *op)
   ed_undo_step_by_name(C, op->type->name, op->reports);
 }
 
+/* MIXAR-node-select-undo begin */
+/** Whether adjusting the operator named `undoname` would take back a step pushed after an
+ * unsaved node selection: the step the redo loads (the tab's current step on a tab, the
+ * newest step of that name otherwise, as #ed_undo_step_by_name finds it). */
+static bool ed_undo_redo_loses_selection(const bContext *C, UndoStack *ustack, const char *undoname)
+{
+  if (ustack == nullptr || undoname == nullptr) {
+    return false;
+  }
+  const uint32_t tab = ed_undo_window_tab(C);
+  const UndoStep *us = (tab != UNDO_TAB_DOCUMENT) ?
+                           BKE_undosys_tab_cursor(ustack, tab) :
+                           BKE_undosys_step_find_by_name(ustack, undoname);
+  return us != nullptr && ed_undo_unsaved_selection_steps().contains(us);
+}
+/* MIXAR-node-select-undo end */
+
 bool ED_undo_is_valid(const bContext *C, const char *undoname)
 {
   wmWindowManager *wm = CTX_wm_manager(C);
   UndoStack *ustack = wm->runtime->undo_stack;
+  /* MIXAR-node-select-undo begin */
+  if (ed_undo_redo_loses_selection(C, ustack, undoname)) {
+    return false;
+  }
+  /* MIXAR-node-select-undo end */
   /* Mixar per-tab undo (review 2026-10-01, R1): on a tab, an operator can be
    * adjusted only while its step is the tab's current one. */
   const uint32_t tab = ed_undo_window_tab(C);
@@ -1217,6 +1308,9 @@ bool ED_undo_operator_repeat(bContext *C, wmOperator *op)
     }
 
     if (WM_operator_repeat_check(C, op) && WM_operator_poll(C, op->type) &&
+        /* MIXAR-node-select-undo begin */
+        !ed_undo_redo_loses_selection(C, wm->runtime->undo_stack, op->type->name) &&
+        /* MIXAR-node-select-undo end */
         /* NOTE: undo/redo can't run if there are jobs active,
          * check for screen jobs only so jobs like material/texture/world preview
          * (which copy their data), won't stop redo, see #29579.

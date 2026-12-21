@@ -9,8 +9,10 @@ Magic Select, Box and Lasso keep the call shape they had on the retired GPU
 ``request_*`` call returns ``(success, mask_png, message)`` to its callback
 on the main thread. Preparing is local now (the source bytes are kept, nothing
 is uploaded ahead of a request), and each request is one ``image_gen`` job with
-task ``segment`` on the catalog model that offers it, run on a worker thread by
-:mod:`model_segment_runner`.
+task ``segment`` on the catalog model that offers it. A worker draws the
+selection marker (:mod:`model_segment_runner`); the main thread then submits a
+:class:`segment_mask_job.SegmentMaskJob` to the image-generation queue, so a
+cut-out gets the same progress toast, Queue row and cancel as any generation.
 """
 
 import queue
@@ -23,12 +25,8 @@ import bpy
 from mixar.config.logging_config import get_logger
 from mixar.modules.common.i18n import rpt_
 
-from ..constants import (
-    SCENE_SEGMENT_POLL_INTERVAL_SECONDS,
-    SCENE_SEGMENT_REQUEST_TIMEOUT_SECONDS,
-)
 from . import model_segment
-from .model_segment_runner import Collaborators, SegmentRequest, run_segment
+from .model_segment_runner import SegmentRequest, build_request_payload
 
 logger = get_logger(__name__)
 
@@ -55,12 +53,6 @@ def segment_model_slug() -> str:
     except Exception as exc:  # noqa: BLE001 — a missing catalog fails closed
         logger.debug("[ModelSegment] catalog lookup failed: %s", exc)
         return ""
-
-
-def _download(url: str) -> bytes:
-    from .result_fetch import fetch
-
-    return fetch(url)
 
 
 _PUMP_INTERVAL_SECONDS = 0.25
@@ -221,42 +213,20 @@ class SceneSegmentManager:
             finish(False, None, str(exc))
             return False
         name = image.name
-        request = SegmentRequest(source=prepared.source, model=model, **selection)
+        request = SegmentRequest(
+            source=prepared.source, model=model, image_name=name, **selection
+        )
 
         def cancelled() -> bool:
             with self._lock:
                 return self._generation.get(name, 0) != prepared.generation
 
-        def run() -> tuple:
-            from ...common.api.services.job_queue_service import get_job_queue_service
-
-            service = get_job_queue_service()
-
-            def enqueue(*args, **kwargs):
-                return service.enqueue_sync(
-                    *args, timeout=SCENE_SEGMENT_REQUEST_TIMEOUT_SECONDS, **kwargs
-                )
-
-            io = Collaborators(
-                enqueue=enqueue,
-                status=service.get_job_status_sync,
-                download=_download,
-                is_cancelled=cancelled,
-            )
-            return run_segment(
-                request, io,
-                timeout_s=SCENE_SEGMENT_REQUEST_TIMEOUT_SECONDS,
-                poll_interval_s=SCENE_SEGMENT_POLL_INTERVAL_SECONDS,
-            )
-
         def work():
-            # Exactly one outcome per request, whatever happens, so the
-            # main-thread pump always winds down.
-            outcome = (None, name, ())
+            # Worker: draw the marker and build the payload (PIL, no bpy).
+            # Exactly one outcome per request so the pump always winds down.
             try:
-                success, mask, message = run()
-                if message != "cancelled" and not cancelled():
-                    outcome = (on_complete, name, (success, mask, message))
+                outcome = (self._submit, name, (request, prepared.size, on_complete, cancelled))
+                request.payload = build_request_payload(request)
             except Exception as exc:  # noqa: BLE001
                 from .mask_tool_feedback import error_message
 
@@ -267,6 +237,42 @@ class SceneSegmentManager:
         self._start_pump()
         threading.Thread(target=work, name="mixar-model-segment", daemon=True).start()
         return True
+
+    def _submit(self, request: SegmentRequest, size, on_complete, cancelled) -> None:
+        """Main thread: queue the cut-out like any other generation."""
+        if cancelled():
+            return
+        from ...common.job_queue.constants import FEATURE_IMAGEGEN
+        from ...common.job_queue.core.helpers import get_queue_with_listener
+        from .segment_mask_job import CANCELLED, SegmentMaskJob, report_outcomes
+
+        def on_outcome(success, mask, message):
+            if message == CANCELLED or cancelled() or on_complete is None:
+                return
+            # Deferred: the queue is mid-notify, and a tool may queue its next
+            # cut-out from the callback.
+            _defer(on_complete, success, mask, message)
+
+        tool = request.tool_label()
+        job = SegmentMaskJob(
+            label=f"MaskTool:{request.idempotency_key}",
+            display_label=f"{tool}: {request.image_name}"[:40],
+            service=model_segment.SERVICE_KEY,
+            origin_capability_key="image_gen",
+            job_type=model_segment.SERVICE_KEY,
+            model=request.model,
+            payload=request.payload,
+            fail_message="Segmentation failed",
+            mask_size=tuple(size),
+            on_outcome=on_outcome,
+        )
+        job.submit_idempotency_key = request.idempotency_key
+        request.payload = None
+        queue = get_queue_with_listener(FEATURE_IMAGEGEN, report_outcomes)
+        if not queue.submit(job):
+            job.on_outcome = None
+            if on_complete:
+                on_complete(False, None, "Segmentation was not queued")
 
 
 _scene_segment_manager: Optional[SceneSegmentManager] = None

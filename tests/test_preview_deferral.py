@@ -10,6 +10,8 @@ preview's terminal state, the queue keeps draining meanwhile, the liveness
 probe reports the pending call, and a file load or a bounded wait fails it.
 """
 
+import base64
+import io
 import importlib.util
 from pathlib import Path
 import sys
@@ -429,3 +431,109 @@ def test_preview_row_label_does_not_claim_completion_while_running():
     assert bubble.step_items[0].status == 'DONE'
     assert bubble.step_items[0].label == 'Viewport render'
     assert bubble.step_items[0].target == ''
+
+
+def _inspection():
+    import random
+    from PIL import Image
+    im = Image.frombytes("RGBA", (256, 128), random.Random(9).randbytes(256 * 128 * 4))
+    out = io.BytesIO()
+    im.save(out, "PNG")
+    return dict(status="done", image_mime="image/png", capture_method="native_async",
+                image_base64=base64.b64encode(out.getvalue()).decode()), im
+
+
+@pytest.mark.parametrize("source", ["direct", "printed", "legacy"])
+def test_native_inspection_only_compresses_wire_copy(deferral, monkeypatch, source):
+    import json
+    from mixar.modules.space_mixie_chat.core import preview_transport as codec
+    from unittest.mock import Mock
+
+    client = _fake_client(monkeypatch)
+    history = Mock()
+    monkeypatch.setattr(deferral, "_record_completion", history)
+    result, im = _inspection()
+    deferral.polls["value"] = dict(result)
+    initial = {"__deferred_preview__": KEY}
+    if source != "legacy":
+        initial["__inspection_codec__"] = codec.CODEC
+    if source == "printed":
+        initial = {"output": "__RESULT__" + json.dumps(initial)}
+    deferral.defer_response(_req(), KEY, initial_result=initial)
+    if deferral._tick() is not None:
+        deferral._pending["wire"].result(timeout=5)
+        assert deferral._tick() is None
+    client.queue_response.assert_called_once()
+    wire = client.queue_response.call_args.args[1]
+    assert "__inspection_codec__" not in wire
+    assert history.call_args.args[1]["image_base64"] == result["image_base64"]
+    if source == "legacy":
+        assert wire["image_base64"] == result["image_base64"]
+        return
+    jpeg = io.BytesIO()
+    im.convert("RGB").save(jpeg, "JPEG", quality=85)
+    assert base64.b64decode(wire["image_base64"]) == jpeg.getvalue()
+    assert base64.b64decode(wire["inspection_luma"]) == im.convert("L").resize((64, 64)).tobytes()
+    assert len(json.dumps(wire)) < len(json.dumps(result))
+
+
+def test_close_during_encoding_never_sends_late_pixels(deferral, monkeypatch):
+    from concurrent.futures import Future
+    from mixar.modules.space_mixie_chat.core import preview_transport as codec
+    client = _fake_client(monkeypatch)
+    future = Future()
+    monkeypatch.setattr(codec, "prepare", lambda pixels: future)
+    deferral.polls["value"], _ = _inspection()
+    deferral.defer_response(_req(), KEY, initial_result={"__inspection_codec__": codec.CODEC})
+    assert deferral._tick() > 0
+    assert deferral.get_pending_inflight()
+    deferral.fail_pending("disconnected")
+    future.set_result({"image_base64": "late"})
+    assert deferral._tick() is None
+    client.queue_response.assert_called_once()
+    assert client.queue_response.call_args.args[1]["error"] == "disconnected"
+
+
+def test_inspection_encoding_failure_preserves_original():
+    from mixar.modules.space_mixie_chat.core import preview_transport as codec
+    assert codec.prepare("not PNG").result(timeout=5) == {}
+
+
+@pytest.mark.parametrize("mode", ["direct", "printed", "legacy", "inspection", "encoder_failed"])
+def test_final_preview_keeps_history_png_and_requires_separate_opt_in(deferral, monkeypatch, mode):
+    import json
+    from unittest.mock import Mock
+    from mixar.modules.space_mixie_chat.core import preview_transport as codec
+
+    client = _fake_client(monkeypatch)
+    history = Mock()
+    monkeypatch.setattr(deferral, "_record_completion", history)
+    payload, im = _inspection()
+    png = "data:image/png;base64," + payload["image_base64"]
+    deferral.polls["value"] = {"status": "done", "image_url": png}
+    initial = {"__deferred_preview__": KEY}
+    if mode == "inspection":
+        initial["__inspection_codec__"] = codec.CODEC
+    elif mode != "legacy":
+        initial["__final_preview_codec__"] = codec.FINAL_CODEC
+    if mode == "printed":
+        initial = {"output": "__RESULT__" + json.dumps(initial)}
+    if mode == "encoder_failed":
+        monkeypatch.setattr(codec, "encode", lambda pixels: {})
+    deferral.defer_response(_req(), KEY, initial_result=initial)
+    if deferral._tick() is not None:
+        deferral._pending["wire"].result(timeout=5)
+        assert deferral._tick() is None
+    client.queue_response.assert_called_once()
+    wire = client.queue_response.call_args.args[1]
+    assert history.call_args.args[1]["image_url"] == png
+    assert "__final_preview_codec__" not in wire
+    if mode not in ("direct", "printed"):
+        assert wire["image_url"] == png and "final_preview_codec" not in wire
+        return
+    jpeg = io.BytesIO()
+    im.convert("RGB").save(jpeg, "JPEG", quality=85)
+    assert wire["image_url"] == "data:image/jpeg;base64," + base64.b64encode(jpeg.getvalue()).decode()
+    assert wire["final_preview_codec"] == codec.FINAL_CODEC
+    assert base64.b64decode(wire["preview_luma"]) == im.convert("L").resize((64, 64)).tobytes()
+    assert "image_base64" not in wire and png not in json.dumps(wire)

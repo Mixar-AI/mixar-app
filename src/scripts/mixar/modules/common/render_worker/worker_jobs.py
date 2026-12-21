@@ -95,6 +95,62 @@ _INSPECTION_CODES = {'inspection_mode_unsupported', 'inspection_view_unsupported
                      'inspection_focus_not_found', 'inspection_mark_unavailable'}
 
 
+def _invalid_face_indices(mesh):
+    """Check the spans and position lookups used by normals_calc_faces.
+
+    Reads through Blender's raw buffer paths: ``loop_start`` is unsigned in RNA,
+    so it is read into a C unsigned buffer and reinterpreted, and the corner
+    vertices come from the ``.corner_vert`` attribute. ``MeshLoop.vertex_index``
+    has no raw access (~0.4 s per 2M faces)."""
+    faces = mesh.polygons
+    if not len(faces):
+        return False
+    import numpy as np
+
+    corners = len(mesh.loops)
+    offsets = np.empty(len(faces) + 1, dtype=np.uintc)
+    faces.foreach_get("loop_start", offsets[:-1])
+    offsets = offsets.view(np.intc)
+    offsets[-1] = corners
+    if (offsets[0] != 0 or offsets.min() < 0 or np.any(np.diff(offsets) < 3)
+            or int(offsets[-2]) + faces[-1].loop_total != corners):
+        return True
+    del offsets
+
+    indices = np.empty(corners, dtype=np.intc)
+    mesh.attributes[".corner_vert"].data.foreach_get("value", indices)
+    return indices.min() < 0 or indices.max() >= len(mesh.vertices)
+
+
+def _rendered_meshes(scene):
+    """The meshes of the scene's objects, collection instances included, once
+    per datablock: never another scene's or an orphan's."""
+    meshes, seen, todo = {}, set(), list(scene.objects)
+    while todo:
+        obj = todo.pop()
+        if obj in seen:
+            continue
+        seen.add(obj)
+        if obj.type == "MESH":
+            meshes[obj.data] = None
+        if obj.instance_type == "COLLECTION" and obj.instance_collection is not None:
+            todo.extend(obj.instance_collection.all_objects)
+    return list(meshes)
+
+
+def _repair_preview_meshes(scene):
+    # Full validation can remove coincident faces, so reserve it for unsafe
+    # topology in this disposable copy.
+    repaired = 0
+    for mesh in _rendered_meshes(scene):
+        if _invalid_face_indices(mesh):
+            mesh.validate()
+            if _invalid_face_indices(mesh):
+                raise RuntimeError("invalid_mesh_topology")
+            repaired += 1
+    return repaired
+
+
 def render_preview(context, scene, view_layer, key="", width=0, height=0, engine="",
                    max_faces=0, inspection=None, use_gpu=None) -> dict:
     """The preview job on the snapshot: ``preview_render._configure`` (engine,
@@ -118,6 +174,7 @@ def render_preview(context, scene, view_layer, key="", width=0, height=0, engine
 
     info = {}
     try:
+        repaired = _repair_preview_meshes(scene)
         scene.render.use_persistent_data = False
         if inspection is not None:
             # As render_scene.create does for an inspection copy: the rig owns the look.
@@ -125,6 +182,8 @@ def render_preview(context, scene, view_layer, key="", width=0, height=0, engine
             scene.render.use_sequencer = False
         info = pr._configure(context, scene, scene, set_value, job, width, height, engine,
                              max_faces, inspection, use_gpu=use_gpu)
+        if repaired:
+            info["repaired_meshes"] = repaired
         kwargs = {"write_still": False, "scene": scene.name}
         if scene.render.use_single_layer:
             kwargs["layer"] = view_layer.name
@@ -136,7 +195,7 @@ def render_preview(context, scene, view_layer, key="", width=0, height=0, engine
                   "image_url": "data:image/png;base64," + base64.b64encode(pixels).decode("ascii")}
     except Exception as exc:
         text = str(exc)
-        code = (text if text in _INSPECTION_CODES or text == "image_too_large"
+        code = (text if text in _INSPECTION_CODES or text in ("image_too_large", "invalid_mesh_topology")
                 else "preview_image_unavailable" if text == "missing_pixels"
                 else "async_render_unavailable")
         result = {"job_id": key, "status": "failed", "error": code,
@@ -147,7 +206,12 @@ def render_preview(context, scene, view_layer, key="", width=0, height=0, engine
 
 
 def _run_preview(job, scene, view_layer):
+    from . import metal_cache
+
     params = dict(job.get("params") or {})
+    # Only the app knows the live preference, which may be unsaved.
+    if job.get("auto_device") is True and metal_cache.cold_preview(params):
+        params["use_gpu"] = False
     with bpy.context.temp_override(scene=scene, view_layer=view_layer):
         return render_preview(bpy.context, scene, view_layer, **params)
 
