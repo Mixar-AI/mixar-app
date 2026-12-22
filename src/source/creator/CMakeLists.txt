@@ -34,47 +34,6 @@ set(LIB
   PRIVATE bf::dependencies::opencolorio
 )
 
-if(WIN32)
-  list(APPEND LIB advapi32)
-elseif(APPLE)
-  find_library(SECURITY_FRAMEWORK Security)
-  find_package(CURL REQUIRED)
-  list(APPEND LIB ${SECURITY_FRAMEWORK})
-  list(APPEND LIB ${CURL_LIBRARIES})
-  list(APPEND INC ${CURL_INCLUDE_DIRS})
-elseif(UNIX)
-  find_package(PkgConfig REQUIRED)
-  find_package(CURL)
-  find_package(OpenSSL)
-  if(NOT CURL_FOUND)
-    message(FATAL_ERROR
-      "Mixar authentication requires libcurl development files. "
-      "Install them (Debian/Ubuntu: libcurl4-openssl-dev, Fedora: libcurl-devel) and re-run."
-    )
-  endif()
-  if(NOT OPENSSL_FOUND)
-    message(FATAL_ERROR
-      "Mixar authentication requires OpenSSL development files. "
-      "Install them (Debian/Ubuntu: libssl-dev, Fedora: openssl-devel) and re-run."
-    )
-  endif()
-  list(APPEND LIB ${CURL_LIBRARIES})
-  list(APPEND LIB OpenSSL::Crypto)
-  list(APPEND INC ${CURL_INCLUDE_DIRS})
-  # libsecret stores the login tokens in the Secret Service (matches Python
-  # keyring). Without it the SSO tokens are never stored and every launch
-  # runs as a guest, so a build without it must not configure.
-  pkg_check_modules(LIBSECRET libsecret-1)
-  if(NOT LIBSECRET_FOUND)
-    message(FATAL_ERROR
-      "Mixar authentication requires libsecret development files. "
-      "Install them (Debian/Ubuntu: libsecret-1-dev, Fedora: libsecret-devel) and re-run."
-    )
-  endif()
-  list(APPEND INC ${LIBSECRET_INCLUDE_DIRS})
-  list(APPEND LIB ${LIBSECRET_LIBRARIES})
-endif()
-
 if(HAVE_FEENABLEEXCEPT)
   add_definitions(-DHAVE_FEENABLEEXCEPT)
 endif()
@@ -194,14 +153,6 @@ set(SRC
   creator.cc
   creator_args.cc
   creator_signals.cc
-  creator_startup.h
-  creator_startup.cc
-  creator_auth.h
-  creator_auth.cc
-  mixar_local_auth_server.h
-  mixar_sso_success_page.h
-  mixar_sso_failure_page.h
-  mixar_local_auth_server.cc
   mixar_crash_info.h
   mixar_crash_info.cc
   creator_intern.h
@@ -402,13 +353,6 @@ if(WITH_PYTHON_MODULE)
     if(WITH_BLENDER_THUMBNAILER)
       set_target_properties(mixar-thumbnailer PROPERTIES MACOSX_BUNDLE TRUE)
     endif()
-    # Add Security framework for macOS keychain access
-    target_link_libraries(mixar PRIVATE "-framework Security")
-  endif()
-
-  if(UNIX AND NOT APPLE)
-    target_include_directories(mixar PRIVATE ${LIBSECRET_INCLUDE_DIRS})
-    target_link_libraries(mixar PRIVATE ${LIBSECRET_LIBRARIES})
   endif()
 
   if(WIN32)
@@ -440,11 +384,6 @@ else()
     endif()
     target_compile_definitions(mixar-launcher PRIVATE -D_UNICODE -DUNICODE)
     target_link_libraries(mixar-launcher Pathcch.lib)
-  endif()
-
-  if(UNIX AND NOT APPLE)
-    target_include_directories(mixar PRIVATE ${LIBSECRET_INCLUDE_DIRS})
-    target_link_libraries(mixar PRIVATE ${LIBSECRET_LIBRARIES})
   endif()
 endif()
 
@@ -2131,11 +2070,6 @@ elseif(APPLE)
       PROGRAMS ${CMAKE_BINARY_DIR}/release/darwin/scripts/blender-system-info.sh
       DESTINATION "Blender.app/Contents/Resources"
     )
-  endif()
-
-  # Add Security framework for macOS keychain access
-  if(APPLE)
-    target_link_libraries(mixar PRIVATE "-framework Security")
   endif()
 
 endif()
