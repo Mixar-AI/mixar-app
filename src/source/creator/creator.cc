@@ -121,7 +121,6 @@ char **environ = nullptr;
 #endif
 
 #include "creator_intern.h" /* Own include. */
-#include "creator_startup.h"
 
 BLI_STATIC_ASSERT(ENDIAN_ORDER == L_ENDIAN, "Blender only builds on little endian systems")
 
@@ -341,13 +340,6 @@ int main(int argc,
 {
   using namespace blender;
 
-#if !defined(__APPLE__) && !defined(_WIN32)
-  /* Initialize CURL once at program startup for authentication system. */
-  init_auth_system();
-  /* Ensure CURL cleanup runs automatically on normal program termination. */
-  atexit(cleanup_auth_system);
-#endif
-
   bContext *C;
 #ifndef WITH_PYTHON_MODULE
   bArgs *ba;
@@ -395,33 +387,6 @@ int main(int argc,
   const char **argv = const_cast<const char **>(app_init_data.argv);
 #  endif /* USE_WIN32_UNICODE_ARGS */
 #endif   /* WIN32 */
-
-  /* Skip startup auth dialog in background/headless mode (no display). That includes the
-   * file-association modes (`creator_args.cc`), which set background mode themselves, register
-   * and exit before any window opens. The Windows installer runs `--register-allusers` and
-   * `--unregister-allusers`, often as SYSTEM with no visible desktop, where a login window
-   * would hang that process forever with install files open.
-   * NOTE: Must be after Win32 unicode argv creation above. */
-  {
-    bool is_background = false;
-    for (int i = 1; i < argc; i++) {
-      if (STR_ELEM(argv[i],
-                   "--background",
-                   "-b",
-                   "-r",
-                   "--register",
-                   "--register-allusers",
-                   "--unregister",
-                   "--unregister-allusers"))
-      {
-        is_background = true;
-        break;
-      }
-    }
-    if (!is_background && !show_startup_dialog()) {
-      return 0;
-    }
-  }
 
 #if defined(WITH_OPENGL_BACKEND) && BLI_SUBPROCESS_SUPPORT
   if (STREQ(argv[0], "--compilation-subprocess")) {

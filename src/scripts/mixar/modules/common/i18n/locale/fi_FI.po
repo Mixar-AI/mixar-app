@@ -1451,6 +1451,9 @@ msgstr "Kirjautuminen peruutettiin tai aikakatkaistiin"
 msgid "Incomplete token pair in response"
 msgstr "Epätäydellinen tunnistepari vastauksessa"
 
+msgid "Mixar cannot use this computer's secure storage for your sign-in. Unlock it (on a Mac, the login keychain in Keychain Access); Mixar keeps trying in the background."
+msgstr ""
+
 msgid "Mixar cannot save your sign-in securely. Enable and unlock a Secret Service keyring (such as GNOME Keyring or KWallet) in your desktop D-Bus session, check that its configuration is writable, then try Sign in again."
 msgstr ""
 
@@ -21515,6 +21518,9 @@ msgid "Pick"
 msgstr "Valitse"
 
 msgid "That library pick is no longer offered"
+msgstr ""
+
+msgid "Mixar couldn't reach its server. Mixar keeps trying in the background and continues your session."
 msgstr ""
 
 msgid "Mixar is starting a guest session. Send again in a moment, or sign in."
