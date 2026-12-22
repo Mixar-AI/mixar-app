@@ -30,6 +30,7 @@ from .auth import (
     get_access_token, store_login_token_pair, take_replaced_refresh_token, user_id_from_token,
 )
 from .device import get_device_id
+from .storage_health import check_login_storage, storage_error_result
 
 logger = get_logger(__name__)
 
@@ -61,6 +62,9 @@ _FINAL_CLAIM_STATUSES = (400, 409)
 
 _is_guest = False
 _email = ""
+# User id of the guest this process created, set as its pair is stored: the
+# marker above follows only once ``/auth/me`` is applied. None: no such guest.
+_created_user_id = None
 
 
 def is_guest() -> bool:
@@ -75,9 +79,11 @@ def email() -> str:
 
 def mark(guest: bool, address: str = "") -> None:
     """Record what ``/auth/me`` said about the stored pair. Main thread."""
-    global _is_guest, _email
+    global _is_guest, _email, _created_user_id
     _is_guest = guest
     _email = address if guest else ""
+    if not guest:
+        _created_user_id = None
     if bool(get_config().get(_SESSION_KEY, False)) != guest:
         add_config(_SESSION_KEY, guest)
 
@@ -121,7 +127,14 @@ def create_guest_session() -> dict:
 
     ``{"success": False, "disabled": True}`` when the backend's kill switch
     is off; the caller then keeps today's signed-out behaviour.
+    ``{"success": False, "taken": True}`` when the store got a pair while the
+    request ran (a browser sign-in finished): that pair is never replaced.
     """
+    global _created_user_id
+    # Before the request: a pair that cannot be stored is a guest account
+    # wasted on the backend, one more on every retry.
+    if not check_login_storage():
+        return storage_error_result()
     url = f"{get_server_url()}/{AUTH_BASE_URL}/guest"
     payload = {}
     device_id = get_device_id()
@@ -151,7 +164,14 @@ def create_guest_session() -> dict:
         access_token, refresh_token = data.get("access_token"), data.get("refresh_token")
         if not (access_token and refresh_token):
             return {"success": False, "message": "Incomplete token pair in guest response"}
-        stored, storage_error = store_login_token_pair(access_token, refresh_token)
+        # Before the store: a sign-in landing right after it must see a guest.
+        _created_user_id = user_id_from_token(access_token) or ""
+        stored, storage_error = store_login_token_pair(access_token, refresh_token, guest=True)
+        if not stored:
+            _created_user_id = None
+        if not stored and storage_error is None:
+            logger.info("Guest session dropped: someone signed in meanwhile")
+            return {"success": False, "taken": True, "message": "store is taken"}
         if not stored:
             return {"success": False, "message": storage_error}
         logger.info("Guest session started")
@@ -293,13 +313,16 @@ def sign_in(login_fn) -> dict:
     A claim that failed transiently is kept for a retry
     (``retry_pending_claim``); until then the guest's key and chats stay its own.
     """
-    was_guest = is_guest()
-    guest_user_id = user_id_from_token(get_access_token()) if was_guest else None
-    guest_email = email() if was_guest else ""
+    guest_user_id = user_id_from_token(get_access_token()) if is_guest() else None
     result = login_fn()
     if not result.get("success"):
         return result
+    # Decided now, not before the browser opened: the guest may have been
+    # seated while the user was signing in.
     guest_refresh = take_replaced_refresh_token()
+    was_guest = is_guest() or _created_user_id is not None
+    guest_user_id = _created_user_id or guest_user_id
+    guest_email = email()
     if was_guest and guest_refresh:
         claim = claim_guest(guest_refresh)
         if claim.get("retry"):
