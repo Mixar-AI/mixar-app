@@ -5,22 +5,30 @@
 /** \file
  * \ingroup wm
  *
- * Main-thread stall monitor: per-iteration phase timing, breadcrumb scopes
- * and the JSONL sink. See `WM_stall_monitor.hh` for the contract.
+ * Main-thread stall monitor: per-iteration phase timing, breadcrumb scopes,
+ * the freeze watcher thread and the JSONL sink. See `WM_stall_monitor.hh` for
+ * the contract.
  */
 
+#include <algorithm>
+#include <atomic>
+#include <chrono>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
-#include <atomic>
 #include <ctime>
+#include <iterator>
+#include <mutex>
 #include <optional>
 #include <string>
+#include <thread>
 #include <utility>
 
 #include "BLI_fileops.hh"
 #include "BLI_path_utils.hh"
 #include "BLI_string.hh"
+#include "BLI_system.hh"
+#include BLI_SYSTEM_PID_H /* getpid */
 #include "BLI_threads.hh"
 #include "BLI_time.hh"
 
@@ -41,6 +49,13 @@ constexpr int TOP_MAX = 4;
 constexpr int KIND_MAX = 12;
 constexpr size_t LOG_ROTATE_BYTES = 4 * 1024 * 1024;
 constexpr double DEFAULT_THRESHOLD_MS = 100.0;
+
+/* The freeze watcher: how often it looks, how many open scopes a line names, and how long the
+ * same iteration has to be stuck for each line. The last mark reached is a lower bound of the
+ * freeze when the user force-quits. */
+constexpr int FREEZE_POLL_MS = 250;
+constexpr int FREEZE_SCOPES_MAX = 3;
+constexpr int FREEZE_MARKS_S[] = {2, 5, 10, 15, 20, 30, 45, 60, 90, 120, 180, 300, 600, 1200};
 
 struct Scope {
   const char *kind;
@@ -76,7 +91,8 @@ struct Monitor {
   double phase_start = 0.0;
   double phase_ms[MIXAR_STALL_PHASE_NUM] = {};
   Scope stack[SCOPE_STACK_MAX];
-  int depth = 0;
+  /* Atomic for the freeze watcher; scope names are written under `FreezeWatch::scopes_mutex`. */
+  std::atomic<int> depth = 0;
   Top top[TOP_MAX];
   int top_num = 0;
   KindCount kinds[KIND_MAX];
@@ -86,6 +102,18 @@ struct Monitor {
 
 Monitor g_mon;
 std::atomic<uint64_t> g_iteration{0};
+std::atomic<int> g_phase{MIXAR_STALL_PHASE_EVENTS};
+
+/* What the freeze watcher's thread needs. Never freed: the thread may outlive every static
+ * destructor when the app quits. */
+struct FreezeWatch {
+  std::string log_path;
+  /* Held while the main thread writes a scope into `g_mon.stack` and the watcher copies one. */
+  std::mutex scopes_mutex;
+};
+FreezeWatch *g_watch = nullptr;
+
+void freeze_watch_start();
 
 void configure()
 {
@@ -126,6 +154,7 @@ void configure()
     if (g_mon.bytes_written == size_t(-1)) {
       g_mon.bytes_written = 0;
     }
+    freeze_watch_start();
   }
 }
 
@@ -200,6 +229,103 @@ void record_top(const Scope &scope, double ms)
   top.depth = scope.depth;
 }
 
+void utc_stamp(char *dst, size_t dst_len)
+{
+  const time_t now = time(nullptr);
+  tm utc;
+#ifdef _WIN32
+  gmtime_s(&utc, &now);
+#else
+  gmtime_r(&now, &utc);
+#endif
+  strftime(dst, dst_len, "%Y-%m-%dT%H:%M:%SZ", &utc);
+}
+
+/** One `freeze` line for an iteration that is still running. Watcher thread only. */
+void write_freeze(const uint64_t iteration, const int awake_ms)
+{
+  Scope scopes[FREEZE_SCOPES_MAX];
+  int scopes_num = 0;
+  {
+    /* Outermost scope first, then the innermost ones: the timer or operator that started the
+     * work, and what it is doing now. The file is written after the lock is released. */
+    std::scoped_lock lock(g_watch->scopes_mutex);
+    const int depth = g_mon.depth;
+    if (depth > 0) {
+      scopes[scopes_num++] = g_mon.stack[0];
+    }
+    for (int i = std::max(1, depth - (FREEZE_SCOPES_MAX - 1)); i < depth; i++) {
+      scopes[scopes_num++] = g_mon.stack[i];
+    }
+  }
+
+  char stamp[32];
+  utc_stamp(stamp, sizeof(stamp));
+  char line[1024];
+  size_t len = BLI_snprintf_rlen(line,
+                                 sizeof(line),
+                                 "{\"t\":\"%s\",\"kind\":\"freeze\",\"pid\":%d,\"it\":%llu,"
+                                 "\"awake_ms\":%d,\"phase\":%d,\"scopes\":[",
+                                 stamp,
+                                 int(getpid()),
+                                 (unsigned long long)iteration,
+                                 awake_ms,
+                                 g_phase.load(std::memory_order_relaxed));
+  for (int i = 0; i < scopes_num && len < sizeof(line); i++) {
+    char name[SCOPE_NAME_LEN * 2];
+    json_escape(scopes[i].name, name, sizeof(name));
+    len += BLI_snprintf_rlen(line + len,
+                             sizeof(line) - len,
+                             "%s{\"k\":\"%s\",\"n\":\"%s\",\"d\":%d}",
+                             i ? "," : "",
+                             scopes[i].kind,
+                             name,
+                             scopes[i].depth);
+  }
+  len += BLI_snprintf_rlen(line + len, sizeof(line) - len, "]}\n");
+  if (len >= sizeof(line)) {
+    return;
+  }
+  if (FILE *fp = BLI_fopen(g_watch->log_path.c_str(), "ab")) {
+    fwrite(line, 1, len, fp);
+    fclose(fp);
+  }
+}
+
+/**
+ * A stalled iteration is only recorded when it ends, so a freeze that ends with a force-quit left
+ * nothing. This thread needs neither the main thread nor the GIL. It counts its own polls instead
+ * of reading a clock: a laptop that sleeps stops both threads, and is not a freeze.
+ */
+void freeze_watch_run()
+{
+  uint64_t last = g_iteration.load(std::memory_order_relaxed);
+  int awake_ms = 0;
+  int marks = 0;
+  while (true) {
+    std::this_thread::sleep_for(std::chrono::milliseconds(FREEZE_POLL_MS));
+    const uint64_t iteration = g_iteration.load(std::memory_order_relaxed);
+    if (iteration != last) {
+      last = iteration;
+      awake_ms = 0;
+      marks = 0;
+      continue;
+    }
+    awake_ms += FREEZE_POLL_MS;
+    if (marks < int(std::size(FREEZE_MARKS_S)) && awake_ms >= FREEZE_MARKS_S[marks] * 1000) {
+      marks++;
+      write_freeze(iteration, awake_ms);
+    }
+  }
+}
+
+void freeze_watch_start()
+{
+  g_watch = new FreezeWatch();
+  g_watch->log_path = g_mon.log_path;
+  std::thread(freeze_watch_run).detach();
+}
+
 void write_record(const bContext *C, double total_ms)
 {
   g_mon.records++;
@@ -208,24 +334,19 @@ void write_record(const bContext *C, double total_ms)
   size_t len = 0;
 
   char stamp[32];
-  const time_t now = time(nullptr);
-  tm utc;
-#ifdef _WIN32
-  gmtime_s(&utc, &now);
-#else
-  gmtime_r(&now, &utc);
-#endif
-  strftime(stamp, sizeof(stamp), "%Y-%m-%dT%H:%M:%SZ", &utc);
+  utc_stamp(stamp, sizeof(stamp));
 
   const wmWindowManager *wm = C ? CTX_wm_manager(C) : nullptr;
   const bool job_running = wm ? WM_jobs_has_running(wm, nullptr, WM_JOB_TYPE_ANY) : false;
 
   len += BLI_snprintf_rlen(line + len,
                            sizeof(line) - len,
-                           "{\"t\":\"%s\",\"up\":%.1f,\"seq\":%d,\"it\":%llu,\"ms\":%.0f,\"ph\":[%.0f,%.0f,%.0f,%.0f],"
+                           "{\"t\":\"%s\",\"up\":%.1f,\"pid\":%d,\"seq\":%d,\"it\":%llu,\"ms\":%.0f,"
+                           "\"ph\":[%.0f,%.0f,%.0f,%.0f],"
                            "\"job\":%d,\"scopes\":%d,\"top\":[",
                            stamp,
                            BLI_time_now_seconds() - g_mon.start_time,
+                           int(getpid()),
                            g_mon.records,
                            (unsigned long long)g_iteration.load(std::memory_order_relaxed),
                            total_ms,
@@ -296,6 +417,7 @@ void Mixar_stall_iteration_begin()
   const double now = BLI_time_now_seconds();
   g_mon.iter_start = now;
   g_mon.phase_start = now;
+  g_phase.store(MIXAR_STALL_PHASE_EVENTS, std::memory_order_relaxed);
   for (double &ms : g_mon.phase_ms) {
     ms = 0.0;
   }
@@ -310,6 +432,7 @@ void Mixar_stall_phase_end(Mixar_StallPhase phase)
   const double now = BLI_time_now_seconds();
   g_mon.phase_ms[phase] = (now - g_mon.phase_start) * 1000.0;
   g_mon.phase_start = now;
+  g_phase.store(std::min(int(phase) + 1, int(MIXAR_STALL_PHASE_DRAW)), std::memory_order_relaxed);
 }
 
 void Mixar_stall_iteration_end(const bContext *C)
@@ -328,11 +451,16 @@ int Mixar_stall_scope_push(const char *kind, const char *name)
   if (!g_mon.configured || !BLI_thread_is_main() || g_mon.depth >= SCOPE_STACK_MAX) {
     return -1;
   }
+  const double now = BLI_time_now_seconds();
+  std::unique_lock<std::mutex> lock;
+  if (g_watch) {
+    lock = std::unique_lock(g_watch->scopes_mutex);
+  }
   const int index = g_mon.depth++;
   Scope &scope = g_mon.stack[index];
   scope.kind = kind;
   STRNCPY(scope.name, name ? name : "");
-  scope.start = BLI_time_now_seconds();
+  scope.start = now;
   scope.depth = index;
   return index;
 }

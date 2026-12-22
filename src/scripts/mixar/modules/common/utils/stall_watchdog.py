@@ -9,7 +9,7 @@ inside it; the 5.4 s operation-history prune hid behind the executor's tick that
 A worker thread polls the main loop's iteration counter. When it stops moving for
 longer than the threshold the thread reads the main thread's Python frames through
 ``sys._current_frames()`` and appends one ``py_stack`` line to the same ``stalls.jsonl``
-with the iteration number, so a record and its stack join on ``it``. An empty stack
+with the process and iteration number, so a record and its stack join on ``pid`` and ``it``. An empty stack
 means the main thread was not in Python at all: the stall is native.
 
 Limits: the capture needs the GIL. Python code releases it every switch interval and
@@ -63,11 +63,11 @@ def main_thread_stack(frames_fn=sys._current_frames, main_ident: Optional[int] =
 
 def stack_line(it: int, stalled_s: float, stack: list[str], repeat: bool, now_utc=None) -> str:
     stamp = (now_utc or datetime.now(timezone.utc)).strftime("%Y-%m-%dT%H:%M:%SZ")
-    line = json.dumps({"t": stamp, "kind": "py_stack", "it": int(it), "stalled_ms": int(stalled_s * 1000),
-                       "repeat": bool(repeat), "stack": stack}, ensure_ascii=False)
+    row = {"t": stamp, "kind": "py_stack", "pid": os.getpid(), "it": int(it),
+           "stalled_ms": int(stalled_s * 1000), "repeat": bool(repeat), "stack": stack}
+    line = json.dumps(row, ensure_ascii=False)
     if len(line) > MAX_LINE_CHARS:
-        line = json.dumps({"t": stamp, "kind": "py_stack", "it": int(it), "stalled_ms": int(stalled_s * 1000),
-                           "repeat": bool(repeat), "stack": stack[-6:], "truncated": True}, ensure_ascii=False)
+        line = json.dumps({**row, "stack": stack[-6:], "truncated": True}, ensure_ascii=False)
     return line + "\n"
 
 

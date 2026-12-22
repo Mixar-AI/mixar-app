@@ -9,7 +9,7 @@
   ``TICK_S``) takes a context snapshot on the main thread and hands it to the
   worker, which refreshes this session's breadcrumb, sends crash files left by
   earlier sessions and sends queued exceptions once the user is signed in with
-  Share Usage Data on;
+  Share Usage Data on. It also reports freezes (``crash_reports/core/freezes.py``);
 - Python's ``faulthandler`` writes the Python stacks of a native crash to
   ``<state>/pyfault-<pid>.txt`` (``crash_reports/core/pyfault.py``); the next
   launch pairs it with the crash log. Blender's own crash handler was
@@ -51,6 +51,29 @@ def _state_dir() -> str:
 
     base = bpy.utils.user_resource("CONFIG", path="mixar", create=True)
     return os.path.join(base, STATE_SUBDIR)
+
+
+def _stall_log() -> str | None:
+    """The native freeze log this process writes to; None when it is switched off."""
+    if os.environ.get("MIXAR_STALL_LOG", "") in ("off", "0"):
+        return None
+    from mixar.modules.common.utils.stall_log import stall_log_path
+
+    return stall_log_path()
+
+
+def last_context() -> dict:
+    """The latest machine and document snapshot (any thread)."""
+    return {**_reporter.static, **_reporter.current()} if _reporter is not None else {}
+
+
+def freeze_totals() -> dict:
+    """How often and how long this session froze, read up to now. No ``bpy``: also runs at quit."""
+    monitor = _reporter.freezes if _reporter is not None else None
+    if monitor is None:
+        return {}
+    monitor.poll(last_context())
+    return monitor.totals()
 
 
 def _heartbeat():
@@ -109,7 +132,8 @@ def register() -> None:
         _state_path = _state_dir()
         _enable_faulthandler(_state_path)
         _reporter = Reporter(state_dir=_state_path, temp_dirs=_temp_dirs(), static=static,
-                             report_dirs=default_report_dirs(static.get("platform", "")))
+                             report_dirs=default_report_dirs(static.get("platform", "")),
+                             stall_log_path=_stall_log())
         _reporter.start()
         excepthook.install(_reporter, static)
         if not bpy.app.timers.is_registered(_heartbeat):

@@ -144,6 +144,10 @@ def _op_idname(op) -> str:
     return idname
 
 
+def is_restoring() -> bool:
+    return bool(_state["restoring"])
+
+
 def _busy() -> bool:
     """True while a save would land in the middle of something."""
     if _state["restoring"]:
@@ -262,7 +266,7 @@ def write_save_point(reasons) -> dict | None:
     reason = ",".join(reasons) or "manual"
     path = native_autosave_path()
     started = time.perf_counter()
-    ok = False
+    ok, finished, error = False, False, ""
     try:
         window = _main_window()
         if window is not None:
@@ -270,14 +274,16 @@ def write_save_point(reasons) -> dict | None:
                 result = bpy.ops.wm.save_auto_save()
         else:
             result = bpy.ops.wm.save_auto_save()
-        ok = 'FINISHED' in result and os.path.isfile(path)
+        finished = 'FINISHED' in result
+        ok = finished and os.path.isfile(path)
     except Exception as e:  # noqa: BLE001
+        error = str(e)
         logger.warning(f"[RECOVERY] save point failed: {e}")
     cost = time.perf_counter() - started
     if not ok:
         if scheduler is not None:
             scheduler.record_save(_mono(), cost, False)
-        telemetry.track("save_point_failed", failure_category="write_failed")
+        telemetry.save_point_write_failed(path, error, finished)
         return None
     try:
         record = jr.add_save_point(

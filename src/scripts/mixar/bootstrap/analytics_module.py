@@ -236,6 +236,11 @@ def capture_session_ended(reason: str) -> None:
         **cached_context_properties(),
     }
     try:
+        from mixar.bootstrap.crash_reports_module import freeze_totals
+        properties.update(freeze_totals())
+    except Exception:
+        pass
+    try:
         capture(EVENT_SESSION_ENDED, properties)
     except Exception:
         pass
