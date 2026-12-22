@@ -73,15 +73,16 @@ class _Response:
 
 @pytest.fixture(autouse=True)
 def _not_a_guest():
-    guest._is_guest, guest._email = False, ""
+    guest._is_guest, guest._email, guest._created_user_id = False, "", None
     yield
-    guest._is_guest, guest._email = False, ""
+    guest._is_guest, guest._email, guest._created_user_id = False, "", None
 
 
 @pytest.fixture
 def config(monkeypatch):
     store = {}
     monkeypatch.setattr(guest, "get_config", lambda: store)
+    monkeypatch.setattr(guest, "check_login_storage", lambda: True)
     monkeypatch.setattr(guest, "add_config", lambda key, value: store.__setitem__(key, value))
     return store
 
@@ -269,7 +270,7 @@ _MODELS = [
 
 def test_create_guest_session_stores_the_pair(monkeypatch, config):
     stored = []
-    monkeypatch.setattr(guest, "store_login_token_pair", lambda a, r: stored.append((a, r)) or (True, None))
+    monkeypatch.setattr(guest, "store_login_token_pair", lambda a, r, guest: stored.append((a, r, guest)) or (True, None))
     monkeypatch.setattr(guest, "get_device_id", lambda: "device-1")
     posted = {}
 
@@ -282,7 +283,7 @@ def test_create_guest_session_stores_the_pair(monkeypatch, config):
     assert posted["url"].endswith("/api/v1/auth/guest")
     assert posted["body"]["device_id"] == "device-1"
     assert "Authorization" not in posted["headers"]
-    assert stored == [("a", "r")]
+    assert stored == [("a", "r", True)]  # stored as a guest's: only into an empty store
 
 
 def test_kill_switch_reports_disabled(monkeypatch, config):
@@ -506,13 +507,8 @@ def test_every_sign_in_path_goes_through_the_claiming_wrapper():
     ]
     assert bare == [], f"sso_login() called without guest.sign_in at lines {bare}"
     assert source.count("guest.sign_in(lambda: sso_login(cancel=cancel))") == 2
-    # Startup without a pair and a sign-out both become a guest; a guest
-    # that signs in leaves its session first.
-    assert "_enter_guest_session(fallback=_reauthenticate)" in source
-    # A refused sign-out guest is retried by the same fallback (logout, then
-    # the retry worker, which reads the keyring off the main thread).
-    assert source.count("_enter_guest_session, args=(_guest_seat_refused,)") == 1
-    assert "_enter_guest_session(_guest_seat_refused)" in source
+    # A sign-out becomes a guest; a guest that signs in leaves its session first.
+    assert source.count("target=_enter_guest_session,") == 1
     assert source.count("_leave_guest_session(") == 3  # def + two apply paths
     # Every apply path moves the guest's state only through the one
     # post-claim step, after the account's identity is applied.
@@ -641,29 +637,34 @@ def _auth_ops(monkeypatch):
     from mixar.modules.space_mixie_chat.ui.operators import auth_ops
     calls = []
     monkeypatch.setattr(auth_ops, "_auth_check_background", lambda: calls.append("check"))
-    monkeypatch.setattr(auth_ops, "_enter_guest_session", lambda fallback: calls.append(("guest", fallback)))
     monkeypatch.setattr(auth_ops, "_reauthenticate", lambda: calls.append("reauth"))
     return auth_ops, calls
 
 
-def test_recovery_with_a_live_pair_reruns_the_auth_check(monkeypatch):
+def _locked():
+    raise RuntimeError("keychain locked")
+
+
+@pytest.mark.parametrize("read", [lambda: ("still-here", "r"), lambda: ("", "r"), _locked])
+def test_recovery_with_a_live_or_unreadable_pair_reruns_the_auth_check(monkeypatch, read):
     auth_ops, calls = _auth_ops(monkeypatch)
-    monkeypatch.setattr(auth_ops, "get_access_token", lambda: "still-here")
+    monkeypatch.setattr(auth_ops, "read_stored_pair", read)
+    monkeypatch.setattr(auth_ops.guest, "is_guest", lambda: False)
     auth_ops._recover_session_background()
     assert calls == ["check"]
 
 
 def test_recovery_replaces_a_dead_guest_pair_silently(monkeypatch):
     auth_ops, calls = _auth_ops(monkeypatch)
-    monkeypatch.setattr(auth_ops, "get_access_token", lambda: "")
+    monkeypatch.setattr(auth_ops, "read_stored_pair", lambda: ("", ""))
     monkeypatch.setattr(auth_ops.guest, "is_guest", lambda: True)
     auth_ops._recover_session_background()
-    assert calls == [("guest", auth_ops._reauthenticate)]
+    assert calls == ["check"]  # nothing stored: the check starts a fresh guest
 
 
 def test_recovery_expires_a_dead_account_session(monkeypatch):
     auth_ops, calls = _auth_ops(monkeypatch)
-    monkeypatch.setattr(auth_ops, "get_access_token", lambda: "")
+    monkeypatch.setattr(auth_ops, "read_stored_pair", lambda: ("", ""))
     monkeypatch.setattr(auth_ops.guest, "is_guest", lambda: False)
     auth_ops._recover_session_background()
     assert calls == ["reauth"]
@@ -825,6 +826,7 @@ def _seat(monkeypatch, *, refusal, signed_in=False, token=""):
     monkeypatch.setattr(auth_ops, "_auth_check_started", False)
     monkeypatch.setattr(auth_ops, "_guest_retry_backoff", 0.0)
     monkeypatch.setattr(auth_ops, "_guest_refusal", refusal)
+    monkeypatch.setattr(auth_ops, "_check_logins", auth_ops.login_count())
     from mixar.modules.space_mixie_chat.core import login_notice
     monkeypatch.setattr(login_notice, "add_login_required_chat_message",
                         lambda scene, body="", **_: notices.append(body))
@@ -841,7 +843,7 @@ def test_a_rate_limited_guest_is_retried_after_the_server_window(monkeypatch):
     # The chat says why at once, without waiting for a send.
     assert len(notices) == 1 and "about 20 min" in notices[0]
     timers[-1][0]()
-    assert threads == [auth_ops._retry_guest_seat_background]
+    assert threads == [auth_ops._auth_check_background_safe]
 
 
 def test_a_network_refusal_backs_off_and_caps(monkeypatch):
@@ -856,7 +858,12 @@ def test_a_network_refusal_backs_off_and_caps(monkeypatch):
 def test_guests_switched_off_stay_signed_out(monkeypatch):
     auth_ops, timers, _, _ = _seat(monkeypatch, refusal={"disabled": True})
     auth_ops._guest_seat_refused()
-    assert timers == [] and auth_ops._guest_retry_backoff == 0.0
+    marked = []
+    monkeypatch.setattr(auth_ops, "_mark_signed_out", lambda: marked.append(1))
+    # Signed out is the seat: no retry and, above all, no browser.
+    assert len(timers) == 1 and timers[0][0]() is None and marked == [1]
+    assert len(timers) == 1
+    assert auth_ops._guest_retry_backoff == 0.0
 
 
 def test_the_retry_stops_once_someone_holds_the_seat(monkeypatch):
@@ -880,7 +887,7 @@ def test_a_send_after_the_window_tries_the_seat_at_once(monkeypatch):
     monkeypatch.setattr(auth_ops, "_guest_retry_backoff", 30.0)
     monkeypatch.setattr(auth_ops, "_guest_retry_due", 0.0)
     assert auth_ops.guest_seat_unavailable(scene=None) is True
-    assert threads == [auth_ops._retry_guest_seat_background] and notices
+    assert threads == [auth_ops._auth_check_background_safe] and notices
     assert auth_ops._qa_keyring_reads == []  # The send stayed off the keyring.
 
 
@@ -1058,14 +1065,119 @@ def test_the_retry_reads_the_keyring_only_on_its_worker(monkeypatch):
     auth_ops, _, threads, _ = _seat(monkeypatch, refusal={"message": "offline"})
     monkeypatch.setattr(auth_ops, "_guest_retry_backoff", 30.0)
     auth_ops._retry_guest_seat()
-    assert threads == [auth_ops._retry_guest_seat_background]
+    assert threads == [auth_ops._auth_check_background_safe]
     assert auth_ops._qa_keyring_reads == []
+
+
+# --- first launch: what the store says decides the session ------------------
+
+def _launch(monkeypatch, *, stored, me=None, refresh=None, created=None):
+    """Run the startup check against a store answering ``stored`` (a pair, or
+    an exception) and record every session-changing step."""
+    auth_ops, timers, _, notices = _seat(monkeypatch, refusal={})
     calls = []
-    monkeypatch.setattr(auth_ops, "_enter_guest_session", lambda fallback: calls.append(("guest", fallback)))
-    monkeypatch.setattr(auth_ops, "_auth_check_background_safe", lambda: calls.append("check"))
-    auth_ops._retry_guest_seat_background()  # no pair stored: ask for a guest again
-    assert calls == [("guest", auth_ops._guest_seat_refused)]
-    monkeypatch.setattr(auth_ops, "get_access_token", lambda: "pair")
-    calls.clear()
-    auth_ops._retry_guest_seat_background()  # another Mixar signed in meanwhile
-    assert calls == ["check"] and auth_ops._guest_retry_backoff == 0.0
+
+    def read():
+        if isinstance(stored, Exception):
+            raise stored
+        return stored
+
+    answers = list(me or [])
+    monkeypatch.setattr(auth_ops, "read_stored_pair", read)
+    monkeypatch.setattr(auth_ops, "get_user_info", lambda: answers.pop(0) if answers else None)
+    monkeypatch.setattr(auth_ops, "refresh_access_token", lambda: calls.append("refresh") or refresh)
+    monkeypatch.setattr(auth_ops, "clear_credentials", lambda: calls.append("clear"))
+    monkeypatch.setattr(auth_ops, "_reauthenticate", lambda: calls.append("browser"))
+    monkeypatch.setattr(auth_ops, "_mark_signed_out", lambda: calls.append("signed-out"))
+    monkeypatch.setattr(auth_ops, "_schedule_apply_login", lambda info, refreshed: calls.append(("in", refreshed)))
+    monkeypatch.setattr(auth_ops.guest, "create_guest_session",
+                        lambda: calls.append("guest") or created or {"success": True})
+    monkeypatch.setattr(auth_ops.guest, "stored_pair_is_guest", lambda: False)
+    auth_ops._auth_check_background()
+    if timers:
+        timers[0][0]()
+    return auth_ops, calls, timers, notices
+
+
+_ME = {"status": "success", "data": {}}
+_ME_FAILED = {"status": "failure", "data": {}}
+
+
+def test_a_new_user_starts_as_a_guest(monkeypatch):
+    _, calls, _, _ = _launch(monkeypatch, stored=("", ""), me=[_ME])
+    assert calls == ["guest", ("in", False)]
+
+
+def test_an_existing_user_is_signed_in(monkeypatch):
+    _, calls, _, _ = _launch(monkeypatch, stored=("a", "r"), me=[_ME])
+    assert calls == [("in", False)]
+
+
+def test_a_refresh_token_alone_signs_the_user_in(monkeypatch):
+    _, calls, _, _ = _launch(monkeypatch, stored=("", "r"), me=[None, _ME], refresh={"success": True})
+    assert calls == ["refresh", ("in", True)]
+
+
+def test_an_unreadable_store_never_becomes_a_guest(monkeypatch):
+    auth_ops, calls, timers, notices = _launch(monkeypatch, stored=RuntimeError("locked"))
+    assert calls == []  # no guest, nothing cleared, no browser
+    assert timers[-1] == (auth_ops._retry_guest_seat, 30.0) and len(notices) == 1
+
+
+@pytest.mark.parametrize("created", [
+    {"success": False, "message": "offline"},
+    {"success": False, "message": "busy", "retry_after": 60},
+    {"success": False, "message": "off", "disabled": True},
+])
+def test_a_refused_guest_never_opens_the_browser(monkeypatch, created):
+    _, calls, _, _ = _launch(monkeypatch, stored=("", ""), created=created)
+    assert calls == ["guest", "signed-out"]
+
+
+def test_a_dev_build_uses_its_test_login_where_guests_are_off(monkeypatch):
+    from mixar.config import config as app_config
+    monkeypatch.setattr(app_config, "get_dev_bypass_credentials", lambda: ("qa", "pw"))
+    _, calls, _, _ = _launch(monkeypatch, stored=("", ""),
+                             created={"success": False, "message": "off", "disabled": True})
+    assert calls[0] == "guest" and "browser" in calls
+
+
+def test_an_existing_user_offline_is_checked_again(monkeypatch):
+    auth_ops, calls, timers, notices = _launch(
+        monkeypatch, stored=("a", "r"), me=[_ME_FAILED],
+        refresh={"success": False, "retryable": True, "message": "offline"})
+    assert calls == ["refresh"]  # the pair stays
+    assert timers[-1] == (auth_ops._retry_guest_seat, 30.0) and len(notices) == 1
+
+
+def test_a_rejected_account_is_asked_to_sign_in(monkeypatch):
+    _, calls, _, _ = _launch(monkeypatch, stored=("a", "r"), me=[_ME_FAILED],
+                             refresh={"success": False, "retryable": False})
+    assert calls == ["refresh", "clear", "browser"]
+
+
+def test_no_guest_is_requested_when_its_pair_cannot_be_stored(monkeypatch):
+    monkeypatch.setattr(guest, "check_login_storage", lambda: False)
+    monkeypatch.setattr(guest.requests, "post", lambda *a, **k: pytest.fail("a guest was created"))
+    result = guest.create_guest_session()
+    assert result["success"] is False and result["failure_kind"] == "credential_storage"
+
+
+def test_an_unreadable_store_is_not_a_dead_refresh_token(monkeypatch):
+    from mixar.modules.common.utils import credential_store
+
+    def locked(name):
+        raise RuntimeError("locked")
+
+    monkeypatch.setattr(credential_store, "_read_secret", locked)
+    monkeypatch.setattr(auth_module, "_last_refresh", None)
+    assert auth_module.get_access_token() == ""
+    with pytest.raises(RuntimeError):
+        auth_module.read_stored_pair()
+    assert auth_module.refresh_access_token()["retryable"] is True
+
+
+def test_windows_tells_an_absent_credential_from_a_refused_read():
+    source = (MODULES / "auth/core/auth.py").read_text()
+    body = source[source.index("def _win_get_password"):source.index("def _win_set_password")]
+    assert "if error == 1168:" in body and "raise OSError(" in body
