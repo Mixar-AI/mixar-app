@@ -22,20 +22,8 @@ class SnapshotFrames {
   std::mutex mutex;
   std::condition_variable changed;
   size_t next = 0, written = 0, window = 4;
-  bool stop = false, retire_quiet = false;
+  bool stop = false;
   std::vector<std::thread> threads;
-
-  static void quiet_priority()
-  {
-#ifdef WIN32
-    SetThreadPriority(GetCurrentThread(), THREAD_MODE_BACKGROUND_BEGIN);
-#elif defined(__APPLE__)
-    pthread_set_qos_class_self_np(QOS_CLASS_UTILITY, 0);
-#elif defined(__linux__)
-    /* Only private, short-lived workers. Linux nice cannot always be undone. */
-    setpriority(PRIO_PROCESS, 0, 10);
-#endif
-  }
 
   void shutdown()
   {
@@ -46,11 +34,8 @@ class SnapshotFrames {
     changed.notify_all();
   }
 
-  void run(const bool quiet)
+  void run()
   {
-    if (quiet) {
-      quiet_priority();
-    }
     std::unique_ptr<ZSTD_CCtx, decltype(&ZSTD_freeCCtx)> ctx(ZSTD_createCCtx(), ZSTD_freeCCtx);
     if (!ctx) {
       shutdown();
@@ -61,10 +46,9 @@ class SnapshotFrames {
     for (;;) {
       std::unique_lock lock(mutex);
       changed.wait(lock, [&]() {
-        return stop || (quiet && retire_quiet) || next == frames.size() ||
-               next < written + window;
+        return stop || next == frames.size() || next < written + window;
       });
-      if (stop || (quiet && retire_quiet) || next == frames.size() || cancel.load()) {
+      if (stop || next == frames.size() || cancel.load()) {
         return;
       }
       Frame &f = frames[next++];
@@ -99,20 +83,21 @@ class SnapshotFrames {
     }
   }
 
-  void expand(size_t count, bool quiet)
+  /* Limit unattended work by concurrency alone. Every claimant may be on
+   * the critical path for ordered output, allocator access or a cancel join.
+   * Keep all of them at normal priority, including before their first claim. */
+  void expand(const size_t target)
   {
-    /* Linux nice cannot be reset reliably. Hand off to fresh normal-priority
-     * workers even on two-core systems. Already claimed frames always finish. */
-    const size_t old = threads.size();
+    size_t count;
     {
       std::lock_guard lock(mutex);
-      count = std::min(count, frames.size() - next);
+      count = std::min(target, threads.size() + (frames.size() - next));
     }
-    while (threads.size() - old < count) {
+    while (threads.size() < count && !cancel.load()) {
       try {
-        threads.emplace_back([this, quiet]() {
+        threads.emplace_back([this]() {
           try {
-            run(quiet);
+            run();
           }
           catch (...) {
             shutdown();
@@ -125,9 +110,7 @@ class SnapshotFrames {
     }
     {
       std::lock_guard lock(mutex);
-      const size_t started = threads.size() - old;
-      retire_quiet = old && started == count;
-      window = std::max<size_t>(2, (retire_quiet ? started : threads.size()) * 2);
+      window = std::max<size_t>(2, threads.size() * 2);
     }
     changed.notify_all();
   }
@@ -173,7 +156,7 @@ class SnapshotFrames {
     }
     const size_t cores = std::max(1u, std::thread::hardware_concurrency());
     bool urgent = waiting.load();
-    expand(urgent ? cores : std::min<size_t>(cores, 2), !urgent);
+    expand(urgent ? cores : std::min<size_t>(cores, 2));
     if (threads.empty()) {
       return false;
     }
@@ -189,7 +172,7 @@ class SnapshotFrames {
           if (!urgent && waiting.load()) {
             urgent = true;
             lock.unlock();
-            expand(cores, false);
+            expand(cores);
             lock.lock();
           }
           if (f.ready) {

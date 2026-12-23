@@ -43,7 +43,12 @@ def test_promote_mid_frame_release_in_order_and_cancel(tmp_path, cores):
 #include <mutex>
 #include <thread>
 #include <vector>
-#include <sys/resource.h>
+// Refuse to schedule a demoted worker once it owns a frame.
+#define WIN32 1
+thread_local bool demoted = false;
+#define SetThreadPriority(...) (demoted = true)
+#define setpriority(...) (demoted = true)
+#define pthread_set_qos_class_self_np(...) (demoted = true)
 #define ENDIAN_ORDER 1
 #define L_ENDIAN 1
 #define ZSTD_COMPRESSION_LEVEL 3
@@ -78,13 +83,17 @@ size_t ZSTD_compressCCtx(ZSTD_CCtx*,void *out,size_t,const void *p,size_t n,int)
   ++entered;
   event.notify_all();
   int i=*(const char *)p;
-  // Two quiet threads must both start. Neither can finish until a caller
-  // requests publication and two additional threads make progress.
-  if(i<2)event.wait(lock,[]{return entered>=4;});
+  if (i < 2) {
+    event.wait(lock, []{return urgency.load() || cancelled.load();});
+    // A normal thread can resume after the scheduling barrier. A background
+    // thread stays parked even when other compressors can take later frames.
+    if (demoted) event.wait(lock, []{return false;});
+    if (!cancelled && CORES > 2) event.wait(lock, []{return entered>=4;});
+  }
   memcpy(out,p,n);
   return n;
 }
-''' + body + r'''
+'''.replace('CORES', str(cores)) + body + r'''
 int main(){
   BlendSnapshot s;
   int written=0;
@@ -93,6 +102,7 @@ int main(){
     event.wait(lock,[]{return entered>=2;});
     assert(entered==2);
     urgency=true;
+    event.notify_all();
   });
   {
     SnapshotFrames frames(s,cancelled,urgency);
@@ -107,6 +117,21 @@ int main(){
     assert(ok && written==16 && s.refunded==512);
   }
   waiter.join();
+  entered=0;
+  urgency=false;
+  std::thread closer([]{
+    std::unique_lock lock(gate);
+    event.wait(lock,[]{return entered==2;});
+    cancelled=true;
+    event.notify_all();
+  });
+  {
+    BlendSnapshot closing;
+    SnapshotFrames frames(closing,cancelled,urgency);
+    assert(!frames.write([](const void *,size_t){assert(false); return false;}));
+  }  // joining both workers must finish without scheduling a background thread
+  closer.join();
+  urgency=true;
   for(bool fail:{false,true}){
     BlendSnapshot again;
     cancelled=false;

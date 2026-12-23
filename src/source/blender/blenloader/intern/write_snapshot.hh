@@ -15,11 +15,6 @@
 #ifndef WIN32
 #  include <sys/stat.h>
 #endif
-#ifdef __APPLE__
-#  include <pthread.h>
-#elif defined(__linux__)
-#  include <sys/resource.h>
-#endif
 
 namespace blender {
 
