@@ -55,6 +55,7 @@
 #include "BKE_global.hh"
 #include "BKE_icons.hh"
 #include "BKE_layer.hh"
+#include "BKE_lib_id.hh"
 #include "BKE_main.hh"
 #include "BKE_recents.hh"
 #include "BKE_report.hh"
@@ -79,6 +80,7 @@
 #include "wm_files.hh"
 #include "wm_mixar_reference_drag.hh"
 #include "wm_window.hh"
+#include "wm_bubble_open.hh"
 #include "wm_window_private.hh"
 #ifdef WITH_XR_OPENXR
 #  include "wm_xr.hh"
@@ -254,6 +256,11 @@ static void wm_window_check_size(rcti *rect)
 extern "C" void Mixar_WindowPrepareForClose(void *window_handle);
 #endif
 
+#ifdef __linux__
+/* Identity only. Always resolve through the live window list before polling. */
+static void *mixar_drag_owner = nullptr;
+#endif
+
 static void wm_ghostwindow_destroy(wmWindowManager *wm, wmWindow *win)
 {
   if (!win->runtime->ghostwin) [[unlikely]] {
@@ -280,10 +287,18 @@ static void wm_ghostwindow_destroy(wmWindowManager *wm, wmWindow *win)
   ghost_window->activateDrawingContext();
   GPU_context_active_set(static_cast<GPUContext *>(win->runtime->gpuctx));
 
+#ifdef __linux__
+  if (mixar_drag_owner == ghost_window) {
+    mixar_drag_owner = nullptr;
+  }
+#endif
   wm_draw_mixar_glass_free(win);
 
   /* Delete local GPU context. */
-  GPU_context_discard(static_cast<GPUContext *>(win->runtime->gpuctx));
+  {
+    Mixar_StallScope scope("window_close", "context_discard");
+    GPU_context_discard(static_cast<GPUContext *>(win->runtime->gpuctx));
+  }
 
   g_system->disposeWindow(ghost_window);
   win->runtime->ghostwin = nullptr;
@@ -351,7 +366,10 @@ void wm_window_free(bContext *C, wmWindowManager *wm, wmWindow *win)
 
   wm_event_free_all(win);
 
-  wm_ghostwindow_destroy(wm, win);
+  {
+    Mixar_StallScope scope("window_close", "ghost_destroy");
+    wm_ghostwindow_destroy(wm, win);
+  }
 
   ED_agent_bubble_window_freed(ghostwin_freed);
 
@@ -648,6 +666,7 @@ void wm_window_close(bContext *C, wmWindowManager *wm, wmWindow *win)
   /* For regular use this will _never_ be nullptr,
    * however we may be freeing an improperly initialized window. */
   if (screen) {
+    Mixar_StallScope scope("window_close", "screen_exit");
     ED_screen_exit(C, win, screen);
   }
   const bool is_single_editor = !WM_window_is_main_top_level(win) &&
@@ -662,7 +681,7 @@ void wm_window_close(bContext *C, wmWindowManager *wm, wmWindow *win)
    * is opened, minimised, or restored — one that reliably crashes much
    * later and elsewhere (observed as a GPU-driver access violation during
    * an unrelated present/swap), not at the point of the bad access. This
-   * is the single choke point every close path (quit, save-pre purge,
+   * is the single choke point every close path (quit, pre-read purge,
    * `bpy.ops.wm.window_close()`, and the recursive child-window close
    * above) funnels through, so checking here — rather than in each
    * caller — is what actually guarantees the cache can never go stale. */
@@ -697,6 +716,24 @@ void wm_window_close(bContext *C, wmWindowManager *wm, wmWindow *win)
     Main *bmain = CTX_data_main(C);
 
     BLI_assert(BKE_workspace_layout_screen_get(layout) == screen);
+    Mixar_StallScope scope("window_close", "layout_remove");
+    if (was_agent_bubble_win && is_single_editor && screen->id.lib == nullptr &&
+        screen->id.override_library == nullptr && screen->id.properties == nullptr &&
+        screen->areabase.first()->spacetype == SPACE_AGENT_BUBBLE &&
+        BLI_listbase_is_single(&screen->areabase.first()->spacedata))
+    {
+      /* Both private layouts (including the non-temp child pill) are UI only.
+       * Relinking a screen in Main tags ALL graphs for a relations rebuild in
+       * BKE_libblock_relink_multiple, even when it has no scene dependencies.
+       * Detach first. Keep normal reference, Python, notifier and editor cleanup
+       * by passing explicit flags instead of inferring NO_UI_USER from NO_MAIN. */
+      layout->screen = nullptr;
+      id_us_min(&screen->id);
+      const bool undo_written = bmain->is_memfile_undo_written;
+      BKE_libblock_management_main_remove(bmain, screen);
+      bmain->is_memfile_undo_written = undo_written;
+      BKE_id_free_ex(nullptr, screen, LIB_ID_FREE_NO_MAIN, false);
+    }
     BKE_workspace_layout_remove(bmain, workspace, layout);
     WM_event_add_notifier(C, NC_SCREEN | ND_LAYOUTDELETE, nullptr);
   }
@@ -1164,8 +1201,15 @@ extern "C" void Mixar_WindowSetCustomDecoration(void *window_handle, int width, 
 
 extern "C" bool Mixar_WindowBeginNativeDrag(void *window_handle)
 {
-  return window_handle &&
-         static_cast<GHOST_IWindow *>(window_handle)->beginWindowDrag() == GHOST_kSuccess;
+  if (!window_handle ||
+      static_cast<GHOST_IWindow *>(window_handle)->beginWindowDrag() != GHOST_kSuccess)
+  {
+    return false;
+  }
+#ifdef __linux__
+  mixar_drag_owner = window_handle;
+#endif
+  return true;
 }
 
 extern "C" bool Mixar_WindowUpdateNativeDrag(void *window_handle)
@@ -1176,6 +1220,11 @@ extern "C" bool Mixar_WindowUpdateNativeDrag(void *window_handle)
 
 extern "C" bool Mixar_WindowEndNativeDrag(void *window_handle)
 {
+#ifdef __linux__
+  if (window_handle == mixar_drag_owner) {
+    mixar_drag_owner = nullptr;
+  }
+#endif
   return window_handle &&
          static_cast<GHOST_IWindow *>(window_handle)->endWindowDrag() == GHOST_kSuccess;
 }
@@ -1183,17 +1232,19 @@ extern "C" bool Mixar_WindowEndNativeDrag(void *window_handle)
 #ifdef __linux__
 static void mixar_pump_native_window_drags(wmWindowManager *wm)
 {
-  if (wm == nullptr) {
+  if (!mixar_drag_owner || !wm) {
     return;
   }
-  /* XTest/xdotool XI2 motion often never becomes MOUSEMOVE after begin
-   * ungrabs the implicit button grab. The idle loop still runs every
-   * few milliseconds; XQueryPointer follows the server pointer. */
+  /* The X11 window manager may consume motion and release after a grab. */
   for (wmWindow &win : wm->windows) {
-    if (win.runtime && win.runtime->ghostwin) {
-      Mixar_WindowUpdateNativeDrag(win.runtime->ghostwin);
+    if (win.runtime && win.runtime->ghostwin == mixar_drag_owner) {
+      if (!Mixar_WindowUpdateNativeDrag(win.runtime->ghostwin)) {
+        mixar_drag_owner = nullptr;
+      }
+      return;
     }
   }
+  mixar_drag_owner = nullptr;
 }
 #endif
 
@@ -1367,6 +1418,7 @@ static void wm_window_ghostwindow_add(wmWindowManager *wm,
     wm_window_set_drawable(wm, win, false);
 
     win->runtime->ghostwin = ghost_window;
+    wm_glass_placement_changed();
     ghost_window->setUserData(win); /* Pointer back. */
 
     wm_window_ensure_eventstate(win);
@@ -2238,6 +2290,7 @@ static bool ghost_event_proc(const GHOST_IEvent *ghost_event, GHOST_TUserDataPtr
 
   switch (type) {
     case GHOST_kEventWindowDeactivate: {
+      wm_glass_placement_changed();
       wm_window_update_eventstate_modifiers_clear(wm, win, event_time_ms);
 
       wm_event_add_ghostevent(wm, win, type, data, event_time_ms);
@@ -2246,6 +2299,7 @@ static bool ghost_event_proc(const GHOST_IEvent *ghost_event, GHOST_TUserDataPtr
       break;
     }
     case GHOST_kEventWindowActivate: {
+      wm_glass_placement_changed();
       /* Ensure the event state matches modifiers (window was inactive). */
       wm_window_update_eventstate_modifiers(wm, win, event_time_ms);
 
@@ -2289,16 +2343,33 @@ static bool ghost_event_proc(const GHOST_IEvent *ghost_event, GHOST_TUserDataPtr
       break;
     }
     case GHOST_kEventWindowUpdate: {
+#ifdef __linux__
+      wm_glass_window_exposed(win);
+#endif
       if (G.debug & G_DEBUG_EVENTS) {
         printf("%s: ghost redraw %d\n", __func__, win->winid);
       }
 
+      /* An expose of the island does not invalidate the viewport behind it.
+       * NC_WINDOW is broadcast even when the sender supplied a window. */
+      if (Mixar_window_has_agent_bubble(win)) {
+        bScreen *screen = WM_window_get_active_screen(win);
+        screen->do_draw = true;
+        for (ScrArea &area : screen->areabase) {
+          ED_area_tag_redraw(&area);
+        }
+        for (ARegion &region : screen->regionbase) {
+          ED_region_tag_redraw(&region);
+        }
+        break;
+      }
       wm_window_make_drawable(wm, win);
       WM_event_add_notifier_ex(wm, win, NC_WINDOW, nullptr);
 
       break;
     }
     case GHOST_kEventWindowUpdateDecor: {
+      wm_glass_placement_changed();
       if (G.debug & G_DEBUG_EVENTS) {
         printf("%s: ghost redraw decor %d\n", __func__, win->winid);
       }
@@ -2317,6 +2388,7 @@ static bool ghost_event_proc(const GHOST_IEvent *ghost_event, GHOST_TUserDataPtr
     }
     case GHOST_kEventWindowSize:
     case GHOST_kEventWindowMove: {
+      wm_glass_placement_changed();
       GHOST_TWindowState state = ghost_window->getState();
       win->windowstate = state;
 
@@ -2375,11 +2447,23 @@ static bool ghost_event_proc(const GHOST_IEvent *ghost_event, GHOST_TUserDataPtr
           if (!move_only) {
             wm_window_make_drawable(wm, win);
             BKE_icon_changed(screen->id.icon_id);
-            WM_event_add_notifier_ex(wm, win, NC_SCREEN | NA_EDITED, nullptr);
-            WM_event_add_notifier_ex(wm, win, NC_WINDOW | NA_EDITED, nullptr);
+            if (Mixar_window_has_agent_bubble(win)) {
+              /* A screen reference scopes refresh to this window's layout. */
+              WM_event_add_notifier_ex(
+                  wm, win, NC_SCREEN | NA_EDITED, WM_window_get_active_screen(win));
+            }
+            else {
+              WM_event_add_notifier_ex(wm, win, NC_SCREEN | NA_EDITED, nullptr);
+              WM_event_add_notifier_ex(wm, win, NC_WINDOW | NA_EDITED, nullptr);
+            }
           }
 
 #if defined(__APPLE__) || defined(WIN32)
+          if (BubbleOpenScope::depth && Mixar_window_has_agent_bubble(win)) {
+            /* The size and layout notifier above suffice for a programmatic
+             * setup. The outer event pass will present the completed pair. */
+            break;
+          }
           /* MACOS and WIN32 don't return to the main-loop while resize. */
           int dummy_sleep_ms = 0;
           g_mixar_resize_dispatch_depth++;
@@ -2398,6 +2482,7 @@ static bool ghost_event_proc(const GHOST_IEvent *ghost_event, GHOST_TUserDataPtr
     }
 
     case GHOST_kEventWindowDPIHintChanged: {
+      wm_glass_placement_changed();
       WM_window_dpi_set_userdef(win);
       /* Font's are stored at each DPI level, without this we can easy load 100's of fonts. */
       BLF_cache_clear();

@@ -30,6 +30,7 @@
 #include "BLI_system.hh"
 #include BLI_SYSTEM_PID_H /* getpid */
 #include "BLI_threads.hh"
+#include "BLI_mixar_open_profile.hh"
 #include "BLI_time.hh"
 
 #include "BKE_appdir.hh"
@@ -330,7 +331,7 @@ void write_record(const bContext *C, double total_ms)
 {
   g_mon.records++;
 
-  char line[2048];
+  char line[3072];
   size_t len = 0;
 
   char stamp[32];
@@ -384,6 +385,17 @@ void write_record(const bContext *C, double total_ms)
                              g_mon.kinds[i].kind,
                              g_mon.kinds[i].count);
   }
+  if (mixar_open::profile.recorded) {
+    len += BLI_snprintf_rlen(line + len, sizeof(line) - len, "},\"open_ms\":{");
+    for (int i = 0; i < mixar_open::Count; ++i) {
+      len += BLI_snprintf_rlen(line + len,
+                               sizeof(line) - len,
+                               "%s\"%s\":%.0f",
+                               i ? "," : "",
+                               mixar_open::names[i],
+                               1000.0 * mixar_open::profile.seconds[i]);
+    }
+  }
   len += BLI_snprintf_rlen(line + len, sizeof(line) - len, "}}\n");
   if (len >= sizeof(line)) {
     /* Truncated: keep the line parseable by dropping it entirely. */
@@ -412,6 +424,13 @@ void Mixar_stall_iteration_begin()
 {
   if (!g_mon.configured) {
     configure();
+    mixar_open::profile.enabled = g_mon.enabled || g_mon.print || (G.debug & G_DEBUG_WM);
+  }
+  if (mixar_open::profile.recorded) {
+    for (double &seconds : mixar_open::profile.seconds) {
+      seconds = 0;
+    }
+    mixar_open::profile.recorded = false;
   }
   g_iteration.fetch_add(1, std::memory_order_relaxed);
   const double now = BLI_time_now_seconds();
@@ -472,6 +491,14 @@ void Mixar_stall_scope_pop(int index)
   }
   const Scope &scope = g_mon.stack[index];
   const double ms = (BLI_time_now_seconds() - scope.start) * 1000.0;
+  if (mixar_open::profile.in_view && STREQ(scope.kind, "viewport")) {
+    if (STREQ(scope.name, "object_sync")) {
+      mixar_open::profile.seconds[mixar_open::Sync] += ms * 0.001;
+    }
+    else if (STREQ(scope.name, "extract_wait")) {
+      mixar_open::profile.seconds[mixar_open::ExtractWait] += ms * 0.001;
+    }
+  }
   g_mon.scopes_total++;
   count_kind(scope.kind);
   record_top(scope, ms);

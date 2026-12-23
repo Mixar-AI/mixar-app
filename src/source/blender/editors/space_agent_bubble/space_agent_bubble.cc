@@ -44,6 +44,7 @@
 #include "ED_moodboard_attachment.hh"
 
 #include "WM_api.hh"
+#include "wm_draw_mixar_glass.hh"
 #include "WM_keymap.hh"
 #include "WM_types.hh"
 
@@ -84,6 +85,7 @@
 #include "ED_mixie_chat_asset_picker.hh"
 
 #include "agent_bubble_glass.hh"
+#include "wm_bubble_open.hh"
 #include "agent_bubble_intern.hh"
 #include "agent_bubble_references.hh"
 #include "agent_bubble_size.hh"
@@ -1167,8 +1169,8 @@ static void agent_bubble_island_region_draw(const bContext *C, ARegion *region)
   /* Pane tabs: the card shows the queue / a generation pane instead of the
    * chat (Agent and Add-on both take the chat path below). */
   {
-    AgentIslandState tab_probe;
-    agent_ui_state_gather(C, &tab_probe);
+    AgentIslandState tab_probe{};
+    agent_ui_tab_probe(C, &tab_probe);
     if (!agent_ui_tab_shows_chat(AgentTabId(tab_probe.active_tab))) {
       /* The transcript is not drawn below, so its per-message rects would
        * otherwise stay live over the pane that replaced it — the chat's hit
@@ -1801,7 +1803,7 @@ static void agent_bubble_request_resize(const bContext *C, int target_height, in
   g_bubble_pending_resize_height = target_height;
   g_bubble_pending_resize_floor = height_floor;
   /* Only appends to the WM notifier queue — safe from a draw callback. */
-  WM_event_add_notifier(C, NC_WINDOW, nullptr);
+  WM_event_add_notifier(C, NC_SPACE | ND_SPACE_AGENT_BUBBLE, nullptr);
 }
 #endif
 
@@ -2595,6 +2597,7 @@ static bool agent_bubble_repair_existing_windows(bContext *C)
         Mixar_WindowSetParentPlain(win->runtime->ghostwin, g_host_ghostwin);
       }
       Mixar_WindowOrderFront(win->runtime->ghostwin);
+      wm_glass_placement_changed();
 #endif
       /* Snap the bubble back to the host's centre-bottom so the
        * "Open Agent" button always brings it to a predictable location
@@ -2702,7 +2705,7 @@ wmWindow *ED_agent_bubble_host_window_get(wmWindowManager *wm)
  *
  * `wm_window_close()` (wm_window.cc) calls this itself whenever it
  * destroys a window hosting an Agent Bubble space, which is the single
- * choke point every close path funnels through (quit, save-pre purge, this
+ * choke point every close path funnels through (quit, pre-read purge, this
  * operator, plain `bpy.ops.wm.window_close()`, and the recursive
  * child-window close for the pill) — so callers don't need to call this
  * directly. #agent_bubble_close_all_windows below still calls it explicitly
@@ -2788,7 +2791,7 @@ static int agent_bubble_close_all_windows(bContext *C)
 
   /* Save the context window — wm_window_close sets CTX_wm_window to the
    * window being closed (for handler teardown), then wm_window_free nulls
-   * it.  Callers (Python save_pre, quit-dialog callback) expect a valid
+   * it.  Callers (file-read preparation, quit-dialog callback) expect a valid
    * context window after this function returns. */
   wmWindow *ctx_win = CTX_wm_window(C);
 
@@ -2836,7 +2839,7 @@ static int agent_bubble_close_all_windows(bContext *C)
   }
 #endif
 
-  /* Restore the context window so callers (Python save_pre, the quit
+  /* Restore the context window so callers (file-read preparation, the quit
    * dialog callback, wm_exit_schedule_delayed) still see a valid context
    * window.
    *
@@ -3082,7 +3085,7 @@ void agent_bubble_header_region_draw(const bContext *C, ARegion *region)
   }
 
   AgentIslandState state;
-  agent_ui_state_gather(C, &state);
+  agent_ui_state_gather(C, &state, /*pill=*/true);
   GPU_matrix_push();
   GPU_matrix_translate_2f(float(-region->winrct.xmin), float(-region->winrct.ymin));
   agent_ui_draw_status_pill(region, pill_w, pill_h, &state);
@@ -3177,6 +3180,7 @@ static void agent_bubble_island_region_draw_overlay(const bContext *C, ARegion *
 
 static wmOperatorStatus agent_bubble_show_window_exec(bContext *C, wmOperator *op)
 {
+  BubbleOpenScope opening;
   const bool start_minimised = RNA_boolean_get(op->ptr, "start_minimised");
 
   /* Stash the window the op was invoked from BEFORE WM_window_open
@@ -3195,6 +3199,7 @@ static wmOperatorStatus agent_bubble_show_window_exec(bContext *C, wmOperator *o
         invoker->runtime->ghostwin != g_pill_ghostwin)
     {
       g_host_ghostwin = invoker->runtime->ghostwin;
+      wm_glass_placement_changed();
     }
   }
 
@@ -3239,6 +3244,7 @@ static wmOperatorStatus agent_bubble_show_window_exec(bContext *C, wmOperator *o
         pill_seat_on_host();
 #ifdef __APPLE__
         Mixar_WindowOrderFront(g_pill_ghostwin);
+        wm_glass_placement_changed();
 #endif
       }
       return OPERATOR_FINISHED;
@@ -3294,7 +3300,7 @@ static wmOperatorStatus agent_bubble_show_window_exec(bContext *C, wmOperator *o
       AGENT_BUBBLE_CORNER_RADIUS);
   agent_bubble_glass_reset(win->runtime->ghostwin);
   agent_bubble_glass_request(C, win->runtime->ghostwin, false);
-  WM_event_add_notifier(C, NC_SCREEN | NA_EDITED, nullptr);
+  WM_event_add_notifier(C, NC_SCREEN | NA_EDITED, WM_window_get_active_screen(win));
   if (start_minimised) {
     return WM_operator_name_call(C, "MIXAR_OT_bubble_minimise",
                                  wm::OpCallContext::ExecDefault, nullptr, nullptr);
@@ -3591,6 +3597,7 @@ static wmOperatorStatus agent_bubble_show_window_exec(bContext *C, wmOperator *o
      * start-minimised path which hides the bubble again. */
     if (!start_minimised) {
       Mixar_WindowOrderFront(g_bubble_ghostwin);
+      wm_glass_placement_changed();
     }
 #endif
 
@@ -3634,6 +3641,7 @@ static wmOperatorStatus agent_bubble_show_window_exec(bContext *C, wmOperator *o
       }
 #endif
       Mixar_WindowOrderOut(g_bubble_ghostwin);
+      wm_glass_placement_changed();
       /* Same seat as the manual minimise path: anchored to the host (its
        * Move + Resize observers keep the pill pinned across drags within a
        * monitor, across monitors, and host resizes), or screen-snapped when
@@ -3780,6 +3788,7 @@ static wmOperatorStatus mixar_bubble_set_size_exec(bContext *C, wmOperator *op)
                               agent_bubble_collapsed_height_for_current_attachments(C));
 #  ifdef __APPLE__
   Mixar_WindowOrderFront(win->runtime->ghostwin);
+  wm_glass_placement_changed();
 #  endif
 #elif defined(__linux__)
   if (g_bubble_minimised) {
@@ -4214,6 +4223,7 @@ static void minimise_anim_finish(void *user_data)
     }
 #endif
     Mixar_WindowOrderOut(g_bubble_ghostwin);
+    wm_glass_placement_changed();
     Mixar_WindowSetAlpha(g_bubble_ghostwin, 1.0f);
   }
 }
@@ -4393,10 +4403,31 @@ static void linux_bubble_sync_transition(bContext *C)
     g_linux_transition_stable_ticks = 0;
     Mixar_WindowSetNativeSize(g_bubble_ghostwin, g_linux_transition_width,
                              g_linux_transition_height);
-    WM_event_add_notifier(C, NC_SCREEN | NA_EDITED, nullptr);
+    for (wmWindow &win : CTX_wm_manager(C)->windows) {
+      if (win.runtime->ghostwin == g_bubble_ghostwin) {
+        WM_event_add_notifier(C, NC_SCREEN | NA_EDITED, WM_window_get_active_screen(&win));
+        break;
+      }
+    }
   }
   else if (++g_linux_transition_stable_ticks >= 3) {
     g_linux_transition_width = 0;
+  }
+}
+
+void ED_agent_bubble_transition_tick(bContext *C)
+{
+  /* Only Wayland configure delivery needs retries. The stored target is
+   * cleared on convergence and teardown. No Python dispatch at rest. */
+  if (!g_bubble_ghostwin || !g_linux_transition_width) {
+    return;
+  }
+  static double next = 0;
+  const double now = BLI_time_now_seconds();
+  if (now >= next) {
+    next = now + 0.1;
+    linux_bubble_sync_transition(C);
+    agent_bubble_composer_focus_tick(C, g_bubble_ghostwin, g_bubble_minimised);
   }
 }
 
@@ -4485,7 +4516,7 @@ static wmOperatorStatus linux_bubble_set_minimised(bContext *C, bool minimised)
   Mixar_WindowMakeKey(minimised ? g_host_ghostwin : g_bubble_ghostwin);
   screen->do_refresh = true;
   ED_area_tag_redraw(area);
-  WM_event_add_notifier(C, NC_SCREEN | NA_EDITED, nullptr);
+  WM_event_add_notifier(C, NC_SCREEN | NA_EDITED, screen);
   if (minimised) {
     agent_bubble_composer_focus_tick(C, g_bubble_ghostwin, true);
   }
@@ -4667,6 +4698,7 @@ static wmOperatorStatus mixar_bubble_restore_exec(bContext *C, wmOperator * /*op
 
   /* Show the bubble (now it already has an owner). */
   Mixar_WindowOrderFront(g_bubble_ghostwin);
+  wm_glass_placement_changed();
 #ifdef __APPLE__
   /* Entrance: rise into the seat while fading in — position-only animation,
    * so Blender never re-layouts mid-flight. */
@@ -4789,6 +4821,7 @@ static wmOperatorStatus mixar_bubble_toggle_expand_exec(bContext *C, wmOperator 
   bubble_set_min_content_size(g_bubble_ghostwin, collapsed_height);
 #ifdef __APPLE__
   Mixar_WindowOrderFront(g_bubble_ghostwin);
+  wm_glass_placement_changed();
 #endif
   g_bubble_expanded = !g_bubble_expanded;
   return OPERATOR_FINISHED;

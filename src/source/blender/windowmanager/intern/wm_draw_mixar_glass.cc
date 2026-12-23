@@ -16,12 +16,17 @@
 #if defined(WIN32) || defined(__linux__)
 
 #  include "wm_draw_mixar_glass_sync.hh"
-
+#  include "wm_glass_crop.hh"
+#  include "GPU_mixar_crop.hh"
+#  include "WM_stall_monitor.hh"
+#  include "wm_glass_schedule.hh"
+#  include "BLI_time.hh"
 #  include <map>
 #  include <algorithm>
 #  include <cmath>
-
 #  include "BKE_screen.hh"
+#  include "BKE_global.hh"
+#  include <cstdio>
 #  include "BLI_listbase.hh"
 #  include "DNA_screen_types.h"
 #  include "DNA_space_enums.h"
@@ -39,6 +44,7 @@
 #  include "WM_api.hh"
 
 #ifdef WIN32
+extern "C" bool Mixar_TakeWindowPlacementChange();
 extern "C" bool Mixar_WindowIsVisible(void *window_handle);
 #endif
 
@@ -46,6 +52,11 @@ namespace blender {
 namespace {
 
 struct HostBackdrop {
+  GlassCrop requested, crop;
+  GHOST_Rect bounds;
+  bool measured = false, visible = false;
+  int2 extent = int2(0);
+  bool dirty = false, transient = false, ready = false;
   GPUOffScreen *capture = nullptr;
   gpu::Texture *blurred = nullptr;
 };
@@ -54,7 +65,12 @@ struct HostBackdrop {
  * A file load can replace wmWindow while retaining its GPU context. Key these
  * resources by that stable identity so its eventual teardown releases them. */
 std::map<GPUContext *, HostBackdrop> host_backdrops;
-std::map<GPUContext *, GHOST_Rect> consumer_bounds;
+struct Placement {
+  GPUContext *host;
+  GHOST_Rect offset;
+};
+std::map<GPUContext *, Placement> consumer_bounds;
+GlassSchedule placement_schedule;
 MixarGlassSync glass_sync;
 
 GPUContext *window_context(const wmWindow *win)
@@ -129,38 +145,47 @@ void release_backdrop(HostBackdrop &backdrop)
   if (backdrop.blurred != nullptr) {
     GPU_texture_free(backdrop.blurred);
   }
-  backdrop = {};
+  backdrop.capture = nullptr;
+  backdrop.blurred = nullptr;
+  backdrop.ready = false;
 }
 
-bool has_consumers(wmWindowManager *wm, wmWindow *host, const bool tag_redraw)
+void redraw_consumers(wmWindowManager *wm, wmWindow *host)
 {
-  bool found = false;
   for (wmWindow &win : wm->windows) {
-    if (&win != host && is_glass_window(&win) && is_visible(&win) &&
-        host_window(wm, &win) == host)
+    const auto child = consumer_bounds.find(window_context(&win));
+    if (child != consumer_bounds.end() && child->second.host == window_context(host) &&
+        WM_window_get_active_screen(&win))
     {
-      found = true;
-      if (tag_redraw) {
-        WM_window_get_active_screen(&win)->do_draw = true;
+      if (G.debug & G_DEBUG_EVENTS) {
+        printf("Mixar island screen source=host_capture\n");
       }
+      WM_window_get_active_screen(&win)->do_draw = true;
     }
   }
-  return found;
 }
 
 void capture_host(wmWindowManager *wm, wmWindow *win)
 {
-  if (!has_consumers(wm, win, false)) {
+  const auto found = host_backdrops.find(window_context(win));
+  if (found == host_backdrops.end() || !found->second.dirty) {
     return;
   }
-  const int2 size = WM_window_native_pixel_size(win);
-  if (size.x <= 0 || size.y <= 0) {
+  HostBackdrop &backdrop = found->second;
+  const GlassCrop rect = backdrop.requested;
+  const int2 size(rect.width(), rect.height());
+  backdrop.ready = false;
+  if (!rect.valid() || WM_window_native_pixel_size(win) != backdrop.extent) {
     return;
   }
-  /* Order shared blur scratch and every previous texture reader, including
-   * consumers that have since switched hosts or become hidden. */
-  glass_sync.wait();
-  HostBackdrop &backdrop = host_backdrops[window_context(win)];
+  /* On allocation failure retry at the next real host repaint, without
+   * continuously forcing new frames under memory pressure. */
+  backdrop.crop = rect;
+  Mixar_StallScope capture_scope("gpu", "glass_crop");
+  {
+    Mixar_StallScope wait_scope("gpu", "glass_writer_wait");
+    glass_sync.wait();
+  }
   gpu::FrameBuffer *window_fb = GPU_framebuffer_active_get();
   int viewport[4], scissor[4];
   GPU_viewport_size_get_i(viewport);
@@ -187,11 +212,11 @@ void capture_host(wmWindowManager *wm, wmWindow *win)
     GPU_offscreen_viewport_data_get(
         backdrop.capture, &capture_fb, &capture_texture, &depth_texture);
     GPU_scissor(0, 0, size.x, size.y);
-    GPU_framebuffer_blit(window_fb, 0, capture_fb, 0, GPU_COLOR_BIT);
+    const bool copied = GPU_mixar_color_crop(window_fb, capture_fb, rect.x, rect.y);
     GPU_framebuffer_bind(window_fb);
 
     ui::MixarGlassSource source;
-    source.texture = capture_texture;
+    source.texture = copied ? capture_texture : nullptr;
     source.width = size.x;
     source.height = size.y;
     source.rect = {0, size.x, 0, size.y};
@@ -218,7 +243,8 @@ void capture_host(wmWindowManager *wm, wmWindow *win)
       if (backdrop.blurred != nullptr) {
         /* The blur kit's texture is scratch space. Retain this host's result. */
         GPU_texture_copy(backdrop.blurred, blurred.texture);
-        has_consumers(wm, win, true);
+        backdrop.ready = true;
+        redraw_consumers(wm, win);
       }
     }
   }
@@ -239,12 +265,15 @@ void draw_solid(const int2 size, const float value)
   immUnbindProgram();
 }
 
-void composite_backdrop(wmWindowManager *wm, wmWindow *win)
+void composite_backdrop(wmWindowManager * /*wm*/, wmWindow *win)
 {
-  wmWindow *host = host_window(wm, win);
-  const auto found = host_backdrops.find(window_context(host));
-  gpu::Texture *texture = found == host_backdrops.end() ? nullptr : found->second.blurred;
+  const auto child = consumer_bounds.find(window_context(win));
+  const auto found = child == consumer_bounds.end() ? host_backdrops.end() :
+                                                      host_backdrops.find(child->second.host);
+  gpu::Texture *texture = found != host_backdrops.end() && found->second.ready ?
+                              found->second.blurred : nullptr;
   if (texture != nullptr) {
+    Mixar_StallScope scope("gpu", "glass_reader_wait");
     glass_sync.wait();
   }
   const int2 size = WM_window_native_pixel_size(win);
@@ -265,18 +294,21 @@ void composite_backdrop(wmWindowManager *wm, wmWindow *win)
   GPU_color_mask(true, true, true, true);
   GPU_blend(GPU_BLEND_ALPHA_UNDER_PREMUL);
 
-  if (texture != nullptr && host != nullptr && host->runtime->ghostwin != nullptr) {
-    const GHOST_Rect host_rect = client_bounds(host);
-    const GHOST_Rect rect = client_bounds(win);
+  if (texture != nullptr) {
+    const GHOST_Rect &host_rect = found->second.bounds;
+    const GHOST_Rect &rect = child->second.offset;
     const float host_width = float(host_rect.getWidth());
     const float host_height = float(host_rect.getHeight());
     if (host_width > 0.0f && host_height > 0.0f) {
       /* Native bounds are physical desktop pixels with a top-left origin.
        * UVs are bottom-left. Ratios also handle different monitor DPI scales. */
-      const float u0 = float(rect.l_ - host_rect.l_) / host_width;
-      const float u1 = float(rect.r_ - host_rect.l_) / host_width;
-      const float v0 = float(host_rect.b_ - rect.b_) / host_height;
-      const float v1 = float(host_rect.b_ - rect.t_) / host_height;
+      const GlassCrop &crop = found->second.crop;
+      const float sx = found->second.extent.x / host_width;
+      const float sy = found->second.extent.y / host_height;
+      const float u0 = crop.u(rect.l_ * sx);
+      const float u1 = crop.u(rect.r_ * sx);
+      const float v0 = crop.v(-rect.b_ * sy);
+      const float v1 = crop.v(-rect.t_ * sy);
       GPUVertFormat *format = immVertexFormat();
       const uint pos = GPU_vertformat_attr_add(format, "pos", gpu::VertAttrType::SFLOAT_32_32);
       const uint uv = GPU_vertformat_attr_add(format, "texCoord", gpu::VertAttrType::SFLOAT_32_32);
@@ -300,8 +332,7 @@ void composite_backdrop(wmWindowManager *wm, wmWindow *win)
   }
   /* Fill any missing host/alpha with charcoal; preserve already drawn UI. */
   draw_solid(size, 0.07f);
-  /* On Windows, rounded HWND regions clip the exterior. Interior presents opaque
-   * regardless of the parent framebuffer's alpha convention. */
+  /* Rounded HWND regions clip the exterior. Present an opaque interior. */
   GPU_blend(GPU_BLEND_NONE);
   GPU_color_mask(false, false, false, true);
   draw_solid(size, 0.0f);
@@ -321,84 +352,23 @@ void composite_backdrop(wmWindowManager *wm, wmWindow *win)
 }  // namespace
 
 #ifdef __linux__
-static void clip_linux_window_corners(wmWindow *win)
-{
-  const auto *ghost = static_cast<GHOST_IWindow *>(win->runtime->ghostwin);
-  if (!ghost || !ghost->supportsTransparentRendering() || ghost->getWindowCornerRadius() <= 0) {
-    return;
-  }
-  const int2 size = WM_window_native_pixel_size(win);
-  const int radius = std::min(int(std::round(ghost->getWindowCornerRadius())),
-                              std::min(size.x, size.y) / 2);
-  /* Clip AFTER the host frost, otherwise that pass fills the transparent
-   * corners again. Wayland consumes this alpha; X11 additionally clips input
-   * and presentation using its native window shape. */
-  const GPUBlend blend = GPU_blend_get();
-  const GPUDepthTest depth = GPU_depth_test_get();
-  const GPUWriteMask mask = GPU_write_mask_get();
-  int scissor[4];
-  GPU_scissor_get(scissor);
-  GPU_scissor(0, 0, size.x, size.y);
-  GPU_matrix_push();
-  GPU_matrix_push_projection();
-  GPU_matrix_identity_set();
-  GPU_matrix_ortho_set(0, float(size.x), 0, float(size.y), -1, 1);
-  GPU_depth_test(GPU_DEPTH_NONE);
-  GPU_depth_mask(false);
-  GPU_color_mask(true, true, true, true);
-  GPU_blend(GPU_BLEND_NONE);
-  GPUVertFormat *format = immVertexFormat();
-  const uint pos = GPU_vertformat_attr_add(format, "pos", gpu::VertAttrType::SFLOAT_32_32);
-  immBindBuiltinProgram(GPU_SHADER_3D_UNIFORM_COLOR);
-  immUniformColor4f(0, 0, 0, 0);
-  for (int y = 0; y < radius; y++) {
-    const float dy = radius - (y + 0.5f);
-    const int inset = int(std::ceil(radius - std::sqrt(radius * radius - dy * dy) - 0.5f));
-    if (inset > 0) {
-      immRectf(pos, 0, y, inset, y + 1);
-      immRectf(pos, size.x - inset, y, size.x, y + 1);
-      immRectf(pos, 0, size.y - y - 1, inset, size.y - y);
-      immRectf(pos, size.x - inset, size.y - y - 1, size.x, size.y - y);
-    }
-  }
-  immUnbindProgram();
-  GPU_matrix_pop_projection();
-  GPU_matrix_pop();
-  GPU_write_mask(mask);
-  GPU_depth_test(depth);
-  GPU_blend(blend);
-  GPU_scissor(scissor[0], scissor[1], scissor[2], scissor[3]);
-}
+#  include "wm_glass_corners.inc"
 #endif
 
-void wm_draw_mixar_glass_update(wmWindowManager *wm)
+void wm_glass_placement_changed()
 {
-  for (wmWindow &win : wm->windows) {
-    if (!is_glass_window(&win) || !is_visible(&win)) {
-      consumer_bounds.erase(window_context(&win));
-      continue;
-    }
-    wmWindow *host = host_window(wm, &win);
-    if (host == nullptr || !is_visible(host)) {
-      continue;
-    }
-    const auto capture = host_backdrops.find(window_context(host));
-    if (capture == host_backdrops.end() || capture->second.blurred == nullptr) {
-      WM_window_get_active_screen(host)->do_draw = true;
-    }
-    const GHOST_Rect current = client_bounds(&win);
-    const auto old = consumer_bounds.find(window_context(&win));
-    if (old == consumer_bounds.end()) {
-      /* The host may have changed while every glass window was hidden. */
-      WM_window_get_active_screen(host)->do_draw = true;
-    }
-    if (old == consumer_bounds.end() || old->second.l_ != current.l_ ||
-        old->second.t_ != current.t_ || old->second.r_ != current.r_ ||
-        old->second.b_ != current.b_)
-    {
-      consumer_bounds[window_context(&win)] = current;
-      WM_window_get_active_screen(&win)->do_draw = true;
-    }
+  placement_schedule.dirty = true;
+}
+
+#include "wm_glass_placement.inc"
+
+void wm_glass_begin(wmWindowManager *wm, wmWindow *win)
+{
+  const auto found = host_backdrops.find(window_context(win));
+  if (found != host_backdrops.end() && found->second.requested.valid()) {
+    HostBackdrop &b = found->second;
+    const bool previous = b.transient;
+    b.dirty = wm_glass_damage(wm, win, b.requested, b.transient) || previous || !b.ready;
   }
 }
 
@@ -417,15 +387,27 @@ void wm_draw_mixar_glass(wmWindowManager *wm, wmWindow *win)
 
 void wm_draw_mixar_glass_free(wmWindow *win)
 {
-  /* Teardown participates in the same chain before freeing shared textures. */
-  glass_sync.wait();
+  wm_glass_placement_changed();
   consumer_bounds.erase(window_context(win));
+  for (auto it = consumer_bounds.begin(); it != consumer_bounds.end();) {
+    if (it->second.host == window_context(win)) {
+      it = consumer_bounds.erase(it);
+    }
+    else {
+      ++it;
+    }
+  }
   const auto found = host_backdrops.find(window_context(win));
+  /* GL readers already flushed a shareable fence after sampling. Only an
+   * owner freeing textures must consume it. Leave it for the next user. */
+  if (found == host_backdrops.end() && GPU_backend_get_type() == GPU_BACKEND_OPENGL) {
+    return;
+  }
+  glass_sync.wait();
   if (found != host_backdrops.end()) {
     release_backdrop(found->second);
     host_backdrops.erase(found);
-    /* The shared blur scratch also owns FBOs in this context. Drop it before
-     * that context dies; other live hosts retain their own blurred textures. */
+    /* Shared blur scratch owns FBOs here. Other hosts keep their own textures. */
     ui::mixar_glass_free();
   }
   if (!host_backdrops.empty()) {
@@ -439,6 +421,7 @@ void wm_draw_mixar_glass_free(wmWindow *win)
 #else
 
 namespace blender {
+void wm_glass_placement_changed() {}
 void wm_draw_mixar_glass_update(wmWindowManager * /*wm*/) {}
 void wm_draw_mixar_glass(wmWindowManager * /*wm*/, wmWindow * /*win*/) {}
 void wm_draw_mixar_glass_free(wmWindow * /*win*/) {}

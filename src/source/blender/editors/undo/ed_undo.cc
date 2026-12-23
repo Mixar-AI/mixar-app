@@ -31,6 +31,7 @@
 #include "BKE_report.hh"
 #include "BKE_scene.hh"
 #include "BKE_screen.hh"
+#include "BKE_undo_profile.hh"
 #include "BKE_undo_system.hh"
 #include "BKE_undo_tabs.hh"
 #include "BLI_map.hh"
@@ -38,6 +39,7 @@
 #include "BLI_vector.hh"
 #include "BLT_translation.hh"
 #include "ED_mixar_undo.hh"
+#include "WM_stall_monitor.hh"
 #include "UI_interface_icons.hh"
 
 #include <string>
@@ -182,6 +184,7 @@ static void ed_undo_note_pushed_step(wmWindowManager *wm, const eUndoPushReturn 
  * whatever the context is in), nullptr keeps the context's choice. */
 static eUndoPushReturn ed_undo_push_ex(bContext *C, const char *str, UndoEncodeHints hints, const UndoType *type)
 {
+  Mixar_StallScope push_scope("undo", "editor push");
   CLOG_INFO(&LOG, "Push '%s'", str);
   WM_file_tag_modified();
 
@@ -192,6 +195,21 @@ static eUndoPushReturn ed_undo_push_ex(bContext *C, const char *str, UndoEncodeH
      * Otherwise it must never be nullptr, even when undo is disabled. */
     if (wm->runtime->undo_stack == nullptr) {
       return UNDO_PUSH_RET_FAILURE;
+    }
+  }
+
+  /* Finish an outstanding stroke under its original identity. Still push the
+   * new tab's checkpoint, otherwise the stroke silently consumes that edit. */
+  UndoStack *stack = wm->runtime->undo_stack;
+  if (stack->step_init && BKE_undo_tabs_enabled() &&
+      stack->step_init->mixar_tab_uid != BKE_undo_tabs_push_tab(C))
+  {
+    /* Cover internal pre/post memfiles too, before they trim redo branches. */
+    const uint32_t saved = BKE_undo_tabs_push_override_set(stack->step_init->mixar_tab_uid);
+    const eUndoPushReturn closed = BKE_undosys_step_push(stack, C, str, UndoEncodeHints::None);
+    BKE_undo_tabs_push_override_set(saved);
+    if (!(closed & UNDO_PUSH_RET_SUCCESS)) {
+      return closed;
     }
   }
 
@@ -218,6 +236,7 @@ static eUndoPushReturn ed_undo_push_ex(bContext *C, const char *str, UndoEncodeH
   if (wm->runtime->undo_stack->step_active &&
       (wm->runtime->undo_stack->step_active->next == nullptr))
   {
+    Mixar_StallScope scope("undo", "step limit");
     BKE_undosys_stack_limit_steps_and_memory(wm->runtime->undo_stack, steps - 1, 0);
   }
 
@@ -228,6 +247,7 @@ static eUndoPushReturn ed_undo_push_ex(bContext *C, const char *str, UndoEncodeH
 
   if (U.undomemory != 0) {
     const size_t memory_limit = size_t(U.undomemory) * 1024 * 1024;
+    Mixar_StallScope scope("undo", "memory limit");
     BKE_undosys_stack_limit_steps_and_memory(wm->runtime->undo_stack, -1, memory_limit);
   }
 
@@ -239,7 +259,10 @@ static eUndoPushReturn ed_undo_push_ex(bContext *C, const char *str, UndoEncodeH
     WM_main_add_notifier(NC_WM | ND_LIB_OVERRIDE_CHANGED, nullptr);
   }
   /* MIXAR-node-select-undo begin */
-  ed_undo_note_pushed_step(wm, push_retval);
+  {
+    Mixar_StallScope scope("undo", "Mixar node selection");
+    ed_undo_note_pushed_step(wm, push_retval);
+  }
   /* MIXAR-node-select-undo end */
   return push_retval;
 }
@@ -269,8 +292,10 @@ static void ed_undo_step_pre(bContext *C,
 
   /* undo during jobs are running can easily lead to freeing data using by jobs,
    * or they can just lead to freezing job in some other cases */
+  UndoProfile timing;
   ED_preview_kill_jobs_for_undo(wm, bmain);
   WM_jobs_kill_all(wm);
+  timing.mark("stop_jobs");
 
   if (G.debug & G_DEBUG_IO) {
     if (bmain->lock != nullptr) {
@@ -286,6 +311,7 @@ static void ed_undo_step_pre(bContext *C,
     wm->op_undo_depth++;
     BKE_callback_exec_id(
         bmain, &scene->id, (undo_dir == STEP_UNDO) ? BKE_CB_EVT_UNDO_PRE : BKE_CB_EVT_REDO_PRE);
+    timing.mark("pre_callbacks");
     wm->op_undo_depth--;
   }
 }
@@ -423,12 +449,15 @@ static void ed_undo_step_post(bContext *C,
   Main *bmain = CTX_data_main(C);
   Scene *scene = CTX_data_scene(C);
 
+  UndoProfile timing;
   ed_undo_free_unshown_depsgraphs(bmain, wm);
+  timing.mark("hidden_graphs");
   /* App-Handlers (post). */
   {
     wm->op_undo_depth++;
     BKE_callback_exec_id(
         bmain, &scene->id, (undo_dir == STEP_UNDO) ? BKE_CB_EVT_UNDO_POST : BKE_CB_EVT_REDO_POST);
+    timing.mark("post_callbacks");
     wm->op_undo_depth--;
   }
 
@@ -450,6 +479,7 @@ static void ed_undo_step_post(bContext *C,
   WM_toolsystem_refresh_screen_all(bmain);
 
   asset::list::storage_tag_main_data_dirty();
+  timing.mark("refresh_tools");
 
   if (CLOG_CHECK(&LOG, CLG_LEVEL_DEBUG)) {
     BKE_undosys_print(wm->runtime->undo_stack);
@@ -476,6 +506,7 @@ static wmOperatorStatus ed_undo_step_direction(bContext *C,
    * walk that tab's own history and restore only its datablocks. The classic
    * document-wide walk stays for a window on no tab (and for the explicit
    * "Undo whole document" of M4). */
+  UndoProfile timing;
   const uint32_t tab = per_tab ? ed_undo_window_tab(C) : UNDO_TAB_DOCUMENT;
   if (tab != UNDO_TAB_DOCUMENT) {
     /* Every refusal is decided before the pre step (review 2026-10-01, R3): a
@@ -490,10 +521,13 @@ static wmOperatorStatus ed_undo_step_direction(bContext *C,
       ed_undo_tab_report_refusal(C, reports, step, reason, type);
       return OPERATOR_CANCELLED;
     }
+    timing.mark("tab_preflight");
     ed_undo_step_pre(C, wm, step, reports);
+    timing.mark("pre_inclusive");
     const bool ok = (step == STEP_UNDO) ?
                         BKE_undosys_tab_step_undo(wm->runtime->undo_stack, C, tab, &reason) :
                         BKE_undosys_tab_step_redo(wm->runtime->undo_stack, C, tab, &reason);
+    timing.mark("walk_inclusive");
     if (!ok) {
       ed_undo_tab_report_refusal(C, reports, step, reason, RPT_INFO);
       return OPERATOR_CANCELLED;
@@ -501,11 +535,11 @@ static wmOperatorStatus ed_undo_step_direction(bContext *C,
   }
   else {
     ed_undo_step_pre(C, wm, step, reports);
-    if (step == STEP_UNDO) {
-      BKE_undosys_step_undo(wm->runtime->undo_stack, C);
-    }
-    else {
-      BKE_undosys_step_redo(wm->runtime->undo_stack, C);
+    const bool ok = step == STEP_UNDO ? BKE_undosys_step_undo(wm->runtime->undo_stack, C) :
+                                       BKE_undosys_step_redo(wm->runtime->undo_stack, C);
+    if (!ok) {
+      BKE_report(reports, RPT_WARNING, "Could not restore the undo step");
+      return OPERATOR_CANCELLED;
     }
   }
 
@@ -589,7 +623,10 @@ static int ed_undo_step_by_name(bContext *C, const char *undo_name, ReportList *
 
   ed_undo_step_pre(C, wm, undo_dir, reports);
 
-  BKE_undosys_step_load_data_ex(wm->runtime->undo_stack, C, undo_step_target, nullptr, true);
+  if (!BKE_undosys_step_load_data_ex(wm->runtime->undo_stack, C, undo_step_target, nullptr, true)) {
+    BKE_report(reports, RPT_WARNING, "Could not restore the undo step");
+    return OPERATOR_CANCELLED;
+  }
 
   ed_undo_step_post(C, wm, undo_dir, reports);
 
@@ -658,7 +695,10 @@ static int ed_undo_step_by_index(bContext *C, const int undo_index, ReportList *
 
   ed_undo_step_pre(C, wm, undo_dir, reports);
 
-  BKE_undosys_step_load_from_index(wm->runtime->undo_stack, C, undo_index);
+  if (!BKE_undosys_step_load_from_index(wm->runtime->undo_stack, C, undo_index)) {
+    BKE_report(reports, RPT_WARNING, "Could not restore the undo step");
+    return OPERATOR_CANCELLED;
+  }
 
   ed_undo_step_post(C, wm, undo_dir, reports);
 
@@ -1067,6 +1107,7 @@ UndoStack *ED_undo_stack_get()
  */
 static void ed_undo_refresh_for_op(bContext *C)
 {
+  UndoProfile timing;
   /* The "last operator" should disappear, later we can tie this with undo stack nicer. */
   WM_operator_stack_clear(CTX_wm_manager(C));
 
@@ -1074,16 +1115,21 @@ static void ed_undo_refresh_for_op(bContext *C)
   WM_event_add_mousemove(CTX_wm_window(C));
 
   ED_outliner_select_sync_from_all_tag(C);
+  timing.mark("operator_refresh");
 }
 
 static wmOperatorStatus ed_undo_exec(bContext *C, wmOperator *op)
 {
+  UndoProfile total;
+  UndoProfile timing;
   /* "last operator" should disappear, later we can tie this with undo stack nicer */
   WM_operator_stack_clear(CTX_wm_manager(C));
+  timing.mark("operator_clear");
   wmOperatorStatus ret = ed_undo_step_direction(C, STEP_UNDO, op->reports);
   if (ret & OPERATOR_FINISHED) {
     ed_undo_refresh_for_op(C);
   }
+  total.mark("operator_inclusive");
   return ret;
 }
 
@@ -1106,10 +1152,12 @@ static wmOperatorStatus ed_undo_push_exec(bContext *C, wmOperator *op)
 
 static wmOperatorStatus ed_redo_exec(bContext *C, wmOperator *op)
 {
+  UndoProfile total;
   wmOperatorStatus ret = ed_undo_step_direction(C, STEP_REDO, op->reports);
   if (ret & OPERATOR_FINISHED) {
     ed_undo_refresh_for_op(C);
   }
+  total.mark("operator_inclusive");
   return ret;
 }
 

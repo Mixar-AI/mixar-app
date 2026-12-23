@@ -34,10 +34,12 @@
 #include "BKE_scene_runtime.hh"
 #include "BKE_undo_system.hh"
 #include "BKE_undo_tabs.hh"
+#include "BKE_undo_profile.hh"
 
 #include "../depsgraph/DEG_depsgraph.hh"
 
 #include "WM_api.hh"
+#include "WM_stall_monitor.hh"
 #include "WM_types.hh"
 
 #include "ED_mesh.hh"
@@ -81,17 +83,27 @@ static bool memfile_undosys_step_encode(bContext * /*C*/, Main *bmain, UndoStep 
 {
   MemFileUndoStep *us = reinterpret_cast<MemFileUndoStep *>(us_p);
 
-  /* Important we only use 'main' from the context (see: BKE_undosys_stack_init_from_main). */
   UndoStack *ustack = ED_undo_stack_get();
 
   if (bmain->is_memfile_undo_flush_needed) {
+    Mixar_StallScope scope("undo", "Blender edit flush");
     ED_editors_flush_edits_ex(bmain, true);
   }
 
-  /* can be null, use when set. */
   MemFileUndoStep *us_prev = reinterpret_cast<MemFileUndoStep *>(
       BKE_undosys_step_find_by_type(ustack, BKE_UNDOSYS_TYPE_MEMFILE));
-  us->data = BKE_memfile_undo_encode(bmain, us_prev ? us_prev->data : nullptr);
+  {
+    Mixar_StallScope scope("undo", "memfile encode");
+    us->data = BKE_memfile_undo_encode(bmain, us_prev ? us_prev->data : nullptr);
+  }
+  if (us->data->memfile.chunks.is_empty()) {
+    BKE_memfile_undo_free(us->data);
+    us->data = nullptr;
+    bmain->is_memfile_undo_written = false;
+    bmain->use_memfile_full_barrier = true;
+    ustack->mixar_reuse_source = nullptr;
+    return false;
+  }
   us->step.data_size = us->data->undo_size;
 
   /* Store the fact that we should not re-use old data with that undo step, and reset the Main
@@ -107,14 +119,7 @@ static int memfile_undosys_step_id_reused_cb(LibraryIDLinkCallbackData *cb_data)
   ID *self_id = cb_data->self_id;
   ID *owner_id = cb_data->owner_id;
   ID **id_pointer = cb_data->id_pointer;
-  /* Embedded IDs do not get tagged with #ID_TAG_UNDO_OLD_ID_REUSED_UNCHANGED currently (could be,
-   * but would add extra processing, and by definition they always share that state with their
-   * owner, as they are stored as 'regular data' in blend-files, not as independent IDs).
-   *
-   * NOTE: It seems that local IDs using embedded ones are never 'reused unchanged', this was
-   * never caught before. However, if using `self_id` here, this assert gets triggered with
-   * upcoming packed data. Probably because while packed data remains unchanged, it is handled like
-   * regular local data by undo code, and like regular linked data. */
+  /* Embedded IDs share their owner's reuse status. */
   BLI_assert((owner_id->tag & ID_TAG_UNDO_OLD_ID_REUSED_UNCHANGED) != 0);
   UNUSED_VARS_NDEBUG(owner_id);
 
@@ -167,6 +172,9 @@ static int memfile_undosys_editors_exit(Main *bmain)
   };
   int kept = 0;
   for (Object &ob : bmain->objects) {
+    if (ob.mode != OB_MODE_OBJECT) {
+      BKE_undo_tabs_partial_disable_reuse();
+    }
     if (restored(&ob.id) || restored(static_cast<const ID *>(ob.data))) {
       if (ed::object::editmode_free_ex(bmain, &ob)) {
         DEG_id_tag_update(&ob.id, ID_RECALC_TRANSFORM | ID_RECALC_GEOMETRY);
@@ -182,6 +190,23 @@ static int memfile_undosys_editors_exit(Main *bmain)
     CLOG_DEBUG(&LOG_TABS, "%d object(s) of other tabs kept in edit mode", kept);
   }
   return kept;
+}
+
+#include "memfile_undo_history.hh"
+
+/* These graphs live outside the scene graph map. They can refer to
+ * replaced data even when the Scene and Main addresses are unchanged. */
+static void memfile_release_auxiliary_graphs(Scene &scene)
+{
+  if (bke::compositor::is_enabled(scene, bke::compositor::ExecutionMode::Preview)) {
+    auto &preview = scene.runtime->compositor.preview_depsgraph;
+    DEG_graph_free(preview);
+    preview = nullptr;
+  }
+  if (auto &graph = scene.runtime->sequencer.depsgraph) {
+    DEG_graph_free(graph);
+    graph = nullptr;
+  }
 }
 
 static void memfile_undosys_step_decode(
@@ -219,45 +244,79 @@ static void memfile_undosys_step_decode(
     }
   }
 
-  /* Extract depsgraphs from current bmain (which may be freed during undo step reading),
-   * and store them for re-use. */
+  us_p->mixar_last_translation = false;
+  us_p->mixar_live_batch = false;
+  us_p->mixar_declined = use_old_bmain_data ? "document" : "full barrier";
+  UndoProfile phases;
+  const char *inject = std::getenv("MIXAR_UNDO_FAIL_DECODE");
+  const bool failing = inject && STREQ(inject, "1");
+  if (use_old_bmain_data && !failing && BKE_undo_tabs_partial_tab() != UNDO_TAB_DOCUMENT) {
+    ED_preview_kill_jobs_for_undo(CTX_wm_manager(C), bmain);
+    Mixar_StallScope scope("undo", "translation proof");
+    BKE_undo_tabs_verify_live(bmain);
+    phases.mark("live_capture");
+    if (BKE_undo_tabs_try_translation(bmain, us_p, undo_direction == STEP_UNDO)) {
+      /* ID.us is deliberately absent from undo DNA, including user_clear(). */
+      BKE_undo_tabs_finish_live_restore(C, bmain, false);
+      DEG_tag_on_visible_update(bmain, false);
+      ED_mesh_mirror_spatial_table_end(nullptr);
+      ED_mesh_mirror_topo_table_end(nullptr);
+      ED_editors_init_for_undo(bmain);
+      for (Scene &scene : bmain->scenes) {
+        memfile_release_auxiliary_graphs(scene);
+      }
+      phases.mark("in_place");
+      BKE_undo_tabs_restore_users(bmain);
+      phases.mark("users");
+      memfile_mark_applied(us_p);
+      WM_event_add_notifier(C, NC_SCENE | ND_LAYER_CONTENT, CTX_data_scene(C));
+      return;
+    }
+  }
+  phases.mark("proof");
   GHash *depsgraphs = nullptr;
-  if (use_old_bmain_data) {
-    depsgraphs = BKE_scene_undo_depsgraphs_extract(bmain);
-  }
-
-  const int kept_in_edit_mode = memfile_undosys_editors_exit(bmain);
-  /* Ensure there's no preview job running. Unfinished previews will be scheduled for regeneration
-   * via #PRV_TAG_RESTART_RENDERING in BKE_previewimg_blend_read. */
-  ED_preview_kill_jobs_for_undo(CTX_wm_manager(C), bmain);
-  const bool need_preview_render_restart = bmain->need_preview_render_restart;
-
+  int kept_in_edit_mode = 0;
+  bool need_preview_render_restart = false;
   MemFileUndoStep *us = reinterpret_cast<MemFileUndoStep *>(us_p);
-  BKE_memfile_undo_decode(us->data, undo_direction, use_old_bmain_data, C);
-
-  /* Mixar per-tab undo (review 2026-10-02, Codex P1): a tab's partial restore
-   * changed that tab's datablocks only, so only that tab's steps change their
-   * applied state. Every other tab's sculpt / paint / text steps keep theirs: a
-   * stroke another tab had undone stayed undone in its geometry, and marking it
-   * applied made that tab's redo skip it (sculpt redo trusts the flag). A
-   * whole-document restore (no tab) keeps the stock bookkeeping. */
-  const uint32_t partial_tab = BKE_undo_tabs_partial_tab();
-  auto bookkept = [&](const UndoStep *us_iter) {
-    return !BKE_UNDOSYS_TYPE_IS_MEMFILE_SKIP(us_iter->type) &&
-           (partial_tab == UNDO_TAB_DOCUMENT || us_iter->mixar_tab_uid == partial_tab);
-  };
-  for (UndoStep *us_iter = us_p->next; us_iter; us_iter = us_iter->next) {
-    if (bookkept(us_iter)) {
-      us_iter->is_applied = false;
+  {
+    Mixar_StallScope scope("undo", "memfile decode");
+    auto setup = [&]() {
+      UndoProfile setup_phase;
+      if (use_old_bmain_data) {
+        depsgraphs = BKE_scene_undo_depsgraphs_extract(bmain);
+      }
+      kept_in_edit_mode = memfile_undosys_editors_exit(bmain);
+      if (!use_old_bmain_data || BKE_undo_tabs_partial_tab() == UNDO_TAB_DOCUMENT) {
+        ED_preview_kill_jobs_for_undo(CTX_wm_manager(C), bmain);
+      }
+      need_preview_render_restart = bmain->need_preview_render_restart;
+      setup_phase.mark("extract_exit");
+    };
+    us_p->mixar_live_batch = use_old_bmain_data && !failing && us->data &&
+                              BLO_undo_read_batch(*bmain, us->data->memfile, undo_direction, setup);
+    if (us_p->mixar_live_batch) {
+      BKE_undo_tabs_finish_live_restore(C, bmain, true);
+      /* Same visibility refresh as BKE_memfile_undo_decode, without time. */
+      DEG_tag_on_visible_update(bmain, false);
+    }
+    const bool decoded = us_p->mixar_live_batch ||
+                         (us->data && BLO_undo_decode_with_setup(&us->data->memfile, setup, [&]() {
+                           return BKE_memfile_undo_decode(us->data, undo_direction, use_old_bmain_data, C);
+                         }));
+    phases.mark("reader_inclusive");
+    BKE_undo_tabs_partial_decoded(us_p, decoded && use_old_bmain_data);
+    if (!decoded) {
+      if (depsgraphs) {
+        BKE_scene_undo_depsgraphs_restore(CTX_data_main(C), depsgraphs);
+      }
+      us_p->mixar_decode_failed = true;
+      us_p->mixar_declined = "decode failed";
+      return;
     }
   }
-  for (UndoStep *us_iter = us_p; us_iter; us_iter = us_iter->prev) {
-    if (bookkept(us_iter)) {
-      us_iter->is_applied = true;
-    }
-  }
 
-  /* bmain has been freed. */
+  memfile_mark_applied(us_p);
+  /* Only the full reader replaces Main. */
   bmain = CTX_data_main(C);
   if (kept_in_edit_mode > 0) {
     /* Mixar per-tab undo (the invariant test, 2026-10-02): another tab's object kept
@@ -268,52 +327,39 @@ static void memfile_undosys_step_decode(
   }
   ED_editors_init_for_undo(bmain);
 
-  /* Cancelled preview jobs set this on the old bmain, carry it over to
-   * restart previews that were interrupted. */
+  /* Preserve interrupted previews across Main replacement. */
   bmain->need_preview_render_restart |= need_preview_render_restart;
 
   if (use_old_bmain_data) {
+    Mixar_StallScope scope("undo", "graph restore and tag");
     /* Restore previous depsgraphs into current bmain. */
     BKE_scene_undo_depsgraphs_restore(bmain, depsgraphs);
+    phases.mark("editors_graph_restore");
 
     /* We need to inform depsgraph about re-used old IDs that would be using newly read
      * data-blocks, at least evaluated copies need to be updated... */
     ID *id = nullptr;
     FOREACH_MAIN_ID_BEGIN (bmain, id) {
-      if (id->tag & ID_TAG_UNDO_OLD_ID_REUSED_UNCHANGED) {
+      /* The callback's only effect is POSE_RECALC for an armature object's
+       * changed armature data. No other owner embeds an Object. */
+      if ((id->tag & ID_TAG_UNDO_OLD_ID_REUSED_UNCHANGED) && id->id_type() == ID_OB &&
+          id_cast<Object *>(id)->type == OB_ARMATURE)
+      {
         BKE_library_foreach_ID_link(
             bmain, id, memfile_undosys_step_id_reused_cb, nullptr, IDWALK_READONLY);
       }
 
       if (id->id_type() == ID_SCE) {
-        Scene *scene = reinterpret_cast<Scene *>(id);
-        /* TODO: We should be able to restore these depsgraphs properly as part of
-         * #BKE_scene_undo_depsgraphs_restore but this is currently only done for depsgraphs in the
-         * scene.depsgraph_hash map. So the safest option is to just delete the following
-         * depsgraphs for now. */
-        if (bke::compositor::is_enabled(*scene, bke::compositor::ExecutionMode::Preview)) {
-          /* Ensure undo calls from the UI update the interactive compositor preview depsgraph, see
-           * #compo_initjob. */
-          bke::CompositorRuntime &compositor_runtime = scene->runtime->compositor;
-          DEG_graph_free(compositor_runtime.preview_depsgraph);
-          compositor_runtime.preview_depsgraph = nullptr;
-        }
-
-        if (scene->runtime->sequencer.depsgraph) {
-          /* Ensure that the depsgraph created in #get_depsgraph_for_scene_strip are updated. */
-          bke::SequencerRuntime &seq_runtime = scene->runtime->sequencer;
-          DEG_graph_free(seq_runtime.depsgraph);
-          seq_runtime.depsgraph = nullptr;
-        }
+        memfile_release_auxiliary_graphs(*id_cast<Scene *>(id));
       }
 
-      /* NOTE: Tagging `ID_RECALC_SYNC_TO_EVAL` here should not be needed in practice, since
-       * modified IDs should already have other depsgraph update tags anyway.
-       * However, for the sake of consistency, it's better to effectively use it,
-       * since content of that ID pointer does have been modified. */
-      uint recalc_flags = id->recalc | ((id->tag & ID_TAG_UNDO_OLD_ID_REREAD_IN_PLACE) ?
-                                            ID_RECALC_SYNC_TO_EVAL :
-                                            IDRecalcFlag(0));
+      /* Foreign pushes can consume this tab's directional flags. Include
+       * the components of each swapped owner and embedded ID. */
+      const bool replaced = (id->tag & ID_TAG_UNDO_OLD_ID_REREAD_IN_PLACE) != 0;
+      if (replaced && id->id_type() == ID_KE) {
+        BKE_undo_tabs_tag_key_owner(bmain, *id);
+      }
+      uint recalc_flags = id->recalc | (replaced ? BKE_undo_tabs_restore_flags(*id) : 0u);
       /* Tag depsgraph to update data-block for changes that happened between the
        * current and the target state, see direct_link_id_restore_recalc(). */
       if (recalc_flags != 0) {
@@ -323,8 +369,8 @@ static void memfile_undosys_step_decode(
       bNodeTree *nodetree = bke::node_tree_from_id(id);
       if (nodetree != nullptr) {
         recalc_flags = nodetree->id.recalc;
-        if (id->tag & ID_TAG_UNDO_OLD_ID_REREAD_IN_PLACE) {
-          recalc_flags |= ID_RECALC_SYNC_TO_EVAL;
+        if (replaced) {
+          recalc_flags |= BKE_undo_tabs_restore_flags(nodetree->id);
         }
         if (recalc_flags != 0) {
           DEG_id_tag_update_ex(bmain, &nodetree->id, recalc_flags);
@@ -334,8 +380,8 @@ static void memfile_undosys_step_decode(
         Scene *scene = id_cast<Scene *>(id);
         if (scene->master_collection != nullptr) {
           recalc_flags = scene->master_collection->id.recalc;
-          if (id->tag & ID_TAG_UNDO_OLD_ID_REREAD_IN_PLACE) {
-            recalc_flags |= ID_RECALC_SYNC_TO_EVAL;
+          if (replaced) {
+            recalc_flags |= BKE_undo_tabs_restore_flags(scene->master_collection->id);
           }
           if (recalc_flags != 0) {
             DEG_id_tag_update_ex(bmain, &scene->master_collection->id, recalc_flags);
@@ -368,32 +414,8 @@ static void memfile_undosys_step_decode(
     FOREACH_MAIN_ID_END;
   }
 
+  phases.mark("tag_ids");
   WM_event_add_notifier(C, NC_SCENE | ND_LAYER_CONTENT, CTX_data_scene(C));
-}
-
-/**
- * Mixar per-tab undo (review 2026-10-01, R2): a memfile freed between two others
- * (the per-tab step limit frees steps between the tabs' reserves; upstream only
- * ever frees the oldest one or the redo branch). The previous memfile's
- * "identical in the next step" flags were written against the freed one; the
- * undo reader trusts them to keep an ID unchanged, so they are recomputed
- * against the memfile that follows now. A chunk of the next memfile that is not
- * its own (#MemFileChunk::is_identical) shares its buffer with the previous
- * memfile exactly when the bytes are the same: #BLO_memfile_merge hands a buffer
- * the freed memfile owned to the next one and clears that flag, so sharing a
- * buffer still means equal data.
- */
-static void memfile_future_flags_recompute(MemFile *prev, const MemFile *next)
-{
-  Set<const char *> shared;
-  for (const MemFileChunk &chunk : next->chunks) {
-    if (chunk.is_identical) {
-      shared.add(chunk.buf);
-    }
-  }
-  for (MemFileChunk &chunk : prev->chunks) {
-    chunk.is_identical_future = shared.contains(chunk.buf);
-  }
 }
 
 static void memfile_undosys_step_free(UndoStep *us_p)
@@ -455,6 +477,8 @@ bool ED_undosys_autosave_compatible(UndoStack *ustack)
 
 void ED_undosys_stack_memfile_id_changed_tag(UndoStack *ustack, ID *id)
 {
+  /* Sculpt explicitly invalidates chunk identity even without a push. */
+  ustack->mixar_reuse_source = nullptr;
   UndoStep *us = ustack->step_active;
   if (id == nullptr || us == nullptr || us->type != BKE_UNDOSYS_TYPE_MEMFILE) {
     return;

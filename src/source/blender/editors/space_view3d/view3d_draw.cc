@@ -84,6 +84,8 @@
 #include "RE_engine.h"
 
 #include "WM_api.hh"
+#include "BLI_mixar_open_profile.hh"
+#include "WM_stall_monitor.hh"
 #include "WM_types.hh"
 
 #include "IMB_imbuf.hh"
@@ -1670,11 +1672,17 @@ void view3d_main_region_draw(const bContext *C, ARegion *region)
   View3D *v3d = CTX_wm_view3d(C);
 
   view3d_update_viewer_path(C);
-  view3d_draw_view(C, region);
-
-  DRW_cache_free_old_subdiv();
-  DRW_cache_free_old_batches(bmain);
-  BKE_image_free_old_buffers(bmain);
+  {
+    Mixar_StallScope scope("viewport", "DRW_draw_view");
+    mixar_open::FirstView first_view;
+    view3d_draw_view(C, region);
+  }
+  {
+    Mixar_StallScope scope("viewport", "cache_cleanup");
+    DRW_cache_free_old_subdiv();
+    DRW_cache_free_old_batches(bmain);
+    BKE_image_free_old_buffers(bmain);
+  }
 
   /* No depth test for drawing action zones afterwards. */
   GPU_depth_test(GPU_DEPTH_NONE);
@@ -2350,13 +2358,16 @@ static void view3d_gpu_read_Z_pixels(GPUViewport *viewport, rcti *rect, void *da
                                 });
 
   GPU_framebuffer_bind(depth_read_fb);
-  GPU_framebuffer_read_depth(depth_read_fb,
-                             rect->xmin,
-                             rect->ymin,
-                             BLI_rcti_size_x(rect),
-                             BLI_rcti_size_y(rect),
-                             GPU_DATA_FLOAT,
-                             data);
+  {
+    Mixar_StallScope scope("gpu", "depth_read");
+    GPU_framebuffer_read_depth(depth_read_fb,
+                               rect->xmin,
+                               rect->ymin,
+                               BLI_rcti_size_x(rect),
+                               BLI_rcti_size_y(rect),
+                               GPU_DATA_FLOAT,
+                               data);
+  }
 
   GPU_framebuffer_restore();
   GPU_framebuffer_free(depth_read_fb);
@@ -2428,7 +2439,10 @@ static ViewDepths *view3d_depths_create(ARegion *region)
   gpu::Texture *depth_tx = GPU_viewport_depth_texture(viewport);
   d->w = GPU_texture_width(depth_tx);
   d->h = GPU_texture_height(depth_tx);
-  d->depths = static_cast<float *>(GPU_texture_read(depth_tx, GPU_DATA_FLOAT, 0));
+  {
+    Mixar_StallScope scope("gpu", "depth_read");
+    d->depths = static_cast<float *>(GPU_texture_read(depth_tx, GPU_DATA_FLOAT, 0));
+  }
   /* Assumed to be this as they are never changed. */
   d->depth_range[0] = 0.0;
   d->depth_range[1] = 1.0;

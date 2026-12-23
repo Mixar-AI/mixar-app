@@ -58,6 +58,10 @@
 #include "GPU_batch_presets.hh"
 #include "GPU_capabilities.hh"
 #include "GPU_context.hh"
+#ifdef WITH_OPENGL_BACKEND
+#  include "DRW_mixar_gl_orphans.hh"
+#  include "GPU_mixar_gl_orphans.hh"
+#endif
 #include "GPU_debug.hh"
 #include "GPU_framebuffer.hh"
 #include "GPU_immediate.hh"
@@ -78,6 +82,7 @@
 #include "wm.hh"
 #include "wm_draw.hh"
 #include "wm_draw_mixar_glass.hh"
+#include "wm_glass_crop.hh"
 #include "wm_event_system.hh"
 #include "wm_surface.hh"
 #include "wm_window.hh"
@@ -161,6 +166,7 @@ static void wm_paintcursor_draw(bContext *C, ScrArea *area, ARegion *region)
       continue;
     }
 
+    Mixar_StallScope cursor_scope("viewport", "paint_cursor");
     if (pc.poll == nullptr || pc.poll(C)) {
       ui::theme::theme_set(area->spacetype, region->regiontype);
 
@@ -552,8 +558,8 @@ static void wm_region_test_gizmo_do_draw(bContext *C,
   }
 }
 
-static void wm_region_test_render_do_draw(const Scene *scene,
-                                          Depsgraph *depsgraph,
+static void wm_region_test_render_do_draw(bContext *C,
+                                          wmWindow *win,
                                           ScrArea *area,
                                           ARegion *region)
 {
@@ -567,7 +573,11 @@ static void wm_region_test_render_do_draw(const Scene *scene,
       View3D *v3d = area->spacedata.first_as<View3D>();
       rcti border_rect;
 
-      /* Do partial redraw when possible. */
+      /* Only a pending engine update needs the evaluated render border.
+       * UI-only windows and idle regions need no graph lookup. */
+      Scene *scene = WM_window_get_active_scene(win);
+      ViewLayer *view_layer = WM_window_get_active_view_layer(win);
+      Depsgraph *depsgraph = BKE_scene_ensure_depsgraph(CTX_data_main(C), scene, view_layer);
       if (ED_view3d_calc_render_border(scene, depsgraph, v3d, region, &border_rect)) {
         ED_region_tag_redraw_partial(region, &border_rect, false);
       }
@@ -1414,6 +1424,35 @@ static void wm_draw_window_onscreen(bContext *C, wmWindow *win, int view)
   GPU_debug_group_end();
 }
 
+#if defined(WIN32) || defined(__linux__)
+/* Inspect dirty regions before offscreen rendering consumes their tags. A
+ * screen-wide or composite-only repaint has no trustworthy damage bounds. */
+bool wm_glass_damage(wmWindowManager *wm, wmWindow *win, const GlassCrop &crop, bool &transient)
+{
+  bScreen *screen = WM_window_get_active_screen(win);
+  transient = screen->do_draw_gesture || screen->do_draw_drag || screen->do_draw_paintcursor ||
+              !screen->regionbase.is_empty() || !win->runtime->drawcalls.is_empty() ||
+              win->runtime->gesture.first_ || wm->runtime->drags.first_ || wm_software_cursor_needed();
+  if (transient || screen->do_draw) {
+    return true;
+  }
+  bool tagged = false;
+  ED_screen_areas_iter (win, screen, area) {
+    for (const ARegion &region : area->regionbase) {
+      if (!region.runtime->visible || !region.runtime->do_draw) {
+        continue;
+      }
+      tagged = true;
+      const rcti &r = region.winrct;
+      if (crop.intersects(r.xmin, r.ymin, r.xmax, r.ymax)) {
+        return true;
+      }
+    }
+  }
+  return !tagged;
+}
+#endif
+
 static void wm_draw_window(bContext *C, wmWindow *win)
 {
   PRF_scope(ProfileCategory::Draw);
@@ -1439,6 +1478,9 @@ static void wm_draw_window(bContext *C, wmWindow *win)
 
   /* Draw area regions into their own frame-buffer. This way we can redraw
    * the areas that need it, and blit the rest from existing frame-buffers. */
+#if defined(WIN32) || defined(__linux__)
+  wm_glass_begin(CTX_wm_manager(C), win);
+#endif
   wm_draw_window_offscreen(C, win, stereo);
 
   /* Now we draw into the window frame-buffer, in full window coordinates. */
@@ -1510,7 +1552,14 @@ static void wm_draw_window(bContext *C, wmWindow *win)
 
   /* Only real presents capture/composite frost; offscreen screenshots call
    * wm_draw_window_onscreen directly and must not replace the live host cache. */
+#if defined(_WIN32) || defined(__linux__)
+  {
+    Mixar_StallScope glass_scope("gpu", "window_glass");
+    wm_draw_mixar_glass(CTX_wm_manager(C), win);
+  }
+#else
   wm_draw_mixar_glass(CTX_wm_manager(C), win);
+#endif
 
 #ifdef WITH_GHOST_CSD
   /* Rounded corners, run last so the corners are cut away no matter what covered them
@@ -1522,6 +1571,7 @@ static void wm_draw_window(bContext *C, wmWindow *win)
 
   screen->do_draw = false;
 
+  Mixar_StallScope end_frame_scope("gpu", "end_frame");
   GPU_context_end_frame(static_cast<GPUContext *>(win->runtime->gpuctx));
 }
 
@@ -1754,12 +1804,14 @@ bool WM_desktop_cursor_sample_read(float r_col[3])
  * \{ */
 
 /* Quick test to prevent changing window drawable. */
-static bool wm_draw_update_test_window(Main *bmain, bContext *C, wmWindow *win)
+static bool wm_draw_update_test_window(bContext *C, wmWindow *win)
 {
+#if defined(WIN32) || defined(__APPLE__)
+  if (ED_agent_bubble_is_minimised_window(win)) {
+    return false;
+  }
+#endif
   const wmWindowManager *wm = CTX_wm_manager(C);
-  Scene *scene = WM_window_get_active_scene(win);
-  ViewLayer *view_layer = WM_window_get_active_view_layer(win);
-  Depsgraph *depsgraph = BKE_scene_ensure_depsgraph(bmain, scene, view_layer);
   bScreen *screen = WM_window_get_active_screen(win);
   bool do_draw = false;
 
@@ -1776,8 +1828,17 @@ static bool wm_draw_update_test_window(Main *bmain, bContext *C, wmWindow *win)
   ED_screen_areas_iter (win, screen, area) {
     for (ARegion &region : area->regionbase) {
       wm_draw_retag_after_draw_lock(region);
+      const bool trace = (G.debug & G_DEBUG_EVENTS) && area->spacetype == SPACE_VIEW3D &&
+                         region.regiontype == RGN_TYPE_WINDOW;
+      const bool pending = trace && region.runtime->do_draw;
       wm_region_test_gizmo_do_draw(C, area, &region, true);
-      wm_region_test_render_do_draw(scene, depsgraph, area, &region);
+      const bool gizmo = trace && region.runtime->do_draw;
+      wm_region_test_render_do_draw(C, win, area, &region);
+      if (trace && region.runtime->do_draw) {
+        printf("Mixar View3D redraw source=%s flags=%x\n",
+               pending ? "pending" : (gizmo ? "gizmo" : "render"),
+               uint(region.runtime->do_draw));
+      }
 #ifdef WITH_XR_OPENXR
       wm_region_test_xr_do_draw(wm, area, &region);
 #endif
@@ -1792,6 +1853,12 @@ static bool wm_draw_update_test_window(Main *bmain, bContext *C, wmWindow *win)
     return true;
   }
 
+  if ((G.debug & G_DEBUG_EVENTS) && Mixar_window_has_agent_bubble(win) &&
+      (screen->do_refresh || screen->do_draw || screen->do_draw_paintcursor))
+  {
+    printf("Mixar island composite screen=%d refresh=%d cursor=%d\n",
+           int(screen->do_draw), int(screen->do_refresh), int(screen->do_draw_paintcursor));
+  }
   if (screen->do_refresh) {
     return true;
   }
@@ -1897,11 +1964,48 @@ bool Mixar_window_draw_skipped(const wmWindow *win)
   return false;
 }
 
+#ifdef WITH_OPENGL_BACKEND
+static void wm_gl_drain_buffers(wmWindowManager *wm)
+{
+  if (GPU_backend_get_type() != GPU_BACKEND_OPENGL || !GPU_mixar_gl_buffers_pending()) {
+    return;
+  }
+  Mixar_StallScope scope("gpu", "buffer_orphans");
+  GPU_mixar_gl_buffers_drain();
+  wmWindow *saved = wm->runtime->windrawable;
+  if (!GPU_mixar_gl_buffers_pending() ||
+      GPU_context_active_get() != (saved ? saved->runtime->gpuctx : nullptr) ||
+      GPU_framebuffer_active_get() != GPU_framebuffer_back_get())
+  {
+    return;
+  }
+
+  /* Hidden windows may never redraw. Visit only owners with work before the
+   * next scene allocates buffers. No swap, draw or scene evaluation. */
+  for (wmWindow &win : wm->windows) {
+    GPUContext *ctx = static_cast<GPUContext *>(win.runtime->gpuctx);
+    if (&win != saved && ctx && win.runtime->ghostwin && GPU_mixar_gl_buffers_pending(ctx)) {
+      wm_window_make_drawable(wm, &win);
+    }
+  }
+  if (saved != wm->runtime->windrawable) {
+    if (saved) {
+      wm_window_make_drawable(wm, saved);
+    }
+    else {
+      wm_window_clear_drawable(wm);
+    }
+  }
+  if (GPU_mixar_gl_buffers_pending()) {
+    DRW_mixar_gl_drain_idle(GPU_mixar_gl_buffers_pending);
+  }
+}
+#endif
+
 void wm_draw_update(bContext *C)
 {
   PRF_scope(ProfileCategory::Draw);
 
-  Main *bmain = CTX_data_main(C);
   wmWindowManager *wm = CTX_wm_manager(C);
   const bool rna_disallow_writes = true;
 
@@ -1910,6 +2014,9 @@ void wm_draw_update(bContext *C)
   GPU_context_main_lock();
 
   GPU_render_begin();
+#ifdef WITH_OPENGL_BACKEND
+  wm_gl_drain_buffers(wm);
+#endif
   {
     Mixar_StallScope stall_scope("gpu", "GPU_render_step");
     GPU_render_step();
@@ -1925,17 +2032,17 @@ void wm_draw_update(bContext *C)
 #endif
 
   for (wmWindow &win : wm->windows) {
-    if (Mixar_window_draw_skipped(&win)) {
-      continue;
-    }
-
     CTX_wm_window_set(C, &win);
 
-    if (wm_draw_update_test_window(bmain, C, &win)) {
+    /* Query native visibility only for a pending draw, before binding or presenting. */
+    if (wm_draw_update_test_window(C, &win) && !Mixar_window_draw_skipped(&win)) {
       PRF_frame_mark_start("Window Drawing"_ustr);
       /* Sets context window+screen. */
-      wm_window_make_drawable(wm, &win);
-      wm_window_swap_buffer_acquire(&win);
+      {
+        Mixar_StallScope scope("gpu", "acquire_window");
+        wm_window_make_drawable(wm, &win);
+        wm_window_swap_buffer_acquire(&win);
+      }
 
       /* Notifiers for screen redraw. */
       ED_screen_ensure_updated(C, wm, &win);
@@ -1943,7 +2050,10 @@ void wm_draw_update(bContext *C)
       wm_draw_window(C, &win);
       wm_draw_update_clear_window(C, &win);
 
-      wm_window_swap_buffer_release(&win);
+      {
+        Mixar_StallScope scope("gpu", "present_window");
+        wm_window_swap_buffer_release(&win);
+      }
       PRF_frame_mark_end("Window Drawing"_ustr);
     }
   }
@@ -1974,6 +2084,9 @@ void wm_draw_update(bContext *C)
 void wm_draw_region_clear(wmWindow *win, ARegion * /*region*/)
 {
   bScreen *screen = WM_window_get_active_screen(win);
+  if ((G.debug & G_DEBUG_EVENTS) && Mixar_window_has_agent_bubble(win)) {
+    printf("Mixar island screen source=region_clear\n");
+  }
   screen->do_draw = true;
 }
 
