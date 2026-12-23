@@ -12,7 +12,7 @@ import time
 
 sys.path.insert(0, str(Path(os.environ["QA_HARNESS"]) / "scenarios"))
 from lib import QA  # noqa: E402
-from render_priority_e2e import CLEANUP, SETUP  # noqa: E402
+from render_priority_e2e import CLEANUP, SETUP, stop_render  # noqa: E402
 
 PROBE = r"""
 import ctypes, threading, time
@@ -154,9 +154,10 @@ def main():
         time.sleep(6)
         probe("F12 render")
     finally:
-        qa.press("ESC")
-        time.sleep(3)
-        qa.eval(CLEANUP)
+        try:
+            stop_render(qa, 30)
+        finally:
+            qa.eval(CLEANUP)
     return 0
 
 

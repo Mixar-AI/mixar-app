@@ -46,6 +46,8 @@ scene.cycles.use_adaptive_sampling = scene.cycles.use_preview_adaptive_sampling 
 scene.cycles.use_preview_denoising = False
 scene.render.resolution_x, scene.render.resolution_y = 1920, 1080
 scene.render.resolution_percentage = 100
+# A lost render must end by itself: it uses every core of the test machine.
+scene.cycles.time_limit = 90
 scene.render.threads_mode = 'AUTO'
 scene.render.use_lock_interface = False
 camera = bpy.data.objects.new('Priority Camera', bpy.data.cameras.new('Priority Camera'))
@@ -64,8 +66,6 @@ CONTEXT = """
 import time, threading
 from pathlib import Path
 from unittest.mock import patch
-from mixar.modules.session_recovery import snapshots
-from mixar.modules.space_mixie_chat.core import turn_checkpoints, checkpoint_store
 w = drv.main_window()
 area = next(a for a in w.screen.areas if a.type == 'VIEW_3D')
 wm = bpy.context.window_manager
@@ -91,6 +91,12 @@ def save(name):
         filepath=str(path), copy=True, compress=True, relative_remap=False,
         check_existing=False, thumbnail=False))
     assert 'FINISHED' in status and path.stat().st_size and not bpy.data.filepath
+"""
+
+# Background snapshots. A build without them runs PLAIN_* instead.
+SNAPSHOTS = """
+from mixar.modules.session_recovery import snapshots
+from mixar.modules.space_mixie_chat.core import turn_checkpoints, checkpoint_store
 def checkpoint(name, busy=None):
     return timed(name, 1500, lambda: turn_checkpoints.capture(
         w.scene, 'QA', session_id=name, busy=busy))
@@ -163,6 +169,35 @@ DURING = SCOPE + """
 result = rows
 """
 
+PLAIN_SCOPE = """
+with bpy.context.temp_override(window=w, screen=w.screen, area=area):
+"""
+
+PLAIN_OVERLAP = PLAIN_SCOPE + """
+    assert area.spaces.active.shading.type == 'RENDERED'
+    save('Save Copy during viewport render')
+    starts()
+    draw()
+    timed('cancel viewport sampling', 3000, lambda: setattr(area.spaces.active.shading, 'type', 'SOLID'))
+    draw()
+result = rows
+"""
+
+PLAIN_F12 = PLAIN_SCOPE + """
+    assert 'RUNNING_MODAL' in bpy.ops.render.render('INVOKE_DEFAULT')
+    assert running()
+result = rows
+"""
+
+PLAIN_DURING = PLAIN_SCOPE + """
+    assert running()
+    starts()
+    draw()
+    save('F12 Save Copy')
+    assert running()
+result = rows
+"""
+
 RETRY = SCOPE + """
     assert state.cancelled and not running()
     row = checkpoint('retry')
@@ -197,6 +232,13 @@ class Client(QA):
         return super().cmd(cmd, _sock_timeout=min(remaining, 30), **args)
 
 
+def stop_render(qa, seconds=20):
+    """Cancel a running F12 render and wait until its job has gone."""
+    if qa.eval("result = bpy.app.is_job_running('RENDER')"):
+        qa.click(text="Stop this job")
+        qa.wait("not bpy.app.is_job_running('RENDER')", timeout=seconds)
+
+
 def main():
     if not __debug__:
         raise RuntimeError("Enable assertions")
@@ -204,7 +246,10 @@ def main():
     out = Path(os.environ["QA_SCENARIO_OUT"]).resolve()
     out.mkdir(parents=True, exist_ok=True)
     root = Path(tempfile.mkdtemp(prefix="render-priority-", dir=out))
-    prefix = CONTEXT + f"\nroot = Path({str(root)!r})\n"
+    snapshots = qa.eval("import importlib.util\nresult = importlib.util.find_spec("
+                        "'mixar.modules.session_recovery.snapshots') is not None")
+    prefix = CONTEXT + (SNAPSHOTS if snapshots else "") + f"\nroot = Path({str(root)!r})\n"
+    overlap, f12, during = (OVERLAP, F12, DURING) if snapshots else (PLAIN_OVERLAP, PLAIN_F12, PLAIN_DURING)
     failures = []
 
     def record(label, ms, limit, detail=""):
@@ -251,19 +296,20 @@ def main():
         step("scene and CPU viewport", 20000, lambda: str(qa.eval(SETUP)))
         step("drawer", 10000, lambda: ensure_scenes_drawer(qa))
         time.sleep(4)
-        step("viewport snapshot overlap", 20000, lambda: qa.eval(prefix + OVERLAP))
+        step("viewport snapshot overlap", 20000, lambda: qa.eval(prefix + overlap))
         launched = True
-        step("F12 launch and publication", 8000, lambda: qa.eval(prefix + F12))
+        step("F12 launch and publication", 8000, lambda: qa.eval(prefix + f12))
         step("F12 progress", 30000, throughput)
-        step("F12 interactions", 12000, lambda: qa.eval(prefix + DURING))
+        step("F12 interactions", 12000, lambda: qa.eval(prefix + during))
         step("screenshot", 5000, screenshot)
         step("cancel through job release", 5000, cancel)
         launched = False
-        step("checkpoint after release", 7000, lambda: qa.eval(prefix + RETRY))
+        if snapshots:
+            step("checkpoint after release", 7000, lambda: qa.eval(prefix + RETRY))
     finally:
         try:
-            if launched and qa.eval("result = bpy.app.is_job_running('RENDER')"):
-                qa.press("ESC")
+            if launched:
+                stop_render(qa)
         finally:
             qa.eval(CLEANUP)
     return int(bool(failures))
