@@ -66,8 +66,28 @@ with bpy.context.temp_override(window=window, screen=window.screen, area=window.
 """
 
 
+STALLS = """
+from mixar.modules.common.utils import stall_log
+rows = stall_log.read_stalls()
+state = drv.__dict__.setdefault("large_chat_stalls", {"seq": 0})
+new = [r for r in rows if r.get("pid", os.getpid()) == os.getpid() and r["seq"] > state["seq"]]
+state["seq"] = max([r["seq"] for r in new] or [state["seq"]])
+new.sort(key=lambda r: -r["ms"])
+result = [{"what": stall_log.culprit(r), "frame": stall_log.python_frame(r),
+           "row": {k: v for k, v in r.items() if k != "stacks"}} for r in new[:4]]
+"""
+
+
 def main():
     qa, report = QA(), {}
+
+    def stalls(label):
+        # Diagnostics only, on stderr, so a missing monitor never fails the test.
+        try:
+            for row in qa.eval("import os\n" + STALLS):
+                print(f"[{label}]", json.dumps(row)[:700], file=sys.stderr, flush=True)
+        except Exception as error:  # noqa: BLE001
+            print(f"[{label}] no stall log: {error}", file=sys.stderr, flush=True)
 
     def gaps():
         return qa.eval("import sys\nstate = sys.modules['_large_chat_gaps']\n"
@@ -81,12 +101,14 @@ def main():
         found = gaps()
         report[label] = dict(seconds=round(time.monotonic() - start, 1), pauses=len(found),
                              longest_ms=max(found, default=0))
+        stalls(label)
 
     assert qa.eval("import os\nresult = os.environ.get('MIXAR_QA') == '1' and not bpy.data.filepath")
     before = qa.eval(BUILD.replace("COUNT", str(OBJECTS)))
     try:
         time.sleep(6)
         gaps()
+        stalls("setup")
         time.sleep(5)
         report["idle"] = dict(longest_ms=max(gaps(), default=0))
         turn("edit", 'Move the object named "Probe" up by exactly 1 metre. Change nothing else.', 300)
@@ -97,6 +119,7 @@ def main():
         running = "result = bpy.app.is_job_running('RENDER')"
         report["render_before"] = qa.eval(running)
         gaps()
+        stalls("render start")
         turn("during_render", "Say only the word hello.", 120)
         report["render_after"] = qa.eval(running)
     finally:
