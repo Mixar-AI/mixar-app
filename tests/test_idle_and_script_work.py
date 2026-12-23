@@ -202,7 +202,7 @@ def test_drawer_sleeps_and_is_rearmed_by_native_target(kind):
     assert "update=_wake_drawer" in source
 
 
-def test_job_token_check_off_main_and_rechecks_login(monkeypatch):
+def test_job_token_check_off_main_and_rechecks_login(monkeypatch, refresh_workers):
     import threading
     from mixar.modules.auth.core import auth
     from mixar.modules.common.job_queue.core import auth_watcher as watcher

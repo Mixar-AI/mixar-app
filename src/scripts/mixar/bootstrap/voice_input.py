@@ -1,17 +1,17 @@
 # SPDX-FileCopyrightText: 2026 Adeveda Enterprises Private Limited
 # SPDX-License-Identifier: GPL-2.0-or-later
 """Prepare dictation after login; never request permission or record at startup."""
-from concurrent.futures import ThreadPoolExecutor
 
 import bpy
 
+from mixar.modules.common.utils.threads import submit_refresh
+
 _permission_status = None
-_pool = None
 _pending = None
 
 
 def _prepare():
-    global _permission_status, _pool, _pending
+    global _permission_status, _pending
     from mixar.modules.space_mixie_chat.core import voice
     from mixar.modules.space_mixie_chat.core.voice_input import warmup
     from mixar.modules.auth.core.auth import get_access_token, try_credential_generation
@@ -28,9 +28,10 @@ def _prepare():
             with try_credential_generation() as generation:
                 if generation is None:
                     return 5.0
-            if _pool is None:
-                _pool = ThreadPoolExecutor(max_workers=1, thread_name_prefix="voice-auth")
-            _pending = get_server_url(), _pool.submit(get_access_token), generation
+            lookup = submit_refresh(get_access_token)
+            if lookup is None:
+                return 5.0
+            _pending = get_server_url(), lookup, generation
             return 0.1
         url, lookup, generation = _pending
         if not lookup.done():
@@ -68,12 +69,9 @@ def register():
 
 
 def unregister():
-    global _pending, _pool
+    global _pending
     from mixar.modules.space_mixie_chat.core.voice_input import warmup
     if bpy.app.timers.is_registered(_tick):
         bpy.app.timers.unregister(_tick)
     _pending = None
-    if _pool is not None:
-        _pool.shutdown(wait=False, cancel_futures=True)
-        _pool = None
     warmup.shutdown()

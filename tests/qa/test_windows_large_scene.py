@@ -239,3 +239,44 @@ def test_snapshot_failure_restores_preferences(monkeypatch):
         files.main()
     assert "['original', 2, True]" in calls[-2]
     assert "read_homefile" in calls[-1]
+
+
+@pytest.mark.parametrize("latency,exit_code", [(10, 0), (900, 1)])
+def test_render_priority_runner(tmp_path, monkeypatch, capsys, latency, exit_code):
+    """Compile the submitted code and check that an inner timing fails the run."""
+    import runpy
+
+    here = Path(__file__).parent
+    monkeypatch.setenv("QA_HARNESS", str(tmp_path))
+    monkeypatch.setenv("QA_SCENARIO_OUT", str(tmp_path))
+    monkeypatch.setattr(sys, "path", sys.path.copy())
+    monkeypatch.setitem(sys.modules, "lib", NS(QA=object, ensure_scenes_drawer=lambda qa: True))
+    scene = runpy.run_path(str(here / "large_scene_chat_e2e.py"))
+    monkeypatch.setitem(sys.modules, "large_scene_chat_e2e", NS(BUILD=scene["BUILD"]))
+    script = runpy.run_path(str(here / "render_priority_e2e.py"))
+    client = Mock()
+
+    def evaluate(code):
+        compile(code, "<qa>", "exec")
+        if code == script["SETUP"]:
+            assert "range(30000 // 60)" in code
+            return [30000, "VULKAN"]
+        if code.endswith(script["DURING"]):
+            return [["Thread.start 1", latency, 200]]
+        if code.endswith("samples[-1]"):
+            return [100, 1]
+        if code.startswith("result = max("):
+            assert "108" in code
+            return 17
+        return []
+
+    client.eval.side_effect = evaluate
+    client.snap.side_effect = lambda path: Path(path).write_bytes(b"capture")
+    namespace = script["main"].__globals__
+    namespace.update(Client=lambda: client, time=NS(monotonic=lambda: 0, sleep=lambda seconds: None))
+    assert script["main"]() == exit_code
+    output = capsys.readouterr().out
+    assert "2.00 samples/s" in output
+    assert ("FAIL Thread.start 1" in output) == bool(exit_code)
+    client.click.assert_called_once_with(text="Stop this job")
+    client.eval.assert_called_with(script["CLEANUP"])

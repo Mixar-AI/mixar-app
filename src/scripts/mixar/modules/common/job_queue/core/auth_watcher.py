@@ -8,13 +8,11 @@ Resumes paused jobs (resets them to PENDING and re-pumps) once a token
 becomes available again.
 """
 
-from concurrent.futures import Future
-import threading
-
 import bpy
 
 from mixar.config.logging_config import get_logger
 
+from mixar.modules.common.utils.threads import submit_refresh
 from ..constants import AUTH_RETRY_INTERVAL_S, LOG_PREFIX
 from .queue_manager import all_queues
 
@@ -31,13 +29,13 @@ def ensure_auth_watcher() -> None:
         bpy.app.timers.register(_tick, first_interval=AUTH_RETRY_INTERVAL_S)
 
 
-def _check(read_token, future):
+def _check(read_token):
     # Only credential-store I/O. Keep both RNA and queue objects on main,
     # and never retain a credential in the completion.
     try:
-        future.set_result(bool(read_token()))
+        return bool(read_token())
     except Exception:
-        future.set_result(False)
+        return False
 
 
 def _tick():
@@ -53,11 +51,8 @@ def _tick():
         with try_credential_generation() as generation:
             if generation is None:
                 return AUTH_RETRY_INTERVAL_S
-        result = Future()
-        try:
-            threading.Thread(target=_check, args=(get_access_token, result),
-                             name="queue-auth", daemon=True).start()
-        except RuntimeError:
+        result = submit_refresh(_check, get_access_token)
+        if result is None:
             return AUTH_RETRY_INTERVAL_S
         _pending = (generation, result)
         return 0.1
@@ -67,7 +62,7 @@ def _tick():
         return 0.1
     _pending = None
     with try_credential_generation() as current:
-        if current != generation or not result.result():
+        if current != generation or result.cancelled() or not result.result():
             return AUTH_RETRY_INTERVAL_S
 
     logger.info("%s auth recovered, resuming %d queue(s)", LOG_PREFIX, len(paused))
