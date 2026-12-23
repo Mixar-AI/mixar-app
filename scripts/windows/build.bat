@@ -228,7 +228,7 @@ if "%CUDA_WANT%"=="OFF" set "CUBIN_WANT=OFF"
 set "CUDA_CMAKE_ARGS="
 if "%CUDA_WANT%"=="OFF" (
     echo CUDA/OptiX   : disabled by MIXAR_CUDA=%MIXAR_CUDA%
-    set "CUDA_CMAKE_ARGS=-DWITH_CYCLES_DEVICE_CUDA=OFF -DWITH_CYCLES_CUDA_BINARIES=OFF -DWITH_CYCLES_DEVICE_OPTIX=OFF"
+    set "CUDA_CMAKE_ARGS=-DWITH_CYCLES_DEVICE_CUDA=OFF -DWITH_CYCLES_CUDA_BINARIES=OFF -DWITH_CYCLES_DEVICE_OPTIX=OFF -DWITH_DLSS=OFF"
     goto :cuda_cache_check
 )
 
@@ -261,9 +261,10 @@ if defined CUDA_FOUND (
     echo Warning: CUDA toolkit not found. CUDA support will be disabled.
     echo   Install from: https://developer.nvidia.com/cuda-downloads
     REM No nvcc means no cubins either - the overrides force both ON.
+    REM DLSS runs on the CUDA device, so it goes too.
     set "CUDA_WANT=OFF"
     set "CUBIN_WANT=OFF"
-    set "CUDA_CMAKE_ARGS=-DWITH_CYCLES_DEVICE_CUDA=OFF -DWITH_CYCLES_CUDA_BINARIES=OFF"
+    set "CUDA_CMAKE_ARGS=-DWITH_CYCLES_DEVICE_CUDA=OFF -DWITH_CYCLES_CUDA_BINARIES=OFF -DWITH_DLSS=OFF"
 )
 
 REM --- OptiX SDK Detection ---
