@@ -80,6 +80,51 @@ result = dict(cpus=os.cpu_count(), process_class=hex(k.GetPriorityClass(k.GetCur
               native_start_ms=native, python_start_ms=python)
 """
 
+# Each variant removes one possible reason for a late start: the scheduler
+# (priority), DLL attach callbacks, thread creation itself, the process class.
+CAUSES = PROBE.split("names = {")[0] + r"""
+import queue
+n.NtCreateThreadEx.argtypes = (ctypes.POINTER(W.HANDLE), W.DWORD, W.LPVOID, W.HANDLE, W.LPVOID,
+                               W.LPVOID, W.ULONG, ctypes.c_size_t, ctypes.c_size_t, ctypes.c_size_t, W.LPVOID)
+k.SetThreadPriority.argtypes = (W.HANDLE, ctypes.c_int)
+k.ResumeThread.argtypes = (W.HANDLE,)
+k.SetPriorityClass.argtypes = (W.HANDLE, W.DWORD)
+event = k.CreateEventW(None, False, False, None)
+start = ctypes.cast(k.SetEvent, W.LPVOID)
+def plain(priority=None):
+    h = k.CreateThread(None, 0, start, event, 4 if priority is not None else 0, None)
+    if priority is not None:
+        k.SetThreadPriority(h, priority); k.ResumeThread(h)
+    k.WaitForSingleObject(event, 6000); k.CloseHandle(h)
+def no_attach():
+    h = W.HANDLE()
+    n.NtCreateThreadEx(ctypes.byref(h), 0x1FFFFF, None, k.GetCurrentProcess(), start, event, 2, 0, 0, 0, None)
+    k.WaitForSingleObject(event, 6000); k.CloseHandle(h)
+jobs, ready = queue.SimpleQueue(), queue.SimpleQueue()
+def loop():
+    while jobs.get():
+        ready.put(1)
+threading.Thread(target=loop, daemon=True).start()
+def parked():
+    jobs.put(1); ready.get()
+def many(call):
+    out = []
+    for _ in range(4):
+        t0 = time.perf_counter(); call(); out.append(round((time.perf_counter() - t0) * 1000, 1))
+        time.sleep(.05)
+    return out
+me = k.GetCurrentProcess(); old = k.GetPriorityClass(me)
+result = {'parked worker': many(parked), 'plain': many(plain), 'highest priority': many(lambda: plain(2)),
+          'no dll attach': many(no_attach)}
+k.SetPriorityClass(me, 0x20)
+time.sleep(.3)
+result['normal class, parked'] = many(parked)
+result['normal class, plain'] = many(plain)
+k.SetPriorityClass(me, old)
+jobs.put(0)
+k.CloseHandle(event)
+"""
+
 
 def main():
     if os.name != "nt":
@@ -100,6 +145,8 @@ def main():
         qa.eval(SETUP)
         time.sleep(6)
         probe("viewport render")
+        for label, row in qa.cmd("eval", code="import os\n" + CAUSES, _sock_timeout=80).items():
+            print(f"   {label}: {row} ms", flush=True)
         qa.eval("next(a for a in drv.main_window().screen.areas if a.type == 'VIEW_3D')"
                 ".spaces.active.shading.type = 'SOLID'")
         qa.eval("w = drv.main_window()\nwith bpy.context.temp_override(window=w, screen=w.screen):\n"
