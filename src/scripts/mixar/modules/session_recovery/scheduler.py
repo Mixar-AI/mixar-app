@@ -39,6 +39,8 @@ class SavePointScheduler:
     last_request_at: float = 0.0
     reasons: list = field(default_factory=list)
     changes: int = 0
+    requests: int = 0
+    acknowledged_changes: int = 0
 
     def reset(self, now: float) -> None:
         """A new document is open: its first save is a full interval away."""
@@ -46,8 +48,11 @@ class SavePointScheduler:
         self.first_request_at = self.last_request_at = 0.0
         self.reasons = []
         self.changes = 0
+        self.acknowledged_changes = 0
+        self.last_failed_at = self.last_cost_s = 0.0
 
     def request(self, reason: str, now: float) -> None:
+        self.requests += 1
         if not self.reasons:
             self.first_request_at = now
         if reason not in self.reasons:
@@ -83,6 +88,25 @@ class SavePointScheduler:
             return True, ["timer"]
         return False, []
 
+    def watermark(self):
+        return self.requests, self.acknowledged_changes + self.changes
+
+    def record_capture(self, now, cost_s, watermark):
+        """Only acknowledge work that was in the captured document."""
+        requests, changes = watermark
+        if now < self.last_save_at:
+            return
+        self.last_save_at = now
+        self.last_failed_at = 0.0
+        self.last_cost_s = cost_s
+        # Concurrent turns can include the same changes in two watermarks.
+        delta = max(0, changes - self.acknowledged_changes)
+        self.changes = max(0, self.changes - delta)
+        self.acknowledged_changes += delta
+        if self.requests == requests:
+            self.reasons = []
+            self.first_request_at = self.last_request_at = 0.0
+
     def record_save(self, now: float, cost_s: float, ok: bool) -> None:
         if ok:
             self.last_save_at = now
@@ -90,6 +114,7 @@ class SavePointScheduler:
             self.last_failed_at = 0.0
             self.reasons = []
             self.first_request_at = self.last_request_at = 0.0
+            self.acknowledged_changes += self.changes
             self.changes = 0
         else:
             self.last_failed_at = now

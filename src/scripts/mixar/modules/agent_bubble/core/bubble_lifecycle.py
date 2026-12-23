@@ -2,20 +2,16 @@
 #
 # SPDX-License-Identifier: GPL-3.0-or-later
 
-#
-# SPDX-License-Identifier: GPL-3.0-or-later
-
 """
 Bubble window lifecycle helpers.
 
-Window detection, closing restored windows, load/save handlers, and
+Window detection, closing restored windows, load handlers, and
 the _load_autoshow_tick retry loop.
 """
 
-from contextlib import contextmanager
+from contextlib import nullcontext
 
 import bpy
-from bpy.app.handlers import persistent
 
 from mixar.config.logging_config import get_logger
 from mixar.modules.common.utils.sign_in import sign_in_holds_autoshow
@@ -59,7 +55,10 @@ def close_restored_agent_bubble_windows() -> int:
     Returns the number of windows closed.
     """
     wm = bpy.context.window_manager
-    had_bubble = any(is_agent_bubble_window(window) for window in wm.windows)
+    # Even an empty bpy.ops purge syncs the view layers and evaluates dirty
+    # graphs before and after exec. Native file reads normally stripped them.
+    if not has_agent_bubble_windows():
+        return 0
 
     native_purge = getattr(
         getattr(bpy.ops, "mixar", None),
@@ -72,7 +71,7 @@ def close_restored_agent_bubble_windows() -> int:
             if 'CANCELLED' not in result and not any(
                 is_agent_bubble_window(window) for window in wm.windows
             ):
-                return 1 if had_bubble else 0
+                return 1
             logger.warning("agent_bubble: native purge left bubble windows behind")
         except Exception as e:  # noqa: BLE001
             logger.warning("agent_bubble: native purge failed, falling back: %s", e)
@@ -111,8 +110,30 @@ def close_restored_agent_bubble_windows() -> int:
     return closed
 
 
+_LOAD_REQUEST = "mixar_bubble_after_load"
+
+
+def _request_native_pill():
+    """Return True while the native timer handoff owns this attempt."""
+    from .bubble_autoshow import find_target_context
+
+    target = find_target_context()
+    if target is None:
+        return False
+    uid = getattr(target[0].screen, "session_uid", None)
+    if not isinstance(uid, int) or not 0 < uid < 2**31:
+        return False
+    wm = bpy.context.window_manager
+    if wm.get(_LOAD_REQUEST) == -1:
+        _st.window_unavailable = True
+        logger.warning("agent_bubble: native window unavailable after file load")
+        return True
+    wm[_LOAD_REQUEST] = uid
+    return True
+
+
 def reset_restored_bubbles_after_load():
-    """One-shot load-post timer: purge saved bubble windows, then autoshow."""
+    """Keep the live UI on a data-only read. Native reads strip saved windows."""
     if _is_app_exiting():
         return None
 
@@ -121,14 +142,18 @@ def reset_restored_bubbles_after_load():
 
     if bpy.app.timers.is_registered(autoshow_bubble):
         bpy.app.timers.unregister(autoshow_bubble)
-    closed = close_restored_agent_bubble_windows()
-    if closed:
-        logger.info("agent_bubble: closed %d restored bubble window(s)", closed)
+    wm = bpy.context.window_manager
+    if wm.get(_LOAD_REQUEST):
+        wm[_LOAD_REQUEST] = 0
+    from ..ui.operators.generations_pump import arm_if_active
+    arm_if_active(wm)
     pill_icons.refresh()
     _st.load_autoshow_attempts = 0
     # A failed window may have been transient (locked or remote session,
     # driver reset): each file load tries once more, without a dialog.
     _st.window_unavailable = False
+    if has_agent_bubble_windows():
+        return None
     if not bpy.app.timers.is_registered(load_autoshow_tick):
         bpy.app.timers.register(load_autoshow_tick, first_interval=0.1)
     return None
@@ -154,6 +179,11 @@ def _load_autoshow_tick_inner():
         _st.load_autoshow_attempts = 0
         return None
 
+    if has_agent_bubble_windows():
+        # The workspace autoshow or the user won the race.
+        _st.load_autoshow_attempts = 0
+        return None
+
     if sign_in_holds_autoshow():
         # The user is in the browser for a sign-in: the bubble window must
         # not come up over it. Not an attempt — poll until Mixar is active.
@@ -171,10 +201,14 @@ def _load_autoshow_tick_inner():
     except Exception:  # noqa: BLE001
         pass
 
-    if has_agent_bubble_windows():
-        closed = close_restored_agent_bubble_windows()
-        if closed:
-            return 0.25  # let close settle before invoke
+    if _st.window_unavailable:
+        return None
+    if _request_native_pill():
+        if _st.window_unavailable or _st.load_autoshow_attempts >= LOAD_AUTOSHOW_RETRY_LIMIT:
+            bpy.context.window_manager[_LOAD_REQUEST] = 0
+            _st.load_autoshow_attempts = 0
+            return None
+        return 0.25
 
     # The resting state is the floating pill — the full island only ever
     # appears from a hover/click, never as the first thing on screen.
@@ -202,64 +236,9 @@ def _load_autoshow_tick_inner():
     return 0.25
 
 
-@contextmanager
 def keep_windows_for_snapshot():
-    """Keep the island and pill open across a snapshot copy save.
-
-    A turn checkpoint saves a ``copy=True`` snapshot on every fresh Send,
-    usually from a click inside the island. Closing and re-creating the two
-    OS windows for it (``on_save_pre`` / ``on_save_post``) made the clicked
-    window vanish under the cursor on every message. The copy is safe to
-    write with the windows live: the native writer unlinks bubble windows,
-    runtime region data is never serialized (``RGN_FLAG_TEMP_REGIONDATA``),
-    and the checkpoint restore closes the windows itself before the read
-    (``turn_checkpoints._prepare_read_window``). The user's own saves keep
-    the purge.
+    """Compatibility for checkpoint/render callers. All writers exclude
+    runtime windows and their private layouts and screens in wm_files.cc.
+    Only a file *read* needs prepare_file_read_window's synchronous purge.
     """
-    _st.snapshot_save_depth += 1
-    try:
-        yield
-    finally:
-        _st.snapshot_save_depth = max(0, _st.snapshot_save_depth - 1)
-
-
-@persistent
-def on_save_pre(_dummy_arg) -> None:
-    """Prevent runtime bubble/pill windows from being serialized.
-
-    Runs for every user save: the native writer only unlinks bubble windows,
-    their screens would still be written, and a file read must never find a
-    live bubble window to free. A save started from a bubble click therefore
-    closes the island under that click; the chat's native dispatchers
-    tolerate it (mixie_chat_call_operator_and_redraw re-checks the region
-    before use). Snapshot copies inside ``keep_windows_for_snapshot`` skip
-    the purge.
-    """
-    if _st.snapshot_save_depth > 0:
-        _st.closed_for_save = False
-        return
-    closed = close_restored_agent_bubble_windows()
-    _st.closed_for_save = closed > 0
-    if closed:
-        logger.info("agent_bubble: closed %d runtime bubble window(s) before save", closed)
-
-
-def restore_bubble_after_save():
-    """One-shot timer used after save so the overlay returns cleanly."""
-    _st.closed_for_save = False
-    if _is_app_exiting():
-        return None
-    pill_icons.refresh()
-    _st.load_autoshow_attempts = 0
-    if not bpy.app.timers.is_registered(load_autoshow_tick):
-        bpy.app.timers.register(load_autoshow_tick, first_interval=0.1)
-    return None
-
-
-@persistent
-def on_save_post(_dummy_arg) -> None:
-    """Recreate the bubble after save if save_pre removed it."""
-    if not _st.closed_for_save:
-        return
-    if not bpy.app.timers.is_registered(restore_bubble_after_save):
-        bpy.app.timers.register(restore_bubble_after_save, first_interval=0.1)
+    return nullcontext()

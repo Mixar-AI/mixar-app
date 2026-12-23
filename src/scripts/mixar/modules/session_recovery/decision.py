@@ -74,8 +74,9 @@ def candidates_for(session: dict, *, autosaves=(), exists=os.path.isfile,
                       "jobs": list(point.get("jobs") or [])})
     started = float(session.get("started_at") or 0.0)
     pid = session.get("pid")
+    earliest = max(started - 1.0, float(session.get("document_since") or 0.0))
     for auto in autosaves:
-        if auto.get("pid") == pid and float(auto.get("mtime") or 0.0) >= started - 1.0:
+        if auto.get("pid") == pid and float(auto.get("mtime") or 0.0) >= earliest:
             found.append({"kind": "autosave", "path": auto["path"], "at": float(auto["mtime"]),
                           "original_path": session.get("document_path", ""),
                           "scenes": [], "agent_scenes": [], "jobs": []})
@@ -100,13 +101,19 @@ def candidates_for(session: dict, *, autosaves=(), exists=os.path.isfile,
         found.append({"kind": "snapshot", "path": snap.get("file", ""),
                       "at": float(snap.get("at") or 0.0),
                       "original_path": snap.get("original_path", ""),
-                      "scenes": [], "agent_scenes": [], "jobs": []})
+                      "scenes": list(snap.get("scenes") or []),
+                      "agent_scenes": list(snap.get("agent_scenes") or []),
+                      "jobs": list(snap.get("jobs") or [])})
     # A native autosave or the project file knows nothing about the agent or
     # the jobs; the newest save point of the same session does.
     points = session.get("save_points") or []
     if points:
         newest = max(points, key=lambda p: float(p.get("at") or 0.0))
         for cand in found:
+            if cand["kind"] == "snapshot" and any(
+                    s.get("file") == cand["path"] and "jobs" in s
+                    for s in session.get("snapshots") or []):
+                continue
             if cand["kind"] in ("autosave", "project", "snapshot"):
                 for key in ("scenes", "agent_scenes", "jobs"):
                     if not cand[key]:

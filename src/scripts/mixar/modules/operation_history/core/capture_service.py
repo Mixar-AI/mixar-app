@@ -3,14 +3,15 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Manual user-operation capture: depsgraph -> dirty scene queue -> timer drain.
 
-Follows the Mixar handler pattern (scene_graph/core/watcher.py + paint ui_handlers.py):
-the depsgraph handler only marks dirty scenes; the timer does the diff + attribution + record.
+The depsgraph handler retains bounded original values or flags a broad update.
+The quiet timer diffs, attributes the change and hands the record to the writer.
 Manual ops are recorded whenever the agent is NOT actively executing (so edits made before
 any chat session — the common "I built this, now ask the agent" flow — are captured), and
 keyed by the scene's persistent history id (not the chat session). Agent operations are
 captured separately at the script executor, so the IDLE-vs-busy gate avoids double-counting.
 """
 
+import threading
 import time
 
 import bpy
@@ -23,7 +24,7 @@ from ...space_mixie_chat.core.session import get_session_manager
 from ..constants import CAT_MATERIAL, CAT_OBJECT, CAT_UNDO
 from . import store
 from .record import build_manual_record, category_for_operator
-from .scene_diff import diff_snapshots, snapshot_scene
+from . import capture_snapshot
 from . import scene_key
 from .scene_key import get_scene_history_id
 
@@ -37,7 +38,7 @@ _dirty_scene_names = set()
 _dirty_scene_deadlines: dict = {}
 _dirty_context_scene = False
 _dirty_context_deadline = 0.0
-_prev: dict = {}          # history_id -> last snapshot
+_prev: dict = {}          # session_uid -> last snapshot
 
 # Blender can emit several depsgraph waves for one user action (asset paste/import,
 # node-tree creation, linked-data resolution). Wait for a short quiet window so the
@@ -76,24 +77,52 @@ def should_capture(state, scene=None) -> bool:
         return False
 
 
+def _key(scene, sid):
+    return getattr(scene, "session_uid", None) or sid
+
+
 @persistent
 def _on_depsgraph(scene, depsgraph):
+    if threading.current_thread() is not threading.main_thread():
+        return
+    baseline = _prev.get(_key(scene, None))
     try:
-        if any(depsgraph.id_type_updated(t) for t in ('OBJECT', 'MESH', 'MATERIAL', 'NODETREE')):
-            _mark_dirty_scene(scene)
+        if not any(depsgraph.id_type_updated(t) for t in (
+                'OBJECT', 'SCENE', 'MESH', 'MATERIAL', 'NODETREE', 'COLLECTION', 'WORLD')):
+            return
+        if isinstance(baseline, capture_snapshot.Baseline) and not baseline.note(scene, depsgraph):
+            return
     except Exception:
-        _mark_dirty_scene(scene)
+        if isinstance(baseline, capture_snapshot.Baseline):
+            baseline.broad = True
+    _mark_dirty_scene(scene)
+
+
+@persistent
+def _on_frame(scene, *_args):
+    if threading.current_thread() is not threading.main_thread():
+        return
+    baseline = _prev.get(_key(scene, None))
+    if isinstance(baseline, capture_snapshot.Baseline):
+        baseline.broad = True
+
+
+def _drain():
+    interval = _capture_tick()
+    return interval if _dirty_scene_names or _dirty_context_scene else None
 
 
 def _mark_dirty_scene(scene):
     global _dirty_context_scene, _dirty_context_deadline
+    if not bpy.app.timers.is_registered(_drain):
+        bpy.app.timers.register(_drain, first_interval=_CAPTURE_QUIET_SECONDS)
     deadline = time.monotonic() + _CAPTURE_QUIET_SECONDS
     if scene is None:
         try:
             scene = getattr(bpy.context, 'scene', None)
         except Exception:
             scene = None
-    name = getattr(scene, 'name', None)
+    name = _key(scene, getattr(scene, 'name', None))
     if name:
         _dirty_scene_names.add(name)
         _dirty_scene_deadlines[name] = deadline
@@ -119,6 +148,8 @@ def _iter_scenes():
         return [scene] if scene is not None else []
     try:
         from mixar.modules.common.render_coordinator.constants import is_internal_scene
+        if isinstance(scenes, dict):
+            scenes = scenes.values()
         return [scene for scene in scenes if scene is not None and not is_internal_scene(scene)]
     except Exception:
         scene = _context_scene()
@@ -129,7 +160,7 @@ def _prime_scene_baseline(scene):
     try:
         sid = get_scene_history_id(scene)
         if sid:
-            _prev[sid] = snapshot_scene(scene)
+            _prev[_key(scene, sid)] = capture_snapshot.prime(scene, bpy.app)
     except Exception as e:
         logger.debug("operation_history baseline prime failed: %s", e)
 
@@ -139,28 +170,12 @@ def _prime_existing_scene_baselines():
         _prime_scene_baseline(scene)
 
 
-def _resolve_dirty_scene(name):
-    if not name:
-        return _context_scene()
-    try:
-        scenes = getattr(getattr(bpy, 'data', None), 'scenes', None)
-    except Exception:
-        scenes = None
-    if scenes is None:
-        return _context_scene()
-    try:
-        get_scene = getattr(scenes, 'get', None)
-        if callable(get_scene):
-            return get_scene(name)
-    except Exception:
-        return _context_scene()
-    try:
-        for scene in scenes:
-            if getattr(scene, 'name', None) == name:
-                return scene
-    except Exception:
-        return _context_scene()
-    return None
+def _live_tabs():
+    tabs = {_key(scene, scene.name): scene for scene in _iter_scenes()}
+    for uid in tuple(_prev):
+        if isinstance(uid, int) and uid not in tabs:
+            del _prev[uid]
+    return tabs
 
 
 def _attribution():
@@ -304,16 +319,11 @@ def _record_delta(delta):
 
 def _capture_scene(scene):
     sid = get_scene_history_id(scene)
-    snap = snapshot_scene(scene)
-    state = get_session_manager().get_state(scene)
-    if not should_capture(state):
-        _prev[sid] = snap            # keep baseline fresh without recording (agent is acting)
+    key = _key(scene, sid)
+    snap, delta = capture_snapshot.capture(scene, bpy.app, _prev.get(key))
+    _prev[key] = snap
+    if delta is None or not should_capture(get_session_manager().get_state(scene), scene):
         return
-    before = _prev.get(sid)
-    _prev[sid] = snap
-    if before is None:
-        return
-    delta = diff_snapshots(before, snap)
     obj_changed = bool(delta["created"] or delta["modified"] or delta["deleted"])
     mats = sorted(set(delta.get("materials_created", []))
                   | set(delta.get("materials_modified", []))
@@ -351,7 +361,7 @@ def _capture_tick():
 
     now = time.monotonic()
     dirty_names = []
-    for name in sorted(_dirty_scene_names):
+    for name in sorted(_dirty_scene_names, key=str):
         if _dirty_scene_deadlines.get(name, 0.0) <= now:
             dirty_names.append(name)
 
@@ -375,8 +385,9 @@ def _capture_tick():
         _dirty_context_deadline = 0.0
 
     scenes = []
+    tabs = _live_tabs()
     for name in dirty_names:
-        scene = _resolve_dirty_scene(name)
+        scene = tabs.get(name)
         if scene is not None:
             scenes.append(scene)
     if capture_context:
@@ -386,7 +397,7 @@ def _capture_tick():
 
     seen = set()
     for scene in scenes:
-        key = getattr(scene, 'name', None) or id(scene)
+        key = _key(scene, getattr(scene, 'name', None)) or id(scene)
         if key in seen:
             continue
         seen.add(key)
@@ -400,11 +411,20 @@ def _capture_tick():
 def _record_undo(scene, idname, label):
     try:
         sid = get_scene_history_id(scene)
+        from ...space_mixie_chat.core.undo_guard import _last_walk_was_per_tab
+        key = _key(scene, scene.name)
+        targets = {key: scene}
+        if isinstance(key, int) and not _last_walk_was_per_tab():
+            targets.update(_live_tabs())
+        for uid, tab in targets.items():
+            _prev.pop(_key(tab, None), None)
+            _prime_scene_baseline(tab)
+            _dirty_scene_names.discard(uid)
+            _dirty_scene_deadlines.pop(uid, None)
         if not should_capture(get_session_manager().get_state(scene), scene):
             return
         store.append_operation(build_manual_record(
             scene_delta=None, op_idname=idname, label=label, category=CAT_UNDO, session_id=sid))
-        _prev[sid] = snapshot_scene(scene)   # reset baseline after undo/redo
     except Exception:
         pass
 
@@ -434,6 +454,7 @@ def _on_load(*_args):
 
 _HANDLERS = (
     (lambda: bpy.app.handlers.depsgraph_update_post, _on_depsgraph),
+    (lambda: bpy.app.handlers.frame_change_post, _on_frame),
     (lambda: bpy.app.handlers.undo_post, _on_undo),
     (lambda: bpy.app.handlers.redo_post, _on_redo),
     (lambda: bpy.app.handlers.load_post, _on_load),
@@ -441,22 +462,27 @@ _HANDLERS = (
 
 
 def register():
+    store.start_writer()
     for getter, fn in _HANDLERS:
         hl = getter()
         if fn not in hl:
             hl.append(fn)
     _prime_existing_scene_baselines()
-    if not bpy.app.timers.is_registered(_capture_tick):
-        bpy.app.timers.register(_capture_tick, first_interval=1.0, persistent=True)
 
 
 def unregister():
+    global _dirty_context_scene
+    _dirty_scene_names.clear()
+    _dirty_scene_deadlines.clear()
+    _dirty_context_scene = False
+    store.stop_writer()
     for getter, fn in _HANDLERS:
         hl = getter()
         if fn in hl:
             hl.remove(fn)
+    _prev.clear()
     try:
-        if bpy.app.timers.is_registered(_capture_tick):
-            bpy.app.timers.unregister(_capture_tick)
+        if bpy.app.timers.is_registered(_drain):
+            bpy.app.timers.unregister(_drain)
     except Exception:
         pass

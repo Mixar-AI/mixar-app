@@ -273,6 +273,15 @@ def _poll_tick():
         if scene is None:
             return _POLL_INTERVAL_S
 
+        # A closed, empty board has no graph to migrate. Still reconcile a
+        # transition to empty so deleting the last image removes its chip.
+        from .canvas_context import MOODBOARD_CONTENT_COLLECTIONS
+        if (hasattr(scene, "mixie_moodboard_images")
+                and _last_signatures.get(scene.name) == (0, (), ())
+                and not getattr(scene, "mixie_chat_pending_attachments", ())
+                and not any(getattr(scene, name, ()) for name in MOODBOARD_CONTENT_COLLECTIONS)):
+            return _POLL_INTERVAL_S
+
         # Graph node ids are minted only by this migration, and the canvas
         # lookups are read-only by design (assigning ids from a draw or
         # menu-draw path would write scene data mid-redraw). This tick is the

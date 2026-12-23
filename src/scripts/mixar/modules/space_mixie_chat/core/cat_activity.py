@@ -17,8 +17,10 @@ from ..constants import CAT_ACTIVITY_HOLD_SECONDS
 def clear_activity(scene) -> None:
     if scene is None or not hasattr(scene, 'mixie_chat_cat_activity'):
         return
-    scene.mixie_chat_cat_activity = ''
-    scene.mixie_chat_cat_activity_until = ''
+    if scene.mixie_chat_cat_activity:
+        scene.mixie_chat_cat_activity = ''
+    if getattr(scene, 'mixie_chat_cat_activity_until', ''):
+        scene.mixie_chat_cat_activity_until = ''
 
 
 def _pulse(scene, activity: str) -> None:
@@ -30,7 +32,8 @@ def _pulse(scene, activity: str) -> None:
     if (getattr(scene, 'mixie_chat_state', '') != 'BUSY'
             and getattr(scene, 'mixie_run_open', False) is not True):
         return
-    scene.mixie_chat_cat_activity = activity
+    if scene.mixie_chat_cat_activity != activity:
+        scene.mixie_chat_cat_activity = activity
     scene.mixie_chat_cat_activity_until = repr(time.time() + CAT_ACTIVITY_HOLD_SECONDS)
 
 

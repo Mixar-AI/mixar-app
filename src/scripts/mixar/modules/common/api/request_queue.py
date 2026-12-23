@@ -99,6 +99,7 @@ class RequestQueues:
         if self._initialized:
             return
         self._response_queue: Queue[AsyncResponse] = Queue()
+        self.wake_processor: Optional[Callable[[], None]] = None
         self._callbacks: Dict[str, PendingCallback] = {}
         self._expired_callbacks: Dict[str, PendingCallback] = {}
         self._callback_lock = threading.Lock()
@@ -142,6 +143,7 @@ class RequestQueues:
         with self._callback_lock:
             self._callbacks[callback_id] = callback
 
+        self._notify_processor()
         return callback_id
 
     def get_callback(self, callback_id: str) -> Optional[PendingCallback]:
@@ -180,6 +182,13 @@ class RequestQueues:
             response: The async response to queue
         """
         self._response_queue.put(response)
+        self._notify_processor()
+
+    def _notify_processor(self):
+        # Outside the registry lock. The hook may only signal a main-thread wake.
+        wake = self.wake_processor
+        if wake is not None:
+            wake()
 
     def get_response(self) -> Optional[AsyncResponse]:
         """

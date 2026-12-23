@@ -5,7 +5,6 @@
 """Execute generated bpy scripts, capture output and detect scene changes."""
 
 from mixar.config.logging_config import get_logger
-import ast
 import json
 import sys
 import threading
@@ -46,7 +45,8 @@ from .sandbox_import import make_restricted_import
 from .sandbox_builtins import get_safe_builtins
 from .executor_handlers import HandlerCleanupMixin
 from .executor_result import ExecutionResult  # noqa: F401 — re-exported
-from .sandbox_validator import validate_script_ast
+from .sandbox_validator import parse_checked, proves_no_scene_writes
+from .executor_turn import TurnMixin
 from .sandbox_transform import (
     SNAPSHOT_FUNC_NAME, snapshot_collection_iterations, snapshot_iterable, track_shader_writes,
 )
@@ -54,12 +54,12 @@ from .sandbox_evaluated import NOTE as EVALUATED_NOTE, may_store_evaluated, rest
 from .sandbox_mesh import check_bmesh_owner, guard_from_mesh, guard_mesh_conversions
 from .sandbox_editmesh import may_edit_bmesh, refresh_edit_meshes
 from .sandbox_topology import NOTE as TOPOLOGY_NOTE, repair_changed_meshes, snapshot_mesh_sizes
-from .executor_scene_state import SceneStateMixin
+from .executor_scene_state import SceneStateMixin, script_changes, script_snapshot
 from .sandbox_checkpoints import add_stop_checkpoints
 from mixar.modules.common.agent_execution.script_time_limit import exec_with_time_limit
 
 
-class ScriptExecutor(SceneStateMixin, HandlerCleanupMixin):
+class ScriptExecutor(SceneStateMixin, HandlerCleanupMixin, TurnMixin):
     """
     Safely executes generated bpy scripts.
 
@@ -71,79 +71,16 @@ class ScriptExecutor(SceneStateMixin, HandlerCleanupMixin):
     # One entry per chat session (parallel scenes): session id -> [successful
     # pushes this turn, failure already logged]. Blender's undo stack itself
     # is document-wide; only the per-turn caps are per session.
-    _turns: dict = {}
     #: the session whose script is executing (set by ``execute``)
     _current_session: str = ""
 
     def __init__(self):
         """Initialize the executor."""
-        self._last_scene_state: Optional[dict] = None
+        self._turns = {}
         self._execution_lock = threading.Lock()
 
-    @property
-    def _in_agent_turn(self) -> bool:
-        return self._current_session in self._turns
-
-    def _turn(self) -> Optional[list]:
-        return self._turns.get(self._current_session)
-
-    def begin_agent_turn(self, session_id: str = "") -> None:
-        """Signal the start of an agent turn (multi-tool sequence).
-
-        Idempotent: the queue processor calls it for every streamed event,
-        so the turn begins with the first one and the per-turn undo counters
-        reset exactly once per turn.
-        """
-        if session_id not in self._turns:
-            # [checkpoints pushed, push failure logged, scripts ran]
-            self._turns[session_id] = [0, False, False]
-            logger.debug("Agent turn started (%s)", session_id[:8])
-
-    def end_agent_turn(
-        self, session_id: Optional[str] = None, *, checkpoint: bool = False
-    ) -> None:
-        """Signal the end of an agent turn. ``None`` ends every session's.
-
-        With ``checkpoint=True`` a turn that ran effectful scripts closes with
-        one more checkpoint: the state the agent left, so undo reverts the
-        turn and redo reapplies it. Only the normal ends pass it (stream
-        complete / error, replay-unavailable, user Abort). Tab close, file
-        load and the undo/redo handlers end turns WITHOUT a step: a push there
-        records a closing tab as still working, or truncates the redo stack
-        from inside the undo handler. The end-all (``None``) form never pushes.
-
-        Every way one session's turn ends passes here, so this is where it
-        asks for a crash-recovery save point (the end-all form is a file load
-        or shutdown: nothing of this document is left to save).
-        """
-        if session_id is None:
-            if self._turns:
-                self._turns.clear()
-                logger.debug("Agent turns ended (all)")
-            return
-        try:
-            from mixar.modules.session_recovery.runtime import request_save_point
-            request_save_point("turn_end")
-        except Exception:  # noqa: BLE001 - crash safety never breaks a turn
-            logger.debug("save point request on turn end skipped", exc_info=True)
-        turn = self._turns.pop(session_id, None)
-        if turn is not None:
-            logger.debug("Agent turn ended (%s)", session_id[:8])
-            if checkpoint and turn[2]:
-                self._close_turn_checkpoint(session_id)
-
     def _lane_pin_blocks_push(self, session_id: str = "") -> bool:
-        """Whether a window on a worker lane must stop a checkpoint.
-
-        The skip exists for the classic undo: a memfile step written while a
-        window shows a lane records the lane as the current scene, and an undo
-        landing on it put the user inside the lane. Per-tab undo never moves the
-        window and tags the step through ``mixar_undo_push(scene=)``, so there
-        the skip only lost checkpoints: a user watching a worker through its
-        card's eye when a turn ended left that turn without its closing step,
-        and an undo then went past the turn's work with no redo to bring it back
-        (review 2026-10-01, R6). A lane alive in the step is never restored by a
-        tab's walk (the C side's lane owner class)."""
+        """Classic undo records the shown scene. Per-tab pushes explicitly name their tab."""
         if not self._window_on_lane_scene():
             return False
         try:
@@ -156,26 +93,8 @@ class ScriptExecutor(SceneStateMixin, HandlerCleanupMixin):
             return False
         return True
 
-    def _close_turn_checkpoint(self, session_id: str = "") -> None:
-        if self._lane_pin_blocks_push(session_id):
-            logger.debug("Closing undo checkpoint skipped: window pinned to a lane scene")
-            return
-        if not self._push_undo_checkpoint("Mixie Chat Turn", session_id=session_id):
-            logger.warning("Closing undo checkpoint failed - the turn's work may not be redoable")
-
     def _should_push_undo(self, grouping: bool = None) -> bool:
-        """Whether THIS script should push an undo checkpoint.
-
-        Outside a turn every script pushes. Inside a turn, grouped mode
-        (AGENT_UNDO_GROUP_PER_TURN, or the per-call override) pushes once —
-        the pre-turn state, so one Ctrl-Z reverts the whole multi-tool turn
-        — and per-script mode (default) pushes before each script until
-        AGENT_UNDO_MAX_CHECKPOINTS_PER_TURN checkpoints exist, so the user
-        can step back through the agent's work one tool at a time without
-        a long turn evicting the pre-turn state from Blender's undo stack.
-        Only SUCCESSFUL pushes are counted, so a failed push is retried by
-        the next script instead of silently leaving the turn without one.
-        """
+        """One pre-turn checkpoint by default. Count only successful pushes."""
         group_per_turn = (
             AGENT_UNDO_GROUP_PER_TURN if grouping is None else grouping
         )
@@ -300,29 +219,13 @@ class ScriptExecutor(SceneStateMixin, HandlerCleanupMixin):
         # diff could report; skip both full walks of every object's state and
         # animation (often 0.5 s each on an animated scene).
         undo_neutral = tool_name in AGENT_UNDO_NEUTRAL_TOOLS or tool_name in AGENT_RENDER_TOOLS
-        before_state = None if undo_neutral else self._capture_scene_state()
+        tree, ast_error = parse_checked(script)
+        raw = tool_name in ("", "execute_bpy_script", "execute_workspace_script")
+        probe = raw and tree is not None and proves_no_scene_writes(tree)
+        before_state = None if undo_neutral or probe or ast_error else script_snapshot(self, tree, raw)
         mode_before = self._interaction_mode()
 
-        # Push undo step BEFORE the script runs, so the first push of a turn
-        # captures the pre-turn scene. Granularity (per script up to the
-        # per-turn cap, or one per turn when grouped) is decided by
-        # _should_push_undo; a failed push never aborts the script — it is
-        # logged once per turn and retried by the next script, where it used
-        # to be silently swallowed (turns got NO checkpoint at all).
-        turn_record = self._turn()
-        if turn_record is not None and push_undo and not undo_neutral:
-            turn_record[2] = True
         checkpoint_missing = False
-        if push_undo and not undo_neutral and self._should_push_undo():
-            if self._lane_pin_blocks_push():
-                # The routing pin has the window on a worker lane: a memfile
-                # step written now records the lane as the CURRENT scene, so an
-                # undo landing on it would put the user inside the lane. Skip,
-                # uncounted: the next MAIN-pinned script pushes the checkpoint.
-                logger.debug("Undo checkpoint skipped: window pinned to a lane scene")
-            else:
-                checkpoint_missing = not self._push_undo_for_script()
-
         # Snapshot handlers before execution to detect additions
         handler_snapshot = self._snapshot_handlers()
 
@@ -454,7 +357,6 @@ class ScriptExecutor(SceneStateMixin, HandlerCleanupMixin):
             )
 
             # AST validation: block sandbox escape patterns before compilation
-            ast_error = validate_script_ast(script)
             if ast_error:
                 raise SandboxViolationError(ast_error)
 
@@ -462,7 +364,6 @@ class ScriptExecutor(SceneStateMixin, HandlerCleanupMixin):
             # collection (`.objects`, `.nodes`, ...) iterate `_mixar_snapshot(...)`
             # (an iter()-only drain, not `list`), so the body can't free storage
             # the C iterator walks (an uncatchable segfault). See sandbox_transform.py.
-            tree = ast.parse(script, filename="<agent_script>", mode="exec")
             tree = snapshot_collection_iterations(tree)
             exec_namespace[SNAPSHOT_FUNC_NAME] = snapshot_iterable
             if "numpy" in script:
@@ -479,10 +380,16 @@ class ScriptExecutor(SceneStateMixin, HandlerCleanupMixin):
 
             # Execute the script in the sandboxed namespace
             compiled = compile(tree, "<agent_script>", "exec")  # noqa: S102
-            try:
+            # Only compiled, potentially mutating scripts consume the pre-turn
+            # checkpoint. Never infer undo safety from a shallow scene diff.
+            if push_undo and not undo_neutral and not probe:
+                turn = self._turn()
+                if turn is not None:
+                    turn[2] = True
+                if self._should_push_undo() and not self._lane_pin_blocks_push():
+                    checkpoint_missing = not self._push_undo_for_script()
+            if not probe and "targets" not in (before_state or {}):
                 mesh_sizes = snapshot_mesh_sizes()
-            except Exception:  # noqa: BLE001 - the guard never blocks the script
-                logger.exception("Snapshotting mesh sizes before a script failed")
             # A raw agent script is stopped once the backend has stopped
             # waiting for it; until then it holds the whole window.
             exec_with_time_limit(compiled, exec_namespace, time_limit_s)
@@ -513,7 +420,7 @@ class ScriptExecutor(SceneStateMixin, HandlerCleanupMixin):
             # script that handled evaluated data can have stored one.
             evaluated_swapped = 0
             try:
-                if may_store_evaluated(script):
+                if mesh_sizes is not None and may_store_evaluated(script):
                     evaluated_swapped = restore_original_materials()
             except Exception:  # noqa: BLE001 - never mask the script's own result
                 logger.exception("Restoring original materials after a script failed")
@@ -529,7 +436,7 @@ class ScriptExecutor(SceneStateMixin, HandlerCleanupMixin):
             # without update_edit_mesh left stale loop triangles, and drawing
             # them reads freed loops (sandbox_editmesh.py).
             try:
-                if may_edit_bmesh(script):
+                if mesh_sizes is not None and may_edit_bmesh(script):
                     refresh_edit_meshes()
             except Exception:  # noqa: BLE001 - never mask the script's own result
                 logger.exception("Refreshing edit meshes after a script failed")
@@ -567,7 +474,7 @@ class ScriptExecutor(SceneStateMixin, HandlerCleanupMixin):
 
         # Capture scene state after execution and detect changes
         if before_state is not None:
-            changes = self._detect_changes(before_state, self._capture_scene_state())
+            changes = script_changes(self, before_state)
             result.created_objects = changes["created"]
             result.modified_objects = changes["modified"]
             result.deleted_objects = changes["deleted"]

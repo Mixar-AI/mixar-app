@@ -317,12 +317,22 @@ def make_sandboxed_bpy(real_bpy):
 
     driver_namespace = _sandboxed_driver_namespace(real_bpy)
 
+    class _Timers:
+        __slots__ = ()
+
+        def __getattr__(self, name):
+            if name.startswith("_mixar_"):
+                raise AttributeError(name)
+            return getattr(real_bpy.app.timers, name)
+
     class _SandboxedApp:
         """Forwards bpy.app; swaps driver_namespace for the guarded view."""
 
         __slots__ = ()
 
         def __getattr__(self, name):
+            if name == "timers":
+                return _Timers()
             if name == "driver_namespace":
                 return driver_namespace
             return getattr(real_bpy.app, name)

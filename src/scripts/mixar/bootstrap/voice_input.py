@@ -51,16 +51,27 @@ def _prepare():
     return 5.0
 
 
+def _tick():
+    global _pending
+    wm = getattr(bpy.context, "window_manager", None)
+    if not getattr(wm, "mixie_chat_is_logged_in", False) or getattr(wm, "mixie_chat_session_expired", False):
+        from mixar.modules.space_mixie_chat.core.voice_input import warmup
+        _pending = None
+        warmup.shutdown()
+        return None
+    return _prepare()
+
+
 def register():
-    if not bpy.app.background and not bpy.app.timers.is_registered(_prepare):
-        bpy.app.timers.register(_prepare, first_interval=3, persistent=True)
+    if not bpy.app.background and not bpy.app.timers.is_registered(_tick):
+        bpy.app.timers.register(_tick, first_interval=3, persistent=True)
 
 
 def unregister():
     global _pending, _pool
     from mixar.modules.space_mixie_chat.core.voice_input import warmup
-    if bpy.app.timers.is_registered(_prepare):
-        bpy.app.timers.unregister(_prepare)
+    if bpy.app.timers.is_registered(_tick):
+        bpy.app.timers.unregister(_tick)
     _pending = None
     if _pool is not None:
         _pool.shutdown(wait=False, cancel_futures=True)

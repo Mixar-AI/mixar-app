@@ -170,6 +170,8 @@ def _build_previews() -> None:
 def _deferred_register_tick():
     """Timer callback — runs on the main thread, outside of any draw."""
     _build_previews()
+    if _pcoll is not None:
+        _redraw_queue_areas()
     return None  # don't re-fire
 
 
@@ -183,7 +185,7 @@ def register() -> None:
     if _pcoll is not None:
         return
     if not bpy.app.timers.is_registered(_deferred_register_tick):
-        bpy.app.timers.register(_deferred_register_tick, first_interval=1.0)
+        bpy.app.timers.register(_deferred_register_tick, first_interval=1.0, persistent=True)
 
 
 _STATE_TO_ICON_NAME = {

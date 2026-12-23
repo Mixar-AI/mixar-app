@@ -15,6 +15,7 @@ import threading
 from types import SimpleNamespace
 
 from mixar.modules.asset_search.core import library_scan
+from mixar.modules.asset_search.core.training_runtime import update_fields, update_results
 from mixar.modules.asset_search.core.status_check import _start_auto_check, _auto_check_poll
 
 import bpy
@@ -61,8 +62,7 @@ class MIXIE_OT_search_assets(Operator):
 
     def execute(self, context):
         state = context.scene.mixie_asset_training
-        state.search_message = ""
-        state.is_searching = True
+        update_fields(state, search_message="", is_searching=True)
         self._phase = 'INIT'
         self._thread = None
         self._reply = None
@@ -76,7 +76,7 @@ class MIXIE_OT_search_assets(Operator):
                 # degrade to a text-only search silently — say so, or cancel
                 # when there is nothing else to search with.
                 if not state.search_prompt.strip():
-                    state.is_searching = False
+                    update_fields(state, is_searching=False)
                     self.report(
                         {'ERROR'},
                         "Could not read the reference image — it has no "
@@ -118,16 +118,8 @@ class MIXIE_OT_search_assets(Operator):
                 return {"RUNNING_MODAL"}
 
             res = self._reply._result or {}
-            state.search_message = res.get("message", n_("Search failed"))
-            # Structured rows for the actionable results list (panel).
-            state.search_results.clear()
-            for hit in res.get("results", []):
-                row = state.search_results.add()
-                row.name = hit.get("name", "?")
-                row.score = float(hit.get("score", 0.0))
-                row.library = hit.get("library", "")
-                row.blend_file = hit.get("blend_file", "")
-                row.asset_type = hit.get("type", "")
+            update_fields(state, search_message=res.get("message", n_("Search failed")))
+            update_results(state, res.get("results", []))
             self._cleanup(context)
 
             report_type = "INFO" if res.get("success") else "WARNING"
@@ -138,7 +130,7 @@ class MIXIE_OT_search_assets(Operator):
 
     def _cleanup(self, context):
         state = context.scene.mixie_asset_training
-        state.is_searching = False
+        update_fields(state, is_searching=False)
         wm = context.window_manager
         if self._timer:
             wm.event_timer_remove(self._timer)
@@ -174,7 +166,7 @@ class MIXIE_OT_refresh_asset_status(Operator):
     @classmethod
     def poll(cls, context):
         state = getattr(context.scene, 'mixie_asset_training', None)
-        if not state or state.is_refreshing or state.is_training:
+        if not state or state.is_refreshing or context.window_manager.mixie_training_progress.is_training:
             return False
         return True
 
@@ -231,13 +223,10 @@ class MIXIE_OT_refresh_asset_status(Operator):
             if not self._scan.valid(context):
                 self._cleanup(context)
                 return {"CANCELLED"}
-            if res.get("success"):
-                state.needs_retraining = res.get("needs_retraining", False)
-                state.retraining_message = res.get("message", "")
-            else:
-                state.needs_retraining = True
-                state.retraining_message = res.get(
-                    "message", n_("Could not check status"))
+            success = res.get("success")
+            update_fields(state,
+                          needs_retraining=res.get("needs_retraining", False) if success else True,
+                          retraining_message=res.get("message", "" if success else n_("Could not check status")))
 
             self._cleanup(context)
             report_type = "INFO" if not state.needs_retraining else "WARNING"
@@ -254,7 +243,7 @@ class MIXIE_OT_refresh_asset_status(Operator):
 
     def _cleanup(self, context):
         state = context.scene.mixie_asset_training
-        state.is_refreshing = False
+        update_fields(state, is_refreshing=False)
         wm = context.window_manager
         if self._timer:
             wm.event_timer_remove(self._timer)
@@ -440,6 +429,10 @@ def _auto_train_on_load(_dummy):
     """After a file loads, catch library changes made while the app was closed
     by scheduling a debounced auto-train (silent no-op if nothing changed)."""
     try:
+        # A file read discards the modal, even when it reuses a window manager.
+        progress = getattr(bpy.context.window_manager, "mixie_training_progress", None)
+        if progress is not None:
+            update_fields(progress, is_training=False, cancel_requested=False)
         from mixar.modules.asset_search.core.auto_train import schedule_auto_train
         schedule_auto_train("file_load")
     except Exception:  # noqa: BLE001 — a load handler must never raise

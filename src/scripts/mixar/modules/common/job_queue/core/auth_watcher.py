@@ -8,6 +8,9 @@ Resumes paused jobs (resets them to PENDING and re-pumps) once a token
 becomes available again.
 """
 
+from concurrent.futures import Future
+import threading
+
 import bpy
 
 from mixar.config.logging_config import get_logger
@@ -17,35 +20,55 @@ from .queue_manager import all_queues
 
 logger = get_logger(__name__)
 
-_running = False
+_pending = None
 
 
 def ensure_auth_watcher() -> None:
-    """Register the watcher timer if it isn't already running."""
-    global _running
-    if _running:
-        return
-    _running = True
-    bpy.app.timers.register(_tick, first_interval=AUTH_RETRY_INTERVAL_S)
+    """A file load can discard a nonpersistent timer and replace the queues."""
+    global _pending
+    if not bpy.app.timers.is_registered(_tick):
+        _pending = None
+        bpy.app.timers.register(_tick, first_interval=AUTH_RETRY_INTERVAL_S)
+
+
+def _check(read_token, future):
+    # Only credential-store I/O. Keep both RNA and queue objects on main,
+    # and never retain a credential in the completion.
+    try:
+        future.set_result(bool(read_token()))
+    except Exception:
+        future.set_result(False)
 
 
 def _tick():
-    global _running
+    global _pending
+    from mixar.modules.auth.core.auth import get_access_token, try_credential_generation
 
     paused = [q for q in all_queues() if q.is_auth_paused()]
     if not paused:
-        _running = False
+        _pending = None
         return None
 
-    try:
-        from mixar.modules.auth import get_access_token
-        token = get_access_token()
-    except Exception as e:
-        logger.debug("%s auth watcher token check failed: %s", LOG_PREFIX, e)
-        return AUTH_RETRY_INTERVAL_S
+    if _pending is None:
+        with try_credential_generation() as generation:
+            if generation is None:
+                return AUTH_RETRY_INTERVAL_S
+        result = Future()
+        try:
+            threading.Thread(target=_check, args=(get_access_token, result),
+                             name="queue-auth", daemon=True).start()
+        except RuntimeError:
+            return AUTH_RETRY_INTERVAL_S
+        _pending = (generation, result)
+        return 0.1
 
-    if not token:
-        return AUTH_RETRY_INTERVAL_S
+    generation, result = _pending
+    if not result.done():
+        return 0.1
+    _pending = None
+    with try_credential_generation() as current:
+        if current != generation or not result.result():
+            return AUTH_RETRY_INTERVAL_S
 
     logger.info("%s auth recovered, resuming %d queue(s)", LOG_PREFIX, len(paused))
     for q in paused:
@@ -54,5 +77,5 @@ def _tick():
         except Exception as e:
             logger.warning("%s resume failed for %s: %s", LOG_PREFIX, q.feature_key, e)
 
-    _running = False
-    return None
+    # A synchronous retry may already have paused again during this callback.
+    return AUTH_RETRY_INTERVAL_S if any(q.is_auth_paused() for q in all_queues()) else None

@@ -162,7 +162,7 @@ def _draw_callback() -> None:
 def install_draw_handler() -> None:
     """Attach the halo to the 3D viewport WINDOW region. Idempotent."""
     global _handle
-    if _handle is not None:
+    if _handle is not None or _native_halo_available():
         return
     cls = getattr(bpy.types, "SpaceView3D", None)
     if cls is None or not hasattr(cls, "draw_handler_add"):
@@ -203,8 +203,10 @@ def _sync_native_state(active: bool) -> None:
             if size > best:
                 best = size
                 inset = _opaque_header_inset(area, region, getattr(window, "workspace", None))
-    wm[HALO_ACTIVE_WM_PROP] = 1 if active else 0
-    wm[HALO_INSET_WM_PROP] = int(inset)
+    for key, value in ((HALO_ACTIVE_WM_PROP, int(active)), (HALO_INSET_WM_PROP, int(inset))):
+        if wm.get(key) != value:
+            wm[key] = value
+    wm["mixar_view3d_overlay_dirty"] = 1
 
 
 def tag_view3d_redraw(active: bool = True) -> None:
@@ -218,7 +220,6 @@ def tag_view3d_redraw(active: bool = True) -> None:
     try:
         if _native_halo_available():
             _sync_native_state(active)
-            bpy.ops.mixar.agent_halo_redraw()
             return
         for window in bpy.data.window_managers[0].windows:
             screen = window.screen

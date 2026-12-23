@@ -45,9 +45,9 @@ def show_generation_error(scene, prefix, message, generating_attr, error_attr):
 
     def _show():
         try:
-            if hasattr(scene, generating_attr):
+            if getattr(scene, generating_attr, False):
                 setattr(scene, generating_attr, False)
-            if hasattr(scene, error_attr):
+            if getattr(scene, error_attr, message) != message:
                 setattr(scene, error_attr, message)
 
             for window in bpy.context.window_manager.windows:

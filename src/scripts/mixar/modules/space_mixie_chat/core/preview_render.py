@@ -2,38 +2,16 @@
 #
 # SPDX-License-Identifier: GPL-3.0-or-later
 
-"""Asynchronous verification preview for the agent's ``render_viewport``
-tool (``quality="final"``).
+"""Asynchronous agent previews. See docs/render-job-contract.md.
 
-``start()`` kicks off Blender's ordinary interactive render job (the F12
-machinery, ``INVOKE_DEFAULT``) on the agent's scene and returns at once;
-``poll()`` reports the job's state and, once the pixels exist, the PNG as a
-data URL. The executor's deferral (``preview_deferral.py``) keeps the tool
-call open and polls on a timer, so the chat, the UI and every other agent
-script keep running while the render works on its own depsgraph.
-
-Thread rules (docs/render-job-contract.md):
-
-- ``render_complete`` / ``render_cancel`` fire ON the render job thread. The
-  handlers here only mark the job and register a one-shot ``bpy.app.timers``
-  callback; ``_finish`` does every ``bpy.data`` / RNA write on the main thread
-  and waits until the WM job has torn down before reading the Render Result.
-- ``poll()`` is cheap: no ``view_layer.update()``; the preview revision counts
-  viewport updates and agent shader writes to decide ``scene_advanced``.
-- Lock Interface and Preferences are never written. Every temporary render
-  setting is restored on every exit path, each only if it still holds the
-  value we applied (a user's own change during the job wins).
-- The job renders a private copy of the scene (``render_scene.py``): a
-  Rendered viewport follows the scene engine and went black on every switch.
-- Undo settles the job in ``undo_pre`` (``_before_undo``), never later.
-- The engine and the size come from the CALL (the backend's
-  ``render_viewport(quality="final", engine=..., width=..., height=...)``);
-  the DEVICE never does. ``scene.cycles.device`` is set to ``'GPU'`` for the
-  job only when ``render_device.use_gpu()`` says the user's
-  ``default_render_device`` preference allows it AND a compute device is
-  actually enabled — the enabling itself happens once at startup in
-  ``bootstrap/render_device_module.py``, never here.
-- Error codes are fixed strings; no path or exception text leaves this module.
+The worker renders a snapshot. Native fallback invokes the interactive job on
+a private copy so a rendered viewport never follows our temporary engine.
+Render callbacks run on the job thread and only schedule completion. The main
+thread waits for teardown before reading pixels or restoring settings, and
+settles the job before undo can free the scene. Keep any user changes.
+Polling must not force evaluation. Viewport tags and shader writes advance
+the revision. Render settings honor the user's device preference without
+writing preferences or Lock Interface.
 """
 
 import base64
@@ -47,12 +25,14 @@ from bpy.app.handlers import persistent
 from . import render_device, render_scene
 from mixar.modules.common.render_coordinator import core as render_slot
 
+from . import preview_settings, preview_worker
+from .preview_settings import (
+    MAX_EDGE_PX, FINAL_MAX_EDGE_PX, CYCLES_FINAL_SAMPLE_CAP, _apply_resolution,
+    _render_info,
+)
+from .preview_worker import _jobs_dir, _drop_worker_job, _forget_worker_snapshots
+
 RESULTS_NS = "mixie_agent_preview"
-# The preview cap: a call that names no size keeps the scene's aspect scaled
-# under this. A call that DOES name one is a final render and gets the size it
-# asked for, up to FINAL_MAX_EDGE_PX.
-MAX_EDGE_PX = 768
-FINAL_MAX_EDGE_PX = 1920
 # Bound encoded results independently of dimensions: noisy frames can be much
 # larger than typical previews. Base64 still fits under the 16 MiB WS limit.
 MAX_PNG_BYTES = 8_000_000
@@ -62,15 +42,6 @@ MAX_PNG_BYTES = 8_000_000
 PNG_COMPRESSION = 15
 MAX_RESULTS = 4
 LOST_AFTER_S = 2.0
-CYCLES_SAMPLE_CAP = 32
-# An explicitly requested Cycles final is the one render the user asked to be
-# slow; it still may not run away, so the scene's own samples are capped here.
-CYCLES_FINAL_SAMPLE_CAP = 128
-EEVEE_SAMPLE_CAP = 16
-# 'BLENDER_EEVEE' IS EEVEE Next in 4.2+/5.x; the _NEXT id exists only in 4.2-4.5.
-_EEVEE_ENGINES = ("BLENDER_EEVEE", "BLENDER_EEVEE_NEXT")
-_ENGINE_REQUESTS = {"auto": ("CYCLES",), "eevee": _EEVEE_ENGINES, "cycles": ("CYCLES",)}
-
 _job = None        # the ONE in-flight job dict, main thread only
 _revision = 0      # viewport updates and agent shader writes
 _records = {}      # key -> terminal result, bounded to MAX_RESULTS
@@ -83,27 +54,16 @@ def _scene_session(scene) -> str:
         return ""
 
 
-def _render_info(scene) -> dict:
-    """Engine / device / samples / size the job runs with (plain values only)."""
-    render = scene.render
-    engine = str(render.engine)
-    info = {"engine": engine, "device": "engine_default", "samples": None,
-            "width": int(render.resolution_x), "height": int(render.resolution_y),
-            "elapsed_seconds": None}
-    if engine == "CYCLES":
-        info["device"] = str(getattr(scene.cycles, "device", "CPU"))
-        info["samples"] = int(getattr(scene.cycles, "samples", 0))
-    elif engine in _EEVEE_ENGINES:
-        samples = getattr(getattr(scene, "eevee", None), "taa_render_samples", None)
-        info["samples"] = int(samples) if samples is not None else None
-    return info
-
-
 @persistent
 def _changed(_scene, depsgraph):
     global _revision
     # The render evaluates its own graph; only viewport changes invalidate it.
-    if depsgraph.mode == "VIEWPORT" and depsgraph.updates:
+    if depsgraph.mode != "VIEWPORT":
+        return
+    # Even a truth test on updates searches the ID list for the first match.
+    # An object/scene tag invalidates conservatively, including deleted IDs.
+    tagged = getattr(depsgraph, "id_type_updated", None)
+    if (tagged and (tagged("OBJECT") or tagged("SCENE"))) or depsgraph.updates:
         _revision += 1
 
 
@@ -344,141 +304,12 @@ def poll(key):
     return value
 
 
-def _engine_id(scene, requested):
-    """The engine id to render with, or None to leave the scene's own alone.
-
-    Auto uses bounded Cycles to avoid EEVEE's first-use graphics-context stall.
-    Cycles is dynamically registered: RNA's static enum_items omits it, so its
-    add-on's ``scene.cycles`` settings stand in for availability. With the
-    add-on disabled the scene keeps its own engine rather than failing the job.
-    Only EEVEE's historical id variants are selected from the static list.
-    """
-    candidates = _ENGINE_REQUESTS.get(str(requested or "").strip().lower())
-    if not candidates:
-        return None
-    if candidates == ("CYCLES",):
-        return "CYCLES" if hasattr(scene, "cycles") else None
-    try:
-        available = {str(item.identifier) for item in
-                     scene.render.bl_rna.properties["engine"].enum_items}
-    except Exception:
-        available = set()
-    for candidate in candidates:
-        if not available or candidate in available:
-            return candidate
-    return None
+def _apply_settings(*args, **kwargs):
+    return preview_settings._apply_settings(render_device, *args, **kwargs)
 
 
-def _apply_resolution(render, set_value, width, height):
-    """The requested size (capped for a final), or the scene's own scaled to
-    the preview cap when the call named no size."""
-    if width > 0 and height > 0:
-        scale = min(1.0, FINAL_MAX_EDGE_PX / max(width, height, 1))
-        set_value(render, "resolution_x", max(1, round(width * scale)))
-        set_value(render, "resolution_y", max(1, round(height * scale)))
-        return
-    scale = min(1.0, MAX_EDGE_PX / max(render.resolution_x, render.resolution_y, 1))
-    set_value(render, "resolution_x", max(1, round(render.resolution_x * scale)))
-    set_value(render, "resolution_y", max(1, round(render.resolution_y * scale)))
-
-
-def _downgrade_over_budget(scene, set_value, max_faces, fallback=None):
-    """Swap Cycles for EEVEE when the scene is too big for this machine.
-
-    Cycles gives every object whose instancing is defeated its own mesh AND BVH,
-    and building them is an uninterruptible burst of host allocation: two Mixar
-    processes were killed by the OS that way on 2026-09-20 (1250 tree copies with
-    per-object material links, ~215M unique triangles on 16 GB). EEVEE draws the
-    same scene from real instances and survived both times.
-
-    So an over-budget final is DOWNGRADED, never refused and never allowed to
-    crash the app. ``max_faces`` is the budget the backend derived from this
-    machine's RAM; 0 (an older backend) means no limit. The engine read here is
-    the one the JOB will actually use, because ``_apply_settings`` has already
-    applied the call's own engine. Returns the disclosure dict, or None when
-    nothing was changed.
-    """
-    from mixar.modules.common.render_coordinator.core.geometry_budget import downgrade_over_budget
-    return downgrade_over_budget(scene, set_value, max_faces,
-                                 fallback or _engine_id(scene, "eevee") or _EEVEE_ENGINES[0])
-
-
-def _apply_settings(scene, set_value, width=0, height=0, engine="", max_faces=0, budget_engine=None,
-                    use_gpu=None):
-    render = scene.render
-    wanted = _engine_id(scene, engine)
-    if wanted is not None and str(render.engine) != wanted:
-        set_value(render, "engine", wanted)
-    # AFTER the call's own engine: the budget judges what this job will really
-    # render with, so a scene the CALL turned into a Cycles render is downgraded
-    # too — and the caps below then read the downgraded engine.
-    downgraded = _downgrade_over_budget(scene, set_value, max_faces, budget_engine)
-    _apply_resolution(render, set_value, int(width or 0), int(height or 0))
-    set_value(render, "resolution_percentage", 100)
-    # media_type BEFORE file_format: on Blender 5 a scene whose output is video
-    # (FFMPEG) rejects PNG outright.
-    if getattr(render.image_settings, "media_type", "IMAGE") != "IMAGE":
-        set_value(render.image_settings, "media_type", "IMAGE")
-    set_value(render.image_settings, "file_format", "PNG")
-    engine_id = str(render.engine)
-    if engine_id == "CYCLES":
-        cap = (CYCLES_FINAL_SAMPLE_CAP if str(engine).strip().lower() == "cycles"
-               else CYCLES_SAMPLE_CAP)
-        set_value(scene.cycles, "samples", min(scene.cycles.samples, cap))
-        if str(engine).strip().lower() == "auto":
-            set_value(scene.cycles, "use_denoising", True)
-        # The device is the user's preference, enabled once at startup; here it
-        # is a per-job setting like any other, restored on every exit path.
-        # A worker process is told the app's decision (``use_gpu``): the user may
-        # have changed the preference this session without saving it.
-        gpu = (render_device.use_gpu() if use_gpu is None
-               else bool(use_gpu) and render_device.gpu_enabled())
-        # The private scene can inherit GPU from startup or a saved file.
-        # An explicit CPU choice must override that value for this job too.
-        set_value(scene.cycles, "device", "GPU" if gpu else "CPU")
-        if gpu:
-            # Denoise where it renders: the CPU OpenImageDenoise kernel crashed
-            # Mixar mid-preview (CPUInputProcessKernel_run_f32, Sky Temple QA
-            # run, Oct 30) with the GPU rendering.
-            if hasattr(scene.cycles, "denoising_use_gpu"):
-                set_value(scene.cycles, "denoising_use_gpu", True)
-    elif engine_id in _EEVEE_ENGINES:
-        eevee = getattr(scene, "eevee", None)
-        samples = getattr(eevee, "taa_render_samples", None)
-        if samples is not None:
-            set_value(eevee, "taa_render_samples", min(samples, EEVEE_SAMPLE_CAP))
-    return downgraded
-
-
-def _configure(context, source, scene, set_value, job, width=0, height=0, engine="",
-               max_faces=0, inspection=None, use_gpu=None) -> dict:
-    """Give ``scene`` the job's look: the inspection rig (its world, sun, camera
-    and engine) or the call's engine, then size, samples, device and the
-    geometry budget. Shared by the native job and the worker process, so both
-    render the same picture. Returns the render info the reply carries.
-    ``job['inspection']`` is set before the rig is built, so a failure part-way
-    still cleans up what it created."""
-    if inspection is not None:
-        from .inspection_preview import Inspection
-        job['inspection'] = Inspection(source, scene, inspection, set_value)
-        job['inspection'].prepare(context)
-        width, height = int(inspection.get('width', 1024)), int(inspection.get('height', 768))
-        engine = ''  # The inspection rig already chose its shading engine.
-    downgraded = _apply_settings(scene, set_value, width, height, engine, max_faces,
-                                'BLENDER_WORKBENCH' if inspection is not None else None,
-                                use_gpu=use_gpu)
-    if inspection is not None and downgraded:
-        set_value(scene.display.shading, 'color_type', 'MATERIAL')
-        job['inspection'].metadata['warning'] = (
-            'Geometry exceeds the material-preview memory budget. This is a solid '
-            'structural preview; material nodes were not evaluated. Repair instancing '
-            'or reduce unique geometry before judging materials.')
-    info = _render_info(scene)
-    if downgraded:
-        # Rides the render info the backend already forwards, so the model
-        # discloses that it did not get the engine it asked for.
-        info["engine_downgraded"] = downgraded
-    return info
+def _configure(*args, **kwargs):
+    return preview_settings._configure(render_device, *args, **kwargs)
 
 
 def start(context, key, width=0, height=0, engine="", max_faces=0, inspection=None):
@@ -609,29 +440,6 @@ def _start_native(context, key, source, session, win, width=0, height=0, engine=
         return value
 
 
-# ---------------------------------------------------------------------------
-# Out of process: the same job in a background Mixar worker
-# ---------------------------------------------------------------------------
-#
-# Every native crash in this feature's history was in the user's process: the
-# render job thread reading a scene or depsgraph the main thread freed, the
-# OpenImageDenoise kernel, an import landing mid-render. The worker renders a
-# SNAPSHOT of the document in a second Mixar (``common/render_worker``), so a
-# crash there costs one retry on a fresh worker, nothing of the user's runs on
-# Blender's render job thread, and agent scripts are no longer refused with
-# ``render_in_progress`` while a preview renders. The reply is the same dict,
-# field for field: the worker runs ``_configure`` / ``_read_png`` / the
-# inspection rig itself, and this process adds what only it knows
-# (``scene_session``, the revisions, ``scene_advanced``, the elapsed time).
-#
-# A worker that cannot start falls back to the native job for that call, and
-# after repeated boot failures the session stops trying (``supervisor.available``).
-# A job that crashes its worker twice fails with ``render_worker_crashed``: the
-# same render in this process would most likely crash the app.
-
-#: The worker's own bound: the held-open call gives up at PREVIEW_DEFERRED_MAX_S
-#: (240 s); the worker is killed a little after, so it never renders for nobody.
-WORKER_TIMEOUT_S = 270.0
 _last_worker = {}   # diagnostics of the last worker job (QA and logs)
 
 
@@ -639,61 +447,31 @@ def last_worker_job() -> dict:
     return dict(_last_worker)
 
 
-def _jobs_dir() -> str:
-    import os
-    from mixar.modules.common.render_worker import supervisor
-    folder = os.path.join(supervisor.root_dir(), "jobs")
-    os.makedirs(folder, exist_ok=True)
-    return folder
-
-
 def _start_worker(context, key, source, session, args):
-    """Hand the job to a worker; None when this call must run in-process (no
-    worker, or no memory for the worker's copy of the document)."""
     global _job
-    try:
-        from mixar.modules.common.render_worker import memory, snapshot, supervisor
-        if not supervisor.available() or not memory.worker_fits("preview"):
-            return None
-    except Exception:
-        return None
-    import os
-    started = time.monotonic()
-    view_layer = getattr(context, "view_layer", None)
-    try:
-        record = snapshot.write_or_reuse(
-            "preview", lambda: snapshot.fingerprint(source, _revision), _flush_view_layer,
-            background=True)
-    except Exception:
-        # A snapshot that cannot be written (disk full, a save refused) leaves
-        # the in-process job, exactly as before the worker existed.
-        return None
-    out = os.path.join(_jobs_dir(), "preview-%s.json" % key)
-    params = dict(args, key=key, use_gpu=render_device.use_gpu())
-    try:
-        job_id = supervisor.submit("preview", {
-            "kind": "preview", "snapshot": record["path"], "images": record["images"],
-            "scene": source.name, "view_layer": getattr(view_layer, "name", ""),
-            "params": params, "out": out, "auto_device": render_device.preference() == "AUTO"},
-            timeout_s=WORKER_TIMEOUT_S, ready=lambda: snapshot.ready(record))
-    except Exception:
-        snapshot.release(record)
-        return None
-    snapshot.acquire(record)
-    info = _render_info(source)
-    _job = {"key": key, "scene": source, "settings": [], "started_at": started,
-            "revision": _revision, "finishing": False, "scene_session": session,
-            "render": info, "reservation": None, "render_scene": None, "worker": job_id,
-            "snapshot": record, "out": out, "args": args,
-            "view_layer": getattr(view_layer, "name", "")}
-    _last_worker.clear()
-    _last_worker.update({"key": key, "job": job_id, "state": "running",
-                         "snapshot_bytes": record["bytes"], "snapshot_reused": record["reused"],
-                         "snapshot_save_s": record["save_s"], "snapshot_images_s": record["images_s"],
-                         "dirty_images": record["image_count"],
-                         "start_s": round(time.monotonic() - started, 4)})
-    return {"job_id": key, "status": "running", "render_revision": _revision,
-            "scene_session": session, "render": dict(info)}
+    job = preview_worker.submit(context, key, source, session, args, lambda: _revision,
+                                _flush_view_layer, _jobs_dir, _last_worker)
+    if job is not None:
+        _job = job
+        return {"job_id": key, "status": "running", "render_revision": _revision,
+                "scene_session": session, "render": dict(job["render"])}
+    return None
+
+
+def _poll_worker(job):
+    global _job
+    from mixar.modules.common.render_worker import supervisor
+
+    key = job["key"]
+    state = supervisor.poll(job["worker"])
+    if state["state"] in ("queued", "running"):
+        return {"job_id": key, "status": "running", "render_revision": job["revision"],
+                "scene_session": job["scene_session"], "render": dict(job["render"])}
+    _job = None
+
+    def fallback(current):
+        return preview_worker.fallback_native(current, bpy, _document_window, _start_native, _render_info)
+    return preview_worker.finish(job, state, _last_worker, lambda: _revision, fallback, _publish)
 
 
 def _flush_view_layer():
@@ -705,145 +483,9 @@ def _flush_view_layer():
         pass
 
 
-def _drop_worker_job(job):
-    try:
-        from mixar.modules.common.render_worker import snapshot, supervisor
-        supervisor.cancel(job["worker"])
-        supervisor.forget(job["worker"])
-        snapshot.release(job["snapshot"])
-    except Exception:
-        pass
-
-
-def _forget_worker_snapshots():
-    try:
-        from mixar.modules.common.render_worker import snapshot
-        snapshot.invalidate()
-    except Exception:
-        pass
-
-
 def _document_window():
     """The document's main window: never the chat island or pill, which live
     in temporary companion windows (``queue_download._document_window``)."""
     windows = [w for w in bpy.context.window_manager.windows
                if getattr(w, "screen", None) is not None and not w.screen.is_temporary]
     return max(windows, key=lambda w: w.width * w.height) if windows else None
-
-
-def _fallback_native(job):
-    """The worker never started: run this call's job in-process after all.
-
-    This runs from a timer tick, after the script's routing pin was released,
-    so the document window shows whatever tab the user is on. A scene no
-    window shows must never be rendered (or be the context of ``bpy.ops``):
-    its evaluation crashed in deg copy-on-eval. On the user's own tab the job
-    runs as an unrouted script's would. On a background tab it runs the way a
-    routed script's job does: the window is pinned to the source for the setup
-    (the private copy, the inspection rig), put back on the user's tab before
-    the invoke, and the copy renders by name with that tab as the context.
-    When that order is impossible (no private copy for this scene, or the
-    user's tab is on another frame, which the operator would copy onto the
-    render), the call fails with ``render_scene_not_shown``."""
-    source = job["scene"]
-    try:
-        _ = source.name
-    except ReferenceError:
-        return {"job_id": job["key"], "status": "failed", "error": "scene_unavailable",
-                "scene_session": job["scene_session"]}
-    win = _document_window()
-    if win is None:
-        return {"job_id": job["key"], "status": "failed", "error": "camera_and_window_required",
-                "scene_session": job["scene_session"]}
-    shown = win.scene
-    if shown == source:
-        overrides = {"window": win, "scene": source}
-        layer = source.view_layers.get(job.get("view_layer") or "")
-        if layer is not None:
-            overrides["view_layer"] = layer
-        with bpy.context.temp_override(**overrides):
-            return _start_native(bpy.context, job["key"], source, job["scene_session"], win,
-                                 **job["args"])
-    copied = job["args"].get("inspection") is not None or render_scene.isolate_final(source)
-    if shown is None or not copied or shown.frame_current != source.frame_current:
-        return {"job_id": job["key"], "status": "failed", "error": "render_scene_not_shown",
-                "scene_session": job["scene_session"], "render": _render_info(source)}
-
-    def release(src, scene):
-        if scene is src:
-            # Never invoke on a scene the window will stop showing after it.
-            raise RuntimeError("render_scene_not_shown")
-        win.scene = shown
-        return True
-
-    win.scene = source
-    try:
-        with bpy.context.temp_override(window=win):
-            return _start_native(bpy.context, job["key"], source, job["scene_session"], win,
-                                 release_window=release, **job["args"])
-    finally:
-        # A setup that failed before the invoke: the user's tab, as it was.
-        # (A started job already has it back: release ran before the invoke.)
-        try:
-            if win.scene != shown and not bpy.app.is_job_running("RENDER"):
-                win.scene = shown
-        except (ReferenceError, RuntimeError):
-            pass
-
-
-def _poll_worker(job):
-    """Advance a worker job; the running reply, or None once it is terminal and
-    published (``poll`` then reads the record)."""
-    global _job
-    import json
-    import os
-    from mixar.modules.common.render_worker import snapshot, supervisor
-
-    key = job["key"]
-    state = supervisor.poll(job["worker"])
-    if state["state"] in ("queued", "running"):
-        return {"job_id": key, "status": "running", "render_revision": job["revision"],
-                "scene_session": job["scene_session"], "render": dict(job["render"])}
-    _job = None
-    supervisor.forget(job["worker"])
-    snapshot.release(job["snapshot"])
-    _last_worker.update(state=state["state"], error=state.get("error", ""),
-                        attempts=state.get("attempts"), pid=state.get("pid"),
-                        retried_after_crash=state.get("retried_after_crash"),
-                        worker_seconds=state.get("seconds"),
-                        elapsed_s=round(time.monotonic() - job["started_at"], 3))
-    if state["state"] == "failed" and state.get("error") == "worker_unavailable":
-        _last_worker["fallback"] = "in_process"
-        value = _fallback_native(job)
-        if value.get("status") != "running":
-            _publish(key, value)
-            return value
-        return value
-    result = None
-    if state["state"] == "done":
-        try:
-            with open(state["out"], encoding="utf-8") as handle:
-                result = json.load(handle)
-        except (OSError, ValueError):
-            result = None
-        try:
-            os.remove(state["out"])
-        except OSError:
-            pass
-    if not isinstance(result, dict):
-        error = {"worker_crashed": "render_worker_crashed",
-                 "worker_timeout": "preview_timeout"}.get(state.get("error"),
-                                                          "async_render_unavailable")
-        result = {"job_id": key, "status": "failed", "error": error,
-                  "render": dict(job["render"])}
-        if job["args"].get("inspection") is not None:
-            result["success"] = False
-    result.update(job_id=key, render_revision=job["revision"],
-                  scene_session=job["scene_session"], scene_revision=_revision)
-    if result.get("status") == "done":
-        result["scene_advanced"] = _revision != job["revision"]
-    result["render"] = dict(result.get("render") or job["render"],
-                            elapsed_seconds=round(time.monotonic() - job["started_at"], 3))
-    _publish(key, result)
-    return None
-

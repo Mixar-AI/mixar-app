@@ -27,6 +27,7 @@ cost time proportional to the whole file.
 
 import logging
 import time
+from types import BuiltinFunctionType
 
 import bpy
 
@@ -47,12 +48,23 @@ def _sizes(mesh):
     return (len(mesh.vertices), len(mesh.edges), len(mesh.loops), len(mesh.polygons))
 
 
+def _identity(mesh):
+    uid = getattr(mesh, "session_uid", None)
+    return uid if isinstance(uid, int) and uid else mesh.as_pointer()
+
+
 def snapshot_mesh_sizes():
-    """Map ``as_pointer()`` to element counts for every mesh in the file."""
+    """Capture original counts by session UID. A freed address can be reused."""
+    snapshot = getattr(getattr(getattr(bpy, "app", None), "timers", None), "_mixar_snapshot", None)
+    if isinstance(snapshot, BuiltinFunctionType):
+        try:
+            return snapshot, snapshot("meshes")
+        except Exception:
+            logger.exception("Native topology capture unavailable")
     sizes = {}
     for mesh in bpy.data.meshes:
         try:
-            sizes[mesh.as_pointer()] = _sizes(mesh)
+            sizes[_identity(mesh)] = _sizes(mesh)
         except Exception:  # noqa: BLE001 - one unreadable mesh never blocks the rest
             continue
     return sizes
@@ -68,12 +80,18 @@ def repair_changed_meshes(before):
         return []
     repaired = []
     start = time.perf_counter()
-    for mesh in bpy.data.meshes:
+    if isinstance(before, tuple):
+        snapshot, token = before
+        candidates = snapshot("meshes", 0, token)
+        before = None
+    else:
+        candidates = bpy.data.meshes
+    for mesh in candidates:
         try:
             if mesh.library is not None or mesh.is_editmode:
                 continue
             sizes = _sizes(mesh)
-            if before.get(mesh.as_pointer()) == sizes or not any(sizes):
+            if not any(sizes) or (before is not None and before.get(_identity(mesh)) == sizes):
                 continue
             if mesh.validate(verbose=False, clean_customdata=False):
                 repaired.append(mesh.name_full)

@@ -128,6 +128,11 @@ def _animation(owner, cache):
                   for t in ad.nla_tracks))
 
 
+def empty_fingerprint():
+    """Exactly the digest below for a static owner without custom properties."""
+    return _digest((None, None, None, (), (), (), None))
+
+
 def animation_fingerprint(obj, cache):
     """Changes to assigned actions, NLA, drivers, constraints and pose channels.
 

@@ -89,6 +89,14 @@ def scene_geometry_cost(scene) -> dict:
 
     Never raises: an unreadable scene answers ``EMPTY_COST``.
     """
+    from types import BuiltinFunctionType
+    try:
+        import bpy
+        snapshot = getattr(getattr(bpy.app, "timers", None), "_mixar_snapshot", None)
+        if isinstance(snapshot, BuiltinFunctionType) and not scene.is_evaluated:
+            return snapshot("cost", scene.session_uid)
+    except (ImportError, AttributeError, TypeError, RuntimeError, ValueError):
+        pass
     cost = dict(EMPTY_COST)
     try:
         objects = list(scene.objects)

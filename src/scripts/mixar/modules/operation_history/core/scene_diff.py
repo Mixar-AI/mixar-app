@@ -17,6 +17,8 @@ optionally .modifiers/.data.vertices/.data.edges/.data.polygons, and materials w
 edits are not missed.
 """
 
+from collections import deque
+
 
 def _safe_len(value):
     try:
@@ -156,18 +158,42 @@ def _diff_maps(before: dict, after: dict):
     return created, modified, deleted
 
 
+def _signature_key(value):
+    """Hash nested snapshot values without conflating lists and tuples."""
+    if isinstance(value, dict):
+        return (dict, tuple(sorted((key, _signature_key(item)) for key, item in value.items())))
+    if isinstance(value, (list, tuple)):
+        return (list if isinstance(value, list) else tuple,
+                tuple(_signature_key(item) for item in value))
+    return value
+
+
+def _signature_hash(value):
+    return hash(_signature_key(value))
+
+
 def _detect_renames(before: dict, after: dict, created: list, deleted: list):
-    renamed = []
-    remaining_created = list(created)
-    remaining_deleted = list(deleted)
-    for old_name in list(remaining_deleted):
+    # Preserve the previous first-match ordering for identical objects, while
+    # avoiding deleted x created full-signature comparisons on bulk edits.
+    if not created or not deleted:
+        return [], created, deleted
+    candidates = {}
+    for name in created:
+        candidates.setdefault(_signature_hash(after.get(name)), deque()).append(name)
+    renamed, remaining_deleted, matched = [], [], set()
+    for old_name in deleted:
         old_sig = before.get(old_name)
-        for new_name in list(remaining_created):
+        bucket = candidates.get(_signature_hash(old_sig), ())
+        for index, new_name in enumerate(bucket):
+            # Hash collisions must never turn a delete/create into a rename.
             if old_sig == after.get(new_name):
                 renamed.append({"from": old_name, "to": new_name})
-                remaining_deleted.remove(old_name)
-                remaining_created.remove(new_name)
+                matched.add(new_name)
+                del bucket[index]
                 break
+        else:
+            remaining_deleted.append(old_name)
+    remaining_created = [name for name in created if name not in matched]
     return renamed, remaining_created, remaining_deleted
 
 
@@ -250,10 +276,7 @@ def diff_snapshots(before: dict, after: dict) -> dict:
     after_materials = (after or {}).get("materials", {})
     created, modified, deleted = _diff_maps(before_objects, after_objects)
     renamed, created, deleted = _detect_renames(before_objects, after_objects, created, deleted)
-    for row in renamed:
-        if row["to"] not in modified:
-            modified.append(row["to"])
-    modified = sorted(modified)
+    modified = sorted(set(modified) | {row["to"] for row in renamed})
     mat_created, mat_modified, mat_deleted = _diff_maps(before_materials, after_materials)
     return {"created": created, "modified": modified, "deleted": deleted,
             "renamed": renamed,

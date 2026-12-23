@@ -8,6 +8,8 @@ Never raises into callers — capture/recording is best-effort and must never br
 script execution or a UI action.
 """
 
+from concurrent.futures import ThreadPoolExecutor
+from dataclasses import replace
 import json
 import os
 import re
@@ -15,6 +17,7 @@ import shutil
 import tempfile
 import threading
 import time
+import uuid
 from typing import Optional
 
 from ..constants import (
@@ -25,6 +28,36 @@ from ..constants import (
 from .record import OperationRecord, build_manual_record
 
 _lock = threading.Lock()
+_writer_lock = threading.Lock()
+_writer = None
+_tail = None
+
+
+def start_writer():
+    """The GUI owns a single FIFO across tabs, including publish and undo rows."""
+    global _writer
+    with _writer_lock:
+        if _writer is None:
+            _writer = ThreadPoolExecutor(1, thread_name_prefix="mixar-history")
+
+
+def flush():
+    """Explicit queries must see every row previously accepted by the GUI."""
+    with _writer_lock:
+        tail = _tail
+    if tail is not None:
+        tail.result()
+
+
+def stop_writer():
+    global _writer, _tail
+    with _writer_lock:
+        writer, _writer, _tail = _writer, None, None
+    if writer:
+        writer.shutdown(wait=True)
+
+
+
 _seq_cache: dict = {}
 _last_cleanup_day: Optional[int] = None
 _cleanup_thread: Optional[threading.Thread] = None
@@ -87,7 +120,7 @@ def _session_ids() -> list:
 def _read_records(ops_path: str) -> list:
     """(raw_line, parsed_or_None) per non-empty line; a torn line parses to None."""
     rows = []
-    with open(ops_path, "r", encoding="utf-8") as f:
+    with open(ops_path, "r", encoding="utf-8", errors="replace") as f:
         for line in f:
             raw = line.strip()
             if not raw:
@@ -196,7 +229,7 @@ def _next_seq(session_id: str) -> int:
         p = _ops_path(session_id)
         if os.path.isfile(p):
             try:
-                with open(p, "r", encoding="utf-8") as f:
+                with open(p, "r", encoding="utf-8", errors="replace") as f:
                     for line in f:
                         line = line.strip()
                         if not line:
@@ -207,14 +240,28 @@ def _next_seq(session_id: str) -> int:
                             continue
                         if seq > n:
                             n = seq
-            except Exception:
-                n = 0
+            except FileNotFoundError:
+                pass  # Only a missing file can safely restart at zero.
         _seq_cache[session_id] = n
     _seq_cache[session_id] += 1
     return _seq_cache[session_id]
 
 
 def append_operation(rec: OperationRecord, script_text: Optional[str] = None) -> OperationRecord:
+    # The GUI builders transfer ownership of their detached lists and dicts.
+    # Sequence and script_file are assigned by the writer on its private copy.
+    global _tail
+    try:
+        with _writer_lock:
+            if _writer is not None:
+                _tail = _writer.submit(_append, replace(rec), script_text)
+                return rec
+    except RuntimeError:
+        pass  # interpreter shutdown
+    return _append(rec, script_text)
+
+
+def _append(rec, script_text):
     try:
         _schedule_cleanup_once_per_day()
         with _lock:
@@ -223,13 +270,27 @@ def append_operation(rec: OperationRecord, script_text: Optional[str] = None) ->
             _ensure_dirs(sid)
             rec.seq = _next_seq(sid)
             if script_text is not None:
-                fname = "{:04d}_{}.py".format(rec.seq, _safe(rec.tool_name or "script"))
-                with open(os.path.join(session_dir(sid), SCRIPTS_SUBDIR, fname),
-                          "w", encoding="utf-8") as f:
+                # A failed JSONL append can leave an orphan. A prune can also
+                # release its lock before deleting scripts with a reused seq.
+                stem = "{:04d}_{}".format(rec.seq, _safe(rec.tool_name or "script"))
+                fname = stem + ".py"
+                folder = os.path.join(session_dir(sid), SCRIPTS_SUBDIR)
+                try:
+                    script = open(os.path.join(folder, fname), "x", encoding="utf-8")
+                except FileExistsError:
+                    fname = stem + "_" + uuid.uuid4().hex + ".py"
+                    script = open(os.path.join(folder, fname), "x", encoding="utf-8")
+                with script as f:
                     f.write(script_text)
                 rec.script_file = "{}/{}".format(SCRIPTS_SUBDIR, fname)
-            with open(_ops_path(sid), "a", encoding="utf-8") as f:
-                f.write(json.dumps(rec.to_dict(), ensure_ascii=False) + "\n")
+            payload = json.dumps(rec.to_dict(), ensure_ascii=False).encode("utf-8")
+            with open(_ops_path(sid), "a+b") as f:
+                # Isolate a partial trailing row left by a crash or ENOSPC.
+                if f.tell():
+                    f.seek(-1, os.SEEK_END)
+                    if f.read(1) != b"\n":
+                        f.write(b"\n")
+                f.write(payload + b"\n")
     except Exception:
         pass  # best-effort
     return rec
@@ -237,12 +298,13 @@ def append_operation(rec: OperationRecord, script_text: Optional[str] = None) ->
 
 def read_operations(session_id: str, *, limit: int = MAX_LIST_RESULTS, source=None,
                     kind=None, category=None, object_name=None, since_seq=None) -> list:
+    flush()
     p = _ops_path(session_id)
     rows: list = []
     if not os.path.isfile(p):
         return rows
     try:
-        with open(p, "r", encoding="utf-8") as f:
+        with open(p, "r", encoding="utf-8", errors="replace") as f:
             for line in f:
                 line = line.strip()
                 if not line:
@@ -301,6 +363,16 @@ def record_operation(session_id: str, label: str, category: str = "OTHER", *,
 
 
 def reset_cache() -> None:
+    global _tail
+    with _writer_lock:
+        if _writer is not None:
+            _tail = _writer.submit(_reset)
+            return
+    _reset()
+
+
+def _reset():
     global _last_cleanup_day
-    _seq_cache.clear()
-    _last_cleanup_day = None
+    with _lock:
+        _seq_cache.clear()
+        _last_cleanup_day = None

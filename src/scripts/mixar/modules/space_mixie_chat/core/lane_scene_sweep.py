@@ -119,16 +119,20 @@ def _remove_lane_scene(lane) -> bool:
         if s is not lane:
             for o in s.collection.all_objects:
                 outside.add(o.name)
-    for o in list(lane.collection.all_objects):
-        if o.name not in outside:
+    disposable = [o for o in lane.collection.all_objects if o.name not in outside]
+    # RNA individually checks whether a light probe is being baked.
+    if any(getattr(o, "type", None) == "LIGHT_PROBE" for o in disposable):
+        for obj in disposable:
             try:
-                bpy.data.objects.remove(o, do_unlink=True)
+                bpy.data.objects.remove(obj, do_unlink=True)
             except Exception:
-                logger.debug(
-                    "Could not remove lane-only object %s",
-                    getattr(o, "name", "?"),
-                    exc_info=True,
-                )
+                logger.warning("Could not remove a lane object", exc_info=True)
+    elif len(disposable) > 1:
+        # Nothing observes intermediate scene state. Never retry on stale RNA
+        # wrappers if deletion fails. The caller retains the lane on error.
+        bpy.data.batch_remove(ids=disposable)
+    elif disposable:
+        bpy.data.objects.remove(disposable[0], do_unlink=True)
     bpy.data.scenes.remove(lane)
     return True
 

@@ -18,6 +18,8 @@ still need Mixar:
 Neither full-scene scans nor scene edits run inside ``depsgraph_update_post``.
 """
 
+from types import BuiltinFunctionType
+
 import bpy
 from bpy.app.handlers import persistent
 
@@ -60,8 +62,18 @@ def finalize_splat_handles(collection, splat_objs: list) -> None:
             pass
 
 
+def _no_clouds():
+    # A deleted world's point cloud can be the last one. Never bypass cleanup
+    # when a previous capture still knows about that world.
+    return not getattr(bpy.data, "pointclouds", True)
+
+
 def _splat_names() -> frozenset:
-    return frozenset(obj.name for obj in bpy.data.objects
+    if _no_clouds():
+        return frozenset()
+    snapshot = getattr(getattr(bpy.app, "timers", None), "_mixar_snapshot", None)
+    candidates = snapshot("splats") if isinstance(snapshot, BuiltinFunctionType) else bpy.data.objects
+    return frozenset(obj.name for obj in candidates
                      if obj.get("wl_role") == "splat" and is_splat(obj))
 
 
@@ -95,12 +107,29 @@ def note_splats_imported() -> None:
     _known_splats = _splat_names()
 
 
+def _membership_may_change(graph):
+    # Removing an object remaps its collection and invalidates graph relations
+    # (Scene hierarchy). The dead object itself can be absent from updates.
+    if graph is None:
+        return True
+    try:
+        if graph.id_type_updated("COLLECTION") or graph.id_type_updated("POINTCLOUD"):
+            return True
+        if graph.id_type_updated("SCENE"):
+            return not bpy.app.timers._mixar_snapshot("selection", 0, None, graph.scene_eval)
+        return False
+    except (AttributeError, ReferenceError, RuntimeError, TypeError, ValueError):
+        return True
+
+
 @persistent
 def on_depsgraph_update(_scene=None, _depsgraph=None):
     """Coalesce updates; operator loops must not scan every object per edit."""
     global _check_pending
 
-    if _check_pending:
+    if _check_pending or (not _known_splats and _no_clouds()):
+        return
+    if not _membership_may_change(_depsgraph):
         return
     _check_pending = True
     try:

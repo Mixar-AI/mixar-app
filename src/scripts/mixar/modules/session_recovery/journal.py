@@ -18,9 +18,11 @@ crash-loop guard are unit-tested without Blender.
 from __future__ import annotations
 
 from concurrent.futures import ThreadPoolExecutor
+import errno
 import json
 import os
 import shutil
+import threading
 import time
 import uuid
 
@@ -60,8 +62,8 @@ def read_manifest(directory: str):
     return data if isinstance(data, dict) else None
 
 
-def write_manifest(directory: str, data: dict) -> None:
-    """tmp + fsync + rename: a crash mid-write never leaves half a manifest."""
+def stage_manifest(directory: str, data: dict) -> str:
+    """Sync a private file. The caller publishes it by same-directory rename."""
     path = os.path.join(directory, MANIFEST)
     tmp = f"{path}.{uuid.uuid4().hex[:8]}.tmp"
     try:
@@ -69,12 +71,44 @@ def write_manifest(directory: str, data: dict) -> None:
             json.dump(data, handle, ensure_ascii=False)
             handle.flush()
             os.fsync(handle.fileno())
-        os.replace(tmp, path)
+        return tmp
     except BaseException:
         try:
             os.remove(tmp)
         except OSError:
             pass
+        raise
+
+
+def sync_directory(directory: str) -> None:
+    """Order filename changes before retiring the prior durable generation."""
+    if os.name == "nt":  # Windows uses write-through replacement below.
+        return
+    fd = os.open(directory or ".", os.O_RDONLY | getattr(os, "O_DIRECTORY", 0))
+    try:
+        os.fsync(fd)
+    finally:
+        os.close(fd)
+
+
+def replace(src, dst):
+    if os.name == "nt":
+        import ctypes
+        move = ctypes.WinDLL("kernel32", use_last_error=True).MoveFileExW
+        move.argtypes = (ctypes.c_wchar_p, ctypes.c_wchar_p, ctypes.c_uint32)
+        if not move(os.fsdecode(src), os.fsdecode(dst), 0x1 | 0x8):
+            raise ctypes.WinError(ctypes.get_last_error())
+    else:
+        os.replace(src, dst)
+
+
+def write_manifest(directory: str, data: dict) -> None:
+    tmp = stage_manifest(directory, data)
+    try:
+        replace(tmp, os.path.join(directory, MANIFEST))
+        sync_directory(directory)
+    except BaseException:
+        _remove(tmp)
         raise
 
 
@@ -93,15 +127,32 @@ def update_manifest(directory: str, **changes) -> dict | None:
 
 
 def move_file(src: str, dst: str) -> None:
-    """Rename when possible (same volume, instant); copy across volumes."""
-    try:
-        os.replace(src, dst)
-    except OSError:
-        shutil.copy2(src, dst)
+    """Never expose a partial destination or delete the only complete copy."""
+    directory = os.path.dirname(dst)
+    # A scanner may temporarily deny deletion even when read access works.
+    # Only background publication may sleep. Legacy migration can run in UI.
+    for delay in (0, 0.025, 0.075):
+        if delay and threading.current_thread() is not threading.main_thread():
+            time.sleep(delay)
         try:
-            os.remove(src)
-        except OSError:
-            pass
+            replace(src, dst)
+        except OSError as exc:
+            if exc.errno == errno.EXDEV or getattr(exc, "winerror", None) == 17:
+                break
+        else:
+            sync_directory(directory)
+            return
+    tmp = f"{dst}.{uuid.uuid4().hex}.tmp"
+    try:
+        with open(src, "rb") as source, open(tmp, "xb") as out:
+            shutil.copyfileobj(source, out, 1 << 20)
+            out.flush()
+            os.fsync(out.fileno())
+        replace(tmp, dst)
+        sync_directory(directory)
+    finally:
+        _remove(tmp)
+    _remove(src)
 
 
 def _remove(path: str) -> None:
@@ -161,12 +212,12 @@ def acquire_lock(directory: str):
 def is_locked(directory: str) -> bool:
     """True while the process that owns ``directory`` is alive."""
     path = os.path.join(directory, LOCK)
-    if not os.path.isfile(path):
-        return False
     try:
         fd = os.open(path, os.O_RDWR)
-    except OSError:
+    except FileNotFoundError:
         return False
+    except OSError:
+        return True  # Access denied is not evidence of death.
     try:
         if _lock_fd(fd):
             _unlock_fd(fd)
@@ -213,7 +264,9 @@ def prune(root: str, now: float, keep=(), alive=is_locked) -> list:
         directory = os.path.join(root, name)
         if name in keep or not os.path.isdir(directory) or alive(directory):
             continue
-        manifest = read_manifest(directory) or {}
+        manifest = read_manifest(directory)
+        if manifest is None:
+            continue  # Neither failed reads nor a missing manifest authorize pruning.
         started = float(manifest.get("started_at") or 0.0)
         if not started:
             try:
@@ -248,6 +301,8 @@ class Journal:
         self.dir = os.path.join(root, self.session)
         os.makedirs(self.dir, exist_ok=True)
         self._lock_fd = acquire_lock(self.dir)
+        if self._lock_fd is None:
+            raise OSError("Recovery journal already in use")
         self.data = {
             "version": VERSION,
             "session": self.session,
@@ -265,7 +320,12 @@ class Journal:
             "failed_points": [],
             "landed_jobs": [],
         }
-        self.flush()
+        try:
+            self.flush()
+        except BaseException:
+            os.close(self._lock_fd)
+            self._lock_fd = None
+            raise
 
     # -- persistence -------------------------------------------------------
     def flush(self) -> None:
@@ -290,13 +350,17 @@ class Journal:
                     pass
 
     # -- save points ---------------------------------------------------------
+    def reserve_sequence(self) -> int:
+        seq = self._next_seq
+        self._next_seq += 1
+        return seq
+
     def add_save_point(self, src: str, *, now: float, reason: str, cost_s: float,
                        original_path: str, scenes=(), agent_scenes=(), jobs=()) -> dict:
         """Move the freshly written file in as the newest save point."""
         # A user save or document switch clears the list. Never recycle its
         # filenames while a delayed unlink might still be pending.
-        seq = self._next_seq
-        self._next_seq += 1
+        seq = self.reserve_sequence()
         filename = f"sp-{seq}.mixar"
         dst = os.path.join(self.dir, filename)
         move_file(src, dst)
@@ -334,37 +398,56 @@ class Journal:
         point covers the restored document AND the restore is confirmed.
         Until then its older points are the fallbacks the crash-loop guard
         offers if the restored document crashes too."""
-        inherited = self.data.get("inherited_points") or []
-        attempt = self.data.get("restore_attempt") or {}
-        if not inherited or not self.data["save_points"] or (attempt and not attempt.get("confirmed")):
+        proposed = dict(self.data)
+        inherited = self.detach_inherited(proposed)
+        if not inherited:
             return
-        self.data["inherited_points"] = []
-        self.flush()
-        for point in inherited:
-            source = point.get("source_dir") or ""
-            if source and os.path.isdir(source) and os.path.dirname(source) == self.root:
+        write_manifest(self.dir, proposed)
+        self.data.update(proposed)
+        self.retire_inherited(inherited)
+
+    @staticmethod
+    def detach_inherited(data):
+        """Stage release in the same manifest as a confirmed replacement."""
+        inherited = data.get("inherited_points") or []
+        attempt = data.get("restore_attempt") or {}
+        if not inherited or not data["save_points"] or (attempt and not attempt.get("confirmed")):
+            return []
+        data["inherited_points"] = []
+        return inherited
+
+    def retire_inherited(self, inherited):
+        for source in {p.get("source_dir") or "" for p in inherited}:
+            if not source or os.path.dirname(source) != self.root or source == self.dir:
+                continue
+            if self._cleanup is None:
                 shutil.rmtree(source, ignore_errors=True)
+            else:
+                try:
+                    self._cleanup.submit(shutil.rmtree, source, ignore_errors=True)
+                except RuntimeError:
+                    # Python may already have stopped executors at clean exit.
+                    shutil.rmtree(source, ignore_errors=True)
 
     def add_snapshot(self, path: str, *, now: float, original_path: str) -> None:
         """A turn-checkpoint file: a free, older candidate (never copied)."""
         snaps = [s for s in self.data["snapshots"] if s.get("file") != path]
         snaps.append({"file": path, "at": now, "original_path": original_path or ""})
-        self.data["snapshots"] = snaps[-KEEP_SNAPSHOTS:]
-        self.flush()
+        self.set_fields(snapshots=snaps[-KEEP_SNAPSHOTS:])
 
     def note_user_save(self, path: str, *, now: float) -> None:
         """The artist saved: the project file is now the newest state."""
-        self.data["project_saved"] = {"path": path, "at": now}
-        self.data["document_path"] = path
         retired = self.data["save_points"]
-        self.data["save_points"] = []
-        self.flush()
+        proposed = dict(self.data, project_saved={"path": path, "at": now},
+                        document_path=path, save_points=[])
+        write_manifest(self.dir, proposed)
+        self.data.update(proposed)
         self._retire(retired)
 
     def reset_document(self, path: str) -> None:
         """Another file was opened: what we held belonged to the one before."""
         retired = self.data["save_points"]
-        self.data.update(document_path=path or "", project_saved=None,
+        self.data.update(document_path=path or "", document_since=time.time(), project_saved=None,
                          save_points=[], snapshots=[], inherited_points=[])
         self.flush()
         self._retire(retired)
@@ -383,8 +466,8 @@ class Journal:
         self.flush()
 
     def set_fields(self, **fields) -> None:
+        write_manifest(self.dir, dict(self.data, **fields))
         self.data.update(fields)
-        self.flush()
 
     # -- exit -------------------------------------------------------------------
     def close_clean(self) -> None:

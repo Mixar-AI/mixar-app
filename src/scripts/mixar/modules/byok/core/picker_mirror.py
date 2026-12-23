@@ -47,11 +47,22 @@ def apply_to_wm(wm=None) -> None:
         logger.debug("Picker mirror skipped: %s", exc)
         return
     try:
-        target.mixar_agent_source = chip["source"]
-        target.mixar_agent_source_label = chip["label"]
-        target.mixar_agent_chip_name = chip["name"]
-        target.mixar_agent_source_state = chip["state"]
-        target.mixar_agent_tabs = picker.encode_tabs(tabs)
-        target.mixar_agent_rows = picker.encode_rows(rows)
+        from mixar.modules.common.utils.platform_utils import tag_islands
+
+        # A failed request can clear BUSY without changing the account or chat.
+        changed = False
+        for name, value in (
+            ("mixar_agent_source", chip["source"]),
+            ("mixar_agent_source_label", chip["label"]),
+            ("mixar_agent_chip_name", chip["name"]),
+            ("mixar_agent_source_state", chip["state"]),
+            ("mixar_agent_tabs", picker.encode_tabs(tabs)),
+            ("mixar_agent_rows", picker.encode_rows(rows)),
+        ):
+            if getattr(target, name, None) != value:
+                setattr(target, name, value)
+                changed = True
+        if changed:
+            tag_islands(target)
     except Exception as exc:  # noqa: BLE001 — registered in a later auto-discovery batch
         logger.debug("Picker mirror not written: %s", exc)

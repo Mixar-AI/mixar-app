@@ -133,11 +133,9 @@ def _force_ui_refresh():
         # Accessing tools property triggers Blender's internal message bus
         _ = workspace.tools
 
-    # Redraw ALL IMAGE_EDITOR areas globally (sidebar panels are now in IMAGE_EDITOR)
     for area in _iter_all_areas_of_type('IMAGE_EDITOR'):
-        area.tag_redraw()
-        for region in area.regions:
-            region.tag_redraw()
+        if area.spaces.active.mode == 'MIXAR_UV':
+            area.tag_redraw()
 
     _refresh_timer_running = False
     return None  # Timer should return None to run once
@@ -188,8 +186,9 @@ def _check_tool_and_refresh():
         # Refresh UI when tool changes to update panel visibility globally
         _force_ui_refresh()
 
-    # Continue checking every 0.05 seconds for responsive updates
-    return 0.05
+    # The message bus wakes tool and mode changes immediately. Keep a slow
+    # fallback for workspace switches that do not write a tool identifier.
+    return 0.05 if current_tool else 0.75
 
 
 @bpy.app.handlers.persistent
@@ -379,6 +378,8 @@ def _msgbus_load_post(_dummy):
     """msgbus subscriptions are cleared on every file load — re-register
     them so the UDIM tile redraw notifier survives File > Open.
     """
+    global _refresh_timer_running
+    _refresh_timer_running = False
     _register_msgbus()
 
 
@@ -389,6 +390,7 @@ def _on_mixar_uv_mode_change():
     finishes settling before we toggle its TOOLS region."""
     bpy.app.timers.register(_ensure_mixar_uv_tools_visible,
                              first_interval=0.1)
+    _on_workspace_tool_change()
 
 
 def _on_workspace_tool_change():
@@ -434,16 +436,12 @@ def _unregister_msgbus():
 
 def register_handlers():
     """Register depsgraph handler, tool-check timer, and msgbus subs."""
-    global _refresh_timer_running
-    if _check_uv_sculpt_tool_change not in bpy.app.handlers.depsgraph_update_post:
-        bpy.app.handlers.depsgraph_update_post.append(_check_uv_sculpt_tool_change)
     if _msgbus_load_post not in bpy.app.handlers.load_post:
         bpy.app.handlers.load_post.append(_msgbus_load_post)
     if _tools_auto_expand_load_post not in bpy.app.handlers.load_post:
         bpy.app.handlers.load_post.append(_tools_auto_expand_load_post)
-    if not _refresh_timer_running:
-        _refresh_timer_running = True
-        bpy.app.timers.register(_check_tool_and_refresh, first_interval=0.05)
+    if not bpy.app.timers.is_registered(_check_tool_and_refresh):
+        bpy.app.timers.register(_check_tool_and_refresh, first_interval=0.05, persistent=True)
     _register_msgbus()
     # First run on register so the toolbar shows up at session start too.
     bpy.app.timers.register(_ensure_mixar_uv_tools_visible,
@@ -458,8 +456,6 @@ def unregister_handlers():
         bpy.app.handlers.load_post.remove(_msgbus_load_post)
     if _tools_auto_expand_load_post in bpy.app.handlers.load_post:
         bpy.app.handlers.load_post.remove(_tools_auto_expand_load_post)
-    if _check_uv_sculpt_tool_change in bpy.app.handlers.depsgraph_update_post:
-        bpy.app.handlers.depsgraph_update_post.remove(_check_uv_sculpt_tool_change)
     try:
         if bpy.app.timers.is_registered(_check_tool_and_refresh):
             bpy.app.timers.unregister(_check_tool_and_refresh)

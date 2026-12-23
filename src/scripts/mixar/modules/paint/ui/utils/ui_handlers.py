@@ -11,6 +11,8 @@ Since Properties panels have read-only context during draw, we use:
 3. Timers to trigger UI updates outside of draw context
 """
 
+import threading
+
 import bpy
 from bpy.app.handlers import persistent
 
@@ -20,7 +22,6 @@ from .....config.logging_config import get_logger
 logger = get_logger(__name__)
 
 
-_update_timer_registered = False
 _needs_update = False
 
 # State tracking for targeted depsgraph handler
@@ -32,6 +33,10 @@ def mark_ui_needs_update():
     """Mark that UI needs update - safe to call from anywhere"""
     global _needs_update
     _needs_update = True
+    if threading.current_thread() is not threading.main_thread():
+        return  # picked up by the hydration tick
+    if not bpy.app.timers.is_registered(_ui_update_timer):
+        bpy.app.timers.register(_ui_update_timer, first_interval=0.01)
 
 
 def _ui_update_timer():
@@ -41,7 +46,7 @@ def _ui_update_timer():
     _hydrate_new_scenes()
 
     if not _needs_update:
-        return 0.1  # Check again in 0.1 seconds
+        return None
 
     # Import here to avoid circular imports
 
@@ -66,7 +71,15 @@ def _ui_update_timer():
         # Catch all exceptions including SystemExit - don't break Blender
         logger.error("Mixar UI update error: %s", e)
 
-    return 0.1  # Check again in 0.1 seconds
+    return 0.1 if _needs_update else None
+
+
+def _poll_hydration():
+    if _needs_update:
+        mark_ui_needs_update()
+    else:
+        _hydrate_new_scenes()
+    return 0.5
 
 
 def _hydrate_new_scenes():
@@ -189,7 +202,6 @@ def register():
 
     This function is idempotent - safe to call multiple times.
     """
-    global _update_timer_registered
 
     # Register depsgraph handler (commented out for now - too aggressive)
     # bpy.app.handlers.depsgraph_update_post.append(on_depsgraph_update_post)
@@ -206,10 +218,9 @@ def register():
     if on_redo_post not in bpy.app.handlers.redo_post:
         bpy.app.handlers.redo_post.append(on_redo_post)
 
-    # Register timer for periodic UI updates
-    if not _update_timer_registered:
-        bpy.app.timers.register(_ui_update_timer, persistent=True)
-        _update_timer_registered = True
+    # Scene creation can leave the active object and slots unchanged.
+    if not bpy.app.timers.is_registered(_poll_hydration):
+        bpy.app.timers.register(_poll_hydration, first_interval=0.5, persistent=True)
 
     # Load persisted preferences into every scene at startup so that
     # settings are immediately available without requiring a file reload.
@@ -218,7 +229,6 @@ def register():
 
 def unregister():
     """Unregister UI update handlers"""
-    global _update_timer_registered
 
     # Unregister depsgraph handler
     # if on_depsgraph_update_post in bpy.app.handlers.depsgraph_update_post:
@@ -239,6 +249,6 @@ def unregister():
         bpy.app.handlers.redo_post.remove(on_redo_post)
 
     # Unregister timer
-    if _update_timer_registered and bpy.app.timers.is_registered(_ui_update_timer):
-        bpy.app.timers.unregister(_ui_update_timer)
-        _update_timer_registered = False
+    for callback in (_ui_update_timer, _poll_hydration):
+        if bpy.app.timers.is_registered(callback):
+            bpy.app.timers.unregister(callback)
