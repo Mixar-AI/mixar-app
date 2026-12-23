@@ -231,7 +231,10 @@ def test_activity_reads_live_native_slots_and_region_owns_transition():
     for prop in ('thinking_active', 'step_items', 'RUNNING', 'mixie_chat_voice_listening',
                  'AWAITING_INPUT', 'MODIFYING', 'mixie_queue'):
         assert prop in state
-    assert 'cat.thinking = cat.reading = cat.working = cat.responding = false' in state
+    # The reverse scan must stop folding activity at the latest user, even
+    # when that user had attachments only and we keep looking for text.
+    assert 'if (!cat.busy || seen_user)' in state
+    assert state.index("seen_user = true;") < state.index("PropertyRNA *text_prop")
     motion = (root/'agent_ui_motion.cc').read_text()
     assert 'MixieCatMotion cat' in motion and 'motion.cat_scene != scene' in motion
     assert 'motion.cat = {}' in motion

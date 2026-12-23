@@ -545,3 +545,33 @@ class TestReopenedTask:
         for fire in second:
             fire()
         assert len(wm.mixar_agent_cards) == 0
+
+
+def test_repeated_stream_snapshots_do_no_paint_work(wm, monkeypatch):
+    paints = []
+    monkeypatch.setattr(cards_mod, "_tag_panel_redraw", lambda: paints.append(1))
+    rows = [dict(task_id=str(i), name=str(i), status="PENDING", task="test")
+            for i in range(MIN_CARDS_FOR_PANEL)]
+    for _ in range(100):
+        cards_mod.apply_records(rows, "qa")
+    assert paints == [1]
+    rows[-1]["task"] = "changed"
+    cards_mod.apply_records(rows, "qa")
+    assert paints == [1, 1]
+
+
+def test_field_patches_bypass_global_rna_notifiers():
+    # The RNA enum's integer value need not equal its position in the list.
+    status = SimpleNamespace(enum_items={"RUNNING": SimpleNamespace(value=17)})
+
+    class Card(dict):
+        bl_rna = SimpleNamespace(properties={"status": status})
+
+        def __setattr__(self, key, value):
+            raise AssertionError(f"broadcast RNA update for {key}")
+
+    card = Card()
+    cards_mod._patch(card, "status", "RUNNING")
+    cards_mod._patch(card, "task", "Model the wheel")
+    cards_mod._patch(card, "started_at", 8.25)
+    assert card == {"status": 17, "task": "Model the wheel", "started_at": 8.25}

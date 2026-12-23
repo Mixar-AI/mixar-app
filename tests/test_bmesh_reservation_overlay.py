@@ -30,7 +30,25 @@ def test_upstream_unchanged_outside_reservation(name):
         r"/\* MIXAR-2227 begin \*/\n.*?/\* MIXAR-2227 end \*/\n", "", text, flags=re.S
     )
     assert count == 2
-    assert original == upstream.read_text()
+    expected = upstream.read_text()
+    if name == SEPARATE:
+        # The separate operator also batches duplicate links. Keep the conversion
+        # and reservation site pinned, including the error handling immediately after it.
+        includes = ("ED_mesh_edit_users.hh", "BKE_object_removal.hh", "BKE_id_insert_batch.hh",
+                    "BKE_collection_sync_batch.hh", "BLI_memory_utils.hh",
+                    "BKE_material_users.hh", "BKE_anim_data.hh", "DNA_anim_types.h", "DNA_action_types.h")
+        for header in includes:
+            original = original.replace(f'#include "{header}"\n', '')
+        for left, right in (("  MESH_SEPARATE_LOOSE = 2,", "    /* object mode separate */"),
+                            ("      BM_mesh_bm_from_me(bm_old, mesh, &from_mesh_params);",
+                             "  if (changed_multi) {")):
+            def outside_batch(code):
+                start = code.index(left) + len(left)
+                return code[:start] + code[code.index(right, start):]
+
+            original = outside_batch(original)
+            expected = outside_batch(expected)
+    assert original == expected
 
 
 def test_prepare_never_publishes_partial_pool_capacity():

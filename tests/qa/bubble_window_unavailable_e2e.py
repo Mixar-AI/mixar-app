@@ -90,6 +90,9 @@ if window_ops is None or not hasattr(window_ops, 'MIXAR_OT_agent_bubble_open_win
     window_ops = next(m for n, m in list(sys.modules.items())
                       if n.endswith('window_ops') and hasattr(m, 'MIXAR_OT_agent_bubble_open_window'))
 fake = _Bpy()
+from mixar.modules.agent_bubble.core import bubble_lifecycle as _bl
+ns['qa_native_request'] = _bl._request_native_pill
+_bl._request_native_pill = lambda: False  # route through the failing operator double
 ns['qa_bubble_patched'] = [(_ba, _ba.bpy), (window_ops, window_ops.bpy)]
 _ba.bpy = fake
 window_ops.bpy = fake
@@ -99,6 +102,9 @@ result = {'window_ops': window_ops.__name__}
 
 REMOVE_FAILURE = r'''
 ns = bpy.app.driver_namespace
+from mixar.modules.agent_bubble.core import bubble_lifecycle as _bl
+if 'qa_native_request' in ns:
+    _bl._request_native_pill = ns.pop('qa_native_request')
 for module, original in ns.pop('qa_bubble_patched', []):
     module.bpy = original
 result = True

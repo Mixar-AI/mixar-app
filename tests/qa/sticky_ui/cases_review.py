@@ -87,10 +87,13 @@ def _snapshot_and_load(qa, root: str) -> None:
 import bpy
 from mixar.modules.space_mixie_chat.core import turn_checkpoints as cp
 rec = cp.capture(bpy.context.window.scene, 'qa review checkpoint')
-result = (rec or {}).get('id') if isinstance(rec, dict) else getattr(rec, 'id', None)
+drv.qa_receipt = rec
+result = (rec or {}).get('id')
 ''')
     assert rec, "checkpoint capture wrote nothing"
-    path = qa.eval(f"import glob\nresult = sorted(glob.glob({root!r} + '/**/{rec}.mixar', recursive=True))")
+    qa.wait("not drv.qa_receipt.get('_pending')", timeout=90)
+    path = qa.eval("from mixar.modules.space_mixie_chat.core import turn_checkpoints as cp\n"
+                   "result = [cp._file_path(drv.qa_receipt)] if drv.qa_receipt.get('file') else []")
     assert path, "checkpoint file not found"
     qa.eval("drv._qa_read = None\nresult = True")
     call_from_timer(qa, "from mixar.modules.space_mixie_chat.core import turn_checkpoints as cp\n"

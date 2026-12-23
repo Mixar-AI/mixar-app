@@ -21,6 +21,7 @@ crashed the app.
 
 Delete the hunks once upstream syncs nested dialog windows itself."""
 
+import os
 import re
 from pathlib import Path
 
@@ -31,6 +32,8 @@ WM_WINDOW = ROOT / "src" / "source/blender/windowmanager/intern/wm_window.cc"
 SCENE_EDIT_REL = "source/blender/editors/scene/scene_edit.cc"
 SCENE_EDIT = ROOT / "src" / SCENE_EDIT_REL
 UPSTREAM_CANDIDATES = (
+    *([Path(os.environ['MIXAR_UPSTREAM_DIR']) / SCENE_EDIT_REL]
+      if os.environ.get('MIXAR_UPSTREAM_DIR') else []),
     ROOT / "upstream" / SCENE_EDIT_REL,
     ROOT.parents[1] / "upstream" / SCENE_EDIT_REL,
     ROOT.parent / "mixar-texture-painting" / "upstream" / SCENE_EDIT_REL,

@@ -43,7 +43,8 @@ OTHER_TAGGED = re.compile(r"^[^\n]*/\* MIXAR-(?:2031|2232|2205) \*/\r?\n", re.M)
 # the MIXAR-2232 node/socket wrapper liveness hooks (tests/test_node_liveness_overlay.py) and the
 # MIXAR-2205 data-block wrapper liveness hooks (tests/test_id_liveness_overlay.py).
 OTHER_FENCED = re.compile(
-    r"[ \t]*/\* (MIXAR-(?:2144|2232|2205)) begin \*/\n.*?[ \t]*/\* \1 end \*/\n",
+    r"[ \t]*/\* (MIXAR-(?:2144|2232|2205)|MIXAR sparse evaluation) begin \*/\n.*?"
+    r"[ \t]*/\* \1 end \*/\n",
     re.S,
 )
 
@@ -77,6 +78,19 @@ def test_only_collection_all_objects_iterates_a_snapshot():
     assert _ordered(block, "pyrna_prop_collection_values(self_property)",
                     "if (values == nullptr) {\n      return nullptr;",
                     "PyObject_GetIter(values)", "Py_DECREF(values);", "return iter;")
+
+
+def test_active_object_scope_preserves_the_automatic_rna_update():
+    text = OVERLAY.read_text(encoding="utf-8")
+    assert text.count("/* MIXAR sparse evaluation begin */") == 2
+    assert _ordered(text, '#include "DEG_depsgraph_selection.hh"',
+                    "std::optional<DEGBaseChanges> active_change;",
+                    'ptr->type == RNA_LayerObjects && STREQ(RNA_property_identifier(prop), "active")',
+                    "RNA_property_flag(prop) & PROP_NO_DEG_UPDATE",
+                    "ID_RECALC_SELECT :", "ID_RECALC_PARAMETERS;",
+                    "active_change.emplace(ptr->owner_id,", "static_cast<ViewLayer *>(ptr->data)",
+                    "ID_RECALC_SYNC_TO_EVAL | active_tag);",
+                    "/* MIXAR sparse evaluation end */\n    RNA_property_update(BPY_context_get(), ptr, prop);")
 
 
 def test_the_overlay_is_upstream_plus_the_marked_hunk():

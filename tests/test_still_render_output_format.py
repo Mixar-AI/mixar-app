@@ -52,7 +52,7 @@ def agent_preview(monkeypatch):
     # A synthetic parent package satisfies `from . import render_device,
     # render_scene` without importing space_mixie_chat's package chain.
     package = ModuleType("_still_render_chat_core")
-    package.__path__ = []
+    package.__path__ = [str(_MODULES / "space_mixie_chat/core")]
     monkeypatch.setitem(sys.modules, package.__name__, package)
     for sibling in ("render_device", "render_scene"):
         stub = MagicMock(name=sibling)
@@ -124,7 +124,7 @@ def test_agent_preview_switches_and_restores_a_video_scene(agent_preview, video_
         settings.append((owner, name, getattr(owner, name), value))
         setattr(owner, name, value)
 
-    with mock.patch.object(agent_preview, "_downgrade_over_budget", return_value=None), \
+    with mock.patch.object(agent_preview.preview_settings, "_downgrade_over_budget", return_value=None), \
             mock.patch.object(agent_preview, "bpy"):
         agent_preview._apply_settings(scene, set_value)
         assert (video_settings.media_type, video_settings.file_format) == ("IMAGE", "PNG")

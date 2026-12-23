@@ -140,7 +140,7 @@ def test_hover_pump_imports_constants_rather_than_restating_them():
     assert 'sys.platform in {' not in HOVER_PY
 
 
-def test_hover_pump_register_is_a_no_op_off_the_allowlist():
+def test_hover_pump_register_is_a_no_op_off_the_allowlist(monkeypatch):
     """Behavioural check against the mocked bpy: unsupported platform, no
     timer; supported platform, only the slow hover-policy timer."""
     module = _load_hover_ops()
@@ -156,6 +156,10 @@ def test_hover_pump_register_is_a_no_op_off_the_allowlist():
     assert registered == [], "the pump must not start where it can do nothing"
 
     module.BUBBLE_WINDOW_CONTROLS_SUPPORTED = True
+    monkeypatch.setattr(module.sys, "platform", "linux")
+    module.register()
+    assert registered == []
+    monkeypatch.setattr(module.sys, "platform", "win32")
     module.register()
     assert registered == [module._hover_tick]
     assert module._TICK_SECONDS == 0.1

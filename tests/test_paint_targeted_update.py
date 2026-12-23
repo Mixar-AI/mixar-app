@@ -14,12 +14,15 @@ def test_targeted_update_tracks_graph_without_querying_screen():
     lookup = PropertyMock(return_value=SimpleNamespace(name="Other", material_slots=[]))
     type(screen).active_object = lookup
     redraw = Mock()
+    timers = Mock()
+    timers.is_registered.return_value = False
     with patch.multiple(
-        ui, bpy=SimpleNamespace(context=screen), _prev_active_object_name="",
+        ui, bpy=SimpleNamespace(context=screen, app=SimpleNamespace(timers=timers)), _prev_active_object_name="",
         _prev_material_slots_count=0, _needs_update=False, _tag_texture_sets_redraw=redraw,
     ):
         _check_updates(redraw)
         lookup.assert_not_called()
+        timers.register.assert_called_with(ui._ui_update_timer, first_interval=0.01)
 
 
 def _check_updates(redraw):

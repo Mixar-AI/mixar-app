@@ -85,7 +85,10 @@ def test_a_move_posts_no_refresh_or_redraw():
     ):
         assert statement in refresh, statement
         assert handler.count(statement) == 1, f"{statement} must not also run for a move"
-    assert handler.count("WM_event_add_notifier") == 2
+    bubble = _braced(refresh, "if (Mixar_window_has_agent_bubble(win)) {")
+    assert "NC_WINDOW" not in bubble
+    assert "NC_SCREEN | NA_EDITED, WM_window_get_active_screen(win)" in bubble
+    assert handler.count("WM_event_add_notifier") == 3
 
 
 def test_the_inline_pass_still_runs_for_a_move():

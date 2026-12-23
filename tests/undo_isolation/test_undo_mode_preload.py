@@ -1,0 +1,264 @@
+# SPDX-FileCopyrightText: 2026 Adeveda Enterprises Private Limited
+# SPDX-License-Identifier: GPL-2.0-or-later
+"""Exercise native branch selection, reference re-resolution and window fixup."""
+
+from pathlib import Path
+import runpy
+import shutil
+import subprocess
+
+import pytest
+
+
+ROOT = Path(__file__).resolve().parents[2]
+KERNEL = ROOT / "src/source/blender/blenkernel/intern"
+SYSTEM = (KERNEL / "undo_system.cc").read_text()
+EDITOR = (KERNEL / "../../editors/undo/memfile_undo.cc").read_text()
+
+
+def native(tmp_path, source):
+    compiler = shutil.which("c++") or shutil.which("clang++") or shutil.which("g++")
+    if not compiler:
+        pytest.skip("needs C++20")
+    binary = tmp_path / "probe"
+    subprocess.run([compiler, "-std=c++20", "-Wall", "-Werror", "-x", "c++", "-",
+                    "-I", str(KERNEL), "-I", str(Path(__file__).parent),
+                    "-o", str(binary)], input=source, text=True, check=True)
+    subprocess.run([str(binary)], check=True)
+
+
+def test_abandoned_branch_and_disappearing_object(tmp_path):
+    start = SYSTEM.index("static bool undosys_tab_step_is_global(")
+    end = SYSTEM.index("/**\n * Would #undosys_tab_step_decode", start)
+    retire = SYSTEM[SYSTEM.index("      /* Retire hidden checkpoints"):SYSTEM.index(
+        "      if (TabCursors *cursors", SYSTEM.index("      /* Retire hidden checkpoints"))]
+    native(tmp_path, r"""
+#include <cassert>
+#include <cstdint>
+#include <cstring>
+#include <set>
+#include <string>
+#include <vector>
+#define STREQ(a,b) (!strcmp(a,b))
+#define CLOG_DEBUG(...) ((void)0)
+#define RPT_(x) x
+#define UNDO_NESTED_CHECK_BEGIN ((void)0)
+#define UNDO_NESTED_CHECK_END ((void)0)
+constexpr int UNDOTYPE_FLAG_DECODE_ACTIVE_STEP = 1, UNDO_TAB_DOCUMENT = 0;
+enum eUndoStepDir {STEP_UNDO, STEP_REDO};
+template<class T> struct Set : std::set<T> {void add(T v) {this->insert(v);}};
+template<class T> struct Vector : std::vector<T> {void append(T v) {this->push_back(v);}};
+struct bContext {};
+struct ID {};
+struct UndoRefID {ID *ptr; const char *name;};
+struct UndoStep;
+struct Type {
+  const char *identifier;
+  void (*step_foreach_ID_ref)(UndoStep *, void (*)(void *, UndoRefID *), void *);
+  int flags = 0;
+  void (*step_decode)(bContext *, void *, UndoStep *, eUndoStepDir, bool) = nullptr;
+};
+struct UndoStep {
+  Type *type;
+  UndoStep *prev = nullptr;
+  unsigned mixar_tab_uid = 1;
+  bool skip = false, mixar_abandoned = false;
+};
+struct UndoStack {
+  struct {UndoStep *tail; UndoStep *last() {return tail;}} steps;
+  UndoStep *mixar_reuse_source = nullptr;
+  unsigned mixar_reuse_tab = 0;
+};
+void *G_MAIN = nullptr;
+ID object;
+UndoRefID ref{&object, "OBCube"};
+int mode = 0, reads = 0, active = 0;
+bool disappear = false, present = true;
+void undosys_id_ref_resolve(void *, UndoRefID *id) {
+  id->ptr = disappear && reads ? nullptr : &object;
+}
+bool BKE_undo_tabs_ids_owned(void *, unsigned, const Vector<ID *> &ids, std::string *,
+                             UndoStack *, UndoStep *) {return ids.size() == 1 && ids[0];}
+bool BKE_undo_tabs_partial_begin(void *, UndoStack *, unsigned, UndoStep *, std::string *,
+                                 bool = false) {++active; return true;}
+bool BKE_undo_tabs_preload_has_refs(UndoStep *, const Vector<ID *> &, std::string *) {
+  return present;
+}
+bool undosys_step_decode(bContext *, void *, UndoStack *, UndoStep *, eUndoStepDir, bool) {
+  ++reads; return true;
+}
+void BKE_undo_tabs_partial_end() {--active;}
+void BKE_undo_tabs_walk_restored_note(UndoStep *) {}
+bool BKE_undo_tabs_partial_source_valid() {return true;}
+""" + SYSTEM[start:end] + r"""
+int main() {
+  Type file{"GLOBAL_UNDO", nullptr};
+  Type mesh{"EDIT_MESH", [](UndoStep *, auto cb, void *p){cb(p,&ref);}, 0,
+            [](bContext *, void *, UndoStep *, eUndoStepDir, bool){++mode;}};
+  UndoStep base{&file}, old_pre{&file,&base,1,true}, dead{&file,&old_pre}, foreign{&file,&dead,2};
+  UndoStep internal{&file,&foreign,1,true}, edit{&mesh,&internal}, later{&file,&edit};
+  UndoStack stack{{&internal}};
+  UndoStack *ustack = &stack;
+  UndoStep *stands = &base, *us = &edit;
+""" + retire + r"""
+  assert(dead.mixar_abandoned && dead.skip && old_pre.mixar_abandoned);
+  assert(!internal.mixar_abandoned && !foreign.mixar_abandoned);
+  assert(undosys_tab_preload_step(&later, &edit, STEP_UNDO) == &internal);
+  edit.prev = &dead;
+  assert(undosys_tab_preload_step(&later, &edit, STEP_UNDO) == &base);
+  assert(undosys_tab_preload_step(&base, &edit, STEP_REDO) == &base);
+  auto apply = [&]{return undosys_tab_step_decode(&stack,nullptr,1,&edit,STEP_UNDO,true,
+                                                  nullptr,&internal);};
+  present = false;
+  assert(!apply() && !reads && !mode && !active);
+  present = true; disappear = true;
+  assert(!apply() && reads == 1 && !mode && !active);
+  disappear = false;
+  assert(apply() && reads == 2 && mode == 1 && !active);
+}
+""")
+
+
+def test_live_restore_window_consistency(tmp_path):
+    code = (KERNEL / "blendfile.cc").read_text()
+    start = code.index("static void view3d_data_consistency_ensure(")
+    end = code.index("/* Even an empty override resync", start)
+    native(tmp_path, r"""
+#include <cassert>
+#define STRNCPY(a,b) a=b
+#define STRNCPY_UTF8(a,b) a=b
+#define MEM_delete(x) delete x
+#define MEM_SAFE_DELETE(x) delete x; x=nullptr
+constexpr int RGN_TYPE_WINDOW = 1, SPACE_VIEW3D = 2, G_FILE_RECOVER_READ = 4;
+template<class T> struct ListBaseT {
+  T *p = nullptr;
+  T *first() {return p;}
+  T *begin() {return p;}
+  T *end() {return p ? p+1 : nullptr;}
+};
+struct Base {int local_view_bits = 0; Base *next = nullptr;};
+struct ViewLayer {ListBaseT<Base> object_bases; const char *name = "Layer";};
+struct Scene {ListBaseT<ViewLayer> view_layers; int *camera = nullptr;};
+struct RegionView3D {int *localvd = new int;};
+struct ARegion {void *regiondata; int regiontype = RGN_TYPE_WINDOW;};
+struct SpaceLink {int spacetype = SPACE_VIEW3D; ListBaseT<ARegion> regionbase;};
+struct View3D : SpaceLink {
+  int *camera = nullptr;
+  View3D *localvd = nullptr;
+  int local_view_uid = 1;
+  bool scenelock = true;
+};
+struct ScrArea {ListBaseT<SpaceLink> spacedata; ListBaseT<ARegion> regionbase;};
+struct bScreen {ListBaseT<ScrArea> areabase;};
+struct wmWindow {bScreen *workspace_hook; Scene *scene; const char *view_layer_name = "";};
+struct wmWindowManager {ListBaseT<wmWindow> windows;};
+struct bContext {wmWindowManager *wm;};
+struct Main {ListBaseT<Scene> scenes; bool is_memfile_undo_written = true;
+  bool recovered = false; int filepath = 0;};
+struct {int fileflags, filepath_last_blend;} G;
+auto BKE_workspace_active_screen_get(bScreen *s) {return s;}
+auto BKE_view_layer_find(Scene *s, const char *) {return s->view_layers.first();}
+auto CTX_wm_manager(bContext *c) {return c->wm;}
+auto CTX_wm_screen(bContext *c) {return c->wm->windows.first()->workspace_hook;}
+int refresh = 0;
+void BKE_screen_gizmo_tag_refresh(bScreen *) {++refresh;}
+void IMB_colormanagement_check_file_config(Main *) {}
+""" + code[start:end] + r"""
+int main() {
+  Base base{1};
+  ViewLayer layer{{&base}};
+  int cam1, cam2;
+  Scene scene{{&layer}, &cam1};
+  View3D v;
+  v.camera = &cam2;
+  v.localvd = new View3D;
+  RegionView3D rv;
+  ARegion region{&rv};
+  ScrArea area{{&v},{&region}};
+  bScreen screen{{&area}};
+  wmWindow window{&screen,&scene};
+  wmWindowManager wm{{&window}};
+  bContext c{&wm};
+  Main main{{&scene}};
+  BKE_undo_tabs_finish_live_restore(&c,&main,false);
+  assert(!main.is_memfile_undo_written && refresh == 1);
+  main.is_memfile_undo_written = true;
+  BKE_undo_tabs_finish_live_restore(&c,&main,true);
+  assert(!main.is_memfile_undo_written && refresh == 2);
+  assert(v.camera == &cam1 && v.localvd->camera == &cam1);
+  v.scenelock = false; v.camera = &cam2; base.local_view_bits = 0;
+  BKE_undo_tabs_finish_live_restore(&c,&main,true);
+  assert(v.camera == &cam2 && !v.localvd && !v.local_view_uid && !rv.localvd);
+}
+""")
+
+
+def test_restore_callers_and_branch_replay():
+    assert "BKE_undo_tabs_finish_live_restore(C, bmain, false)" in EDITOR
+    assert "BKE_undo_tabs_finish_live_restore(C, bmain, true)" in EDITOR
+    assert "replaced ? BKE_undo_tabs_restore_flags(*id)" in EDITOR
+    assert "flags |= BKE_undo_tabs_restore_flags(id)" in (KERNEL / "undo_tabs_transform.hh").read_text()
+    assert "!us_iter->mixar_abandoned" in SYSTEM
+    assert "!next->mixar_abandoned" in SYSTEM
+    assert "BKE_undo_tabs_preload_has_refs(preload, refs, r_reason)" in SYSTEM
+    qa = ROOT / "tests/qa"
+    assert "undo_branch_sequences.py" in (qa / "undo_walk_sequences.py").read_text()
+    schedule = runpy.run_path(str(qa / "undo_branch_sequences.py"))["schedule"]
+    assert list(schedule(100)) != list(schedule(101))
+    for seed in range(10):
+        kinds = set(schedule(seed))
+        for name in ("text", "image", "edit", "local", "camera"):
+            assert (False, name) in kinds and (True, name) in kinds
+        assert (True, "bevel") in kinds
+
+
+def test_mode_preflight_reads_only_identity_headers(tmp_path):
+    code = (KERNEL / "undo_tabs_changes.hh").read_text()
+    chunks = (KERNEL / "undo_tabs_chunks.hh").read_text()
+    header = chunks[chunks.index("static int64_t chunk_id_offset"):chunks.index("/** ID struct addresses")]
+    start = code.index("bool BKE_undo_tabs_preload_has_refs(")
+    end = code.index("static bool step_is_memfile", start)
+    native(tmp_path, r"""
+#include "undo_work_stubs.hh"
+#include <span>
+using namespace blender;
+#define STREQLEN(x,y,n) (!strncmp(x,y,n))
+#define RPT_(x) x
+constexpr uint32_t UNDO_TAB_DOCUMENT = 0;
+template<class T> using Span = std::span<T>;
+UndoTabsMemfileGetFn g_memfile_get = [](const UndoStep *s) { return s->file; };
+enum class UndoPartialDecision {Keep, Restore};
+bool armed = false;
+bool BKE_undo_tabs_partial_active() {return armed;}
+UndoPartialDecision BKE_undo_tabs_partial_decide(uint32_t uid, bool) {
+  return uid == 9 ? UndoPartialDecision::Keep : UndoPartialDecision::Restore;
+}
+""" + header + code[start:end] + r"""
+int main() {
+  ID cube(7), global(9);
+  strcpy(cube.name, "OBCube");
+  UndoOwnerMap map;
+  Chunk first{nullptr,7,nullptr,0};
+  MemFile file{{&first}};
+  UndoStep step{&file,&map};
+  ID *refs[]{&cube,&cube,nullptr};
+  std::string why;
+  auto check = [&] {return BKE_undo_tabs_preload_has_refs(&step,refs,&why);};
+  assert(!check() && !why.empty());
+  refs[2] = &global;
+  armed = true;
+  assert(!check());
+  for (int size : {24,32}) {
+    std::vector<char> bytes(size + sizeof(ID));
+    memcpy(bytes.data()+size, &cube, sizeof(ID));
+    first.buf = bytes.data();
+    first.size = bytes.size();
+    assert(check());
+    first.id_session_uid++;
+    assert(!check()); // Same name, different allocation.
+    first.id_session_uid--;
+    bytes[size+offsetof(ID,name)+2] = 'X';
+    assert(!check()); // Same UID, another name.
+  }
+}
+""")

@@ -143,7 +143,7 @@ def test_an_unreadable_preference_reads_as_auto(device):
 def test_the_render_job_still_writes_no_preference():
     """The contract's rule, pinned from this side too: the enabling is the
     startup module's, and the job only reads ``use_gpu()``."""
-    preview = PREVIEW.read_text()
+    preview = PREVIEW.read_text() + PREVIEW.with_name("preview_settings.py").read_text()
     assert "preferences.addons" not in preview
     assert "compute_device_type" not in preview
     assert "render_device.use_gpu()" in preview

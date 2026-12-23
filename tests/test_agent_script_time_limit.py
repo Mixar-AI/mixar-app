@@ -370,7 +370,10 @@ def test_model_span(mods, source, span):
     ("a = 1\n# >>> mixar model run\nb = 2\n# <<< mixar model run\n", False),
     ("# >>> model code (as written)\n#| x\n# <<< model code\nx = 1\n", False),
 ], ids=["unpaired", "duplicate", "reversed", "marked", "old_scaffold"])
-def test_markers_that_turn_checks_off_are_logged(mods, caplog, source, warned):
+def test_markers_that_turn_checks_off_are_logged(mods, caplog, source, warned, monkeypatch):
+    # Mixar loggers have their own console handler and disable root propagation.
+    monkeypatch.setattr(mods.chk.logger, "handlers", [caplog.handler])
+    monkeypatch.setattr(mods.chk.logger, "propagate", False)
     caplog.set_level("WARNING", logger=mods.chk.logger.name)
     mods.chk.model_span(source)
     hits = [r for r in caplog.records if "run markers" in r.getMessage()]

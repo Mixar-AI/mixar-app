@@ -91,7 +91,8 @@ class TestSendPath:
         prepare = text.index("chat_bridge.prepare_for_send")
         # The one dispatch call (core/composer_send.send_user_message):
         # input answer, interjection into the open run, or a fresh stream.
-        send = text.index("send_user_message(scene, OutgoingMessage(")
+        send = text.index("send_user_message(scene, payload)")
+        assert text.index("checkpoint_admission.admit(") < prepare < text.index("checkpoint_admission.freeze(") < send
 
         for match in re.finditer(r"return \{'CANCELLED'\}", text):
             if not (prepare < match.start() < send):
@@ -307,7 +308,7 @@ class TestFrameAttachments:
     def test_clean_companions_are_only_encoded_for_the_agent(self):
         text = source("src/scripts/mixar/modules/space_mixie_chat/ui/operators/chat_ops.py")
         assert 'outgoing_attachments = chat_bridge.preview.outgoing_attachments(scene)' in text
-        history = text[text.index('# Copy attachments to message history'):text.index('# Clear input field')]
+        history = text[text.index('# Copy attachments to message history'):text.index('# Temporary "Thinking...')]
         assert 'for att in pending_attachments:' in history
         assert 'outgoing_attachments' not in history
 

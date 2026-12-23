@@ -55,6 +55,9 @@ def test_all_shared_access_and_teardown_participate_in_the_chain():
     assert composite.index('glass_sync.wait();') < composite.index('immBindTextureSampler(')
     assert composite.index('GPU_texture_unbind(') < composite.index('glass_sync.signal();')
     teardown = body('void wm_draw_mixar_glass_free(')
+    skip = teardown.index('found == host_backdrops.end() && GPU_backend_get_type() == GPU_BACKEND_OPENGL')
+    assert teardown.index('consumer_bounds.erase(') < skip
+    assert skip < teardown.index('return;', skip) < teardown.index('glass_sync.wait();')
     assert teardown.index('glass_sync.wait();') < teardown.index('release_backdrop(')
     assert teardown.index('ui::mixar_glass_free();') < teardown.index('glass_sync.signal();')
     assert 'if (!host_backdrops.empty())' in teardown

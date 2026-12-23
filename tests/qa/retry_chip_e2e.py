@@ -93,6 +93,8 @@ def run(qa):
                     "if m.bubble_id=='qa-retry').action_items")
         click_until(qa, consumed)
         assert_sent(qa, 'continue', 1)
+        qa.wait("not getattr(__import__('sys').modules.get('mixar.modules.session_recovery.snapshots'), "
+                "'pending_turn', lambda: False)()", timeout=90)
         assert qa.eval(f'result={consumed}')
         qa.eval(f'import chat_send_probe as p; p.settle({SCENE}); result=True')
         open_pill(qa)

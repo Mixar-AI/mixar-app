@@ -337,6 +337,11 @@ def test_queue_mirror_projects_generation_display_metadata(monkeypatch):
     assert mirror.items[0].service == "image_gen"
     assert mirror.items[0].origin_capability_key == "scene_gen"
     assert mirror.items[0].model == "flux-fast"
+    row = mirror.items[0]
+    job.display_label = "Updated"
+    QP._sync_mirror(queue)
+    assert mirror.items[0] is row
+    assert row.display_label == "Updated"
 
 
 def test_queue_status_text_remains_accessible_when_icons_fall_back():

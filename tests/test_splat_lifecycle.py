@@ -286,3 +286,25 @@ def test_detection_retries_after_timer_registration_fails(lifecycle):
     mod.on_depsgraph_update()
     assert mod._check_pending
     assert lifecycle.timers.register.call_count == 2
+
+
+def test_click_and_transform_do_not_schedule_splat_scan(lifecycle):
+    mod = lifecycle.mod
+    mod._known_splats = frozenset({"Room"})
+    selected = object()
+    snapshot = lifecycle.timers._mixar_snapshot = MagicMock(return_value=True)
+
+    def graph(*tags):
+        return types.SimpleNamespace(id_type_updated=tags.__contains__, scene_eval=selected)
+
+    for _ in range(20):
+        mod.on_depsgraph_update(None, graph("OBJECT", "SCENE"))
+        mod.on_depsgraph_update(None, graph("OBJECT"))
+    assert not lifecycle.timers.registered
+    assert snapshot.call_count == 20
+    snapshot.assert_called_with("selection", 0, None, selected)
+    snapshot.return_value = False
+    for tags in (("SCENE",), ("POINTCLOUD",), ("COLLECTION", "OBJECT")):
+        mod.on_depsgraph_update(None, graph(*tags))
+        assert lifecycle.timers.is_registered(mod._check_splats)
+        mod.cancel_pending()
