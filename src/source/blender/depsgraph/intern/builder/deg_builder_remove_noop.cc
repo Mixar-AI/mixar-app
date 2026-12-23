@@ -6,6 +6,7 @@
  * \ingroup depsgraph
  */
 
+#include <algorithm>
 #include <deque>
 
 #include "intern/builder/deg_builder_remove_noop.h"

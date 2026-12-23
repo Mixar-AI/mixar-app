@@ -2,6 +2,8 @@
  *
  * SPDX-License-Identifier: GPL-2.0-or-later */
 
+#include <algorithm>
+
 #include "ANIM_action.hh"
 #include "BKE_collection.hh"
 #include "graph_patch_scan.hh"

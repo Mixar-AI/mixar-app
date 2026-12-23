@@ -60,6 +60,7 @@
  *   - #BLENDER_USERPREF_FILE (on UNIX `~/.config/blender/X.X/config/userpref.blend`).
  */
 
+#include <algorithm>
 #include <cerrno>
 #include <climits>
 #include <condition_variable>
@@ -2354,7 +2355,7 @@ static bool BLO_write_file_impl(Main *mainvar,
    * into an asset file, which can result in data loss because the asset system will allow editing
    * this file from the UI, regenerating its content with just the asset and it dependencies. */
   if ((write_flags & G_FILE_ASSET_EDIT_FILE) && !mainvar->is_asset_edit_file) {
-    BKE_reportf(reports, RPT_ERROR, "Cannot save normal file (%s) as asset system file", tempname);
+    BKE_reportf(reports, RPT_ERROR, "Cannot save normal file (%s) as asset system file", filepath);
     return false;
   }
 
@@ -2505,7 +2506,7 @@ static bool BLO_write_file_impl(Main *mainvar,
     else {
       BKE_report(reports, RPT_ERROR, "Failed to write blendfile");
     }
-    remove(tempname);
+    BLI_delete(tempname, false, false);
 
     return false;
   }

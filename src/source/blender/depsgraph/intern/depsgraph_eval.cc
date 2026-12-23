@@ -8,6 +8,9 @@
  * Evaluation engine entry-points for Depsgraph Engine.
  */
 
+#include <atomic>
+#include <memory>
+
 #include "BKE_scene.hh"
 
 #include "DNA_scene_types.h"

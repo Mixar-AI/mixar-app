@@ -2569,7 +2569,30 @@ static bool wm_file_write(bContext *C,
   if (const int st_mode = BLI_file_stat_mode(filepath)) {
     bool ok = true;
 
-    if (!BLI_file_is_writable(filepath)) {
+    bool writable = BLI_file_is_writable(filepath);
+#ifdef WIN32
+    /* Access checks miss handles opened without FILE_SHARE_DELETE. Reject an existing
+     * conflict before creating the @ file or rotating backups. If a lock arrives later,
+     * preserve the completed @ file as usual. */
+    if (writable && S_ISREG(st_mode)) {
+      wchar_t path[FILE_MAX];
+      BLI_strncpy_wchar_from_utf8(path, filepath, ARRAY_SIZE(path));
+      HANDLE probe = CreateFileW(path,
+                                 DELETE,
+                                 FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE,
+                                 nullptr,
+                                 OPEN_EXISTING,
+                                 FILE_FLAG_OPEN_REPARSE_POINT,
+                                 nullptr);
+      if (probe != INVALID_HANDLE_VALUE) {
+        CloseHandle(probe);
+      }
+      else if (GetLastError() == ERROR_SHARING_VIOLATION) {
+        writable = false;
+      }
+    }
+#endif
+    if (!writable) {
       BKE_reportf(
           reports, RPT_ERROR, "Cannot save mixar file, path \"%s\" is not writable", filepath);
       ok = false;

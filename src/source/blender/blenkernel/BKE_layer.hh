@@ -8,6 +8,8 @@
  * \ingroup bke
  */
 
+#include <atomic>
+
 #include "BLI_cache_mutex.hh"
 #include "BLI_vector.hh"
 
