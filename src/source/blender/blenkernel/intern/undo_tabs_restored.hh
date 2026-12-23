@@ -1,0 +1,160 @@
+/* SPDX-FileCopyrightText: 2026 Adeveda Enterprises Private Limited
+ * SPDX-License-Identifier: GPL-2.0-or-later */
+#pragma once
+
+/* Included inside blender, after PartialState. No evidence from a failed
+ * reader, an editor preload, a library or an in-flight mode transition. */
+struct RestoredRuns {
+  Vector<ID *> candidates;
+
+  const bool capture = g_partial.decoded && !g_partial.reread.is_empty() &&
+                       !BKE_undo_tabs_reference_reader() && g_partial.reuse.dictionary &&
+                       g_partial.reuse.to && !g_partial.reuse.mode_blocked &&
+                       g_partial.live_owners->single_scene == g_partial.tab &&
+                       g_partial.step_owners->single_scene == g_partial.tab &&
+                       g_partial.reread.size() <= 2048 && G_MAIN && G_MAIN->libraries.is_empty();
+
+  void note(ID *id)
+  {
+    if (capture && !ID_IS_LINKED(id) && !id->override_library &&
+        (id->id_type() == ID_ME ||
+         (id->id_type() == ID_OB && id_cast<Object *>(id)->mode == OB_MODE_OBJECT)))
+    {
+      candidates.append(id);
+    }
+  }
+
+  void finish(const UndoStep &step)
+  {
+    if (UndoProfile::enabled()) {
+      std::fprintf(stderr,
+                   "UNDO_PROFILE reused=%d reread=%lld reason=%s",
+                   g_partial.reuse.reused,
+                   static_cast<long long>(g_partial.reread.size()),
+                   step.mixar_declined ? step.mixar_declined : "in place");
+      for (const auto item : g_partial.counts.items()) {
+        std::fprintf(stderr, " %.2s=%d", reinterpret_cast<const char *>(&item.key), item.value);
+      }
+      std::fprintf(stderr, "\n");
+    }
+    if (candidates.is_empty()) {
+      return;
+    }
+    UndoProfile timer;
+    struct OwnedFile : MemFile {
+      OwnedFile() : MemFile{} {}
+      ~OwnedFile()
+      {
+        BLO_memfile_free(this);
+      }
+    };
+    auto file = std::make_shared<OwnedFile>();
+    if (BLO_undo_capture_restored(candidates, file.get())) {
+      undo_tabs::bindings.merge(file, candidates.size());
+    }
+    timer.mark("capture_restored");
+  }
+};
+
+void undo_tabs_forget_reader_output()
+{
+  /* The next undo may return to exactly this reader output. Keep only
+   * integer DATA keys for that destination. No post-read bytes or pins
+   * are evidence across a push. */
+  undo_tabs::bindings.after = {};
+}
+
+void BKE_undo_tabs_partial_record(const ID &id)
+{
+  if (g_partial.active && !g_partial.whole && g_partial.reread.add(id.session_uid)) {
+    /* Only committed swaps/removals invalidate a surviving capture.
+     * A failed batch plan can still use it in the regular reader. */
+    auto &after = undo_tabs::bindings.after;
+    if (after.contains(id.session_uid)) {
+      after.remove(id.session_uid);
+    }
+    g_partial.counts.lookup_or_add(id.id_type(), 0)++;
+    if (UndoProfile::enabled() && std::getenv("MIXAR_UNDO_TRACE_IDS")) {
+      std::fprintf(stderr, "UNDO_READ %u %s\n", id.session_uid, id.name);
+    }
+  }
+}
+
+static void undo_tabs_record_counts(UndoStep &step)
+{
+  step.mixar_last_reread = int(g_partial.reread.size());
+  step.mixar_read_type_count = 0;
+  for (const auto item : g_partial.counts.items()) {
+    if (step.mixar_read_type_count < int(ARRAY_SIZE(step.mixar_read_types))) {
+      step.mixar_read_types[step.mixar_read_type_count++] = {item.key, item.value};
+    }
+  }
+}
+
+Span<ID *> BKE_undo_tabs_batch_ids(Span<ID *> &dense)
+{
+  if (!g_partial.reuse.ready || !g_partial.live_owners || !g_partial.step_owners ||
+      g_partial.live_owners->single_scene != g_partial.tab ||
+      g_partial.step_owners->single_scene != g_partial.tab || !g_partial.restore.is_empty() ||
+      !g_partial.keep.is_empty())
+  {
+    return {};
+  }
+  const auto &ids = g_partial.reuse.batch_dense;
+  dense = Span<ID *>(ids.data(), int64_t(ids.size()));
+  return g_partial.reuse.batch;
+}
+
+bool BKE_undo_tabs_batch_absent(const uint32_t uid)
+{
+  /* Aligned walks have equal owned populations by construction. Only
+   * membership walks can retire an owner. Reuse the proof's target index. */
+  const auto &index = g_partial.reuse.membership;
+  return index && !index->b.find(uid);
+}
+
+void BKE_undo_tabs_batch_cancel()
+{
+  g_partial.reuse.reused = 0;
+  undo_tabs::bindings.pending = {};
+}
+
+void BKE_undo_tabs_batch_restored(ID &id)
+{
+  g_partial.published.append(&id);
+}
+
+void BKE_undo_tabs_walk_restored_note(const UndoStep *source)
+{
+  if (!g_partial.active || source == nullptr || !STREQ(source->type->identifier, "GLOBAL_UNDO")) {
+    return;
+  }
+  if (g_partial.whole) {
+    g_walk_restored.all = {source->mixar_serial, UNDO_TAB_DOCUMENT};
+    g_walk_restored.ids.clear();
+    return;
+  }
+  RestoredRuns restored;
+  Map<uint32_t, std::string> names;
+  if (source->mixar_live_batch) {
+    for (ID *id : g_partial.published) {
+      names.add(id->session_uid, id->name);
+      restored.note(id);
+    }
+  }
+  else if (G_MAIN != nullptr && !g_partial.reread.is_empty()) {
+    ID *id;
+    FOREACH_MAIN_ID_BEGIN (G_MAIN, id) {
+      if (g_partial.reread.contains(id->session_uid)) {
+        names.add(id->session_uid, id->name);
+        restored.note(id);
+      }
+    }
+    FOREACH_MAIN_ID_END;
+  }
+  restored.finish(*source);
+  for (const uint32_t uid : g_partial.reread) {
+    g_walk_restored.ids.add_overwrite(
+        uid, {source->mixar_serial, g_partial.tab, names.lookup_default(uid, "")});
+  }
+}

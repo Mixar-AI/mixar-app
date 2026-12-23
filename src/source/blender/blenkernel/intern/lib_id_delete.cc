@@ -331,7 +331,10 @@ static size_t id_delete(Main *bmain, Set<ID *> &ids_to_delete, const BKEIDDelete
             process_id_to_delete(&bmain->shapekeys.cast<ID>(), &shape_key->id);
           }
 
-          keep_looping = true;
+          /* Only a library can add IDs from a list already visited.
+           * Shape keys were detached above, and never-null users below
+           * explicitly request another pass. */
+          keep_looping |= id_iter->id_type() == ID_LI;
         }
       }
       FOREACH_MAIN_LISTBASE_ID_END;

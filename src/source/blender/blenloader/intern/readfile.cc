@@ -43,6 +43,8 @@
 #include "DNA_genfile.h"
 #include "DNA_key_types.h"
 #include "DNA_layer_types.h"
+#include "DNA_mesh_types.h"
+#include "DNA_object_types.h"
 #include "DNA_node_types.h"
 #include "DNA_packedFile_types.h"
 #include "DNA_screen_types.h"
@@ -67,6 +69,7 @@
 #include "BLI_string_utf8.hh"
 #include "BLI_string_utils.hh"
 #include "BLI_threads.hh"
+#include "BLI_mixar_open_profile.hh"
 #include "BLI_time.hh"
 #include "BLI_utildefines.hh"
 
@@ -76,6 +79,7 @@
 #include "BKE_animsys.hh"
 #include "BKE_asset.hh"
 #include "BKE_blender_version.h"
+#include "ANIM_action.hh"
 #include "BKE_collection.hh"
 #include "BKE_global.hh" /* for G */
 #include "BKE_idprop.hh"
@@ -125,6 +129,8 @@
 
 #include "readfile.hh"
 #include "readfile_image_undo.hh"
+#include "BKE_undo_profile.hh"
+#include "readfile_undo_cursor.hh"
 #include "versioning_common.hh"
 
 namespace blender {
@@ -366,6 +372,109 @@ static void oldnewmap_clear(OldNewMap *onm)
     }
   }
   onm->map.clear();
+}
+
+/* Native, same-endian SDNA_CMP_EQUAL path shared with read_struct. */
+static void *read_native_block(const SDNA *dna,
+                               const int sdna,
+                               const void *data,
+                               const size_t size,
+                               const char *name)
+{
+  void *result = MEM_new_uninitialized_aligned(size, DNA_struct_alignment(dna, sdna), name);
+  if (data) {
+    memcpy(result, data, size);
+  }
+  return result;
+}
+
+void *BLO_undo_read_value(int sdna, const void *data, size_t size)
+{
+  const SDNA *dna = DNA_sdna_current_get();
+  if (sdna <= 0 || sdna >= dna->structs.size() || size != size_t(DNA_struct_size(dna, sdna))) {
+    return nullptr;
+  }
+  return read_native_block(dna, sdna, data, size, "undo value");
+}
+
+bool BLO_undo_read_modifiers(Object &owner, ListBaseT<ModifierData> &list,
+                             Span<UndoPropertyBlock> blocks)
+{
+  OldNewMap map;
+  for (const auto &block : blocks) {
+    map.map.add_new(block.address, NewAddress{block.data, block.size, 0});
+  }
+  FileData fd{};
+  fd.flags = FD_FLAGS_IS_MEMFILE;
+  fd.memsdna = DNA_sdna_current_get();
+  fd.datamap = &map;
+  BlendDataReader reader{};
+  reader.fd = &fd;
+  BKE_modifier_blend_read_data(&reader, &list, &owner);
+  bool valid = true;
+  for (const NewAddress &entry : map.map.values()) {
+    valid &= entry.nr == 1;
+  }
+  oldnewmap_clear(&map);
+  return valid;
+}
+
+/* No Main, versioning, ID reads or user-count changes. Use the very same
+ * linkers as direct_link_id for all property types and nested UI data. */
+bool BLO_undo_read_properties(Span<UndoPropertyBlock> blocks,
+                              IDProperty **properties,
+                              IDProperty **system_properties)
+{
+  OldNewMap map;
+  bool valid = true;
+  for (const UndoPropertyBlock &block : blocks) {
+    if (!map.map.add(block.address, NewAddress{block.data, block.size, 0})) {
+      MEM_delete_void(block.data);
+      valid = false;
+    }
+  }
+  /* IDP_DirectLinkArray reads the pointer array itself but expects each
+   * group element already resolved. Never pass saved tokens as elements. */
+  if (valid) {
+    for (const UndoPropertyBlock &block : blocks) {
+      auto **items = static_cast<IDProperty **>(block.data);
+      for (int i = 0; i < block.group_count; ++i) {
+        NewAddress *entry = map.map.lookup_ptr(items[i]);
+        if (!entry || entry->alloc_len != sizeof(IDProperty) || entry->nr != 0) {
+          valid = false;
+          break;
+        }
+        items[i] = static_cast<IDProperty *>(entry->newp);
+        entry->nr++;
+      }
+    }
+  }
+  if (!valid) {
+    for (NewAddress &entry : map.map.values()) {
+      entry.nr = 0;
+    }
+    oldnewmap_clear(&map);
+    *properties = *system_properties = nullptr;
+    return false;
+  }
+  FileData fd{};
+  fd.flags = FD_FLAGS_IS_MEMFILE;
+  fd.memsdna = DNA_sdna_current_get();
+  fd.datamap = &map;
+  BlendDataReader reader{};
+  reader.fd = &fd;
+  for (IDProperty **root : {properties, system_properties}) {
+    if (*root) {
+      BLO_read_struct(&reader, IDProperty, root);
+      IDP_BlendDataRead(&reader, root);
+      valid &= *root != nullptr;
+    }
+  }
+  for (const NewAddress &entry : map.map.values()) {
+    valid &= entry.nr == 1;
+  }
+  oldnewmap_clear(&map);
+  return valid;
 }
 
 static void oldnewmap_free(OldNewMap *onm)
@@ -921,7 +1030,17 @@ static bool read_file_dna(FileData *fd, const char **r_error_message)
   BHead *bhead;
   int subversion = 0;
 
+  bool need_global = (fd->flags & FD_FLAGS_IS_MEMFILE) != 0;
   for (bhead = blo_bhead_first(fd); bhead; bhead = blo_bhead_next(fd, bhead)) {
+    /* Reject a missing/truncated native GLOB before moving any old IDs.
+     * The undo writer emits only optional REND blocks before FileGlobal. */
+    if (need_global && bhead->code != BLO_CODE_REND) {
+      if (bhead->code != BLO_CODE_GLOB || bhead->nr != 1 || bhead->len != sizeof(FileGlobal)) {
+        *r_error_message = "Invalid undo global block";
+        return false;
+      }
+      need_global = false;
+    }
     if (bhead->code == BLO_CODE_GLOB) {
       /* Before this, the subversion didn't exist in 'FileGlobal' so the subversion
        * value isn't accessible for the purpose of DNA versioning in this case. */
@@ -940,10 +1059,16 @@ static bool read_file_dna(FileData *fd, const char **r_error_message)
       num[4] = 0;
       subversion = atoi(num);
     }
-    else if (bhead->code == BLO_CODE_DNA1) {
+    /* The in-process writer writes wd->sdna->data verbatim. Decode
+     * that same schema at GLOB, before reading any ID. Scanning to DNA1
+     * here would allocate and copy every DATA block, even for kept IDs. */
+    const bool native = bhead->code == BLO_CODE_GLOB && UndoRunReader::get(fd->file);
+    if (native || bhead->code == BLO_CODE_DNA1) {
       BLI_assert((fd->flags & FD_FLAGS_SWITCH_ENDIAN) == 0);
       const bool do_alias = false; /* Postpone until after #blo_do_versions_dna runs. */
-      fd->filesdna = DNA_sdna_from_data(&bhead[1], bhead->len, true, do_alias, r_error_message);
+      fd->filesdna = DNA_sdna_from_data(
+          native ? static_cast<const void *>(fd->memsdna->data) : &bhead[1],
+          native ? fd->memsdna->data_size : bhead->len, true, do_alias, r_error_message);
       if (fd->filesdna) {
         blo_do_versions_dna(fd->filesdna.get(), fd->fileversion, subversion);
         /* Allow aliased lookups (must be after version patching DNA). */
@@ -1311,7 +1436,10 @@ static FileData *blo_filedata_from_file_descriptor(const char *filepath,
                                                    BlendFileReadReport *reports,
                                                    const int filedes)
 {
+  mixar_open::opening_document = mixar_open::document_requested;
+  mixar_open::document_requested = false;
   FileReader *file = BLO_file_reader_uncompressed_from_descriptor(filedes);
+  mixar_open::opening_document = false;
   if (file == nullptr) {
     BKE_reportf(reports->reports, RPT_WARNING, "Unrecognized file format '%s'", filepath);
     return nullptr;
@@ -1345,6 +1473,7 @@ static FileData *blo_filedata_from_file_open(const char *filepath, BlendFileRead
 
 FileData *blo_filedata_from_file(const char *filepath, BlendFileReadReport *reports)
 {
+  mixar_open::Timer header_timer(mixar_open::Header);
   FileData *fd = blo_filedata_from_file_open(filepath, reports);
   if (fd != nullptr) {
     /* needed for library_append and read_libraries */
@@ -1394,6 +1523,44 @@ FileData *blo_filedata_from_memory(const void *mem,
   return blo_decode_and_check(fd, reports->reports);
 }
 
+bool BLO_undo_can_open(const MemFile *file)
+{
+  const char *fault = std::getenv("MIXAR_UNDO_FAIL_DECODE");
+  if (!file || file->chunks.is_empty() || (fault && STREQ(fault, "1"))) {
+    return false;
+  }
+  BlendFileReadReport reports{};
+  FileData *fd = filedata_new(&reports);
+  /* Only parse the header, GLOB and the native schema. No ID reads. */
+  fd->file = UndoRunReader::create(const_cast<MemFile *>(file), STEP_UNDO);
+  fd->undo_direction = STEP_UNDO;
+  fd->flags |= FD_FLAGS_IS_MEMFILE;
+  fd = blo_decode_and_check(fd, nullptr);
+  if (!fd) {
+    return false;
+  }
+  blo_filedata_free(fd);
+  return true;
+}
+
+/* A synchronous stack binding. No callback survives decode or fires for
+ * a different file (including reads by unrelated tasks on another thread). */
+struct UndoReadSetup {
+  MemFile *file;
+  FunctionRef<void()> setup;
+};
+static thread_local UndoReadSetup *undo_read_setup = nullptr;
+
+bool BLO_undo_decode_with_setup(MemFile *file, FunctionRef<void()> setup, FunctionRef<bool()> decode)
+{
+  UndoReadSetup state{file, setup};
+  UndoReadSetup *saved = undo_read_setup;
+  undo_read_setup = &state;
+  const bool success = decode();
+  undo_read_setup = saved;
+  return success;
+}
+
 FileData *blo_filedata_from_memfile(MemFile *memfile,
                                     const BlendFileReadParams *params,
                                     BlendFileReadReport *reports)
@@ -1404,11 +1571,25 @@ FileData *blo_filedata_from_memfile(MemFile *memfile,
   }
 
   FileData *fd = filedata_new(reports);
-  fd->file = BLO_memfile_new_filereader(memfile, params->undo_direction);
+  fd->file = BKE_undo_tabs_partial_active() && !BKE_undo_tabs_reference_reader() &&
+                     BKE_undo_tabs_partial_tab() != UNDO_TAB_DOCUMENT ?
+                 UndoRunReader::create(memfile, params->undo_direction) :
+                 BLO_memfile_new_filereader(memfile, params->undo_direction);
   fd->undo_direction = params->undo_direction;
   fd->flags |= FD_FLAGS_IS_MEMFILE;
 
-  return blo_decode_and_check(fd, reports->reports);
+  fd = blo_decode_and_check(fd, reports->reports);
+  if (fd && undo_read_setup && undo_read_setup->file == memfile) {
+    UndoReadSetup *state = undo_read_setup;
+    undo_read_setup = nullptr;
+    const char *fault = std::getenv("MIXAR_UNDO_FAIL_DECODE");
+    if (fault && STREQ(fault, "1")) {
+      blo_filedata_free(fd);
+      return nullptr;
+    }
+    state->setup();
+  }
+  return fd;
 }
 
 void blo_filedata_free(FileData *fd)
@@ -1952,23 +2133,19 @@ static void *read_struct(
       }
       else {
         /* SDNA_CMP_EQUAL */
-        const int alignment = DNA_struct_alignment(fd->filesdna.get(), bh->SDNAnr);
-        temp = MEM_new_uninitialized_aligned(bh->len, alignment, alloc_name);
+        const void *data = bh + 1;
 #ifdef USE_BHEAD_READ_ON_DEMAND
-        if (BHEADN_FROM_BHEAD(bh)->has_data) {
-          memcpy(temp, (bh + 1), bh->len);
+        if (!BHEADN_FROM_BHEAD(bh)->has_data) {
+          data = nullptr;
         }
-        else {
-          /* Instead of allocating the bhead, then copying it,
-           * read the data from the file directly into the memory. */
-          if (!blo_bhead_read_data(fd, bh, temp)) [[unlikely]] {
-            fd->flags &= ~FD_FLAGS_FILE_OK;
-            MEM_delete_void(static_cast<void *>(temp));
-            temp = nullptr;
-          }
+#endif
+        temp = read_native_block(fd->filesdna.get(), bh->SDNAnr, data, bh->len, alloc_name);
+#ifdef USE_BHEAD_READ_ON_DEMAND
+        if (!data && !blo_bhead_read_data(fd, bh, temp)) [[unlikely]] {
+          fd->flags &= ~FD_FLAGS_FILE_OK;
+          MEM_delete_void(temp);
+          temp = nullptr;
         }
-#else
-        memcpy(temp, (bh + 1), bh->len);
 #endif
         if (r_alloc_len && temp) {
           *r_alloc_len = bh->len;
@@ -3107,11 +3284,12 @@ static void read_undo_tag_all_noundo_ids(FileData *fd)
  * tab's may die (it created them after the step); everything else is moved
  * into the new Main untouched, the way the no-undo types are.
  */
-static void read_undo_partial_keep_foreign_leftovers(FileData *fd)
+static bool read_undo_partial_keep_foreign_leftovers(FileData *fd)
 {
   Main *new_bmain = fd->bmain;
   Main *old_bmain = fd->old_bmain;
   BLI_assert(old_bmain->curlib == nullptr);
+  bool needs_rescue = !old_bmain->libraries.is_empty();
   int kept = 0;
   MainListsArray lbarray = BKE_main_lists_get(*old_bmain);
   int i = lbarray.size();
@@ -3138,8 +3316,16 @@ static void read_undo_partial_keep_foreign_leftovers(FileData *fd)
     for (ID *id = id_first; id != nullptr; id = id_next) {
       id_next = static_cast<ID *>(id->next);
       if (BKE_undo_tabs_partial_decide(id->session_uid, true) == UndoPartialDecision::Restore) {
-        continue; /* the tab's own: created after the step, dies with the old Main */
+        /* A swap leaves a temporary shell in the old list. If every original
+         * local address survived, no kept link can require rescue or remap. */
+        ID *original = BKE_main_idmap_lookup_uid(fd->old_idmap_uid, id->session_uid);
+        if (!original || BKE_main_idmap_lookup_uid(fd->new_idmap_uid, id->session_uid) != original) {
+          needs_rescue = true;
+          BKE_undo_tabs_partial_record(*id);
+        }
+        continue;
       }
+      BKE_undo_tabs_partial_note_kept(id_type->id_code);
       BLI_remlink(old_lb, id);
       BLI_addtail(new_lb, id);
       /* Keep the list in name order, as every other path that adds an ID does
@@ -3166,6 +3352,9 @@ static void read_undo_partial_keep_foreign_leftovers(FileData *fd)
    * the next free suffix. */
   MainListsArray new_lbarray = BKE_main_lists_get(*new_bmain);
   for (ListBaseT<ID> *lb : new_lbarray) {
+    if (lb->is_empty() || !BKE_undo_tabs_partial_has_kept(lb->first()->id_type())) {
+      continue;
+    }
     Set<std::string> kept_names;
     for (ID *id = static_cast<ID *>(lb->first()); id; id = static_cast<ID *>(id->next)) {
       if (id->lib == nullptr && (id->tag & ID_TAG_UNDO_OLD_ID_REUSED_UNCHANGED) &&
@@ -3178,16 +3367,18 @@ static void read_undo_partial_keep_foreign_leftovers(FileData *fd)
       continue;
     }
     Vector<ID *> renamed;
+    Set<std::string> taken;
     for (ID *id = static_cast<ID *>(lb->first()); id; id = static_cast<ID *>(id->next)) {
       if (id->lib != nullptr || !kept_names.contains(id->name + 2) ||
           BKE_undo_tabs_partial_decide(id->session_uid, true) != UndoPartialDecision::Restore)
       {
         continue;
       }
-      Set<std::string> taken;
-      for (ID *other = static_cast<ID *>(lb->first()); other; other = static_cast<ID *>(other->next)) {
-        if (other->lib == nullptr) {
-          taken.add(other->name + 2);
+      if (taken.is_empty()) {
+        for (ID &other : *lb) {
+          if (other.lib == nullptr) {
+            taken.add(other.name + 2);
+          }
         }
       }
       char base[MAX_ID_NAME];
@@ -3205,12 +3396,14 @@ static void read_undo_partial_keep_foreign_leftovers(FileData *fd)
                 id->name + 2,
                 name);
       BLI_strncpy(id->name + 2, name, sizeof(id->name) - 2);
+      taken.add(name);
       renamed.append(id);
     }
     for (ID *id : renamed) {
       id_sort_by_name(lb, id, nullptr);
     }
   }
+  return needs_rescue;
 }
 
 /**
@@ -3249,6 +3442,9 @@ static void read_undo_partial_rescue_kept_references(FileData *fd)
     int rescued = 0;
   } data{fd, new_bmain, old_bmain, &in_new, &queue};
   for (int64_t i = 0; i < queue.size(); i++) {
+    if (!new_bmain->relations && BKE_undo_tabs_links_present(queue[i], in_new)) {
+      continue;
+    }
     BKE_library_foreach_ID_link(
         new_bmain,
         queue[i],
@@ -3477,7 +3673,11 @@ static void read_undo_partial_keep_foreign_linked(FileData *fd)
   Main *new_bmain = fd->bmain;
   BLI_assert(old_bmain->split_mains && new_bmain->split_mains);
   auto is_foreign = [](const ID *id) {
-    return BKE_undo_tabs_partial_decide(id->session_uid, true) != UndoPartialDecision::Restore;
+    if (BKE_undo_tabs_partial_decide(id->session_uid, true) == UndoPartialDecision::Restore) {
+      BKE_undo_tabs_partial_record(*id);
+      return false;
+    }
+    return true;
   };
   int libs_moved = 0, ids_kept = 0;
   /* Libraries the memfile did not mention (cannot iterate the split Mains while moving them). */
@@ -3638,10 +3838,14 @@ static bool read_libblock_undo_restore_linked(
 
 /* For undo, restore unchanged local datablock from old main. */
 static void read_libblock_undo_restore_identical(
-    FileData *fd, Main *main, const ID * /*id*/, ID *id_old, BHead *bhead, const eID_Tag id_tag)
+    FileData *fd, Main *main, const ID * /*id*/, ID *id_old, BHead *bhead, const eID_Tag id_tag,
+    const bool foreign_kept = false, UndoKeptSpan *span = nullptr)
 {
   BLI_assert((fd->skip_flags & BLO_READ_SKIP_UNDO_OLD_MAIN) == 0);
   BLI_assert(id_old != nullptr);
+  auto *cursor = UndoRunReader::get(fd->file);
+  const bool profile = cursor && UndoProfile::enabled();
+  const double start_transfer = profile ? BLI_time_now_seconds() : 0;
 
   /* Do not add ID_TAG_NEW here, this should not be needed/used in undo case anyway (as
    * this is only for do_version-like code), but for sake of consistency, and also because
@@ -3662,8 +3866,20 @@ static void read_libblock_undo_restore_identical(
   Main *old_bmain = fd->old_bmain;
   ListBaseT<ID> *old_lb = which_libbase(old_bmain, idcode);
   ListBaseT<ID> *new_lb = which_libbase(main, idcode);
-  BLI_remlink(old_lb, id_old);
-  BLI_addtail(new_lb, id_old);
+  if (span) {
+    span->append(old_lb, new_lb, id_old);
+  }
+  else {
+    BLI_remlink(old_lb, id_old);
+    BLI_addtail(new_lb, id_old);
+  }
+  if (profile) {
+    cursor->transfer_seconds += BLI_time_now_seconds() - start_transfer;
+  }
+  if (cursor && ELEM(idcode, ID_OB, ID_ME) && !ID_IS_LINKED(id_old) &&
+      !BHEADN_FROM_BHEAD(bhead)->next) {
+    cursor->skip_tail(id_old->session_uid);
+  }
 
   /* Recalc flags, mostly these just remain as they are. */
   id_old->recalc |= direct_link_id_restore_recalc_exceptions(id_old);
@@ -3684,10 +3900,6 @@ static void read_libblock_undo_restore_identical(
      * Mixar per-tab undo (review 2026-10-02): not for another tab's object a partial restore
      * keeps as it is. Its edit-mode data is kept with it (memfile_undo.cc), and clearing the
      * flag dropped the user out of edit mode in a tab they never undid. */
-    const bool foreign_kept = BKE_undo_tabs_partial_active() &&
-                              BKE_undo_tabs_partial_tab() != UNDO_TAB_DOCUMENT &&
-                              BKE_undo_tabs_partial_decide(id_old->session_uid, true) !=
-                                  UndoPartialDecision::Restore;
     /* ...and only while it still has its edit-mode data: its data may be the walked
      * tab's (restored, the edit data freed), and an object flagged EDIT with no edit
      * data crashed the next edit-mode undo push (the invariant test, 2026-10-02). */
@@ -3724,6 +3936,57 @@ static void read_libblock_undo_restore_identical(
   }
 }
 
+/* Consecutive unchanged local runs need only the ID prefix. No BHeadN
+ * cache entry or allocation for the object, its mesh or their DATA.
+ * Stop before the first unsupported owner and resume the normal reader.
+ * Only the top-level sequential tab reader may elide these blocks. */
+static void read_undo_kept_runs(FileData *fd, Main *main, UndoRunReader &cursor)
+{
+  BHeadN head{};
+  ID stored{};
+  UndoKeptSpan kept;
+  while (cursor.peek(fd->blender_header.bhead_type(), head.bhead, stored)) {
+    ID *live = kept.next();
+    if (!live || live->session_uid != stored.session_uid) {
+      live = BKE_main_idmap_lookup_uid(fd->old_idmap_uid, stored.session_uid);
+    }
+    if (!live || live != head.bhead.old || live->session_uid != stored.session_uid ||
+        ID_IS_LINKED(live) ||
+        live->id_type() != stored.id_type() || !STREQ(live->name, stored.name) ||
+        BKE_undo_tabs_partial_decide(stored.session_uid, true) != UndoPartialDecision::Restore)
+    {
+      break;
+    }
+    bool metadata = false;
+    if (!BKE_undo_tabs_partial_try_reuse(*live, stored, metadata)) {
+      break;
+    }
+    if (metadata) {
+      live->recalc = direct_link_id_restore_recalc(fd, &stored, live, true);
+      live->recalc_up_to_undo_push = stored.recalc_up_to_undo_push;
+    }
+    read_libblock_undo_restore_identical(
+        fd, main, &stored, live, &head.bhead, ID_TAG_LOCAL, false, &kept);
+    if (main->id_map) {
+      BKE_main_idmap_insert_id(main->id_map, live);
+    }
+    ++cursor.headers;
+  }
+  kept.flush();
+  cursor.splices += kept.spans;
+}
+
+/* Same directional bookkeeping as direct_link_id_common for an embedded
+ * tree. The only target fields read by direct_link_id_restore_recalc are
+ * these two words. Never install an ID pointer from the file. */
+static int undo_tree_recalc(FileData *fd, const UndoTreeRecalc &tree)
+{
+  ID target{};
+  target.recalc = tree.recalc;
+  target.recalc_up_to_undo_push = tree.up_to;
+  return direct_link_id_restore_recalc(fd, &target, tree.live, true);
+}
+
 /* For undo, store changed datablock at old address. */
 static void read_libblock_undo_restore_at_old_address(FileData *fd, Main *main, ID *id, ID *id_old)
 {
@@ -3736,6 +3999,23 @@ static void read_libblock_undo_restore_at_old_address(FileData *fd, Main *main, 
   BLI_assert(id_old != nullptr);
 
   const short idcode = id->id_type();
+
+  /* Mixar: the outgoing trees will be freed at a different address after
+   * the swap. Release Python views under their original owner keys first.
+   * Mirror the embedded swaps in lib_id.cc. Identical IDs never enter here. */
+  auto invalidate = [](ID *owner) {
+    BKE_libblock_free_data_py(owner);
+    owner->py_instance = nullptr;
+  };
+  if (bNodeTree *tree = bke::node_tree_from_id(id_old)) {
+    invalidate(&tree->id);
+  }
+  if (idcode == ID_SCE) {
+    if (Collection *master = id_cast<Scene *>(id_old)->master_collection) {
+      invalidate(&master->id);
+    }
+  }
+  invalidate(id_old);
 
   Main *old_bmain = fd->old_bmain;
   ListBaseT<ID> *old_lb = which_libbase(old_bmain, idcode);
@@ -3857,23 +4137,51 @@ static bool read_libblock_undo_restore(
    * not own keep their live datablock whatever the memfile says (the same
    * path as an unchanged ID); one with no live counterpart is not read at
    * all — it is not this tab's to bring back. */
-  /* The "identical chunk" shortcut below is only valid between ADJACENT memfile
-   * steps: the flags are computed at write time against the neighbouring step,
-   * and a document-wide history jump decodes every step in between. A per-tab
-   * walk jumps straight to its target, so for the tab's own IDs the live
-   * datablock may differ from the target however the flags read; they are
-   * always re-read (in place when live). */
-  bool force_reread = false;
-  if (do_partial_undo && BKE_undo_tabs_partial_active()) {
+  /* Neighbour flags are not evidence for a tab jump. Use exact source and
+   * target chunk identity only with certified ownership and provenance. */
+  const bool tab_walk = BKE_undo_tabs_partial_active();
+  if (do_partial_undo && tab_walk) {
     const UndoPartialDecision decision = BKE_undo_tabs_partial_decide(id->session_uid,
-                                                                       id_old != nullptr);
-    force_reread = (decision == UndoPartialDecision::Restore);
+                                                                     id_old != nullptr);
+    if (decision == UndoPartialDecision::Restore) {
+      bool metadata_only = false;
+      UndoTreeRecalc tree;
+      /* An image reload can invalidate the pixel cache without changing
+       * the packed source. Mirror blo_cache_storage_entry_restore_in_new. */
+      const char *refusal = nullptr;
+      if (id_old && !STREQ(id->name, id_old->name)) {
+        refusal = "name";
+      }
+      else if (id_old && id->id_type() == ID_IM &&
+               ((direct_link_id_restore_recalc(fd, id, id_old, true) |
+                 id_old->recalc_after_undo_push) & ID_RECALC_SOURCE))
+      {
+        refusal = "image source";
+      }
+      if (id_old && BKE_undo_tabs_partial_try_reuse(*id_old, *id, metadata_only, &tree, refusal))
+      {
+        if (tree.live) {
+          tree.live->recalc = undo_tree_recalc(fd, tree);
+          tree.live->recalc_up_to_undo_push = tree.up_to;
+          tree.live->recalc_after_undo_push = 0;
+        }
+        if (metadata_only) {
+          id_old->recalc = direct_link_id_restore_recalc(fd, id, id_old, true);
+          id_old->recalc_up_to_undo_push = id->recalc_up_to_undo_push;
+        }
+        read_libblock_undo_restore_identical(fd, main, id, id_old, bhead, id_tag);
+        *r_id_old = id_old;
+        return true;
+      }
+      BKE_undo_tabs_partial_record(*id);
+    }
     if (decision == UndoPartialDecision::Keep) {
       CLOG_DEBUG(&LOG_UNDO,
                  "UNDO(tab): keep %s (uid %u) -> another tab's / global, kept as-is",
                  id->name,
                  id->session_uid);
-      read_libblock_undo_restore_identical(fd, main, id, id_old, bhead, id_tag);
+      BKE_undo_tabs_partial_note_kept(id_old->id_type());
+      read_libblock_undo_restore_identical(fd, main, id, id_old, bhead, id_tag, true);
       *r_id_old = id_old;
       return true;
     }
@@ -3896,7 +4204,7 @@ static bool read_libblock_undo_restore(
   }
 
   /* Restore local datablocks. */
-  if (id_old != nullptr && !force_reread && read_libblock_is_identical(fd, bhead)) {
+  if (id_old != nullptr && !tab_walk && read_libblock_is_identical(fd, bhead)) {
     /* Local datablock was unchanged, restore from the old main. */
     CLOG_DEBUG(&LOG_UNDO,
                "UNDO: read %s (uid %u) -> keep identical data-block",
@@ -3937,7 +4245,8 @@ static BHead *read_libblock(FileData *fd,
                             eID_Tag id_tag,
                             ID_Readfile_Data::Tags id_read_tags,
                             const bool placeholder_set_indirect_extern,
-                            ID **r_id)
+                            ID **r_id,
+                            ID *const *defer_swap = nullptr)
 {
   const bool do_partial_undo = (fd->skip_flags & BLO_READ_SKIP_UNDO_OLD_MAIN) == 0;
 
@@ -3960,8 +4269,8 @@ static BHead *read_libblock(FileData *fd,
   /* First attempt to restore existing datablocks for undo.
    * When datablocks are changed but still exist, we restore them at the old
    * address and inherit recalc flags for the dependency graph. */
-  ID *id_old = nullptr;
-  if (fd->flags & FD_FLAGS_IS_MEMFILE) {
+  ID *id_old = defer_swap ? *defer_swap : nullptr;
+  if (!defer_swap && (fd->flags & FD_FLAGS_IS_MEMFILE)) {
     if (read_libblock_undo_restore(fd, main, bhead, id_tag, &id_old)) {
       if (r_id) {
         *r_id = id_old;
@@ -3973,6 +4282,12 @@ static BHead *read_libblock(FileData *fd,
         process_packed_id(*id_old);
       }
 
+      if (!r_id && do_partial_undo && main == fd->bmain && !main->curlib &&
+          !BHEADN_FROM_BHEAD(bhead)->next) {
+        if (auto *cursor = UndoRunReader::get(fd->file)) {
+          read_undo_kept_runs(fd, main, *cursor);
+        }
+      }
       return blo_bhead_next(fd, bhead);
     }
   }
@@ -4018,7 +4333,7 @@ static BHead *read_libblock(FileData *fd,
   oldnewmap_lib_insert(fd, bhead->old, id_target, bhead->code);
 
   if (r_id) {
-    *r_id = id_target;
+    *r_id = defer_swap ? id : id_target;
   }
 
   /* Set tag for new datablock to indicate lib linking and versioning needs
@@ -4053,6 +4368,33 @@ static BHead *read_libblock(FileData *fd,
   const void *id_address_old = bhead->old;
   bhead = read_data_into_datamap(fd, bhead, blockname, id_type_index);
   const bool success = direct_link_id(fd, main, id_tag, id_read_tags, id, id_old);
+  ViewLayer *fresh = nullptr, *retained = nullptr;
+  const void *layer_key = nullptr;
+  /* A newly restored Mesh or Object owns fresh DATA just like a swapped one.
+   * Only an existing Scene can retain the original view layer. */
+  if (success && do_partial_undo && (id_old || ELEM(idcode, ID_ME, ID_OB)) &&
+      !ID_IS_LINKED(id) && (!id_old || !ID_IS_LINKED(id_old)) && UndoRunReader::get(fd->file)) {
+    if (id_old && idcode == ID_SCE) {
+      auto &a = id_cast<Scene *>(id)->view_layers;
+      auto &b = id_cast<Scene *>(id_old)->view_layers;
+      if (a.is_single() && b.is_single() && STREQ(a.first()->name, b.first()->name)) {
+        fresh = a.first();
+        retained = b.first();
+      }
+    }
+    for (const auto pair : fd->datamap->map.items()) {
+      if (pair.value.newp && pair.value.nr > 0) {
+        if (pair.value.newp == fresh) {
+          const NewAddress *global = fd->globmap->map.lookup_ptr(pair.key);
+          if (global && global->newp == fresh) {
+            layer_key = pair.key;
+          }
+        }
+        BKE_undo_tabs_record_data_address(id->session_uid, uint64_t(pair.key),
+            uint64_t(pair.key == layer_key ? retained : pair.value.newp));
+      }
+    }
+  }
   oldnewmap_clear(fd->datamap);
 
   if (!success) {
@@ -4079,9 +4421,19 @@ static BHead *read_libblock(FileData *fd,
     }
   }
   else {
-    if (do_partial_undo && id_old != nullptr) {
+    if (!defer_swap && do_partial_undo && id_old != nullptr) {
       /* For undo, store contents read into id at id_old. */
       read_libblock_undo_restore_at_old_address(fd, main, id, id_old);
+      if (layer_key) {
+        /* The graph holds the original layer address. Each singleton
+         * owns all its bases and runtime as a unit, no neighbor links.
+         * After swap_full the new contents belong to id_old. Leave the
+         * discarded contents in the temporary scene for normal freeing. */
+        std::swap(*fresh, *retained);
+        std::swap(id_cast<Scene *>(id_old)->view_layers, id_cast<Scene *>(id)->view_layers);
+        /* FileGlobal.cur_view_layer is resolved later through globmap. */
+        fd->globmap->map.lookup_ptr(layer_key)->newp = retained;
+      }
     }
     if (fd->new_idmap_uid != nullptr) {
       BKE_main_idmap_insert_id(fd->new_idmap_uid, id_target);
@@ -4507,6 +4859,8 @@ static void lib_link_all(FileData *fd, Main *bmain)
 #endif
 }
 
+#include "readfile_undo_batch.hh"
+
 /**
  * Checks to perform after `lib_link_all`.
  * Those operations cannot perform properly in a split bmain case, since some data from other
@@ -4517,6 +4871,7 @@ static void after_liblink_merged_bmain_process(Main *bmain, BlendFileReadReport 
   /* We only expect a merged Main here, not a split one. */
   BLI_assert(!bmain->split_mains);
 
+  UndoProfile validate(BKE_undo_tabs_partial_active());
   if (!BKE_main_namemap_validate_and_fix(*bmain)) {
     BKE_report(
         reports ? reports->reports : nullptr,
@@ -4525,6 +4880,7 @@ static void after_liblink_merged_bmain_process(Main *bmain, BlendFileReadReport 
         "(see console for details)");
   }
 
+  validate.mark("validate_names");
   /* Check for possible cycles in scenes' 'set' background property. */
   lib_link_scenes_check_set(bmain);
 
@@ -4534,10 +4890,17 @@ static void after_liblink_merged_bmain_process(Main *bmain, BlendFileReadReport 
 
   BLO_main_validate_embedded_flag(bmain, reports ? reports->reports : nullptr);
   BLO_main_validate_embedded_liboverrides(bmain, reports ? reports->reports : nullptr);
+  validate.mark("validate_ids");
 
   /* We have to rebuild that runtime information *after* all data-blocks have been properly linked.
    */
   BKE_main_collections_parent_relations_rebuild(bmain);
+  if (BKE_undo_tabs_partial_active() && !BKE_undo_tabs_reference_reader() &&
+      BKE_undo_tabs_partial_tab() != UNDO_TAB_DOCUMENT)
+  {
+    undo_batch::invalidate_collections(*bmain);
+  }
+  validate.mark("collection_parents");
 }
 
 /** \} */
@@ -4757,6 +5120,7 @@ BlendFileData *blo_read_file_internal(FileData *fd, const char *filepath)
   BlendFileData *bfd;
 
   const bool is_undo = (fd->flags & FD_FLAGS_IS_MEMFILE) != 0;
+  mixar_open::Timer blocks_timer(mixar_open::Blocks, !is_undo);
   if (is_undo) {
     CLOG_DEBUG(&LOG_UNDO, "UNDO: read step");
 
@@ -4827,6 +5191,7 @@ BlendFileData *blo_read_file_internal(FileData *fd, const char *filepath)
     read_undo_reuse_noundo_local_ids(fd);
   }
 
+  UndoProfile phases(is_undo);
   while (bhead) {
     /* If not-null after the `switch`, the BHead is an ID one and needs to be read. */
     Main *bmain_to_read_into = nullptr;
@@ -4943,9 +5308,21 @@ BlendFileData *blo_read_file_internal(FileData *fd, const char *filepath)
     }
   }
 
-  if (is_undo && BKE_undo_tabs_partial_active()) {
-    read_undo_partial_keep_foreign_leftovers(fd);
-    read_undo_partial_rescue_kept_references(fd);
+  blocks_timer.finish();
+  phases.mark("read_ids_inclusive");
+  if (phases.start >= 0) {
+    if (auto *cursor = UndoRunReader::get(fd->file)) {
+      std::fprintf(stderr, "UNDO_PROFILE main_list_transfer ms=%.3f kept_runs=%zu skipped_headers=%zu skipped_bytes=%zu splices=%zu\n",
+                   cursor->transfer_seconds * 1000, cursor->kept, cursor->headers, cursor->skipped, cursor->splices);
+    }
+  }
+  if (is_undo && BKE_undo_tabs_partial_active() &&
+      BKE_undo_tabs_partial_tab() != UNDO_TAB_DOCUMENT)
+  {
+    const bool needs_rescue = read_undo_partial_keep_foreign_leftovers(fd);
+    if (needs_rescue) {
+      read_undo_partial_rescue_kept_references(fd);
+    }
   }
   if (is_undo) {
     /* Move remaining libraries containing 'no undo' IDs from old to new Main. */
@@ -4994,6 +5371,7 @@ BlendFileData *blo_read_file_internal(FileData *fd, const char *filepath)
 
   /* Do versioning before read_libraries, but skip in undo case. */
   if (!is_undo) {
+    mixar_open::Timer version_timer(mixar_open::Version);
     if ((fd->skip_flags & BLO_READ_SKIP_DATA) == 0) {
       for (Main *bmain : *fd->bmain->split_mains) {
         /* Packed IDs are stored in the current .blend file, but belong to dedicated 'archive
@@ -5037,6 +5415,7 @@ BlendFileData *blo_read_file_internal(FileData *fd, const char *filepath)
   }
 
   if ((fd->skip_flags & BLO_READ_SKIP_DATA) == 0) {
+    mixar_open::Timer link_timer(mixar_open::Link, !is_undo);
     fd->reports->duration.libraries = BLI_time_now_seconds();
     read_libraries(fd);
     if (bfd->main->is_read_invalid) {
@@ -5046,12 +5425,16 @@ BlendFileData *blo_read_file_internal(FileData *fd, const char *filepath)
     BLI_assert((*bfd->main->split_mains)[0] == bfd->main);
     blo_join_main(bfd->main);
 
+    phases.mark("rescue_join");
+    UndoProfile links(is_undo);
     lib_link_all(fd, bfd->main);
+    links.mark("link_ids");
     if (bfd->main->is_read_invalid) {
       return bfd;
     }
 
     after_liblink_merged_bmain_process(bfd->main, fd->reports);
+    links.mark("after_link_inclusive");
 
     if (is_undo) {
       /* Ensure ID usages of reused 'no undo' IDs remain valid. */
@@ -5060,10 +5443,14 @@ BlendFileData *blo_read_file_internal(FileData *fd, const char *filepath)
       read_undo_remap_noundo_data(fd);
     }
 
+    links.mark("remap_ui");
+    phases.mark("link_remap");
     fd->reports->duration.libraries = BLI_time_now_seconds() - fd->reports->duration.libraries;
 
+    link_timer.finish();
     /* Skip in undo case. */
     if (!is_undo) {
+      mixar_open::Timer postlink_timer(mixar_open::PostLink);
       /* Note that we can't recompute user-counts at this point in undo case, we play too much with
        * IDs from different memory realms, and Main database is not in a fully valid state yet.
        */
@@ -5194,7 +5581,9 @@ BlendFileData *blo_read_file_internal(FileData *fd, const char *filepath)
 
     BKE_layer_collection_resync_allow(*bfd->main);
 
+    UndoProfile sync(is_undo);
     BKE_collections_after_lib_link(bfd->main);
+    sync.mark("collection_sync");
 
     /* Make all relative paths, relative to the open blend file. */
     fix_relpaths_library(fd->relabase, bfd->main);
@@ -6889,6 +7278,13 @@ ID *BLO_read_get_new_id_address(BlendLibReader *reader,
 
 ID *BLO_read_get_new_id_address_from_session_uid(BlendLibReader *reader, const uint session_uid)
 {
+  /* Scene undo_preserve resolves tool references by UID, including
+   * retained IDs covered by the live proof instead of the sparse map. */
+  if (auto *cursor = UndoRunReader::get(reader->fd->file)) {
+    if (ID *id = cursor->batch_lookup(session_uid)) {
+      return id;
+    }
+  }
   return BKE_main_idmap_lookup_uid(reader->fd->new_idmap_uid, session_uid);
 }
 
@@ -7074,7 +7470,10 @@ bool blo_read_pointer_array_impl(BlendDataReader *reader, const int64_t array_si
     return array_size == 0;
   }
 
-  const int file_pointer_size = fd->filesdna->pointer_size;
+  /* Private undo property reads use native DNA without a file DNA copy. */
+  const int file_pointer_size = (!fd->filesdna && (fd->flags & FD_FLAGS_IS_MEMFILE)) ?
+                                    fd->memsdna->pointer_size :
+                                    fd->filesdna->pointer_size;
   const int current_pointer_size = fd->memsdna->pointer_size;
 
   const int64_t max_array_size = entry->alloc_len / file_pointer_size;

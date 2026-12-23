@@ -11,7 +11,7 @@
 #include <cstdlib>
 #include <cstring>
 #include <string>
-
+#include <utility>
 #include "CLG_log.h"
 
 #include "BLI_listbase.hh"
@@ -19,7 +19,6 @@
 #include "BLI_map.hh"
 #include "BLI_set.hh"
 #include "BLI_string.hh"
-#include "BLI_time.hh"
 #include "BLI_assert.hh"
 #include "BLI_vector.hh"
 
@@ -31,13 +30,11 @@
 #include "BKE_global.hh"
 #include "BKE_idprop.hh"
 #include "BKE_idtype.hh"
-#include "BKE_lib_query.hh"
 #include "BKE_main.hh"
 #include "BKE_undo_system.hh"
 #include "BKE_undo_tabs.hh"
 #include "BKE_wm_runtime.hh"
 
-#include "MEM_guardedalloc.h"
 #include "undo_tabs_intern.hh"
 
 namespace blender {
@@ -77,8 +74,10 @@ void BKE_undo_tabs_set_enabled(const bool enabled)
   g_enabled = enabled;
   CLOG_INFO(&LOG, "per-tab undo %s at runtime", enabled ? "on" : "off");
   if (!enabled && G_MAIN != nullptr) {
+    BKE_undo_tabs_live_owners_forget();
     wmWindowManager *wm = G_MAIN->wm.first_as<wmWindowManager>();
     if (wm != nullptr && wm->runtime != nullptr && wm->runtime->undo_stack != nullptr) {
+      wm->runtime->undo_stack->mixar_reuse_source = nullptr;
       BKE_undosys_tab_cursors_clear(wm->runtime->undo_stack);
     }
   }
@@ -102,9 +101,9 @@ bool BKE_undo_tabs_last_walk_was_document()
 
 void BKE_undo_tabs_note_push()
 {
+  undo_tabs_forget_reader_output();
   g_live_diverged = false;
 }
-
 bool BKE_undo_tabs_live_diverged()
 {
   return g_live_diverged;
@@ -333,9 +332,9 @@ std::string BKE_undo_tab_scene_name(Main *bmain, const uint32_t tab_uid)
 
 static uint32_t g_push_tab_override = UNDO_TAB_DOCUMENT;
 
-void BKE_undo_tabs_push_override_set(const uint32_t tab_uid)
+uint32_t BKE_undo_tabs_push_override_set(const uint32_t tab_uid)
 {
-  g_push_tab_override = tab_uid;
+  return std::exchange(g_push_tab_override, tab_uid);
 }
 
 /* -------------------------------------------------------------------- */
@@ -356,17 +355,23 @@ void BKE_undo_tabs_push_override_set(const uint32_t tab_uid)
 
 static UndoOwnerMap *g_live_owners = nullptr;
 
-void BKE_undo_tabs_live_owners_note(Main *bmain)
+bool undo_tabs_live_matches(const UndoOwnerMap *map)
+{
+  return map == g_live_owners;
+}
+
+void BKE_undo_tabs_live_owners_note(Main *bmain, UndoUserFold *users)
 {
   BKE_undo_owner_map_free(g_live_owners);
-  g_live_owners = (bmain != nullptr && BKE_undo_tabs_enabled()) ? BKE_undo_owner_map_build(bmain, nullptr) :
-                                                                  nullptr;
+  g_live_owners = bmain && (users || BKE_undo_tabs_enabled()) ?
+                      BKE_undo_owner_map_build(bmain, nullptr, nullptr, nullptr, users) : nullptr;
 }
 
 void BKE_undo_tabs_live_owners_forget()
 {
   BKE_undo_owner_map_free(g_live_owners);
   g_live_owners = nullptr;
+  undo_tabs_topology_clear();
 }
 
 static Vector<uint32_t> owner_tabs(const UndoOwnerMap *map, const uint32_t uid)
@@ -389,8 +394,14 @@ static Vector<uint32_t> owner_tabs(const UndoOwnerMap *map, const uint32_t uid)
  * when several tabs did. A datablock new or gone in ``after`` is an ordinary edit. */
 static uint32_t reach_changed_tab(const UndoOwnerMap *before, const UndoOwnerMap *after)
 {
+  if (before == after || (before->single_scene && before->single_scene == after->single_scene)) {
+    return UNDO_TAB_DOCUMENT;
+  }
   Set<uint32_t> changed;
   for (const auto item : after->owner.items()) {
+    if (item.value != UNDO_TAB_SHARED && item.value == BKE_undo_owner_map_lookup(before, item.key)) {
+      continue;
+    }
     const Vector<uint32_t> a = owner_tabs(before, item.key);
     if (a.is_empty()) {
       continue;
@@ -423,16 +434,21 @@ static uint32_t reach_changed_tab(const UndoOwnerMap *before, const UndoOwnerMap
 
 /** \} */
 
+uint32_t BKE_undo_tabs_push_tab(bContext *C)
+{
+  return g_push_tab_override ? g_push_tab_override : BKE_undo_tab_uid_from_context(C);
+}
 void BKE_undo_step_tab_annotate(UndoStep *us, bContext *C, Main *bmain, const UndoStep *inherit_from)
 {
   if (us == nullptr) {
     return;
   }
-  uint32_t tab = g_push_tab_override != UNDO_TAB_DOCUMENT ? g_push_tab_override :
-                                                             BKE_undo_tab_uid_from_context(C);
+  uint32_t tab = BKE_undo_tabs_push_tab(C);
   if (tab == UNDO_TAB_DOCUMENT && inherit_from != nullptr) {
     tab = inherit_from->mixar_tab_uid;
   }
+  static uint64_t next_serial = 0;
+  us->mixar_serial = ++next_serial;
   us->mixar_tab_uid = tab;
   us->mixar_author_uid = tab;
   if (us->mixar_owners != nullptr) {
@@ -445,8 +461,10 @@ void BKE_undo_step_tab_annotate(UndoStep *us, bContext *C, Main *bmain, const Un
     /* Only memfile steps carry the map: the type with no ID references of
      * its own is the global (memfile) type. */
     if (STREQ(us->type->identifier, "GLOBAL_UNDO")) {
-      BKE_undo_tabs_walk_restored_take(us, bmain);
-      us->mixar_owners = BKE_undo_owner_map_build(bmain, nullptr);
+      Set<uint32_t> in_edit;
+      us->mixar_owners = BKE_undo_owner_map_build(bmain, &us->mixar_owner_ms, &in_edit);
+      BKE_undo_tabs_walk_restored_take(us, std::move(in_edit));
+      us->mixar_owner_hit = us->mixar_owners == g_live_owners;
       if (g_live_owners != nullptr) {
         const uint32_t reach = reach_changed_tab(g_live_owners, us->mixar_owners);
         if (!ELEM(reach, UNDO_TAB_DOCUMENT, UNDO_TAB_SHARED) && reach != us->mixar_tab_uid) {
@@ -459,7 +477,7 @@ void BKE_undo_step_tab_annotate(UndoStep *us, bContext *C, Main *bmain, const Un
         }
       }
       BKE_undo_owner_map_free(g_live_owners);
-      g_live_owners = MEM_new<UndoOwnerMap>(__func__, *us->mixar_owners);
+      g_live_owners = undo_tabs_owner_retain(us->mixar_owners);
     }
   }
 }

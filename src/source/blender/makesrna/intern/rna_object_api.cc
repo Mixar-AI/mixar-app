@@ -80,6 +80,9 @@ static const EnumPropertyItem space_items[] = {
 #  include "DNA_view3d_types.h"
 
 #  include "DEG_depsgraph_query.hh"
+/* MIXAR sparse evaluation begin */
+#  include "DEG_depsgraph_selection.hh"
+/* MIXAR sparse evaluation end */
 
 #  include "MEM_guardedalloc.h"
 
@@ -133,9 +136,14 @@ static void rna_Object_select_set(
 
   ed::object::base_select(base, select ? ed::object::BA_SELECT : ed::object::BA_DESELECT);
 
-  DEG_id_tag_update(&scene->id, ID_RECALC_SELECT);
+  /* MIXAR sparse evaluation begin */
+  {
+    DEGBaseChanges delta(&scene->id, view_layer, {&base, 1}, ID_RECALC_SELECT);
+    DEG_id_tag_update(&scene->id, ID_RECALC_SELECT);
+  }
+  /* MIXAR sparse evaluation end */
   WM_main_add_notifier(NC_SCENE | ND_OB_SELECT, scene);
-  ED_outliner_select_sync_from_object_tag(C);
+  ED_outliner_select_sync_delta(C, &ob->id.session_uid, 1);
 }
 
 static bool rna_Object_select_get(Object *ob, bContext *C, PointerRNA *view_layer_ptr)
@@ -282,7 +290,14 @@ static void rna_Object_local_view_set(Object *ob,
   const short local_view_bits_prev = base->local_view_bits;
   SET_FLAG_FROM_TEST(base->local_view_bits, state, v3d->local_view_uid);
   if (local_view_bits_prev != base->local_view_bits) {
-    DEG_id_tag_update(&scene->id, ID_RECALC_BASE_FLAGS);
+    /* MIXAR sparse evaluation begin */
+    wmWindow *win = ED_screen_window_find(screen, G_MAIN->wm.first());
+    {
+      DEGBaseChanges delta(&scene->id, WM_window_get_active_view_layer(win), {&base, 1},
+                           ID_RECALC_BASE_FLAGS);
+      DEG_id_tag_update(&scene->id, ID_RECALC_BASE_FLAGS);
+    }
+    /* MIXAR sparse evaluation end */
     ScrArea *area = ED_screen_area_find_with_spacedata(
         screen, reinterpret_cast<SpaceLink *>(v3d), true);
     if (area) {

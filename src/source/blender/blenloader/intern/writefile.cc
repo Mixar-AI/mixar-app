@@ -70,6 +70,9 @@
 #include <iomanip>
 #include <mutex>
 #include <sstream>
+#include <vector>
+#include <chrono>
+#include <atomic>
 #include <xxhash.h>
 
 #ifdef WIN32
@@ -89,18 +92,25 @@
 /* Allow writefile to use deprecated functionality (for forward compatibility code). */
 #define DNA_DEPRECATED_ALLOW
 
+#include "DNA_collection_types.h"
 #include "DNA_fileglobal_types.h"
 #include "DNA_genfile.h"
 #include "DNA_key_types.h"
+#include "DNA_attribute_types.h"
+#include "DNA_mesh_types.h"
+#include "DNA_object_types.h"
 #include "DNA_print.hh"
 #include "DNA_sdna_pointers.hh"
 #include "DNA_sdna_types.h"
 #include "DNA_userdef_types.h"
 #include "DNA_windowmanager_types.h"
 
+#include "BLI_array.hh"
 #include "BLI_endian_defines.hh"
 #include "BLI_fileops.hh"
+#include "BLI_generic_array.hh"
 #include "BLI_implicit_sharing.hh"
+#include "BLI_implicit_sharing_ptr.hh"
 #include "BLI_listbase.hh"
 #include "BLI_math_base_c.hh"
 #include "BLI_math_matrix_c.hh"
@@ -108,6 +118,7 @@
 #include "BLI_path_utils.hh"
 #include "BLI_set.hh"
 #include "BLI_string.hh"
+#include "BLI_task.hh"
 #include "BLI_task_c.hh"
 #include "BLI_threads.hh"
 #include "BLI_time.hh"
@@ -115,12 +126,16 @@
 #include "MEM_guardedalloc.h"
 
 #include "BKE_asset.hh"
+#include "BKE_attribute_storage.hh"
 #include "BKE_blender_version.h"
 #include "BKE_bpath.hh"
 #include "BKE_global.hh" /* For #Global `G`. */
 #include "BKE_idprop.hh"
 #include "BKE_idtype.hh"
+#include "BKE_undo_profile.hh"
 #include "BKE_layer.hh"
+#include "BKE_key.hh"
+#include "RNA_access.hh"
 #include "BKE_lib_id.hh"
 #include "BKE_lib_override.hh"
 #include "BKE_lib_query.hh"
@@ -135,7 +150,10 @@
 
 #include "DRW_engine.hh"
 
+#include "../../windowmanager/WM_stall_monitor.hh"
+
 #include "BLO_blend_validate.hh"
+#include "BLO_save_profile.hh"
 #include "BLO_read_write.hh"
 #include "BLO_readfile.hh"
 #include "BLO_undofile.hh"
@@ -143,6 +161,10 @@
 
 #include "readfile.hh"
 #include "writefile.hh"
+
+#include "write_undo_array.hh"
+#include "write_undo_oracle.hh"
+#include "write_undo_diff.hh"
 
 #include <zstd.h>
 
@@ -179,6 +201,47 @@ static CLG_LogRef LOG_UNDO = {"undo"};
 /** \name Internal Write Wrapper's (Abstracts Compression)
  * \{ */
 
+/* Only the original decode can prove a zero-version owner has never handed out
+ * a writable pointer. A COW clone also starts at zero, but already has a writer.
+ * Wrap the original allocation exactly once at first decode, before distribution. */
+struct SnapshotArray {
+  ImplicitSharingPtr<> allocation;
+  const void *data;
+  size_t bytes;
+};
+using DecodedArray = ImplicitSharedValue<SnapshotArray>;
+
+const ImplicitSharingInfo *BLO_snapshot_loaded_array(const ImplicitSharingInfo *owner,
+                                                    const void *data,
+                                                    const bool attribute)
+{
+  if (!owner || !data) {
+    return owner;
+  }
+  size_t bytes = 0;
+  if (attribute) {
+    /* AttributeStorage, never legacy CustomData (deform weights, displacements, etc.). */
+    const auto *array = dynamic_cast<const ImplicitSharedValue<GArray<>> *>(owner);
+    if (!array || array->data.data() != data) {
+      return owner;
+    }
+    bytes = size_t(array->data.size()) * array->data.type().size;
+  }
+  else {
+    /* Newly read int/float arrays in BLO_read_shared are MEM allocations.
+     * Require the allocation extent to agree with the typed writer as well. */
+    bytes = MEM_allocN_len(data);
+  }
+  if (bytes < 16384) {
+    return owner;
+  }
+  return new DecodedArray(SnapshotArray{ImplicitSharingPtr<>(owner), data, bytes});
+}
+
+#include "snapshot_remap.hh"
+#include "snapshot_tokens.hh"
+#include "snapshot_state.hh"
+
 class WriteWrap {
  public:
   virtual bool open(const char *filepath) = 0;
@@ -187,10 +250,40 @@ class WriteWrap {
 
   /** Buffer output (we only want when output isn't already buffered). */
   bool use_buf = true;
+
+  /* Snapshot sink only. Valid strictly inside the synchronous write_shared callback. */
+  bool is_snapshot = false;
+  bool native_recovery = false;
+  SnapshotState *state = nullptr;
+  bool user_save = false;
+  DiskTokens *tokens = nullptr;
+  MeshKeys mesh_keys;
+  uint64_t requested = 0;
+  bool range_output = false;
+  const void *range_array = nullptr;
+  size_t range_bytes = 0;
+  std::unique_ptr<SnapshotRemap> remap;
+  uint64_t snapshot_address = 0;
+  bool packed_id = false;
+  bool geometry_id = false;
+  bool numeric_array = false;
+  const int *face_offsets = nullptr;
+  size_t face_bytes = 0;
+  const void *packed_data = nullptr;
+  const ImplicitSharingInfo *packed_owner = nullptr;
+  /* Set only for the direct chunks of an exact, validated shared run. */
+  const ImplicitSharingInfo *frame_owner = nullptr;
+  bool compressing = false;
+  size_t packed_size = 0;
 };
+
+#include "snapshot_stream.hh"
 
 class RawWriteWrap : public WriteWrap {
  public:
+  bool profile = false;
+  double disk_seconds = 0;
+  uint64_t bytes_written = 0;
   bool open(const char *filepath) override;
   bool close() override;
   bool write(const void *buf, size_t buf_len) override;
@@ -218,11 +311,19 @@ bool RawWriteWrap::close()
 }
 bool RawWriteWrap::write(const void *buf, size_t buf_len)
 {
-  return ::write(file_handle, buf, buf_len) == buf_len;
+  Mixar_StallScope scope("save", "save_disk_write");
+  const double begin = profile ? BLI_time_now_seconds() : 0;
+  const bool ok = ::write(file_handle, buf, buf_len) == buf_len;
+  if (profile) {
+    disk_seconds += BLI_time_now_seconds() - begin;
+    bytes_written += ok ? buf_len : 0;
+  }
+  return ok;
 }
 
 class ZstdWriteWrap : public WriteWrap {
   struct ZstdFrame {
+    ImplicitSharingPtr<> owner;
     const void *uncompressed_data = nullptr;
     uint32_t uncompressed_size = 0;
 
@@ -261,7 +362,7 @@ class ZstdWriteWrap : public WriteWrap {
    * \note Only manipulated from the main thread, tasks access their own frame only.
    */
   Vector<std::unique_ptr<ZstdFrame>> frames = {};
-  int next_frame = 0;
+  int64_t next_frame = 0;
 
   /**
    * Set in case of compression error.
@@ -288,8 +389,6 @@ class ZstdWriteWrap : public WriteWrap {
    * compression tasks to be done, to ensure that all frames have been compressed and written.
    */
   void write_compressed_frames();
-  /** Utils to write uint32_t little endian values.  */
-  void write_u32_le(uint32_t val);
   /**
    * In order to implement efficient seeking when reading the .blend, a skippable frame that
    * encodes information about the other frames present in the file is added at the end.
@@ -316,14 +415,19 @@ void ZstdWriteWrap::compress_task_run(TaskPool *pool, void *taskdata)
                                         frame->uncompressed_data,
                                         frame->uncompressed_size,
                                         ZSTD_COMPRESSION_LEVEL);
-  MEM_delete_void(frame->uncompressed_data);
+  if (frame->owner) {
+    frame->owner.reset();
+  }
+  else {
+    MEM_delete_void(frame->uncompressed_data);
+  }
   frame->uncompressed_data = nullptr;
 
   frame->compressed_data = out_buf;
   /* Do not store 'error code' size, as its value will be out of uint32_t range. The size value
    * is not used in case an error has occurred anyway (compressed frames are not written, and
    * neither is the final seek table). */
-  if (ZSTD_isError(out_size)) [[unlikely]] {
+  if (ZSTD_isError(out_size) || out_size > UINT32_MAX) [[unlikely]] {
     ww->write_error = true;
   }
   else {
@@ -360,51 +464,46 @@ bool ZstdWriteWrap::open(const char *filepath)
     return false;
   }
 
+  compressing = true;
   pool = BLI_task_pool_create_background(this, TASK_PRIORITY_HIGH);
 
   return true;
 }
 
-void ZstdWriteWrap::write_u32_le(uint32_t val)
-{
-  /* NOTE: this is endianness-sensitive.
-   * This value must always be written as little-endian. */
-  BLI_assert(ENDIAN_ORDER == L_ENDIAN);
-  base_wrap.write(&val, sizeof(uint32_t));
-}
-
 void ZstdWriteWrap::write_seekable_frames()
 {
-  if (write_error) [[unlikely]] {
-    /* Do not write a seek table if the data itself could not be fully written. */
+  /* One checked write instead of two syscalls per frame. The footer has
+   * one unaligned uint32 following the flags byte. */
+  static_assert(ENDIAN_ORDER == L_ENDIAN);
+  if (write_error || frames.size() > (INT_MAX - 17) / 8) {
+    write_error = true;
     return;
   }
-
-  /* Write seek table header (magic number and frame size). */
-  write_u32_le(0x184D2A5E);
-
-  const uint32_t num_frames = uint32_t(frames.size());
-  /* Each frame consists of two u32, so 8 bytes each.
-   * After the frames, a footer containing two u32 and one byte (9 bytes total) is written. */
-  const uint32_t frame_size = num_frames * 8 + 9;
-  write_u32_le(frame_size);
-
-  /* Write seek table entries. */
+  const uint32_t count = uint32_t(frames.size());
+  Array<uint32_t> table(2 * count + 5);
+  table[0] = 0x184D2A5E;
+  table[1] = count * 8 + 9;
+  size_t i = 2;
   for (const std::unique_ptr<ZstdFrame> &frame : frames) {
-    write_u32_le(frame->compressed_size);
-    write_u32_le(frame->uncompressed_size);
+    table[i++] = frame->compressed_size;
+    table[i++] = frame->uncompressed_size;
   }
-
-  /* Write seek table footer (number of frames, option flags and second magic number). */
-  write_u32_le(num_frames);
-  const char flags = 0; /* We don't store checksums for each frame. */
-  base_wrap.write(&flags, 1);
-  write_u32_le(0x8F92EAB1);
+  table[i++] = count;
+  char *footer = reinterpret_cast<char *>(table.data() + i);
+  footer[0] = 0;
+  const uint32_t magic = 0x8F92EAB1;
+  memcpy(footer + 1, &magic, sizeof(magic));
+  if (!base_wrap.write(table.data(), i * sizeof(uint32_t) + 5)) {
+    write_error = true;
+  }
 }
 
 bool ZstdWriteWrap::close()
 {
-  BLI_task_pool_work_and_wait(pool);
+  {
+    Mixar_StallScope scope("save", "save_compress_wait");
+    BLI_task_pool_work_and_wait(pool);
+  }
   BLI_task_pool_free(pool);
   pool = nullptr;
 
@@ -419,15 +518,22 @@ bool ZstdWriteWrap::close()
 
 bool ZstdWriteWrap::write(const void *buf, const size_t buf_len)
 {
-  if (write_error) [[unlikely]] {
+  if (write_error || buf_len > ZSTD_BUFFER_SIZE || frames.size() >= (INT_MAX - 17) / 8) [[unlikely]] {
+    write_error = true;
     return false;
   }
 
-  void *uncompressed_data = MEM_new_uninitialized(buf_len, __func__);
-  memcpy(uncompressed_data, buf, buf_len);
-
   auto task = std::make_unique<ZstdFrame>();
-  task->uncompressed_data = uncompressed_data;
+  if (frame_owner) {
+    frame_owner->add_user();
+    task->owner = ImplicitSharingPtr<>(frame_owner);
+    task->uncompressed_data = buf;
+  }
+  else {
+    void *copy = MEM_new_uninitialized(buf_len, __func__);
+    memcpy(copy, buf, buf_len);
+    task->uncompressed_data = copy;
+  }
   task->uncompressed_size = uint32_t(buf_len);
   ZstdFrame *frame_p = task.get();
 
@@ -454,6 +560,9 @@ static WriteData *writedata_new(WriteWrap *ww)
   wd->stable_address_ids.sdna_pointers = std::make_unique<dna::pointers::PointersInDNA>(*wd->sdna);
 
   wd->ww = ww;
+  if (ww && ww->remap) {
+    ww->remap->layouts = wd->stable_address_ids.sdna_pointers;
+  }
 
   if ((ww == nullptr) || (ww->use_buf)) {
     if (ww == nullptr) {
@@ -470,29 +579,52 @@ static WriteData *writedata_new(WriteWrap *ww)
   return wd;
 }
 
+#include "write_undo_capture.hh"
+
 static void writedata_do_write(WriteData *wd, const void *mem, const size_t memlen)
 {
-  if ((wd == nullptr) || wd->validation_data.critical_error || (mem == nullptr) || memlen < 1) {
+  if (!wd || wd->validation_data.critical_error || !memlen) {
     return;
   }
-
-  if (memlen > INT_MAX) {
-    BLI_assert_msg(0, "Cannot write chunks bigger than INT_MAX.");
+  if (!mem) {
+    wd->validation_data.critical_error = true;
     return;
   }
-
-  if (wd->validation_data.critical_error) [[unlikely]] {
+  if (wd->use_memfile && undo_encode::restored_file &&
+      wd->mem.written_memfile == undo_encode::restored_file &&
+      (memlen > undo_encode::restored_limit ||
+       wd->mem.written_memfile->size > undo_encode::restored_limit - memlen))
+  {
+    wd->validation_data.critical_error = true;
     return;
   }
-
-  /* Memory based save. */
-  if (wd->use_memfile) {
-    BLO_memfile_chunk_add(&wd->mem, static_cast<const char *>(mem), memlen);
+  /* A direct probe owns one reference run. A longer span is refused here and
+   * replayed serially, where it is split like the stored chunks. */
+  if (wd->use_memfile && undo_encode::Capture::compare(*wd, mem, memlen)) {
+    return;
   }
-  else {
-    if (!wd->ww->write(mem, memlen)) {
-      wd->validation_data.critical_error = true;
+  /* Range and snapshot sinks accept size_t. Preserve whole spans for exact
+   * owner matching. Bound OS writes, memfile chunks and Zstd frames even
+   * when called without a buffer. */
+  const bool whole = wd->ww && (wd->ww->is_snapshot || wd->ww->range_output);
+  const char *src = static_cast<const char *>(mem);
+  for (size_t left = memlen; left;) {
+    const size_t n = whole ? left : std::min<size_t>(left, 1 << 21);
+    if (wd->use_memfile) {
+      if (undo_encode::Capture::overflow(*wd)) {
+        wd->validation_data.critical_error = true;
+        return;
+      }
+      MemFileChunk scratch;
+      wd->mem.reference_current_chunk = undo_encode::Probe::reference(*wd, scratch);
+      BLO_memfile_chunk_add(&wd->mem, src, n);
     }
+    else if (!wd->ww->write(src, n)) {
+      wd->validation_data.critical_error = true;
+      return;
+    }
+    src += n;
+    left -= n;
   }
 }
 
@@ -534,7 +666,7 @@ static void mywrite(WriteData *wd, const void *adr, size_t len)
   }
 
   if (adr == nullptr) [[unlikely]] {
-    BLI_assert(0);
+    wd->validation_data.critical_error = true;
     return;
   }
 
@@ -543,6 +675,13 @@ static void mywrite(WriteData *wd, const void *adr, size_t len)
 #endif
 
   if (wd->buffer.buf == nullptr) {
+    if (wd->ww && wd->ww->range_output) {
+      if (len > UINT64_MAX - wd->ww->requested) {
+        wd->validation_data.critical_error = true;
+        return;
+      }
+      wd->ww->requested += len;
+    }
     writedata_do_write(wd, adr, len);
   }
   else {
@@ -554,18 +693,28 @@ static void mywrite(WriteData *wd, const void *adr, size_t len)
         wd->buffer.used_len = 0;
       }
 
+      /* The buffer flush above and every other call still own their copy.
+       * Keep the exact serial chunk boundaries, also for a short last frame. */
+      WriteWrap *wrap = wd->ww;
+      if (wrap && wrap->compressing && (wrap->packed_id || wrap->numeric_array) &&
+          adr == wrap->packed_data && len == wrap->packed_size)
+      {
+        wrap->frame_owner = wrap->packed_owner;
+      }
       do {
         const size_t writelen = std::min(len, wd->buffer.chunk_size);
         writedata_do_write(wd, adr, writelen);
         adr = static_cast<const char *>(adr) + writelen;
         len -= writelen;
       } while (len > 0);
-
+      if (wrap) {
+        wrap->frame_owner = nullptr;
+      }
       return;
     }
 
     /* If data would overflow buffer, write out the buffer. */
-    if (len + wd->buffer.used_len > wd->buffer.max_size - 1) {
+    if (len >= wd->buffer.max_size - wd->buffer.used_len) {
       writedata_do_write(wd, wd->buffer.buf, wd->buffer.used_len);
       wd->buffer.used_len = 0;
     }
@@ -588,6 +737,10 @@ static WriteData *mywrite_begin(WriteWrap *ww, MemFile *compare, MemFile *curren
   WriteData *wd = writedata_new(ww);
 
   if (current != nullptr) {
+    const auto *probe = undo_encode::live_probe;
+    if (probe && probe->out == current && probe->ids && !undo_encode::stock()) {
+      wd->mem.id_session_uid_mapping.reserve(probe->ids->size());
+    }
     BLO_memfile_write_init(wd, &wd->mem, current, compare);
   }
 
@@ -608,6 +761,10 @@ static bool mywrite_end(WriteData *wd)
   }
 
   if (wd->use_memfile) {
+    undo_encode::diagnose(wd->mem, *wd->sdna);
+    if (!undo_encode::stock() && !undo_encode::probing && !undo_encode::checking) {
+      undo_encode::share_detached_positions(wd->mem);
+    }
     BLO_memfile_write_finalize(wd, &wd->mem);
     CLOG_INFO(&LOG_UNDO,
               "Memfile undo step written in %.3f seconds",
@@ -683,7 +840,9 @@ static void mywrite_id_begin(WriteData *wd, ID *id)
 
   const bool is_undo = wd->use_memfile;
 
-  wd->stable_address_ids.next_id_hint = get_stable_pointer_hint_for_id(*id, is_undo);
+  if (!wd->ww || !wd->ww->is_snapshot) {
+    wd->stable_address_ids.next_id_hint = get_stable_pointer_hint_for_id(*id, is_undo);
+  }
 
   if (is_undo) {
     wd->mem.current_id_session_uid = id->session_uid;
@@ -721,6 +880,13 @@ static void mywrite_id_end(WriteData *wd, ID * /*id*/)
     /* Very important to do it after every ID write now, otherwise we cannot know whether a
      * specific ID changed or not. */
     mywrite_flush(wd);
+    /* Probe hits skip the global generated-token set. UIDs partition
+     * the hint space. Reject any serial callback that crosses its range. */
+    if (undo_encode::live_probe && undo_encode::live_probe->out == wd->mem.written_memfile &&
+        (wd->stable_address_ids.next_id_hint >> 20) != wd->mem.current_id_session_uid)
+    {
+      wd->validation_data.critical_error = true;
+    }
     wd->mem.current_id_session_uid = MAIN_ID_SESSION_UID_UNSET;
 
     /* In undo case:
@@ -768,6 +934,11 @@ static bool write_at_address_validate(WriteData *wd, const int filecode, const v
 
   if (wd->is_writing_id && filecode == BLO_CODE_DATA) {
     if (!wd->validation_data.per_id_addresses_set.add(address)) {
+      if (wd->ww && wd->ww->tokens) {
+        /* A pointer-array call can already have recorded payload offsets. */
+        wd->validation_data.critical_error = true;
+        return false;
+      }
       CLOG_ERROR(&LOG,
                  "Same identifier (old address) used several times for a same ID, skipping this "
                  "block to avoid critical corruption of the Blender file.");
@@ -794,6 +965,19 @@ static void write_bhead(WriteData *wd, const BHead &bhead)
   if (!USER_DEVELOPER_TOOL_TEST(&U, write_legacy_blend_file_format)) {
     if (SYSTEM_SUPPORTS_WRITING_FILE_VERSION_1) {
       static_assert(sizeof(BHead) == sizeof(LargeBHead8));
+      if (wd->ww && wd->ww->remap && !wd->validation_data.critical_error) {
+        SnapshotRemap &plan = *wd->ww->remap;
+        try {
+          plan.headers.push_back(plan.copied | (plan.pointer_array ? SnapshotRemap::array_bit : 0));
+        }
+        catch (const std::bad_alloc &) {
+          wd->validation_data.critical_error = true;
+          return;
+        }
+      }
+      if (wd->ww && wd->ww->tokens) {
+        wd->ww->tokens->field(bhead.old, offsetof(LargeBHead8, old));
+      }
       mywrite(wd, &bhead, sizeof(bhead));
       return;
     }
@@ -808,7 +992,8 @@ static void write_bhead(WriteData *wd, const BHead &bhead)
   bh.len = bhead.len;
   /* Check that the written buffer size is compatible with the limits of #SmallBHead8. */
   if (bhead.len > std::numeric_limits<decltype(bh.len)>::max()) {
-    CLOG_ERROR(&LOG, "Written .blend file is corrupt, because a memory block is too large.");
+    wd->validation_data.critical_error = true;
+    CLOG_ERROR(&LOG, "Block exceeds legacy file format limits.");
     return;
   }
   mywrite(wd, &bh, sizeof(bh));
@@ -839,8 +1024,11 @@ static uint64_t stable_id_from_hint(const uint64_t hint)
 
 static uint64_t get_next_stable_address_id(WriteData &wd, uint64_t &hint)
 {
+  if (wd.use_memfile) {
+    undo_encode::TokenRanges::check(wd, hint, wd.mem.current_id_session_uid, stable_id_from_hint);
+  }
   uint64_t stable_id = stable_id_from_hint(hint);
-  while (!wd.stable_address_ids.used_ids.add(stable_id)) {
+  while (!wd.stable_address_ids.used_ids.add(undo_encode::registry_key(wd, stable_id))) {
     /* Generate a new hint because there is a collision. Collisions are generally expected to be
      * very rare. It can happen when #get_stable_pointer_hint_for_id produces values that are very
      * close for different IDs. */
@@ -856,6 +1044,9 @@ static uint64_t get_address_id_int(WriteData &wd, const void *address)
   if (address == nullptr) {
     return 0;
   }
+  if (wd.ww && wd.ww->tokens) {
+    return wd.ww->tokens->lookup(address);
+  }
   /* In undo case, addresses are kept as-is, unless they have been tagged by specific functions
    * like `generated_pointer_tag`, in which case their value will already be in the
    * `pointer_map`. */
@@ -865,12 +1056,24 @@ static uint64_t get_address_id_int(WriteData &wd, const void *address)
   }
   /* Either reuse an existing identifier or create a new one. */
   return wd.stable_address_ids.pointer_map.lookup_or_add_cb(address, [&]() {
+    /* A standalone snapshot needs identity within this file only. Keep the same
+     * pointer map, including forward references, but allocate unique aligned
+     * nonzero tokens on demand. Never store the application's addresses. */
+    if (wd.ww && wd.ww->is_snapshot) {
+      return ++wd.ww->snapshot_address << 4;
+    }
     return get_next_stable_address_id(wd, wd.stable_address_ids.next_id_hint);
   });
 }
 
 static const void *get_address_id(WriteData &wd, const void *address)
 {
+  if (wd.ww && wd.ww->mesh_keys.uid) {
+    address = wd.ww->mesh_keys.key(address);
+  }
+  if (wd.ww && wd.ww->remap) {
+    return address;
+  }
   return reinterpret_cast<const void *>(get_address_id_int(wd, address));
 }
 
@@ -907,11 +1110,25 @@ static void writestruct_at_address_nr(WriteData *wd,
     return;
   }
 
-  const int64_t len_in_bytes = nr * DNA_struct_size(wd->sdna, struct_nr);
+  /* idp_blend_write_recurse and IDP_WriteIDPArray replace over-depth data
+   * with zeroes at the original address. A lossy probe cannot certify reuse.
+   * Worker eligibility already excludes deep trees and nested arrays. */
+  if (undo_encode::probing && adr != data && struct_nr == dna::sdna_struct_id_get<IDProperty>()) {
+    wd->validation_data.critical_error = true;
+    return;
+  }
+
+  const int64_t stride = DNA_struct_size(wd->sdna, struct_nr);
+  if (nr < 0 || stride <= 0 || nr > INT64_MAX / stride || uint64_t(nr) > SIZE_MAX / stride) {
+    wd->validation_data.critical_error = true;
+    return;
+  }
+  const int64_t len_in_bytes = nr * stride;
   if (!SYSTEM_SUPPORTS_WRITING_FILE_VERSION_1 ||
       USER_DEVELOPER_TOOL_TEST(&U, write_legacy_blend_file_format))
   {
     if (len_in_bytes > INT32_MAX) {
+      wd->validation_data.critical_error = true;
       CLOG_ERROR(&LOG, "Cannot write chunks bigger than INT_MAX.");
       return;
     }
@@ -921,16 +1138,19 @@ static void writestruct_at_address_nr(WriteData *wd,
   const void *address_id = get_address_id(*wd, adr);
 
   const void *data_to_write;
-  DynamicStackBuffer<16 * 1024> buffer_owner(len_in_bytes, 64);
   const dna::pointers::StructInfo &struct_info =
       wd->stable_address_ids.sdna_pointers->get_for_struct(struct_nr);
 
-  const bool needs_general_pointer_remap = !wd->use_memfile && !struct_info.pointers.is_empty();
+  const bool needs_general_pointer_remap = !wd->use_memfile && !(wd->ww && wd->ww->remap) &&
+                                           !struct_info.pointers.is_empty();
   const bool has_custom_fn = bool(fn);
   const bool can_write_raw_runtime_data = !needs_general_pointer_remap && !has_custom_fn;
 
+  /* A detached, pointer-bearing array can be large. The snapshot sink owns the
+   * only copy needed when there is no custom callback. */
+  DynamicStackBuffer<16 * 1024> buffer_owner(can_write_raw_runtime_data ? 0 : len_in_bytes, 64);
   if (can_write_raw_runtime_data) {
-    /* The passed in data contains no pointers, so it can be written without an additional copy. */
+    /* No pointer conversion or callback is needed here. */
     data_to_write = data;
   }
   else {
@@ -940,8 +1160,8 @@ static void writestruct_at_address_nr(WriteData *wd,
 
     /* Optionally allow custom modifications to the struct data before it is written. */
     if (has_custom_fn) {
-      for (const int i : IndexRange(nr)) {
-        const int offset = i * struct_info.size_in_bytes;
+      for (const int64_t i : IndexRange(nr)) {
+        const int64_t offset = i * struct_info.size_in_bytes;
         BlendStructWriterVoid struct_writer(
             *wd,
             struct_nr,
@@ -953,11 +1173,14 @@ static void writestruct_at_address_nr(WriteData *wd,
     /* When writing to file, use stable pointers for everything. */
     if (needs_general_pointer_remap) {
       /* Overwrite pointers with their corresponding address identifiers. */
-      for (const int i : IndexRange(nr)) {
+      for (const int64_t i : IndexRange(nr)) {
         for (const dna::pointers::PointerInfo &pointer_info : struct_info.pointers) {
-          const int offset = i * struct_info.size_in_bytes + pointer_info.offset;
+          const int64_t offset = i * struct_info.size_in_bytes + pointer_info.offset;
           const void **p_ptr = reinterpret_cast<const void **>(POINTER_OFFSET(buffer, offset));
           const void *p_ptr_address_id = get_address_id(*wd, *p_ptr);
+          if (wd->ww && wd->ww->tokens) {
+            wd->ww->tokens->field(p_ptr_address_id, sizeof(LargeBHead8) + offset);
+          }
           *p_ptr = p_ptr_address_id;
         }
       }
@@ -986,7 +1209,7 @@ static void writestruct_at_address_nr(WriteData *wd,
 
 void BlendStructWriterVoid::generated_ptr(const int64_t offset)
 {
-  if (!wd_->use_memfile) {
+  if (!wd_->use_memfile && !(wd_->ww && wd_->ww->remap && wd_->ww->mesh_keys.uid)) {
     /* When writing to file, all pointers are remapped to stable pointers. */
     return;
   }
@@ -1004,7 +1227,8 @@ void BlendStructWriterVoid::generated_ptr(const int64_t offset)
     return;
   }
   /* Should exist if #generated_pointer_tag has been called before. */
-  BLI_assert(wd_->stable_address_ids.pointer_map.contains(*p_ptr));
+  BLI_assert(wd_->use_memfile ? wd_->stable_address_ids.pointer_map.contains(*p_ptr) :
+                                wd_->ww->mesh_keys.descriptors.contains(*p_ptr));
   const void *p_ptr_address_id = get_address_id(*wd_, *p_ptr);
   *p_ptr = p_ptr_address_id;
 }
@@ -1062,11 +1286,11 @@ static void writedata(
     return;
   }
 
-  if ((!SYSTEM_SUPPORTS_WRITING_FILE_VERSION_1 ||
-       USER_DEVELOPER_TOOL_TEST(&U, write_legacy_blend_file_format)) &&
-      len > INT_MAX)
+  if (len > INT64_MAX || ((!SYSTEM_SUPPORTS_WRITING_FILE_VERSION_1 ||
+                           USER_DEVELOPER_TOOL_TEST(&U, write_legacy_blend_file_format)) &&
+                          len > INT_MAX))
   {
-    BLI_assert_msg(0, "Cannot write chunks bigger than INT_MAX.");
+    wd->validation_data.critical_error = true;
     return;
   }
 
@@ -1357,10 +1581,45 @@ static void write_id(WriteData *wd, ID *id)
   if (id_type->blend_write != nullptr) {
     BlendWriter writer = {wd};
     BLO_Write_IDBuffer id_buffer{*id, wd->use_memfile, false};
+    if (wd->ww && (wd->ww->is_snapshot || wd->ww->native_recovery)) {
+      if (id->override_library && wd->ww->state) {
+        id_buffer.get()->override_library = wd->ww->state->overrides.lookup_default(
+            id, id->override_library);
+      }
+      id_buffer.get()->flag &= ~ID_FLAG_CLIPBOARD_MARK;
+    }
+    if (wd->ww && (wd->ww->is_snapshot || wd->ww->user_save)) {
+      /* In these ID writers the only write_shared source is BKE_packedfile_blend_write. */
+      wd->ww->packed_id = ELEM(GS(id->name), ID_IM, ID_VF, ID_SO, ID_VO, ID_LI);
+      wd->ww->geometry_id = ELEM(GS(id->name), ID_ME, ID_CV, ID_PT, ID_GP);
+      if (id->id_type() == ID_ME) {
+        const Mesh &mesh = id_cast<Mesh &>(*id);
+        if (wd->ww->remap || wd->ww->user_save) {
+          wd->ww->mesh_keys.uid = id->session_uid;
+        }
+        wd->ww->face_offsets = mesh.face_offset_indices;
+        wd->ww->face_bytes = (size_t(mesh.faces_num) + 1) * sizeof(int);
+      }
+    }
     id_type->blend_write(&writer, id_buffer.get(), id);
+    if (wd->ww) {
+      wd->ww->packed_id = false;
+      wd->ww->geometry_id = false;
+      wd->ww->face_offsets = nullptr;
+      if (wd->ww->mesh_keys.uid) {
+        wd->ww->mesh_keys.clear();
+      }
+    }
+  }
+  else if (undo_encode::probing) {
+    /* A missing callback must not look like an equal pair of absent runs. */
+    wd->validation_data.critical_error = true;
   }
   mywrite_id_end(wd, id);
 }
+
+#include "write_undo_parallel.hh"
+#include "write_disk_parallel.hh"
 
 static void write_id_placeholder(WriteData *wd, ID *id)
 {
@@ -1369,7 +1628,13 @@ static void write_id_placeholder(WriteData *wd, ID *id)
   /* Only copy required data for the placeholder ID. */
   BLO_Write_IDBuffer id_buffer{*id, wd->use_memfile, true};
 
-  writestruct_at_address(wd, ID_LINK_PLACEHOLDER, ID, 1, id, &id_buffer, nullptr);
+  if (wd->ww && wd->ww->state) {
+    id_buffer.get()->flag &= ~ID_FLAG_CLIPBOARD_MARK;
+    writestruct_at_address(wd, ID_LINK_PLACEHOLDER, ID, 1, id, id_buffer.get(), nullptr);
+  }
+  else {
+    writestruct_at_address(wd, ID_LINK_PLACEHOLDER, ID, 1, id, &id_buffer, nullptr);
+  }
 
   mywrite_id_end(wd, id);
 }
@@ -1582,7 +1847,11 @@ static void write_global(WriteData *wd, const int fileflags, Main *mainvar)
     STRNCPY(fg.filepath, mainvar->filepath);
     /* Compression is often turned of when writing recovery files. However, when opening the file,
      * it should be enabled again. */
-    fg.fileflags = G.fileflags & G_FILE_COMPRESS;
+    /* Internal snapshots preserve document settings such as automatic packing.
+     * Compression of the snapshot itself does not change the user's preference. */
+    fg.fileflags = wd->ww && wd->ww->is_snapshot && !wd->ww->native_recovery ?
+                       (G.fileflags & ~G_FILE_FLAG_ALL_RUNTIME) :
+                       (G.fileflags & G_FILE_COMPRESS);
   }
   SNPRINTF(subvstr, "%4d", BLENDER_FILE_SUBVERSION);
   memcpy(fg.subvstr, subvstr, 4);
@@ -1630,7 +1899,7 @@ BLO_Write_IDBuffer::BLO_Write_IDBuffer(ID &id, const bool is_undo, const bool is
   const IDTypeInfo *id_type = BKE_idtype_get_info_from_id(&id);
   ID *temp_id = static_cast<ID *>(buffer_.buffer());
 
-  if (is_undo) {
+  if (is_undo && !undo_encode::serial_replay && !undo_encode::probing) {
     /* Record the changes that happened up to this undo push in
      * recalc_up_to_undo_push, and clear `recalc_after_undo_push` again
      * to start accumulating for the next undo push. */
@@ -1710,10 +1979,32 @@ static void write_blend_file_header(WriteData *wd)
 /**
  * Gathers all local IDs that should be written to the file.
  */
-static Vector<ID *> gather_local_ids_to_write(Main *bmain, const bool is_undo)
+static Vector<ID *> gather_local_ids_to_write(Main *bmain,
+                                              const bool is_undo,
+                                              WriteData *snapshot,
+                                              WriteData *disk,
+                                              bool &has_override)
 {
   Vector<ID *> local_ids_to_write;
+  /* No library namespace in a local snapshot. Validate uniqueness in this walk,
+   * without allocating strings or auditing the runtime reverse name cache.
+   * A duplicate must never land as an ambiguous recovery file. */
+  const bool check_names = snapshot && !bmain->libraries.first();
+  Set<StringRef> names;
   for (ID &id : MainAllIDsIterator(*bmain)) {
+    /* Assign before filtering, in Main order, including linked and unused
+     * IDs. The global header can then refer forward to any of these IDs.
+     * This used to require a separate pass over the same linked lists. */
+    if (disk) {
+      uint64_t hint = get_stable_pointer_hint_for_id(id, false);
+      const uint64_t value = get_next_stable_address_id(*disk, hint);
+      disk->stable_address_ids.pointer_map.add(&id, value);
+    }
+    if (check_names && (ID_IS_LINKED(&id) || !names.add(StringRef(id.name)))) {
+      CLOG_ERROR(&LOG, "Invalid local snapshot ID: %s", id.name);
+      snapshot->validation_data.critical_error = true;
+      return {};
+    }
     if (id.id_type() == ID_LI) {
       /* Libraries are handled separately below. */
       continue;
@@ -1768,35 +2059,12 @@ static Vector<ID *> gather_local_ids_to_write(Main *bmain, const bool is_undo)
       continue;
     }
 
+    if (!is_undo && !has_override && ID_IS_OVERRIDE_LIBRARY_REAL(&id)) {
+      has_override = true;
+    }
     local_ids_to_write.append(&id);
   }
   return local_ids_to_write;
-}
-
-/**
- * Precomputes a stable pointer for each data-block before they are used. This ensures that their
- * written pointer does not depend on the order in which data-blocks are written.
- */
-static void prepare_stable_data_block_ids(WriteData &wd, Main &bmain)
-{
-  for (ID &id : MainAllIDsIterator(bmain)) {
-    /* Ensure no other stable pointer has been created before. */
-    BLI_assert(!wd.stable_address_ids.pointer_map.contains(&id));
-
-    /* IDs themselves never need to get stable addresses in undo case. */
-    if (wd.use_memfile) {
-      continue;
-    }
-
-    /* Derive the stable pointer from the id/library name which is independent of the write-order
-     * of data-blocks. */
-    uint64_t hint = get_stable_pointer_hint_for_id(id, wd.use_memfile);
-    const uint64_t address_id = get_next_stable_address_id(wd, hint);
-
-    /* Store the computed stable pointer so that it is used whenever the data-block is written or
-     * referenced. */
-    wd.stable_address_ids.pointer_map.add(&id, address_id);
-  }
 }
 
 /**
@@ -1815,24 +2083,50 @@ static bool write_file_handle(Main *mainvar,
                               const BlendThumbnail *thumb,
                               std::ostream *debug_dst)
 {
+  BlendSaveProfile phases(ww ? (ww->is_snapshot ? "capture" : "disk") : nullptr);
   WriteData *wd;
 
+  UndoProfile timings(undo_encode::measure != nullptr);
   wd = mywrite_begin(ww, compare, current);
+  timings.mark("writer_init");
   wd->debug_dst = debug_dst;
   wd->filepath = filepath;
   BlendWriter writer = {wd};
+  phases.mark("sdna");
 
   BKE_main_view_layers_synced_ensure(mainvar);
+  phases.mark("view_layers");
 
-  prepare_stable_data_block_ids(*wd, *mainvar);
-
+  SnapshotState state;
+  const bool snapshot = ww && (ww->is_snapshot || ww->native_recovery);
+  if (snapshot) {
+    ww->state = &state;
+  }
   /* Recompute all ID user-counts if requested. Allows to avoid skipping writing of IDs wrongly
    * detected as unused due to invalid user-count. */
-  if (!wd->use_memfile) {
+  if (!snapshot && !wd->use_memfile) {
     if (USER_DEVELOPER_TOOL_TEST(&U, use_recompute_usercount_on_save_debug)) {
       BKE_main_id_refcount_recompute(mainvar, false);
     }
   }
+
+  const bool is_undo = wd->use_memfile;
+  const bool ordinary = snapshot || (ww && ww->user_save);
+  bool has_override = !ordinary;
+  /* Fresh projection from this walk only. Stock/verification replay always
+   * gathers independently. Layer sync above rebuilds bases, never Main IDs. */
+  const auto *probe = undo_encode::live_probe;
+  const bool gathered = is_undo && probe && probe->out == current && probe->ids &&
+                        !undo_encode::stock();
+  Vector<ID *> local = gathered ? Vector<ID *>() :
+                                  gather_local_ids_to_write(
+                                      mainvar,
+                                      is_undo,
+                                      snapshot ? wd : nullptr,
+                                      (ww && !ww->is_snapshot) ? wd : nullptr,
+                                      has_override);
+  const Vector<ID *> &local_ids_to_write = gathered ? *probe->ids : local;
+  phases.mark("gather_and_stable_ids");
 
   write_blend_file_header(wd);
   write_renderinfo(wd, mainvar);
@@ -1842,28 +2136,56 @@ static bool write_file_handle(Main *mainvar,
   /* The window-manager and screen often change,
    * avoid thumbnail detecting changes because of this. */
   mywrite_flush(wd);
+  phases.mark("header");
 
-  const bool is_undo = wd->use_memfile;
-  Vector<ID *> local_ids_to_write = gather_local_ids_to_write(mainvar, is_undo);
+  /* With no libraries there is no linked status to reset or propagate. */
+  const bool visit_libraries = mainvar->libraries.first() != nullptr ||
+                               (is_undo ? undo_encode::stock() : !ordinary);
 
   if (!is_undo) {
-    BKE_main_id_indirect_linked_update(*mainvar, local_ids_to_write);
+    if (visit_libraries) {
+      if (snapshot) {
+        state.preserve_links(*mainvar);
+      }
+      BKE_main_id_indirect_linked_update(*mainvar, local_ids_to_write);
+    }
+    phases.mark("linked_status");
 
     /* Forcefully ensure we know about all needed override operations. */
-    for (ID *id : local_ids_to_write) {
-      if (ID_IS_OVERRIDE_LIBRARY_REAL(id) && !ID_IS_OVERRIDE_LIBRARY_VIRTUAL(id)) {
-        BKE_lib_override_library_operations_create(mainvar, id, nullptr);
+    if (has_override) {
+      for (ID *id : local_ids_to_write) {
+        if (ID_IS_OVERRIDE_LIBRARY_REAL(id) && !ID_IS_OVERRIDE_LIBRARY_VIRTUAL(id)) {
+          if (snapshot) {
+            state.prepare_override(*mainvar, *id);
+          }
+          else {
+            BKE_lib_override_library_operations_create(mainvar, id, nullptr);
+          }
+        }
       }
     }
   }
 
   /* Actually write local data-blocks to the file. */
-  for (ID *id : local_ids_to_write) {
-    write_id(wd, id);
+  timings.mark("writer_globals_and_gather");
+  undo_encode::TokenRanges ranges(*wd, is_undo && !undo_encode::stock() &&
+      !undo_encode::probing && wd->stable_address_ids.used_ids.is_empty() &&
+      local_ids_to_write.size() >= write_ranges::minimum_file);
+  phases.mark("overrides");
+  if (is_undo) {
+    undo_encode::local_ids(*wd, local_ids_to_write);
   }
+  else {
+    disk_encode::local_ids(*wd, local_ids_to_write);
+  }
+  phases.mark("encode");
+  timings.mark("writer_local_inclusive");
 
   /* Write libraries about libraries and linked data-blocks. */
-  write_libraries(wd, mainvar);
+  if (visit_libraries) {
+    write_libraries(wd, mainvar);
+  }
+  phases.mark("libraries");
 
   /* So changes above don't cause a 'DNA1' to be detected as changed on undo. */
   mywrite_flush(wd);
@@ -1882,6 +2204,10 @@ static bool write_file_handle(Main *mainvar,
   BHead bhead{};
   bhead.code = BLO_CODE_ENDB;
   write_bhead(wd, bhead);
+  phases.mark("dna_end");
+  if (snapshot) {
+    ww->state = nullptr;
+  }
 
   return mywrite_end(wd);
 }
@@ -1933,8 +2259,10 @@ static bool do_history(const char *filepath, ReportList *reports)
 
 static void write_file_main_validate_pre(Main &bmain,
                                          const BlendFileWriteParams &params,
-                                         ReportList *reports)
+                                         ReportList *reports,
+                                         const bool snapshot = false)
 {
+  BlendSaveProfile phases(snapshot ? "snapshot_validation" : "disk_validation");
   if (!bmain.lock) {
     return;
   }
@@ -1944,19 +2272,26 @@ static void write_file_main_validate_pre(Main &bmain,
         reports, RPT_DEBUG, "Checking validity of current .blend file *BEFORE* save to disk");
   }
 
-  BLO_main_validate_shapekeys(&bmain, reports);
-  if (!BKE_main_namemap_validate_and_fix(bmain)) {
+  if (bmain.shapekeys.first() || (G.debug & G_DEBUG_IO)) {
+    BLO_main_validate_shapekeys(&bmain, reports);
+  }
+  phases.mark("shapekeys");
+  if ((!snapshot || bmain.libraries.first() || (G.debug & G_DEBUG_IO)) &&
+      !BKE_main_namemap_validate_and_fix(bmain))
+  {
     BKE_report(reports,
                RPT_ERROR,
                "Critical data corruption: Conflicts and/or otherwise invalid data-blocks names "
                "(see console for details)");
   }
+  phases.mark("names");
 
   if (G.debug & G_DEBUG_IO) {
     BLO_main_validate_libraries(&bmain, reports);
   }
+  phases.mark("libraries");
 
-  if (!params.is_copypaste_buffer) {
+  if (!snapshot && !params.is_copypaste_buffer) {
     bool has_clipboard_flag = false;
     for (ID &id_iter : MainAllIDsIterator(bmain)) {
       if (id_iter.flag & ID_FLAG_CLIPBOARD_MARK) {
@@ -1975,6 +2310,7 @@ static void write_file_main_validate_pre(Main &bmain,
                  "blendfile, the flag has been cleared in these IDs");
     }
   }
+  phases.mark("clipboard");
 }
 
 static void write_file_main_validate_post(Main *bmain, ReportList *reports)
@@ -1997,6 +2333,7 @@ static bool BLO_write_file_impl(Main *mainvar,
                                 ReportList *reports,
                                 WriteWrap &ww)
 {
+  BlendSaveProfile phases((write_flags & G_FILE_RECOVER_WRITE) ? "recovery_file" : "save_file");
   BLI_assert(!BLI_path_is_rel(filepath));
   BLI_assert(BLI_path_is_abs_from_cwd(filepath));
 
@@ -2004,6 +2341,10 @@ static bool BLO_write_file_impl(Main *mainvar,
 
   eBLO_WritePathRemap remap_mode = params->remap_mode;
   const bool use_save_versions = params->use_save_versions;
+  /* WM Save/Save Copy sets use_save_versions even when U.versions is zero.
+   * Keep partial library writes, clipboard, crash and startup files serial. */
+  ww.user_save = (use_save_versions || (write_flags & G_FILE_RECOVER_WRITE)) &&
+                 BLI_thread_is_main();
   const bool use_save_as_copy = params->use_save_as_copy;
   const bool use_userdef = params->use_userdef;
   const BlendThumbnail *thumb = params->thumb;
@@ -2022,7 +2363,16 @@ static bool BLO_write_file_impl(Main *mainvar,
   const eBPathForeachFlag path_list_flag = (BKE_BPATH_FOREACH_PATH_SKIP_LINKED |
                                             BKE_BPATH_FOREACH_PATH_SKIP_MULTIFILE);
 
-  write_file_main_validate_pre(*mainvar, *params, reports);
+  ww.native_recovery = (write_flags & G_FILE_RECOVER_WRITE) != 0;
+  if (ww.native_recovery) {
+    if (!snapshot_valid(*mainvar)) {
+      return false;
+    }
+  }
+  else {
+    write_file_main_validate_pre(*mainvar, *params, reports);
+  }
+  phases.mark("validation");
 
   /* Open temporary file, so we preserve the original in case we crash. */
   SNPRINTF(tempname, "%s@", filepath);
@@ -2129,15 +2479,23 @@ static bool BLO_write_file_impl(Main *mainvar,
 #endif
 
   /* Actual file writing. */
-  const bool err = write_file_handle(
-      mainvar, &ww, filepath, nullptr, nullptr, write_flags, use_userdef, thumb, debug_dst);
+  phases.mark("open_paths");
+  bool err;
+  {
+    Mixar_StallScope scope("save", "save_serialize");
+    err = write_file_handle(
+        mainvar, &ww, filepath, nullptr, nullptr, write_flags, use_userdef, thumb, debug_dst);
+  }
+  phases.mark("serialize");
 
   const bool close_error = !ww.close();
+  phases.mark("compress_close");
 
   if (path_list_backup) [[unlikely]] {
     BKE_bpath_list_restore(mainvar, path_list_flag, path_list_backup);
     BKE_bpath_list_free(path_list_backup);
   }
+  phases.mark("restore_paths");
 
   if (err || close_error) {
     if (err) {
@@ -2152,6 +2510,7 @@ static bool BLO_write_file_impl(Main *mainvar,
     return false;
   }
 
+  Mixar_StallScope publish("save", "save_publish");
   /* File save to temporary file was successful, now do reverse file history
    * (move `.blend1` -> `.blend2`, `.blend` -> `.blend1` .. etc). */
   if (use_save_versions) {
@@ -2166,7 +2525,10 @@ static bool BLO_write_file_impl(Main *mainvar,
     return false;
   }
 
-  write_file_main_validate_post(mainvar, reports);
+  if (!ww.native_recovery) {
+    write_file_main_validate_post(mainvar, reports);
+  }
+  phases.mark("publish");
   if (mainvar->is_global_main && !params->use_save_as_copy) {
     /* It is used to reload Blender after a crash on Windows OS. */
     STRNCPY(G.filepath_last_blend, filepath);
@@ -2187,23 +2549,76 @@ bool BLO_write_file(Main *mainvar,
                     ReportList *reports)
 {
   RawWriteWrap raw_wrap;
-
+  raw_wrap.profile = undo_encode::enabled("MIXAR_SNAPSHOT_PROFILE");
+  bool success;
   if (write_flags & G_FILE_COMPRESS) {
     ZstdWriteWrap zstd_wrap(raw_wrap);
-    return BLO_write_file_impl(mainvar, filepath, write_flags, params, reports, zstd_wrap);
+    success = BLO_write_file_impl(mainvar, filepath, write_flags, params, reports, zstd_wrap);
   }
+  else {
+    success = BLO_write_file_impl(mainvar, filepath, write_flags, params, reports, raw_wrap);
+  }
+  if (raw_wrap.profile) {
+    std::fprintf(stderr,
+                 "MIXAR_SNAPSHOT_PROFILE group=io compressed=%d bytes=%llu disk_write_ms=%.3f\n",
+                 int(bool(write_flags & G_FILE_COMPRESS)),
+                 static_cast<unsigned long long>(raw_wrap.bytes_written),
+                 raw_wrap.disk_seconds * 1000);
+  }
+  return success;
+}
 
-  return BLO_write_file_impl(mainvar, filepath, write_flags, params, reports, raw_wrap);
+#include "write_undo_check.hh"
+
+bool BLO_undo_capture_live(Main *main, const MemFile *source, MemFile *out,
+                           Vector<MemFileChunk> &headers, const Vector<ID *> &ids)
+{
+  return undo_encode::live_file(
+      main, const_cast<MemFile *>(source), out, G.fileflags | G_FILE_RECOVER_WRITE, headers, &ids);
+}
+
+bool BLO_undo_capture_restored(const Vector<ID *> &ids, MemFile *out)
+{
+  if (!BLI_thread_is_main() || undo_encode::probing || undo_encode::serial_replay) {
+    return false;
+  }
+  /* No predecessor, no borrowed chunks. Hold shared-array users independently
+   * so subsequent untagged writes must detach even if the step is pruned. */
+  undo_encode::probing = true;
+  undo_encode::restored_file = out;
+  WriteData *wd = mywrite_begin(nullptr, nullptr, out);
+  wd->filepath = "";
+  for (ID *id : ids) {
+    write_id(wd, id);
+    if (wd->validation_data.critical_error || out->size > undo_encode::restored_limit) {
+      wd->validation_data.critical_error = true;
+      break;
+    }
+  }
+  const bool ok = !mywrite_end(wd);
+  undo_encode::restored_file = nullptr;
+  undo_encode::probing = false;
+  return ok;
+}
+
+void BLO_undo_release_live(MemFile *file, Vector<MemFileChunk> &headers)
+{
+  undo_encode::Probe::unlink(file, headers);
+  BLO_memfile_free(file);
 }
 
 bool BLO_write_file_mem(Main *mainvar, MemFile *compare, MemFile *current, const int write_flags)
 {
-  bool use_userdef = false;
-
-  const bool err = write_file_handle(
-      mainvar, nullptr, "", compare, current, write_flags, use_userdef, nullptr, nullptr);
-
-  return (err == 0);
+  if (undo_encode::write_checked(mainvar, compare, current, write_flags)) {
+    return true;
+  }
+  /* The kernel wrapper ignores this return value. Never expose a partial
+   * stream to a later decode, even if the writer already emitted headers. */
+  BLO_memfile_free(current);
+  if (compare) {
+    BLO_memfile_clear_future(compare);
+  }
+  return false;
 }
 
 bool BlendWriter::is_undo() const
@@ -2229,6 +2644,7 @@ void BlendWriter::write_struct_array_by_name(const char *struct_name,
 {
   int struct_id = this->struct_id_by_name(struct_name);
   if (struct_id == -1) [[unlikely]] {
+    this->wd->validation_data.critical_error = true;
     CLOG_ERROR(&LOG, "Can't find SDNA code <%s>", struct_name);
     return;
   }
@@ -2289,6 +2705,7 @@ void BlendWriter::write_struct_list_by_name(const char *struct_name,
 {
   int struct_id = this->struct_id_by_name(struct_name);
   if (struct_id == -1) [[unlikely]] {
+    this->wd->validation_data.critical_error = true;
     CLOG_ERROR(&LOG, "Can't find SDNA code <%s>", struct_name);
     return;
   }
@@ -2306,59 +2723,95 @@ void BlendWriter::write_raw(size_t size_in_bytes, const void *data)
   writedata(this->wd, BLO_CODE_DATA, size_in_bytes, data);
 }
 
+static size_t checked_array_size(WriteData *wd, int64_t count, size_t stride)
+{
+  if (count < 0 || uint64_t(count) > std::min<uint64_t>(INT64_MAX, SIZE_MAX) / stride) {
+    wd->validation_data.critical_error = true;
+    return 0;
+  }
+  return size_t(count) * stride;
+}
+
 void BlendWriter::write_char_array(int64_t num, const char *data)
 {
-  this->write_raw(sizeof(char) * size_t(num), data);
+  this->write_raw(checked_array_size(this->wd, num, sizeof(char)), data);
+}
+
+/* Only the typed numeric array calls opt in. Struct, pointer, nested and
+ * generated writers cannot qualify just because their byte counts happen to fit. */
+static void write_numeric_array(WriteData *wd, const size_t bytes, const void *data)
+{
+  WriteWrap *wrap = wd->ww;
+  if (wrap && wrap->geometry_id) {
+    wrap->numeric_array = true;
+  }
+  writedata(wd, BLO_CODE_DATA, bytes, data);
+  if (wrap && wrap->geometry_id) {
+    wrap->numeric_array = false;
+  }
 }
 
 void BlendWriter::write_int8_array(int64_t num, const int8_t *data)
 {
-  this->write_raw(sizeof(int8_t) * size_t(num), data);
+  write_numeric_array(this->wd, checked_array_size(this->wd, num, sizeof(int8_t)), data);
 }
 
 void BlendWriter::write_int16_array(int64_t num, const int16_t *data)
 {
-  this->write_raw(sizeof(int16_t) * size_t(num), data);
+  write_numeric_array(this->wd, checked_array_size(this->wd, num, sizeof(int16_t)), data);
 }
 
 void BlendWriter::write_uint8_array(int64_t num, const uint8_t *data)
 {
-  this->write_raw(sizeof(uint8_t) * size_t(num), data);
+  write_numeric_array(this->wd, checked_array_size(this->wd, num, sizeof(uint8_t)), data);
 }
 
 void BlendWriter::write_int32_array(int64_t num, const int32_t *data)
 {
-  this->write_raw(sizeof(int32_t) * size_t(num), data);
+  write_numeric_array(this->wd, checked_array_size(this->wd, num, sizeof(int32_t)), data);
 }
 
 void BlendWriter::write_uint32_array(int64_t num, const uint32_t *data)
 {
-  this->write_raw(sizeof(uint32_t) * size_t(num), data);
+  write_numeric_array(this->wd, checked_array_size(this->wd, num, sizeof(uint32_t)), data);
 }
 
 void BlendWriter::write_float_array(int64_t num, const float *data)
 {
-  this->write_raw(sizeof(float) * size_t(num), data);
+  write_numeric_array(this->wd, checked_array_size(this->wd, num, sizeof(float)), data);
 }
 
 void BlendWriter::write_double_array(int64_t num, const double *data)
 {
-  this->write_raw(sizeof(double) * size_t(num), data);
+  write_numeric_array(this->wd, checked_array_size(this->wd, num, sizeof(double)), data);
 }
 
 void BlendWriter::write_float3_array(int64_t num, const float *data)
 {
-  this->write_raw(sizeof(float[3]) * size_t(num), data);
+  write_numeric_array(this->wd, checked_array_size(this->wd, num, sizeof(float[3])), data);
 }
 
 void BlendWriter::write_pointer_array(int64_t num, const void *data_ptr)
 {
+  if (!checked_array_size(this->wd, num, sizeof(void *))) {
+    return;
+  }
+  if (this->wd->ww && this->wd->ww->remap) {
+    SnapshotRemap &plan = *this->wd->ww->remap;
+    plan.pointer_array = true;
+    writedata(this->wd, BLO_CODE_DATA, checked_array_size(this->wd, num, sizeof(void *)), data_ptr);
+    plan.pointer_array = false;
+    return;
+  }
   /* Create a temporary copy of the pointer array, because all pointers need to be remapped to
    * their stable address ids. */
   Array<const void *, 32> data = Span<const void *>(
       reinterpret_cast<const void *const *>(data_ptr), num);
   for (const int64_t i : data.index_range()) {
     data[i] = get_address_id(*this->wd, data[i]);
+    if (this->wd->ww && this->wd->ww->tokens) {
+      this->wd->ww->tokens->field(data[i], sizeof(LargeBHead8) + i * sizeof(void *));
+    }
   }
 
   writedata(this->wd, BLO_CODE_DATA, data.data(), data.as_span().size_in_bytes(), data_ptr);
@@ -2377,6 +2830,11 @@ void BlendWriter::generated_pointer_tag(const void *data)
     return;
   }
   if (!this->is_undo()) {
+    if (this->wd->ww && this->wd->ww->mesh_keys.uid &&
+        !this->wd->ww->mesh_keys.record(data))
+    {
+      this->wd->validation_data.critical_error = true;
+    }
     return;
   }
   const uint64_t address_id = get_address_id_for_undo(*this->wd);
@@ -2399,8 +2857,11 @@ void BlendWriter::write_shared(const void *data,
   if (data == nullptr) {
     return;
   }
-  const uint64_t address_id = get_address_id_int(*this->wd, data);
-  if (this->is_undo()) {
+  if (undo_encode::Capture::record(*this->wd, data, sharing_info, approximate_size_in_bytes)) {
+    return;
+  }
+  const uint64_t address_id = this->is_undo() ? get_address_id_int(*this->wd, data) : 0;
+  if (this->is_undo() && !undo_encode::borrowed_pin(*this->wd, address_id)) {
     MemFile &memfile = *this->wd->mem.written_memfile;
     if (sharing_info != nullptr) {
       if (memfile.shared_storage == nullptr) {
@@ -2417,11 +2878,46 @@ void BlendWriter::write_shared(const void *data,
       }
     }
   }
+  if (this->wd->ww && !this->wd->ww->is_snapshot) {
+    /* Preserve the disk writer's allocation order. */
+    get_address_id_int(*this->wd, data);
+  }
   if (sharing_info != nullptr) {
     if (!this->wd->per_id_written_shared_addresses.add(data)) {
       /* Was written already. */
       return;
     }
+  }
+  WriteWrap *wrap = this->wd->ww;
+  size_t bytes = approximate_size_in_bytes;
+  if (wrap && wrap->geometry_id && sharing_info) {
+    const auto *decoded = dynamic_cast<const DecodedArray *>(sharing_info);
+    /* mesh.cc estimates faces_num, but writes faces_num + 1 including the sentinel. */
+    if (data == wrap->face_offsets && bytes + sizeof(int) == wrap->face_bytes) {
+      bytes = wrap->face_bytes;
+    }
+    if (!decoded || decoded->version() != 0 || decoded->data.data != data ||
+        decoded->data.bytes != bytes)
+    {
+      /* On an audited mesh, even an edited numeric array remains live
+       * until the synchronous join. Never loan it to async compression. */
+      if (wrap->range_output) {
+        wrap->range_array = data;
+        wrap->range_bytes = bytes;
+      }
+      write_fn();
+      wrap->range_array = nullptr;
+      return;
+    }
+  }
+  if (wrap && (wrap->packed_id || wrap->geometry_id) && sharing_info) {
+    wrap->packed_data = data;
+    wrap->packed_size = bytes;
+    wrap->packed_owner = sharing_info;
+    write_fn();
+    wrap->packed_data = nullptr;
+    wrap->packed_owner = nullptr;
+    return;
   }
   write_fn();
 }
@@ -2429,3 +2925,6 @@ void BlendWriter::write_shared(const void *data,
 /** \} */
 
 }  // namespace blender
+
+#undef U
+#include "write_snapshot.hh"

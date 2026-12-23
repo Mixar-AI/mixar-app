@@ -20,6 +20,10 @@
 namespace blender {
 
 struct UndoOwnerMap {
+  /* Immutable once built. Steps, the live baseline and the topology cache hold
+   * independent references. Undo and stack disposal run on the main thread. */
+  int users = 1;
+  uint32_t single_scene = 0;
   Map<uint32_t, uint32_t> owner;
   /** The tabs that reach each shared datablock (review 2026-09-30, finding 1:
    * sharing is judged per pressing tab, not across the document). */
@@ -33,6 +37,16 @@ struct UndoOwnerMap {
   int shared = 0;
   double build_ms = 0.0;
 };
+
+inline UndoOwnerMap *undo_tabs_owner_retain(UndoOwnerMap *map)
+{
+  map->users++;
+  return map;
+}
+
+void undo_tabs_topology_clear();
+void undo_tabs_forget_reader_output();
+bool undo_tabs_live_matches(const UndoOwnerMap *map);
 
 /** The local shared datablocks the tab itself reaches: the ones a restore of
  * this tab would change under another tab. A datablock two OTHER tabs share

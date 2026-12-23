@@ -27,6 +27,9 @@
 #include "wm_event_types.hh"
 
 #include "WM_api.hh"
+/* MIXAR-SNAPSHOT begin */
+#include "WM_snapshot.hh"
+/* MIXAR-SNAPSHOT end */
 #include "WM_types.hh"
 
 #include "rna_internal.hh" /* own include */
@@ -1070,6 +1073,36 @@ void RNA_api_wm(StructRNA *srna)
   FunctionRNA *func;
   PropertyRNA *parm;
 
+  /* MIXAR-SNAPSHOT begin */
+  func = RNA_def_function(srna, "mixar_snapshot_waiting", "WM_snapshot_waiting");
+  parm = RNA_def_boolean(func, "waiting", false, "", "A transient Send bubble is visible");
+  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+
+  func = RNA_def_function(srna, "mixar_snapshot_ready", "WM_snapshot_ready");
+  parm = RNA_def_boolean(func, "ready", false, "", "A deferred Send can retry capture");
+  RNA_def_function_return(func, parm);
+
+  func = RNA_def_function(srna, "mixar_snapshot_start", "WM_snapshot_start");
+  RNA_def_function_flag(func, FUNC_USE_CONTEXT);
+  parm = RNA_def_string(func, "staging", nullptr, 0, "", "Exclusive staging path");
+  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+  RNA_def_boolean(func, "turn", false, "", "Capture before Send");
+  parm = RNA_def_int(func, "ticket", 0, -1, INT_MAX, "", "Zero if busy, negative on error", -1, INT_MAX);
+  RNA_def_function_return(func, parm);
+
+  func = RNA_def_function(srna, "mixar_snapshot_poll", "WM_snapshot_poll");
+  parm = RNA_def_int(func, "ticket", 0, 0, INT_MAX, "", "", 0, INT_MAX);
+  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+  RNA_def_boolean(func, "wait", false, "", "Drain at shutdown");
+  parm = RNA_def_int(func, "status", 0, -1, 1, "", "Pending, success or failure", -1, 1);
+  RNA_def_function_return(func, parm);
+
+  func = RNA_def_function(srna, "mixar_snapshot_finish", "WM_snapshot_finish");
+  parm = RNA_def_int(func, "ticket", 0, 0, INT_MAX, "", "", 0, INT_MAX);
+  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+  RNA_def_boolean(func, "filed", false, "", "An independent recovery point was published");
+
+  /* MIXAR-SNAPSHOT end */
   func = RNA_def_function(srna, "fileselect_add", "WM_event_add_fileselect");
   /* Note that a full description is located at:
    * `doc/python_api/examples/bpy.types.WindowManager.fileselect_add.py`. */
