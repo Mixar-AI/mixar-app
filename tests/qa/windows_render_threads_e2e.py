@@ -119,6 +119,59 @@ jobs.put(0)
 k.CloseHandle(event)
 """
 
+# What a late thread is waiting for: its scheduler state and priority, beside
+# every other thread's. Other processes are only counted, never named.
+STATES = PROBE.split("names = {")[0] + r"""
+import collections, struct
+NAMES = {0: 'initialized', 1: 'ready', 2: 'running', 3: 'standby', 4: 'terminated', 5: 'waiting',
+         6: 'transition', 7: 'deferred ready', 8: 'gate wait', 9: 'process swapped'}
+n.NtQuerySystemInformation.argtypes = (W.ULONG, W.LPVOID, W.ULONG, ctypes.POINTER(W.ULONG))
+size = 8 << 20
+buffer = ctypes.create_string_buffer(size)
+def table():
+    need = W.ULONG()
+    assert n.NtQuerySystemInformation(5, buffer, size, ctypes.byref(need)) == 0
+    raw, at, out = ctypes.string_at(buffer, need.value), 0, []
+    while True:
+        step, count = struct.unpack_from('<II', raw, at)
+        pid = struct.unpack_from('<Q', raw, at + 80)[0]
+        for i in range(count):
+            row = at + 256 + 80 * i
+            tid = struct.unpack_from('<Q', raw, row + 48)[0]
+            priority, base, _, state, reason = struct.unpack_from('<iiIII', raw, row + 56)
+            out.append((pid, tid, state, reason, priority, base))
+        if not step:
+            return out
+        at += step
+def describe(row):
+    kind = NAMES.get(row[2], str(row[2]))
+    return f"{kind}{' reason ' + str(row[3]) if row[2] == 5 else ''} priority {row[4]} base {row[5]}"
+event = k.CreateEventW(None, False, False, None)
+start = ctypes.cast(k.SetEvent, W.LPVOID)
+me, late, waits = k.GetCurrentProcessId(), [], []
+for _ in range(10):
+    tid = W.DWORD()
+    t0 = time.perf_counter()
+    h = k.CreateThread(None, 0, start, event, 0, ctypes.byref(tid))
+    created = time.perf_counter() - t0
+    seen = []
+    while k.WaitForSingleObject(event, 60) == 258 and time.perf_counter() - t0 < 4:
+        rows = table()
+        mine = [x for x in rows if x[0] == me and x[1] == tid.value]
+        seen.append(describe(mine[0]) if mine else 'gone')
+        if len(seen) == 1:
+            ours = collections.Counter(describe(x) for x in rows if x[0] == me and x[2] in (1, 2, 3, 7))
+            others = collections.Counter(describe(x) for x in rows if x[0] not in (0, me) and x[2] in (1, 2, 3, 7))
+            snapshot = {'our threads': dict(ours), 'other processes': dict(others)}
+    waits.append([round(created * 1000, 1), round((time.perf_counter() - t0) * 1000, 1)])
+    k.CloseHandle(h)
+    if seen:
+        late.append({'late thread': dict(collections.Counter(seen)), **snapshot})
+    time.sleep(.05)
+k.CloseHandle(event)
+result = {'create ms, start ms': waits, 'late': late[:3]}
+"""
+
 
 def main():
     if os.name != "nt":
@@ -141,6 +194,11 @@ def main():
         probe("viewport render")
         for label, row in qa.cmd("eval", code="import os\n" + CAUSES, _sock_timeout=80).items():
             print(f"   {label}: {row} ms", flush=True)
+        states = qa.cmd("eval", code="import os\n" + STATES, _sock_timeout=80)
+        print("   create ms, start ms:", states["create ms, start ms"], flush=True)
+        for row in states["late"]:
+            for label, value in row.items():
+                print(f"   {label}: {value}", flush=True)
         qa.eval("next(a for a in drv.main_window().screen.areas if a.type == 'VIEW_3D')"
                 ".spaces.active.shading.type = 'SOLID'")
         qa.eval("w = drv.main_window()\nwith bpy.context.temp_override(window=w, screen=w.screen):\n"
