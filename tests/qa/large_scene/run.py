@@ -15,7 +15,10 @@ import subprocess
 import sys
 import tempfile
 
-from bench_metrics import CASES, GROUPS, METRICS
+if __package__:
+    from .bench_metrics import CASES, GROUPS, METRICS
+else:
+    from bench_metrics import CASES, GROUPS, METRICS
 
 HERE = Path(__file__).resolve().parent
 
@@ -96,6 +99,7 @@ def profile(root, mode, gpu=False):
         if "XAUTHORITY" not in env and (Path.home() / ".Xauthority").exists():
             env["XAUTHORITY"] = str(Path.home() / ".Xauthority")
         env.update(WAYLAND_DISPLAY="", **({} if gpu else {"LIBGL_ALWAYS_SOFTWARE": "1"}))
+    env.update(PYTHONUTF8="1", PYTHONIOENCODING="utf-8")
     env["LARGE_SCENE_GPU"] = "1" if gpu else ""
     for prefix in ("BLENDER_USER_", "MIXAR_USER_"):
         env[prefix + "RESOURCES"] = str(profile)
@@ -117,20 +121,24 @@ def launch(root, mode, command, timeout, gpu=False):
     (root / "command.json").write_text(json.dumps(command), encoding="utf-8")
     print("Running", root.name, flush=True)
     with (root / "app.log").open("wb") as log:
-        proc = subprocess.Popen(command, cwd=root, env=env, stdout=log, stderr=subprocess.STDOUT,
-                                start_new_session=os.name != "nt")
-        try:
-            code = proc.wait(timeout=timeout)
-        except (subprocess.TimeoutExpired, KeyboardInterrupt):
-            if os.name == "nt":
-                subprocess.run(["taskkill", "/F", "/T", "/PID", str(proc.pid)], stdout=log, stderr=log)
-            else:
+        if os.name == "nt":
+            if str(HERE.parent) not in sys.path:
+                sys.path.insert(0, str(HERE.parent))
+            from qa_child import owned
+            with owned(command, cwd=root, env=env, stdout=log, stderr=subprocess.STDOUT) as proc:
+                code = proc.wait(timeout=timeout)
+        else:
+            proc = subprocess.Popen(command, cwd=root, env=env, stdout=log, stderr=subprocess.STDOUT,
+                                    start_new_session=True)
+            try:
+                code = proc.wait(timeout=timeout)
+            except (subprocess.TimeoutExpired, KeyboardInterrupt):
                 try:
                     os.killpg(proc.pid, signal.SIGKILL)
                 except ProcessLookupError:
                     pass
-            proc.wait(timeout=10)
-            raise
+                proc.wait(timeout=10)
+                raise
     if code:
         raise RuntimeError(f"app exited with {code}")
 

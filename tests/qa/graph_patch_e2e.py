@@ -12,7 +12,6 @@ import os
 from pathlib import Path
 import random
 import runpy
-import subprocess
 import sys
 import time
 
@@ -90,14 +89,13 @@ def run(opt):
     env = {**os.environ, **environment(opt.mode)}
     if opt.editor or opt.walk or opt.operators:
         env["MIXAR_PER_TAB_UNDO"] = "1"
-    with subprocess.Popen(command, env=env,
-                          stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
-                          text=True, errors="replace") as process:
-        for line in process.stdout:
-            print(line, end="", flush=True)
-            if line.startswith(("PATCH_", "MIXAR_DEG ", "MIXAR_VIS ", "MIXAR_DEG_EVAL ")):
-                records.append(line)
-    assert process.returncode == 0, process.returncode
+    from qa_child import captured
+    result = captured(command, env, "graph")
+    print(result.stdout, flush=True)
+    for line in result.stdout.splitlines(keepends=True):
+        if line.startswith(("PATCH_", "MIXAR_DEG ", "MIXAR_VIS ", "MIXAR_DEG_EVAL ")):
+            records.append(line)
+    assert result.returncode == 0, result.returncode
     assert any(line.startswith("PATCH_DONE") for line in records)
     if opt.operators:
         return OPERATORS["validate"](records, opt)

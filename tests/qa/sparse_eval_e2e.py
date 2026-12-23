@@ -14,7 +14,6 @@ from pathlib import Path
 import random
 import runpy
 import statistics
-import subprocess
 import sys
 import time
 
@@ -104,6 +103,7 @@ def parse(lines, mode):
 
 
 def run(args):
+    from qa_child import captured
     reference = None
     window_reference = None
     for mode in ("full", "sparse", "verify"):
@@ -112,8 +112,7 @@ def run(args):
         cmd = [args.binary, "--background", "--factory-startup", "--python-exit-code", "1",
                "--python", str(Path(__file__).resolve()), "--", "--child", mode,
                "--objects", str(args.objects), "--rounds", str(args.rounds), "--seed", str(args.seed)]
-        result = subprocess.run(cmd, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
-                                text=True, errors="replace")
+        result = captured(cmd, env, mode)
         if result.returncode or "EVAL_DONE" not in result.stdout:
             raise RuntimeError(result.stdout[-5000:])
         rows, times, totals = parse(result.stdout.splitlines(), mode)
@@ -128,8 +127,7 @@ def run(args):
         if args.windowed:
             command = [args.binary, "--factory-startup", "--python-exit-code", "1",
                        "--python", str(Path(__file__).resolve()), "--", "--window-child"]
-            gui = subprocess.run(command, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
-                                 timeout=240, text=True, errors="replace")
+            gui = captured(command, env, mode + "-window", timeout=240)
             for line in gui.stdout.splitlines():
                 if "MIXAR_DEG_EVAL" in line and ("result=mismatch" in line or "result=invalid" in line):
                     raise AssertionError(line)
