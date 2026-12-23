@@ -219,6 +219,13 @@ def _has_auth_token() -> bool:
     return result
 
 
+def forget_auth_state() -> None:
+    """A login was just stored. An event before it (the restore offer after a crash) may have
+    cached "signed out", which would drop the events of the next 30 s."""
+    global _auth_cache
+    _auth_cache = None
+
+
 def _post_batch(batch: list[dict]) -> None:
     from mixar.modules.common.api.client import get_http_client
 

@@ -204,6 +204,35 @@ def test_the_reporter_reads_exits_after_the_crash_files_that_explain_them(tmp_pa
     assert [event for event, _ in sent].count("app.stall") == 1
 
 
+@pytest.mark.parametrize("windows", [False, True])
+def test_a_login_stored_after_the_relaunch_does_not_lose_the_exit_events(monkeypatch, windows):
+    """The restore offer is captured signed out; the events right after the sign-in must still go."""
+    import queue
+    import sys
+
+    from mixar.modules.auth.core import auth
+    from mixar.modules.common.utils import credential_store
+    import mixar.modules.common.analytics.capture  # noqa: F401 - the package exports a function of that name
+    capture_module = sys.modules["mixar.modules.common.analytics.capture"]
+    store, events = {}, queue.Queue()
+    monkeypatch.setattr(auth, "_is_windows", windows)
+    monkeypatch.setattr(auth, "WIN_TARGET_NAME_ACCESS", "access", raising=False)
+    monkeypatch.setattr(auth, "_win_get_password", lambda target: store.get(target, ""), raising=False)
+    monkeypatch.setattr(auth, "_win_set_password", lambda target, name, value: store.update({target: value}) or True,
+                        raising=False)
+    monkeypatch.setattr(credential_store, "_read_secret", store.get)
+    monkeypatch.setattr(credential_store, "set_secret", lambda name, value: store.update({name: value}) or True)
+    for name, value in {"_events": events, "_auth_cache": None, "_suppressed": False, "_shutdown": False,
+                        "_ensure_worker": lambda: None, "_is_guest": lambda: False,
+                        "is_enabled": lambda: True}.items():
+        monkeypatch.setattr(capture_module, name, value)
+    capture_module.capture("session_recovery.offered")
+    assert events.empty()
+    assert auth.store_access_token("token")
+    capture_module.capture("app.unclean_exit")
+    assert events.get_nowait()["event"] == "app.unclean_exit"
+
+
 # --- privacy ---------------------------------------------------------------------
 
 @pytest.mark.parametrize("kind, name, shown", [
