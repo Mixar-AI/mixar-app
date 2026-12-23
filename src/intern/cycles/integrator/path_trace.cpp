@@ -60,6 +60,11 @@ PathTrace::PathTrace(Device *device,
     unique_ptr<PathTraceWork> work = PathTraceWork::create(
         path_trace_device, film, device_scene, &render_cancel_.is_requested);
     if (work) {
+      /* MIXAR-CPU-PRIORITY begin */
+      /* Test the parent device. A hybrid session also has a CPU work item. */
+      work->interactive_cpu = !device_->headless && device_->info.type == DEVICE_CPU &&
+                              device_->info.multi_devices.empty();
+      /* MIXAR-CPU-PRIORITY end */
       path_trace_works_.emplace_back(std::move(work));
     }
   });
