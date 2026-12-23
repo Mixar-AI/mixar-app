@@ -26,6 +26,26 @@ def track(stage: str, offer: dict | None = None, **props) -> None:
         pass
 
 
+def save_point_write_failed(path: str, error: str, finished: bool) -> None:
+    """Say why the write failed: disk, permission, folder, or a file that never appeared."""
+    try:
+        import shutil
+
+        from mixar.modules.common.analytics.recovery_events import write_failure_cause
+        from mixar.modules.common.utils.scene_facts import live_facts
+        import bpy
+
+        cause = write_failure_cause(error) if error else ("no_file" if finished else "cancelled")
+        try:
+            free_mb = shutil.disk_usage(os.path.dirname(path)).free // (1024 * 1024)
+        except OSError:
+            free_mb, cause = None, "missing_folder" if cause in ("other", "no_file", "cancelled") else cause
+        track("save_point_failed", failure_category="write_failed", cause=cause, disk_free_mb=free_mb,
+              file_size_mb=live_facts(bpy.context).get("file_size_mb"))
+    except Exception:  # noqa: BLE001
+        track("save_point_failed", failure_category="write_failed")
+
+
 def app_session_id() -> str:
     try:
         from mixar.modules.common.analytics.capture import app_session_id as _id

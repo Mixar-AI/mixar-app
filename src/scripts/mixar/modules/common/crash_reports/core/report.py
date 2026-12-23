@@ -20,6 +20,7 @@ _CONTEXT_KEYS = (
     "gpu_vendor", "gpu_renderer", "gpu_driver", "gpu_backend", "cycles_device",
     "cycles_scene_device", "render_engine", "open_tabs", "agent_session_id", "agent_run_id",
     "app_session_id", "cpu_arch", "cpu_count", "ram_gb", "model", "worker_kind",
+    "file_size_mb", "file_size_band", "object_count", "viewport",
 )
 
 

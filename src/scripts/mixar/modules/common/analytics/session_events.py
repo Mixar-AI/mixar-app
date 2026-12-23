@@ -86,6 +86,9 @@ def capture_session_started(
     seconds = _seconds_to_ready()
     if seconds is not None:
         properties["seconds_to_ready"] = seconds
+    if context is not None:
+        from .stability_events import machine_properties
+        properties.update(machine_properties(context))
     try:
         capture(EVENT_SESSION_STARTED, properties, context=context)
     except Exception:

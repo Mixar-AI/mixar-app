@@ -16,6 +16,9 @@ Until then crash files simply stay where they are and exceptions wait in
   older backend that rejects them still gets the crash;
 - any other 4xx: the server refuses it for good; recorded so it is not retried.
 
+The same thread turns the freeze log into ``app.stall`` events and says why earlier
+sessions ended (``app.unclean_exit``): ``freezes.py``.
+
 A crash report's faulthandler dump (``pyfault.py``) is deleted once its report
 is handled; the running session's own dump is emptied past
 ``PYFAULT_MAX_BYTES`` (Windows also dumps handled first-chance exceptions).
@@ -42,7 +45,7 @@ from ..constants import (
     REQUEST_TIMEOUT_S,
     SESSION_MATCH_SLACK_S,
 )
-from . import harvest
+from . import freezes, harvest
 from .store import Store
 
 logger = get_logger(__name__)
@@ -107,7 +110,8 @@ def _wire(payload: dict) -> dict:
 
 class Reporter:
     def __init__(self, *, state_dir: str, temp_dirs: list[str], static: dict, report_dirs: list[str] | None = None,
-                 own_pid: int | None = None, gate=default_gate, send=default_send, device_id=default_device_id):
+                 own_pid: int | None = None, gate=default_gate, send=default_send, device_id=default_device_id,
+                 stall_log_path: str | None = None):
         self.store = Store(state_dir)
         self.temp_dirs = list(temp_dirs)
         self.report_dirs = list(report_dirs or [])
@@ -126,6 +130,9 @@ class Reporter:
         self.harvest_done = False
         self._worker_seen: set[str] = set()
         self._handled = 0
+        self._crashed_sessions: set[str] = set()
+        self._exits_reported = False
+        self.freezes = freezes.FreezeMonitor(stall_log_path, self.own_pid) if stall_log_path else None
 
     # Main-thread API (no I/O) ---------------------------------------------
     def start(self) -> None:
@@ -170,12 +177,16 @@ class Reporter:
     def tick(self) -> None:
         """One pass: breadcrumb, persist new exceptions, then send if allowed."""
         current = self.current()
-        self.store.write_session(self.own_pid, {
-            "pid": self.own_pid,
-            "started_at": self._started_at,
-            "updated_at": time.time(),
-            "context": {**self.static, **current},
-        })
+        context = {**self.static, **current}
+        breadcrumb = {"pid": self.own_pid, "started_at": self._started_at, "updated_at": time.time(),
+                      "context": context}
+        if self.freezes is not None:
+            try:
+                self.freezes.poll(context)
+            except Exception as exc:  # noqa: BLE001 - the breadcrumb matters more
+                logger.debug("Freeze log not read: %s", exc)
+            breadcrumb["stalls"] = self.freezes.totals()
+        self.store.write_session(self.own_pid, breadcrumb)
         with self._lock:
             fresh, self._new_exceptions = self._new_exceptions, []
         if fresh:
@@ -193,7 +204,11 @@ class Reporter:
         if not device_id:
             return
         if not self.harvest_done:
+            # Read before the harvest: once done it prunes these breadcrumbs.
+            ended = [] if self._exits_reported else self.store.sessions(self.own_pid)
             self.harvest_done = self._send_crash_files(device_id, current, worker_files)
+            if self.harvest_done and not self._exits_reported:
+                self._report_exits(ended)
         self._send_pending(device_id)
 
     def _send_crash_files(self, device_id: str, current: dict, worker_files: set[str]) -> bool:
@@ -202,6 +217,9 @@ class Reporter:
             temp_dirs=self.temp_dirs, report_dirs=self.report_dirs, store=self.store, own_pid=self.own_pid,
             device_id=device_id, static=self.static, current=current, limit=limit,
         ) if limit > 0 else []
+        self._crashed_sessions |= {
+            payload["context"].get("app_session_id") for payload in reports
+            if payload.get("kind") == "native" and payload.get("context", {}).get("context_source") == "session"}
         complete = True
         for payload in reports:
             outcome = self._send_one(_wire(payload))
@@ -219,6 +237,17 @@ class Reporter:
             self.store.prune_ended_sessions(self.own_pid, SESSION_MATCH_SLACK_S)
             self.store.prune_orphan_pyfaults(self.own_pid, SESSION_MATCH_SLACK_S)
         return complete
+
+    def _report_exits(self, ended: list[dict]) -> None:
+        """Why earlier sessions ended, once the crash files that could explain them are read."""
+        self._exits_reported = True
+        if self.freezes is None:
+            return
+        try:
+            freezes.report_ended_sessions(ended, log_path=self.freezes.path,
+                                          crashed_ids=self._crashed_sessions, store=self.store)
+        except Exception as exc:  # noqa: BLE001 - telemetry never stops crash reports
+            logger.debug("Unclean exits not reported: %s", exc)
 
     def _send_one(self, wire: dict) -> str:
         """One POST; a 422 on a report with the newer fields is retried once without them."""

@@ -13,8 +13,17 @@ The window manager appends one JSON object per stalled main-loop iteration to
 
 ``ph`` is the phase split in milliseconds (events, handlers, notifiers, draw),
 ``top`` the longest breadcrumbs of that iteration (longest first, ``d`` is the
-nesting depth), ``n`` how many breadcrumbs of each kind ran. This module only
-reads; the QA harness and support tooling use it to assert and summarise.
+nesting depth), ``n`` how many breadcrumbs of each kind ran. ``pid`` tells apart two
+Mixar windows, which share the file. This module only reads; the QA harness, support
+tooling and the freeze telemetry (``crash_reports/core/freezes.py``) use it.
+
+Two other line kinds share the file: ``py_stack`` (``stall_watchdog.py``) and ``freeze``,
+written by a native thread while an iteration is still stuck::
+
+    {"t": "...", "kind": "freeze", "pid": 4242, "it": 91, "awake_ms": 10000, "phase": 2,
+     "scopes": [{"k": "timer", "n": "mod.fn", "d": 0}, {"k": "op", "n": "wm.x", "d": 1}]}
+
+A ``freeze`` line with no record for the same iteration is a freeze that never ended.
 """
 
 from __future__ import annotations
@@ -26,6 +35,7 @@ from typing import Iterable
 
 STALL_LOG_NAME = "stalls.jsonl"
 PHASES = ("events", "handlers", "notifiers", "draw")
+LINE_KINDS = ("py_stack", "freeze")
 
 
 def stall_log_path() -> str:
@@ -40,7 +50,7 @@ def stall_log_path() -> str:
 
 
 def parse_lines(lines: Iterable[str]) -> list[dict]:
-    """Parse JSONL text into stall records and ``py_stack`` lines; torn lines are skipped."""
+    """Parse JSONL text into stall records and ``LINE_KINDS`` lines; torn lines are skipped."""
     records = []
     for line in lines:
         line = line.strip()
@@ -50,12 +60,13 @@ def parse_lines(lines: Iterable[str]) -> list[dict]:
             record = json.loads(line)
         except ValueError:
             continue
-        if isinstance(record, dict) and ("ms" in record or record.get("kind") == "py_stack"):
+        if isinstance(record, dict) and ("ms" in record or record.get("kind") in LINE_KINDS):
             records.append(record)
     return records
 
 
-def _read_all(path: str | None) -> list[dict]:
+def read_rows(path: str | None = None) -> list[dict]:
+    """Every line of the log, records and ``LINE_KINDS`` alike, in file order."""
     path = path or stall_log_path()
     try:
         with open(path, encoding="utf-8") as handle:
@@ -65,12 +76,12 @@ def _read_all(path: str | None) -> list[dict]:
 
 
 def attach_stacks(records: list[dict], stacks: Iterable[dict]) -> list[dict]:
-    """Give each record the Python stacks captured during its iteration (joined on ``it``)."""
-    by_it: dict[int, list[dict]] = defaultdict(list)
+    """Give each record the Python stacks captured during its iteration (process and ``it``)."""
+    by_it: dict[tuple, list[dict]] = defaultdict(list)
     for stack in stacks:
-        by_it[int(stack.get("it", -1))].append(stack)
+        by_it[(stack.get("pid"), int(stack.get("it", -1)))].append(stack)
     for record in records:
-        found = by_it.get(int(record.get("it", -2)))
+        found = by_it.get((record.get("pid"), int(record.get("it", -2))))
         if found:
             record["py_stacks"] = found
     return records
@@ -79,14 +90,14 @@ def attach_stacks(records: list[dict], stacks: Iterable[dict]) -> list[dict]:
 def read_stalls(path: str | None = None, since_seq: int = 0) -> list[dict]:
     """Stall records with ``seq`` greater than ``since_seq``, each carrying the
     ``py_stacks`` the watchdog captured during that iteration; an absent file is empty."""
-    rows = _read_all(path)
+    rows = read_rows(path)
     records = [r for r in rows if "ms" in r and int(r.get("seq", 0)) > since_seq]
     return attach_stacks(records, (r for r in rows if r.get("kind") == "py_stack"))
 
 
 def read_stacks(path: str | None = None) -> list[dict]:
     """The watchdog's ``py_stack`` lines, in file order."""
-    return [r for r in _read_all(path) if r.get("kind") == "py_stack"]
+    return [r for r in read_rows(path) if r.get("kind") == "py_stack"]
 
 
 def python_frame(record: dict) -> str | None:

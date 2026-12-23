@@ -166,20 +166,22 @@ def test_new_moodboard_panels_map_to_capabilities() -> None:
 # ---------------------------------------------------------------------------
 
 def test_session_started_once_guard_and_property_shapes() -> None:
-    from mixar.modules.common.analytics import session_events
+    from mixar.modules.common.analytics import session_events, stability_events
 
     session_events.reset_session_started()
     with (patch.object(session_events, "capture") as emit,
+          patch.object(stability_events, "machine_properties", return_value={"ram_gb": 32}),
           patch.object(session_events, "_seconds_to_ready", return_value=12)):
         session_events.capture_session_started("startup_token", refreshed=True)
         session_events.capture_session_started("sso_relogin")
     emit.assert_called_once()
     assert emit.call_args.args[0] == "app.session_started"
     assert emit.call_args.args[1] == {
-        "method": "startup_token", "refreshed": True, "seconds_to_ready": 12}
+        "method": "startup_token", "refreshed": True, "seconds_to_ready": 12, "ram_gb": 32}
 
     session_events.reset_session_started()
     with (patch.object(session_events, "capture") as emit,
+          patch.object(stability_events, "machine_properties", return_value={}),
           patch.object(session_events, "_seconds_to_ready", return_value=None)):
         session_events.capture_session_started("interactive_login")
     # No refreshed key outside the startup path; no seconds when unknown.

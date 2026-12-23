@@ -57,6 +57,11 @@ EVENT_CREDITS_BANNER_SHOWN = "credits.banner_shown"
 EVENT_CREDITS_BANNER_ACTION = "credits.banner_action"
 # Crash recovery (analytics/recovery_events.py): session_recovery.<stage>.
 EVENT_SESSION_RECOVERY_PREFIX = "session_recovery."
+# Freezes, unclean exits, file loads and renders (analytics/stability_events.py).
+EVENT_STALL = "app.stall"
+EVENT_UNCLEAN_EXIT = "app.unclean_exit"
+EVENT_SCENE_LOADED = "scene.loaded"
+EVENT_RENDER_FINISHED = "render.finished"
 
 # generation.rejected only fires when an undo / delete lands within this
 # many seconds of a generation or agent output arriving in the scene.

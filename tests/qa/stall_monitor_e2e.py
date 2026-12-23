@@ -3,11 +3,11 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 """Live replay: the native stall monitor attributes induced main-thread stalls.
 
-Run against a QA app started with QA_MIXED=1 (sleeping main loop). Five stalls
+Run against a QA app started with QA_MIXED=1 (sleeping main loop). Six stalls
 are induced from Python — a timer, an operator called from a timer, an app
-handler, a viewport draw handler and a long sleeping timer — and each must appear
-in stalls.jsonl with the right phase and breadcrumb; the last one also with the
-watchdog's Python stack. Set QA_HARNESS, MIXAR_QA_PORT and
+handler, a viewport draw handler, a long sleeping timer and a 2.6 s freeze — and each
+must appear in stalls.jsonl with the right phase and breadcrumb; the fifth also with the
+watchdog's Python stack, the sixth with the native watcher's `freeze` line. Set QA_HARNESS, MIXAR_QA_PORT and
 QA_SCENARIO_OUT.
 """
 import json
@@ -54,14 +54,19 @@ def qa_stall_timer_long():
     time.sleep(1.2)      # releases the GIL: the watchdog captures this frame mid-stall
     return None
 
-drv._stall_fns = (qa_stall_timer, qa_stall_timer_op, qa_stall_handler, qa_stall_draw, qa_stall_timer_long)
+def qa_stall_freeze():
+    time.sleep(2.6)      # past the native watcher's first mark (2 s)
+    return None
+
+drv._stall_fns = (qa_stall_timer, qa_stall_timer_op, qa_stall_handler, qa_stall_draw, qa_stall_timer_long,
+                  qa_stall_freeze)
 result = drv._stall_path
 '''
 
 TEARDOWN = '''
 import bpy
-timer, timer_op, handler, draw, timer_long = drv._stall_fns
-for fn in (timer, timer_op, timer_long):
+timer, timer_op, handler, draw, timer_long, freeze = drv._stall_fns
+for fn in (timer, timer_op, timer_long, freeze):
     if bpy.app.timers.is_registered(fn):
         bpy.app.timers.unregister(fn)
 if handler in bpy.app.handlers.depsgraph_update_post:
@@ -143,6 +148,16 @@ def run(qa):
         stacks = records['py_stack'].get('py_stacks') or []
         assert stacks and any('qa_stall_timer_long' in f for f in stacks[0]['stack']), records['py_stack']
         assert stacks[0]['stalled_ms'] >= 400 and stacks[0]['it'] == records['py_stack']['it'], stacks[0]
+
+        # 6. A 2.6 s freeze: the native watcher wrote a line while it was still going, for the
+        #    same process and iteration, naming the timer that held the window.
+        qa.eval('bpy.app.timers.register(drv._stall_fns[5], first_interval=0.05); result=True')
+        records['freeze'] = wait_record(qa, 'timer', 'qa_stall_freeze', 2)
+        lines = qa.eval('from mixar.modules.common.utils import stall_log\n'
+                        'result = [r for r in stall_log.read_rows(drv._stall_path) if r.get("kind") == "freeze"'
+                        f' and r["it"] == {records["freeze"]["it"]} and r["pid"] == {records["freeze"]["pid"]}]')
+        assert [line['awake_ms'] for line in lines] == [2000], lines
+        assert any('qa_stall_freeze' in scope['n'] for scope in lines[0]['scopes']), lines
 
         (out / 'records.json').write_text(json.dumps(records, indent=1))
         return {'stalls_attributed': len(records), 'log': path, 'evidence': str(out)}
