@@ -172,6 +172,98 @@ k.CloseHandle(event)
 result = {'create ms, start ms': waits, 'late': late[:3]}
 """
 
+# Where a late thread is stuck, and what a runnable thread that gets no CPU was
+# doing: code addresses on their stacks, newest first, with symbols if present.
+STACKS = STATES.split("event = k.CreateEventW")[0] + r"""
+d = ctypes.WinDLL('dbghelp', use_last_error=True)
+process = k.GetCurrentProcess()
+d.SymInitializeW.argtypes = (W.HANDLE, W.LPCWSTR, W.BOOL)
+d.SymSetOptions.argtypes = (W.DWORD,)
+d.SymFromAddr.argtypes = (W.HANDLE, ctypes.c_ulonglong, ctypes.POINTER(ctypes.c_ulonglong), W.LPVOID)
+d.SymRefreshModuleList.argtypes = (W.HANDLE,)
+k.ReadProcessMemory.argtypes = (W.HANDLE, W.LPVOID, W.LPVOID, ctypes.c_size_t, ctypes.POINTER(ctypes.c_size_t))
+k.VirtualQuery.argtypes = (W.LPVOID, W.LPVOID, ctypes.c_size_t); k.VirtualQuery.restype = ctypes.c_size_t
+k.GetModuleHandleExW.argtypes = (W.DWORD, W.LPVOID, ctypes.POINTER(W.HMODULE))
+k.GetModuleFileNameW.argtypes = (W.HMODULE, W.LPWSTR, W.DWORD)
+k.GetThreadContext.argtypes = (W.HANDLE, W.LPVOID)
+n.NtQueryInformationThread.argtypes = (W.HANDLE, W.ULONG, W.LPVOID, W.ULONG, W.LPVOID)
+def read(address, count):
+    data, got = ctypes.create_string_buffer(count), ctypes.c_size_t()
+    k.ReadProcessMemory(process, address, data, count, ctypes.byref(got))
+    return data.raw[:got.value]
+def capture(tid):
+    h = k.OpenThread(0x0048, False, tid)
+    if not h:
+        return b''
+    basic = ctypes.create_string_buffer(48)
+    n.NtQueryInformationThread(h, 0, basic, 48, None)
+    base, limit = struct.unpack('<QQ', read(struct.unpack_from('<Q', basic, 8)[0] + 8, 16))
+    room = ctypes.create_string_buffer(1232 + 16)
+    at = (ctypes.addressof(room) + 15) & ~15
+    ctypes.c_uint32.from_address(at + 0x30).value = 0x100001
+    ok = k.GetThreadContext(h, at)
+    top = ctypes.c_uint64.from_address(at + 0x98).value if ok else limit
+    k.CloseHandle(h)
+    top = top if limit <= top < base else limit
+    return read(top, min(base - top, 1 << 16))
+modules, code = {}, {}
+def is_code(address):
+    page = address >> 12
+    if page not in code:
+        info = ctypes.create_string_buffer(48)
+        got = k.VirtualQuery(address, info, 48)
+        state, protect, kind = struct.unpack_from('<III', info, 32) if got else (0, 0, 0)
+        code[page] = state == 0x1000 and kind == 0x1000000 and bool(protect & 0xF0)
+    return code[page]
+def name(address):
+    module = W.HMODULE()
+    if not k.GetModuleHandleExW(6, address, ctypes.byref(module)):
+        return None
+    if module.value not in modules:
+        path = ctypes.create_unicode_buffer(512)
+        k.GetModuleFileNameW(module, path, 512)
+        modules[module.value] = path.value.replace('/', chr(92)).rsplit(chr(92), 1)[-1]
+    info, offset = ctypes.create_string_buffer(88 + 512), ctypes.c_ulonglong()
+    struct.pack_into('<I', info, 0, 88); struct.pack_into('<I', info, 80, 500)
+    label = ''
+    if d.SymFromAddr(process, address, ctypes.byref(offset), info):
+        label = '!' + ctypes.string_at(ctypes.addressof(info) + 84).decode('ascii', 'replace')[:90]
+    return f"{modules[module.value]}{label}+{offset.value if label else address - module.value:#x}"
+def frames(raw, most=45):
+    out = []
+    for (address,) in struct.iter_unpack('<Q', raw[:len(raw) & ~7]):
+        if 0x10000 < address < 0x7FFFFFFF0000 and is_code(address):
+            text = name(address)
+            if text and (not out or out[-1] != text):
+                out.append(text)
+                if len(out) == most:
+                    break
+    return out
+d.SymSetOptions(0x4 | 0x2)
+d.SymInitializeW(process, None, True) or d.SymRefreshModuleList(process)
+event = k.CreateEventW(None, False, False, None)
+start = ctypes.cast(k.SetEvent, W.LPVOID)
+me, found = k.GetCurrentProcessId(), []
+for _ in range(8):
+    tid = W.DWORD()
+    t0 = time.perf_counter()
+    h = k.CreateThread(None, 0, start, event, 0, ctypes.byref(tid))
+    if k.WaitForSingleObject(event, 100) == 258:
+        stuck = capture(tid.value)
+        ready = [x[1] for x in table() if x[0] == me and x[2] in (1, 7)][:2]
+        ready = [(t, capture(t)) for t in ready]
+        again = k.WaitForSingleObject(event, 400) == 258
+        later = capture(tid.value) if again else b''
+        k.WaitForSingleObject(event, 8000)
+        found.append((round((time.perf_counter() - t0) * 1000), stuck, later, ready))
+    k.CloseHandle(h)
+    if len(found) == 3:
+        break
+k.CloseHandle(event)
+result = [{'ms': ms, 'late thread': frames(stuck), 'same place 0.4 s later': frames(stuck) == frames(later),
+           'ready threads': {str(t): frames(raw, 25) for t, raw in ready}} for ms, stuck, later, ready in found]
+"""
+
 
 def main():
     if os.name != "nt":
@@ -199,6 +291,10 @@ def main():
         for row in states["late"]:
             for label, value in row.items():
                 print(f"   {label}: {value}", flush=True)
+        for row in qa.cmd("eval", code="import os\n" + STACKS, _sock_timeout=200):
+            print(f"   late by {row['ms']} ms, same place 0.4 s later: {row['same place 0.4 s later']}", flush=True)
+            for label, stack in [("late", row["late thread"]), *row["ready threads"].items()]:
+                print(f"     {label}: " + " < ".join(stack), flush=True)
         qa.eval("next(a for a in drv.main_window().screen.areas if a.type == 'VIEW_3D')"
                 ".spaces.active.shading.type = 'SOLID'")
         qa.eval("w = drv.main_window()\nwith bpy.context.temp_override(window=w, screen=w.screen):\n"
