@@ -81,14 +81,14 @@ result = dict(cpus=os.cpu_count(), process_class=hex(k.GetPriorityClass(k.GetCur
 """
 
 # Each variant removes one possible reason for a late start: the scheduler
-# (priority), DLL attach callbacks, thread creation itself, the process class.
+# (priority), DLL attach callbacks, thread creation itself. The process keeps the
+# priority class its launcher chose: on a shared PC, that puts the owner first.
 CAUSES = PROBE.split("names = {")[0] + r"""
 import queue
 n.NtCreateThreadEx.argtypes = (ctypes.POINTER(W.HANDLE), W.DWORD, W.LPVOID, W.HANDLE, W.LPVOID,
                                W.LPVOID, W.ULONG, ctypes.c_size_t, ctypes.c_size_t, ctypes.c_size_t, W.LPVOID)
 k.SetThreadPriority.argtypes = (W.HANDLE, ctypes.c_int)
 k.ResumeThread.argtypes = (W.HANDLE,)
-k.SetPriorityClass.argtypes = (W.HANDLE, W.DWORD)
 event = k.CreateEventW(None, False, False, None)
 start = ctypes.cast(k.SetEvent, W.LPVOID)
 def plain(priority=None):
@@ -113,14 +113,8 @@ def many(call):
         t0 = time.perf_counter(); call(); out.append(round((time.perf_counter() - t0) * 1000, 1))
         time.sleep(.05)
     return out
-me = k.GetCurrentProcess(); old = k.GetPriorityClass(me)
 result = {'parked worker': many(parked), 'plain': many(plain), 'highest priority': many(lambda: plain(2)),
           'no dll attach': many(no_attach)}
-k.SetPriorityClass(me, 0x20)
-time.sleep(.3)
-result['normal class, parked'] = many(parked)
-result['normal class, plain'] = many(plain)
-k.SetPriorityClass(me, old)
 jobs.put(0)
 k.CloseHandle(event)
 """
