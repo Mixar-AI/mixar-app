@@ -98,7 +98,7 @@ def test_remove_only_mixar_load_callbacks():
     assert handlers.undo_post == [mixar]
 
 
-@pytest.mark.parametrize("growth, expected", [(8, 0), (9, 1), (None, 1)])
+@pytest.mark.parametrize("growth, expected", [(40, 0), (41, 1), (None, 1)])
 def test_threshold_and_all_variants(tmp_path, monkeypatch, capsys, growth, expected):
     monkeypatch.setenv("QA_SCENARIO_OUT", str(tmp_path))
     monkeypatch.setattr(sys, "platform", "win32")

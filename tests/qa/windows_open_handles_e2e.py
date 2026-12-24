@@ -314,6 +314,7 @@ def main(argv=None):
            else Path(tempfile.mkdtemp(prefix="open-handles-")))
     print("Results", out, flush=True)
     failed = False
+    rates = {}
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
         root = Path(tmp).resolve()
         fixture = run.options(["--mixar", exe, "--modes", "mixar", "--quick",
@@ -344,15 +345,18 @@ def main(argv=None):
                 if data["variant"] != variant:
                     raise ValueError("wrong variant")
                 rate = report(data)
-                if variant == "normal" and rate > .5:
-                    print("FAIL normal growth exceeds 0.5 handles/open")
-                    failed = True
+                rates[variant] = rate
             except Exception as exc:
                 print("FAIL", variant, exc)
                 failed = True
             finally:
                 if (work / "app.log").exists():
                     shutil.copyfile(work / "app.log", out / (variant + ".log"))
+    # Closing any window leaves handles behind, and an open replaces the chat window.
+    # Only growth beyond that of a plain window belongs to the file open.
+    if {"normal", "extra_window"} <= rates.keys() and rates["normal"] > rates["extra_window"] + .5:
+        print("FAIL a file open leaves more handles than a closed window")
+        failed = True
     return int(failed)
 
 
