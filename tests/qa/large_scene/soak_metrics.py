@@ -11,6 +11,8 @@ UNDO_STEPS = 4
 UNDO_MIB = 256
 # Undo history fills in a few rounds, allocator and driver pools take longer.
 WARMUP = 16
+# The allocator reaches its working size only after some 70 opens of a large file.
+OPEN_WARMUP = 80
 WINDOWS = 4
 MEMORY = ("private", "rss")
 LIMIT_KIB = 640
@@ -32,13 +34,13 @@ def counters(platform):
     raise ValueError(f"Unsupported platform {platform}")
 
 
-def check(samples, rounds, platform, handles=0):
+def check(samples, rounds, platform, handles=0, warmup=WARMUP):
     """Require complete, ordered samples, including warm-up. Memory units are bytes.
 
     ``handles`` is the growth per round that is known and accepted.
     """
     keys = counters(platform)
-    width, remainder = divmod(rounds - WARMUP, WINDOWS)
+    width, remainder = divmod(rounds - warmup, WINDOWS)
     if width < 2 or remainder or len(samples) != rounds:
         raise ValueError(f"Expected {rounds} rounds with four full windows, got {len(samples)}")
     for i, row in enumerate(samples, 1):
@@ -51,7 +53,7 @@ def check(samples, rounds, platform, handles=0):
 
     levels, rates, failures = {}, {}, []
     for key in keys:
-        values = [row[key] for row in samples[WARMUP:]]
+        values = [row[key] for row in samples[warmup:]]
         levels[key] = bins = [median(values[i:i + width]) for i in range(0, len(values), width)]
         changes = [b - a for a, b in zip(bins, bins[1:])]
         if key in MEMORY:

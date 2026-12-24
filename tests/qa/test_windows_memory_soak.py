@@ -8,7 +8,7 @@ import sys
 import pytest
 
 import windows_memory_soak_e2e as soak
-from large_scene.soak_metrics import WARMUP, check
+from large_scene.soak_metrics import OPEN_WARMUP, WARMUP, check
 
 ROUNDS = WARMUP + 20
 
@@ -95,5 +95,15 @@ def test_failed_children_do_not_stop_replay(tmp_path, monkeypatch, capsys):
     report = json.loads(next(tmp_path.glob("soak-*/results.json")).read_text())
     rows = report["results"]
     assert [bool(row["failures"]) for row in rows] == [True, True, True, False]
-    assert len(rows[-1]["samples"]) == WARMUP + 2 * (ROUNDS - WARMUP)
+    assert len(rows[-1]["samples"]) == OPEN_WARMUP + 2 * (ROUNDS - WARMUP)
     assert len(capsys.readouterr().out.splitlines()) < 60
+
+
+def test_warmup_is_per_case():
+    rounds = OPEN_WARMUP + 40
+    settling, leaking = series(rounds), series(rounds)
+    for i, (a, b) in enumerate(zip(settling, leaking)):
+        a["private"] += min(i, OPEN_WARMUP) * (2 << 20)
+        b["private"] += i * (1 << 20)
+    assert not check(settling, rounds, "win32", warmup=OPEN_WARMUP)["failures"]
+    assert check(leaking, rounds, "win32", warmup=OPEN_WARMUP)["failures"] == ["private"]
