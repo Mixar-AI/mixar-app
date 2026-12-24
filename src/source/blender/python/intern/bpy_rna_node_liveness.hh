@@ -37,7 +37,7 @@ void BPy_rna_node_liveness_init();
  * itself included); a pointer without an owner ID is a no-op. */
 void BPy_rna_node_liveness_track(PointerRNA *slot);
 /** Stop tracking `slot`: before a wrapper's pointer is overwritten (`__init__`) and on
- * deallocation. Safe after the slot was cleared; free for slots that were never tracked. */
+ * deallocation. Uses only the slot address, even after invalidation. */
 void BPy_rna_node_liveness_untrack(PointerRNA *slot);
 /** Invalidate every tracked slot keyed under `address`: a node, a socket or an owner ID that is
  * about to be freed. Callable from any thread, without the GIL; never dereferences `address`. */

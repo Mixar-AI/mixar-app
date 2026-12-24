@@ -15,9 +15,10 @@ crashed the app.
 
 - `src/source/blender/windowmanager/intern/wm_window.cc` walks to the tree root and
   syncs every descendant window.
-- `src/source/blender/editors/scene/scene_edit.cc` (upstream plus one fenced hunk)
-  moves any child or grandchild still showing a deleted scene to its main window's
-  scene.
+- `src/source/blender/editors/scene/scene_edit.cc` moves any child or grandchild still
+  showing a deleted scene to its main window's scene. The file is upstream plus that
+  fenced hunk and the MIXAR-2135 one, which replaces upstream's playback stop (see
+  `test_scene_remove_scrubbing.py`).
 
 Delete the hunks once upstream syncs nested dialog windows itself."""
 
@@ -40,6 +41,27 @@ UPSTREAM_CANDIDATES = (
 )
 MIXAR_SPDX = " * SPDX-FileCopyrightText: 2026 Adeveda Enterprises Private Limited\n"
 MARKED = re.compile(r"[ \t]*/\* MIXAR-2168 begin \*/\n.*?[ \t]*/\* MIXAR-2168 end \*/\n\n", re.S)
+# MIXAR-2135 replaces upstream lines instead of adding to them: put the originals back.
+MARKED_2135 = re.compile(
+    r"  /\* MIXAR-2135 begin \*/\n.*?  /\* MIXAR-2135 end \*/\n\n  /\* Kill running jobs\. \*/\n", re.S)
+UPSTREAM_2135 = """\
+  /* Cancel animation playback. */
+  if (bScreen *screen = ED_screen_animation_playing(CTX_wm_manager(&C))) {
+    ScreenAnimData *sad = static_cast<ScreenAnimData *>(screen->animtimer->customdata);
+    if (sad->scene == &scene) {
+#ifdef WITH_PYTHON
+      BPy_BEGIN_ALLOW_THREADS;
+#endif
+      ED_screen_animation_play(&C, 0, 0);
+#ifdef WITH_PYTHON
+      BPy_END_ALLOW_THREADS;
+#endif
+    }
+  }
+
+  /* Kill running jobs. */
+  wmWindowManager *wm = bmain.wm.first();
+"""
 ONE_LEVEL = "(win->parent) ? win->parent : win"
 
 
@@ -81,14 +103,16 @@ def test_deleted_scene_moves_nested_windows_to_their_main_window_scene():
     assert "ED_screen_scene_change(&C, &win, target, true);" in hunk
 
 
-def test_scene_edit_overlay_is_upstream_plus_the_marked_hunk():
+def test_scene_edit_overlay_is_upstream_plus_the_marked_hunks():
     upstream = next((p for p in UPSTREAM_CANDIDATES if p.exists()), None)
     if upstream is None:
         pytest.skip("upstream submodule not checked out")
     ov = _read(SCENE_EDIT)
-    assert ov.count("/* MIXAR-2168 begin */") == ov.count("/* MIXAR-2168 end */") == 1
+    for issue in ("MIXAR-2135", "MIXAR-2168"):
+        assert ov.count(f"/* {issue} begin */") == ov.count(f"/* {issue} end */") == 1
     assert MIXAR_SPDX in ov
     unpatched = MARKED.sub("", ov.replace(MIXAR_SPDX, "", 1))
+    unpatched = MARKED_2135.sub(lambda _match: UPSTREAM_2135, unpatched)
     up = _read(upstream)
     if unpatched != up:
         old, new = unpatched.splitlines(), up.splitlines()
@@ -96,6 +120,6 @@ def test_scene_edit_overlay_is_upstream_plus_the_marked_hunk():
         pytest.fail(
             "upstream scene_edit.cc changed (first difference at upstream line "
             f"{line + 1}), or an overlay edit is not fenced: re-copy the upstream file and "
-            "re-apply the MIXAR-2168 hunk",
+            "re-apply the MIXAR-2135 and MIXAR-2168 hunks",
             pytrace=False,
         )

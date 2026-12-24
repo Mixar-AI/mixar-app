@@ -157,6 +157,22 @@ void agent_ui_tab_icon_draw(AgentIcon icon, float cx, float cy, float size, cons
     stroke_path(clip, 18, cx, cy, size, weight * 0.8f, false, color);
     return;
   }
+  if (icon == AGENT_ICON_GAMEPAD) {
+    /* Two grips, a directional pad and two face buttons. */
+    static const float body[][2] = {
+        {-.24f, .29f}, {-.34f, .25f}, {-.39f, .16f}, {-.46f, -.19f},
+        {-.44f, -.27f}, {-.37f, -.31f}, {-.30f, -.29f}, {-.16f, -.14f},
+        {.16f, -.14f}, {.30f, -.29f}, {.37f, -.31f}, {.44f, -.27f},
+        {.46f, -.19f}, {.39f, .16f}, {.34f, .25f}, {.24f, .29f}};
+    static const float horizontal[][2] = {{-.30f, .07f}, {-.12f, .07f}};
+    static const float vertical[][2] = {{-.21f, -.02f}, {-.21f, .16f}};
+    stroke_path(body, 16, cx, cy, size, weight, true, color);
+    stroke_path(horizontal, 2, cx, cy, size, weight, false, color);
+    stroke_path(vertical, 2, cx, cy, size, weight, false, color);
+    disc(cx + .15f * size, cy + .01f * size, .055f * size, color);
+    disc(cx + .27f * size, cy + .13f * size, .055f * size, color);
+    return;
+  }
   if (icon == AGENT_ICON_FOLDER) {
     /* A folder: the body with its tab raised on the upper left. */
     static const float folder[][2] = {

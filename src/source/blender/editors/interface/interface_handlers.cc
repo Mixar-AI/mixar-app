@@ -4517,6 +4517,11 @@ static int do_but_textedit(
 #ifdef WITH_INPUT_IME
   wmWindow *win = CTX_wm_window(C);
   const wmIMEData *ime_data = win->runtime->ime_data;
+  /* Composition events are queued separately from their window-owned payload.
+   * Switching fields can end the IME and free it before dispatch. */
+  if (!ime_data && ELEM(event->type, WM_IME_COMPOSITE_START, WM_IME_COMPOSITE_EVENT, WM_IME_COMPOSITE_END)) {
+    return WM_UI_HANDLER_BREAK;
+  }
   const bool is_ime_composing = ime_data && win->runtime->ime_data_is_composing;
 #else
   const bool is_ime_composing = false;

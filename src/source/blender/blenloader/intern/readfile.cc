@@ -908,6 +908,9 @@ static BHead *blo_bhead_read_full(FileData *fd, BHead *thisblock)
   BHeadN *new_bhead = BHEADN_FROM_BHEAD(thisblock);
   BHeadN *new_bhead_data = static_cast<BHeadN *>(
       MEM_new_uninitialized(sizeof(BHeadN) + new_bhead->bhead.len, "new_bhead"));
+  if (!new_bhead_data) [[unlikely]] {
+    return nullptr;
+  }
   new_bhead_data->bhead = new_bhead->bhead;
   new_bhead_data->file_offset = new_bhead->file_offset;
   new_bhead_data->has_data = true;
@@ -2140,6 +2143,16 @@ static void *read_struct(
         }
 #endif
         temp = read_native_block(fd->filesdna.get(), bh->SDNAnr, data, bh->len, alloc_name);
+        /* MIXAR-2320: both the direct file read and the in-memory copy need a destination. */
+        if (!temp) [[unlikely]] {
+          fd->flags &= ~FD_FLAGS_FILE_OK;
+#ifdef USE_BHEAD_READ_ON_DEMAND
+          if (bh_orig != bh) {
+            MEM_delete(BHEADN_FROM_BHEAD(bh));
+          }
+#endif
+          return nullptr;
+        }
 #ifdef USE_BHEAD_READ_ON_DEMAND
         if (!data && !blo_bhead_read_data(fd, bh, temp)) [[unlikely]] {
           fd->flags &= ~FD_FLAGS_FILE_OK;

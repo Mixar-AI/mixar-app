@@ -1,4 +1,5 @@
 /* SPDX-FileCopyrightText: 2023 Blender Authors
+ * SPDX-FileCopyrightText: 2026 Adeveda Enterprises Private Limited
  *
  * SPDX-License-Identifier: GPL-2.0-or-later */
 
@@ -348,6 +349,22 @@ static Mesh *mesh_wrapper_ensure_subdivision(Mesh *mesh)
   }
 
   Mesh *subdiv_mesh = subdiv::subdiv_to_mesh(subdiv, &mesh_settings, mesh);
+
+  /* MIXAR-2131 begin */
+  if (subdiv_mesh == nullptr) {
+    /* The evaluator could not be created, usually because memory ran out. Keep the mesh without
+     * subdivision, as for bad topology above. The wrapper type keeps every redraw of this
+     * evaluated mesh from repeating the allocation that failed. */
+    if (use_clnors) {
+      CustomData_free_layers(&mesh->corner_data, CD_NORMAL);
+    }
+    if (!ELEM(subdiv, runtime_data->subdiv_cpu, runtime_data->subdiv_gpu)) {
+      subdiv::free(subdiv);
+    }
+    mesh->runtime->wrapper_type = ME_WRAPPER_TYPE_SUBD;
+    return mesh;
+  }
+  /* MIXAR-2131 end */
 
   if (use_clnors) {
     mesh_set_custom_normals_normalized(

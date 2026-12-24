@@ -64,10 +64,12 @@ def _error(code: str, message: str) -> dict:
 def _open(path: str) -> None:
     try:
         # use_scripts=False: a file from anywhere runs none of its own Python.
-        bpy.ops.wm.open_mainfile(filepath=path, load_ui=False, use_scripts=False)
+        status = bpy.ops.wm.open_mainfile(filepath=path, load_ui=False, use_scripts=False)
+        if "FINISHED" not in status:
+            raise RuntimeError("Scene open cancelled")
     except RuntimeError as exc:
         raise JobError("reference_unreadable", "That scene file could not be opened "
-                       "(damaged, or saved by a newer Mixar)") from exc
+                       "(damaged, saved by a newer Mixar, or not enough memory)") from exc
 
 
 def _scene_with(objects):

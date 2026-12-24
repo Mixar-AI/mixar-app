@@ -90,6 +90,80 @@ HUNKS = (
       DEG_id_tag_update(&scene->id, ID_RECALC_BASE_FLAGS);
     }
     /* MIXAR sparse evaluation end */"""),
+    ("""\
+static Base *rna_Object_local_view_property_helper(bScreen *screen,
+                                                   View3D *v3d,
+                                                   ViewLayer *view_layer,
+                                                   Object *ob,
+                                                   ReportList *reports,
+                                                   Scene **r_scene)
+{
+  wmWindow *win = nullptr;
+  if (v3d->localvd == nullptr) {
+    BKE_report(reports, RPT_ERROR, "Viewport not in local view");
+    return nullptr;
+  }
+
+  if (view_layer == nullptr) {
+    win = ED_screen_window_find(screen, G_MAIN->wm.first());
+    view_layer = WM_window_get_active_view_layer(win);
+  }
+
+  /* FIXME Using G_MAIN is weak, but should work in practice given current context (code already
+   * relies on 'G_MAIN data'). */
+  BKE_view_layer_synced_ensure(
+      *G_MAIN, win ? WM_window_get_active_scene(win) : nullptr, view_layer);
+  Base *base = BKE_view_layer_base_find(view_layer, ob);
+  if (base == nullptr) {
+    BKE_reportf(
+        reports, RPT_WARNING, "Object %s not in view layer %s", ob->id.name + 2, view_layer->name);
+  }
+  if (r_scene != nullptr && win != nullptr) {
+    *r_scene = win->scene;
+  }
+  return base;
+}
+
+""", """\
+static Base *rna_Object_local_view_property_helper(bScreen *screen,
+                                                   View3D *v3d,
+                                                   Object *ob,
+                                                   ReportList *reports,
+                                                   Scene **r_scene)
+{
+  /* A saved workspace can retain local view after its screen leaves the window. */
+  wmWindowManager *wm = G_MAIN ? G_MAIN->wm.first() : nullptr;
+  wmWindow *win = screen && wm ? ED_screen_window_find(screen, wm) : nullptr;
+  if (!win || !v3d ||
+      !ED_screen_area_find_with_spacedata(screen, reinterpret_cast<SpaceLink *>(v3d), false))
+  {
+    BKE_report(reports, RPT_ERROR, "Viewport does not belong to an active window");
+    return nullptr;
+  }
+  if (v3d->localvd == nullptr) {
+    BKE_report(reports, RPT_ERROR, "Viewport not in local view");
+    return nullptr;
+  }
+
+  Scene *scene = WM_window_get_active_scene(win);
+  ViewLayer *view_layer = WM_window_get_active_view_layer(win);
+  if (!scene || !view_layer) {
+    BKE_report(reports, RPT_ERROR, "Viewport has no active scene or view layer");
+    return nullptr;
+  }
+  BKE_view_layer_synced_ensure(*G_MAIN, scene, view_layer);
+  Base *base = BKE_view_layer_base_find(view_layer, ob);
+  if (base == nullptr) {
+    BKE_reportf(
+        reports, RPT_WARNING, "Object %s not in view layer %s", ob->id.name + 2, view_layer->name);
+  }
+  *r_scene = scene;
+  return base;
+}
+
+"""),
+    ("property_helper(screen, v3d, nullptr, ob, reports, &scene)",
+     "property_helper(screen, v3d, ob, reports, &scene)"),
 )
 
 
@@ -148,7 +222,7 @@ int main() {
 
 
 def test_the_overlay_only_differs_from_upstream_in_the_intended_hunks():
-    """Require the exact ray cast, selection and local view changes at the pin."""
+    """Keep the overlay limited to reviewed changes so an upstream bump is a re-copy."""
     upstream = next((p for p in UPSTREAM_CANDIDATES if p.exists()), None)
     if upstream is None and (ROOT / ".git").is_file() and shutil.which("git"):
         common = subprocess.check_output(

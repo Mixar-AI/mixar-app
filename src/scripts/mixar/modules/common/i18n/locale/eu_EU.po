@@ -6518,9 +6518,6 @@ msgstr "Fintutako maskara eta gida-maskara behar dira"
 msgid "SAM3 result does not overlap the original lasso"
 msgstr "SAM3 emaitza ez da jatorrizko lazoarekin gainjartzen"
 
-msgid "Mask Result"
-msgstr ""
-
 msgid "Cannot decode media preview"
 msgstr "Ezin da multimedia-aurrebista deskodetu"
 
@@ -6851,6 +6848,12 @@ msgstr "Fintzeak huts egin du — ez da krediturik erabili, saiatu berriro"
 msgid "Prompt refinement failed"
 msgstr "Gonbitaren fintzeak huts egin du"
 
+msgid "OK"
+msgstr "Ados"
+
+msgid "Failed after {attempts} attempts: {message}"
+msgstr "{attempts} saiakeraren ondoren huts egin du: {message}"
+
 msgid "Label extraction failed"
 msgstr "Etiketa-erauzketak huts egin du"
 
@@ -6904,12 +6907,6 @@ msgstr "Errore ezezaguna"
 
 msgid "Job failed: {error}"
 msgstr "Lanak huts egin du: {error}"
-
-msgid "OK"
-msgstr "Ados"
-
-msgid "Failed after {attempts} attempts: {message}"
-msgstr "{attempts} saiakeraren ondoren huts egin du: {message}"
 
 msgid "No completed SceneGen objects were returned"
 msgstr "Ez da SceneGen objektu osaturik itzuli"
@@ -14864,6 +14861,12 @@ msgstr "YCC:"
 msgid "Relative Path:"
 msgstr "Bide erlatiboa:"
 
+msgid "Use {name}"
+msgstr "Erabili {name}"
+
+msgid "No Images"
+msgstr "Ez dago irudirik"
+
 msgid "Open Image to Override Channel"
 msgstr "Ireki irudia kanala gainidazteko"
 
@@ -18984,12 +18987,6 @@ msgstr "UDIM atlas-segmentuen izena"
 msgid "Name of UDIM Atlas"
 msgstr "UDIM atlasaren izena"
 
-msgid "No Images"
-msgstr "Ez dago irudirik"
-
-msgid "Use {name}"
-msgstr "Erabili {name}"
-
 msgid "Brush Texture Generation"
 msgstr "Pintzel-testuraren sorkuntza"
 
@@ -20832,6 +20829,18 @@ msgstr "duela {count} e"
 msgid "Untitled chat"
 msgstr "Izenik gabeko txata"
 
+msgid "Checkpoints"
+msgstr "Leheneratze-puntuak"
+
+msgid "No checkpoint was saved for this turn. You won’t be able to revert it."
+msgstr ""
+
+msgid "Message not sent"
+msgstr "Mezua ez da bidali"
+
+msgid "Failed to send message"
+msgstr "Ezin izan da mezua bidali"
+
 msgid "Scene restored, but the conversation could not be rewound: {error}. The agent may still remember the undone turns."
 msgstr "Eszena leheneratu da, baina elkarrizketa ezin izan da atzera eraman: {error}. Agenteak desegindako txandak gogoratzen ditu oraindik."
 
@@ -20861,9 +20870,6 @@ msgstr "Agentea ez dago konektatuta"
 
 msgid "Failed to send input"
 msgstr "Ezin izan da sarrera bidali"
-
-msgid "Failed to send message"
-msgstr "Ezin izan da mezua bidali"
 
 msgid "I created “{scene}”. You can open it from Scene tabs."
 msgstr ""
@@ -21908,9 +21914,6 @@ msgstr "Txanda hau berriro aplikatu?"
 
 msgid "Reapply turns {first}–{last}?"
 msgstr "{first}–{last} txandak berriro aplikatu?"
-
-msgid "Checkpoints"
-msgstr "Leheneratze-puntuak"
 
 msgid "Revert or reapply turns of this chat"
 msgstr "Leheneratu edo aplikatu berriro txat honetako txandak"
@@ -23024,9 +23027,6 @@ msgstr ""
 
 msgid "The message box is full ({kb} KB). Shorten the draft, or send it and continue in the next message."
 msgstr ""
-
-msgid "Message not sent"
-msgstr "Mezua ez da bidali"
 
 msgid "Enter a render prompt. Mixie will use the current scene's depth as the guide."
 msgstr "Sartu errendatze-gonbit bat. Mixiek uneko eszenaren sakonera erabiliko du gida gisa."
@@ -26328,6 +26328,9 @@ msgstr ""
 msgid "File saved by newer Mixar version (%d.%d), some data may be lost"
 msgstr "Fitxategia Mixarren bertsio berriago batekin gorde da (%d.%d), datu batzuk gal daitezke"
 
+msgid "could not decode the undo step"
+msgstr ""
+
 msgid "nothing to undo in this tab"
 msgstr ""
 
@@ -26343,6 +26346,12 @@ msgstr ""
 msgid "the walk did not reach that step"
 msgstr ""
 
+msgid "could not open the undo step"
+msgstr ""
+
+msgid "a datablock that step edited no longer exists"
+msgstr ""
+
 msgid "another tab changed it since that step"
 msgstr ""
 
@@ -26350,6 +26359,12 @@ msgid "another tab has taken back its own change to it"
 msgstr ""
 
 msgid "this tab made it after that step and another tab uses it now"
+msgstr ""
+
+msgid "'{name}' is shared between tabs"
+msgstr ""
+
+msgid "'{name}' belongs to another tab"
 msgstr ""
 
 msgid "that step was recorded while per-tab undo was off (Edit > Undo Whole Document walks every tab)"
@@ -26374,15 +26389,6 @@ msgid "{name} ({why})"
 msgstr ""
 
 msgid "shared with another tab: {names} (Edit > Undo Whole Document walks every tab)"
-msgstr ""
-
-msgid "a datablock that step edited no longer exists"
-msgstr ""
-
-msgid "'{name}' is shared between tabs"
-msgstr ""
-
-msgid "'{name}' belongs to another tab"
 msgstr ""
 
 msgid "The file was saved by a newer version, open it with Mixar %s or later"
@@ -28893,6 +28899,9 @@ msgstr ""
 msgid "Undo waits for the render or bake running in '{tab}' (undoing now would cancel it)"
 msgstr ""
 
+msgid "Could not restore the undo step"
+msgstr ""
+
 msgid "Unavailable while this tab's agent works"
 msgstr ""
 
@@ -28908,10 +28917,148 @@ msgstr ""
 msgid "Step the whole document back one step, every tab at once, as the classic undo did (the Undo entry walks only this tab)"
 msgstr ""
 
+msgid "Could not save the undo step"
+msgstr ""
+
 msgid "Image '%s' is not a movie"
 msgstr ""
 
 msgid "Image '%s' failed to decode movie frame %d"
+msgstr ""
+
+msgid "Layer Collection"
+msgstr ""
+
+msgid "Layer collection"
+msgstr ""
+
+msgid "Collection this layer collection is wrapping"
+msgstr ""
+
+msgid "Name of this layer collection (same as its collection one)"
+msgstr ""
+
+msgid "Children"
+msgstr ""
+
+msgid "Layer collection children"
+msgstr ""
+
+msgid "rna_LayerCollection_children_lookupint"
+msgstr ""
+
+msgid "rna_LayerCollection_children_lookupstring"
+msgstr ""
+
+msgid "Exclude from View Layer"
+msgstr ""
+
+msgid "Exclude from view layer"
+msgstr ""
+
+msgid "Holdout"
+msgstr ""
+
+msgid "Mask out objects in collection from view layer"
+msgstr ""
+
+msgid "Indirect Only"
+msgstr ""
+
+msgid "Objects in collection only contribute indirectly (through shadows and reflections) in the view layer"
+msgstr ""
+
+msgid "Hide in Viewport"
+msgstr ""
+
+msgid "Temporarily hide in viewport"
+msgstr ""
+
+msgid "Whether this collection is visible for the view layer, take into account the collection parent"
+msgstr ""
+
+msgid "Layer Objects"
+msgstr ""
+
+msgid "Collections of objects"
+msgstr ""
+
+msgid "Active object for this layer"
+msgstr ""
+
+msgid "rna_iterator_listbase_end"
+msgstr ""
+
+msgid "rna_ViewLayer_objects_get"
+msgstr ""
+
+msgid "All the selected objects of this layer"
+msgstr ""
+
+msgid "Object Base"
+msgstr ""
+
+msgid "An object instance in a View Layer (currently never exposed in Python API)"
+msgstr ""
+
+msgid "Object this base links to"
+msgstr ""
+
+msgid "Object base selection state"
+msgstr ""
+
+msgid "View layer"
+msgstr ""
+
+msgid "Root of collections hierarchy of this view layer, its 'collection' pointer property is the same as the scene's master collection"
+msgstr ""
+
+msgid "Active Layer Collection"
+msgstr ""
+
+msgid "Active layer collection in this view layer's hierarchy"
+msgstr ""
+
+msgid "Objects"
+msgstr ""
+
+msgid "All the objects in this layer"
+msgstr ""
+
+msgid "Enable or disable rendering of this View Layer"
+msgstr ""
+
+msgid "Has export collections"
+msgstr ""
+
+msgid "At least one Collection in this View Layer has an exporter"
+msgstr ""
+
+msgid "Freestyle"
+msgstr ""
+
+msgid "Render stylized strokes in this Layer"
+msgstr ""
+
+msgid "Freestyle Settings"
+msgstr ""
+
+msgid "Grease Pencil"
+msgstr ""
+
+msgid "Deliver Grease Pencil render result in a separate pass"
+msgstr ""
+
+msgid "Dependency Graph"
+msgstr ""
+
+msgid "Dependencies in the scene data"
+msgstr ""
+
+msgid "Viewport does not belong to an active window"
+msgstr ""
+
+msgid "Viewport has no active scene or view layer"
 msgstr ""
 
 msgid "Card drawing requires the active region's draw callback"
@@ -30183,7 +30330,25 @@ msgstr "UI elementu biribilduen izkinen erradioa"
 msgid "Mixie Chat"
 msgstr "Mixie txata"
 
+msgid "KeyMapItem not found in KeyMap '%s'"
+msgstr ""
+
+msgid "KeyMap not found in KeyConfig '%s'"
+msgstr ""
+
+msgid "KeyConfig not found, it cannot be removed"
+msgstr ""
+
 msgid "context \"window\" has no event state (popups need an interactive window)"
+msgstr ""
+
+msgid "KeyConfig has been removed, this reference is no longer valid"
+msgstr ""
+
+msgid "KeyMap has been removed, this reference is no longer valid"
+msgstr ""
+
+msgid "KeyMapItem has been removed, this reference is no longer valid"
 msgstr ""
 
 msgid "Double-click injection requires event simulation"
@@ -30197,6 +30362,12 @@ msgstr "Jaregite-bideek kate ez-hutsak izan behar dute"
 
 msgid "Drop paths must be a nonempty JSON array"
 msgstr "Jaregite-bideek JSON matrize ez-hutsa izan behar dute"
+
+msgid "Draw Retention Statistics"
+msgstr ""
+
+msgid "Viewport sync counters as JSON"
+msgstr ""
 
 msgid "QA UI Dump"
 msgstr "QA interfazearen iraulketa"
@@ -30284,6 +30455,9 @@ msgstr "Ezin da mixar fitxategia gorde, \"%s\" bidea ez da idazgarria"
 
 msgid "Cannot save mixar file, path \"%s\" is a directory"
 msgstr "Ezin da mixar fitxategia gorde, \"%s\" bidea direktorio bat da"
+
+msgid "Failed to write blendfile"
+msgstr ""
 
 msgid "Mixar will start next time as it is now."
 msgstr "Mixar hurrengoan orain dagoen bezala abiatuko da."
@@ -30377,3 +30551,6 @@ msgstr "macOS bertsio berrienera eguneratzeak Mixarren euskarria hobetu dezake"
 msgctxt "WindowManager"
 msgid "Mixar will now close."
 msgstr "Mixar orain itxiko da."
+
+msgid "Could not save new paint for image '%s'"
+msgstr ""

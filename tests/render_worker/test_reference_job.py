@@ -23,7 +23,12 @@ from mixar.modules.common.render_worker import reference_job, worker_jobs
 def fake(monkeypatch, tmp_path):
     bpy = MagicMock(name="bpy")
     calls = []
-    bpy.ops.wm.open_mainfile.side_effect = lambda **kw: calls.append(("open", kw))
+
+    def open_file(**kw):
+        calls.append(("open", kw))
+        return {"FINISHED"}
+
+    bpy.ops.wm.open_mainfile.side_effect = open_file
     bpy.ops.wm.save_as_mainfile.side_effect = lambda **kw: calls.append(("save_as", kw))
     monkeypatch.setattr(reference_job, "bpy", bpy)
     monkeypatch.setattr(worker_jobs, "bpy", bpy)
@@ -57,6 +62,18 @@ def test_an_unreadable_reference_is_a_fixed_code(fake):
     outcome = worker_jobs.run(_job(fake, "inspect"))
     result = json.load(open(outcome["out"]))
     assert result["error"]["code"] == "reference_unreadable" and fake.path not in json.dumps(result)
+
+
+def test_cancelled_open_never_renders_the_previous_document(fake, monkeypatch):
+    fake.bpy.ops.wm.open_mainfile.side_effect = None
+    fake.bpy.ops.wm.open_mainfile.return_value = {"CANCELLED"}
+    view = MagicMock()
+    monkeypatch.setattr(reference_job, "_view", view)
+    outcome = worker_jobs.run(_job(fake, "view"))
+    result = json.load(open(outcome["out"]))
+    assert result["error"]["code"] == "reference_unreadable"
+    assert "not enough memory" in result["error"]["message"]  # A failed allocation cancels the open.
+    view.assert_not_called()
 
 
 def test_the_crash_hook_fires_after_the_reference_is_open(fake, monkeypatch):

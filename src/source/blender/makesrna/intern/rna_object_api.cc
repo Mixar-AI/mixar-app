@@ -234,34 +234,37 @@ static bool rna_Object_indirect_only_get(Object *ob, bContext *C, PointerRNA *vi
 
 static Base *rna_Object_local_view_property_helper(bScreen *screen,
                                                    View3D *v3d,
-                                                   ViewLayer *view_layer,
                                                    Object *ob,
                                                    ReportList *reports,
                                                    Scene **r_scene)
 {
-  wmWindow *win = nullptr;
+  /* A saved workspace can retain local view after its screen leaves the window. */
+  wmWindowManager *wm = G_MAIN ? G_MAIN->wm.first() : nullptr;
+  wmWindow *win = screen && wm ? ED_screen_window_find(screen, wm) : nullptr;
+  if (!win || !v3d ||
+      !ED_screen_area_find_with_spacedata(screen, reinterpret_cast<SpaceLink *>(v3d), false))
+  {
+    BKE_report(reports, RPT_ERROR, "Viewport does not belong to an active window");
+    return nullptr;
+  }
   if (v3d->localvd == nullptr) {
     BKE_report(reports, RPT_ERROR, "Viewport not in local view");
     return nullptr;
   }
 
-  if (view_layer == nullptr) {
-    win = ED_screen_window_find(screen, G_MAIN->wm.first());
-    view_layer = WM_window_get_active_view_layer(win);
+  Scene *scene = WM_window_get_active_scene(win);
+  ViewLayer *view_layer = WM_window_get_active_view_layer(win);
+  if (!scene || !view_layer) {
+    BKE_report(reports, RPT_ERROR, "Viewport has no active scene or view layer");
+    return nullptr;
   }
-
-  /* FIXME Using G_MAIN is weak, but should work in practice given current context (code already
-   * relies on 'G_MAIN data'). */
-  BKE_view_layer_synced_ensure(
-      *G_MAIN, win ? WM_window_get_active_scene(win) : nullptr, view_layer);
+  BKE_view_layer_synced_ensure(*G_MAIN, scene, view_layer);
   Base *base = BKE_view_layer_base_find(view_layer, ob);
   if (base == nullptr) {
     BKE_reportf(
         reports, RPT_WARNING, "Object %s not in view layer %s", ob->id.name + 2, view_layer->name);
   }
-  if (r_scene != nullptr && win != nullptr) {
-    *r_scene = win->scene;
-  }
+  *r_scene = scene;
   return base;
 }
 
@@ -283,7 +286,7 @@ static void rna_Object_local_view_set(Object *ob,
   bScreen *screen = id_cast<bScreen *>(v3d_ptr->owner_id);
   View3D *v3d = static_cast<View3D *>(v3d_ptr->data);
   Scene *scene;
-  Base *base = rna_Object_local_view_property_helper(screen, v3d, nullptr, ob, reports, &scene);
+  Base *base = rna_Object_local_view_property_helper(screen, v3d, ob, reports, &scene);
   if (base == nullptr) {
     return; /* Error reported. */
   }

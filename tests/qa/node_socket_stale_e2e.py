@@ -198,7 +198,11 @@ def _valid(key, mat, nt):
     other = nt.nodes.new('ShaderNodeBsdfPrincipled')
     sock = node.inputs['Base Color']
     color = sock.default_value
+    import gc
+    held = [nt.nodes[other.name], other.inputs, other.inputs[0], other.inputs[0].default_value]
     nt.nodes.remove(other)
+    del other, held
+    gc.collect()
     sock.default_value = want
     got = tuple(round(v, 4) for v in node.inputs['Base Color'].default_value)
     color[3] = 0.5

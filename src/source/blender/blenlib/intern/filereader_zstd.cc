@@ -1,4 +1,5 @@
 /* SPDX-FileCopyrightText: 2021 Blender Authors
+ * SPDX-FileCopyrightText: 2026 Adeveda Enterprises Private Limited
  *
  * SPDX-License-Identifier: GPL-2.0-or-later */
 
@@ -87,7 +88,7 @@ static bool zstd_read_seek_table(ZstdReader *zstd)
   /* Each frame has either 2 or 3 uint32_t, and after that we have
    * frames_num, flags and magic for another 9 bytes. */
   const uint64_t expected_frame_length = uint64_t(frames_num) * (has_checksums ? 12 : 8) + 9;
-  if (expected_frame_length > UINT32_MAX) {
+  if (frames_num == 0 || expected_frame_length > UINT32_MAX) {
     return false;
   }
   /* The frame starts with another magic number and its length, but these
@@ -115,15 +116,18 @@ static bool zstd_read_seek_table(ZstdReader *zstd)
 
   size_t compressed_ofs = 0;
   size_t uncompressed_ofs = 0;
-  bool complete = true;
-  for (int i = 0; i < frames_num; i++) {
+  /* A partial table must never reach the frame lookup, even if its prefix
+   * already accounts for all compressed bytes. */
+  uint32_t i = 0;
+  for (; i < frames_num; i++) {
     uint32_t compressed_size, uncompressed_size;
-    if (!zstd_read_u32(base, &compressed_size) || !zstd_read_u32(base, &uncompressed_size)) {
-      complete = false;
+    if (!zstd->seek.compressed_ofs || !zstd->seek.uncompressed_ofs ||
+        !zstd_read_u32(base, &compressed_size) || compressed_size < 8 ||
+        !zstd_read_u32(base, &uncompressed_size))
+    {
       break;
     }
     if (has_checksums && base->seek(base, 4, SEEK_CUR) < 0) {
-      complete = false;
       break;
     }
     zstd->seek.compressed_ofs[i] = compressed_ofs;
@@ -131,18 +135,18 @@ static bool zstd_read_seek_table(ZstdReader *zstd)
     compressed_ofs += compressed_size;
     uncompressed_ofs += uncompressed_size;
   }
-  zstd->seek.compressed_ofs[frames_num] = compressed_ofs;
-  zstd->seek.uncompressed_ofs[frames_num] = uncompressed_ofs;
-
   /* Seek to the end of the previous frame for the following #BHead frame detection. */
-  if (!complete || seek_frame_start != compressed_ofs ||
-      base->seek(base, seek_frame_start, SEEK_SET) < 0)
+  if (i != frames_num || size_t(seek_frame_start) != compressed_ofs ||
+      base->seek(base, seek_frame_start, SEEK_SET) != seek_frame_start)
   {
-    MEM_delete(zstd->seek.compressed_ofs);
-    MEM_delete(zstd->seek.uncompressed_ofs);
+    MEM_SAFE_DELETE(zstd->seek.compressed_ofs);
+    MEM_SAFE_DELETE(zstd->seek.uncompressed_ofs);
     memset(&zstd->seek, 0, sizeof(zstd->seek));
     return false;
   }
+
+  zstd->seek.compressed_ofs[frames_num] = compressed_ofs;
+  zstd->seek.uncompressed_ofs[frames_num] = uncompressed_ofs;
 
   zstd->seek.cached_frame = -1;
 
@@ -195,6 +199,7 @@ static const char *zstd_ensure_cache(ZstdReader *zstd, int frame, bool small_rea
   const bool sequential = small_read && zstd->seek.cached_frame >= 0 &&
                           frame == zstd->seek.cached_frame + 1;
   /* Cached frame doesn't match, so discard it and cache the wanted one instead. */
+  zstd->seek.cached_frame = -1;
   MEM_SAFE_DELETE(zstd->seek.cached_content);
   zstd->seek.cached_frame = -1;
 
@@ -221,18 +226,20 @@ static const char *zstd_ensure_cache(ZstdReader *zstd, int frame, bool small_rea
   mixar_open::Timer frame_timer(mixar_open::ZstdSerial);
   char *uncompressed_data = MEM_new_array_uninitialized<char>(uncompressed_size, __func__);
   char *compressed_data = MEM_new_array_uninitialized<char>(compressed_size, __func__);
-  if (zstd->base->seek(zstd->base, zstd->seek.compressed_ofs[frame], SEEK_SET) < 0 ||
-      zstd->base->read(zstd->base, compressed_data, compressed_size) < compressed_size)
+  const off64_t start = zstd->seek.compressed_ofs[frame];
+  if (!uncompressed_data || !compressed_data ||
+      zstd->base->seek(zstd->base, start, SEEK_SET) != start ||
+      zstd->base->read(zstd->base, compressed_data, compressed_size) != int64_t(compressed_size))
   {
-    MEM_delete(compressed_data);
-    MEM_delete(uncompressed_data);
+    MEM_SAFE_DELETE(compressed_data);
+    MEM_SAFE_DELETE(uncompressed_data);
     return nullptr;
   }
 
   size_t res = ZSTD_decompressDCtx(
       zstd->ctx, uncompressed_data, uncompressed_size, compressed_data, compressed_size);
   MEM_delete(compressed_data);
-  if (ZSTD_isError(res) || res < uncompressed_size) {
+  if (ZSTD_isError(res) || res != uncompressed_size) {
     MEM_delete(uncompressed_data);
     return nullptr;
   }
@@ -249,7 +256,12 @@ static int64_t zstd_read_seekable(FileReader *reader, void *buffer, size_t size)
   ZstdReader *zstd = reinterpret_cast<ZstdReader *>(reader);
 
   ZstdBatch batch;
-  size_t end_offset = zstd->reader.offset + size, read_len = 0;
+  const size_t length = zstd->seek.uncompressed_ofs[zstd->seek.frames_num];
+  if (!buffer || size_t(reader->offset) >= length) {
+    return 0;
+  }
+  const size_t end_offset = reader->offset + std::min(size, length - size_t(reader->offset));
+  size_t read_len = 0;
   while (zstd->reader.offset < end_offset) {
     int frame = zstd_frame_from_pos(zstd, zstd->reader.offset);
     if (frame < 0) {
@@ -293,33 +305,37 @@ static int64_t zstd_read_seekable(FileReader *reader, void *buffer, size_t size)
 static off64_t zstd_seek(FileReader *reader, off64_t offset, int whence)
 {
   ZstdReader *zstd = reinterpret_cast<ZstdReader *>(reader);
-  off64_t new_pos;
-  if (whence == SEEK_SET) {
-    new_pos = offset;
+  const off64_t length = zstd->seek.uncompressed_ofs[zstd->seek.frames_num];
+  off64_t origin = 0;
+  if (whence == SEEK_END) {
+    origin = length;
   }
-  else if (whence == SEEK_END) {
-    new_pos = zstd->seek.uncompressed_ofs[zstd->seek.frames_num] + offset;
+  else if (whence == SEEK_CUR) {
+    origin = reader->offset;
   }
-  else {
-    new_pos = zstd->reader.offset + offset;
-  }
-
-  if (new_pos < 0 || new_pos > zstd->seek.uncompressed_ofs[zstd->seek.frames_num]) {
+  else if (whence != SEEK_SET) {
     return -1;
   }
-  zstd->reader.offset = new_pos;
+
+  if (offset < -origin || offset > length - origin) {
+    return -1;
+  }
+  reader->offset = origin + offset;
   return zstd->reader.offset;
 }
 
 static int64_t zstd_read(FileReader *reader, void *buffer, size_t size)
 {
   ZstdReader *zstd = reinterpret_cast<ZstdReader *>(reader);
+  if (!buffer) {
+    return 0;
+  }
   ZSTD_outBuffer output = {buffer, size, 0};
 
   while (output.pos < output.size) {
     if (zstd->in_buf.pos == zstd->in_buf.size) {
       /* Ran out of buffered input data, read some more. */
-      zstd->in_buf.pos = 0;
+      zstd->in_buf.pos = zstd->in_buf.size = 0;
       int64_t readsize = zstd->base->read(
           zstd->base, const_cast<void *>(zstd->in_buf.src), zstd->in_buf_max_size);
 
@@ -368,7 +384,16 @@ FileReader *BLI_filereader_new_zstd(FileReader *base)
 {
   ZstdReader *zstd = MEM_new_zeroed<ZstdReader>(__func__);
 
+  if (!zstd) {
+    base->close(base);
+    return nullptr;
+  }
   zstd->ctx = ZSTD_createDCtx();
+  if (!zstd->ctx) {
+    base->close(base);
+    MEM_delete(zstd);
+    return nullptr;
+  }
   zstd->base = base;
 
   if (zstd_read_seek_table(zstd)) {
@@ -384,6 +409,12 @@ FileReader *BLI_filereader_new_zstd(FileReader *base)
     zstd->in_buf_max_size = ZSTD_DStreamInSize();
     zstd->in_buf.src = MEM_new_array_uninitialized<std::byte>(zstd->in_buf_max_size,
                                                               "zstd in buf");
+    if (!zstd->in_buf.src) {
+      ZSTD_freeDCtx(zstd->ctx);
+      base->close(base);
+      MEM_delete(zstd);
+      return nullptr;
+    }
     zstd->in_buf.size = zstd->in_buf_max_size;
     /* This signals that the buffer has run out,
      * which will make the read function refill it on the first call. */
@@ -392,7 +423,10 @@ FileReader *BLI_filereader_new_zstd(FileReader *base)
   zstd->reader.close = zstd_close;
 
   /* Rewind after the seek table check so that zstd_read starts at the file's start. */
-  zstd->base->seek(zstd->base, 0, SEEK_SET);
+  if (base->seek(base, 0, SEEK_SET) != 0) {
+    zstd_close(&zstd->reader);
+    return nullptr;
+  }
 
   return reinterpret_cast<FileReader *>(zstd);
 }

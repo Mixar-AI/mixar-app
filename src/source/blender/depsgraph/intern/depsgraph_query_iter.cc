@@ -1,4 +1,5 @@
 /* SPDX-FileCopyrightText: 2017 Blender Authors
+ * SPDX-FileCopyrightText: 2026 Adeveda Enterprises Private Limited
  *
  * SPDX-License-Identifier: GPL-2.0-or-later */
 
@@ -424,6 +425,14 @@ bool evil::DEG_iterator_temp_object_from_dupli(const Object *dupli_parent,
                                                bke::ObjectRuntime *r_temp_runtime)
 {
   *r_temp_object = dna::shallow_copy(*dupli->ob);
+  /* MIXAR-2307 begin */
+  /* `id.py_instance` is a counted reference to the Python wrapper of the instanced object, and this
+   * copy does not own one. `inst.object` handed out that wrapper instead of one for this instance,
+   * or, once a depsgraph update had invalidated it, dropped the reference: the wrapper was freed
+   * under its owners and Python crashed later (mixar-backend#2307). Start without a wrapper, as
+   * #BKE_object_replace_data_on_shallow_copy below already does when the data is replaced. */
+  r_temp_object->id.py_instance = nullptr;
+  /* MIXAR-2307 end */
   r_temp_object->runtime = r_temp_runtime;
   *r_temp_object->runtime = *dupli->ob->runtime;
 

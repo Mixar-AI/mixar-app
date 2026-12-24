@@ -5,7 +5,7 @@
 """No-credit Windows glass regression against an isolated running Dev QA app.
 
 Set QA_HARNESS, MIXAR_QA_PORT and QA_SCENARIO_OUT, then run with Python that
-has numpy and Pillow. The app must be visible on the desktop. Capture the OS
+has Pillow. The app must be visible on the desktop. Capture the OS
 composite: Blender's framebuffer screenshot cannot prove native transparency.
 
 The real viewport draws equal-amplitude 64px and 8px bands. A dark tint dims

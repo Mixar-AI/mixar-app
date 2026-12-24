@@ -6518,9 +6518,6 @@ msgstr "ശുദ്ധീകരിച്ച മാസ്കും ഗൈഡ് 
 msgid "SAM3 result does not overlap the original lasso"
 msgstr "SAM3 ഫലം യഥാർത്ഥ ലാസോയുമായി ഓവർലാപ്പ് ചെയ്യുന്നില്ല"
 
-msgid "Mask Result"
-msgstr ""
-
 msgid "Cannot decode media preview"
 msgstr "മീഡിയ പ്രിവ്യൂ ഡീകോഡ് ചെയ്യാനാകില്ല"
 
@@ -6851,6 +6848,12 @@ msgstr "ശുദ്ധീകരണം പരാജയപ്പെട്ടു �
 msgid "Prompt refinement failed"
 msgstr "പ്രോംപ്റ്റ് ശുദ്ധീകരണം പരാജയപ്പെട്ടു"
 
+msgid "OK"
+msgstr "ശരി"
+
+msgid "Failed after {attempts} attempts: {message}"
+msgstr "{attempts} ശ്രമങ്ങൾക്ക് ശേഷം പരാജയപ്പെട്ടു: {message}"
+
 msgid "Label extraction failed"
 msgstr "ലേബൽ വേർതിരിക്കൽ പരാജയപ്പെട്ടു"
 
@@ -6904,12 +6907,6 @@ msgstr "അജ്ഞാത പിശക്"
 
 msgid "Job failed: {error}"
 msgstr "ജോലി പരാജയപ്പെട്ടു: {error}"
-
-msgid "OK"
-msgstr "ശരി"
-
-msgid "Failed after {attempts} attempts: {message}"
-msgstr "{attempts} ശ്രമങ്ങൾക്ക് ശേഷം പരാജയപ്പെട്ടു: {message}"
 
 msgid "No completed SceneGen objects were returned"
 msgstr "പൂർത്തിയായ SceneGen ഒബ്ജക്റ്റുകൾ ഒന്നും തിരിച്ചുനൽകിയില്ല"
@@ -14864,6 +14861,12 @@ msgstr "YCC:"
 msgid "Relative Path:"
 msgstr "ആപേക്ഷിക പാത:"
 
+msgid "Use {name}"
+msgstr "{name} ഉപയോഗിക്കുക"
+
+msgid "No Images"
+msgstr "ചിത്രങ്ങളില്ല"
+
 msgid "Open Image to Override Channel"
 msgstr "ചാനൽ ഓവർറൈഡ് ചെയ്യാൻ ചിത്രം തുറക്കുക"
 
@@ -18984,12 +18987,6 @@ msgstr "UDIM അറ്റ്ലസ് സെഗ്മെന്റുകളുട
 msgid "Name of UDIM Atlas"
 msgstr "UDIM അറ്റ്ലസിന്റെ പേര്"
 
-msgid "No Images"
-msgstr "ചിത്രങ്ങളില്ല"
-
-msgid "Use {name}"
-msgstr "{name} ഉപയോഗിക്കുക"
-
 msgid "Brush Texture Generation"
 msgstr "ബ്രഷ് ടെക്സ്ചർ ജനറേഷൻ"
 
@@ -20832,6 +20829,18 @@ msgstr "{count}ദി മുമ്പ്"
 msgid "Untitled chat"
 msgstr "പേരില്ലാത്ത ചാറ്റ്"
 
+msgid "Checkpoints"
+msgstr "ചെക്ക്പോയിന്റുകൾ"
+
+msgid "No checkpoint was saved for this turn. You won’t be able to revert it."
+msgstr ""
+
+msgid "Message not sent"
+msgstr "സന്ദേശം അയച്ചില്ല"
+
+msgid "Failed to send message"
+msgstr "സന്ദേശം അയയ്ക്കാനായില്ല"
+
 msgid "Scene restored, but the conversation could not be rewound: {error}. The agent may still remember the undone turns."
 msgstr "സീൻ പുനഃസ്ഥാപിച്ചു, പക്ഷേ സംഭാഷണം പിന്നോട്ട് നീക്കാനായില്ല: {error}. പഴയപടിയാക്കിയ ടേണുകൾ ഏജന്റ് ഇപ്പോഴും ഓർത്തേക്കാം."
 
@@ -20861,9 +20870,6 @@ msgstr "ഏജന്റ് ബന്ധിപ്പിച്ചിട്ടി�
 
 msgid "Failed to send input"
 msgstr "ഇൻപുട്ട് അയയ്ക്കാനായില്ല"
-
-msgid "Failed to send message"
-msgstr "സന്ദേശം അയയ്ക്കാനായില്ല"
 
 msgid "I created “{scene}”. You can open it from Scene tabs."
 msgstr ""
@@ -21908,9 +21914,6 @@ msgstr "ഈ ടേൺ വീണ്ടും പ്രയോഗിക്കണോ
 
 msgid "Reapply turns {first}–{last}?"
 msgstr "ടേണുകൾ {first}–{last} വീണ്ടും പ്രയോഗിക്കണോ?"
-
-msgid "Checkpoints"
-msgstr "ചെക്ക്പോയിന്റുകൾ"
 
 msgid "Revert or reapply turns of this chat"
 msgstr "ഈ ചാറ്റിന്റെ ടേണുകൾ പിൻവലിക്കുകയോ വീണ്ടും പ്രയോഗിക്കുകയോ ചെയ്യുക"
@@ -23024,9 +23027,6 @@ msgstr ""
 
 msgid "The message box is full ({kb} KB). Shorten the draft, or send it and continue in the next message."
 msgstr ""
-
-msgid "Message not sent"
-msgstr "സന്ദേശം അയച്ചില്ല"
 
 msgid "Enter a render prompt. Mixie will use the current scene's depth as the guide."
 msgstr "ഒരു റെൻഡർ പ്രോംപ്റ്റ് നൽകുക. നിലവിലെ സീനിന്റെ ഡെപ്ത് Mixie മാർഗ്ഗമായി ഉപയോഗിക്കും."
@@ -26328,6 +26328,9 @@ msgstr ""
 msgid "File saved by newer Mixar version (%d.%d), some data may be lost"
 msgstr "പുതിയ Mixar പതിപ്പ് (%d.%d) സംരക്ഷിച്ച ഫയൽ, ചില ഡാറ്റ നഷ്ടപ്പെട്ടേക്കാം"
 
+msgid "could not decode the undo step"
+msgstr ""
+
 msgid "nothing to undo in this tab"
 msgstr ""
 
@@ -26343,6 +26346,12 @@ msgstr ""
 msgid "the walk did not reach that step"
 msgstr ""
 
+msgid "could not open the undo step"
+msgstr ""
+
+msgid "a datablock that step edited no longer exists"
+msgstr ""
+
 msgid "another tab changed it since that step"
 msgstr ""
 
@@ -26350,6 +26359,12 @@ msgid "another tab has taken back its own change to it"
 msgstr ""
 
 msgid "this tab made it after that step and another tab uses it now"
+msgstr ""
+
+msgid "'{name}' is shared between tabs"
+msgstr ""
+
+msgid "'{name}' belongs to another tab"
 msgstr ""
 
 msgid "that step was recorded while per-tab undo was off (Edit > Undo Whole Document walks every tab)"
@@ -26374,15 +26389,6 @@ msgid "{name} ({why})"
 msgstr ""
 
 msgid "shared with another tab: {names} (Edit > Undo Whole Document walks every tab)"
-msgstr ""
-
-msgid "a datablock that step edited no longer exists"
-msgstr ""
-
-msgid "'{name}' is shared between tabs"
-msgstr ""
-
-msgid "'{name}' belongs to another tab"
 msgstr ""
 
 msgid "The file was saved by a newer version, open it with Mixar %s or later"
@@ -28893,6 +28899,9 @@ msgstr ""
 msgid "Undo waits for the render or bake running in '{tab}' (undoing now would cancel it)"
 msgstr ""
 
+msgid "Could not restore the undo step"
+msgstr ""
+
 msgid "Unavailable while this tab's agent works"
 msgstr ""
 
@@ -28908,10 +28917,148 @@ msgstr ""
 msgid "Step the whole document back one step, every tab at once, as the classic undo did (the Undo entry walks only this tab)"
 msgstr ""
 
+msgid "Could not save the undo step"
+msgstr ""
+
 msgid "Image '%s' is not a movie"
 msgstr ""
 
 msgid "Image '%s' failed to decode movie frame %d"
+msgstr ""
+
+msgid "Layer Collection"
+msgstr ""
+
+msgid "Layer collection"
+msgstr ""
+
+msgid "Collection this layer collection is wrapping"
+msgstr ""
+
+msgid "Name of this layer collection (same as its collection one)"
+msgstr ""
+
+msgid "Children"
+msgstr ""
+
+msgid "Layer collection children"
+msgstr ""
+
+msgid "rna_LayerCollection_children_lookupint"
+msgstr ""
+
+msgid "rna_LayerCollection_children_lookupstring"
+msgstr ""
+
+msgid "Exclude from View Layer"
+msgstr ""
+
+msgid "Exclude from view layer"
+msgstr ""
+
+msgid "Holdout"
+msgstr ""
+
+msgid "Mask out objects in collection from view layer"
+msgstr ""
+
+msgid "Indirect Only"
+msgstr ""
+
+msgid "Objects in collection only contribute indirectly (through shadows and reflections) in the view layer"
+msgstr ""
+
+msgid "Hide in Viewport"
+msgstr ""
+
+msgid "Temporarily hide in viewport"
+msgstr ""
+
+msgid "Whether this collection is visible for the view layer, take into account the collection parent"
+msgstr ""
+
+msgid "Layer Objects"
+msgstr ""
+
+msgid "Collections of objects"
+msgstr ""
+
+msgid "Active object for this layer"
+msgstr ""
+
+msgid "rna_iterator_listbase_end"
+msgstr ""
+
+msgid "rna_ViewLayer_objects_get"
+msgstr ""
+
+msgid "All the selected objects of this layer"
+msgstr ""
+
+msgid "Object Base"
+msgstr ""
+
+msgid "An object instance in a View Layer (currently never exposed in Python API)"
+msgstr ""
+
+msgid "Object this base links to"
+msgstr ""
+
+msgid "Object base selection state"
+msgstr ""
+
+msgid "View layer"
+msgstr ""
+
+msgid "Root of collections hierarchy of this view layer, its 'collection' pointer property is the same as the scene's master collection"
+msgstr ""
+
+msgid "Active Layer Collection"
+msgstr ""
+
+msgid "Active layer collection in this view layer's hierarchy"
+msgstr ""
+
+msgid "Objects"
+msgstr ""
+
+msgid "All the objects in this layer"
+msgstr ""
+
+msgid "Enable or disable rendering of this View Layer"
+msgstr ""
+
+msgid "Has export collections"
+msgstr ""
+
+msgid "At least one Collection in this View Layer has an exporter"
+msgstr ""
+
+msgid "Freestyle"
+msgstr ""
+
+msgid "Render stylized strokes in this Layer"
+msgstr ""
+
+msgid "Freestyle Settings"
+msgstr ""
+
+msgid "Grease Pencil"
+msgstr ""
+
+msgid "Deliver Grease Pencil render result in a separate pass"
+msgstr ""
+
+msgid "Dependency Graph"
+msgstr ""
+
+msgid "Dependencies in the scene data"
+msgstr ""
+
+msgid "Viewport does not belong to an active window"
+msgstr ""
+
+msgid "Viewport has no active scene or view layer"
 msgstr ""
 
 msgid "Card drawing requires the active region's draw callback"
@@ -30183,7 +30330,25 @@ msgstr "വൃത്താകൃതി UI ഘടകങ്ങളുടെ കോ�
 msgid "Mixie Chat"
 msgstr "Mixie ചാറ്റ്"
 
+msgid "KeyMapItem not found in KeyMap '%s'"
+msgstr ""
+
+msgid "KeyMap not found in KeyConfig '%s'"
+msgstr ""
+
+msgid "KeyConfig not found, it cannot be removed"
+msgstr ""
+
 msgid "context \"window\" has no event state (popups need an interactive window)"
+msgstr ""
+
+msgid "KeyConfig has been removed, this reference is no longer valid"
+msgstr ""
+
+msgid "KeyMap has been removed, this reference is no longer valid"
+msgstr ""
+
+msgid "KeyMapItem has been removed, this reference is no longer valid"
 msgstr ""
 
 msgid "Double-click injection requires event simulation"
@@ -30197,6 +30362,12 @@ msgstr "ഡ്രോപ്പ് പാതകൾ ശൂന്യമല്ലാ�
 
 msgid "Drop paths must be a nonempty JSON array"
 msgstr "ഡ്രോപ്പ് പാതകൾ ശൂന്യമല്ലാത്ത JSON അറേ ആയിരിക്കണം"
+
+msgid "Draw Retention Statistics"
+msgstr ""
+
+msgid "Viewport sync counters as JSON"
+msgstr ""
 
 msgid "QA UI Dump"
 msgstr "QA UI ഡമ്പ്"
@@ -30284,6 +30455,9 @@ msgstr "mixar ഫയൽ സംരക്ഷിക്കാനാകില്ല, 
 
 msgid "Cannot save mixar file, path \"%s\" is a directory"
 msgstr "mixar ഫയൽ സംരക്ഷിക്കാനാകില്ല, പാത \"%s\" ഒരു ഡയറക്ടറിയാണ്"
+
+msgid "Failed to write blendfile"
+msgstr ""
 
 msgid "Mixar will start next time as it is now."
 msgstr "Mixar അടുത്ത തവണ ഇപ്പോഴുള്ളതുപോലെ ആരംഭിക്കും."
@@ -30377,3 +30551,6 @@ msgstr "ഏറ്റവും പുതിയ macOS പതിപ്പിലേ�
 msgctxt "WindowManager"
 msgid "Mixar will now close."
 msgstr "Mixar ഇപ്പോൾ അടയ്ക്കും."
+
+msgid "Could not save new paint for image '%s'"
+msgstr ""
