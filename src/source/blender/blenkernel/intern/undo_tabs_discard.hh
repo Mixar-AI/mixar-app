@@ -15,17 +15,54 @@ static void undosys_tab_discard_redo(UndoStack *ustack,
    * group or the incoming mode edit. Below it they go with the dead branch.
    * Visit newest first so a memfile always merges into a surviving successor.
    * A surviving mode step already skips retired files when finding its base. */
-  bool discarded = false;
-  for (UndoStep *it = last, *prev; it && it != stands; it = prev) {
-    prev = it->prev;
+  UndoStep *oldest = nullptr;
+  for (UndoStep *it = last; it && it != stands; it = it->prev) {
     if (it->mixar_tab_uid != tab) {
       continue;
     }
-    discarded |= !it->skip;
-    if (!discarded) {
+    if (oldest || !it->skip) {
+      it->mixar_abandoned = true;
+      oldest = it;
+    }
+  }
+  if (!oldest) {
+    return;
+  }
+
+  /* A foreign memfile still contains the tab's discarded state. Its position
+   * is a boundary for the next tab undo, never a new step of that tab. Also
+   * cover an implicit cursor at the old tip. A snapshot explicitly standing
+   * on a surviving step already has the right predecessor. */
+  UndoStep *anchor = nullptr;
+  bool visible = false;
+  for (UndoStep *it = oldest; it != last->next; it = it->next) {
+    if (it->mixar_abandoned) {
+      visible |= !it->skip;
       continue;
     }
-    it->mixar_abandoned = true;
+    if (it->mixar_tab_uid == tab || !visible) {
+      continue;
+    }
+    if (it->type == BKE_UNDOSYS_TYPE_MEMFILE) {
+      anchor = it;
+    }
+    if (anchor) {
+      if (!it->mixar_cursors) {
+        it->mixar_cursors = MEM_new<TabCursors>(__func__);
+      }
+      auto *snapshot = static_cast<TabCursors *>(it->mixar_cursors);
+      UndoStep **cursor = snapshot->lookup_ptr(tab);
+      if (!cursor || (*cursor)->mixar_abandoned) {
+        snapshot->add_overwrite(tab, anchor);
+      }
+    }
+  }
+
+  for (UndoStep *it = last, *prev; it && it != stands; it = prev) {
+    prev = it->prev;
+    if (!it->mixar_abandoned) {
+      continue;
+    }
     if (it->next) {
       /* Removing a separator must not splice accumulating stroke runs or
        * permit a reader shortcut across a full reload barrier. */

@@ -64,6 +64,7 @@ struct UndoStep {
   unsigned mixar_tab_uid = 1;
   bool skip = false, mixar_abandoned = false, mixar_last_translation = false, mixar_live_batch = false;
   UndoStep *next = nullptr;
+  void *mixar_cursors = nullptr;
   bool mixar_break_before = false, use_old_bmain_data = true, mixar_mode_barrier = false;
 };
 struct UndoStack {
@@ -76,7 +77,9 @@ void *G_MAIN = nullptr;
 ID object;
 UndoRefID ref{&object, "OBCube"};
 UndoStep *cursor = nullptr;
+template<class T> T *MEM_new(const char *) {return new T;}
 struct TabCursors {
+  UndoStep **lookup_ptr(unsigned){return nullptr;}
   void add_overwrite(unsigned, UndoStep *value) {cursor = value;}
   void remove(unsigned) {cursor = nullptr;}
 } cursors;
@@ -288,5 +291,127 @@ int main() {
     bytes[size+offsetof(ID,name)+2] = 'X';
     assert(!check()); // Same UID, another name.
   }
+}
+""")
+
+
+def test_document_snapshot_of_discarded_cursor(tmp_path):
+    """Restore the foreign snapshot, then use the real tab undo target selection."""
+    function = runpy.run_path(str(ROOT / "tests/test_outliner_delta.py"))["function"]
+    discard = (KERNEL / "undo_tabs_discard.hh").read_text().split("/* BM_log_entry_drop")[0]
+    discard = discard[discard.index("static void"):]
+    native(tmp_path, r"""
+#include <cassert>
+#include <cstdint>
+#include <map>
+#include <set>
+#include <string>
+#include <vector>
+#define RPT_(s) s
+constexpr int UNDO_TAB_DOCUMENT = 0, UNDOTYPE_FLAG_DECODE_ACTIVE_STEP = 1, STEP_UNDO = -1;
+struct Type {int flags=0;} file;
+Type *BKE_UNDOSYS_TYPE_MEMFILE=&file;
+struct bContext {};
+template<typename T> T *MEM_new(const char *) {return new T;}
+template<typename T> struct Set : std::set<T> {
+  void add(T x){this->insert(x);}
+  bool is_empty(){return this->empty();}
+};
+template<typename T> struct Vector : std::vector<T> {using std::vector<T>::vector; void append(T x){this->push_back(x);}};
+struct UndoStep {
+  unsigned mixar_tab_uid;
+  int x;
+  UndoStep *prev=nullptr, *next=nullptr;
+  Type *type=&file;
+  bool skip=false, mixar_abandoned=false, mixar_break_before=false;
+  bool mixar_mode_barrier=false, use_old_bmain_data=true;
+  void *mixar_cursors=nullptr;
+};
+struct TabCursors : std::map<unsigned,UndoStep *> {
+  struct Item {unsigned key; UndoStep *value;};
+  Vector<Item> items(){
+    Vector<Item> v;
+    for(auto [k,p]:*this)v.append({k,p});
+    return v;
+  }
+  Vector<Item> items() const {return const_cast<TabCursors *>(this)->items();}
+  void add_overwrite(unsigned k,UndoStep *p){(*this)[k]=p;}
+  void add(unsigned k,UndoStep *p){assert(emplace(k,p).second);}
+  UndoStep **lookup_ptr(unsigned k){return contains(k)?&at(k):nullptr;}
+  bool is_empty()const{return empty();}
+  void remove(unsigned k){erase(k);}
+};
+struct UndoStack {Vector<UndoStep> steps; UndoStep *step_active; TabCursors cursors;};
+TabCursors *tab_cursors_get(UndoStack *s,bool){return &s->cursors;}
+int BLI_findindex(Vector<UndoStep> *, UndoStep *p){return p->mixar_abandoned?-1:0;}
+""" + function(SYSTEM, "static void tab_cursors_drop_step(") +
+        function(SYSTEM, "static void tab_cursors_forget_step(") + r"""
+void undosys_step_free_and_unlink(UndoStack *s,UndoStep *p){
+  tab_cursors_forget_step(s,p);
+  p->prev->next=p->next;
+  p->next->prev=p->prev;
+}
+int x;
+bool BKE_undo_tabs_can_open(...){return true;}
+UndoStep *undosys_tab_preload_step(...){return nullptr;}
+bool undosys_tab_step_check(...){return true;}
+bool undosys_tab_step_decode(...){assert(false);return false;}
+bool undosys_tab_step_apply(UndoStack *,bContext *,unsigned,UndoStep *p,int,std::string *,UndoStep *){
+  x=p->x; return true;
+}
+""" + discard + "\n".join(function(SYSTEM, signature) for signature in [
+        "static UndoStep *undosys_tab_newest_step(", "UndoStep *BKE_undosys_tab_cursor(",
+        "void BKE_undosys_tab_cursors_clear(", "void BKE_undosys_tab_cursors_restore(",
+        "static void undosys_tab_cursors_pin_after_document_walk(UndoStack *ustack)\n{",
+        "bool BKE_undosys_tab_step_undo("]) + r"""
+int main(){
+  for(int at : {2,1,3}){
+    UndoStack stack{{{1,0},{1,1},{1,2},{1,3},{2,at},{1,4}}};
+    auto *s=stack.steps.data();
+    for(int i=1;i<=5;i++){s[i].prev=s+i-1; s[i-1].next=s+i;}
+    TabCursors snapshot;
+    if(at!=3) snapshot.add(1,s+at);
+    s[4].mixar_cursors=&snapshot;
+    stack.step_active=s+5;
+    stack.cursors.add(1,s+1);
+    undosys_tab_discard_redo(&stack,s+4,s+1,1);
+    assert(s[1].next==s+4 && s[4].prev==s+1);
+    stack.step_active=s+4;
+    x=s[4].x;
+    BKE_undosys_tab_cursors_restore(&stack,s+4);
+    undosys_tab_cursors_pin_after_document_walk(&stack);
+    assert(BKE_undosys_tab_step_undo(&stack,nullptr,1,nullptr));
+    assert(x==(at==1?0:1));
+  }
+}
+""")
+
+
+def test_cache_eviction_keeps_the_surviving_reader(tmp_path):
+    function = runpy.run_path(str(ROOT / "tests/test_outliner_delta.py"))["function"]
+    partial = (KERNEL / "undo_tabs_partial.cc").read_text()
+    native(tmp_path, r"""
+#include <cassert>
+#include <vector>
+struct UndoStep {unsigned mixar_serial;};
+namespace undo_tabs {struct Bindings {unsigned serial, keys;} bindings;}
+struct Entry {struct Key {const UndoStep *a, *b;} key;};
+struct Cache : std::vector<Entry> {
+  bool is_empty() const {return empty();}
+  void remove_if(auto pred) {std::erase_if(*this, pred);}
+} g_eq_cache;
+""" + function(partial, "void BKE_undo_tabs_step_caches_forget(") + r"""
+int main() {
+  UndoStep p{1}, d1{2}, d2{3}, f{4};
+  undo_tabs::bindings = {p.mixar_serial, 99};
+  for (auto pair : {Entry{{&d1,&p}}, Entry{{&p,&d1}}, Entry{{&p,&f}}, Entry{{&d2,&f}}}) {
+    g_eq_cache.push_back(pair);
+  }
+  BKE_undo_tabs_step_caches_forget(&d2);
+  BKE_undo_tabs_step_caches_forget(&d1);
+  assert(g_eq_cache.size()==1 && g_eq_cache[0].key.a==&p && g_eq_cache[0].key.b==&f);
+  assert(undo_tabs::bindings.serial==1 && undo_tabs::bindings.keys==99);
+  BKE_undo_tabs_step_caches_forget(&p);
+  assert(g_eq_cache.empty() && !undo_tabs::bindings.serial && !undo_tabs::bindings.keys);
 }
 """)

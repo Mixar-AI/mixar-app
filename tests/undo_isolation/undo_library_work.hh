@@ -2,11 +2,61 @@
  * SPDX-License-Identifier: GPL-2.0-or-later */
 #pragma once
 
+/* Rebuilding a brush asset binding changes the private allocation keys.
+ * Reject a changed value, a real ID edit or a missing allocation. */
+static void sculpt_binding_checks(int h, auto block)
+{
+  using namespace blender;
+  Scene scene{};
+  Sculpt sculpt{};
+  AssetWeakReference refs[4]{};
+  char names[4][8] = {"brush", "brush", "brush", "brush"};
+  ID brush{55};
+  auto encode = [&](int index, bool swap = false) {
+    auto bytes = block(ID_SCE, scene);
+    auto append = [&](const auto &item, int type) {
+      auto data = block(BLO_CODE_DATA, item);
+      memcpy(data.data() + (h == 32 ? 4 : 16), &type, 4);
+      bytes.insert(bytes.end(), data.begin(), data.end());
+    };
+    const int first = index + int(swap), second = index + int(!swap);
+    sculpt.paint.brush_asset_reference = refs + first;
+    sculpt.paint.tool_brush_bindings.main_brush_asset_reference = refs + second;
+    append(sculpt, dna::sdna_struct_id_get<Sculpt>());
+    for (int i : {first, second}) {
+      refs[i].relative_asset_identifier = names[i];
+      append(refs[i], dna::sdna_struct_id_get<AssetWeakReference>());
+      append(names[i], 0);
+    }
+    return bytes;
+  };
+  auto saved = encode(0);
+  auto compare = [&](auto fresh, bool equal) {
+    Chunk a{nullptr, 69, fresh.data(), fresh.size()}, b{nullptr, 69, saved.data(), saved.size()};
+    undo_tabs::canonicalize_data({&a, &b}, h);
+    assert((fresh == saved) == equal);
+  };
+  compare(encode(2), true);
+  compare(encode(0, true), true);
+  for (auto **link : {&sculpt.paint.brush, &sculpt.paint.palette, &sculpt.gravity_object}) {
+    *link = &brush;
+    compare(encode(2), false);
+    *link = nullptr;
+  }
+  names[3][0] = 'B';
+  compare(encode(2), false);
+  names[3][0] = 'b';
+  auto wrong = encode(2);
+  wrong[2 * h + sizeof(Scene) + sizeof(Sculpt) + 8] ^= 1;
+  compare(wrong, false);
+}
+
 /* Exercise the live proof after handlers with two independently encoded
  * streams. UID 61823 is unowned in the fixture, like a foreign brush. */
 static void library_checks(int h, auto block)
 {
   using namespace blender;
+  sculpt_binding_checks(h, block);
   Library libs[2];
   Library &lib = libs[0], &archive = libs[1];
   archive.id.session_uid = 41;
@@ -78,6 +128,8 @@ static void library_checks(int h, auto block)
     if (pass) {
       assert(reuse.changed.is_empty());
       if (indexed) {
+        assert(reuse.batch.size() == 4 && reuse.batch[0] == &lib.id &&
+               reuse.batch[1] == &link && reuse.batch[2] == &brush && reuse.batch[3] == &local.id);
         assert(reuse.membership->a.matches(link) && reuse.membership->b.matches(link));
       }
       else {

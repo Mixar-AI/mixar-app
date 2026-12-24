@@ -130,6 +130,7 @@ static const char *check_libraries(Main &main,
       return "library runs";
     }
     expected.remove(uid);
+    reuse.library_ids.append(id);
     if (id->id_type() == ID_LI) {
       owner = reinterpret_cast<Library *>(id);
       const bool archive = owner->flag & LIBRARY_FLAG_IS_ARCHIVE;

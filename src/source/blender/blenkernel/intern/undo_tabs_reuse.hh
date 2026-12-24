@@ -29,6 +29,9 @@ struct UndoTabReuse {
   };
   UndoWalkIDs walk;
   Vector<ID *> batch;
+  /* Library IDs and links are never local candidates, but both UID and
+   * file-address lookup must resolve them during a local batch. */
+  Vector<ID *> library_ids;
   /* Only addresses from the current Main, never from BHead.old. The
    * sparse remainder also includes UI and every candidate for removal. */
   std::vector<ID *> batch_dense;
@@ -48,6 +51,7 @@ struct UndoTabReuse {
   bool aligned = false;
   bool mode_blocked = false;
   const MemFile *dictionary = nullptr;
+  bool libraries_verified = false;
   bool ready = false;
   int reused = 0;
   Set<short> profiled_refusals;
@@ -55,6 +59,10 @@ struct UndoTabReuse {
   void start_batch_index()
   {
     batch = std::move(walk.never_undo);
+    for (ID *id : library_ids) {
+      batch.append(id);
+    }
+    library_ids = {};
     batch_dense.assign(walk.entries.size() * 2, nullptr);
   }
 

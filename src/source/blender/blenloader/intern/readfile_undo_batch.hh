@@ -59,7 +59,7 @@ struct Batch {
   static bool supported(const ID &id)
   {
     return ELEM(id.id_type(), ID_SCE, ID_GR, ID_ME, ID_OB, ID_MA) && !id.override_library &&
-           !id.asset_data && !ID_IS_LINKED(&id);
+           !id.asset_data && !ID_IS_LINKED(&id) && !ID_IS_OVERRIDE_LIBRARY_VIRTUAL(&id);
   }
 
   /* Resolve saved keys, including resurrected owners at different live
@@ -128,6 +128,31 @@ struct Batch {
       /* Mirror blo_read_file_internal before validating the native type.
        * screen_blend_write alone specifies a compatibility file code. */
       const int code = head->code == ID_SCRN ? int(ID_SCR) : head->code;
+      ID *id = lookup(uid);
+      /* check_libraries certified the complete suffix, including pins and
+       * ownership, before exposing the index. Resolve placeholders by the
+       * real ID code. They carry only ID, never a body to direct-link. */
+      if (code == ID_LI || stored.lib || code == ID_LINK_PLACEHOLDER) {
+        const bool placeholder = code == ID_LINK_PLACEHOLDER;
+        const bool packed = stored.flag & ID_FLAG_LINKED_AND_PACKED;
+        if (!type || !id || head->old != id || stored.session_uid != uid ||
+            id->id_type() != stored.id_type() || id->lib != stored.lib ||
+            (code == ID_LI ? (stored.lib || packed) : (!stored.lib || placeholder == packed)) ||
+            (placeholder ? head->len != int64_t(sizeof(ID)) :
+                           code != type->id_code || head->len != int64_t(type->struct_size)))
+        {
+          return decline("library binding", uid);
+        }
+        foreign.append(id);
+        oldnewmap_lib_insert(fd, head->old, id, type->id_code);
+        if (packed && !(type->flags & IDTYPE_FLAGS_NO_MEMFILE_UNDO) &&
+            BKE_undo_tabs_partial_decide(uid, true) == UndoPartialDecision::Restore)
+        {
+          tags.append({id, direct_link_id_restore_recalc(fd, &stored, id, true),
+                       uint(stored.recalc_up_to_undo_push)});
+        }
+        continue;
+      }
       if (!type || stored.session_uid != uid || type->id_code != code ||
           int64_t(type->struct_size) != head->len || stored.lib ||
           (stored.flag & ID_FLAG_LINKED_AND_PACKED))
@@ -136,8 +161,7 @@ struct Batch {
       }
       const uint32_t predecessor = previous_type == code ? prior : 0;
       previous_type = code;
-      ID *id = lookup(uid);
-      if (id && id->id_type() != stored.id_type()) {
+      if (id && (ID_IS_LINKED(id) || id->id_type() != stored.id_type())) {
         return decline("ID type", uid);
       }
       /* Screens, workspaces, window managers and brushes are live-only.
@@ -407,9 +431,6 @@ bool BLO_undo_read_batch(Main &main, MemFile &file, int direction, FunctionRef<v
   }
   if (!main.scenes.first()->view_layers.is_single() || main.scenes.first()->set) {
     return undo_batch::decline("live layers or scene set", 0);
-  }
-  if (!main.libraries.is_empty()) {
-    return undo_batch::decline("library", 0);
   }
   if (ids.size() == 0 && dense.size() == 0) {
     return undo_batch::decline("no single-tab proof", 0);

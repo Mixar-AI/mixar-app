@@ -223,7 +223,7 @@ void BKE_undo_tabs_walk_restored_note(const UndoStep *source);
 void BKE_undo_tabs_walk_restored_take(UndoStep *us, Set<uint32_t> &&in_edit);
 void BKE_undo_tabs_walk_restored_free(UndoStep *us);
 /** A step was freed: drop the per-step change-check caches (a pointer may be reused). */
-void BKE_undo_tabs_step_caches_forget();
+void BKE_undo_tabs_step_caches_forget(const UndoStep *step);
 /** The stack was cleared. Drop pending attribution for the old document. */
 void BKE_undo_tabs_walk_restored_forget();
 bool BKE_undo_tabs_partial_active();

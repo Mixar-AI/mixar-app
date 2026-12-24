@@ -3,7 +3,7 @@
 #pragma once
 
 /* Included inside blender, after PartialState. No evidence from a failed
- * reader, an editor preload, a library or an in-flight mode transition. */
+ * reader, an editor preload, a linked owner or a mode transition. */
 struct RestoredRuns {
   Vector<ID *> candidates;
 
@@ -12,12 +12,15 @@ struct RestoredRuns {
                        g_partial.reuse.to && !g_partial.reuse.mode_blocked &&
                        g_partial.live_owners->single_scene == g_partial.tab &&
                        g_partial.step_owners->single_scene == g_partial.tab &&
-                       g_partial.reread.size() <= 2048 && G_MAIN && G_MAIN->libraries.is_empty();
+                       g_partial.reread.size() <= 2048 && G_MAIN &&
+                       (G_MAIN->libraries.is_empty() || g_partial.reuse.libraries_verified);
 
   void note(ID *id)
   {
     if (capture && !ID_IS_LINKED(id) && !id->override_library &&
+        !ID_IS_OVERRIDE_LIBRARY_VIRTUAL(id) &&
         (id->id_type() == ID_ME ||
+         (id->id_type() == ID_SCE && !G_MAIN->libraries.is_empty()) ||
          (id->id_type() == ID_OB && id_cast<Object *>(id)->mode == OB_MODE_OBJECT)))
     {
       candidates.append(id);

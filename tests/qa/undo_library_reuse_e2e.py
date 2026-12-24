@@ -16,8 +16,8 @@ from undo_turn_fixture import output_dir, reset, write_results
 
 
 COUNT = int(os.environ.get("QA_UNDO_STATIC_OBJECTS", "512"))
-CASES = ("sculpt", "append", "instance", "override", "material", "packed", "archive",
-         "last_user", "reload", "other_tab")
+CASES = ("sculpt", "append", "add", "delete", "instance", "override", "material", "packed", "archive",
+         "reader", "last_user", "reload", "other_tab")
 
 SOURCE = """
 mesh = bpy.data.meshes.new('QA Geometry')
@@ -108,8 +108,24 @@ else:
         s.collection.objects.link(item)
         if case == 'override':
             assert item.override_create(remap_local_usages=True)
+if case == 'reader':
+    camera = bpy.data.cameras.new('QA Reader')
+    camera.sensor_width = 36
+    s.collection.objects.link(bpy.data.objects.new('QA Reader', camera))
+if case == 'delete':
+    s.collection.objects.link(bpy.data.objects.new('QA Local', None))
 push('QA prepared')
 result = library().name
+"""
+
+STRUCTURAL = """
+if case == 'add':
+    s.collection.objects.link(bpy.data.objects.new('QA Local', None))
+else:
+    assert case == 'delete'
+    bpy.data.objects.remove(s.objects['QA Local'], do_unlink=True)
+push('QA structural')
+result = True
 """
 
 EDIT = """
@@ -159,6 +175,15 @@ def identity(item):
             [] if case == 'reload' else [item.session_uid, item.as_pointer()]]
 
 items = [identity(lib), identity(moving), identity(moving.data)]
+if case == 'reader':
+    camera = s.objects['QA Reader'].data
+    assert camera.sensor_width == 36
+    items.append(identity(camera))
+if case in ('add', 'delete'):
+    assert ('QA Local' in s.objects) == ('QA Local' in bpy.data.objects) == (case == 'add')
+    if case == 'add':
+        assert s.objects['QA Local'].library is None and s.objects['QA Local'].users == 1
+        items.append(identity(s.objects['QA Local']))
 if case == 'sculpt':
     brushes = [o for o in bpy.data.brushes if o.library == lib]
     assert brushes
@@ -203,7 +228,7 @@ else:
             assert source.evaluated_get(other_graph).matrix_world.translation.x == 4
             marker = other.objects['QA Foreign']
             assert marker.evaluated_get(other_graph).matrix_world.translation.y == foreign_y
-    elif case == 'last_user' and x == 2:
+    elif case == 'last_user' and x >= 2:
         assert 'QA Payload' not in s.objects and source.users == 0
     else:
         if case == 'override':
@@ -236,29 +261,87 @@ def run(qa):
         prefix = f"case={case!r}\npath={path!r}\nhost={host!r}\ncount={COUNT}\n" + COMMON
         qa.eval(prefix + SETUP)
         bindings = qa.eval(KEYMAP)
-        qa.eval(prefix + "push('QA baseline')\nresult = True")
-        before = qa.eval(prefix + "x=-2\nforeign_y=0\n" + STATE)
-        qa.eval(prefix + EDIT)
-        after = qa.eval(prefix + "x=2\nforeign_y=6\n" + STATE)
-        assert before["step"]["name"] == "QA baseline" and after["step"]["name"] == "QA edit"
-        qa.snap(str(out / f"{case}-before.png"))
-        for op, x, expected in (("undo", -2, before), ("redo", 2, after)):
+        def press(op, condition):
             window = qa.eval("result=drv.main_window().as_pointer()")
             qa.press("Z", window=window, **bindings["ed." + op])
-            qa.wait(f"bpy.data.objects['QA Moving'].location.x == {x}", timeout=45)
-            state = qa.eval(prefix + f"x={x}\nforeign_y=6\n" + STATE)
-            rows.append(dict(case=case, op=op, **state))
+            qa.wait(condition, timeout=45)
+
+        def record(label, state):
+            rows.append(dict(case=case, op=label, **state))
             write_results(out, rows)
-            qa.snap(str(out / f"{case}-{op}.png"))
-            step = state["step"]
+            qa.snap(str(out / f"{case}-{label}.png"))
+
+        if case in ("add", "delete", "append"):
+            if case != "append":
+                qa.eval(prefix + STRUCTURAL)
+            qa.eval(prefix + "drv.move_to(w, region.x + region.width // 2, "
+                             "region.y + region.height // 2)\nresult = True")
+            for op in ("undo", "redo"):
+                if case == "append":
+                    condition = f"('QA Payload' in drv.main_window().scene.objects) == {op == 'redo'}"
+                else:
+                    present = (case == "add") == (op == "redo")
+                    condition = f"('QA Local' in bpy.data.objects) == {present}"
+                press(op, condition)
+                step = qa.eval(prefix + """
+w.view_layer.update()
+assert s.objects['QA Moving'].location.x == -2
+if case != 'append':
+    assert s.objects['QA Payload'].library == library()
+    assert ('QA Local' in bpy.data.objects) == ('QA Local' in s.objects)
+result = next(row for row in json.loads(wm.mixar_undo_history)['steps'] if row['cursor'])
+""")
+                record("cross-" + op, {"step": step})
+                if case != "append":
+                    assert step["name"] == ("QA prepared" if op == "undo" else "QA structural")
+                    assert step["live_batch"] and step["last_reused"] >= COUNT, step
+
+        def state(x, y=6):
+            return qa.eval(prefix + f"x={x}\nforeign_y={y}\n" + STATE)
+
+        def moves(before, after, start, end):
+            for index, (op, x, expected) in enumerate(
+                    (("undo", start, before), ("redo", end, after)) * 2):
+                press(op, f"bpy.data.objects['QA Moving'].location.x == {x}")
+                actual = state(x)
+                record(f"move-{index}-{op}", actual)
+                step = actual["step"]
+                assert step["name"] == expected["step"]["name"], step
+                assert actual["data"] == expected["data"], (case, op, actual, expected)
+                if not index and case == "reader":
+                    assert step["declined"] and not step["live_batch"], step
+                    assert step["read_types"].get("CA") and step["read_types"].get("SC"), step
+                if index:
+                    assert step["translation_in_place"] and not step["declined"], step
+                    assert step["last_reused"] >= COUNT and step["last_reread"] == 0, step
+
+        qa.eval(prefix + "push('QA baseline')\nresult = True")
+        before = state(-2, 0)
+        qa.eval(prefix + EDIT)
+        after = state(2)
+        assert before["step"]["name"] == "QA baseline" and after["step"]["name"] == "QA edit"
+        qa.snap(str(out / f"{case}-before.png"))
+        if case == "reader":
+            # An unpushed sensor edit requires a regular read of the first destination.
+            qa.eval(prefix + "s.objects['QA Reader'].data.sensor_width = 55\n"
+                             "w.view_layer.update()\nresult = True")
+        if case not in ("last_user", "reload"):
+            moves(before, after, -2, 2)
+            continue
+        for op, x, expected in (("undo", -2, before), ("redo", 2, after)):
+            press(op, f"bpy.data.objects['QA Moving'].location.x == {x}")
+            actual = state(x)
+            record("cross-" + op, actual)
+            step = actual["step"]
             assert step["name"] == expected["step"]["name"], step
-            assert state["data"] == expected["data"], (case, op, state, expected)
-            if case not in ("last_user", "reload"):
-                assert step["translation_in_place"] and not step["declined"], step
-                assert step["last_reused"] >= COUNT and step["last_reread"] == 0, step
-            elif case == "last_user" or op == "undo":
+            assert actual["data"] == expected["data"], (case, op, actual, expected)
+            if case == "last_user" or op == "undo":
                 assert step["declined"] and not step["translation_in_place"], step
                 assert not step["live_batch"] and step["last_reread"] > 0, step
+        qa.eval(prefix + "push('QA settled')\nresult = True")
+        settled = state(2)
+        qa.eval(prefix + "s.objects['QA Moving'].location.x = 3\npush('QA plain')\nresult = True")
+        moves(settled, state(3), 2, 3)
     return {"cases": rows, "backend_turns": 0}
 
 

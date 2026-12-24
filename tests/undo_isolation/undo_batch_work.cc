@@ -48,6 +48,7 @@ template<class A, class... B> bool ELEM(A a, B... b)
 }
 #define ID_IS_LINKED(id) (id)->lib
 #define BLI_assert assert
+#define ID_IS_OVERRIDE_LIBRARY_VIRTUAL(id) ((id)->flag & 8)
 #define STRNCPY strcpy
 #define STREQ(a, b) (!strcmp(a, b))
 #define UNUSED_VARS_NDEBUG(a) ((void)(a))
@@ -62,7 +63,7 @@ enum {
   ID_SCRN,
   ID_WS,
   ID_WM,
-  ID_BR,
+  ID_BR, ID_LI, ID_LINK_PLACEHOLDER,
   IDTYPE_FLAGS_NO_MEMFILE_UNDO,
   OB_MESH,
   OB_EMPTY,
@@ -218,7 +219,8 @@ std::optional<BHead> BLO_readfile_read_bhead(int *reader, int)
   const auto *c = reinterpret_cast<UndoRunReader *>(reinterpret_cast<char *>(reader) -
                                                     offsetof(UndoRunReader, undo));
   const auto *id = reinterpret_cast<const ID *>(c->chunk->buf);
-  return BHead{id, 1, int64_t(c->chunk->size), id->id_type() == ID_SCR ? ID_SCRN : id->id_type()};
+  return BHead{id, 1, int64_t(c->chunk->size), id->lib && !id->flag ? ID_LINK_PLACEHOLDER :
+                                                       id->id_type() == ID_SCR ? ID_SCRN : id->id_type()};
 }
 using Index = Map<uint32_t, ID *>;
 struct FileData {
@@ -292,9 +294,9 @@ UndoPartialDecision BKE_undo_tabs_partial_decide(uint, bool)
 {
   return UndoPartialDecision::Restore;
 }
-int direct_link_id_restore_recalc(FileData *, ID *, ID *, bool)
+int direct_link_id_restore_recalc(FileData *, ID *stored, ID *, bool)
 {
-  return 0;
+  return stored->lib ? 8 : 0;
 }
 int reads, setups, records, edited, invalid, swaps;
 struct UndoTreeRecalc {
@@ -330,9 +332,13 @@ void BKE_main_namemap_remove_id(Main &, ID &)
 {
   ++removed_names;
 }
-int ui_maps;
+int ui_maps, link_maps;
 void oldnewmap_lib_insert(FileData *, const void *key, ID *id, int code)
 {
+  if (id->lib || id->id_type() == ID_LI) {
+    assert(key == id && code == id->id_type());
+    ++link_maps;
+  }
   if (ELEM(code, ID_SCR, ID_SCRN, ID_WS, ID_WM, ID_BR)) {
     assert(key != id && code == id->id_type() && code != ID_SCRN);
     assert(static_cast<const ID *>(key)->session_uid == id->session_uid);
@@ -342,9 +348,10 @@ void oldnewmap_lib_insert(FileData *, const void *key, ID *id, int code)
 struct LibraryIDLinkCallbackData {
   ID **id_pointer;
 };
-ID *ui_link = nullptr;
-void BKE_library_foreach_ID_link(Main *, ID *, auto fn, void *, int)
+ID *ui_link = nullptr, *link_owner = nullptr;
+void BKE_library_foreach_ID_link(Main *, ID *owner, auto fn, void *, int)
 {
+  if (owner != link_owner) return;
   LibraryIDLinkCallbackData link{&ui_link};
   fn(&link);
 }
@@ -456,13 +463,7 @@ int main()
       file.chunks.append({uint(i + 1), reinterpret_cast<const char *>(&target[i]), sizeof(Mesh)});
     }
   }
-  edited = 10;
-  strcpy(target[edited - 1].id.name, "MErenamed");
-  auto attempt = [&] { return BLO_undo_read_batch(main, file, 1, [] { ++setups; }); };
-  ui_link = &old[2].id;
-  const auto initial = main.list;
-  assert(!attempt() && !reads && main.list == initial);
-  ui_link = nullptr;
+#include "undo_batch_library.hh"
   collision = true;
   assert(!attempt() && !reads && !registered_names && !removed_names);
   collision = false;
@@ -472,14 +473,14 @@ int main()
     assert(!attempt() && reads == stop && !setups && !records && !swaps && main.list == initial);
     assert(!registered_names && !removed_names && !invalidated && !tagged);
   }
-  assert(cancelled == 4 && !unselected.flag && !unselected.base_flag && !unselected.id.recalc);
+  assert(cancelled == 6 && !unselected.flag && !unselected.base_flag && !unselected.id.recalc);
   invalid = reads = 0;
   assert(!invalidated);
-  ui_maps = uid_inserts = 0;
+  link_maps = ui_maps = uid_inserts = 0;
   assert(attempt());
   assert(unselected.flag && unselected.base_flag && (unselected.id.recalc & ID_RECALC_SELECT));
-  assert(uid_inserts == 7); /* five live UI IDs and two decoded IDs */
-  assert(ui_maps == 4);
+  assert(uid_inserts == 10 && archive.id.recalc_up_to_undo_push == 9);
+  assert(ui_maps == 4 && link_maps == 3 && archive.id.recalc == 8 && linked.recalc == 0);
   assert(registered_names == 2 && removed_names == 2);
   assert(STREQ(old[edited - 1].id.name, "MErenamed"));
   assert(invalidated == 1 && tagged == 0);

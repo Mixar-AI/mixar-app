@@ -74,7 +74,12 @@ static void library_transform_checks()
     assert(!BKE_undo_tabs_partial_try_reuse(link, link, metadata));
     const float x = local.loc[0];
     assert(BKE_undo_tabs_try_translation(&main, &stack.steps[1], undo) == pass);
-    assert(reuse.batch_dense.empty() && reuse.batch.is_empty());
+    if (pass) {
+      assert(reuse.batch_dense.empty() && reuse.batch.is_empty());
+    }
+    else {
+      assert(reuse.batch.size() == 5 && reuse.batch[0] == &lib.id && reuse.batch[1] == &link);
+    }
     assert(local.loc[0] == (pass ? (undo ? 0 : 7) : x));
     assert(link.recalc_after_undo_push == (pass ? 0 : 1));
     assert(reference == &link && link.lib == &lib && over.id.override_library == &reference);
@@ -106,6 +111,58 @@ static void library_transform_checks()
   walk(true, true);
   std::swap(live[2].buf, chunks[2].buf);
   walk(false, true);
+  /* The reader relocated the render list. The source and destination
+   * retain the old keys. No datamap entry survives in this fixture. */
+  auto &bindings = undo_tabs::bindings;
+  bindings = {};
+  bindings.scene = 69;
+  std::vector<Chunk> previous(std::begin(chunks), std::end(chunks));
+  wire(previous);
+  MemFile dictionary{{previous.data()}};
+  stack.steps[0].file = &dictionary;
+  int views[] = {11, 12}, old_views[] = {11, 12};
+  scene.r.views = {old_views, old_views + 2};
+  auto old_scene = encode_id(scene);
+  auto old_data = encode(old_views);
+  old_scene.insert(old_scene.end(), old_data.begin(), old_data.end());
+  scene.r.views = {views, views + 2};
+  auto output = encode_id(scene);
+  auto data = encode(views);
+  output.insert(output.end(), data.begin(), data.end());
+  auto fresh = output;
+  previous[1].buf = chunks[1].buf = old_scene.data();
+  previous[1].size = chunks[1].size = live[1].size = output.size();
+  live[1].buf = fresh.data();
+  auto capture = std::make_shared<MemFile>();
+  Chunk post{nullptr, 69, output.data(), output.size()};
+  capture->chunks.head = &post;
+  auto pin = [&] { bindings.merge(capture, 1); };
+  pin();
+  for (int i = 0; i < 4; ++i) {
+    std::swap(live[2].buf, chunks[2].buf);
+    walk(i % 2 == 0, true);
+    assert(g_partial.reuse.witnessed.contains(69));
+  }
+  fresh.back() ^= 1;
+  walk(true, false);
+  fresh.back() ^= 1;
+  pin();
+  auto silent = old_scene;
+  silent.back() ^= 1;
+  previous[1].buf = silent.data();
+  walk(true, false);
+  previous[1].buf = old_scene.data();
+  pin();
+  auto different = ref;
+  different[8] ^= 1;
+  previous[7].buf = different.data();
+  walk(true, false);
+  pin();
+  different = ref;
+  different[32 + offsetof(ID, flag)] ^= 1;
+  previous[7].buf = different.data();
+  walk(true, false);
+  bindings = {};
   /* Ordinary placeholders retain live direction. Only full packed IDs take
    * the target word, with the traversed interval selected by direction. */
   UndoWalkIDs walk_ids;

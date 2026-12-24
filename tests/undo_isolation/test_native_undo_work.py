@@ -400,5 +400,5 @@ def test_library_scenario_server_scripts():
                for stmt in tree.body if isinstance(stmt, ast.Assign)
                and isinstance(stmt.value, ast.Constant)}
     compile(scripts["SOURCE"], str(path), "exec")
-    for action in ("SETUP", "EDIT", "STATE"):
+    for action in ("SETUP", "STRUCTURAL", "EDIT", "STATE"):
         compile(scripts["COMMON"] + scripts[action], str(path), "exec")

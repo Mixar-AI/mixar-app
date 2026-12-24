@@ -106,6 +106,12 @@ static const char *plan_translation(Main &main, UndoTabReuse &reuse, TransformPl
       continue;
     }
     if (reuse.witnessed.contains(uid)) {
+      if (id == &scene.id) {
+        plan.scene_run = true;
+        plan.selection.read(y);
+        ++plan.kept;
+        continue;
+      }
       TransformPlan::Recalc recalc;
       recalc.id = id;
       recalc.read(y);
@@ -339,7 +345,7 @@ bool BKE_undo_tabs_try_translation(Main *bmain, UndoStep *target, const bool is_
   undo_tabs::TransformPlan plan;
   target->mixar_declined = undo_tabs::plan_translation(*bmain, g_partial.reuse, plan);
   auto &reuse = g_partial.reuse;
-  if (target->mixar_declined && reuse.ready && !reuse.membership && !bmain->libraries.first()) {
+  if (target->mixar_declined && reuse.ready && !reuse.membership) {
     /* Aligned scalar walks do not pay for the index. On refusal consume
      * the packed projection, without revisiting scattered ID bodies. */
     reuse.start_batch_index();
@@ -353,6 +359,7 @@ bool BKE_undo_tabs_try_translation(Main *bmain, UndoStep *target, const bool is_
   auto &bindings = undo_tabs::bindings;
   bindings.retain(reuse.witnessed, reuse.leaf_only, reuse.relocated_moves);
   if (target->mixar_declined) {
+    reuse.library_ids = {};
     reuse.walk = {};
     STRNCPY_UTF8(target->mixar_detail, target->mixar_declined);
     target->mixar_declined = target->mixar_detail;
@@ -467,6 +474,7 @@ bool BKE_undo_tabs_try_translation(Main *bmain, UndoStep *target, const bool is_
         plan.selection.changed() ? (ID_RECALC_SELECT | ID_RECALC_SYNC_TO_EVAL) : 0);
   }
   undo_tabs::restore_library_tags(*bmain, reuse.walk, is_undo);
+  reuse.library_ids = {};
   reuse.walk = {};
   g_partial.reuse.reused = plan.kept;
   target->mixar_last_translation = true;

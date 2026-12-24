@@ -103,6 +103,28 @@ struct RenderData {
       scemode = 0;
 };
 constexpr int SDNA_TYPE_RAW_DATA = 13;
+struct AssetWeakReference {
+  int type = 1;
+  const char *asset_library_identifier = nullptr, *relative_asset_identifier = nullptr;
+};
+struct NamedBrushAssetReference {
+  void *next = nullptr, *prev = nullptr;
+  const char *name = nullptr;
+  AssetWeakReference *brush_asset_reference = nullptr;
+};
+struct ToolSystemBrushBindings {
+  AssetWeakReference *main_brush_asset_reference = nullptr;
+};
+struct Paint {
+  ID *brush = nullptr;
+  AssetWeakReference *brush_asset_reference = nullptr;
+  ToolSystemBrushBindings tool_brush_bindings;
+  ID *palette = nullptr;
+};
+struct Sculpt {
+  Paint paint;
+  ID *gravity_object = nullptr;
+};
 struct ToolSettings {
   int mode;
   void *linked;

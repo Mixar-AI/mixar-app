@@ -177,3 +177,82 @@ int main() {
   }
 }
 """)
+
+
+def test_discard_run_splices_once_per_survivor(tmp_path):
+    merge = (B / "blenloader/intern/undofile.cc").read_text()
+    history = (B / "editors/undo/memfile_undo_history.hh").read_text()
+    stubs = STUBS.replace("using std::size_t;", "using std::size_t; int maps,sets;")
+    stubs = stubs.replace("  void add(K k,V v)", "  Map(){++maps;} void add(K k,V v)")
+    stubs = stubs.replace("  void add(K k)", "  Set(){++sets;} void add(K k)")
+    native(tmp_path, stubs + helpers["function"](merge, "void BLO_memfile_merge(") + r"""
+struct UndoStep {
+  UndoStep *prev=nullptr,*next=nullptr;
+  bool mixar_abandoned=false;
+  size_t data_size=0;
+};
+struct MemFileUndoData {MemFile memfile; size_t undo_size=0;};
+struct MemFileUndoStep {UndoStep step; MemFileUndoData *data; bool spliced=false;};
+UndoStep *BKE_undosys_step_same_type_prev(UndoStep *p){return p->prev;}
+UndoStep *BKE_undosys_step_same_type_next(UndoStep *p){return p->next;}
+void BKE_memfile_undo_free(MemFileUndoData *d){BLO_memfile_free(&d->memfile);}
+int clears;
+void BLO_memfile_clear_future(MemFile *f){
+  ++clears;
+  for(auto &c:f->chunks)c.is_identical_future=false;
+}
+""" + history[history.index("static void memfile_future_flags_recompute("):] + r"""
+int main(){
+  char buf[7];
+  auto a=buf,b=a+1,c=b+1,d=c+1,e=d+1,f=e+1,g=f+1;
+  for(bool tail : {false,true}){
+    freed.clear();
+    MemFileUndoStep steps[7]{};
+    MemFileUndoData files[7]{};
+    auto init=[&](int i,Chunks chunks,bool dead=false){
+      auto &step=steps[i];
+      step.data=&files[i];
+      step.data->memfile.chunks=chunks;
+      step.step.mixar_abandoned=dead;
+      if(i){
+        step.step.prev=&steps[i-1].step;
+        steps[i-1].step.next=&step.step;
+      }
+    };
+    init(0,{{a,false},{b,false}});
+    init(1,{{a,true},{c,false},{c,true},{b,true}},true);
+    init(2,{{d,false},{c,true},{a,true},{c,true}},true);
+    init(3,{{c,true},{a,true},{c,true}});
+    init(4,{{e,false},{c,true},{a,true}},true);
+    init(5,{{f,false},{e,true},{a,true},{c,true}},true);
+    if(!tail)init(6,{{g,false},{e,true},{c,true},{e,true}});
+    maps=sets=clears=0;
+    for(int i : {5,4,2,1}){
+      auto *p=&steps[i].step;
+      memfile_undosys_step_free(p);
+      p->prev->next=p->next;
+      if(p->next)p->next->prev=p->prev;
+    }
+    assert(maps==2 && sets==0 && clears==int(tail));
+    auto &base=files[0].memfile.chunks;
+    assert(base[0].is_identical_future && !base[1].is_identical_future);
+    auto &mid=files[3].memfile.chunks;
+    assert(mid[0].is_identical!=mid[2].is_identical && mid[1].is_identical);
+    assert(mid[0].is_identical_future==!tail && mid[2].is_identical_future==!tail);
+    assert(!mid[1].is_identical_future);
+    for(int i:{3,6}){
+      if(tail && i==6)break;
+      assert(steps[i].step.data_size==7 && files[i].undo_size==7 && files[i].memfile.size==7);
+    }
+    assert(freed.size()==2+int(tail) && freed.contains(d) && freed.contains(f));
+    if(!tail){
+      auto &last=files[6].memfile.chunks;
+      assert(last[1].is_identical!=last[3].is_identical && last[2].is_identical);
+      BLO_memfile_free(&files[6].memfile);
+    }
+    BLO_memfile_free(&files[3].memfile);
+    BLO_memfile_free(&files[0].memfile);
+    assert(freed.size()==7-int(tail));
+  }
+}
+""")

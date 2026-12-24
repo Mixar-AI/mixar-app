@@ -132,7 +132,7 @@ assert len(after) >= 8
 result = [len(before), len(after)]
 """
 
-TABS = """
+TAB_HELPERS = """
 from mixar.modules.space_mixie_chat.ui.operators.scene_tab_ops import switch_scene_tab
 b = bpy.data.scenes.new('QA B')
 b.mixie_session_id = 'qa-undo-discard-b'
@@ -162,6 +162,28 @@ def check(tab, action, a, b):
     assert 'QA worker' not in bpy.data.scenes
     rows.append([tab, action, *values()])
 
+"""
+
+CURSOR = """
+edit('A', 0, 'A0')
+edit('B', 0, 'B0')
+edit('A', 1, 'P')
+edit('A', 2, 'D1')
+edit('A', 3, 'D2')
+check('A', 'undo', 2, 0)
+edit('B', 10, 'F')
+check('A', 'undo', 1, 10)
+edit('A', 4, 'replacement')
+assert not any(s['name'] in ('D1', 'D2') for s in history())
+check('A', 'undo_whole_document', 2, 10)
+assert next(s for s in history() if s['active'])['name'] == 'F'
+check('A', 'undo', 1, 10)
+assert next(s for s in history() if s['cursor'])['name'] == 'P'
+check('A', 'redo', 4, 10)
+result = rows
+"""
+
+TABS = """
 edit('A', 0, 'A0')
 edit('B', 0, 'B0')
 edit('A', 1, 'A1')
@@ -288,7 +310,7 @@ def run(qa):
     count = max(512, int(os.environ.get("QA_UNDO_STATIC_OBJECTS", "1024")))
     results = {}
     for limit in (0, 256):
-        for case in ("objects", "tabs", "EDIT", "SCULPT"):
+        for case in ("objects", "tabs", "cursor", "EDIT", "SCULPT"):
             reset(qa)
             key = f"{case}-{limit}"
             old = qa.eval(f"limit={limit}\n" + SETUP)
@@ -316,8 +338,8 @@ assert obj().location.x == 0
 assert next(s for s in history() if s['active'])['name'] == 'QA same topology'
 result = True
 """)
-                elif case == "tabs":
-                    results[key] = qa.eval(COMMON + TABS)
+                elif case in ("tabs", "cursor"):
+                    results[key] = qa.eval(COMMON + TAB_HELPERS + (TABS if case == "tabs" else CURSOR))
                 else:
                     rows = results[key] = qa.eval(f"mode={case!r}\n" + COMMON + MODE)
                     write_results(out, results)

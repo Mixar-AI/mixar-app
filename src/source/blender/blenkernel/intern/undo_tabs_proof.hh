@@ -85,15 +85,24 @@ static void canonicalize_data(const UndoTabReuse::Runs &runs, int h)
   if (!parse_blocks(live, h, blocks)) {
     return;
   }
-  /* AttributeStorage copies each name into a string, then releases the
-   * reader's char buffer. Pair only the typed name field and its raw
-   * allocation header. The string bytes and all array data still compare. */
-  struct Name {
+  /* Attribute names and brush references can be copied outside direct
+   * link. Pair a specific owning field with exactly one allocation header.
+   * The payload, including every byte of both identifiers, still compares. */
+  struct PrivateKey {
     uint64_t saved;
     int64_t field;
+    int type;
   };
-  Map<uint64_t, Name> names;
-  Vector<int64_t> name_tokens;
+  Map<uint64_t, PrivateKey> private_keys;
+  Set<uint64_t> brush_keys;
+  Vector<int64_t> tokens;
+  const int weak = dna::sdna_struct_id_get<AssetWeakReference>();
+  auto pair_field = [&](int64_t at, int type, bool optional = true) {
+    uint64_t x, y;
+    return live.read(at, &x, 8) && target.read(at, &y, 8) &&
+           (type != weak || !x || brush_keys.add(x)) &&
+           ((x == y && (x || optional)) || (x && y && private_keys.add(x, PrivateKey{y, at, type})));
+  };
   for (const WrittenBlock &block : blocks) {
     WrittenBlock old{};
     if (!read_block(target, h, block.data_at - h, old) || block.code != old.code ||
@@ -114,22 +123,50 @@ static void canonicalize_data(const UndoTabReuse::Runs &runs, int h)
       for (int64_t i = 0; i < block.nr; ++i) {
         const int64_t at = block.data_at + i * sizeof(blender::Attribute) +
                            offsetof(blender::Attribute, name);
-        uint64_t x, y;
-        if (!live.read(at, &x, 8) || !target.read(at, &y, 8) || !x || !y ||
-            (x != y && !names.add(x, Name{y, at})))
+        if (!pair_field(at, 0, false)) {
+          return;
+        }
+      }
+    }
+    if (blocks[0].code == ID_SCE && block.code == BLO_CODE_DATA && block.nr == 1) {
+      /* Tool refresh can replace both weak references after undo. Neither
+       * the active Brush nor the Palette or gravity Object is a DATA key. */
+      if (block.sdna == dna::sdna_struct_id_get<Sculpt>() && block.len == sizeof(Sculpt)) {
+        const int64_t paint = block.data_at + offsetof(Sculpt, paint);
+        if (!pair_field(paint + offsetof(Paint, brush_asset_reference), weak) ||
+            !pair_field(paint + offsetof(Paint, tool_brush_bindings) +
+                            offsetof(ToolSystemBrushBindings, main_brush_asset_reference),
+                        weak))
+        {
+          return;
+        }
+      }
+      if (block.sdna == dna::sdna_struct_id_get<NamedBrushAssetReference>() &&
+          block.len == sizeof(NamedBrushAssetReference) &&
+          !pair_field(block.data_at + offsetof(NamedBrushAssetReference, brush_asset_reference),
+                      weak))
+      {
+        return;
+      }
+      if (block.sdna == weak && block.len == sizeof(AssetWeakReference) &&
+          brush_keys.contains(block.old))
+      {
+        if (!pair_field(block.data_at + offsetof(AssetWeakReference, asset_library_identifier), 0) ||
+            !pair_field(block.data_at + offsetof(AssetWeakReference, relative_asset_identifier), 0))
         {
           return;
         }
       }
     }
-    if (const Name *name = names.lookup_ptr(block.old)) {
-      if (block.code != BLO_CODE_DATA || block.sdna || block.nr != 1 || !block.len ||
-          old.old != name->saved || !destinations.add(old.old))
+    if (const PrivateKey *key = private_keys.lookup_ptr(block.old)) {
+      if (block.code != BLO_CODE_DATA || block.sdna != key->type || block.nr != 1 ||
+          !block.len || (key->type == weak && block.len != sizeof(AssetWeakReference)) ||
+          old.old != key->saved || !destinations.add(old.old))
       {
         return;
       }
-      name_tokens.append(name->field);
-      name_tokens.append(block.data_at - h + 8);
+      tokens.append(key->field);
+      tokens.append(block.data_at - h + 8);
       continue;
     }
     if (block.old != old.old && (block.code != BLO_CODE_DATA || struct_is_id(block.sdna) ||
@@ -139,13 +176,17 @@ static void canonicalize_data(const UndoTabReuse::Runs &runs, int h)
       return;
     }
   }
-  if (name_tokens.size() != 2 * names.size()) {
+  if (tokens.size() != 2 * private_keys.size()) {
     return;
   }
-  /* No collisions with an unchanged allocation or another relocation.
-   * Even a swapped pair of allocations can simply use the reader. */
+  /* A tool refresh can recycle one weak reference for another. Only
+   * allow cycles among field-specific pairs. A general pointer mapping
+   * must never overlap any other key, including an unchanged allocation. */
   for (const WrittenBlock &block : blocks) {
-    if (destinations.contains(block.old)) {
+    if (destinations.contains(block.old) &&
+        (blocks[0].code != ID_SCE || !private_keys.contains(block.old) ||
+         !private_keys.contains(private_keys.lookup_ptr(block.old)->saved)))
+    {
       return;
     }
   }
@@ -175,7 +216,7 @@ static void canonicalize_data(const UndoTabReuse::Runs &runs, int h)
       pos += n;
     }
   };
-  for (const int64_t at : name_tokens) {
+  for (const int64_t at : tokens) {
     mask(at, 8, 0xff);
   }
   if (!blocks.is_empty() && blocks[0].code == ID_ME && blocks[0].len == sizeof(Mesh)) {
@@ -231,135 +272,7 @@ static void canonicalize_data(const UndoTabReuse::Runs &runs, int h)
     }
   }
 }
-/* mesh_blend_read_data clears AUTO_EVALUATED. The active graph writes
- * it back to the original after the post-read capture. Only skip that
- * one bit, with AUTO enabled on both sides. Bounds and manual mode still
- * compare byte for byte, as do all blocks following the mesh. */
-static bool same_reader_output(const MemFileChunk &post,
-                               const MemFileChunk &live,
-                               const ID &id,
-                               size_t size)
-{
-  if (id.id_type() != ID_ME) {
-    return same_except_tags(post, live, id, size);
-  }
-  const char *x = id_start(post, id, size), *y = id_start(live, id, size);
-  if (!x || !y || post.size != live.size || x - post.buf != y - live.buf) {
-    return false;
-  }
-  constexpr size_t flag = offsetof(Mesh, texspace_flag);
-  const size_t h = size_t(x - post.buf);
-  const int delta = x[flag] ^ y[flag];
-  return (!delta || (delta == ME_TEXSPACE_FLAG_AUTO_EVALUATED &&
-                     (x[flag] & ME_TEXSPACE_FLAG_AUTO))) &&
-         !memcmp(post.buf, live.buf, h + recalc_begin) &&
-         !memcmp(x + recalc_end, y + recalc_end, flag - recalc_end) &&
-         !memcmp(x + flag + 1, y + flag + 1, post.size - h - flag - 1);
-}
-
-/* Induction over consecutive successful walks. The source step is the
- * last destination (checked by serial in partial_begin). Compare its run
- * to this destination, and the independently pinned reader output to the
- * raw live run. Both include all DATA. A resurrected owner's file address
- * need not equal its live address, but each pair must agree internally. */
-static void compare_restored(UndoTabReuse &reuse)
-{
-  if (bindings.after.is_empty() || reuse.changed.is_empty()) {
-    return;
-  }
-  Cursor previous;
-  if (!previous.build(reuse.dictionary->chunks.first(), reuse.walk.entries.size() * 2)) {
-    return;
-  }
-  bool stable = true;
-  if (reuse.membership) {
-    const auto &dest = reuse.membership->b;
-    stable = !reuse.membership->rebound && previous.compatible(dest, true);
-  }
-  else {
-    auto check = [&](uint32_t, const MemFileChunk *a, const MemFileChunk *b) {
-      if (a->size < 16 || b->size < 16 || memcmp(a->buf + 8, b->buf + 8, 8)) {
-        stable = false;
-      }
-    };
-    auto owned = [&](uint32_t uid) {
-      return uid && BKE_undo_owner_map_lookup(reuse.live_map, uid) == bindings.scene;
-    };
-    if (!reuse.aligned || !collect_delta(reuse.dictionary->chunks.first(),
-                                         reuse.to->chunks.first(), check, owned) || !stable)
-    {
-      return;
-    }
-  }
-  for (const auto [uid, id] : reuse.walk.entries) {
-    const auto *pair = reuse.changed.lookup_ptr(uid);
-    if (!pair) {
-      continue;
-    }
-    const auto *saved = previous.find(uid);
-    const auto *entry = bindings.after.lookup_ptr(uid);
-    if (!saved || !entry || (id->id_type() != ID_OB && id->id_type() != ID_ME) ||
-        BKE_undo_owner_map_lookup(reuse.live_map, uid) != bindings.scene ||
-        BKE_undo_owner_map_lookup(reuse.source_map, uid) != bindings.scene ||
-        BKE_undo_owner_map_lookup(g_partial.step_owners, uid) != bindings.scene)
-    {
-      continue;
-    }
-    const auto *post = entry->post;
-    /* A carried pin may predate a channel-only restore. Even if both
-     * pairs match, the live channels must equal the destination or be
-     * explicitly restored. A silent edit can put them back at the pin. */
-    bool channels_equal = true;
-    if (id->id_type() == ID_OB) {
-      const char *live = id_start(*pair->source, *id, sizeof(Object));
-      const char *dest = id_start(*pair->target, *id, sizeof(Object), Cursor::address(saved));
-      if (!live || !dest) {
-        continue;
-      }
-      for (const Field f : channels) {
-        if (memcmp(live + f.offset, dest + f.offset, f.size)) {
-          channels_equal = false;
-          break;
-        }
-      }
-    }
-    /* A move after a reader swap has two different modifier list heads.
-     * Prove the entire stack within each address space. The only payload
-     * the publisher may then copy across the pairs is the transform. */
-    if (!reuse.membership && id->id_type() == ID_OB && !id->override_library) {
-      Object &ob = *reinterpret_cast<Object *>(id);
-      Translation saved_move, live_move;
-      auto only_channels = [&](const MemFileChunk *a, const MemFileChunk *b, Translation &move) {
-        return prove_translation(*a, *b, ob, move) && !move.selection && !move.rename &&
-               !move.rays && !move.visibility && same_tail({a, b});
-      };
-      if (only_channels(saved, pair->target, saved_move) &&
-          only_channels(post, pair->source, live_move) &&
-          (!channels_equal || saved_move.transform || live_move.transform))
-      {
-        reuse.relocated_moves.add(uid);
-        continue;
-      }
-    }
-    const size_t size = id->id_type() == ID_OB ? sizeof(Object) : sizeof(Mesh);
-    if (channels_equal &&
-        same_except_tags(*saved, *pair->target, *id, size, Cursor::address(saved)) &&
-        same_tail({saved, pair->target}) &&
-        same_reader_output(*post, *pair->source, *id, size) && same_tail({post, pair->source}))
-    {
-      /* A collision requires an independent proof of each outgoing slot. */
-      if (stable) {
-        reuse.witnessed.add(uid);
-      }
-      else {
-        reuse.leaf_only.add(uid);
-      }
-    }
-  }
-  if (!stable && reuse.membership && !reuse.leaf_only.is_empty()) {
-    reuse.membership->previous = std::make_unique<Cursor>(std::move(previous));
-  }
-}
+#include "undo_tabs_witness.hh"
 }  // namespace undo_tabs
 
 bool BKE_undo_tabs_reference_reader()
@@ -405,6 +318,7 @@ void BKE_undo_tabs_verify_live(Main *main)
     reuse.declined = reason;
     return;
   }
+  reuse.libraries_verified = libraries != nullptr;
   /* QA inventory exercises every owned reader callback, retaining the
    * real cursor and relocation recording needed on the following walk. */
   const char *reread = std::getenv("MIXAR_UNDO_REREAD_ALL");
@@ -430,13 +344,9 @@ void BKE_undo_tabs_verify_live(Main *main)
       /* Reuse the comparison walk as the native reader's live UID index.
        * No UID hashing for the common prefix. Absent UIDs still have to
        * pass removal and foreign-reference checks in the batch plan. */
-      if (!libraries) {
-        reuse.start_batch_index();
-      }
+      reuse.start_batch_index();
       for (const auto [uid, id] : reuse.walk.entries) {
-        if (!libraries) {
-          reuse.index_live(uid, id);
-        }
+        reuse.index_live(uid, id);
         if (index.a.matches(*id) && index.b.find(uid) &&
             (index.b.matches(*id) || id->id_type() == ID_ME || id->id_type() == ID_OB) &&
             !index.a.equal_run(index.b, uid))
@@ -445,9 +355,7 @@ void BKE_undo_tabs_verify_live(Main *main)
         }
       }
     }
-    if (!libraries) {
-      undo_tabs::compare_restored(reuse);
-    }
+    undo_tabs::compare_restored(reuse, main);
     Vector<uint32_t> equal;
     for (const auto &pair : reuse.changed.values()) {
       int code;

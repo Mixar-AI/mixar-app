@@ -43,6 +43,7 @@
 #include "DNA_fileglobal_types.h"
 #include "BLO_core_bhead.hh"
 #include "DNA_anim_types.h"
+#include "DNA_asset_types.h"
 #include "DNA_attribute_types.h"
 #include "DNA_camera_types.h"
 #include "DNA_collection_types.h"
@@ -225,10 +226,17 @@ void BKE_undo_tabs_memfile_getter_set(const UndoTabsMemfileGetFn fn)
   g_memfile_get = fn;
 }
 
-void BKE_undo_tabs_step_caches_forget()
+void BKE_undo_tabs_step_caches_forget(const UndoStep *step)
 {
-  g_eq_cache.clear();
-  undo_tabs::bindings = {};
+  if (!step) {
+    return;
+  }
+  if (!g_eq_cache.is_empty()) {
+    g_eq_cache.remove_if([&](auto item) { return item.key.a == step || item.key.b == step; });
+  }
+  if (undo_tabs::bindings.serial == step->mixar_serial) {
+    undo_tabs::bindings = {};
+  }
 }
 
 bool BKE_undo_tabs_partial_check(Main *bmain,

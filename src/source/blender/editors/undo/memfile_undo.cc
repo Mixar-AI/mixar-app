@@ -14,6 +14,7 @@
 
 #include "BLI_ghash.hh"
 #include "BLI_listbase.hh"
+#include "BLI_map.hh"
 #include "BLI_set.hh"
 
 #include "DNA_ID.h"
@@ -62,6 +63,7 @@ namespace blender {
 struct MemFileUndoStep {
   UndoStep step;
   MemFileUndoData *data;
+  bool spliced;
 };
 
 static bool memfile_undosys_poll(bContext *C)
@@ -420,34 +422,6 @@ static void memfile_undosys_step_decode(
 
   phases.mark("tag_ids");
   WM_event_add_notifier(C, NC_SCENE | ND_LAYER_CONTENT, CTX_data_scene(C));
-}
-
-static void memfile_undosys_step_free(UndoStep *us_p)
-{
-  /* To avoid unnecessary slow down, free backwards
-   * (so we don't need to merge when clearing all). */
-  MemFileUndoStep *us = reinterpret_cast<MemFileUndoStep *>(us_p);
-  UndoStep *us_next_p = BKE_undosys_step_same_type_next(us_p);
-  if (us_next_p) {
-    MemFileUndoStep *us_next = reinterpret_cast<MemFileUndoStep *>(us_next_p);
-    MemFile &next = us_next->data->memfile;
-    const size_t before = next.size;
-    BLO_memfile_merge(&us->data->memfile, &next);
-    us_next->data->undo_size += next.size - before;
-    us_next_p->data_size += next.size - before;
-    if (UndoStep *prev = BKE_undosys_step_same_type_prev(us_p)) {
-      memfile_future_flags_recompute(&reinterpret_cast<MemFileUndoStep *>(prev)->data->memfile,
-                                     &next);
-    }
-  }
-  else if (us_p->mixar_abandoned) {
-    /* A mode stroke can replace the last memfile without writing a new one. */
-    if (UndoStep *prev = BKE_undosys_step_same_type_prev(us_p)) {
-      BLO_memfile_clear_future(&reinterpret_cast<MemFileUndoStep *>(prev)->data->memfile);
-    }
-  }
-
-  BKE_memfile_undo_free(us->data);
 }
 
 /* Mixar per-tab undo: the conflict check reads a step's chunks (BKE_undo_tabs.hh). */

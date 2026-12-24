@@ -378,7 +378,8 @@ bool BKE_undo_tabs_partial_try_reuse(ID &id,
     const auto &index = *reuse.membership;
     const bool limited = reuse.leaf_only.contains(id.session_uid);
     const bool witnessed = reuse.witnessed.contains(id.session_uid);
-    const bool leaf = undo_tabs_relocated_leaf(id, index, witnessed || limited, selection);
+    const bool leaf = !ID_IS_OVERRIDE_LIBRARY_VIRTUAL(&id) &&
+                      undo_tabs_relocated_leaf(id, index, witnessed || limited, selection);
     bool proven = leaf || witnessed;
     if (!leaf) {
       const char *reason = "outgoing UID or address";
@@ -390,8 +391,8 @@ bool BKE_undo_tabs_partial_try_reuse(ID &id,
        * referenced address in all three populations before using a witness. */
       proven |= previous != nullptr;
       if (!proven && !id.asset_data && !id.override_library &&
-          (id.id_type() == ID_ME || id.id_type() == ID_OB) && index.a.matches(id) &&
-          !index.b.matches(id))
+          !ID_IS_OVERRIDE_LIBRARY_VIRTUAL(&id) && (id.id_type() == ID_ME || id.id_type() == ID_OB) &&
+          index.a.matches(id) && !index.b.matches(id))
       {
         /* No pins needed when the entire canonicalized live run already
          * matches the destination except for the owner's own BHead key. */
@@ -448,6 +449,9 @@ bool BKE_undo_tabs_partial_try_reuse(ID &id,
         !undo_tabs::same_except_tags(*runs.source, *runs.target, id, type->struct_size) ||
         !undo_tabs::same_tail(runs))
     {
+      if (id.override_library || ID_IS_OVERRIDE_LIBRARY_VIRTUAL(&id)) {
+        return refuse("library override", &runs);
+      }
       const bool proven = tree ?
                               tree_tags && undo_tabs_same_tree(
                                                runs, id, type->struct_size, *tree, *tree_tags) :
