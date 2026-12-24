@@ -86,6 +86,8 @@ def orbit(minimum=1):
 def snap(name):
     # Exclude window chrome, the open drawer and the status toast at the edges.
     areas = [x for x in w.screen.areas if x.type=='VIEW_3D'] if name.startswith('split') else [a]
+    if name.startswith('quad'):
+        assert len(v.region_quadviews) == 4
     regions = [x for area in areas for x in area.regions if x.type=='WINDOW']
     x = min(t.x for t in regions)
     y = min(t.y for t in regions)
@@ -98,6 +100,9 @@ def snap(name):
             x=x+dx,y=y+dy,width=width-2*dx,height=height-2*dy)
 
 def pair(name):
+    # The first frame after a view change differs from the next one even when both
+    # are full syncs. Settle without invalidating: a stale list would stay stale.
+    draw()
     snap(name+'-actual')
     before = stats()
     wm.mixar_draw_retain_invalidate()
@@ -294,8 +299,6 @@ CASES = [
     ("offscreen", "offscreen()", ""),
     ("pick", "ops.view3d.select(location=(r.width//2,r.height//2),deselect_all=True)",
      "ob.select_set(True); vl.objects.active=ob"),
-    ("resize-quad", "assert ops.screen.region_quadview()=={'FINISHED'}",
-     "assert ops.screen.region_quadview()=={'FINISHED'}"),
     ("scale", "old=prefs.view.ui_scale; prefs.view.ui_scale=old*1.1", "prefs.view.ui_scale=old"),
 ]
 
@@ -308,13 +311,9 @@ bind()
 vl.update()
 before = stats()
 draw()
-if name not in ('pan','zoom','pick','offscreen','resize-quad','scale','cursor','depth'):
+if name not in ('pan','zoom','pick','offscreen','scale','cursor','depth'):
     assert stats()['full'] > before['full'], (name, before, stats())
 pair(name)
-if name == 'resize-quad':
-    assert len(v.region_quadviews)==4
-    orbit(4)
-    pair('quad-orbit')
 if name in ('wire','cavity','material','in-front','selection','projection','overlay','theme'):
     orbit()
     pair(name+'-orbit')
@@ -324,6 +323,24 @@ bind()
 vl.update()
 orbit()
 result = stats()
+"""
+
+
+MOVING = """
+start = rv.view_rotation.copy()
+for step in range(3):
+    base = Quaternion((0,0,1), .37*step) @ start
+    for arm in ('full', 'again', 'retained'):
+        for angle in (.3, .1, 0):
+            rv.view_rotation = Quaternion((0,0,1), angle) @ base
+            if angle == 0 and arm != 'retained':
+                wm.mixar_draw_retain_invalidate()
+            before = stats()
+            draw()
+        assert (stats()[metric] > before[metric]) == (arm == 'retained'), (step, arm, before, stats())
+        assert not stats()['mismatches'], stats()
+        snap(f'moving-{sys_prefs.viewport_aa}-{step}-{arm}')
+rv.view_rotation = start
 """
 
 
@@ -357,7 +374,8 @@ result = [sys_prefs.viewport_aa,sys_prefs.vbo_time_out,sys_prefs.vbo_collection_
         # two views. Consecutive accumulation frames cannot be compared.
         execute("""
 sys_prefs.viewport_aa = '5'
-for arm in ('actual', 'full'):
+# The first pass after changing the sample count differs, however it is synced.
+for arm in ('full', 'actual', 'full'):
     rv.view_distance = 10
     draw()
     rv.view_distance = 12
@@ -401,6 +419,16 @@ finally:
     ink.remove()
 orbit()
 """)
+        # Moving frames: reach one view along one path, changing only how the last
+        # frame is built. Two full arms prove that the comparison is repeatable.
+        for aa in ("OFF", "8"):
+            execute(f"sys_prefs.viewport_aa={aa!r}\n" + MOVING)
+            for step in range(3):
+                shots = [png_rows(out / f"moving-{aa}-{step}-{arm}.png")
+                         for arm in ("full", "again", "retained")]
+                assert shots[0] == shots[1], f"moving {aa} {step}: full syncs differ"
+                assert shots[0] == shots[2], f"moving {aa} {step}: retained frame differs"
+        execute("sys_prefs.viewport_aa='OFF'\ndraw()\norbit()")
         compare("hover")
         compare("callback")
         compare("scribble")
@@ -411,9 +439,15 @@ orbit()
                 compare(name+"-orbit")
             if name == "filter":
                 assert pixels != reference, "no visible geometry change"
-            if name == "resize-quad":
-                compare("quad-orbit")
             print("PASS", name, counts["reused"], counts["verified"], flush=True)
+        # The event loop lays out the new regions, so toggle in a call of its own.
+        toggle = "with override():\n    assert ops.screen.region_quadview()=={'FINISHED'}"
+        execute("orbit()\n" + toggle)
+        execute("draw()\npair('quad')\norbit(4)\npair('quad-orbit')\n" + toggle)
+        compare("quad")
+        compare("quad-orbit")
+        execute("draw()\npair('closed')\norbit()")
+        compare("closed")
         execute("""
 subjects()
 with override():
