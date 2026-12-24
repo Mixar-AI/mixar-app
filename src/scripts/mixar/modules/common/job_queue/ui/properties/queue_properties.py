@@ -112,7 +112,7 @@ classes = (
 
 # ---------------------------------------------------------------------------
 # Mirror sync — one listener attached to every FeatureQueue; each tick
-# rebuilds the unified list from all queues.
+# reconciles the unified list from all queues.
 # ---------------------------------------------------------------------------
 
 
@@ -142,8 +142,20 @@ def _mirror_failure(item, job) -> None:
     item.error_details = fi.failure_details(job)
 
 
+def _patch_row(row, values):
+    # Every row field is a plain scalar with no update callback. Use its
+    # IDProperty storage directly so progress doesn't broadcast NC_WINDOW.
+    for name, value in vars(values).items():
+        if getattr(row, name, None) != value:
+            if hasattr(row, "bl_rna"):
+                row[name] = value
+            else:
+                setattr(row, name, value)
+
+
 def _sync_mirror(_queue) -> None:
-    """Rebuild the unified scene-side mirror from every FeatureQueue snapshot."""
+    """Keep the UI list stable through progress and terminal transitions."""
+    from types import SimpleNamespace
     import mixar.modules.common.job_queue.ui.queue_selection as _sel_mod
 
     try:
@@ -169,7 +181,10 @@ def _sync_mirror(_queue) -> None:
                 rows.append((q.feature_key, job))
         rows.sort(key=lambda r: getattr(r[1], "created_at", 0.0), reverse=True)
 
-        pg.items.clear()
+        if not rows and pg.items:
+            pg.items.clear()
+        while len(pg.items) > len(rows):
+            pg.items.remove(len(pg.items) - 1)
         new_index = -1
         now = time.monotonic()
         for i, (feature_key, job) in enumerate(rows):
@@ -180,7 +195,8 @@ def _sync_mirror(_queue) -> None:
             if job.state in TERMINAL_STATES and not job.finished_at:
                 job.finished_at = now
 
-            item = pg.items.add()
+            item = SimpleNamespace(error_class="", error_headline="", error_message="",
+                                   error_reason="", error_hint="", error_details="")
             item.job_id = job.id
             item.feature_key = feature_key
             item.label = job.label
@@ -217,13 +233,15 @@ def _sync_mirror(_queue) -> None:
                 if (item.finished_at and item.created_at)
                 else 0.0
             )
+            row = pg.items[i] if i < len(pg.items) else pg.items.add()
+            _patch_row(row, item)
             if prev_key and item.job_id == prev_key:
                 new_index = i
 
-        if new_index >= 0:
+        if new_index < 0:
+            new_index = min(pg.active_index, max(0, len(rows) - 1))
+        if pg.active_index != new_index:
             pg.active_index = new_index
-        elif pg.active_index >= len(pg.items):
-            pg.active_index = max(0, len(pg.items) - 1)
     finally:
         _sel_mod._suppress_selection = False
 

@@ -57,6 +57,8 @@ def _on_load_pre(*_args) -> None:
         logger.info("load_pre: turn checkpoint restore in progress, session kept")
         return
 
+    from mixar.modules.common import main_thread_inbox
+    main_thread_inbox.clear()
     clear_all_destinations()
     clear_all_sources()
 
@@ -76,6 +78,11 @@ def _on_load_pre(*_args) -> None:
             session.set_run(scene, "", False)
             session.set_state(scene, SessionState.IDLE)
 
+    # Inspections can also be queued with no active chat. Never carry a
+    # timer or a script admission across replacement of Main.
+    from .main_thread_executor import cleanup as flush_executor_queue
+    flush_executor_queue()
+
     if not active_session_ids:
         logger.debug("load_pre: no active agent sessions, no abort needed")
         return
@@ -87,10 +94,6 @@ def _on_load_pre(*_args) -> None:
     # Stop all agent streams
     from .turn_transport import cleanup_all_turn_handlers
     cleanup_all_turn_handlers()
-
-    # Flush queued tool scripts
-    from .main_thread_executor import cleanup as flush_executor_queue
-    flush_executor_queue()
 
     # Clean up the agent event queue and timer
     from .queue_processor import cleanup_event_queue

@@ -2,9 +2,6 @@
 #
 # SPDX-License-Identifier: GPL-3.0-or-later
 
-#
-# SPDX-License-Identifier: GPL-3.0-or-later
-
 """
 Shared mutable state for the agent bubble bootstrap.
 
@@ -28,7 +25,3 @@ window_unavailable = False
 
 # User-dismissal tracking
 user_explicitly_closed = False
-closed_for_save = False
-# > 0 while a snapshot copy (turn checkpoint) is being written: on_save_pre
-# keeps the island and pill open for that save (see keep_windows_for_snapshot).
-snapshot_save_depth = 0

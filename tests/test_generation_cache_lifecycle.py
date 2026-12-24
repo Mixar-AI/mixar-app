@@ -204,7 +204,7 @@ def test_logout_invalidates_inflight_chat_options_response(monkeypatch):
      lambda: _chat_response([{"service_key": "image_gen"}])),
 ])
 def test_a_refresh_asked_mid_fetch_runs_once_more_after_it(
-        monkeypatch, cache, method, refresh, response):
+        monkeypatch, cache, method, refresh, response, refresh_workers):
     """A UI-language switch asks for a refetch while a revalidation is in flight
     (sent with the old X-Mixar-Locale, answered 304): the ask must not be dropped,
     or the old language's server text stays until the next periodic check."""

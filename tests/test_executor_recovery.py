@@ -110,3 +110,25 @@ def test_failure_after_response_does_not_answer_twice(live_executor, monkeypatch
     _queue(executor, "once")
     executor._process_one_request()
     client.queue_response.assert_called_once()
+
+
+def test_ten_scripts_require_ten_gui_passes(live_executor, monkeypatch):
+    executor, client = live_executor
+    inbox = importlib.import_module("mixar.modules.common.main_thread_inbox")
+    monkeypatch.setattr(executor, "_last_pass", None)
+    monkeypatch.setattr(executor.pump, "execute_request", MagicMock(return_value={"success": True}))
+    for i in range(10):
+        _queue(executor, str(i))
+    for i in range(10):
+        monkeypatch.setattr(inbox, "iteration", lambda: i + 1)
+        executor._process_one_request()
+        executor._process_one_request()
+        assert client.queue_response.call_count == i + 1
+
+
+def test_reset_during_prefetch_refuses_stale_work(live_executor, monkeypatch):
+    executor, client = live_executor
+    monkeypatch.setattr(executor, "maybe_start_prefetch", lambda *_: executor.cleanup())
+    executor.queue_script_request("pass", "old")
+    assert not executor.lanes.pending()
+    assert client.queue_response.call_args.args[1]["error_type"] == "executor_reset"

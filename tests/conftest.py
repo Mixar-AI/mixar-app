@@ -58,3 +58,14 @@ def set_addon_projects_root(monkeypatch):
         return root
 
     return _set
+
+
+@pytest.fixture
+def refresh_workers(monkeypatch):
+    from mixar.modules.common.utils import threads
+    monkeypatch.setattr(threads, "_pool", None)
+    threads.start_refresh_workers()
+    try:
+        yield threads._pool
+    finally:
+        threads.stop_refresh_workers()

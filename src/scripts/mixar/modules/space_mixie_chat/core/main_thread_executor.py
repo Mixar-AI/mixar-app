@@ -2,23 +2,7 @@
 #
 # SPDX-License-Identifier: GPL-3.0-or-later
 
-"""
-Async script execution queue for main thread execution.
-
-The WebSocket thread queues ExecutionRequests (never executes scripts); a
-main-thread timer executes ONE script per tick; long scripts must bound their
-own work because synchronous bpy still blocks the UI. The
-response goes straight to the WebSocket client's outbound queue
-(``client.queue_response``) — cross-thread queue polling segfaulted
-Blender's embedded Python.
-
-Per-tab lanes (one FIFO per chat session, round-robin, prefetch holds) live
-in ``script_lanes``. The take/execute/respond sequence lives in
-``mixar.modules.common.agent_execution.pump`` and is shared with the headless
-worker pump (``headless/headless_main.py``); scene routing and history live in
-``main_thread_routing``.
-"""
-
+"""One ready script per GUI pass, with round-robin lanes and deferred replies."""
 from collections.abc import Callable
 from mixar.config.logging_config import get_logger
 import threading
@@ -33,7 +17,10 @@ from mixar.modules.common.agent_execution.diagnostics import DispatchClock, reco
 from mixar.modules.common.agent_execution.request import ExecutionEnvelope, ExecutionRequest
 
 from .executor import get_executor
-from .main_thread_routing import archive_history, restore_after, route_request
+from .main_thread_routing import (
+    archive_history, restore_after, route_request, _request_session_id, _note_output_landed,
+    _request_save_point,
+)
 from . import created_scene_notice
 from . import script_lanes as lanes
 from .script_prefetch import maybe_start_prefetch
@@ -41,47 +28,31 @@ from ..constants import TIMER_INTERVAL
 
 logger = get_logger(__name__)
 
-# Provenance-id resolution moved to the shared pump; kept importable here for
-# existing callers/tests.
 _resolve_agent_context_ids = pump.resolve_agent_context_ids
 
-# Timer state. _timer_active is read/written from both the WebSocket thread
-# (queue_script_request) and the main thread (_process_one_request); every
-# access must hold _timer_lock — an unsynchronized check-then-clear can
-# strand a queued script, and its unsent tool response then hangs the
-# backend's agent turn until timeout.
+# Fence enqueue against reset while prefetch starts on the socket thread.
+_generation = 0
 _timer_lock = threading.Lock()
+# All reads and writes of _timer_active take _timer_lock. A producer racing
+# the idle check can otherwise strand an RPC until the agent times out.
 _timer_active = False
 _timer_fn = None  # the closure currently registered with bpy.app.timers
 _shutdown_requested = False
 
-# Execution gate: defer script running so the chat UI can render planning text
 _execution_gate_until: float = 0.0
 
-# A render on Blender's job thread REFUSES scripts at once (render_gate); it
-# never holds this queue. The 3.4.2 hold stalled every turn for the whole
-# render — do not bring a hold back (docs/render-job-contract.md).
-
-# In-flight script marker for the blender.liveness probe. Set on the main
-# thread around ScriptExecutor.execute() and read from the WebSocket thread:
-# a long bpy op holds the GIL so the probe can ONLY be answered while the
-# C-level call releases it — which is exactly what "busy, not frozen" means.
-# Lock-guarded because it crosses threads.
+# Refuse immediately during native renders. Holding the queue until render
+# completion stalled entire turns (docs/render-job-contract.md).
+# A long native call can release the GIL while the UI is still occupied.
+# The socket liveness probe reads this marker then to distinguish work from
+# a freeze without waiting for the main thread or touching scene data.
 _inflight_lock = threading.Lock()
 _inflight: Optional[dict] = None
-# >0 while this executor runs a script whose reply it can hold open
-# (``accepts_deferred_jobs``). Main thread only.
 _deferrable_depth = 0
-# That script's tool, and whether a call in it already handed its work to a
-# worker (``claim_deferred_job``). Main thread only.
 _deferrable_tool = ""
 _deferred_claimed = False
-#: Tools whose script returns the call's value as its final result (the
-#: backend's export_asset template: ``result = export_package(...)``), so a
-#: ``{"__deferred_job__": key}`` reaches the executor and is held open. Any
-#: other script may call it twice, read ``result["files"]`` or fail after it:
-#: the key would be dropped, the job never polled, the caller handed a
-#: KeyError. Such a call builds the package at once.
+# Only templates returning one job key unmodified can defer. A script
+# inspecting or discarding the result could otherwise orphan a worker.
 DEFERRED_JOB_TOOLS = frozenset({"export_asset"})
 
 
@@ -103,17 +74,10 @@ def _clear_inflight() -> None:
 
 
 def get_inflight_script() -> Optional[dict]:
-    """Snapshot of the currently executing agent script (thread-safe).
-
-    Returns None when the main thread is idle; otherwise the tool name,
-    request id, session id and elapsed seconds — consumed by the
-    blender.liveness handler answered on the WebSocket thread.
-    """
+    """Thread-safe liveness marker, including held-open previews."""
     with _inflight_lock:
         info = dict(_inflight) if _inflight else None
     if info is None:
-        # A held-open preview tool call counts as busy too: the main thread is
-        # idle, but the backend is still waiting on that request id.
         from .preview_deferral import get_pending_inflight
         return get_pending_inflight()
     info["elapsed_s"] = round(time.monotonic() - info.pop("_started"), 1)
@@ -138,29 +102,14 @@ def queue_script_request(
     agent_ctx: Optional[dict] = None,
     envelope: Optional[dict] = None,
 ) -> None:
-    """Receive on the socket thread; execute on main with the same RPC id.
-
-    agent_ctx carries chat/turn provenance; the optional v3 envelope is
-    parsed and carried through, not admitted here.
-    """
+    """Receive on the socket and start prefetch before GUI admission."""
     global _execution_gate_until
+    generation = _generation
     if _shutdown_requested:
-        # Warning, not debug: if this fires outside real shutdown the backend
-        # will time out waiting for the never-sent response.
-        logger.warning(
-            "Dropping script request during shutdown (%s, id: %s)",
-            tool_name, request_id,
-        )
         _send_error_response(request_id, "Executor is shutting down", "executor_shutdown")
         return
 
-    # Gate: give SSE events (planning text) time to arrive before execution
-    _execution_gate_until = max(_execution_gate_until, time.monotonic() + 0.05)
-    logger.debug(f"Queuing script request (id: {request_id}), initial gate set")
-    # Start downloading the script's texture assets NOW, on this (WebSocket)
-    # thread's watch — by the time the script reaches the front of the queue
-    # its images are usually already on disk, so execution never waits on the
-    # network while holding the main thread.
+    # Start texture downloads on receipt so the UI never waits on network I/O.
     req = ExecutionRequest(
         request_id=request_id,
         script=script,
@@ -177,7 +126,16 @@ def queue_script_request(
         _send_error_response(request_id, "Asset prefetch setup failed; nothing was executed",
                              "prefetch_failed", req)
         return
-    if not lanes.enqueue(req):
+    with _timer_lock:
+        stale = _shutdown_requested or generation != _generation
+        accepted = not stale and lanes.enqueue(req)
+        if accepted:
+            # Let the finalized planning text draw before synchronous execution.
+            _execution_gate_until = max(_execution_gate_until, time.monotonic() + 0.05)
+    if stale:
+        _send_error_response(request_id, "Executor reset; nothing was executed", "executor_reset", req)
+        return
+    if not accepted:
         logger.warning(f"Request queue full, dropping {tool_name} (id: {request_id})")
         _send_error_response(request_id, "Script queue is full; nothing was executed", "queue_full", req)
         record_phase(req, "queue_rejected")
@@ -187,40 +145,38 @@ def queue_script_request(
 
 
 def has_pending_requests() -> bool:
-    """Check if there are pending script requests (queued or held, any tab)."""
     return lanes.pending()
 
 
 def gate_execution(delay: float = 0.05) -> None:
-    """Defer script running so the chat UI can render planning text.
-
-    Called from handle_tool_start after the EXECUTING state is set.
-    50ms = ~3 frames at 60fps — enough for Blender to draw the
-    finalized planning bubble before the executor blocks the main thread.
-    """
+    """Let the planning text draw before executing a script."""
     global _execution_gate_until
     _execution_gate_until = max(_execution_gate_until, time.monotonic() + delay)
-    logger.debug(f"Script gate set for {delay:.3f}s")
 
 
 def _ensure_timer_running() -> None:
-    """Ensure the execution timer is running.
-
-    A fresh closure is registered per start (instead of _process_one_request
-    itself): bpy timers are keyed by the callback object, so re-registering
-    the same function while a previous registration is still completing its
-    final ``return None`` can be silently dropped — stranding the queued
-    request and never sending its tool response.
-    """
+    """Fresh timer identity per wake. Socket producers never register bpy timers."""
+    # Blender keys registrations by identity. Reusing a retiring callback
+    # during its final return can silently drop the next registration.
     global _timer_active, _timer_fn
     if _shutdown_requested:
         return
 
+    if threading.current_thread() is not threading.main_thread():
+        from mixar.modules.common import main_thread_inbox
+        # Without GUI bootstrap the headless LaneQueue drains these directly.
+        with _timer_lock:
+            if not _timer_active:
+                main_thread_inbox.post(_ensure_timer_running)
+        return
+
     with _timer_lock:
-        if _timer_active:
+        if _timer_active or not lanes.pending():
             return
 
         def _tick():
+            if _timer_fn is not _tick or _shutdown_requested:
+                return None
             try:
                 return _process_one_request()
             except Exception:
@@ -233,38 +189,25 @@ def _ensure_timer_running() -> None:
             bpy.app.timers.register(_tick, first_interval=0.01)
             _timer_fn = _tick
             _timer_active = True
-            logger.debug("Script execution timer started")
         except Exception as e:
             _timer_active = False
             logger.error(f"Failed to start timer: {e}")
-            for req in lanes.drain(lambda _req: True):
-                _send_error_response(req.request_id, "Executor timer unavailable; nothing was executed",
-                                     "executor_unavailable", req)
+            dropped = lanes.drain(lambda _req: True)
+        else:
+            return
+    for req in dropped:
+        _send_error_response(req.request_id, "Executor timer unavailable; nothing was executed",
+                             "executor_unavailable", req)
 
 
 def _stop_timer_if_idle() -> Optional[float]:
-    """Stop atomically when idle; a concurrent producer must see the cleared
-    flag and re-arm, or this check must see its work. Return the next interval
-    while pending, otherwise None."""
+    """A producer must see the cleared flag or this check must see its work."""
     global _timer_active
     with _timer_lock:
         if lanes.pending():
             return TIMER_INTERVAL
         _timer_active = False
         return None
-
-
-def _request_session_id(req) -> str:
-    """The chat session a queued script belongs to: the agent context's chat
-    session, else the routing key; a worker lane maps to its parent session
-    (``mixar_workspace_main_session`` on the lane scene). Main thread only."""
-    sid = str((req.agent_ctx or {}).get("chat_session_id") or req.session_id or "")
-    if sid.startswith("agentlane:"):
-        for scene in bpy.data.scenes:
-            if getattr(scene, "mixie_session_id", "") == sid:
-                parent = scene.get("mixar_workspace_main_session", "") if hasattr(scene, "get") else ""
-                return str(parent or sid)
-    return sid
 
 
 def _reject_stale_session(req: ExecutionRequest) -> None:
@@ -283,19 +226,7 @@ def _reject_stale_session(req: ExecutionRequest) -> None:
         logger.debug("lane scene sweep scheduling skipped", exc_info=True)
 
 
-def _request_save_point(reason: str) -> None:
-    try:
-        from mixar.modules.session_recovery.runtime import request_save_point
-        request_save_point(reason)
-    except Exception:  # noqa: BLE001 — never in the script path's way
-        pass
-
-
-def _note_output_landed() -> None:
-    # Rejection-window tracking only — no event is emitted here (the backend
-    # covers agent tool telemetry server-side).
-    from mixar.modules.common.analytics import rejection_events
-    rejection_events.note_output_landed("agent", None)
+_last_pass = None
 
 
 def _process_one_request() -> Optional[float]:
@@ -305,16 +236,18 @@ def _process_one_request() -> Optional[float]:
         if stop is None:
             return None  # No more requests, stop timer
 
-    # Drain pending SSE events so planning text is finalized before
-    # script execution blocks the main thread.
+    global _last_pass
+    from mixar.modules.common.main_thread_inbox import iteration
+    current = iteration()
+    if current is not None and current == _last_pass:
+        return TIMER_INTERVAL
+
     from .queue_processor import drain_pending_events
     try:
         drain_pending_events()
     except Exception:
         logger.exception("Agent event drain failed; continuing the script queue")
 
-    # Timestamp gate: wait for Blender to draw the finalized planning
-    # bubble. Set by handle_tool_start -> gate_execution(50ms).
     if time.monotonic() < _execution_gate_until:
         return TIMER_INTERVAL
 
@@ -322,14 +255,12 @@ def _process_one_request() -> Optional[float]:
     if status == pump.EMPTY:
         return _stop_timer_if_idle()
     if status == pump.HOLDING:
-        # Every tab with work is waiting on a texture prefetch. Keep holding
-        # — this tick cost one flag check, so the UI stays fully responsive
-        # — and check again shortly. FIFO within each tab is preserved.
         return TIMER_INTERVAL
+    _last_pass = current
     try:
         # Scope the macOS activity to ready work. Idle timers, network waits and
         # deferred renders must never keep the process active.
-        activity = getattr(bpy.app, "_mixar_agent_activity", None)
+        activity = getattr(getattr(bpy, "app", None), "_mixar_agent_activity", None)
         if isinstance(activity, BuiltinFunctionType):
             return activity(lambda: _execute_dequeued_request(req, status, lane))
         return _execute_dequeued_request(req, status, lane)
@@ -367,8 +298,6 @@ def _execute_dequeued_request(req, status, lane) -> Optional[float]:
     inspection = is_inspection(req.session_id, req.agent_ctx)
     scope = script_scope(req.session_id, req.agent_ctx)  # Its blocked job features.
 
-    # Safety net: reject scripts that were queued just before load_pre
-    # flushed the queue (narrow race window).
     from .session import get_session_manager
     chat_session_id = _request_session_id(req)
     if not inspection and not get_session_manager().has_active_session(chat_session_id):
@@ -382,8 +311,6 @@ def _execute_dequeued_request(req, status, lane) -> Optional[float]:
     from .steps_recorder import record_step_start, record_step_end
 
     logger.info(f"Executing {req.tool_name} (id: {req.request_id})")
-    # Visible to the WebSocket thread's blender.liveness probe while this
-    # tick's bpy work holds the main thread (busy != frozen).
     _set_inflight(req.tool_name, req.request_id, req.session_id)
 
     target_scene = chat_scene = None
@@ -434,10 +361,6 @@ def _execute_dequeued_request(req, status, lane) -> Optional[float]:
         _clear_inflight()
         created_scene_notice.announce_created_scenes(scenes_before)
 
-    # Send response directly via WebSocket client (thread-safe). This avoids
-    # cross-thread queue polling which caused segfaults. A preview render
-    # script asks to be held open instead: the reply goes out from the
-    # deferral's timer when the native job ends, and this queue keeps draining.
     from .preview_deferral import defer_response, deferred_preview_key
     deferred_key = deferred_preview_key(result_dict)
     if deferred_key is None:
@@ -453,22 +376,19 @@ def _execute_dequeued_request(req, status, lane) -> Optional[float]:
         except Exception:
             logger.exception("Executor history failed (id: %s)", req.request_id)
         from .jsonrpc_client import get_jsonrpc_client
+        # Reply directly via the socket outbound queue. Cross-thread response
+        # polling caused embedded Python segfaults.
         pump.respond(get_jsonrpc_client(), req, result_dict)
 
-    # After the reply: an agent at work keeps the warm preview worker alive
-    # past its idle stop, so the turn's next render is not a cold process.
     if execution_started:
         from mixar.modules.common.render_worker import keep_warm
         keep_warm.note_agent_activity()
 
-    # Crash safety: the agent changed the scene, so a save point is due once
-    # its scripts pause (coalesced; never written while scripts are queued).
     if not inspection:
         _request_save_point("agent_script")
 
-    # Continue timer if more requests pending. The same tab back-to-back
-    # keeps the 500 ms breather (safe for edit mode operations); another
-    # tab's script gets the next tick — round-robin serves it first.
+    # Back-to-back edit-mode operations need a breather for mesh teardown
+    # and evaluation. Another tab can use the next pass immediately.
     if lanes.pending():
         return TIMER_INTERVAL if lanes.other_pending(lane) else 0.50
 
@@ -489,16 +409,10 @@ def _defer_worker_job(req, result_dict, chat_scene) -> bool:
 
 
 def accepts_deferred_jobs() -> bool:
-    """Whether the script running now may answer ``{"__deferred_job__": key}``:
-    only a script this GUI executor runs (it holds the reply open). The headless
-    sandbox pump and direct calls have no deferral, so they work in-process."""
     return _deferrable_depth > 0
 
 
 def may_defer_job() -> bool:
-    """Whether a call may answer ``{"__deferred_job__": key}`` now: a script
-    this executor runs, sent by one of :data:`DEFERRED_JOB_TOOLS`, that has
-    not deferred a call yet."""
     return accepts_deferred_jobs() and _deferrable_tool in DEFERRED_JOB_TOOLS \
         and not _deferred_claimed
 
@@ -518,18 +432,8 @@ def run_on_main_thread(fn: Callable[[], None]) -> bool:
         logger.debug("Dropping main-thread callback during shutdown")
         return False
 
-    def _wrapper():
-        try:
-            fn()
-        except Exception as e:
-            logger.warning(f"run_on_main_thread: callback raised: {e}")
-        return None  # Return None to prevent rescheduling
-    try:
-        bpy.app.timers.register(_wrapper, first_interval=0.0)
-        return True
-    except Exception as e:
-        logger.warning(f"run_on_main_thread: failed to register timer: {e}")
-        return False
+    from mixar.modules.common.main_thread_inbox import schedule
+    return schedule(fn)
 
 
 def resume() -> None:
@@ -539,11 +443,7 @@ def resume() -> None:
 
 
 def flush_session(session_id: str) -> int:
-    """Drop the queued scripts of ONE chat session (New Chat / Abort on that
-    tab); every other tab's scripts stay queued. Main thread only. Returns
-    the number dropped, each answered with an error so the backend never
-    waits on it."""
-
+    """Abort only the named chat and its lanes, answering every dropped RPC."""
     def _mine(req) -> bool:
         return lanes.lane_key(req) == session_id or _request_session_id(req) == session_id
 
@@ -561,11 +461,7 @@ def flush_session(session_id: str) -> int:
 
 
 def cleanup(shutdown: bool = False, session_id: Optional[str] = None) -> None:
-    """Fail pending requests on reset, or flush only the named session.
-
-    An empty id owns no work. Only None resets all tabs. Shutdown must not
-    inspect scene RNA: Blender may already have freed its data.
-    """
+    """Only None resets all tabs. Never inspect RNA at shutdown."""
     global _timer_active, _timer_fn, _execution_gate_until, _shutdown_requested
 
     if session_id is not None:
@@ -573,10 +469,15 @@ def cleanup(shutdown: bool = False, session_id: Optional[str] = None) -> None:
             flush_session(session_id)
         return
 
-    if shutdown:
-        _shutdown_requested = True
-
+    global _generation, _last_pass
     with _timer_lock:
+        _generation += 1
+        if shutdown:
+            _shutdown_requested = True
+        dropped = lanes.drain(lambda _req: True)
+        lanes.clear()
+        _last_pass = None
+        _execution_gate_until = 0.0
         timer_fn = _timer_fn
         _timer_fn = None
         _timer_active = False
@@ -587,18 +488,11 @@ def cleanup(shutdown: bool = False, session_id: Optional[str] = None) -> None:
     except Exception:
         pass
 
-    _execution_gate_until = 0.0
-    # A held-open preview tool call belongs to the flushed session/connection.
     try:
         from .preview_deferral import fail_pending
         fail_pending("executor_reset", update_scene=not shutdown)
     except Exception:
         logger.debug("preview deferral flush skipped", exc_info=True)
 
-    # Fail every queued request; clearing silently leaves the backend waiting
-    # for its full timeout even though nothing is executing anymore.
-    for req in lanes.drain(lambda _req: True):
+    for req in dropped:
         _send_error_response(req.request_id, "Executor reset; nothing was executed", "executor_reset", req)
-    lanes.clear()
-
-    logger.debug("Main thread executor cleaned up")

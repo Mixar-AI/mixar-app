@@ -66,7 +66,8 @@ def detach_copy(scene, was: str) -> None:
 
     scene.mixie_session_id = ""
     try:
-        scene.mixie_chat_messages.clear()
+        if scene.mixie_chat_messages:
+            scene.mixie_chat_messages.clear()
     except Exception:  # noqa: BLE001
         pass
     session = get_session_manager()
@@ -77,7 +78,7 @@ def detach_copy(scene, was: str) -> None:
         pass
     for attr, value in (("mixie_chat_input", ""), ("mixie_checkpoint_session_id", ""),
                         ("mixie_chat_user_has_engaged", False)):
-        if hasattr(scene, attr):
+        if getattr(scene, attr, value) != value:
             try:
                 setattr(scene, attr, value)
             except Exception:  # noqa: BLE001
@@ -138,7 +139,8 @@ def _renew_context_files_id(scene) -> None:
     try:
         from mixar.modules.context_folder.core.files import publish_set
 
-        scene.mixie_context_files_id = str(uuid.uuid4()) if len(scene.mixie_context_files) else ""
+        if scene.mixie_context_files or scene.mixie_context_files_id:
+            scene.mixie_context_files_id = str(uuid.uuid4()) if len(scene.mixie_context_files) else ""
         publish_set(scene)
     except Exception:  # noqa: BLE001 — a stripped build without context files
         logger.debug("context-file set renewal failed for %r", scene.name, exc_info=True)
@@ -170,7 +172,9 @@ def inherit_account(source, scene) -> None:
         return
     for prop in ACCOUNT_PROPS:
         try:
-            setattr(scene, prop, getattr(source, prop))
+            value = getattr(source, prop)
+            if getattr(scene, prop, None) != value:
+                setattr(scene, prop, value)
         except Exception:  # noqa: BLE001 — a missing property on either side is fine
             pass
 

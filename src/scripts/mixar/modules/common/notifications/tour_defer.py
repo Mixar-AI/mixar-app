@@ -38,6 +38,10 @@ def defer(item) -> None:
         _deferred[:] = [i for i in _deferred if i.id != item.id]
         _deferred.append(item)
     logger.info("notifications: toast %r deferred until the tour ends", item.title)
+    if threading.current_thread() is not threading.main_thread():
+        from .toast_timer import request_toast_wakeup
+        request_toast_wakeup()
+        return
     try:
         bpy.app.timers.register(_ensure_poll_on_main, first_interval=0)
     except Exception as exc:  # noqa: BLE001 — timers unavailable at shutdown

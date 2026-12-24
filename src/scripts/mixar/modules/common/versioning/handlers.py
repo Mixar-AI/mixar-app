@@ -23,6 +23,11 @@ logger = logging.getLogger(__name__)
 def _on_save_pre(*_args):
     """Stamp current Mixar Python version on every scene before saving."""
     for scene in bpy.data.scenes:
+        try:
+            if get_file_version(scene) == MIXAR_PY_VERSION:
+                continue
+        except (IndexError, KeyError, TypeError, ValueError, OverflowError):
+            pass  # Replace an unreadable stamp on save.
         set_file_version(scene)
 
 
@@ -45,8 +50,10 @@ def _on_load_post(*_args):
 
 def register():
     """Register save/load handlers."""
-    bpy.app.handlers.save_pre.append(_on_save_pre)
-    bpy.app.handlers.load_post.append(_on_load_post)
+    if _on_save_pre not in bpy.app.handlers.save_pre:
+        bpy.app.handlers.save_pre.append(_on_save_pre)
+    if _on_load_post not in bpy.app.handlers.load_post:
+        bpy.app.handlers.load_post.append(_on_load_post)
     logger.info("Versioning handlers registered")
 
 

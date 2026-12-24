@@ -174,31 +174,129 @@ def _types_chain_denial(node: ast.Attribute):
 
 
 def validate_script_ast(script: str) -> Optional[str]:
-    """Validate script AST for sandbox safety before compilation.
+    return parse_checked(script)[1]
 
-    Parses the script and walks the AST to detect patterns that could
-    be used to escape the execution sandbox.
 
-    Args:
-        script: Python source code to validate
-
-    Returns:
-        None if the script passes validation, or an error message
-        string describing the violations found.
-    """
+def parse_checked(script):
+    """Return the checked tree and an optional denial, parsing the source once."""
     try:
         tree = ast.parse(script, filename="<agent_script>", mode='exec')
-    except SyntaxError as e:
-        return f"Syntax error: {e}"
+    except (SyntaxError, ValueError, RecursionError) as e:
+        return None, f"Syntax error: {e}"
 
     validator = _SandboxASTValidator()
-    validator.visit(tree)
+    try:
+        validator.visit(tree)
+    except RecursionError as exc:
+        return None, str(exc)
 
     if validator.violations:
         msg = "Script blocked by sandbox:\n" + "\n".join(
             f"  - {v}" for v in validator.violations
         )
         logger.warning(msg)
-        return msg
+        return None, msg
 
-    return None
+    return tree, None
+
+
+def proves_no_scene_writes(tree):
+    """A closed subset of raw probes. No arbitrary getters, aliases or operators.
+
+    The reported object diff cannot prove this (a pixel, material socket or
+    same-size vertex edit can be undoable without touching any reported field).
+    """
+    def value(node):
+        if isinstance(node, ast.Constant):
+            return True
+        if isinstance(node, (ast.Tuple, ast.List)):
+            return all(value(item) for item in node.elts)
+        if isinstance(node, ast.Dict):
+            return all(value(item) for item in node.keys + node.values)
+        if isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and not node.keywords:
+            if node.func.id == "print":
+                return all(value(item) for item in node.args)
+            if node.func.id == "len" and len(node.args) == 1:
+                attr = node.args[0]
+                return (isinstance(attr, ast.Attribute) and attr.attr in
+                        {"objects", "materials", "meshes", "scenes", "images"}
+                        and isinstance(attr.value, ast.Attribute) and attr.value.attr == "data"
+                        and isinstance(attr.value.value, ast.Name) and attr.value.value.id == "bpy")
+        return False
+
+    for statement in tree.body:
+        if isinstance(statement, ast.Pass):
+            continue
+        if isinstance(statement, ast.Expr) and value(statement.value):
+            continue
+        if (isinstance(statement, ast.Assign) and len(statement.targets) == 1
+                and isinstance(statement.targets[0], ast.Name)
+                and statement.targets[0].id not in {"bpy", "print", "len", "__builtins__"}
+                and value(statement.value)):
+            # Values above cannot bind a callable or an RNA wrapper.
+            continue
+        return False
+    return True
+
+
+def transform_targets(tree):
+    """Exact write set for literal transform assignments, or None for general code.
+
+    No calls, context lookups, computed keys, arbitrary attributes, control flow
+    or external bindings. Local aliases are only allowed to hold named originals.
+    """
+    aliases = {}
+    names = set()
+
+    def lookup(node):
+        if isinstance(node, ast.Name):
+            return aliases.get(node.id)
+        if not isinstance(node, ast.Subscript) or not isinstance(node.slice, ast.Constant):
+            return None
+        name = node.slice.value
+        if not isinstance(name, str) or not name or "\x00" in name:
+            return None
+        ref = node.value
+        if (isinstance(ref, ast.Attribute) and ref.attr == "objects" and
+                isinstance(ref.value, ast.Attribute) and ref.value.attr == "data" and
+                isinstance(ref.value.value, ast.Name) and ref.value.value.id == "bpy"):
+            return name
+        return None
+
+    def number(node):
+        if isinstance(node, ast.UnaryOp) and isinstance(node.op, (ast.UAdd, ast.USub)):
+            node = node.operand
+        return isinstance(node, ast.Constant) and type(node.value) in (int, float)
+
+    for stmt in tree.body:
+        if isinstance(stmt, ast.Import) and len(stmt.names) == 1:
+            if stmt.names[0].name == "bpy" and stmt.names[0].asname is None:
+                continue
+        if isinstance(stmt, ast.Assign) and len(stmt.targets) == 1:
+            target = stmt.targets[0]
+            if isinstance(target, ast.Name):
+                source = lookup(stmt.value)
+                if not source or target.id in {"bpy", "print", "len"} or target.id.startswith("_"):
+                    return None
+                aliases[target.id] = source
+                continue
+        elif isinstance(stmt, ast.AugAssign) and isinstance(stmt.op, (ast.Add, ast.Sub)):
+            target = stmt.target
+        else:
+            return None
+        if isinstance(target, ast.Attribute) and target.attr in ("x", "y", "z"):
+            if not number(stmt.value):
+                return None
+            target = target.value
+        elif (not isinstance(stmt, ast.Assign) or not isinstance(stmt.value, (ast.List, ast.Tuple))
+              or len(stmt.value.elts) != 3 or not all(number(n) for n in stmt.value.elts)):
+            return None
+        if not isinstance(target, ast.Attribute) or target.attr not in ("location", "rotation_euler", "scale"):
+            return None
+        name = lookup(target.value)
+        if not name:
+            return None
+        names.add(name)
+        if len(names) > 32:
+            return None
+    return names or None

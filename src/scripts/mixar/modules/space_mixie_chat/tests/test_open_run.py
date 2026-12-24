@@ -290,7 +290,8 @@ def test_every_send_surface_uses_the_shared_predicate():
     chat_ops = _source("ui/operators/chat_ops.py")
     assert "can_send(context.scene)" in chat_ops
     assert "create_sse_handler" not in chat_ops, "the choice point owns the handler"
-    assert "send_user_message(scene, OutgoingMessage(" in chat_ops
+    assert "payload = OutgoingMessage(" in chat_ops
+    assert "send_user_message(scene, payload)" in chat_ops
 
     quick = _source("ui/operators/quick_prompt_ops.py")
     assert quick.count("can_send(scene)") >= 2

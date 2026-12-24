@@ -279,7 +279,8 @@ def _apply_outcome(scene_name: str, via: str, progress, result,
 
 def _write_fields(props, fields: Dict[str, Any]) -> None:
     for name, value in fields.items():
-        setattr(props, name, value)
+        if getattr(props, name, None) != value:
+            setattr(props, name, value)
 
 
 def forget_applied() -> None:

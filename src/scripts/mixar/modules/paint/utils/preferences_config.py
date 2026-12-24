@@ -101,7 +101,8 @@ def _apply(prefs, data: dict) -> None:
         for key, value in data.items():
             if hasattr(prefs, key):
                 try:
-                    setattr(prefs, key, value)
+                    if getattr(prefs, key) != value:
+                        setattr(prefs, key, value)
                 except Exception as exc:
                     logger.debug("Could not restore preference '%s': %s", key, exc)
     finally:

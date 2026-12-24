@@ -24,6 +24,16 @@ WRAPPER = "source/blender/blenkernel/intern/mesh_wrapper.cc"
 SUBSURF = "source/blender/modifiers/intern/MOD_subsurf.cc"
 MIXAR_SPDX = " * SPDX-FileCopyrightText: 2026 Adeveda Enterprises Private Limited\n"
 MARKED = re.compile(r"[ \t]*/\* MIXAR-2131 begin \*/\n.*?[ \t]*/\* MIXAR-2131 end \*/\n", re.S)
+# Retained drawing keeps its own lines in the wrapper file.
+DRAW_RETAIN = {WRAPPER: (
+    '#include "BLI_mixar_draw_retain.hh"\n',
+    "      ++draw_retain::batch; /* MIXAR: Even a release build must expire the old wrapper. */\n",
+    """\
+  /* MIXAR: A CPU reader can install a tessellation without a graph update.
+   * Invalidate under the lock before replacing mesh_eval or publishing SUBD. */
+  ++draw_retain::batch;
+""",
+)}
 CREATE = "OpenSubdiv_Evaluator *openSubdiv_createEvaluatorFromTopologyRefiner("
 # The upstream function the overlay rewrites. When a new pin changes it, port
 # the change into ``create_evaluator`` and update this hash.
@@ -49,6 +59,9 @@ def _upstream(rel: str) -> str:
 def _unmarked(rel: str) -> str:
     overlay = _overlay(rel)
     assert overlay.count(MIXAR_SPDX) == 1
+    for hunk in DRAW_RETAIN.get(rel, ()):
+        assert overlay.count(hunk) == 1
+        overlay = overlay.replace(hunk, "")
     return MARKED.sub("", overlay.replace(MIXAR_SPDX, "", 1))
 
 

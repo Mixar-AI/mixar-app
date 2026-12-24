@@ -5,7 +5,7 @@
 """Turn checkpoints: one timeline of turns per chat, revert and reapply.
 
 Capture (``capture``): right before a fresh message goes out, the whole
-document is written with ``save_as_mainfile(copy=True)`` to
+document is captured on the main thread, then published asynchronously to
 ``~/.mixar/checkpoints/<session>/<id>.mixar`` as the ``turn`` record "before
 turn N". Chat bubbles and the session id live in scene properties, so the
 file already holds the conversation as it was at that moment. Identical
@@ -38,8 +38,7 @@ session id is cleared for the next message; the scene keeps the id under
 ``mixie_checkpoint_session_id`` so the card still lists the timeline
 (``checkpoint_session_id``) and the turns can be reapplied.
 
-The snapshot is read back with ``wm.recover_auto_save``. A copy carries no
-recovery header, so the read leaves the document untitled; the native
+The snapshot is read back with ``wm.recover_auto_save``. The native
 ``mixie_chat.retitle_document`` operator gives it the recorded original path
 back in memory and marks it modified. Nothing is ever written to the
 artist's project: a titled project is dirty on its own path until they
@@ -58,6 +57,7 @@ mixar-backend.
 """
 
 import contextlib
+from functools import partial
 import os
 import time
 import uuid
@@ -85,13 +85,6 @@ logger = get_logger(__name__)
 
 MAX_PER_SESSION = 20          # turn snapshots kept per session
 MAX_SAFETY_PER_SESSION = 10   # hand-edit copies, pruned only among themselves
-# Per-session pruning alone is not a disk budget: it bounds one chat at 20
-# snapshots, but nothing ever retired a session DIRECTORY, and each snapshot is
-# a full copy of the document. Left to run, a few dozen chats multiply into tens
-# of gigabytes in a hidden folder the user never sees.
-#
-# Same shape as operation_history's cleanup: an age cutoff, a once-a-day guard,
-# and rmtree of whatever falls outside it.
 MAX_AGE_DAYS = 15
 MAX_SESSIONS = 40          # newest session dirs kept, whatever their age
 _LABEL_LIMIT = 80
@@ -124,12 +117,6 @@ def _save_snapshot(tmp: str) -> None:
             bpy.ops.wm.save_as_mainfile(**kwargs)
 
 
-def _prune(session_id: str, items: list, protect_id: str = "") -> list:
-    """Keep the newest records per kind (turns, one tip, safety copies)."""
-    return checkpoint_store.prune(items, max_turns=MAX_PER_SESSION, max_safety=MAX_SAFETY_PER_SESSION,
-                                  protect_id=protect_id)
-
-
 _last_cleanup_day = -1
 
 
@@ -153,14 +140,9 @@ def _prune_sessions_once_per_day(keep_session_id: str = "") -> None:
         logger.warning(f"Turn checkpoint session prune skipped: {e}")
 
 
-# =============================================================================
-# Capture
-# =============================================================================
-
-def capture(scene, label: str, *, kind: str = "turn", session_id: str = "", protect_id: str = ""):
-    """Snapshot the whole document. Returns the record, or None when nothing
-    was written. Never raises: a checkpoint must not stop a send.
-
+def capture(scene, label: str, *, kind: str = "turn", session_id: str = "", protect_id: str = "",
+            busy=None, provisional=False):
+    """Return a pending turn receipt, a durable jump copy, or None on failure.
     A turn snapshot is filed under the chat's session; a chat with no session
     id yet gets one here (``start_session`` keeps an existing id), and
     ``session_was_new`` remembers that the backend has no conversation for
@@ -177,9 +159,6 @@ def capture(scene, label: str, *, kind: str = "turn", session_id: str = "", prot
         import bpy
 
         if not session_id:
-            # A turn is filed under the chat's session (a new chat mints one
-            # below); a tip or safety copy belongs to the timeline the scene
-            # is on, which outlives a cleared chat id.
             session_id = (getattr(scene, "mixie_session_id", "") or "") if kind == "turn" \
                 else checkpoint_session_id(scene)
         session_was_new = not session_id
@@ -187,6 +166,7 @@ def capture(scene, label: str, *, kind: str = "turn", session_id: str = "", prot
             logger.warning("Turn checkpoint: no session to file a %s copy under", kind)
             return None
         if session_was_new:
+            previous = getattr(scene, "mixie_checkpoint_session_id", "")
             session_id = str(uuid.uuid4())
             scene.mixie_session_id = session_id
             if hasattr(scene, "mixie_checkpoint_session_id"):
@@ -194,76 +174,60 @@ def capture(scene, label: str, *, kind: str = "turn", session_id: str = "", prot
 
         directory = session_dir(session_id)
         checkpoint_id = uuid.uuid4().hex[:12]
-        tmp = os.path.join(directory, f"{checkpoint_id}.tmp.mixar")
-        # relative_remap=False: the snapshot keeps paths relative to the
-        # project's own folder, which is where a restore re-titles it. The
-        # island and pill stay open for this save (no save_pre purge) and no
-        # thumbnail is rendered, so the Send is not held for seconds.
-        # A document with Automatically Pack Resources on packs every image
-        # during this save, and each image whose file is missing on disk
-        # ("Unable to pack file ... not found", e.g. an FBX whose textures
-        # stayed on another machine) is an RPT_ERROR that bpy.ops turns into
-        # RuntimeError after the file was still written. The snapshot on
-        # disk is the truth: keep it, only give up when nothing was saved.
-        try:
-            _save_snapshot(tmp)
-        except RuntimeError as e:
-            if not os.path.isfile(tmp):
-                raise
-            logger.warning(f"Turn checkpoint saved with report errors: {e}")
-        if not os.path.isfile(tmp):
-            logger.warning("Turn checkpoint: nothing written")
-            return None
-
-        digest = _sha256(tmp)
-        size = os.path.getsize(tmp)
-        items = _load_index(session_id)
         position = _user_message_count(scene)
-        if kind == "turn":
-            # A message sent from a reverted position starts a new line of
-            # turns: the reverted ones (and the tip they led to) can never
-            # come back into a list that now has different turns at their
-            # numbers, so they are dropped. Hand-edit copies from that dead
-            # line go with them.
-            dropped = [i for i in items if i.get("kind") == "tip"
-                       or int(i.get("turn_index", 0) or 0) > position]
-        elif kind == "tip":
-            dropped = [i for i in items if i.get("kind") == "tip"]  # one tip at a time
-        else:
-            dropped = []
-        items = [i for i in items if i not in dropped]
-        same = next((i for i in items if i.get("sha256") == digest and os.path.isfile(_file_path(i))), None)
-        if same is not None:
-            os.remove(tmp)
-            filename = same["file"]
-        else:
-            filename = f"{checkpoint_id}.mixar"
-            checkpoint_store.replace_file(tmp, os.path.join(directory, filename))
         record = {
             "id": checkpoint_id,
-            "seq": max((int(i.get("seq", 0) or 0) for i in items), default=0) + 1,
             "session_id": session_id,
             "kind": kind,
             "request_id": "",
             "turn_index": position + (1 if kind == "turn" else 0),
             "label": (label or "").strip().replace("\n", " ")[:_LABEL_LIMIT],
             "created_at": _now_iso(),
-            "file": filename,
-            "sha256": digest,
-            "bytes": size,
             "original_path": bpy.data.filepath or "",
             "session_was_new": session_was_new,
             "message_count": len(getattr(scene, "mixie_chat_messages", None) or []),
         }
-        items.append(record)
-        _remove_files(dropped, items)
-        _write_index(session_id, _prune(session_id, items, protect_id))
-        _prune_sessions_once_per_day(session_id)
-        logger.info(f"Turn checkpoint {checkpoint_id} written ({size} bytes, turn {record['turn_index']})")
+        publish = partial(checkpoint_store.publish, max_turns=MAX_PER_SESSION,
+                          max_safety=MAX_SAFETY_PER_SESSION, protect_id=protect_id)
+        if "mixar_snapshot_start" in dir(bpy.context.window_manager):
+            from mixar.modules.session_recovery import snapshots
+            tmp = os.path.join(directory, checkpoint_id + ".part")
+            if kind == "turn":
+                record["_pending"] = True
+                with _keep_bubble_windows():
+                    status = snapshots.start(tmp, record=record, publish=publish)
+                if status != 1:
+                    if status == 0 and busy is not None:
+                        busy.append(True)
+                    if session_was_new:
+                        scene.mixie_session_id = ""
+                        if hasattr(scene, "mixie_checkpoint_session_id"):
+                            scene.mixie_checkpoint_session_id = previous
+                    return None
+                if provisional:
+                    record["_unsent"] = previous if session_was_new else ""
+                else:
+                    _queue_prune(session_id, snapshots)
+                return record
+            with _keep_bubble_windows():
+                result = snapshots.keep_before_jump(tmp, publish, record)
+            if result is None:
+                return None
+        else:
+            tmp = os.path.join(directory, f"{checkpoint_id}.tmp.mixar")
+            try:
+                _save_snapshot(tmp)
+            except RuntimeError as e:
+                if not os.path.isfile(tmp):
+                    raise
+                logger.warning(f"Turn checkpoint saved with report errors: {e}")
+            if not os.path.isfile(tmp):
+                return None
+            result = publish(tmp, record)
+            _prune_sessions_once_per_day(session_id)
         try:
-            # Crash safety: this file is also a restorable state, at no cost.
             from mixar.modules.session_recovery.runtime import note_snapshot
-            note_snapshot(os.path.join(directory, filename), record["original_path"])
+            note_snapshot(result["path"], record["original_path"])
         except Exception:  # noqa: BLE001
             pass
         return record
@@ -272,20 +236,38 @@ def capture(scene, label: str, *, kind: str = "turn", session_id: str = "", prot
         return None
 
 
+def _queue_prune(session_id, snapshots):
+    global _last_cleanup_day
+    day = int(time.time() // 86400)
+    if _last_cleanup_day == day:
+        return
+    try:
+        import bpy
+        root = checkpoints_root()
+        protected = [checkpoint_budget._live_document_dir(root)]
+        protected.extend(_safe_id(checkpoint_session_id(s)) for s in bpy.data.scenes)
+        snapshots.maintenance(checkpoint_budget.prune_sessions, root, _safe_id(session_id),
+                              max_age_days=MAX_AGE_DAYS, max_sessions=MAX_SESSIONS,
+                              protected_dirs=tuple(protected))
+        _last_cleanup_day = day
+    except Exception:
+        logger.warning("Checkpoint maintenance skipped", exc_info=True)
+
+
 def bind_request(record: dict, request_id: str) -> None:
     """Attach the turn's command id — the backend's request id — to its checkpoint."""
     if not record or not request_id:
         return
     try:
         record["request_id"] = request_id
+        if record.get("_pending"):
+            return
         _update(record["session_id"], record["id"], request_id=request_id)
     except Exception as e:  # noqa: BLE001
         logger.warning(f"Turn checkpoint bind skipped: {e}")
 
 
-# =============================================================================
 # Restore
-# =============================================================================
 
 def is_restoring() -> bool:
     """True while the snapshot is being read; ``load_pre`` must not abort the session."""
@@ -296,7 +278,9 @@ def can_restore(scene):
     """Only an idle, connected session with no open run may swap the document."""
     from .session import get_session_manager
     session = get_session_manager()
-    if rewind_in_flight():
+    from mixar.modules.session_recovery import snapshots
+    from . import checkpoint_admission
+    if checkpoint_admission.waiting() or snapshots.pending_turn() or rewind_in_flight():
         return False, rpt_("Restoring a checkpoint…")
     if session.get_state(scene) != SessionState.IDLE:
         return False, rpt_("Wait for the agent to finish")
@@ -341,8 +325,8 @@ def _drop_record(session_id: str, record: dict) -> None:
     """Forget a record that never became reachable (its jump did not happen)."""
     try:
         items = [i for i in _load_index(session_id) if i.get("id") != record.get("id")]
-        _remove_files([record], items)
         _write_index(session_id, items)
+        _remove_files([record], items)
     except Exception as e:  # noqa: BLE001
         logger.debug(f"Turn checkpoint: could not drop {record.get('id')}: {e}")
 

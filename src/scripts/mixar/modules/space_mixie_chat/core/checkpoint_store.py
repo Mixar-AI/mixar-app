@@ -89,6 +89,8 @@ def _atomic_write_json(path: str, data) -> None:
     try:
         with open(tmp, "w", encoding="utf-8") as f:
             json.dump(data, f, ensure_ascii=False)
+            f.flush()
+            os.fsync(f.fileno())
         replace_file(tmp, path)
     except BaseException:
         try:
@@ -169,7 +171,7 @@ def _remove_files(stale: list, kept: list) -> None:
 
 
 def prune(items: list, *, max_turns: int, max_safety: int, protect_id: str = "") -> list:
-    """Keep the newest records per kind; drop files nothing references.
+    """Select the newest records per kind. Retire files only after publication.
 
     Turn snapshots and safety copies have separate caps: a busy chat must not
     push out the copy that is an artist's only way back from a restore.
@@ -183,7 +185,6 @@ def prune(items: list, *, max_turns: int, max_safety: int, protect_id: str = "")
     stale = turns[:-max_turns] + tips[:-1] + safety[:-max_safety]
     protected = [i for i in stale if protect_id and i.get("id") == protect_id]
     kept = sorted(kept + protected, key=_order)
-    _remove_files([i for i in stale if i not in protected], kept)
     return kept
 
 
@@ -193,3 +194,46 @@ def _update(session_id: str, checkpoint_id: str, **changes) -> None:
         if item.get("id") == checkpoint_id:
             item.update(changes)
     _write_index(session_id, items)
+
+
+def publish(staging, record, *, max_turns, max_safety, protect_id=""):
+    """File-only transaction. Never invalidate the previous index on write failure."""
+    sid = record["session_id"]
+    digest = _sha256(staging)
+    size = os.path.getsize(staging)
+    # A transient read error cannot be interpreted as an empty history on write.
+    try:
+        with open(_index_path(sid), encoding="utf-8") as handle:
+            previous = json.load(handle)["checkpoints"]
+    except FileNotFoundError:
+        previous = []
+    kind = record["kind"]
+    if kind == "turn":
+        items = [i for i in previous if i.get("kind") != "tip"
+                 and int(i.get("turn_index", 0) or 0) < record["turn_index"]]
+    elif kind == "tip":
+        items = [i for i in previous if i.get("kind") != "tip"]
+    else:
+        items = list(previous)
+    same = next((i for i in items if i.get("sha256") == digest
+                 and os.path.isfile(_file_path(i))), None)
+    record.pop("_pending", None)
+    record.update(seq=max((int(i.get("seq", 0) or 0) for i in items), default=0) + 1,
+                  sha256=digest, bytes=size,
+                  file=same["file"] if same else record["id"] + ".mixar")
+    final = _file_path(record)
+    kept = prune(items + [record], max_turns=max_turns, max_safety=max_safety, protect_id=protect_id)
+    if record not in kept:
+        raise OSError("checkpoint outside retention")
+    if same:
+        os.remove(staging)
+    else:
+        replace_file(staging, final)
+    try:
+        _write_index(sid, kept)
+    except BaseException:
+        if not same:
+            _remove_files([record], previous)
+        raise
+    _remove_files([i for i in previous if i not in kept], kept)
+    return {"record": record, "path": final}

@@ -235,7 +235,7 @@ Key mechanics:
 **File:** `core/undo_guard.py`. Blender's undo system rolls back scene properties — including `mixie_chat_messages`. Without intervention, every undo erases chat. The guard installs four `@persistent` handlers:
 
 - `undo_pre` / `redo_pre` → `_snapshot_all_scenes()` deep-copies every scene's chat collection.
-- `undo_post` / `redo_post` → `_restore_all_scenes()` writes them back. K4 fix wraps this in `try/finally` so `_saved_messages` always clears, even on restore failure.
+- `undo_post` / `redo_post` → `_finish_walk()` clears the saved snapshots before applying them. If `mixar_last_undo_restored` is false, it skips transcript writes, run repair and the all-tabs warning. A committed preload counts as a restore.
 
 Snapshot covers everything: `sender`, `text`, `bubble_id`, all loader fields, content/ephemeral, attachments, todo_items, action_items, image_items.
 
@@ -296,7 +296,7 @@ The desktop end of the agent's `engine_*` tools (backend `tools/domains/engine.p
 | Why did Blender just segfault? | render guard in `main_thread_executor.py`, or sandbox bypass in `executor.py` |
 | Why did the agent stop responding mid-turn? | `turn_events.py` / `socket_connection.py` (replay availability, connection state) |
 | Why am I getting auth errors on long sessions? | `jsonrpc_auth.py` K5 shared refresh; check both channels hold the same token |
-| Why did the chat disappear after undo? | `undo_guard.py` snapshot/restore + K4 try/finally |
+| Why did the chat disappear after undo? | `undo_guard.py` snapshot keys, `_finish_walk()` and `_restore_all_scenes()` |
 | Why did loading a new `.blend` break the agent? | `file_handlers.py` load_pre cleanup + K6 exception-safety |
 | Why is the plugin using 15% CPU at idle? | `animation_manager.py` + `queue_processor.py` K2 scene iteration |
 | Why didn't my script run? | First check sandbox in `executor.py` + `sandbox_validator.py`; then check session state in `session.py`; then check the render guard. |
@@ -317,28 +317,38 @@ public names), `core/checkpoint_store.py` (paths, index, per-kind prune),
 `ui/properties/history_props.py` (the card's WindowManager mirror) and
 `ui/operators/checkpoint_ops.py` (card sync, the revert operator).
 
-Before every fresh turn `chat_ops.send_message` captures the whole document with
-`save_as_mainfile(copy=True, thumbnail=False)` to `~/.mixar/checkpoints/<session>/<id>.mixar`
-as the `turn` record "before turn N" (sha256-deduplicated files, newest 20 per
-session). File hashes use streaming accelerated SHA-256 from
-`common/utils/digests.py`, retaining identical stored digests and deduplication
-semantics; native save and checkpoint publication still complete before Send.
-Capture binds the record to the turn's command id once the send is
-accepted. A document with Automatically Pack Resources on reports an error per
-image missing on disk while packing; Blender still writes the copy, so the
-capture keeps a snapshot that exists after such a `RuntimeError` and only
-gives up when nothing was written. The snapshot skips the file thumbnail
-(the Mixar `thumbnail` property of `WM_OT_save_as_mainfile`): with the AUTO
-preview and a scene camera, Blender renders the camera through EEVEE for the
-thumbnail, which held every Send for seconds on a production scene (7 s of a
-7.5 s save on a 1.2M-polygon file; 0.3 s without). The save runs inside the
-Agent Bubble's `keep_windows_for_snapshot`, so its `save_pre` purge does not
-close the island and pill for the snapshot (a restore's read closes them
-itself). A user save still purges the windows, and such a save can start from
-a bubble click, which is why native click dispatchers call operators only
-through `mixie_chat_call_operator_and_redraw`: it re-checks that the region
-still exists in a live screen before redrawing it (the purge restores a live
-context window, so only a screen walk can tell).
+For a fresh turn `chat_ops.send_message` attempts to capture the document before
+inserting the user bubble. The native disk writer captures bytes without
+a thumbnail. Turn, tip and safety captures run save_pre before serialization
+and save_post after capture and restoration of temporary state. File readers
+must use the published index because the callback path is logical. Automatic
+resource packing preserves the last recovery paint. The
+bubble windows and their layouts are temporarily unlinked and restored.
+Only binaries missing the snapshot API use `save_as_mainfile(copy=True,
+thumbnail=False)` inside `keep_windows_for_snapshot`.
+
+`core/checkpoint_admission.py` owns one queued fresh turn. While a writer or
+the byte budget prevents capture, the timer retains detached text, encoded
+media, names, project and Sketch context, history and mode settings.
+Folder and file selections exclude chips added later or removed before dispatch. It resolves
+the original scene UID and session even when no window shows that tab, removes
+the transient bubble before capture, then calls the shared composer dispatch
+once. A final retry at 1.5 seconds ignores the readiness hint. Another Send
+brings that retry forward to preserve order. If capture fails, the writer stays
+busy or the timer cannot run, the original message goes out without a checkpoint.
+Closing the conversation or loading another document cancels visibly.
+Only successful dispatch releases a provisional receipt for publication.
+Refusal preserves the draft and timeline. Direct RNA edits can bypass undo and
+graph notifications, so an earlier capture can never substitute for this one.
+`bind_request` accepts a pending receipt. The FIFO publishes the compressed
+file and then its index under `~/.mixar/checkpoints/<session>/`, deduplicating
+by SHA-256 and keeping the newest 20 turns per session. No pending file
+is listed. The entire document is replaced by a jump, so pending turns in
+any tab lock jumps until publication or failure. A file load preserves the
+old timeline write while invalidating its journal update. A clean quit
+drains pending writes. A crash keeps the last published index. After dispatch,
+a missing capture or failed publication warns that the turn cannot be reverted.
+Tip and safety copies must finish before a destructive read.
 
 **One timeline, position = chat length.** The snapshot before turn N holds N-1
 user messages, so `timeline(session_id, scene)` splits the turns by the scene's
@@ -403,9 +413,8 @@ snapshot is read with `wm.recover_auto_save`, then the native
 `mixie_chat.retitle_document` operator gives the document its recorded
 original path back in memory and marks it modified. Restore never writes the
 artist's project: a titled project is dirty on its own path until they save,
-an untitled one stays untitled so Ctrl-S opens Save As. Snapshots are written
-with `relative_remap=False` so relative paths keep resolving against the
-project folder. Recovery must return `FINISHED`: a cancelled read reports
+an untitled one stays untitled so Ctrl-S opens Save As. Snapshots retain the project path in the recovery header and do not
+remap relative references to the checkpoint folder. Recovery must return `FINISHED`: a cancelled read reports
 failure without saving the document or rewinding the backend conversation.
 `load_pre` skips its session abort while `turn_checkpoints.is_restoring()`,
 and `turn_events.drop_scene` fences the session so the reconnect-time recovery

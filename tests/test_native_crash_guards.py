@@ -13,6 +13,7 @@ crash handler covers SIGBUS as well as SIGSEGV so a macOS protection fault
 still produces a crash log instead of a bare abort().
 """
 
+import os
 import re
 from pathlib import Path
 
@@ -27,7 +28,8 @@ TIMELINE = ROOT / "src/source/blender/editors/space_view3d/view3d_director_timel
 MESSAGES = ROOT / "src/source/blender/editors/space_mixie_chat/mixie_chat_messages.cc"
 SIGNALS = ROOT / "src/source/creator/creator_signals.cc"
 CREATOR = ROOT / "src/source/creator/creator.cc"
-UPSTREAM_SIGNALS = ROOT / "upstream/source/creator/creator_signals.cc"
+UPSTREAM = Path(os.environ.get("MIXAR_UPSTREAM_DIR") or ROOT / "upstream")
+UPSTREAM_SIGNALS = UPSTREAM / "source/creator/creator_signals.cc"
 
 
 def _fn(src: str, name: str) -> str:
@@ -72,7 +74,11 @@ def test_bubble_layout_only_requests_a_resize():
 
     # Requesting only records and notifies; the listener applies it later.
     request = _fn(src, "static void agent_bubble_request_resize")
-    assert "WM_event_add_notifier(C, NC_WINDOW, nullptr);" in request
+    # A null reference bypasses the NC_SPACE per-area filter in wm_event_do_notifiers.
+    # NC_WINDOW also forces unrelated regions (including rendered View3Ds) to redraw.
+    assert "WM_event_add_notifier(C, NC_SPACE | ND_SPACE_AGENT_BUBBLE, nullptr);" in request
+    assert "NC_WINDOW" not in request
+    assert "g_bubble_pending_resize_height = target_height;" in request
     assert "Mixar_WindowForceSize" not in request and "ED_screen_refresh" not in request
 
 
@@ -80,6 +86,9 @@ def test_bubble_resize_is_applied_from_the_footer_listener_by_tagging():
     src = BUBBLE.read_text(encoding="utf-8")
     assert "art->listener = agent_bubble_footer_region_listener;" in src
     listener = _fn(src, "static void agent_bubble_footer_region_listener")
+    assert listener.index("win->runtime->ghostwin != g_bubble_ghostwin") < listener.index(
+        "g_bubble_pending_resize_height = 0;"
+    )
     assert "bubble_apply_window_size(\n      nullptr, nullptr, win" in listener
     # The tagging lives one level down: bubble_apply_window_size force-sizes
     # and delegates the write to bubble_write_window_size, which the Scribble

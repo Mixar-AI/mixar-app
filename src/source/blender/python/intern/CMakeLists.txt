@@ -33,6 +33,7 @@ set(SRC
   bpy_app_usd.cc
   bpy_audaspace.cc
   bpy_mixar_capture.cc
+  bpy_mixar_snapshot.cc
   bpy_mixar_stall_watchdog.cc
   bpy_rna_node_liveness.cc
   bpy_capi_utils.cc
@@ -106,6 +107,7 @@ set(SRC
   bpy_rna.hh
   bpy_rna_anim.hh
   bpy_rna_callback.hh
+  bpy_mixar_recalc.hh
   bpy_mixar_stall.hh
   bpy_mixar_pycache.hh
   bpy_rna_node_liveness.hh

@@ -102,11 +102,11 @@ struct UndoStack {
    */
   int group_level;
 
-  /* Mixar per-tab undo (M2): per tab, the step whose state that tab currently
-   * reflects; a tab with no entry is at the top. `blender::Map<uint32_t,
-   * UndoStep *> *`, allocated lazily, owned by the stack. `step_active` stays
-   * at the top while tabs walk their own history. */
+  /** Owned lazy Map<uint32_t, UndoStep *>. Tab walks leave step_active in place. */
   void *mixar_tab_cursors;
+  /* Last comparison dictionary for exclusive IDs. Tab zero means a fresh full push. */
+  UndoStep *mixar_reuse_source;
+  uint32_t mixar_reuse_tab;
 };
 
 struct UndoStep {
@@ -117,6 +117,8 @@ struct UndoStep {
   size_t data_size;
   /** Users should never see this step (only use for internal consistency). */
   bool skip;
+  bool mixar_abandoned, mixar_break_before; /* Never join strokes across a removed step. */
+  bool mixar_unsaved_selection, mixar_mode_barrier;
   /** Some situations require the global state to be stored, edge cases when exiting modes. */
   bool use_memfile_step;
   /**
@@ -126,21 +128,33 @@ struct UndoStep {
   bool use_old_bmain_data;
   /** For use by undo systems that accumulate changes (mesh-sculpt & image-painting). */
   bool is_applied;
-  /* Mixar per-tab undo (BKE_undo_tabs.hh): the tab (Scene session_uid) whose
-   * scene the window showed when this step was pushed, 0 = document; and, on
-   * memfile steps under the flag, the owner map of every ID at that moment. */
+  /** Owning tab's Scene session UID, or zero for document steps. */
   uint32_t mixar_tab_uid;
-  /** Mixar: the tab that pushed the step, never cleared (a dead redo branch
-   * loses its #mixar_tab_uid, not its author). Credits changes between steps. */
+  /** Original author for change attribution. */
   uint32_t mixar_author_uid;
   struct UndoOwnerMap *mixar_owners;
-  /* M4: the tabs' cursors when this step was pushed (which walked-back state
-   * of every tab this memfile holds); a whole-document walk to this step
-   * restores them. Owned; null when no tab was behind. */
+  /** Walk attribution can outlive a pruned step. Never identify it by a recycled address. */
+  uint64_t mixar_serial;
+  /** Work counters for the existing native QA history. */
+  double mixar_owner_ms;
+  bool mixar_owner_hit;
+  bool mixar_last_translation;
+  /** Blender's type callback returns void. Set only for a failed memfile decode. */
+  bool mixar_decode_failed;
+  const char *mixar_declined; /* Literal or step-owned detail. Null on success. */
+  char mixar_detail[192];
+  int mixar_last_reused;
+  int mixar_last_reread;
+  /* DNA type codes and counts, including IDs removed from Main. */
+  struct {
+    short code;
+    int count;
+  } mixar_read_types[64];
+  int mixar_read_type_count;
+  bool mixar_live_batch;
+  /** Owned cursor snapshot for whole-document walks. Null when no tab was behind. */
   void *mixar_cursors;
-  /* Mixar: on a memfile step, the datablocks tab walks re-read since the previous
-   * push and the step each was read from (BKE_undo_tabs_walk_restored_take). Their
-   * difference from the previous memfile is the walk's, not this step's. Owned. */
+  /** Owned map crediting intervening tab restores to their source steps. */
   void *mixar_walk_restored;
   /* Over alloc 'type->struct_size'. */
 };
@@ -338,9 +352,11 @@ eUndoStepDir BKE_undosys_step_calc_direction(const UndoStack *ustack,
  * \param us_reference: If nullptr, will be set to current active step in the undo stack.
  * Otherwise, it is assumed to match the current state, and will be used as basis for the undo/redo
  * process (i.e. all steps in-between `us_reference` and `us_target` will be processed).
+ * \param r_decode_failed: Distinguish a failed restore from an exhausted walk.
  */
 bool BKE_undosys_step_load_data_ex(
-    UndoStack *ustack, bContext *C, UndoStep *us_target, UndoStep *us_reference, bool use_skip);
+    UndoStack *ustack, bContext *C, UndoStep *us_target, UndoStep *us_reference, bool use_skip,
+    bool *r_decode_failed = nullptr);
 /**
  * Undo/Redo until the given `us_target` step becomes the active (currently loaded) one.
  */
@@ -349,7 +365,7 @@ bool BKE_undosys_step_load_data(UndoStack *ustack, bContext *C, UndoStep *us_tar
  * Undo/Redo until the step matching given `index` in the undo stack becomes the active
  * (currently loaded) one.
  */
-void BKE_undosys_step_load_from_index(UndoStack *ustack, bContext *C, int index);
+bool BKE_undosys_step_load_from_index(UndoStack *ustack, bContext *C, int index);
 
 /**
  * Undo until `us_target` step becomes the active (currently loaded) one.

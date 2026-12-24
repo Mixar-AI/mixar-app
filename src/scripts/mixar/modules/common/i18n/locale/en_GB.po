@@ -1255,6 +1255,10 @@ msgid "e.g. Use meters for all dimensions"
 msgstr "e.g. Use metres for all dimensions"
 
 # derived
+msgid "Render stylized strokes in this Layer"
+msgstr "Render stylised strokes in this Layer"
+
+# derived
 msgid "Island Glass Wash color"
 msgstr "Island Glass Wash colour"
 

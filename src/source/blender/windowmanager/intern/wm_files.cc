@@ -11,9 +11,15 @@
  */
 
 /* Placed up here because of crappy WINSOCK stuff. */
+#include <algorithm>
+#include <atomic>
 #include <cerrno>
+#include <climits>
 #include <cstddef>
 #include <cstring>
+#include <exception>
+#include <memory>
+#include <thread>
 #include <fcntl.h> /* For open flags (#O_BINARY, #O_RDONLY). */
 #include <vector>
 
@@ -64,10 +70,12 @@
 
 #include "BLF_api.hh"
 
+#include "DNA_layer_types.h"
 #include "DNA_scene_types.h"
 #include "DNA_screen_types.h"
 #include "DNA_space_types.h"
 #include "DNA_userdef_types.h"
+#include "DNA_view3d_types.h"
 #include "DNA_windowmanager_types.h"
 #include "DNA_workspace_types.h"
 
@@ -90,11 +98,14 @@
 #include "BKE_lib_override.hh"
 #include "BKE_lib_remap.hh"
 #include "BKE_library.hh"
+#include "BKE_layer.hh"
 #include "BKE_main.hh"
 #include "BKE_main_namemap.hh"
 #include "BKE_node.hh"
 #include "BKE_node_tree_update.hh"
 #include "BKE_packedFile.hh"
+#include "BKE_paint_types.hh"
+#include "BKE_preview_image.hh"
 #include "BKE_report.hh"
 #include "BKE_scene.hh"
 #include "BKE_screen.hh"
@@ -103,6 +114,11 @@
 #include "BKE_workspace.hh"
 
 #include "BLO_writefile.hh"
+#include "BLO_snapshot.hh"
+#include "BLO_save_profile.hh"
+#include "BLI_uuid.hh"
+#include "WM_snapshot.hh"
+#include "wm_event_types.hh"
 
 #include "RNA_access.hh"
 #include "RNA_define.hh"
@@ -148,6 +164,7 @@
 #endif
 
 #include "DEG_depsgraph.hh"
+#include "DEG_depsgraph_query.hh"
 
 #include "WM_api.hh"
 #include "WM_mixar.hh"
@@ -161,6 +178,7 @@
 #include "wm_event_system.hh"
 #include "wm_files.hh"
 #include "wm_window.hh"
+#include "wm_snapshot_payload.hh"
 
 #include "CLG_log.h"
 
@@ -176,6 +194,28 @@ static void wm_test_autorun_revert_action_exec(bContext *C);
 
 static CLG_LogRef LOG = {"blend"};
 
+/* A native periodic save in flight cannot overwrite a subsequent save or document. */
+static uint64_t snapshot_generation = 0;
+
+namespace snapshot {
+static void interrupt(wmWindowManager *wm);
+static int save_depth = 0;
+
+/* Block re-entry from save handlers as well as overlap with a worker that
+ * started in a previous event. */
+struct UserSave {
+  explicit UserSave(wmWindowManager *wm)
+  {
+    ++save_depth;
+    interrupt(wm);
+  }
+  ~UserSave()
+  {
+    --save_depth;
+  }
+};
+}  // namespace snapshot
+
 /**
  * What #wm_agent_bubble_windows_unlink_for_write takes out of the document for one
  * write: the island/pill windows, and each one's own temp layout and screen.
@@ -185,7 +225,15 @@ static CLG_LogRef LOG = {"blend"};
  * left out of the write too, exactly like the windows.
  */
 struct AgentBubbleWriteStash {
-  std::vector<wmWindow *> windows;
+  struct WindowLink {
+    wmWindow *window, *prev;
+  };
+  std::vector<WindowLink> windows;
+  struct RelationLink {
+    WorkSpace *workspace;
+    WorkSpaceDataRelation *relation, *prev;
+  };
+  std::vector<RelationLink> relations;
   struct LayoutLink {
     WorkSpace *workspace;
     WorkSpaceLayout *layout;
@@ -209,6 +257,43 @@ static bool wm_layout_used_by_other_window(const wmWindowManager *wm, const Work
   return false;
 }
 
+static void wm_agent_bubble_windows_relink_after_write(Main *bmain,
+                                                       wmWindowManager *wm,
+                                                       const AgentBubbleWriteStash &stash)
+{
+  if (wm == nullptr) {
+    return;
+  }
+  /* Reverse order, so each `prev` is back in its list before its successor returns. */
+  bool rebuild = false;
+  for (auto it = stash.screens.rbegin(); it != stash.screens.rend(); ++it) {
+    ID &id = it->screen->id;
+    /* Restore both existing maps through the same insert used by ID creation.
+     * Never rename a real screen or populate an absent local map just for this. */
+    if (id.lib || (!bmain->name_map && bmain->name_map_global)) {
+      rebuild = true;
+    }
+    else if (!rebuild && bmain->name_map) {
+      char name[MAX_ID_NAME - 2];
+      STRNCPY(name, id.name + 2);
+      rebuild = BKE_main_namemap_get_unique_name(*bmain, id, name);
+    }
+    BLI_insertlinkafter(&bmain->screens, it->prev, it->screen);
+  }
+  if (rebuild) {
+    BKE_main_namemap_clear(*bmain);
+  }
+  for (auto it = stash.layouts.rbegin(); it != stash.layouts.rend(); ++it) {
+    BLI_insertlinkafter(&it->workspace->layouts, it->prev, it->layout);
+  }
+  for (auto it = stash.relations.rbegin(); it != stash.relations.rend(); ++it) {
+    BLI_insertlinkafter(&it->workspace->hook_layout_relations, it->prev, it->relation);
+  }
+  for (auto it = stash.windows.rbegin(); it != stash.windows.rend(); ++it) {
+    BLI_insertlinkafter(&wm->windows, it->prev, it->window);
+  }
+}
+
 static AgentBubbleWriteStash wm_agent_bubble_windows_unlink_for_write(Main *bmain,
                                                                       wmWindowManager *wm)
 {
@@ -229,68 +314,75 @@ static AgentBubbleWriteStash wm_agent_bubble_windows_unlink_for_write(Main *bmai
     return stash;
   }
 
+  bool complete = false;
+  BLI_SCOPED_DEFER([&]() {
+    if (!complete) {
+      wm_agent_bubble_windows_relink_after_write(bmain, wm, stash);
+    }
+  });
   for (wmWindow &win_iter : wm->windows.items_mutable()) {
     wmWindow *win = &win_iter;
     if (!Mixar_window_has_agent_bubble(win)) {
       continue;
     }
+    stash.windows.push_back({win, win->prev});
     BLI_remlink(&wm->windows, win);
-    stash.windows.push_back(win);
   }
 
-  /* After every bubble window is out of the list, so a layout shared by two bubble
-   * windows still counts as unused by the remaining (written) windows. */
-  for (wmWindow *win : stash.windows) {
-    WorkSpace *workspace = WM_window_get_active_workspace(win);
-    WorkSpaceLayout *layout = WM_window_get_active_layout(win);
-    if (workspace == nullptr || layout == nullptr || wm_layout_used_by_other_window(wm, layout)) {
-      continue;
+  /* Also find orphan temp screens left by old saves, including ones in
+   * inactive workspaces. Never strip an ordinary editor layout. */
+  Set<bScreen *> excluded;
+  for (bScreen &screen : bmain->screens) {
+    if (screen.areabase.first() && screen.areabase.first() == screen.areabase.last() &&
+        screen.areabase.first()->spacetype == SPACE_AGENT_BUBBLE)
+    {
+      excluded.add(&screen);
     }
-    bool seen = false;
-    for (const AgentBubbleWriteStash::LayoutLink &link : stash.layouts) {
-      seen = seen || link.layout == layout;
+  }
+  if (stash.windows.empty() && excluded.is_empty()) {
+    complete = true;
+    return stash;
+  }
+  for (const auto &link : stash.windows) {
+    excluded.add(WM_window_get_active_screen(link.window));
+  }
+  for (wmWindow &win : wm->windows) {
+    excluded.remove(WM_window_get_active_screen(&win));
+  }
+  Set<void *> removed_layouts;
+  for (WorkSpace &ws : bmain->workspaces) {
+    WorkSpace *workspace = &ws;
+    for (WorkSpaceLayout &item : workspace->layouts.items_mutable()) {
+      WorkSpaceLayout *layout = &item;
+      if (!excluded.contains(layout->screen) || wm_layout_used_by_other_window(wm, layout)) {
+        continue;
+      }
+      removed_layouts.add(layout);
+      stash.layouts.push_back({workspace, layout, layout->prev});
+      BLI_remlink(&workspace->layouts, layout);
     }
-    if (seen || BLI_findindex(&workspace->layouts, layout) == -1) {
-      continue;
+    for (WorkSpaceDataRelation &rel : workspace->hook_layout_relations.items_mutable()) {
+      bool skip = removed_layouts.contains(rel.value);
+      for (const auto &link : stash.windows) {
+        skip |= rel.parentid == link.window->winid;
+      }
+      if (skip) {
+        stash.relations.push_back({workspace, &rel, rel.prev});
+        BLI_remlink(&workspace->hook_layout_relations, &rel);
+      }
     }
-    stash.layouts.push_back({workspace, layout, layout->prev});
-    BLI_remlink(&workspace->layouts, layout);
-    bScreen *screen = BKE_workspace_layout_screen_get(layout);
-    if (bmain != nullptr && screen != nullptr && BLI_findindex(&bmain->screens, screen) != -1) {
+  }
+  for (bScreen &item : bmain->screens.items_mutable()) {
+    bScreen *screen = &item;
+    if (excluded.contains(screen)) {
       stash.screens.push_back({screen, screen->id.prev});
-      /* Out of the name map too: the writer validates names against Main (autosave,
-       * turn-checkpoint snapshots), and a name with no datablock read as "Critical data
-       * corruption: Conflicts and/or otherwise invalid data-blocks names" on every
-       * checkpoint taken with the island open, and rebuilt the map under the screens. */
-      BKE_main_namemap_remove_id(*bmain, screen->id);
       BLI_remlink(&bmain->screens, screen);
+      BKE_main_namemap_remove_id(*bmain, screen->id);
     }
   }
 
+  complete = true;
   return stash;
-}
-
-static void wm_agent_bubble_windows_relink_after_write(Main *bmain,
-                                                       wmWindowManager *wm,
-                                                       const AgentBubbleWriteStash &stash)
-{
-  if (wm == nullptr) {
-    return;
-  }
-  /* Reverse order, so each `prev` is back in its list before its successor returns. */
-  for (auto it = stash.screens.rbegin(); it != stash.screens.rend(); ++it) {
-    BLI_insertlinkafter(&bmain->screens, it->prev, it->screen);
-  }
-  if (!stash.screens.empty()) {
-    /* Their names come back with them: rebuilt from Main on the next name lookup. */
-    BKE_main_namemap_clear(*bmain);
-  }
-  for (auto it = stash.layouts.rbegin(); it != stash.layouts.rend(); ++it) {
-    BLI_insertlinkafter(&it->workspace->layouts, it->prev, it->layout);
-  }
-  for (wmWindow *win : stash.windows) {
-    BLI_addtail(&wm->windows, win);
-  }
 }
 
 /**
@@ -913,6 +1005,8 @@ void wm_file_read_report(Main *bmain, wmWindow *win)
 static void wm_file_read_pre(bool use_data, bool /*use_userdef*/)
 {
   if (use_data) {
+    snapshot_generation++;
+    snapshot::interrupt(nullptr);
     BLI_timer_on_file_load();
   }
 
@@ -2391,7 +2485,13 @@ bool write_crash_blend()
   STRNCPY(filepath, BKE_main_blendfile_path_from_global());
   BLI_path_extension_replace(filepath, sizeof(filepath), "_crash.mixar");
   BlendFileWriteParams params{};
-  const bool success = BLO_write_file(G_MAIN, filepath, G.fileflags, &params, nullptr);
+  wmWindowManager *wm = G_MAIN->wm.first();
+  bool success;
+  {
+    const auto stash = wm_agent_bubble_windows_unlink_for_write(G_MAIN, wm);
+    BLI_SCOPED_DEFER([&]() { wm_agent_bubble_windows_relink_after_write(G_MAIN, wm, stash); });
+    success = BLO_write_file(G_MAIN, filepath, G.fileflags, &params, nullptr);
+  }
   printf("%s: \"%s\"\n", success ? "written" : "failed", filepath);
   return success;
 }
@@ -2441,6 +2541,7 @@ static bool wm_file_write(bContext *C,
                           bool use_thumbnail,
                           ReportList *reports)
 {
+  BlendSaveProfile phases("user_save");
   Main *bmain = CTX_data_main(C);
   BlendThumbnail *thumb = nullptr, *main_thumb = nullptr;
   ImBuf *ibuf_thumb = nullptr;
@@ -2453,18 +2554,45 @@ static bool wm_file_write(bContext *C,
     return false;
   }
 
+  snapshot::UserSave save_guard(CTX_wm_manager(C));
+  phases.mark("admission");
+
   /* Call pre-save callbacks before writing preview,
    * that way you can generate custom file thumbnail. */
 
   /* NOTE: either #BKE_CB_EVT_SAVE_POST or #BKE_CB_EVT_SAVE_POST_FAIL must run.
    * Runs at the end of this function, don't return beforehand. */
   BKE_callback_exec_string(bmain, filepath, BKE_CB_EVT_SAVE_PRE);
+  phases.mark("save_pre");
 
   /* Check if file write permission is OK. */
   if (const int st_mode = BLI_file_stat_mode(filepath)) {
     bool ok = true;
 
-    if (!BLI_file_is_writable(filepath)) {
+    bool writable = BLI_file_is_writable(filepath);
+#ifdef WIN32
+    /* Access checks miss handles opened without FILE_SHARE_DELETE. Reject an existing
+     * conflict before creating the @ file or rotating backups. If a lock arrives later,
+     * preserve the completed @ file as usual. */
+    if (writable && S_ISREG(st_mode)) {
+      wchar_t path[FILE_MAX];
+      BLI_strncpy_wchar_from_utf8(path, filepath, ARRAY_SIZE(path));
+      HANDLE probe = CreateFileW(path,
+                                 DELETE,
+                                 FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE,
+                                 nullptr,
+                                 OPEN_EXISTING,
+                                 FILE_FLAG_OPEN_REPARSE_POINT,
+                                 nullptr);
+      if (probe != INVALID_HANDLE_VALUE) {
+        CloseHandle(probe);
+      }
+      else if (GetLastError() == ERROR_SHARING_VIOLATION) {
+        writable = false;
+      }
+    }
+#endif
+    if (!writable) {
       BKE_reportf(
           reports, RPT_ERROR, "Cannot save mixar file, path \"%s\" is not writable", filepath);
       ok = false;
@@ -2487,9 +2615,29 @@ static bool wm_file_write(bContext *C,
   }
 
   ed::asset::pre_save_assets(bmain);
+  phases.mark("permission_assets");
 
   /* Enforce full override check/generation on file save. */
-  BKE_lib_override_library_main_operations_create(bmain, true, nullptr);
+  /* The full override routine also ensures armature poses. Retain that
+   * side effect and the conservative path for any override metadata. */
+  bool check_overrides = bmain->libraries.first() || bmain->armatures.first();
+  if (!check_overrides) {
+    for (ID &id : MainAllIDsIterator(*bmain)) {
+      if (id.override_library) {
+        check_overrides = true;
+        break;
+      }
+    }
+  }
+  if (check_overrides) {
+    BKE_lib_override_library_main_operations_create(bmain, true, nullptr);
+  }
+  else if (use_thumbnail && U.file_preview_type != USER_FILE_PREVIEW_NONE) {
+    /* The writer syncs again after the edit flush. Only the thumbnail
+     * needs the pre-flush layers when no overrides are processed. */
+    BKE_main_view_layers_synced_ensure(bmain);
+  }
+  phases.mark("override_check");
 
   /* NOTE: Ideally we would call `WM_redraw_windows` here to remove any open menus.
    * But we can crash if saving from a script, see #92704 & #97627.
@@ -2545,12 +2693,15 @@ static bool wm_file_write(bContext *C,
   }
 
   /* Operator now handles overwrite checks. */
+  phases.mark("thumbnail");
 
   if (G.fileflags & G_FILE_AUTOPACK) {
-    BKE_packedfile_pack_all(bmain, reports, false);
+    snapshot::pack_project(*bmain, reports);
   }
+  phases.mark("autopack");
 
   ED_editors_flush_edits(bmain);
+  phases.mark("edit_flush");
 
   /* XXX(ton): temp solution to solve bug, real fix coming. */
   bmain->recovered = false;
@@ -2562,13 +2713,22 @@ static bool wm_file_write(bContext *C,
   blend_write_params.thumb = thumb;
 
   wmWindowManager *wm = CTX_wm_manager(C);
-  const AgentBubbleWriteStash agent_bubble_stash = wm_agent_bubble_windows_unlink_for_write(bmain,
-                                                                                           wm);
-  const bool success = BLO_write_file(bmain, filepath, fileflags, &blend_write_params, reports);
-  wm_agent_bubble_windows_relink_after_write(bmain, wm, agent_bubble_stash);
+  bool success;
+  {
+    const AgentBubbleWriteStash agent_bubble_stash = wm_agent_bubble_windows_unlink_for_write(bmain,
+                                                                                             wm);
+    BLI_SCOPED_DEFER([&]() {
+      wm_agent_bubble_windows_relink_after_write(bmain, wm, agent_bubble_stash);
+    });
+    phases.mark("screens_unlink");
+    success = BLO_write_file(bmain, filepath, fileflags, &blend_write_params, reports);
+    phases.mark("file");
+  }
+  phases.mark("screens_relink");
 
   if (success) {
     if (use_save_as_copy == false) {
+      snapshot_generation++;
       STRNCPY(bmain->filepath, filepath); /* Is guaranteed current file. */
     }
 
@@ -2586,9 +2746,11 @@ static bool wm_file_write(bContext *C,
       }
     }
   }
+  phases.mark("thumbnail_cache");
 
   BKE_callback_exec_string(
       bmain, filepath, success ? BKE_CB_EVT_SAVE_POST : BKE_CB_EVT_SAVE_POST_FAIL);
+  phases.mark("save_post");
 
   /* Auto save (if enabled) the project config and then see if we should load in a
    * new project if the project root path has changed.
@@ -2646,75 +2808,43 @@ static void wm_autosave_location(char filepath[FILE_MAX])
   BLI_path_join(filepath, FILE_MAX, tempdir_base, filename);
 }
 
-static bool wm_autosave_write_try(Main *bmain, wmWindowManager *wm)
-{
-  if (wm->file_saved) {
-    /* When file is already saved, skip creating an auto-save file, see: #146003 */
-    return true;
-  }
-
-  char filepath[FILE_MAX];
-  wm_autosave_location(filepath);
-
-  /* Technically, we could always just save here, but that would cause performance regressions
-   * compared to when the #MemFile undo step was used for saving undo-steps. So for now just skip
-   * auto-save when we are in a mode where auto-save wouldn't have worked previously anyway. This
-   * check can be removed once the performance regressions have been solved. */
-  if (ED_undosys_autosave_compatible(wm->runtime->undo_stack)) {
-    const bool success = WM_autosave_write(wm, bmain, &wm->runtime->reports);
-    if (!success) {
-      WM_report_banner_show(wm, nullptr);
-    }
-    return success;
-  }
-  if ((U.uiflag & USER_GLOBALUNDO) == 0) {
-    const bool success = WM_autosave_write(wm, bmain, &wm->runtime->reports);
-    if (!success) {
-      WM_report_banner_show(wm, nullptr);
-    }
-    return success;
-  }
-  /* Can't auto-save with MemFile right now, try again later. */
-  return false;
-}
+static void wm_autosave_timer_begin_ex(wmWindowManager *wm, double timestep);
 
 bool WM_autosave_is_scheduled(wmWindowManager *wm)
 {
   return wm->autosave_scheduled;
 }
 
-bool WM_autosave_write(wmWindowManager *wm, Main *bmain, ReportList *reports)
+/* Immediate waiters and last resort on capture failure. The regular writer closes a
+ * sibling temporary file and renames it over the destination on success. */
+static bool wm_recovery_sync(wmWindowManager *wm, Main *bmain, const char *filepath,
+                             ReportList *reports)
 {
-  ED_editors_flush_edits(bmain);
-  ED_image_internal_autosave_flush(bmain);
-
-  char filepath[FILE_MAX];
-  wm_autosave_location(filepath);
-  /* Save as regular blend file with recovery information and always compress them, see: !132685.
-   */
-  const int fileflags = G.fileflags | G_FILE_RECOVER_WRITE | G_FILE_COMPRESS;
-
-  /* Error reporting into console.
-   *
-   * Unlink the Agent Bubble overlay windows exactly like the interactive save
-   * paths (#wm_file_write / #wm_homefile_write_exec) do. Without this, every
-   * autosave serializes the bubble/pill wmWindows into the `*_autosave.mixar`
-   * file; recovering such a file then instantiates bubble windows that never
-   * went through the live open path — the state behind the reported
-   * crash-on-save of recovered autosave files. */
-  BlendFileWriteParams params{};
-  const AgentBubbleWriteStash agent_bubble_stash = wm_agent_bubble_windows_unlink_for_write(bmain,
-                                                                                           wm);
-  const bool success = BLO_write_file(bmain, filepath, fileflags, &params, reports);
-  wm_agent_bubble_windows_relink_after_write(bmain, wm, agent_bubble_stash);
-
-  /* A failed recovery operator must not cancel a pending native fallback.
-   * The timer callback rearms itself after its own attempt. */
-  if (success) {
-    wm_autosave_timer_begin(wm);
+  BlendSaveProfile phases("recovery_stream");
+  Mixar_StallScope scope("autosave", "autosave_streaming");
+  if (BLI_is_dir(filepath)) {
+    BKE_report(reports, RPT_ERROR, "Failed to write blendfile");
+    return false;
   }
-
-  wm->autosave_scheduled = !success;
+  snapshot::Payload payload;
+  snapshot::flush_edits(bmain);
+  phases.mark("edit_flush");
+  payload.recovery(*bmain, reports);
+  phases.mark("image_flush");
+  const int fileflags = G.fileflags | G_FILE_RECOVER_WRITE | G_FILE_COMPRESS;
+  BlendFileWriteParams params{};
+  bool success;
+  {
+    const AgentBubbleWriteStash agent_bubble_stash = wm_agent_bubble_windows_unlink_for_write(bmain,
+                                                                                             wm);
+    BLI_SCOPED_DEFER([&]() {
+      wm_agent_bubble_windows_relink_after_write(bmain, wm, agent_bubble_stash);
+    });
+    phases.mark("screens_unlink");
+    success = BLO_write_file(bmain, filepath, fileflags, &params, reports);
+    phases.mark("file");
+  }
+  phases.mark("screens_relink");
   return success;
 }
 
@@ -2786,28 +2916,76 @@ static bool wm_autosave_modal_op_is_passive(const wmOperator *op)
   return false;
 }
 
+#include "wm_snapshot_jobs.hh"
+
+/* Explicit callers that need a readable file and final shutdown wait for
+ * publication. The timer never waits for a running job. */
+static bool wm_recovery_final(wmWindowManager *wm, Main *bmain, const char *path,
+                              ReportList *reports)
+{
+  if (snapshot::save_depth) {
+    return false;
+  }
+  snapshot::interrupt(nullptr);
+  /* With an immediate waiter, stream straight to the threaded disk writer.
+   * Overlap encoding, compression and IO without a detached snapshot or
+   * a second serial relocation pass before the first frame. */
+  return wm_recovery_sync(wm, bmain, path, reports);
+}
+
+static char quit_autosave_path[FILE_MAX] = {};
+static bool quit_written = false;
+
+bool WM_snapshot_quit(Main *bmain, wmWindowManager *wm, const char *path)
+{
+  wm_autosave_location(quit_autosave_path);
+  quit_written = wm_recovery_final(wm, bmain, path, nullptr);
+  return quit_written;
+}
+
+bool WM_autosave_write(wmWindowManager *wm, Main *bmain, ReportList *reports)
+{
+  /* Retry on mode exit from the idle timer, never inside the mode operator. */
+  if (reports == &wm->runtime->reports && wm->autosave_scheduled) {
+    wm->autosave_scheduled = false;
+    wm_autosave_timer_begin_ex(wm, 0.25);
+    return true;
+  }
+  char path[FILE_MAX];
+  wm_autosave_location(path);
+  Mixar_StallScope scope("autosave", "autosave_explicit_wait");
+  const bool success = wm_recovery_final(wm, bmain, path, reports);
+  if (success) {
+    wm_autosave_timer_begin(wm);
+  }
+  else {
+    BKE_report(reports, RPT_ERROR, "Failed to write blendfile");
+  }
+  return success;
+}
+
 void wm_autosave_timer(Main *bmain, wmWindowManager *wm, wmTimer *wt)
 {
   Mixar_StallScope stall_scope("autosave", "wm_autosave_timer");
   /* Window timers run before Python timers. Give session_recovery._tick (1 s) one
-   * chance to make the same full save. A successful WM_autosave_write replaces
-   * this timer. Otherwise the short timer runs the normal checks on live data.
+   * chance to start. Pending jobs hold the fallback until their manifest lands.
+   * Otherwise the short timer runs the normal checks on live data.
    * Only regular intervals (whole minutes) qualify, never the fallback or a modal retry. */
   constexpr double recovery_grace_seconds = 1.25;
   if (!wm->file_saved && wt->time_step >= 60.0) {
+    snapshot::quiet(wm);
     wm_autosave_timer_begin_ex(wm, recovery_grace_seconds);
     return;
   }
   wm_autosave_timer_end(wm);
 
-  /* If a modal operator is running, don't autosave because we might not be in
-   * a valid state to save. But try again in 10ms. */
+  /* Modal edits defer capture. */
   for (wmWindow &win : wm->windows) {
     for (wmEventHandler &handler_base : win.runtime->modalhandlers) {
       if (handler_base.type == WM_HANDLER_TYPE_OP) {
         wmEventHandler_Op *handler = reinterpret_cast<wmEventHandler_Op *>(&handler_base);
         if (handler->op && !wm_autosave_modal_op_is_passive(handler->op)) {
-          wm_autosave_timer_begin_ex(wm, 0.01);
+          wm_autosave_timer_begin_ex(wm, 0.25);
           return;
         }
       }
@@ -2815,10 +2993,46 @@ void wm_autosave_timer(Main *bmain, wmWindowManager *wm, wmTimer *wt)
   }
 
   wm->autosave_scheduled = false;
-  if (!wm_autosave_write_try(bmain, wm)) {
-    wm->autosave_scheduled = true;
+  if (!wm->file_saved) {
+    if ((U.uiflag & USER_GLOBALUNDO) &&
+        (!wm->runtime->undo_stack || !ED_undosys_autosave_compatible(wm->runtime->undo_stack)))
+    {
+      wm->autosave_scheduled = true;
+    }
+    else {
+      char path[FILE_MAX];
+      wm_autosave_location(path);
+      /* Interaction and unsafe modes are deferrals, never an excuse to
+       * serialize a half-applied edit. Bound only safe admission failures. */
+      if (snapshot::save_depth || snapshot::busy(wm, false) || snapshot::outstanding() ||
+          BLI_time_now_seconds() < snapshot::waiting_until)
+      {
+        wm_autosave_timer_begin_ex(wm, 0.25);
+        return;
+      }
+      static uint64_t generation = 0;
+      static int refusals = 0;
+      if (generation != snapshot_generation) {
+        generation = snapshot_generation;
+        refusals = 0;
+      }
+      /* Already gated above, and no event dispatch between check and capture. */
+      const int ticket = snapshot::native_start(bmain, wm, path);
+      if (ticket <= 0 && ++refusals < 3) {
+        wm_autosave_timer_begin_ex(wm, ticket == 0 ? 0.25 : 1.0);
+        return;
+      }
+      refusals = 0;
+      if (ticket <= 0) {
+        CLOG_WARN(&LOG, "Autosave capture refused three times, using synchronous recovery");
+        if (!wm_recovery_sync(wm, bmain, path, &wm->runtime->reports)) {
+          WM_report_banner_show(wm, nullptr);
+          wm_autosave_timer_begin_ex(wm, 30.0);
+          return;
+        }
+      }
+    }
   }
-  /* Restart the timer after file write, just in case file write takes a long time. */
   wm_autosave_timer_begin(wm);
 }
 
@@ -2826,14 +3040,22 @@ void wm_autosave_delete()
 {
   char filepath[FILE_MAX];
 
-  wm_autosave_location(filepath);
+  if (*quit_autosave_path) {
+    if (!quit_written) {
+      return; /* Keep the latest autosave if the final write failed. */
+    }
+    STRNCPY(filepath, quit_autosave_path);
+  }
+  else {
+    wm_autosave_location(filepath);
+  }
 
   if (BLI_exists(filepath)) {
     char filepath_quit[FILE_MAX];
     BLI_path_join(filepath_quit, sizeof(filepath_quit), BKE_tempdir_base(), BLENDER_QUIT_FILE);
 
     /* For global undo; remove temporarily saved file, otherwise rename. */
-    if (U.uiflag & USER_GLOBALUNDO) {
+    if (quit_written || (U.uiflag & USER_GLOBALUNDO)) {
       BLI_delete(filepath, false, false);
     }
     else {
@@ -2844,7 +3066,29 @@ void wm_autosave_delete()
 
 static wmOperatorStatus wm_save_auto_save_exec(bContext *C, wmOperator *op)
 {
-  const bool success = WM_autosave_write(CTX_wm_manager(C), CTX_data_main(C), op->reports);
+  wmWindowManager *wm = CTX_wm_manager(C);
+  Main *bmain = CTX_data_main(C);
+  /* FINISHED acknowledges ownership of the captured bytes. Consumers
+   * opening the result immediately must explicitly request wait=True. */
+  /* Headless execution has no main loop to publish an accepted job. */
+  if (!G.background && !RNA_boolean_get(op->ptr, "wait")) {
+    if (snapshot::outstanding() || snapshot::busy(wm, true) ||
+        BLI_time_now_seconds() < snapshot::waiting_until)
+    {
+      return OPERATOR_CANCELLED;
+    }
+    char path[FILE_MAX];
+    wm_autosave_location(path);
+    if (snapshot::native_start(bmain, wm, path) <= 0) {
+      return OPERATOR_CANCELLED;
+    }
+    wm_autosave_timer_begin(wm);
+    return OPERATOR_FINISHED;
+  }
+  if (snapshot::unsafe(wm)) {
+    return OPERATOR_CANCELLED;
+  }
+  const bool success = WM_autosave_write(wm, bmain, op->reports);
   return success ? OPERATOR_FINISHED : OPERATOR_CANCELLED;
 }
 
@@ -2855,6 +3099,8 @@ void WM_OT_save_auto_save(wmOperatorType *ot)
   ot->description = "Create an autosave in the temp directory for the current file";
 
   ot->exec = wm_save_auto_save_exec;
+  PropertyRNA *prop = RNA_def_boolean(ot->srna, "wait", false, "", "");
+  RNA_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE);
 }
 
 /** \} */
@@ -2970,6 +3216,7 @@ static wmOperatorStatus wm_homefile_write_exec(bContext *C, wmOperator *op)
 {
   Main *bmain = CTX_data_main(C);
   wmWindowManager *wm = CTX_wm_manager(C);
+  snapshot::UserSave save_guard(wm);
   wmWindow *win = CTX_wm_window(C);
   char filepath[FILE_MAX];
   int fileflags;
@@ -3012,11 +3259,16 @@ static wmOperatorStatus wm_homefile_write_exec(bContext *C, wmOperator *op)
   /* Don't apply any path changes to the current blend file. */
   blend_write_params.use_save_as_copy = true;
 
-  const AgentBubbleWriteStash agent_bubble_stash = wm_agent_bubble_windows_unlink_for_write(bmain,
-                                                                                           wm);
-  const bool success = BLO_write_file(
-      bmain, filepath, fileflags, &blend_write_params, op->reports);
-  wm_agent_bubble_windows_relink_after_write(bmain, wm, agent_bubble_stash);
+  bool success;
+  {
+    const AgentBubbleWriteStash agent_bubble_stash = wm_agent_bubble_windows_unlink_for_write(bmain,
+                                                                                             wm);
+    BLI_SCOPED_DEFER([&]() {
+      wm_agent_bubble_windows_relink_after_write(bmain, wm, agent_bubble_stash);
+    });
+    success = BLO_write_file(
+        bmain, filepath, fileflags, &blend_write_params, op->reports);
+  }
 
   BKE_callback_exec_string(bmain, "", success ? BKE_CB_EVT_SAVE_POST : BKE_CB_EVT_SAVE_POST_FAIL);
 

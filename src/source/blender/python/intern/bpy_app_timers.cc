@@ -8,10 +8,12 @@
  */
 
 #include "BLI_timer.hh"
+#include "BLI_threads.hh"
 
 #include <Python.h>
 
 #include <algorithm>
+#include <atomic>
 
 #include "bpy_app_timers.hh"
 #include "bpy_mixar_stall.hh"
@@ -78,6 +80,57 @@ static void py_timer_free(uintptr_t /*uuid*/, void *user_data)
   Py_DECREF(function);
 
   PyGILState_Release(gilstate);
+}
+
+/* One process-wide socket inbox. Producers receive only a signal callable.
+ * No worker accesses Python RNA, the timer list, Main, or a callback pointer.
+ * BLI_timer_execute polls this bit without taking the GIL while idle. */
+static std::atomic<bool> inbox_pending{false};
+static uintptr_t inbox_id = 0;
+
+static PyObject *inbox_signal(PyObject * /*self*/, PyObject * /*args*/)
+{
+  inbox_pending.store(true, std::memory_order_release);
+  Py_RETURN_NONE;
+}
+
+static double inbox_poll(uintptr_t uuid, void *data)
+{
+  if (inbox_pending.load(std::memory_order_acquire) && inbox_pending.exchange(false)) {
+    py_timer_execute(uuid, data);
+  }
+  return 0.0;
+}
+
+static PyObject *inbox_install(PyObject * /*self*/, PyObject *callback)
+{
+  if (!BLI_thread_is_main() || !PyCallable_Check(callback)) {
+    return PyErr_Format(PyExc_RuntimeError, "Install the Mixar inbox on the main thread");
+  }
+  static PyMethodDef signal = {"signal", inbox_signal, METH_NOARGS, nullptr};
+  PyObject *notify = PyCFunction_New(&signal, nullptr);
+  if (!notify) {
+    return nullptr;
+  }
+  if (inbox_id) {
+    BLI_timer_unregister(inbox_id);
+  }
+  inbox_id = uintptr_t(&inbox_pending);
+  Py_INCREF(callback);
+  BLI_timer_register(inbox_id, inbox_poll, callback, py_timer_free, 0.0, true);
+  return notify;
+}
+
+static PyObject *inbox_remove(PyObject * /*self*/, PyObject * /*args*/)
+{
+  if (!BLI_thread_is_main()) {
+    return PyErr_Format(PyExc_RuntimeError, "Remove the Mixar inbox on the main thread");
+  }
+  if (inbox_id) {
+    BLI_timer_unregister(inbox_id);
+    inbox_id = 0;
+  }
+  Py_RETURN_NONE;
 }
 
 PyDoc_STRVAR(
@@ -175,7 +228,12 @@ static PyObject *bpy_app_timers_is_registered(PyObject * /*self*/, PyObject *fun
 #  endif
 #endif
 
+PyObject *bpy_mixar_snapshot(PyObject *self, PyObject *args);
+
 static PyMethodDef M_AppTimers_methods[] = {
+    {"_mixar_snapshot", bpy_mixar_snapshot, METH_VARARGS, "Original-ID snapshots for GUI callbacks."},
+    {"_mixar_inbox_install", inbox_install, METH_O, nullptr},
+    {"_mixar_inbox_remove", inbox_remove, METH_NOARGS, nullptr},
     {"register",
      reinterpret_cast<PyCFunction>(bpy_app_timers_register),
      METH_VARARGS | METH_KEYWORDS,

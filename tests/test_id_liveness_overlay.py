@@ -12,7 +12,7 @@ wrappers (`ob.modifiers`, `image.size`), the wrapper behind every `mathutils` vi
 across `bpy.data.objects.remove()` or a file reload crashed the app in
 `Object_matrix_world_get`. The fix builds on the MIXAR-2232 registry:
 
-- `blenkernel/intern/lib_id_delete.cc`: upstream plus one `MIXAR-2205` hunk, so
+- `blenkernel/intern/lib_id_delete.cc`: the `MIXAR-2205` hunk ensures
   `BKE_libblock_free_data_py` calls upstream's `BPY_id_release` for every freed ID
   (upstream: only in `WITH_PYTHON_SAFETY` builds).
 - `python/intern/bpy_rna.cc`: `BPY_id_release` releases the ID in the registry; bound
@@ -28,6 +28,7 @@ The running-app proof is the QA harness scenario `stale_id_wrapper_e2e`, which r
 wrappers of a freed ID.
 """
 
+import os
 import re
 from pathlib import Path
 
@@ -45,7 +46,8 @@ def _read(path: Path) -> str:
 
 
 def _upstream(rel: str):
-    for base in (ROOT / "upstream", ROOT.parents[1] / "upstream"):
+    override = os.environ.get("MIXAR_UPSTREAM_DIR")
+    for base in (Path(override) if override else ROOT / "upstream", ROOT.parents[1] / "upstream"):
         path = base / "source/blender" / rel
         if path.exists():
             return _read(path)
@@ -68,7 +70,7 @@ RNA = _read(SRC / "python/intern/bpy_rna.cc")
 REGISTRY = _read(SRC / "python/intern/bpy_rna_node_liveness.cc")
 
 
-def test_lib_id_delete_overlay_only_differs_from_upstream_in_the_marked_hunk():
+def test_lib_id_delete_overlay_preserves_liveness_and_only_skips_redundant_pass():
     rel = "blenkernel/intern/lib_id_delete.cc"
     upstream = _upstream(rel)
     if upstream is None:
@@ -76,7 +78,13 @@ def test_lib_id_delete_overlay_only_differs_from_upstream_in_the_marked_hunk():
     overlay = _read(SRC / rel)
     assert MIXAR_SPDX in overlay
     assert overlay.count("/* MIXAR-2205 begin */") == 1
-    assert MARKED.sub("", overlay.replace(MIXAR_SPDX, "", 1)) == upstream
+    repeat = """          /* Only a library can add IDs from a list already visited.
+           * Shape keys were detached above, and never-null users below
+           * explicitly request another pass. */
+          keep_looping |= id_iter->id_type() == ID_LI;"""
+    assert overlay.count(repeat) == 1
+    original = overlay.replace(repeat, "          keep_looping = true;")
+    assert MARKED.sub("", original.replace(MIXAR_SPDX, "", 1)) == upstream
 
 
 def test_every_freed_id_is_reported_to_python():

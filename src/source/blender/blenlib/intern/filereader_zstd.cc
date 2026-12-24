@@ -8,11 +8,18 @@
  */
 
 #include <algorithm>
+#include <condition_variable>
 #include <cstring>
+#include <mutex>
+#include <new>
+#include <system_error>
+#include <thread>
 #include <zstd.h>
 
 #include "BLI_fileops.hh"
 #include "BLI_filereader.hh"
+#include "BLI_mixar_open_profile.hh"
+#include "BLI_task.hh"
 
 #include "MEM_guardedalloc.h"
 
@@ -22,6 +29,8 @@ struct ZstdReader {
   FileReader reader;
 
   FileReader *base;
+  class ZstdAhead *ahead;
+  bool allow_ahead;
 
   ZSTD_DCtx *ctx;
   ZSTD_inBuffer in_buf;
@@ -145,12 +154,22 @@ static bool zstd_read_seek_table(ZstdReader *zstd)
 }
 
 /* Find out which frame contains the given position in the uncompressed stream.
- * Basically just bisection. */
+ * Most block headers share a frame. Bisect only for non-local reads. */
 static int zstd_frame_from_pos(ZstdReader *zstd, size_t pos)
 {
   int low = 0, high = zstd->seek.frames_num;
 
-  if (pos >= zstd->seek.uncompressed_ofs[zstd->seek.frames_num]) {
+  const int cached = zstd->seek.cached_frame;
+  const size_t *offsets = zstd->seek.uncompressed_ofs;
+  if (cached >= 0 && pos >= offsets[cached]) {
+    if (pos < offsets[cached + 1]) {
+      return cached;
+    }
+    if (cached + 1 < high && pos < offsets[cached + 2]) {
+      return cached + 1;
+    }
+  }
+  if (pos >= offsets[high]) {
     return -1;
   }
 
@@ -167,22 +186,44 @@ static int zstd_frame_from_pos(ZstdReader *zstd, size_t pos)
   return low;
 }
 
+#include "mixar_zstd_ahead.inc"
+
 /* Ensure that the currently loaded frame is the correct one. */
-static const char *zstd_ensure_cache(ZstdReader *zstd, int frame)
+static const char *zstd_ensure_cache(ZstdReader *zstd, int frame, bool small_read)
 {
   if (zstd->seek.cached_frame == frame) {
     /* Cached frame matches, so just return it. */
     return zstd->seek.cached_content;
   }
 
+  const bool sequential = small_read && zstd->seek.cached_frame >= 0 &&
+                          frame == zstd->seek.cached_frame + 1;
   /* Cached frame doesn't match, so discard it and cache the wanted one instead. */
   zstd->seek.cached_frame = -1;
   MEM_SAFE_DELETE(zstd->seek.cached_content);
+  zstd->seek.cached_frame = -1;
+
+  if (sequential && zstd->allow_ahead && !zstd->ahead && frame + 2 < zstd->seek.frames_num) {
+    zstd->allow_ahead = false;
+    zstd->ahead = new (std::nothrow) ZstdAhead();
+  }
+  if (zstd->ahead) {
+    char *data = zstd->ahead->take(frame);
+    if (sequential) {
+      zstd->ahead->fill(*zstd, frame + 1);
+    }
+    if (data) {
+      zstd->seek.cached_frame = frame;
+      zstd->seek.cached_content = data;
+      return data;
+    }
+  }
 
   size_t compressed_size = zstd->seek.compressed_ofs[frame + 1] - zstd->seek.compressed_ofs[frame];
   size_t uncompressed_size = zstd->seek.uncompressed_ofs[frame + 1] -
                              zstd->seek.uncompressed_ofs[frame];
 
+  mixar_open::Timer frame_timer(mixar_open::ZstdSerial);
   char *uncompressed_data = MEM_new_array_uninitialized<char>(uncompressed_size, __func__);
   char *compressed_data = MEM_new_array_uninitialized<char>(compressed_size, __func__);
   const off64_t start = zstd->seek.compressed_ofs[frame];
@@ -208,10 +249,13 @@ static const char *zstd_ensure_cache(ZstdReader *zstd, int frame)
   return uncompressed_data;
 }
 
+#include "mixar_zstd_batch.inc"
+
 static int64_t zstd_read_seekable(FileReader *reader, void *buffer, size_t size)
 {
   ZstdReader *zstd = reinterpret_cast<ZstdReader *>(reader);
 
+  ZstdBatch batch;
   const size_t length = zstd->seek.uncompressed_ofs[zstd->seek.frames_num];
   if (!buffer || size_t(reader->offset) >= length) {
     return 0;
@@ -225,7 +269,22 @@ static int64_t zstd_read_seekable(FileReader *reader, void *buffer, size_t size)
       break;
     }
 
-    const char *framedata = zstd_ensure_cache(zstd, frame);
+    /* A large block may contain several complete, independent frames.
+     * Keep boundary frames in the normal seek cache for adjacent reads. */
+    if (size - read_len >= ZstdBatch::min_bytes &&
+        (!zstd->ahead || !zstd->ahead->contains(frame)) &&
+        zstd->seek.uncompressed_ofs[frame] == size_t(zstd->reader.offset))
+    {
+      const size_t done = batch.decode(
+          zstd, frame, static_cast<char *>(buffer) + read_len, size - read_len);
+      if (done) {
+        read_len += done;
+        zstd->reader.offset += done;
+        continue;
+      }
+    }
+
+    const char *framedata = zstd_ensure_cache(zstd, frame, size < ZstdBatch::min_bytes);
     if (framedata == nullptr) {
       /* Error while reading the frame, so return as much as we can. */
       break;
@@ -303,6 +362,7 @@ static void zstd_close(FileReader *reader)
 {
   ZstdReader *zstd = reinterpret_cast<ZstdReader *>(reader);
 
+  delete zstd->ahead;
   ZSTD_freeDCtx(zstd->ctx);
   if (zstd->reader.seek) {
     MEM_delete(zstd->seek.uncompressed_ofs);
@@ -337,6 +397,8 @@ FileReader *BLI_filereader_new_zstd(FileReader *base)
   zstd->base = base;
 
   if (zstd_read_seek_table(zstd)) {
+    zstd->allow_ahead = mixar_open::opening_document && zstd->seek.frames_num >= 8 &&
+                        zstd->seek.uncompressed_ofs[zstd->seek.frames_num] >= (8 << 20);
     zstd->reader.read = zstd_read_seekable;
     zstd->reader.seek = zstd_seek;
   }

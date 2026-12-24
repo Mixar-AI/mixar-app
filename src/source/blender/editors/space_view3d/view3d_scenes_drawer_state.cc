@@ -59,12 +59,14 @@ static void drawer_float_set(const bContext *C, const char *name, const float va
   }
 }
 
-static void drawer_int_set(const bContext *C, const char *name, const int value)
+static void drawer_int_set(bContext *C, const char *name, const int value)
 {
   PointerRNA wm_ptr;
   PropertyRNA *prop = drawer_prop(C, &wm_ptr, name);
   if (prop != nullptr) {
     RNA_property_int_set(&wm_ptr, prop, value);
+    /* A grip release can land on the old target at a different amount. */
+    RNA_property_update(C, &wm_ptr, prop);
   }
 }
 

@@ -376,7 +376,7 @@ def _schedule_retrain() -> None:
         # return too) released the guard mid-flight, so every queue change
         # registered ANOTHER _tick timer and several could fire the operator in
         # one frame.
-        training = getattr(bpy.context.scene, "mixie_asset_training", None)
+        training = getattr(bpy.context.window_manager, "mixie_training_progress", None)
         if training is not None and getattr(training, "is_training", False):
             state["ticks"] += 1
             if state["ticks"] > _MAX_RETRAIN_WAIT_TICKS:

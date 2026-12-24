@@ -327,6 +327,20 @@ def clear_repair_cache(session_id: str | None = None) -> None:
                 _resolved_targets.pop(key, None)
 
 
+def _outside_users(meshes, materials):
+    """Non-target users stay on their original data throughout repair."""
+    targets = {_rna_identity(obj) for obj in meshes}
+    data_ids, material_ids = set(), set()
+    for user in bpy.data.objects:
+        if user.type != 'MESH' or _rna_identity(user) in targets:
+            continue
+        data_ids.add(_rna_identity(user.data))
+        if materials:
+            material_ids.update(_rna_identity(slot.material) for slot in user.material_slots
+                                if slot.material is not None)
+    return data_ids, material_ids
+
+
 def repair_export(session_id: str, request_id: str, task_id: str, spec: dict) -> dict:
     """Permanently repair targets once, then return a fresh preflight report."""
     key = _cache_key(session_id, request_id, task_id)
@@ -335,7 +349,6 @@ def repair_export(session_id: str, request_id: str, task_id: str, spec: dict) ->
     if cached is not None:
         return cached
     meshes = export_targets(spec)
-    target_ids = {id(obj) for obj in meshes}
     active, selected = bpy.context.view_layer.objects.active, list(bpy.context.selected_objects)
     mode = active.mode if active else 'OBJECT'
     active_slot = getattr(active, "active_material_index", 0) if active else 0
@@ -348,25 +361,19 @@ def repair_export(session_id: str, request_id: str, task_id: str, spec: dict) ->
             bpy.ops.object.mode_set(mode='OBJECT')
         if bpy.ops.object.select_all.poll():
             bpy.ops.object.select_all(action='DESELECT')
+        outside_data, outside_materials = _outside_users(meshes, materials)
         for obj in meshes:
             bpy.context.view_layer.objects.active = obj
             obj.select_set(True)
-            shared_outside = any(id(user) not in target_ids and user.data == obj.data
-                                 for user in bpy.data.objects if user.type == 'MESH')
-            if shared_outside:
+            if _rna_identity(obj.data) in outside_data:
                 obj.data = obj.data.copy()
             # A material is copied only when a non-target object uses it. This
             # keeps packing/baking from changing assets outside export scope.
             for slot_index, material in enumerate(list(obj.data.materials) if materials else ()):
                 if material is None:
                     continue
-                used_outside = any(
-                    id(user) not in target_ids and
-                    any(slot.material == material for slot in user.material_slots)
-                    for user in bpy.data.objects if user.type == 'MESH'
-                )
-                if used_outside:
-                    original_id = id(material)
+                original_id = _rna_identity(material)
+                if original_id in outside_materials:
                     material = isolated_materials.get(original_id)
                     if material is None:
                         material = obj.data.materials[slot_index].copy()

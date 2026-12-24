@@ -32,10 +32,12 @@
 
 #include "BLI_enum_flags.hh"
 #include "BLI_ghash.hh"
+#include "BLI_mixar_draw_retain.hh"
 #include "BLI_listbase.hh"
 #include "BLI_math_vector_c.hh"
 #include "BLI_string.hh"
 #include "BLI_string_utf8.hh"
+#include "BLI_mixar_open_profile.hh"
 #include "BLI_timer.hh"
 
 #include "BKE_context.hh"
@@ -81,8 +83,10 @@
 
 #include "WM_api.hh"
 #include "WM_mixar.hh"
+#include "wm_draw_mixar_glass.hh"
 #include "WM_keymap.hh"
 #include "WM_message.hh"
+#include "message_bus/intern/wm_message_bus_intern.hh"
 #include "WM_stall_monitor.hh"
 #include "WM_toolsystem.hh"
 #include "WM_types.hh"
@@ -378,6 +382,16 @@ static void wm_event_add_notifier_intern(wmWindowManager *wm,
 {
   BLI_assert(wm != nullptr);
 
+  /* The notifier may be coalesced. Invalidate before queue lookup. */
+  const uint category = type & NOTE_CATEGORY;
+  /* MIXAR: Saving can remap library paths used for random object colors. */
+  if ((category == NC_WM &&
+       ELEM(type & NOTE_DATA, ND_FILEREAD, ND_FILESAVE, ND_UNDO, ND_DATACHANGED)) ||
+      (category >= NC_SCENE && category <= NC_VIEWER_PATH && category != NC_SPACE))
+  {
+    ++draw_retain::mutation;
+  }
+
   wmNotifier note_test = {nullptr};
 
   note_test.window = win;
@@ -506,13 +520,14 @@ static bool wm_notifier_is_clear(const wmNotifier *note)
 
 void wm_event_do_depsgraph(bContext *C, bool is_after_open_file)
 {
-  const Main *bmain = CTX_data_main(C);
   wmWindowManager *wm = CTX_wm_manager(C);
   /* The whole idea of locked interface is to prevent viewport and whatever thread from
    * modifying the same data. Because of this, we can not perform dependency graph update. */
   if (wm->runtime->is_interface_locked) {
     return;
   }
+  Main *bmain = CTX_data_main(C);
+  mixar_open::Timer evaluation_timer(mixar_open::Evaluation, is_after_open_file);
   /* Combine data-masks so one window doesn't disable UVs in another #26448. */
   CustomData_MeshMasks win_combine_v3d_datamask = {0};
   for (wmWindow &win : wm->windows) {
@@ -522,15 +537,22 @@ void wm_event_do_depsgraph(bContext *C, bool is_after_open_file)
 
     ED_view3d_screen_datamask(*bmain, scene, view_layer, screen, &win_combine_v3d_datamask);
   }
+  /* The island and pill normally follow their host with the very same graph.
+   * Compare only within this pass. Never dereference a saved graph after callbacks. */
+  const Depsgraph *previous_graph = nullptr;
   /* Update all the dependency graphs of visible view layers. */
   for (wmWindow &win : wm->windows) {
     Scene *scene = WM_window_get_active_scene(&win);
     ViewLayer *view_layer = WM_window_get_active_view_layer(&win);
-    Main *bmain = CTX_data_main(C);
+    /* Resolve again only after a preceding window could run callbacks. */
+    if (&win != wm->windows.first()) {
+      bmain = CTX_data_main(C);
+    }
 
     /* Update dependency graph of sequencer scene. */
     Scene *sequencer_scene = CTX_data_sequencer_scene(C);
     if (sequencer_scene && sequencer_scene != scene) {
+      previous_graph = nullptr;
       Depsgraph *depsgraph = BKE_scene_ensure_depsgraph(
           bmain, sequencer_scene, BKE_view_layer_default_render(sequencer_scene));
       if (is_after_open_file) {
@@ -552,6 +574,15 @@ void wm_event_do_depsgraph(bContext *C, bool is_after_open_file)
      * and for until then we have to accept ambiguities when object is shared
      * across visible view layers and has overrides on it. */
     Depsgraph *depsgraph = BKE_scene_ensure_depsgraph(bmain, scene, view_layer);
+    /* update_tagged unconditionally flushes edit meshes, sound and editors.
+     * Keep the first pass and any new work, including callback retags. */
+    if (previous_graph == depsgraph && Mixar_window_has_agent_bubble(&win) &&
+        DEG_is_fully_evaluated(depsgraph) && !DEG_id_type_any_updated(depsgraph))
+    {
+      DEG_make_active(depsgraph);
+      continue;
+    }
+    previous_graph = depsgraph;
     if (is_after_open_file) {
       DEG_graph_tag_on_visible_update(depsgraph, true);
     }
@@ -563,6 +594,9 @@ void wm_event_do_depsgraph(bContext *C, bool is_after_open_file)
   }
 
   wm_surfaces_do_depsgraph(C);
+  if (is_after_open_file && mixar_open::profile.enabled) {
+    mixar_open::profile.pending_view = true;
+  }
 }
 
 void wm_event_do_refresh_wm_and_depsgraph(bContext *C)
@@ -588,6 +622,55 @@ void wm_event_do_refresh_wm_and_depsgraph(bContext *C)
   CTX_wm_window_set(C, nullptr);
 }
 
+/* A post-load timer requests a UI-only operator. Going through bpy.ops
+ * would synchronize view layers and evaluate the graph on both sides.
+ * The request holds only a screen UID. Re-resolve it after all timers. */
+static void wm_bubble_after_load(bContext *C, wmWindowManager *wm)
+{
+  constexpr const char *key = "mixar_bubble_after_load";
+  IDProperty *request = IDP_GetPropertyFromGroup_null(wm->id.properties, key);
+  if (!request || request->type != IDP_INT || IDP_int_get(request) <= 0) {
+    return;
+  }
+  const uint uid = uint(IDP_int_get(request));
+  IDP_int_set(request, 0);
+  if (wm->runtime->is_interface_locked || G.background) {
+    /* A fresh timer attempt will recheck the splash and sign-in state. */
+    return;
+  }
+  Mixar_StallScope scope("window", "bubble_after_load");
+  wmWindow *target = nullptr;
+  for (wmWindow &win : wm->windows) {
+    if (Mixar_window_has_agent_bubble(&win)) {
+      return;
+    }
+    const bScreen *screen = WM_window_get_active_screen(&win);
+    if (screen && screen->id.session_uid == uid && win.runtime->ghostwin) {
+      target = &win;
+    }
+  }
+  wmOperatorType *ot = WM_operatortype_find("MIXAR_OT_agent_bubble_show_window", true);
+  if (!target || !ot) {
+    return;
+  }
+  bContext *local = CTX_copy(C);
+  CTX_wm_window_set(local, target);
+  PointerRNA props = WM_operator_properties_create_ptr(ot);
+  RNA_boolean_set(&props, "start_minimised", true);
+  const wmOperatorStatus result = WM_operator_name_call_ptr(
+      local, ot, wm::OpCallContext::ExecDefault, &props, nullptr);
+  WM_operator_properties_free(&props);
+  CTX_free(local);
+  if ((result & OPERATOR_CANCELLED) && CTX_wm_manager(C) == wm) {
+    /* An OS refusal must stop the retry loop. The call may have replaced
+     * ID properties, so never keep a property pointer across it. */
+    request = IDP_GetPropertyFromGroup_null(wm->id.properties, key);
+    if (request && request->type == IDP_INT && IDP_int_get(request) == 0) {
+      IDP_int_set(request, -1);
+    }
+  }
+}
+
 static void wm_event_timers_execute(bContext *C)
 {
   wmWindowManager *wm = CTX_wm_manager(C);
@@ -599,6 +682,9 @@ static void wm_event_timers_execute(bContext *C)
    * when calling code that assumes that there is always a window in the context (which many
    * operators do). */
   CTX_wm_window_set(C, wm->windows.first());
+#ifdef __linux__
+  ED_agent_bubble_transition_tick(C);
+#endif
   BLI_timer_execute();
   CTX_wm_window_set(C, nullptr);
 }
@@ -633,10 +719,43 @@ void wm_event_do_notifiers(bContext *C)
     return;
   }
 
+  wm_bubble_after_load(C, wm);
+  if (CTX_wm_manager(C) != wm) {
+    GPU_render_end();
+    return;
+  }
+
+  /* Coalesce Python halo/toast ticks after timers (which may replace Main).
+   * A raw WM property write bypasses RNA's global NC_WINDOW notifier and
+   * bpy.ops' two scene evaluations. Never retain a window or a region. */
+  IDProperty *overlay = IDP_GetPropertyFromGroup_null(wm->id.properties,
+                                                       "mixar_view3d_overlay_dirty");
+  if (overlay && overlay->type == IDP_INT && IDP_int_get(overlay) > 0) {
+    /* Sketch requests only its frozen screen. Halo and toast use 1 for all. */
+    const uint target = uint(IDP_int_get(overlay));
+    IDP_int_set(overlay, 0);
+    for (wmWindow &win : wm->windows) {
+      if (const bScreen *screen = WM_window_get_active_screen(&win)) {
+        if (target != 1 && target != screen->id.session_uid) {
+          continue;
+        }
+        for (const ScrArea &area : screen->areabase) {
+          if (area.spacetype == SPACE_VIEW3D) {
+            WM_paint_cursor_tag_redraw(&win, nullptr);
+            break;
+          }
+        }
+      }
+    }
+  }
+
   /* Disable? - Keep for now since its used for window level notifiers. */
 #if 1
   /* Cache & catch WM level notifiers, such as frame change, scene/screen set. */
   for (wmWindow &win : wm->windows) {
+    if (!wm->runtime->notifier_queue.first()) {
+      break;
+    }
     Scene *scene = WM_window_get_active_scene(&win);
     bool do_anim = false;
     bool clear_info_stats = false;
@@ -764,6 +883,7 @@ void wm_event_do_notifiers(bContext *C)
 
   BLI_assert(wm->runtime->notifier_current == nullptr);
 
+  bool invalidate_ui_lists = false;
   /* The notifiers are sent without context, to keep it clean. */
   while (const wmNotifier *note = static_cast<const wmNotifier *>(
              BLI_pophead(&wm->runtime->notifier_queue)))
@@ -775,6 +895,17 @@ void wm_event_do_notifiers(bContext *C)
     /* NOTE: no need to set `wm->runtime->notifier_current` since it's been removed from the queue.
      */
 
+    /* common/utils/ui_lists.py. Never touch Python here. NC_WINDOW, timers,
+     * cursor paints and island-only notifiers leave the summaries warm. */
+    if (ELEM(note->category, NC_SCREEN, NC_WORKSPACE) ||
+        (note->category == NC_WM && note->data == ND_FILEREAD))
+    {
+      wm_glass_placement_changed();
+    }
+    invalidate_ui_lists |= ELEM(note->category, NC_ID, NC_IMAGE, NC_OBJECT, NC_GEOM, NC_SCENE,
+                                NC_GROUP, NC_SCREEN, NC_WORKSPACE) ||
+                           (note->category == NC_WM && ELEM(note->data, ND_UNDO, ND_FILEREAD)) ||
+                           (note->category == NC_SPACE && note->data == ND_SPACE_VIEW3D);
     wm->runtime->notifier_queue_set.remove_contained(note);
     for (wmWindow &win : wm->windows) {
       Scene *scene = WM_window_get_active_scene(&win);
@@ -803,6 +934,12 @@ void wm_event_do_notifiers(bContext *C)
                note->category);
 #  endif
         ED_workspace_do_listen(C, note);
+        if ((G.debug & G_DEBUG_EVENTS) && note->category == NC_WINDOW &&
+            Mixar_window_has_agent_bubble(&win))
+        {
+          printf("Mixar island screen source=NC_WINDOW data=%x action=%x\n",
+                 note->data, note->action);
+        }
         ED_screen_do_listen(C, note);
 
         for (ARegion &region : screen->regionbase) {
@@ -838,7 +975,21 @@ void wm_event_do_notifiers(bContext *C)
             region_params.region = &region;
             region_params.scene = scene;
             region_params.notifier = note;
+            const bool trace = (G.debug & G_DEBUG_EVENTS) && area->spacetype == SPACE_VIEW3D &&
+                               region.regiontype == RGN_TYPE_WINDOW && !region.runtime->do_draw;
+            const bool trace_tree = (G.debug & G_DEBUG_EVENTS) && area->spacetype == SPACE_OUTLINER &&
+                                    region.regiontype == RGN_TYPE_WINDOW;
+            const int before = trace_tree ? int(region.runtime->do_draw) : 0;
             ED_region_do_listen(&region_params);
+            if (trace_tree && before != int(region.runtime->do_draw)) {
+              printf("Mixar Outliner notifier category=%x data=%x action=%x flags=%x->%x rebuild=%d\n",
+                     uint(note->category), uint(note->data), uint(note->action), before,
+                     uint(region.runtime->do_draw), !(region.runtime->do_draw & RGN_DRAW_NO_REBUILD));
+            }
+            if (trace && region.runtime->do_draw) {
+              printf("Mixar View3D tagged by notifier category=%x data=%x action=%x\n",
+                     uint(note->category), uint(note->data), uint(note->action));
+            }
           }
         }
       }
@@ -846,17 +997,24 @@ void wm_event_do_notifiers(bContext *C)
 
     MEM_delete(note);
   }
+  if (invalidate_ui_lists) {
+    IDProperty *valid = IDP_GetPropertyFromGroup_null(wm->id.properties, "mixar_ui_lists_valid");
+    if (valid && valid->type == IDP_INT) {
+      IDP_int_set(valid, 0);
+    }
+  }
 #endif /* If 1 (postpone disabling for in favor of message-bus), eventually. */
 
-  /* Handle message bus. */
-  {
+  /* The bus itself returns immediately without tagged subscribers. Avoid
+   * switching the context and timing that no-op once for every window. */
+  if (wm->runtime->message_bus && wm->runtime->message_bus->messages_tag_count != 0) {
     for (wmWindow &win : wm->windows) {
       CTX_wm_window_set(C, &win);
       Mixar_StallScope stall_scope("msgbus", "WM_msgbus_handle");
       WM_msgbus_handle(wm->runtime->message_bus, C);
     }
-    CTX_wm_window_set(C, nullptr);
   }
+  CTX_wm_window_set(C, nullptr);
 
   wm_event_do_refresh_wm_and_depsgraph(C);
 
@@ -3444,7 +3602,10 @@ static eHandlerActionFlag wm_handlers_do_gizmo_handler(bContext *C,
 
   if (handle_highlight) {
     int part = -1;
-    gz = wm_gizmomap_highlight_find(gzmap, C, event, &part);
+    {
+      Mixar_StallScope scope("viewport", "gizmo_highlight");
+      gz = wm_gizmomap_highlight_find(gzmap, C, event, &part);
+    }
 
     /* If no gizmos are/were active, don't clear tool-tips. */
     if (gz || prev.gz) {
@@ -4038,6 +4199,7 @@ static void wm_paintcursor_test(bContext *C, const wmEvent *event)
   wmWindowManager *wm = CTX_wm_manager(C);
 
   if (wm->runtime->paintcursors.first()) {
+    Mixar_StallScope scope("viewport", "paint_cursor_poll");
     const bScreen *screen = CTX_wm_screen(C);
     ARegion *region = screen ? screen->active_region : nullptr;
 
@@ -7031,7 +7193,6 @@ void WM_window_cursor_keymap_status_free(wmWindow *win)
 
 void WM_window_cursor_keymap_status_refresh(bContext *C, wmWindow *win)
 {
-  const Main *bmain = CTX_data_main(C);
   bScreen *screen = WM_window_get_active_screen(win);
   ScrArea *area_statusbar = WM_window_status_area_find(win, screen);
   if (area_statusbar == nullptr) {
@@ -7107,7 +7268,7 @@ void WM_window_cursor_keymap_status_refresh(bContext *C, wmWindow *win)
       bToolKey tkey{};
       tkey.space_type = area->spacetype;
       tkey.mode = WM_toolsystem_mode_from_spacetype(
-          *bmain, scene, view_layer, area, area->spacetype);
+          *CTX_data_main(C), scene, view_layer, area, area->spacetype);
       tref = WM_toolsystem_ref_find(workspace, &tkey);
     }
     wm_event_cursor_store(

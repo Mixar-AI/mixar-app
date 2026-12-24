@@ -35,7 +35,6 @@ from ...core.scene_tab_snapshot import drawer_view3d_override
 logger = get_logger(__name__)
 
 _ANIMATION_INTERVAL = 1.0 / 60.0
-_IDLE_INTERVAL = 0.1
 _TABS_INTERVAL = 0.5
 
 STATUS_ITEMS = (
@@ -108,26 +107,32 @@ def _refresh_thumbs(amount: float) -> None:
         logger.debug("Scenes drawer thumbnails unavailable: %s", error)
 
 
+def _wake_drawer(_wm=None, _context=None):
+    # Native grip, toggle and reveal paths publish their target explicitly.
+    # A timer cannot advance the slide until the current event has returned.
+    if not bpy.app.timers.is_registered(_drawer_tick):
+        bpy.app.timers.register(_drawer_tick, first_interval=0.0)
+
+
 def _drawer_tick():
     window_manager = getattr(bpy.context, 'window_manager', None)
     if window_manager is None:
-        return _IDLE_INTERVAL
+        return None
     amount = float(window_manager.mixar_scenes_drawer_amount)
     target = float(window_manager.mixar_scenes_drawer_target)
-    _refresh_thumbs(amount)
     if amount == target:
-        return _IDLE_INTERVAL
+        return None
     override = _view3d_override()
     if override is None:
         window_manager.mixar_scenes_drawer_amount = float(target)
-        return _IDLE_INTERVAL
+        return None
     try:
         with bpy.context.temp_override(**override):
             bpy.ops.view3d.scenes_drawer_update()
     except Exception as error:  # noqa: BLE001
         logger.debug("Scenes drawer update unavailable: %s", error)
         window_manager.mixar_scenes_drawer_amount = float(target)
-        return _IDLE_INTERVAL
+        return None
     return _ANIMATION_INTERVAL
 
 
@@ -227,6 +232,7 @@ def refresh_scene_tabs() -> int:
 def _tabs_tick():
     try:
         refresh_scene_tabs()
+        _refresh_thumbs(bpy.context.window_manager.mixar_scenes_drawer_amount)
     except Exception as error:  # noqa: BLE001
         logger.debug("scene tabs refresh skipped: %s", error)
     return _TABS_INTERVAL
@@ -246,7 +252,7 @@ def register():
         options={'SKIP_SAVE'})
     WM.mixar_scenes_drawer_target = IntProperty(
         name="Scenes Drawer Target", description="0 shut, 1 open", default=0, min=0, max=1,
-        options={'SKIP_SAVE'})
+        update=_wake_drawer, options={'SKIP_SAVE'})
     WM.mixar_scenes_drawer_width = FloatProperty(
         name="Scenes Drawer Width", description="Width chosen by dragging the grip (UI units)",
         default=300.0, min=160.0, max=100000.0, options={'SKIP_SAVE'})
@@ -255,8 +261,7 @@ def register():
     WM.mixar_scene_tabs = CollectionProperty(type=MixarSceneTab, options={'SKIP_SAVE'})
     WM.mixar_scene_tabs_attention = BoolProperty(
         name="Scene tabs need attention", default=False, options={'SKIP_SAVE'})
-    if not bpy.app.timers.is_registered(_drawer_tick):
-        bpy.app.timers.register(_drawer_tick, first_interval=_IDLE_INTERVAL, persistent=True)
+    _wake_drawer()
     if not bpy.app.timers.is_registered(_tabs_tick):
         bpy.app.timers.register(_tabs_tick, first_interval=_TABS_INTERVAL, persistent=True)
 

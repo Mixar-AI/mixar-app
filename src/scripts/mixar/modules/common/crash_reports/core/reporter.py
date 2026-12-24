@@ -10,7 +10,13 @@ Sending needs all of: Share Usage Data on, a signed-in account, not a guest.
 Until then crash files simply stay where they are and exceptions wait in
 ``pending.json``. Outcome of one POST:
 - 2xx: handled, recorded in ``sent.json`` (never sent again);
-- 401 / 403 / 429 / 5xx / network error: kept, retried on a later heartbeat;
+- 401 / 403 / 429 / 5xx / network error: kept and retried, but not on every
+  heartbeat: each such answer doubles the wait before the next network
+  attempt, from one heartbeat (``TICK_S``) up to ``RETRY_MAX_S``. A report the
+  server refuses because the account has not agreed to share usage data stays
+  refused until the user changes that, so asking again every 30 s only adds
+  load. A sent report resets the wait; so does a closed gate (signed out or
+  Share Usage Data off), because whatever opens it again changes the answer;
 - 422 for a crash report that carries the newer optional fields
   (``python_stack`` / ``python_thread``): sent once more without them, so an
   older backend that rejects them still gets the crash;
@@ -43,7 +49,9 @@ from ..constants import (
     MAX_REPORTS_PER_LAUNCH,
     PYFAULT_MAX_BYTES,
     REQUEST_TIMEOUT_S,
+    RETRY_MAX_S,
     SESSION_MATCH_SLACK_S,
+    TICK_S,
 )
 from . import freezes, harvest
 from .store import Store
@@ -55,6 +63,9 @@ SENT, LATER, REFUSED = "sent", "later", "refused"
 INVALID = "invalid"
 # Optional report fields newer than the first backend schema.
 NEWER_FIELDS = ("python_stack", "python_thread")
+# The heartbeat timer never fires exactly on time. A retry is due this much
+# early, or a wait of one heartbeat would skip every other beat at random.
+RETRY_SLACK_S = 1.0
 
 
 def default_gate() -> bool:
@@ -111,7 +122,7 @@ def _wire(payload: dict) -> dict:
 class Reporter:
     def __init__(self, *, state_dir: str, temp_dirs: list[str], static: dict, report_dirs: list[str] | None = None,
                  own_pid: int | None = None, gate=default_gate, send=default_send, device_id=default_device_id,
-                 stall_log_path: str | None = None):
+                 stall_log_path: str | None = None, clock=time.monotonic):
         self.store = Store(state_dir)
         self.temp_dirs = list(temp_dirs)
         self.report_dirs = list(report_dirs or [])
@@ -120,6 +131,11 @@ class Reporter:
         self._gate = gate
         self._send = send
         self._device_id = device_id
+        # Monotonic: a wall-clock change must not shorten or stretch a wait.
+        self._clock = clock
+        self._retry_wait = 0.0
+        self._retry_at = 0.0
+        self._attempt_at = 0.0
         self._started_at = time.time()
         self._current: dict = {}
         self._new_exceptions: list[dict] = []
@@ -199,6 +215,10 @@ class Reporter:
         if self.harvest_done and not self.store.pending():
             return
         if not self._gate():
+            self._retry_wait = self._retry_at = 0.0
+            return
+        self._attempt_at = self._clock()
+        if self._waiting():
             return
         device_id = self._device_id()
         if not device_id:
@@ -209,7 +229,23 @@ class Reporter:
             self.harvest_done = self._send_crash_files(device_id, current, worker_files)
             if self.harvest_done and not self._exits_reported:
                 self._report_exits(ended)
-        self._send_pending(device_id)
+        # The same server just said "later" to a crash file: the queue waits too.
+        if not self._waiting():
+            self._send_pending(device_id)
+
+    def _waiting(self) -> bool:
+        """True while a "later" answer still holds back the next network attempt."""
+        return self._attempt_at < self._retry_at - RETRY_SLACK_S
+
+    def _post(self, wire: dict) -> str:
+        """One POST, and what its answer means for the next attempt."""
+        outcome = self._send(wire)
+        if outcome == LATER:
+            self._retry_wait = min(max(self._retry_wait * 2, TICK_S), RETRY_MAX_S)
+            self._retry_at = self._attempt_at + self._retry_wait
+        elif outcome == SENT:
+            self._retry_wait = self._retry_at = 0.0
+        return outcome
 
     def _send_crash_files(self, device_id: str, current: dict, worker_files: set[str]) -> bool:
         limit = MAX_REPORTS_PER_LAUNCH - self._handled
@@ -251,9 +287,9 @@ class Reporter:
 
     def _send_one(self, wire: dict) -> str:
         """One POST; a 422 on a report with the newer fields is retried once without them."""
-        outcome = self._send(wire)
+        outcome = self._post(wire)
         if outcome == INVALID and any(key in wire for key in NEWER_FIELDS):
-            outcome = self._send({key: value for key, value in wire.items() if key not in NEWER_FIELDS})
+            outcome = self._post({key: value for key, value in wire.items() if key not in NEWER_FIELDS})
         return outcome
 
     def _send_pending(self, device_id: str) -> None:
@@ -262,7 +298,7 @@ class Reporter:
             report_id = payload.get("report_id")
             if not report_id:
                 continue
-            outcome = self._send(_wire({**payload, "device_id": device_id}))
+            outcome = self._post(_wire({**payload, "device_id": device_id}))
             if outcome == LATER:
                 break
             handled.add(report_id)

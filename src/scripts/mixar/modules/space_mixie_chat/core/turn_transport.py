@@ -55,7 +55,7 @@ class TurnTransport:
                    for turn in turn_events._turns.values())
 
     def _send(self, method, payload, user_message=None, interjecting=False, retry_of=None,
-              inline=False, attachments_backup=None):
+              inline=False, attachments_backup=None, context_selection=None):
         """``retry_of`` is the command id of the attempt this send repeats
         after a ``byok_transport_key_stale`` refusal (see ``settled``): the
         user bubble is re-keyed to the new id, and a second refusal is
@@ -82,7 +82,9 @@ class TurnTransport:
             # the resumed agent sees the folders that this session grants.
             try:
                 from mixar.modules.context_folder.core import attach as folders
-                payload['folder_context'] = folders.folder_context_for_send(scene, payload['session_id'])
+                selected = (folders.selected_context(scene, context_selection)
+                            if context_selection is not None else scene)
+                payload['folder_context'] = folders.folder_context_for_send(selected, payload['session_id'])
             except Exception:  # noqa: BLE001 — a folder failure never blocks a send
                 pass
         if method == 'chat':
@@ -124,7 +126,8 @@ class TurnTransport:
                 attachment_upload.restore(payload, uploads['backup'])
                 for field in (BYOK_TURN_KEY_FIELD, BYOK_TURN_ACCOUNT_FIELD):
                     payload.pop(field, None)  # resealed for the new id
-                self._send(method, payload, None, interjecting, retry_of=command_id, inline=True)
+                self._send(method, payload, None, interjecting, retry_of=command_id, inline=True,
+                           context_selection=context_selection)
                 return
             if retry_of is None and _stale_transport_key(result):
                 # The key was sealed to a server key that has since rotated:
@@ -136,7 +139,7 @@ class TurnTransport:
                 for field in (BYOK_TURN_KEY_FIELD, BYOK_TURN_ACCOUNT_FIELD):
                     payload.pop(field, None)
                 self._send(method, payload, None, interjecting, retry_of=command_id,
-                           attachments_backup=uploads['backup'])
+                           attachments_backup=uploads['backup'], context_selection=context_selection)
                 return
             # The user's bubble never carries a delivery label. A refusal (or
             # a message the client gave up resending) is ONE agent message
@@ -311,7 +314,7 @@ class TurnTransport:
                      execution_required=True, approval_required=True, auth_token=None,
                      image_attachments=None, attachment_names=None, imported_object_names=None,
                      project_context=None, mark_context=None, user_message=None,
-                     interjecting=False, auto_mode=False):
+                     interjecting=False, auto_mode=False, context_selection=None):
         # ``attachment_names`` mirrors the pairs for callers and QA probes; the
         # wire's names (per block and legacy list) come from image_attachments.
         payload = build_chat_payload(
@@ -322,7 +325,7 @@ class TurnTransport:
             project_context=project_context, mark_context=mark_context,
             user_preferences=collect_user_preferences(), auto_mode=auto_mode,
         )
-        return self._send('chat', payload, user_message, interjecting)
+        return self._send('chat', payload, user_message, interjecting, context_selection=context_selection)
 
     def start_input_stream(self, session_id, action, text='', answers=None,
                            interrupt_id=None, auth_token=None, question_ref=None, attachments=None,

@@ -56,7 +56,8 @@ def _live_document_dir(root: str) -> str:
         return ""
 
 
-def prune_sessions(root: str, keep: str, *, max_age_days: int, max_sessions: int) -> int:
+def prune_sessions(root: str, keep: str, *, max_age_days: int, max_sessions: int,
+                   protected_dirs=None) -> int:
     """Retire whole session directories under ``root``: older than
     ``max_age_days``, or outside the newest ``max_sessions``. ``keep`` is the
     live session's directory name, never a candidate. Returns how many were
@@ -65,7 +66,9 @@ def prune_sessions(root: str, keep: str, *, max_age_days: int, max_sessions: int
         names = [n for n in os.listdir(root) if os.path.isdir(os.path.join(root, n))]
     except OSError:
         return 0
-    protected = {n for n in (keep, _live_document_dir(root)) if n}
+    if protected_dirs is None:
+        protected_dirs = (_live_document_dir(root),)
+    protected = {n for n in (keep, *protected_dirs) if n}
     aged = sorted(
         ((n, _session_mtime(os.path.join(root, n))) for n in names if n not in protected),
         key=lambda pair: pair[1], reverse=True,
@@ -79,7 +82,17 @@ def prune_sessions(root: str, keep: str, *, max_age_days: int, max_sessions: int
     for index, (name, mtime) in enumerate(aged):
         if index < budget and mtime >= cutoff:
             continue
-        shutil.rmtree(os.path.join(root, name), ignore_errors=True)
+        directory = os.path.join(root, name)
+        try:
+            # A capture may have begun since the listing. Never retire an
+            # active staging directory, or a legacy editable document.
+            if any(f == "working.mixar" or (f.endswith(".part") and
+                   os.path.getmtime(os.path.join(directory, f)) >= cutoff)
+                   for f in os.listdir(directory)):
+                continue
+        except OSError:
+            continue
+        shutil.rmtree(directory, ignore_errors=True)
         removed += 1
     if removed:
         logger.info(f"Turn checkpoints: retired {removed} stale session director"

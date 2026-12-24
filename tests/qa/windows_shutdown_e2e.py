@@ -4,7 +4,7 @@
 
 QA_HARNESS must point at mixar-qa-harness. Optional BUILD is the executable,
 QA_EXTRA_PYTHONPATH supplies local test dependencies, and QA_SCENARIO_OUT owns
-the profile, snapshots, log and verdict. Run with --stalled-api for the fault.
+the profile, snapshots, log and verdict of both cases. --stalled-api runs the fault alone.
 Only this scenario's own process is terminated if normal quit exceeds 8 seconds.
 """
 import argparse
@@ -23,6 +23,7 @@ def run(stalled):
     harness = Path(os.environ['QA_HARNESS'])
     executable = Path(os.environ.get('BUILD', root / 'build/Dev/bin/mixar.exe'))
     out = Path(os.environ.get('QA_SCENARIO_OUT', root / 'outputs/shutdown-qa/replay'))
+    out /= 'stalled' if stalled else 'idle'
     out.mkdir(parents=True, exist_ok=True)
     profile = out / 'profile'
     for folder in ('scripts/startup', 'datafiles/mixar', 'config/mixar'):
@@ -57,18 +58,21 @@ def run(stalled):
             creationflags=subprocess.CREATE_NO_WINDOW)
         try:
             deadline = time.monotonic() + 90
+            waiting = 'menu not found'
             while time.monotonic() < deadline:
                 if process.poll() is not None:
                     raise AssertionError(f'App exited during startup: {process.returncode}')
                 try:
+                    # Signing in is optional. Quit must work from every account state.
                     state = command('status')
-                    if state['logged_in'] and state['state'] == 'IDLE':
+                    if command('eval', code="result=bool(drv.find_one(text='File', but_type='Pulldown'))"):
                         break
-                except OSError:
-                    pass
+                except (OSError, AssertionError) as exc:
+                    # The harness reports a server that is still starting as a failed reply.
+                    waiting = exc
                 time.sleep(.25)
             else:
-                raise AssertionError('App did not reach logged-in IDLE')
+                raise AssertionError(f'App did not show its File menu: {waiting}')
             verdict['before'] = state
             command('eval', code='import faulthandler; '
                     'faulthandler.dump_traceback_later(5, repeat=True); result=True')
@@ -113,4 +117,5 @@ def run(stalled):
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--stalled-api', action='store_true')
-    sys.exit(run(parser.parse_args().stalled_api))
+    cases = (True,) if parser.parse_args().stalled_api else (False, True)
+    sys.exit(max([run(case) for case in cases]))

@@ -46,16 +46,24 @@
 
 #include "MEM_guardedalloc.h"
 
+#include "BLI_listbase_iterator.hh"
 #include "BLI_rect.hh"
 #include "BLI_string.hh"
 #include "BLI_time.hh"
+#include "BLI_timer.hh"
 #include "BLI_utildefines.hh"
 
 #include "BLT_translation.hh"
 
 #include "BKE_context.hh"
+#include "BKE_global.hh"
+#include "BKE_main.hh"
 
+#include "DNA_screen_types.h"
+#include "DNA_space_types.h"
 #include "DNA_windowmanager_types.h"
+#include "ED_screen.hh"
+#include "WM_api.hh"
 
 #include "RNA_access.hh"
 
@@ -169,6 +177,42 @@ int g_msg_seen_serial = -1;
 double g_msg_stamp = 0.0;
 bool g_msg_stamp_valid = false;
 
+/* A repeat extends the same deadline. The timer owns no window or RNA pointers. */
+double expire_pane_message(uintptr_t /*id*/, void * /*data*/)
+{
+  if (!g_msg_stamp_valid) {
+    return -1.0;
+  }
+  const double remaining = g_msg_stamp + PANE_MSG_TTL_S - BLI_time_now_seconds();
+  if (remaining > 0.0) {
+    return remaining;
+  }
+  g_msg_stamp_valid = false;
+  if (G_MAIN) {
+    for (wmWindowManager &wm : G_MAIN->wm) {
+      for (wmWindow &win : wm.windows) {
+        if (bScreen *screen = WM_window_get_active_screen(&win)) {
+          for (ScrArea &area : screen->areabase) {
+            if (area.spacetype == SPACE_AGENT_BUBBLE) {
+              ED_area_tag_redraw(&area);
+            }
+          }
+        }
+      }
+    }
+  }
+  return -1.0;
+}
+
+void schedule_message_expiry(const double now)
+{
+  const uintptr_t id = uintptr_t(&g_msg_stamp);
+  if (!BLI_timer_is_registered(id)) {
+    const double delay = g_msg_stamp + PANE_MSG_TTL_S - now;
+    BLI_timer_register(id, expire_pane_message, nullptr, nullptr, delay, false);
+  }
+}
+
 }  // namespace
 
 /* -------------------------------------------------------------------- */
@@ -278,6 +322,7 @@ bool pane_report_line_draw(const bContext *C, const rctf &box, const float u)
   else if (serial < g_msg_seen_serial) {
     /* The channel was re-registered and reset — resync, resurrect nothing. */
     g_msg_seen_serial = serial;
+    g_msg_stamp_valid = false;
   }
 
   if (!g_msg_stamp_valid || (now - g_msg_stamp) > PANE_MSG_TTL_S) {
@@ -316,6 +361,7 @@ bool pane_report_line_draw(const bContext *C, const rctf &box, const float u)
   }
   const float font = PANE_MSG_FONT * agent_ui_text_unit();
   pane_fit_text(message, BLI_rctf_size_x(&line), font);
+  schedule_message_expiry(now);
   pane_label_left(message, line.xmin, BLI_rctf_cent_y(&line), font, col);
   return true;
 }

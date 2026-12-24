@@ -103,13 +103,34 @@ def test_scalar_and_non_vector_properties_keep_their_types(exporter):
     assert root.elems[3].props[-1][4:] == b'[1, 2]'
 
 
-def test_overlay_is_upstream_plus_the_vector_fix(upstream):
+def test_overlay_is_upstream_plus_vector_fix_and_mesh_cleanup(upstream):
     original = (upstream / 'export_fbx_bin.py').read_text(encoding='utf-8')
     assert ORIGINAL_CALL in original, (
         "upstream's export_fbx_bin.py no longer writes the raw list; if it now converts "
         f"the vector components to float, delete the overlay {EXPORTER.relative_to(ROOT)}")
     unfixed, count = FIX.subn(r'\1list_val', EXPORTER.read_text(encoding='utf-8'))
     assert count == 1, "the overlay's float conversion of custom vectors is missing"
+    cleanup = """    temporary = {}
+    for me_key, me, free in scene_data.data_meshes.values():
+        if free:
+            temporary.setdefault(me_key, me)
+    if temporary:
+        bpy.data.batch_remove(ids=tuple(temporary.values()))"""
+    assert unfixed.count(cleanup) == 1
+    unfixed = unfixed.replace(cleanup, """    done_meshes = set()
+    for me_key, me, free in scene_data.data_meshes.values():
+        if free and me_key not in done_meshes:
+            bpy.data.meshes.remove(me)
+            done_meshes.add(me_key)""")
     assert unfixed == original, (
-        "the overlay must be the pinned upstream file plus the vector fix only; "
+        "the overlay must be the pinned upstream file plus the vector and cleanup fixes only; "
         "re-copy upstream's file and reapply the fix")
+
+
+def test_fbx_cleanup_submits_only_unique_temporary_meshes():
+    batches = []
+    ns = {"bpy": SimpleNamespace(data=SimpleNamespace(batch_remove=lambda ids: batches.append(ids)))}
+    functions(EXPORTER, {"fbx_scene_data_cleanup"}, ns)
+    rows = {i: (i // 2, i // 2, i > 1) for i in range(402)}
+    ns["fbx_scene_data_cleanup"](SimpleNamespace(data_meshes=rows))
+    assert batches == [tuple(range(1, 201))]

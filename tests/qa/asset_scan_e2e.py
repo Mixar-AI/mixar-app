@@ -100,12 +100,12 @@ def run(qa):
     qa.eval(f"fixture_name={name!r}\n" + MOCK_TRAIN)
     try:
         qa.step("Train one changed asset", qa.click, op="MIXIE_OT_train_asset_model")
-        state = "bpy.context.scene.mixie_asset_training"
+        state = "bpy.context.window_manager.mixie_training_progress"
         qa.wait(state + ".is_training", timeout=5)
         qa.wait("not " + state + ".is_training", timeout=90)
         calls = qa.eval("result=drv.train_calls")
         assert calls == [["prepare", 301, 0, None], ["train", 1, 1, "qa"]], calls
-        assert qa.eval("result=" + state + ".last_summary_success")
+        assert qa.eval("result=bpy.context.scene.mixie_asset_training.last_summary_success")
     finally:
         qa.eval(RESTORE)
     return dict(count=count, ticks=len(ticks), max_gap_ms=round(gap * 1000, 1))

@@ -76,8 +76,11 @@ def test_tick_mirrors_state_and_requests_a_cursor_redraw(monkeypatch, halo):
     bpy, wm, area, mixar = _fake_bpy(native=True)
     monkeypatch.setattr(halo, "bpy", bpy)
     halo.tag_view3d_redraw()
-    assert wm == {halo.HALO_ACTIVE_WM_PROP: 1, halo.HALO_INSET_WM_PROP: 0}
-    assert mixar.agent_halo_redraw.called and not area.tag_redraw.called
+    assert wm == {halo.HALO_ACTIVE_WM_PROP: 1, halo.HALO_INSET_WM_PROP: 0,
+                  "mixar_view3d_overlay_dirty": 1}
+    assert not mixar.agent_halo_redraw.called and not area.tag_redraw.called
+    halo.install_draw_handler()
+    assert halo._handle is None
     halo.tag_view3d_redraw(active=False)
     assert wm[halo.HALO_ACTIVE_WM_PROP] == 0
 

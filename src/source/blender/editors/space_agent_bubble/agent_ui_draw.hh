@@ -37,10 +37,9 @@ struct AgentIslandState {
   MixieCatCatch cat_catch;  /* Live flight aim; ignored unless activity is Catching. */
   const void *cat_scene;    /* Reset transient expression when the scene changes. */
 
-  char title[128];
   /* Last USER message, for the minimised pill's preview line. Empty when the
    * conversation has none. */
-  char last_prompt[160];          /* Card header — the current session's history title. */
+  char last_prompt[160];
   char input_text[512];           /* Current composer input / recognized scribble text. */
   char sketch_prompt[512];        /* UTF-8 tail of the live draft for the resting pill. */
   const char *placeholder;  /* Drawn only while the input is empty. */
@@ -119,7 +118,8 @@ struct AgentIslandState {
 };
 
 /** Fill \a r_state from the chat's existing properties. Read-only. */
-void agent_ui_state_gather(const bContext *C, AgentIslandState *r_state);
+void agent_ui_tab_probe(const bContext *C, AgentIslandState *r_state);
+void agent_ui_state_gather(const bContext *C, AgentIslandState *r_state, bool pill = false);
 
 /**
  * Paint the status pill, filling its own window's region.

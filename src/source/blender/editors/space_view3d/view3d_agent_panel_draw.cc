@@ -351,6 +351,8 @@ void view3d_agent_panel_region_draw(const bContext *C, ARegion *region)
                         win->runtime->eventstate->xy[1] - region->winrct.ymin};
   int hovered_card = -1;
   const AgentPanelHit hover = view3d_agent_panel_hit_test(runtime, mouse, &hovered_card);
+  runtime->painted_hover = hover;
+  runtime->painted_card = hovered_card;
   const int n = int(runtime->cards.size());
   for (int i = 0; i < n; i++) {
     const AgentPanelCard &card = runtime->cards[i];

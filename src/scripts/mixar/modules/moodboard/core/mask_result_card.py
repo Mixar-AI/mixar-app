@@ -90,7 +90,7 @@ def add_mask_result_card(scene, img_item, mask_png: bytes, label: str = "") -> b
     except Exception as exc:  # noqa: BLE001 — the segment itself already landed
         logger.warning("[MaskResult] could not read %s: %s", image.name, exc)
         return False
-    request = (scene.name, img_item.node_id, image.name, label)
+    request = (scene.name, scene.session_uid, img_item.node_id, image.name, label)
 
     def work():
         try:
@@ -114,25 +114,26 @@ def _ensure_pump() -> None:
 
 def _pump() -> Optional[float]:
     global _pending, _pumping
-    while True:
-        try:
-            request, paths, error = _landed.get_nowait()
-        except queue.Empty:
-            break
+    # A landing includes packing and a tab undo push. Yield between cards.
+    try:
+        request, paths, error = _landed.get_nowait()
+    except queue.Empty:
+        pass
+    else:
         _pending = max(0, _pending - 1)
         if paths is None:
             logger.warning("[MaskResult] views failed: %s", error)
-            continue
-        try:
-            _land(request, paths)
-        except Exception as exc:  # noqa: BLE001
-            logger.error("[MaskResult] could not add the card: %s", exc, exc_info=True)
-        finally:
-            for path in paths.values():
-                try:
-                    os.unlink(path)
-                except OSError:
-                    pass
+        else:
+            try:
+                _land(request, paths)
+            except Exception as exc:  # noqa: BLE001
+                logger.error("[MaskResult] could not add the card: %s", exc, exc_info=True)
+            finally:
+                for path in paths.values():
+                    try:
+                        os.unlink(path)
+                    except OSError:
+                        pass
     if _pending == 0:
         _pumping = False
         return None
@@ -148,9 +149,9 @@ def _find_source(scene, node_id: str, image_name: str):
 
 
 def _land(request, paths: dict) -> None:
-    scene_name, node_id, image_name, label = request
+    scene_name, uid, node_id, image_name, label = request
     scene = bpy.data.scenes.get(scene_name)
-    source = _find_source(scene, node_id, image_name) if scene else None
+    source = _find_source(scene, node_id, image_name) if scene and scene.session_uid == uid else None
     if source is None:
         return  # the file was replaced or the source removed meanwhile
     base = f"{_stem(image_name)}_{label}".rstrip("_") if label else _stem(image_name)
@@ -196,7 +197,8 @@ def _land(request, paths: dict) -> None:
         ensure_moodboard_region_visible(item.position_x, item.position_y, new_w, new_h)
     stamp_moodboard_item_added(item)
     try:
-        bpy.ops.ed.undo_push(message="Mask Result")
+        from ...common.utils.undo import push_undo_step
+        push_undo_step("Mask Result", scene=scene)
     except Exception:  # noqa: BLE001 — no undo stack in background runs
         pass
     from .canvas_context import redraw_moodboard_canvases

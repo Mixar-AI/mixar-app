@@ -48,6 +48,7 @@ def _reporter(tmp_path, temp_dir, *, gate=True, server=None, device=DEVICE):
     reporter = Reporter(
         state_dir=str(tmp_path / "state"), temp_dirs=[str(temp_dir)], static=STATIC, own_pid=4242,
         gate=lambda: gate if not callable(gate) else gate(), send=server or FakeServer(), device_id=lambda: device,
+        clock=lambda: float("inf"),  # no retry ever waits here: the wait is test_crash_reporter_backoff.py's
     )
     reporter.heartbeat(CURRENT)
     return reporter

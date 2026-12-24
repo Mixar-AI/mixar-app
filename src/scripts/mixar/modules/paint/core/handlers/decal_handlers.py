@@ -35,15 +35,16 @@ def get_decal_shrinkwrap_constraint(decal_obj):
 
 
 @persistent
-def mpaint_decal_constraint_update(scene):
+def mpaint_decal_constraint_update(scene, depsgraph):
     """Apply shrinkwrap constraint after transform operations.
 
-    This handler runs after depsgraph updates and checks if a transform
-    operation was performed on a decal empty with shrinkwrap enabled.
-    It "bakes" the snapped position so the empty stays on the surface.
+    Only inspect transformed IDs from this dependency graph. Accessing
+    ``context.selected_objects`` walks the whole view layer, even when a
+    large ordinary modelling scene contains no decals at all.
 
     Args:
         scene: The current scene.
+        depsgraph: The updated graph, including its own view layer.
     """
     try:
         wm = getattr(bpy.context, 'window_manager', None)
@@ -52,10 +53,36 @@ def mpaint_decal_constraint_update(scene):
         op = wm.operators[-1]
         if not op.bl_idname.startswith('TRANSFORM_OT_'):
             return
+        if not depsgraph.id_type_updated('OBJECT'):
+            return
 
-        for obj in getattr(bpy.context, 'selected_objects', []):
-            # Check if object has decal properties
+        op_id = op.bl_idname
+        op_ptr = str(op.as_pointer())
+        view_layer = depsgraph.view_layer
+
+        for update in depsgraph.updates:
+            if not update.is_updated_transform:
+                continue
+            updated_id = update.id
+            if not isinstance(updated_id, bpy.types.Object):
+                continue
+            # Graph updates can expose evaluated IDs. Property writes belong
+            # on the original object, and selection belongs to this graph's
+            # view layer rather than whichever window currently has focus.
+            obj = updated_id.original
+            # Accessing a PointerProperty can materialize an IDProperty group.
+            # Plain objects have no constraint to bake and need no paint state.
+            if not obj.constraints:
+                continue
             if not hasattr(obj, 'mp_decal') or not obj.mp_decal.enable_shrinkwrap:
+                continue
+            if not obj.select_get(view_layer=view_layer):
+                continue
+
+            # Keep the stamp on each object: a global operator cache could
+            # swallow another decal's update during the same modal transform.
+            if (obj.mp_decal.last_operator == op_id and
+                    obj.mp_decal.last_operator_pointer == op_ptr):
                 continue
 
             # Get shrinkwrap constraint
@@ -63,23 +90,18 @@ def mpaint_decal_constraint_update(scene):
             if not c or c.mute:
                 continue
 
-            # Check if this is a new operator (avoid re-processing)
-            op_id = op.bl_idname
-            op_ptr = str(op.as_pointer())
+            obj.mp_decal.last_operator = op_id
+            obj.mp_decal.last_operator_pointer = op_ptr
 
-            if (obj.mp_decal.last_operator != op_id or
-                    obj.mp_decal.last_operator_pointer != op_ptr):
-                obj.mp_decal.last_operator = op_id
-                obj.mp_decal.last_operator_pointer = op_ptr
-
-                # Bake the snapped position
-                mat = obj.matrix_world.copy()
-                try:
-                    c.mute = True
-                    obj.matrix_world = mat
-                    c.mute = False
-                except Exception as e:
-                    logger.warning(f"Failed to bake decal position: {e}")
+            # Bake the snapped position.
+            mat = obj.matrix_world.copy()
+            try:
+                c.mute = True
+                obj.matrix_world = mat
+            except Exception as e:
+                logger.warning("Failed to bake decal position: %s", e)
+            finally:
+                c.mute = False
 
     except Exception as e:
         # Silently ignore errors in handler to avoid spamming console

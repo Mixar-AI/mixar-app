@@ -20,9 +20,8 @@ loop, so the pane cannot drive its own frames — same constraint the chat's
 animation pump and the topbar's slider pump live under, and ``bpy.app.timers``
 is the sanctioned answer.
 
-Cheap by construction: the tick does nothing at all unless an island exists
-AND it is showing this tab, so every other session pays one dictionary lookup
-every quarter second.
+The tab update and load handler arm this timer only for the Library.
+The next tick retires it on leaving the tab.
 """
 
 import bpy
@@ -34,7 +33,7 @@ def _tick():
     try:
         wm = bpy.context.window_manager
         if wm is None or getattr(wm, "mixar_bubble_tab", "") != 'GENERATIONS':
-            return _TICK_SECONDS
+            return None
         if getattr(wm, "mixar_generations_source", "") == 'LIBRARY':
             try:
                 from mixar.modules.agent_bubble.core import library_media
@@ -59,9 +58,13 @@ def _tick():
     return _TICK_SECONDS
 
 
+def arm_if_active(wm):
+    if getattr(wm, "mixar_bubble_tab", "") == 'GENERATIONS' and not bpy.app.timers.is_registered(_tick):
+        bpy.app.timers.register(_tick, first_interval=_TICK_SECONDS)
+
+
 def register():
-    if not bpy.app.timers.is_registered(_tick):
-        bpy.app.timers.register(_tick, first_interval=2.0, persistent=True)
+    arm_if_active(bpy.context.window_manager)
 
 
 def unregister():

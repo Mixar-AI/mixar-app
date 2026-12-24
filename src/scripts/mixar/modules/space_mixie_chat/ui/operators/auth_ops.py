@@ -18,6 +18,7 @@ from bpy.types import Operator
 
 from mixar.config.logging_config import get_logger
 from mixar.modules.common.i18n import n_, rpt_
+from mixar.modules.common.utils.threads import submit_refresh
 from mixar.modules.common.utils.app_activate import activate_app
 from mixar.modules.common.utils.sign_in import (
     begin_sign_in,
@@ -491,9 +492,9 @@ def _retry_guest_seat():
         _guest_retry_backoff = 0.0  # A guest or an account holds the seat.
         return None
     _auth_check_started = True
-    threading.Thread(
-        target=_auth_check_background_safe, daemon=True, name="MixarGuestSession",
-    ).start()
+    if submit_refresh(_auth_check_background_safe) is None:
+        _auth_check_started = False
+        return _GUEST_RETRY_MIN_S
     return None
 
 

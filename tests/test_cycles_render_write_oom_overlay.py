@@ -21,6 +21,7 @@ it, and the app terminated (`0xE06D7363`). The same write ends an untiled render
 Delete the hunks once upstream handles allocation failures in the result write."""
 
 import difflib
+import os
 import re
 from pathlib import Path
 
@@ -42,7 +43,8 @@ def _read(path: Path) -> str:
 
 
 def _upstream(rel: str) -> Path | None:
-    for base in (ROOT / "upstream", ROOT.parents[1] / "upstream", ROOT.parent / "mixar-texture-painting" / "upstream"):
+    configured = Path(os.environ.get("MIXAR_UPSTREAM_DIR") or ROOT / "upstream")
+    for base in (configured, ROOT / "upstream", ROOT.parents[1] / "upstream", ROOT.parent / "mixar-texture-painting" / "upstream"):
         if (base / rel).exists():
             return base / rel
     return None
@@ -80,17 +82,23 @@ def test_overlay_differs_from_upstream_only_inside_marked_hunks(rel):
         pytest.skip("upstream submodule not checked out")
     ov = _read(ROOT / "src" / rel).split("\n")
     assert MIXAR_SPDX in ov
-    assert ov.count("/* MIXAR-2182 begin */") == ov.count("/* MIXAR-2182 end */") or \
-        sum("MIXAR-2182 begin" in l for l in ov) == sum("MIXAR-2182 end" in l for l in ov)
+    markers = {"MIXAR-2182"}
+    if rel.endswith("/path_trace.cpp"):
+        markers.add("MIXAR-CPU-PRIORITY")
     ov = [l for l in ov if l != MIXAR_SPDX]
-    fenced, depth = set(), 0
+    fenced, active = set(), None
     for i, line in enumerate(ov):
-        if "/* MIXAR-2182 begin */" in line:
-            depth += 1
-        if depth:
+        for marker in markers:
+            if f"/* {marker} begin */" in line:
+                assert active is None
+                active = marker
+        if active:
             fenced.add(i)
-        if "/* MIXAR-2182 end */" in line:
-            depth -= 1
+        for marker in markers:
+            if f"/* {marker} end */" in line:
+                assert active == marker
+                active = None
+    assert active is None
     up = _read(upstream).split("\n")
     allowed_removed = FILES[rel]
     for tag, i1, i2, j1, j2 in difflib.SequenceMatcher(None, up, ov, autojunk=False).get_opcodes():
@@ -98,8 +106,8 @@ def test_overlay_differs_from_upstream_only_inside_marked_hunks(rel):
             continue
         # Blank separator lines around a fence are not code changes.
         assert all(j in fenced or not ov[j].strip() for j in range(j1, j2)), (
-            f"{rel}: lines {j1 + 1}-{j2} differ from upstream outside a MIXAR-2182 fence")
+            f"{rel}: lines {j1 + 1}-{j2} differ from upstream outside a marked overlay")
         removed = set(up[i1:i2])
         assert removed <= allowed_removed, (
             f"{rel}: upstream lines removed outside the expected set: {sorted(removed - allowed_removed)}; "
-            "re-copy the upstream file and re-apply the MIXAR-2182 hunks")
+            "re-copy the upstream file and re-apply the marked hunks")

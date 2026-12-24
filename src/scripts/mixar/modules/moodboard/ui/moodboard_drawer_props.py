@@ -27,8 +27,8 @@ C owns the wall-clock ease (``display_amount``, ease-out cubic over
 ``VIEW3D_MOODBOARD_DRAWER_SLIDE_SECONDS``) and a ``TIMERNOTIFIER`` that
 tags only the drawer region. This module's 60 Hz clock calls
 ``view3d.moodboard_drawer_update`` so RNA meets the target; the C timer
-is what paints the in-between frames, because the idle interval here is
-0.1 s and waiting on it was the first-frame jump.
+is what paints the in-between frames, because the native clock can paint the
+first frame before the Python timer runs.
 
 All properties are SKIP_SAVE: a half-open drawer is a gesture in progress,
 never saved scene data.
@@ -48,12 +48,7 @@ _PROP_NAMES = (
     'mixar_moodboard_drawer_width_ready',
 )
 
-# 60 Hz while the drawer is moving, and a slow poll the rest of the time. The
-# tick has to stay registered to be able to notice a grip release, so the idle
-# interval is what the drawer costs a session that never opens it: two property
-# reads, ten times a second.
 _ANIMATION_INTERVAL = 1.0 / 60.0
-_IDLE_INTERVAL = 0.1
 
 
 def _view3d_override():
@@ -89,16 +84,23 @@ def _view3d_override():
     return None
 
 
+def _wake_drawer(_wm=None, _context=None):
+    # Native grip, toggle and reveal paths publish their target explicitly.
+    # A timer cannot advance the slide until the current event has returned.
+    if not bpy.app.timers.is_registered(_drawer_tick):
+        bpy.app.timers.register(_drawer_tick, first_interval=0.0)
+
+
 def _drawer_tick():
     """Advance a drawer on its way to its target, and schedule the next step."""
     window_manager = getattr(bpy.context, 'window_manager', None)
     if window_manager is None:
-        return _IDLE_INTERVAL
+        return None
 
     amount = float(window_manager.mixar_moodboard_drawer_amount)
     target = float(window_manager.mixar_moodboard_drawer_target)
     if amount == target:
-        return _IDLE_INTERVAL
+        return None
 
     override = _view3d_override()
     if override is None:
@@ -108,7 +110,7 @@ def _drawer_tick():
         # window, area and region of every screen at 10 Hz for the rest of the
         # session, and left the drawer reading as mid-slide to everything else.
         window_manager.mixar_moodboard_drawer_amount = float(target)
-        return _IDLE_INTERVAL
+        return None
 
     try:
         with bpy.context.temp_override(**override):
@@ -119,7 +121,7 @@ def _drawer_tick():
         # instead of chasing one nothing can reach, so the timer goes quiet.
         logger.debug("Moodboard drawer update unavailable: %s", error)
         window_manager.mixar_moodboard_drawer_amount = float(target)
-        return _IDLE_INTERVAL
+        return None
 
     return _ANIMATION_INTERVAL
 
@@ -141,7 +143,7 @@ def register():
         default=0,
         min=0,
         max=1,
-        options={'SKIP_SAVE'},
+        update=_wake_drawer, options={'SKIP_SAVE'},
     )
 
     bpy.types.WindowManager.mixar_moodboard_drawer_width = FloatProperty(
@@ -162,13 +164,7 @@ def register():
         options={'SKIP_SAVE', 'HIDDEN'},
     )
 
-    if not bpy.app.timers.is_registered(_drawer_tick):
-        # Persistent: the properties are SKIP_SAVE, so a file load resets the
-        # drawer to shut and this timer has to outlive the load to keep
-        # settling it afterwards.
-        bpy.app.timers.register(
-            _drawer_tick, first_interval=_IDLE_INTERVAL, persistent=True
-        )
+    _wake_drawer()
 
 
 def unregister():

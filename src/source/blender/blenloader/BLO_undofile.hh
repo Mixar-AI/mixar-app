@@ -10,8 +10,11 @@
  */
 
 #include "BLI_filereader.hh"
+#include "BLI_function_ref.hh"
 #include "BLI_implicit_sharing.hh"
 #include "BLI_map.hh"
+#include "BLI_span.hh"
+#include "BLI_vector.hh"
 
 #include "DNA_listBase.h"
 
@@ -22,17 +25,54 @@ struct Scene;
 struct WriteData;
 struct WriteDataStableAddressIDs;
 
+struct ID;
+struct IDProperty;
+/** Read a private SDNA_CMP_EQUAL block. Free with MEM_delete_void.
+ * Pointers are serialized keys and must never be followed. */
+void *BLO_undo_read_value(int sdna, const void *data, size_t size);
+
+struct UndoPropertyBlock {
+  const void *address;
+  void *data;
+  int64_t size;
+  int group_count = 0;
+};
+
+/** Takes the private block allocations. Inputs are trusted in-process memfile
+ * DATA only. Returns directly linked trees, with ID links still unresolved. */
+bool BLO_undo_read_properties(Span<UndoPropertyBlock> blocks,
+                              IDProperty **properties,
+                              IDProperty **system_properties);
+
+struct Object;
+struct ModifierData;
+/* Only prevalidated local Bevel/Solidify stacks, no ID links. Consumes blocks. */
+bool BLO_undo_read_modifiers(Object &owner, ListBaseT<ModifierData> &list,
+                             Span<UndoPropertyBlock> blocks);
+
+/* Pin keys are aligned allocations, often with an identical page offset.
+ * Mix high address bits into the hash, leaving the actual file keys intact. */
+struct UndoPinHash {
+  uint64_t operator()(uint64_t key) const
+  {
+    const uint64_t value = key * UINT64_C(0x9e3779b97f4a7c15);
+    return value ^ (value >> 32);
+  }
+};
+template<typename Value>
+using UndoPinMap = Map<uint64_t, Value, 0, DefaultProbingStrategy, UndoPinHash>;
+
 struct MemFileSharedStorage {
   /**
    * Maps the address id to the shared data and corresponding sharing info..
    */
-  Map<uint64_t, ImplicitSharingInfoAndData> sharing_info_by_address_id;
+  UndoPinMap<ImplicitSharingInfoAndData> sharing_info_by_address_id;
   /**
    * Mixar per-tab undo: the byte size of each shared array (what its writer said),
    * so a change check can compare two arrays' contents: an unchanged array is
    * often a fresh copy at a new address (copy-on-write on a mutable access).
    */
-  Map<uint64_t, size_t> size_by_address_id;
+  UndoPinMap<size_t> size_by_address_id;
 
   ~MemFileSharedStorage();
 };
@@ -65,7 +105,12 @@ struct MemFile {
    * without making a copy. This is faster and requires less memory.
    */
   MemFileSharedStorage *shared_storage;
+  /* Private to a synchronous live comparison. Never shared with a step. */
+  struct MemArena *probe_arena;
 };
+
+void BLO_memfile_begin_probe(MemFile *file);
+void BLO_memfile_profile_step(const MemFile &file);
 
 struct MemFileWriteData {
   MemFile *written_memfile;
@@ -92,6 +137,9 @@ struct UndoReader {
   int undo_direction;
 
   bool memchunk_identical;
+  /* The stock reader cursor belongs to this file, like UndoRunReader's. */
+  size_t seek, chunk_start;
+  MemFileChunk *chunk;
 };
 
 /* Actually only used `writefile.cc`. */
@@ -112,9 +160,28 @@ void BLO_memfile_chunk_add(MemFileWriteData *mem_data, const char *buf, size_t s
 /* **************** support for memory-write, for undo buffers *************** */
 
 void BLO_memfile_free(MemFile *memfile);
+
+/** Check the native prefix before un-applying a preceding mode delta. */
+bool BLO_undo_can_open(const MemFile *file);
+
+/** Defer destructive editor teardown until the actual reader opened its input. */
+bool BLO_undo_decode_with_setup(MemFile *file, FunctionRef<void()> setup, FunctionRef<bool()> decode);
+
+/** A false result leaves Main and editor state untouched. */
+bool BLO_undo_read_batch(Main &main, MemFile &file, int direction, FunctionRef<void()> setup);
+
+/** Synchronous proof only. Release with BLO_undo_release_live before the source step. */
+bool BLO_undo_capture_live(Main *main, const MemFile *source, MemFile *out,
+                           Vector<MemFileChunk> &headers,
+                           const Vector<ID *> &ids,
+                           const Vector<ID *> &linked_ids);
+/** Independent, bounded post-read runs. Caller owns out even on failure. */
+bool BLO_undo_capture_restored(const Vector<ID *> &ids, MemFile *out);
+void BLO_undo_release_live(MemFile *file, Vector<MemFileChunk> &headers);
 /**
  * Result is that 'first' is being freed.
- * To keep the #MemFile linked list of consistent, `first` is always first in list.
+ * Transfer shared buffers and their byte charges to the immediate successor.
+ * A caller removing a middle step also repairs the previous file's future bits.
  */
 void BLO_memfile_merge(MemFile *first, MemFile *second);
 /**

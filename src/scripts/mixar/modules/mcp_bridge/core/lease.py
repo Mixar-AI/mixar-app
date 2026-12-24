@@ -120,6 +120,7 @@ def begin_operation(params):
     except (ValueError, TypeError, AttributeError) as exc:
         return _failure("invalid_params", str(exc))
     tick()
+    _ensure_timer()
     from mixar.modules.common.ui_control.core.ownership import active as ui_active
     if ui_active():
         return _failure("ui_busy", "Release UI control before starting a scene operation")
@@ -177,7 +178,7 @@ def begin_operation(params):
             return _failure("scene_unavailable", "Scene has an unsupported session identity")
         if not inspection:
             session.set_state(scene, SessionState.BUSY)
-            if hasattr(scene, "mixie_chat_active_turn_mode"):
+            if getattr(scene, "mixie_chat_active_turn_mode", "AGENT") != "AGENT":
                 scene.mixie_chat_active_turn_mode = "AGENT"
         operation = Operation(operation_id, session_id, scene_pointer, scene.name,
                               _state_generations.get(scene_pointer, 0), time.monotonic() + timeout, blocked, inspection)
@@ -315,7 +316,8 @@ def tick():
                 _retired.pop(operation_id, None)
     for operation in cleanup:
         _restore(operation)
-    return 1.0
+    with _lock:
+        return 1.0 if _operations or _cleanup or _retired else None
 
 
 def _on_document_change(*_):
@@ -331,6 +333,10 @@ def register():
         bpy.app.handlers.persistent(_on_document_change)
         if _on_document_change not in handlers:
             handlers.append(_on_document_change)
+
+
+def _ensure_timer():
+    bpy, _ = _runtime()
     if not bpy.app.timers.is_registered(tick):
         bpy.app.timers.register(tick, first_interval=1.0, persistent=True)
 

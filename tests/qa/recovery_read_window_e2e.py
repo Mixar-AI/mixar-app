@@ -203,16 +203,21 @@ def phase_recovery(qa):
 
 def checkpoint_setup(qa, label):
     """A captured turn checkpoint the chat has moved past; returns its id."""
-    return qa.eval(f'''
+    cp = qa.eval(f'''
 from mixar.modules.space_mixie_chat.core import turn_checkpoints as tc
 scene = drv.main_window().scene
 rec = tc.capture(scene, {label!r})
 assert rec, 'capture wrote nothing'
 tc.bind_request(rec, 'qa-2031-' + rec['id'][:8])
 m = scene.mixie_chat_messages.add(); m.sender = 'USER'; m.text = {label!r}
-ok, why = tc.can_restore(scene)
-result = {{'id': rec['id'], 'scene': scene.name, 'can_restore': [ok, str(why)]}}
+drv.qa_receipt = rec
+result = {{'id': rec['id'], 'scene': scene.name}}
 ''')
+    qa.wait("not drv.qa_receipt.get('_pending')", timeout=90)
+    cp['can_restore'] = qa.eval("from mixar.modules.space_mixie_chat.core import turn_checkpoints as tc\n"
+                                "assert tc.get_checkpoint(drv.qa_receipt['session_id'], drv.qa_receipt['id'])\n"
+                                "result = list(tc.can_restore(drv.main_window().scene))")
+    return cp
 
 
 def checkpoint_restore(qa, cp):

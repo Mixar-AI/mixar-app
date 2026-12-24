@@ -65,6 +65,9 @@ MAX_PENDING_EXCEPTIONS = 50
 # heartbeat that refreshes the session breadcrumb and retries what is pending.
 FIRST_TICK_S = 20.0
 TICK_S = 30.0
+# After a "try again later" answer the wait before the next network attempt
+# doubles from TICK_S up to this.
+RETRY_MAX_S = 3600.0
 # A breadcrumb older than this, whose process is gone, matched no crash and
 # is pruned.
 SESSION_MAX_AGE_DAYS = 14

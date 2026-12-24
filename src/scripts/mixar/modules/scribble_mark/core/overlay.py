@@ -4,7 +4,7 @@
 
 """Painting the frozen frame and its marks.
 
-A ``POST_PIXEL`` handler on the 3D viewport. While mark mode is armed it
+A ``BACKDROP`` composite handler on the 3D viewport. While mark mode is armed it
 paints, bottom to top: the captured still over the whole region, a light
 scrim so the frame reads as *paused* rather than merely idle, every settled
 mark, the stroke currently under the pen, and a hint pill.
@@ -98,6 +98,7 @@ _reading = None
 #: SpaceView3D runs for every 3D viewport, so without this the still of one
 #: viewport is stretched over all of them — including ones that are still live
 #: and navigable, which is a lie about what is frozen.
+_target_screen_uid = 0
 _target_area_ptr = 0
 _target_region_ptr = 0
 
@@ -108,9 +109,13 @@ _target_region_ptr = 0
 
 def set_target(area_ptr, region_ptr):
     """Pin the overlay to the area/region the operator actually froze."""
-    global _target_area_ptr, _target_region_ptr
+    global _target_area_ptr, _target_region_ptr, _target_screen_uid
     _target_area_ptr = area_ptr
     _target_region_ptr = region_ptr
+    _target_screen_uid = next((
+        w.screen.session_uid for w in bpy.context.window_manager.windows
+        if w.screen and any(a.as_pointer() == area_ptr for a in w.screen.areas)
+    ), 0)
 
 
 def set_live_strokes(strokes):
@@ -165,7 +170,7 @@ def reset_ink():
 def reset():
     """Forget everything the overlay was drawing. Called on disarm."""
     global _live_strokes, _texture, _texture_key, _reading
-    global _target_area_ptr, _target_region_ptr
+    global _target_area_ptr, _target_region_ptr, _target_screen_uid
     _live_strokes = []
     _live_smooth.clear()
     _live_lens.clear()
@@ -176,6 +181,7 @@ def reset():
     _reading = None
     _target_area_ptr = 0
     _target_region_ptr = 0
+    _target_screen_uid = 0
 
 
 # =============================================================================
@@ -457,7 +463,7 @@ def install():
     if cls is None or not hasattr(cls, "draw_handler_add"):
         logger.warning("Scribble mark: SpaceView3D unavailable, no overlay")
         return
-    _handle = cls.draw_handler_add(_draw_callback, (), "WINDOW", "POST_PIXEL")
+    _handle = cls.draw_handler_add(_draw_callback, (), "WINDOW", "BACKDROP")
 
 
 def remove():
@@ -473,28 +479,17 @@ def remove():
 
 
 def tag_redraw():
-    """Invalidate the FROZEN viewport so the ink follows the pen.
-
-    Only that one: this runs on every pointer sample, and every other 3D
-    viewport in the file is still live, so tagging it re-renders the whole
-    scene at the pen's sample rate for a frame in which nothing changed. The
-    overlay refuses to paint anywhere but the frozen region anyway, so those
-    redraws could never show the ink.
-
-    Without a target (before the operator pins one) it falls back to tagging
-    every 3D viewport — a redraw too many is cheap, a stroke that does not
-    appear is not.
-    """
+    """Request one composite for the pinned screen, even for a burst of samples."""
     try:
-        for window in bpy.context.window_manager.windows:
-            screen = getattr(window, "screen", None)
-            if screen is None:
-                continue
-            for area in screen.areas:
-                if area.type != 'VIEW_3D':
-                    continue
-                if _target_area_ptr and area.as_pointer() != _target_area_ptr:
-                    continue
-                area.tag_redraw()
+        wm = bpy.context.window_manager
+        # 1 means all views (a concurrent toast or halo), otherwise the screen UID.
+        # A missing target on arm/disarm must also clear any previous still.
+        key = "mixar_view3d_overlay_dirty"
+        pending = wm.get(key, 0)
+        target = _target_screen_uid if 0 < _target_screen_uid < 2**31 else 1
+        if not pending:
+            wm[key] = target
+        elif pending != target and pending != 1:
+            wm[key] = 1
     except Exception as exc:  # noqa: BLE001
         logger.debug("Scribble mark: redraw tag failed: %s", exc)

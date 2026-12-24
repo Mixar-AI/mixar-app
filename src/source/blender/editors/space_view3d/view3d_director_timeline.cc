@@ -82,9 +82,7 @@ static void director_timeline_region_exit(wmWindowManager *wm, ARegion * /*regio
 
 bool director_timeline_poll(const RegionPollParams *params)
 {
-  DirectorViewState state;
-  const bool visible = view3d_director_state_read(CTX_data_scene(params->context), &state) &&
-                       state.active && state.timeline_expanded;
+  const bool visible = view3d_director_timeline_visible(CTX_data_scene(params->context));
   if (!visible) {
     playback_redraw_timer_update(params->context, false);
   }

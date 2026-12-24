@@ -24,6 +24,7 @@
 
 #include "MEM_guardedalloc.h"
 
+#include "BLI_function_ref.hh"
 #include "BLI_listbase.hh"
 #include "BLI_math_matrix_c.hh"
 #include "BLI_math_vector_c.hh"
@@ -39,11 +40,13 @@
 #include "BKE_main.hh"
 #include "BKE_scene.hh"
 #include "BLI_string.hh"
+#include "BLI_string_utf8.hh"
 #include "BKE_screen.hh"
 
 #include "RNA_enum_types.hh"
 #include "RNA_access.hh"
 
+#include "GHOST_IContext.hh"
 #include "GHOST_ISystem.hh"
 #include "GHOST_IWindow.hh"
 #include "GHOST_Rect.hh"
@@ -58,6 +61,10 @@
 #include "GPU_batch_presets.hh"
 #include "GPU_capabilities.hh"
 #include "GPU_context.hh"
+#ifdef WITH_OPENGL_BACKEND
+#  include "DRW_mixar_gl_orphans.hh"
+#  include "GPU_mixar_gl_orphans.hh"
+#endif
 #include "GPU_debug.hh"
 #include "GPU_framebuffer.hh"
 #include "GPU_immediate.hh"
@@ -78,6 +85,7 @@
 #include "wm.hh"
 #include "wm_draw.hh"
 #include "wm_draw_mixar_glass.hh"
+#include "wm_glass_crop.hh"
 #include "wm_event_system.hh"
 #include "wm_surface.hh"
 #include "wm_window.hh"
@@ -161,6 +169,7 @@ static void wm_paintcursor_draw(bContext *C, ScrArea *area, ARegion *region)
       continue;
     }
 
+    Mixar_StallScope cursor_scope("viewport", "paint_cursor");
     if (pc.poll == nullptr || pc.poll(C)) {
       ui::theme::theme_set(area->spacetype, region->regiontype);
 
@@ -552,8 +561,8 @@ static void wm_region_test_gizmo_do_draw(bContext *C,
   }
 }
 
-static void wm_region_test_render_do_draw(const Scene *scene,
-                                          Depsgraph *depsgraph,
+static void wm_region_test_render_do_draw(bContext *C,
+                                          wmWindow *win,
                                           ScrArea *area,
                                           ARegion *region)
 {
@@ -567,7 +576,11 @@ static void wm_region_test_render_do_draw(const Scene *scene,
       View3D *v3d = area->spacedata.first_as<View3D>();
       rcti border_rect;
 
-      /* Do partial redraw when possible. */
+      /* Only a pending engine update needs the evaluated render border.
+       * UI-only windows and idle regions need no graph lookup. */
+      Scene *scene = WM_window_get_active_scene(win);
+      ViewLayer *view_layer = WM_window_get_active_view_layer(win);
+      Depsgraph *depsgraph = BKE_scene_ensure_depsgraph(CTX_data_main(C), scene, view_layer);
       if (ED_view3d_calc_render_border(scene, depsgraph, v3d, region, &border_rect)) {
         ED_region_tag_redraw_partial(region, &border_rect, false);
       }
@@ -1414,6 +1427,35 @@ static void wm_draw_window_onscreen(bContext *C, wmWindow *win, int view)
   GPU_debug_group_end();
 }
 
+#if defined(WIN32) || defined(__linux__)
+/* Inspect dirty regions before offscreen rendering consumes their tags. A
+ * screen-wide or composite-only repaint has no trustworthy damage bounds. */
+bool wm_glass_damage(wmWindowManager *wm, wmWindow *win, const GlassCrop &crop, bool &transient)
+{
+  bScreen *screen = WM_window_get_active_screen(win);
+  transient = screen->do_draw_gesture || screen->do_draw_drag || screen->do_draw_paintcursor ||
+              !screen->regionbase.is_empty() || !win->runtime->drawcalls.is_empty() ||
+              win->runtime->gesture.first_ || wm->runtime->drags.first_ || wm_software_cursor_needed();
+  if (transient || screen->do_draw) {
+    return true;
+  }
+  bool tagged = false;
+  ED_screen_areas_iter (win, screen, area) {
+    for (const ARegion &region : area->regionbase) {
+      if (!region.runtime->visible || !region.runtime->do_draw) {
+        continue;
+      }
+      tagged = true;
+      const rcti &r = region.winrct;
+      if (crop.intersects(r.xmin, r.ymin, r.xmax, r.ymax)) {
+        return true;
+      }
+    }
+  }
+  return !tagged;
+}
+#endif
+
 static void wm_draw_window(bContext *C, wmWindow *win)
 {
   PRF_scope(ProfileCategory::Draw);
@@ -1439,6 +1481,9 @@ static void wm_draw_window(bContext *C, wmWindow *win)
 
   /* Draw area regions into their own frame-buffer. This way we can redraw
    * the areas that need it, and blit the rest from existing frame-buffers. */
+#if defined(WIN32) || defined(__linux__)
+  wm_glass_begin(CTX_wm_manager(C), win);
+#endif
   wm_draw_window_offscreen(C, win, stereo);
 
   /* Now we draw into the window frame-buffer, in full window coordinates. */
@@ -1510,7 +1555,14 @@ static void wm_draw_window(bContext *C, wmWindow *win)
 
   /* Only real presents capture/composite frost; offscreen screenshots call
    * wm_draw_window_onscreen directly and must not replace the live host cache. */
+#if defined(_WIN32) || defined(__linux__)
+  {
+    Mixar_StallScope glass_scope("gpu", "window_glass");
+    wm_draw_mixar_glass(CTX_wm_manager(C), win);
+  }
+#else
   wm_draw_mixar_glass(CTX_wm_manager(C), win);
+#endif
 
 #ifdef WITH_GHOST_CSD
   /* Rounded corners, run last so the corners are cut away no matter what covered them
@@ -1522,6 +1574,7 @@ static void wm_draw_window(bContext *C, wmWindow *win)
 
   screen->do_draw = false;
 
+  Mixar_StallScope end_frame_scope("gpu", "end_frame");
   GPU_context_end_frame(static_cast<GPUContext *>(win->runtime->gpuctx));
 }
 
@@ -1550,6 +1603,13 @@ static void wm_draw_surface(bContext *C, wmSurface *surface)
  *
  * Include here since it can involve low level buffer switching.
  * \{ */
+
+static void wm_window_pixels_make_opaque(uint8_t *rect, const uint rect_len)
+{
+  for (size_t i = 0; i < rect_len; i++) {
+    rect[4 * i + 3] = 0xff;
+  }
+}
 
 uint8_t *WM_window_pixels_read_from_frontbuffer(const wmWindowManager *wm,
                                                 const wmWindow *win,
@@ -1586,11 +1646,7 @@ uint8_t *WM_window_pixels_read_from_frontbuffer(const wmWindowManager *wm,
   }
 
   /* Clear alpha, it is not set to a meaningful value in OpenGL. */
-  uchar *cp = static_cast<uchar *>(rect);
-  uint i;
-  for (i = 0, cp += 3; i < rect_len; i++, cp += 4) {
-    *cp = 0xff;
-  }
+  wm_window_pixels_make_opaque(rect, rect_len);
 
   r_size[0] = win_size[0];
   r_size[1] = win_size[1];
@@ -1629,6 +1685,74 @@ void WM_window_pixels_read_sample_from_frontbuffer(const wmWindowManager *wm,
   }
 }
 
+static bool wm_window_read_offscreen(bContext *C,
+                                     wmWindow *win,
+                                     const int2 &win_size,
+                                     gpu::TextureFormat format,
+                                     FunctionRef<void(GPUOffScreen *)> read_pixels)
+{
+#ifdef __APPLE__
+  Mixar_StallScope scope("gpu", "window_read_offscreen");
+  /* Sample region textures in their owning context without changing windrawable. */
+  auto *window = static_cast<GHOST_IWindow *>(win->runtime->ghostwin);
+  auto *target_gpu = static_cast<GPUContext *>(win->runtime->gpuctx);
+  if (!window || !target_gpu) {
+    return false;
+  }
+  GPUContext *previous_gpu = GPU_context_active_get();
+  GHOST_IContext *previous_ghost = GHOST_IContext::getActiveDrawingContext();
+  if (target_gpu != previous_gpu) {
+    window->activateDrawingContext();
+    GPU_context_active_set(target_gpu);
+  }
+  gpu::FrameBuffer *previous_fb = GPU_framebuffer_active_get();
+  GPU_matrix_push();
+  GPU_matrix_push_projection();
+  BLI_SCOPED_DEFER([&] {
+    GPU_matrix_pop_projection();
+    GPU_matrix_pop();
+    if (previous_fb && previous_fb != GPU_framebuffer_active_get()) {
+      GPU_framebuffer_bind(previous_fb);
+    }
+    if (target_gpu != previous_gpu) {
+      GPU_context_active_set(nullptr);
+      if (previous_ghost) {
+        previous_ghost->activateDrawingContext();
+      }
+      else {
+        window->getDrawingContext()->releaseDrawingContext();
+      }
+      GPU_context_active_set(previous_gpu);
+    }
+  });
+
+  /* Overlay callbacks must see the window under the eyedropper. */
+  bContext *local = nullptr;
+  if (CTX_wm_window(C) != win) {
+    local = CTX_copy(C);
+    CTX_wm_window_set(local, win);
+    C = local;
+  }
+  BLI_SCOPED_DEFER([&] {
+    if (local) {
+      CTX_free(local);
+    }
+  });
+#endif
+
+  GPUOffScreen *offscreen = GPU_offscreen_create(
+      win_size[0], win_size[1], false, format, GPU_TEXTURE_USAGE_SHADER_READ, false, nullptr);
+  if (!offscreen) [[unlikely]] {
+    return false;
+  }
+  GPU_offscreen_bind(offscreen, false);
+  wm_draw_window_onscreen(C, win, -1);
+  GPU_offscreen_unbind(offscreen, false);
+  read_pixels(offscreen);
+  GPU_offscreen_free(offscreen);
+  return true;
+}
+
 uint8_t *WM_window_pixels_read_from_offscreen(bContext *C, wmWindow *win, int r_size[2])
 {
   /* NOTE(@ideasman42): There is a problem reading the windows front-buffer after redrawing
@@ -1647,26 +1771,23 @@ uint8_t *WM_window_pixels_read_from_offscreen(bContext *C, wmWindow *win, int r_
   const int2 win_size = WM_window_native_pixel_size(win);
 
   /* Determine desired offscreen format depending on HDR availability. */
-  gpu::TextureFormat desired_format = get_hdr_framebuffer_format(WM_window_get_active_scene(win));
-
-  GPUOffScreen *offscreen = GPU_offscreen_create(win_size[0],
-                                                 win_size[1],
-                                                 false,
-                                                 desired_format,
-                                                 GPU_TEXTURE_USAGE_SHADER_READ,
-                                                 false,
-                                                 nullptr);
-  if (!offscreen) [[unlikely]] {
+  const gpu::TextureFormat format = get_hdr_framebuffer_format(WM_window_get_active_scene(win));
+  const uint rect_len = win_size[0] * win_size[1];
+  uint8_t *rect = nullptr;
+  const auto read_pixels = [&](GPUOffScreen *offscreen) {
+    rect = MEM_new_array_uninitialized<uint8_t>(4 * rect_len, __func__);
+    GPU_offscreen_read_color(offscreen, GPU_DATA_UBYTE, rect);
+  };
+  if (!wm_window_read_offscreen(C, win, win_size, format, read_pixels)) {
+    /* Asset preview crops validate the dimensions before using the buffer. */
+    r_size[0] = r_size[1] = 0;
     return nullptr;
   }
 
-  const uint rect_len = win_size[0] * win_size[1];
-  uint8_t *rect = MEM_new_array_uninitialized<uint8_t>(4 * rect_len, __func__);
-  GPU_offscreen_bind(offscreen, false);
-  wm_draw_window_onscreen(C, win, -1);
-  GPU_offscreen_unbind(offscreen, false);
-  GPU_offscreen_read_color(offscreen, GPU_DATA_UBYTE, rect);
-  GPU_offscreen_free(offscreen);
+#ifdef __APPLE__
+  /* Keep island and pill alpha private to the native compositor. */
+  wm_window_pixels_make_opaque(rect, rect_len);
+#endif
 
   r_size[0] = win_size[0];
   r_size[1] = win_size[1];
@@ -1741,25 +1862,17 @@ bool WM_window_pixels_read_sample_from_offscreen(bContext *C,
     return false;
   }
 
-  GPUOffScreen *offscreen = GPU_offscreen_create(win_size[0],
-                                                 win_size[1],
-                                                 false,
-                                                 gpu::TextureFormat::UNORM_8_8_8_8,
-                                                 GPU_TEXTURE_USAGE_SHADER_READ,
-                                                 false,
-                                                 nullptr);
-  if (!offscreen) [[unlikely]] {
-    return false;
-  }
-
-  float rect_pixel[4];
-  GPU_offscreen_bind(offscreen, false);
-  wm_draw_window_onscreen(C, win, -1);
-  GPU_offscreen_unbind(offscreen, false);
-  GPU_offscreen_read_color_region(offscreen, GPU_DATA_FLOAT, pos[0], pos[1], 1, 1, rect_pixel);
-  GPU_offscreen_free(offscreen);
-  copy_v3_v3(r_col, rect_pixel);
-  return true;
+#ifdef __APPLE__
+  /* Keep the precision and extended range of Metal's window texture. */
+  const gpu::TextureFormat format = gpu::TextureFormat::SFLOAT_16_16_16_16;
+#else
+  const gpu::TextureFormat format = gpu::TextureFormat::UNORM_8_8_8_8;
+#endif
+  return wm_window_read_offscreen(C, win, win_size, format, [&](GPUOffScreen *offscreen) {
+    float rect_pixel[4];
+    GPU_offscreen_read_color_region(offscreen, GPU_DATA_FLOAT, pos[0], pos[1], 1, 1, rect_pixel);
+    copy_v3_v3(r_col, rect_pixel);
+  });
 }
 
 /**
@@ -1767,6 +1880,10 @@ bool WM_window_pixels_read_sample_from_offscreen(bContext *C,
  */
 static bool wm_window_pixels_read_use_frontbuffer()
 {
+#ifdef __APPLE__
+  /* Activating a Metal context advances the swapchain even without a present. */
+  return false;
+#else
   if ((WM_capabilities_flag() & WM_CAPABILITY_GPU_FRONT_BUFFER_READ) == 0) {
     return false;
   }
@@ -1775,6 +1892,7 @@ static bool wm_window_pixels_read_use_frontbuffer()
     return false;
   }
   return true;
+#endif
 }
 
 uint8_t *WM_window_pixels_read(bContext *C, wmWindow *win, int r_size[2])
@@ -1807,12 +1925,14 @@ bool WM_desktop_cursor_sample_read(float r_col[3])
  * \{ */
 
 /* Quick test to prevent changing window drawable. */
-static bool wm_draw_update_test_window(Main *bmain, bContext *C, wmWindow *win)
+static bool wm_draw_update_test_window(bContext *C, wmWindow *win)
 {
+#if defined(WIN32) || defined(__APPLE__)
+  if (ED_agent_bubble_is_minimised_window(win)) {
+    return false;
+  }
+#endif
   const wmWindowManager *wm = CTX_wm_manager(C);
-  Scene *scene = WM_window_get_active_scene(win);
-  ViewLayer *view_layer = WM_window_get_active_view_layer(win);
-  Depsgraph *depsgraph = BKE_scene_ensure_depsgraph(bmain, scene, view_layer);
   bScreen *screen = WM_window_get_active_screen(win);
   bool do_draw = false;
 
@@ -1829,8 +1949,17 @@ static bool wm_draw_update_test_window(Main *bmain, bContext *C, wmWindow *win)
   ED_screen_areas_iter (win, screen, area) {
     for (ARegion &region : area->regionbase) {
       wm_draw_retag_after_draw_lock(region);
+      const bool trace = (G.debug & G_DEBUG_EVENTS) && area->spacetype == SPACE_VIEW3D &&
+                         region.regiontype == RGN_TYPE_WINDOW;
+      const bool pending = trace && region.runtime->do_draw;
       wm_region_test_gizmo_do_draw(C, area, &region, true);
-      wm_region_test_render_do_draw(scene, depsgraph, area, &region);
+      const bool gizmo = trace && region.runtime->do_draw;
+      wm_region_test_render_do_draw(C, win, area, &region);
+      if (trace && region.runtime->do_draw) {
+        printf("Mixar View3D redraw source=%s flags=%x\n",
+               pending ? "pending" : (gizmo ? "gizmo" : "render"),
+               uint(region.runtime->do_draw));
+      }
 #ifdef WITH_XR_OPENXR
       wm_region_test_xr_do_draw(wm, area, &region);
 #endif
@@ -1845,6 +1974,12 @@ static bool wm_draw_update_test_window(Main *bmain, bContext *C, wmWindow *win)
     return true;
   }
 
+  if ((G.debug & G_DEBUG_EVENTS) && Mixar_window_has_agent_bubble(win) &&
+      (screen->do_refresh || screen->do_draw || screen->do_draw_paintcursor))
+  {
+    printf("Mixar island composite screen=%d refresh=%d cursor=%d\n",
+           int(screen->do_draw), int(screen->do_refresh), int(screen->do_draw_paintcursor));
+  }
   if (screen->do_refresh) {
     return true;
   }
@@ -1950,11 +2085,49 @@ bool Mixar_window_draw_skipped(const wmWindow *win)
   return false;
 }
 
+#ifdef WITH_OPENGL_BACKEND
+static void wm_gl_drain_buffers(wmWindowManager *wm)
+{
+  if (GPU_backend_get_type() != GPU_BACKEND_OPENGL || !GPU_mixar_gl_buffers_pending()) {
+    return;
+  }
+  Mixar_StallScope scope("gpu", "buffer_orphans");
+  GPU_mixar_gl_buffers_drain();
+  wmWindow *saved = wm->runtime->windrawable;
+  if (!GPU_mixar_gl_buffers_pending() ||
+      GPU_context_active_get() != (saved ? saved->runtime->gpuctx : nullptr) ||
+      GPU_framebuffer_active_get() != GPU_framebuffer_back_get())
+  {
+    return;
+  }
+
+  /* Hidden windows may never redraw. Visit only owners with work before the
+   * next scene allocates buffers. No swap, draw or scene evaluation. */
+  for (wmWindow &win : wm->windows) {
+    GPUContext *ctx = static_cast<GPUContext *>(win.runtime->gpuctx);
+    if (&win != saved && ctx && win.runtime->ghostwin && GPU_mixar_gl_buffers_pending(ctx)) {
+      /* Buffer maintenance needs only the context, even without a previous drawable. */
+      wm_window_make_drawable(wm, &win, false);
+    }
+  }
+  if (saved != wm->runtime->windrawable) {
+    if (saved) {
+      wm_window_make_drawable(wm, saved);
+    }
+    else {
+      wm_window_clear_drawable(wm);
+    }
+  }
+  if (GPU_mixar_gl_buffers_pending()) {
+    DRW_mixar_gl_drain_idle(GPU_mixar_gl_buffers_pending);
+  }
+}
+#endif
+
 void wm_draw_update(bContext *C)
 {
   PRF_scope(ProfileCategory::Draw);
 
-  Main *bmain = CTX_data_main(C);
   wmWindowManager *wm = CTX_wm_manager(C);
   const bool rna_disallow_writes = true;
 
@@ -1963,6 +2136,9 @@ void wm_draw_update(bContext *C)
   GPU_context_main_lock();
 
   GPU_render_begin();
+#ifdef WITH_OPENGL_BACKEND
+  wm_gl_drain_buffers(wm);
+#endif
   {
     Mixar_StallScope stall_scope("gpu", "GPU_render_step");
     GPU_render_step();
@@ -1978,17 +2154,20 @@ void wm_draw_update(bContext *C)
 #endif
 
   for (wmWindow &win : wm->windows) {
-    if (Mixar_window_draw_skipped(&win)) {
-      continue;
-    }
-
     CTX_wm_window_set(C, &win);
 
-    if (wm_draw_update_test_window(bmain, C, &win)) {
+    /* Query native visibility only for a pending draw, before binding or presenting. */
+    if (wm_draw_update_test_window(C, &win) && !Mixar_window_draw_skipped(&win)) {
       PRF_frame_mark_start("Window Drawing"_ustr);
+      char stall_name[96];
       /* Sets context window+screen. */
-      wm_window_make_drawable(wm, &win);
-      wm_window_swap_buffer_acquire(&win);
+      {
+        SNPRINTF_UTF8(
+            stall_name, "acquire_window/%s", WM_window_get_active_screen(&win)->id.name + 2);
+        Mixar_StallScope scope("gpu", stall_name);
+        wm_window_make_drawable(wm, &win);
+        wm_window_swap_buffer_acquire(&win);
+      }
 
       /* Notifiers for screen redraw. */
       ED_screen_ensure_updated(C, wm, &win);
@@ -1996,7 +2175,12 @@ void wm_draw_update(bContext *C)
       wm_draw_window(C, &win);
       wm_draw_update_clear_window(C, &win);
 
-      wm_window_swap_buffer_release(&win);
+      {
+        SNPRINTF_UTF8(
+            stall_name, "present_window/%s", WM_window_get_active_screen(&win)->id.name + 2);
+        Mixar_StallScope scope("gpu", stall_name);
+        wm_window_swap_buffer_release(&win);
+      }
       PRF_frame_mark_end("Window Drawing"_ustr);
     }
   }
@@ -2027,6 +2211,9 @@ void wm_draw_update(bContext *C)
 void wm_draw_region_clear(wmWindow *win, ARegion * /*region*/)
 {
   bScreen *screen = WM_window_get_active_screen(win);
+  if ((G.debug & G_DEBUG_EVENTS) && Mixar_window_has_agent_bubble(win)) {
+    printf("Mixar island screen source=region_clear\n");
+  }
   screen->do_draw = true;
 }
 

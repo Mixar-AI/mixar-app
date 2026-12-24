@@ -72,8 +72,8 @@ class MixieAssetSearchResult(PropertyGroup):
     asset_type: StringProperty(name="Type", default="")
 
 
-class MixieAssetTrainingState(PropertyGroup):
-    """Scene-level properties tracking asset training progress."""
+class MixieAssetTrainingProgress(PropertyGroup):
+    """One live library run across every scene tab."""
 
     is_training: BoolProperty(name="Is Training", default=False)
     progress: FloatProperty(
@@ -96,6 +96,9 @@ class MixieAssetTrainingState(PropertyGroup):
         default=False,
     )
     cancel_requested: BoolProperty(name="Cancel Requested", default=False)
+
+
+class MixieAssetTrainingState(PropertyGroup):
     # -- Persistent terminal summary (survives until the next run) --
     last_summary: StringProperty(name="Last Run Summary", default="")
     last_summary_success: BoolProperty(name="Last Run OK", default=True)
@@ -126,6 +129,7 @@ class MixieAssetTrainingState(PropertyGroup):
 classes = (
     MixieAssetLibraryItem,
     MixieAssetSearchResult,
+    MixieAssetTrainingProgress,
     MixieAssetTrainingState,
 )
 
@@ -134,6 +138,8 @@ def register():
     from bpy.utils import register_class
     for cls in classes:
         register_class(cls)
+    bpy.types.WindowManager.mixie_training_progress = PointerProperty(
+        type=MixieAssetTrainingProgress, options={"SKIP_SAVE"})
     bpy.types.Scene.mixie_asset_training = bpy.props.PointerProperty(
         type=MixieAssetTrainingState,
     )
@@ -150,7 +156,7 @@ def register():
 
 def unregister():
     from bpy.utils import unregister_class
-    for attr in ("mixie_counting_assets", "mixie_asset_libraries", "mixie_asset_libraries_index"):
+    for attr in ("mixie_training_progress", "mixie_counting_assets", "mixie_asset_libraries", "mixie_asset_libraries_index"):
         if hasattr(bpy.types.WindowManager, attr):
             delattr(bpy.types.WindowManager, attr)
     if hasattr(bpy.types.Scene, 'mixie_asset_training'):

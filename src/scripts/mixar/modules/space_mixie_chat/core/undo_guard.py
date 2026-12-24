@@ -258,11 +258,9 @@ def _snapshot_tabs():
         logger.debug("Tab snapshot before undo failed", exc_info=True)
         return None, None, None
 
-def _repair_tabs():
+
+def _repair_tabs(view, runs, live):
     """Put every window back where it was and cancel runs whose tab is gone."""
-    global _saved_view, _saved_runs, _saved_live
-    view, runs, live = _saved_view, _saved_runs, _saved_live
-    _saved_view = _saved_runs = _saved_live = None
     if view is None and runs is None and live is None:
         return
     try:
@@ -313,15 +311,24 @@ def _notice_if_agents_running() -> None:
         pass
 
 
+def _finish_walk():
+    """Consume every pre snapshot, even if no scene was restored."""
+    from mixar.modules.common.utils.undo import undo_restored
+
+    global _saved_messages, _saved_view, _saved_runs, _saved_live
+    messages, view, runs, live = _saved_messages, _saved_view, _saved_runs, _saved_live
+    _saved_messages = _saved_view = _saved_runs = _saved_live = None
+    if not undo_restored(bpy):
+        return
+    if messages is not None:
+        _restore_all_scenes(messages)
+    _repair_tabs(view, runs, live)
+    _notice_if_agents_running()
+
+
 @persistent
 def _on_undo_post(scene):
-    """Restore messages to ALL scenes after undo."""
-    global _saved_messages
-    if _saved_messages is not None:
-        _restore_all_scenes(_saved_messages)
-        _saved_messages = None
-    _repair_tabs()
-    _notice_if_agents_running()
+    _finish_walk()
 
 
 @persistent
@@ -334,13 +341,7 @@ def _on_redo_pre(scene):
 
 @persistent
 def _on_redo_post(scene):
-    """Restore messages to ALL scenes after redo."""
-    global _saved_messages
-    if _saved_messages is not None:
-        _restore_all_scenes(_saved_messages)
-        _saved_messages = None
-    _repair_tabs()
-    _notice_if_agents_running()
+    _finish_walk()
 
 
 # -- Registration ------------------------------------------------------------

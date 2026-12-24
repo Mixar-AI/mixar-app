@@ -815,6 +815,7 @@ def test_an_expired_account_keeps_its_address(monkeypatch):
 def _seat(monkeypatch, *, refusal, signed_in=False, token=""):
     from mixar.modules.space_mixie_chat.ui.operators import auth_ops
     timers, threads, notices, keyring_reads = [], [], [], []
+    monkeypatch.setattr(auth_ops, "submit_refresh", lambda fn: threads.append(fn) or True)
     monkeypatch.setattr(auth_ops.bpy.app, "timers", SimpleNamespace(
         register=lambda fn, first_interval=0.0: timers.append((fn, first_interval)),
         is_registered=lambda fn: False, unregister=lambda fn: None), raising=False)

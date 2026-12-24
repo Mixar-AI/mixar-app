@@ -6518,9 +6518,6 @@ msgstr "需要精修遮罩與引導遮罩"
 msgid "SAM3 result does not overlap the original lasso"
 msgstr "SAM3 結果與原始套索不重疊"
 
-msgid "Mask Result"
-msgstr ""
-
 msgid "Cannot decode media preview"
 msgstr "無法解碼媒體預覽"
 
@@ -6851,6 +6848,12 @@ msgstr "精修失敗——未使用任何點數，請再試一次"
 msgid "Prompt refinement failed"
 msgstr "提示詞精修失敗"
 
+msgid "OK"
+msgstr "確定"
+
+msgid "Failed after {attempts} attempts: {message}"
+msgstr "嘗試 {attempts} 次後失敗：{message}"
+
 msgid "Label extraction failed"
 msgstr "標籤擷取失敗"
 
@@ -6904,12 +6907,6 @@ msgstr "未知錯誤"
 
 msgid "Job failed: {error}"
 msgstr "任務失敗：{error}"
-
-msgid "OK"
-msgstr "確定"
-
-msgid "Failed after {attempts} attempts: {message}"
-msgstr "嘗試 {attempts} 次後失敗：{message}"
 
 msgid "No completed SceneGen objects were returned"
 msgstr "未傳回任何已完成的 SceneGen 物體"
@@ -14864,6 +14861,12 @@ msgstr ""
 msgid "Relative Path:"
 msgstr "相對路徑："
 
+msgid "Use {name}"
+msgstr "使用 {name}"
+
+msgid "No Images"
+msgstr "沒有影像"
+
 msgid "Open Image to Override Channel"
 msgstr "開啟影像以覆寫通道"
 
@@ -18984,12 +18987,6 @@ msgstr "UDIM 圖集分段的名稱"
 msgid "Name of UDIM Atlas"
 msgstr "UDIM 圖集的名稱"
 
-msgid "No Images"
-msgstr "沒有影像"
-
-msgid "Use {name}"
-msgstr "使用 {name}"
-
 msgid "Brush Texture Generation"
 msgstr "筆刷紋理生成"
 
@@ -20832,6 +20829,18 @@ msgstr "{count} 天前"
 msgid "Untitled chat"
 msgstr "未命名聊天"
 
+msgid "Checkpoints"
+msgstr "檢查點"
+
+msgid "No checkpoint was saved for this turn. You won’t be able to revert it."
+msgstr ""
+
+msgid "Message not sent"
+msgstr "訊息未送出"
+
+msgid "Failed to send message"
+msgstr "傳送訊息失敗"
+
 msgid "Scene restored, but the conversation could not be rewound: {error}. The agent may still remember the undone turns."
 msgstr "場景已還原，但無法倒回對話：{error}。智慧代理可能仍記得已復原的回合。"
 
@@ -20861,9 +20870,6 @@ msgstr "智慧代理未連線"
 
 msgid "Failed to send input"
 msgstr "傳送輸入失敗"
-
-msgid "Failed to send message"
-msgstr "傳送訊息失敗"
 
 msgid "I created “{scene}”. You can open it from Scene tabs."
 msgstr ""
@@ -21908,9 +21914,6 @@ msgstr "要重新套用此回合嗎？"
 
 msgid "Reapply turns {first}–{last}?"
 msgstr "要重新套用第 {first}–{last} 回合嗎？"
-
-msgid "Checkpoints"
-msgstr "檢查點"
 
 msgid "Revert or reapply turns of this chat"
 msgstr "還原或重新套用此聊天的回合"
@@ -23024,9 +23027,6 @@ msgstr ""
 
 msgid "The message box is full ({kb} KB). Shorten the draft, or send it and continue in the next message."
 msgstr ""
-
-msgid "Message not sent"
-msgstr "訊息未送出"
 
 msgid "Enter a render prompt. Mixie will use the current scene's depth as the guide."
 msgstr "請輸入算繪提示詞。Mixie 會使用目前場景的深度作為引導。"
@@ -25608,9 +25608,6 @@ msgstr ""
 msgid "Storage did not return an ETag"
 msgstr ""
 
-msgid "Shader texture preparation timed out"
-msgstr ""
-
 msgid "Preparing shader textures ({done}/{total})…"
 msgstr ""
 
@@ -25630,6 +25627,21 @@ msgid "{material}: publishing {channel} requires a single UV map"
 msgstr ""
 
 msgid "{material}: required UV map is missing on {object}"
+msgstr ""
+
+msgid "Uploading…"
+msgstr ""
+
+msgid "Finalizing…"
+msgstr ""
+
+msgid "Publish to Web"
+msgstr ""
+
+msgid "Publish failed"
+msgstr ""
+
+msgid "Open in Browser"
 msgstr ""
 
 msgid "Reserving your scene link…"
@@ -25668,9 +25680,6 @@ msgstr ""
 msgid "Upload failed after {attempts} attempts"
 msgstr ""
 
-msgid "Publish to Web"
-msgstr ""
-
 msgid "Publish this scene as an explorable 3D website with a shareable link"
 msgstr ""
 
@@ -25701,9 +25710,6 @@ msgstr ""
 msgid "Link copied to clipboard"
 msgstr ""
 
-msgid "Open in Browser"
-msgstr ""
-
 msgid "Open this scene's 3D website in your browser"
 msgstr ""
 
@@ -25717,12 +25723,6 @@ msgid "Scene unpublished"
 msgstr ""
 
 msgid "Dismiss the publish outcome"
-msgstr ""
-
-msgid "Uploading…"
-msgstr ""
-
-msgid "Finalizing…"
 msgstr ""
 
 msgid "Publish unavailable"
@@ -25747,9 +25747,6 @@ msgid "explorable 3D website of this scene."
 msgstr ""
 
 msgid "Publish cancelled"
-msgstr ""
-
-msgid "Publish failed"
 msgstr ""
 
 msgid "Live · v{revision}"
@@ -26328,6 +26325,9 @@ msgstr ""
 msgid "File saved by newer Mixar version (%d.%d), some data may be lost"
 msgstr "檔案由較新版本的 Mixar（%d.%d）儲存，部分資料可能會遺失"
 
+msgid "could not decode the undo step"
+msgstr ""
+
 msgid "nothing to undo in this tab"
 msgstr ""
 
@@ -26343,6 +26343,12 @@ msgstr ""
 msgid "the walk did not reach that step"
 msgstr ""
 
+msgid "could not open the undo step"
+msgstr ""
+
+msgid "a datablock that step edited no longer exists"
+msgstr ""
+
 msgid "another tab changed it since that step"
 msgstr ""
 
@@ -26350,6 +26356,12 @@ msgid "another tab has taken back its own change to it"
 msgstr ""
 
 msgid "this tab made it after that step and another tab uses it now"
+msgstr ""
+
+msgid "'{name}' is shared between tabs"
+msgstr ""
+
+msgid "'{name}' belongs to another tab"
 msgstr ""
 
 msgid "that step was recorded while per-tab undo was off (Edit > Undo Whole Document walks every tab)"
@@ -26374,15 +26386,6 @@ msgid "{name} ({why})"
 msgstr ""
 
 msgid "shared with another tab: {names} (Edit > Undo Whole Document walks every tab)"
-msgstr ""
-
-msgid "a datablock that step edited no longer exists"
-msgstr ""
-
-msgid "'{name}' is shared between tabs"
-msgstr ""
-
-msgid "'{name}' belongs to another tab"
 msgstr ""
 
 msgid "The file was saved by a newer version, open it with Mixar %s or later"
@@ -26411,6 +26414,9 @@ msgstr "藏庫「%s」由未來版本的 Mixar 建立，其中包含超過目前
 
 msgid "LIB: Data refers to main .mixar file: '%s' from %s"
 msgstr "LIB：資料參照了主 .mixar 檔案：「%s」，來自 %s"
+
+msgid "Failed to compile EEVEE engine shaders"
+msgstr ""
 
 msgid "Welcome, %s !"
 msgstr "歡迎，%s！"
@@ -28893,6 +28899,9 @@ msgstr ""
 msgid "Undo waits for the render or bake running in '{tab}' (undoing now would cancel it)"
 msgstr ""
 
+msgid "Could not restore the undo step"
+msgstr ""
+
 msgid "Unavailable while this tab's agent works"
 msgstr ""
 
@@ -28908,10 +28917,148 @@ msgstr ""
 msgid "Step the whole document back one step, every tab at once, as the classic undo did (the Undo entry walks only this tab)"
 msgstr ""
 
+msgid "Could not save the undo step"
+msgstr ""
+
 msgid "Image '%s' is not a movie"
 msgstr ""
 
 msgid "Image '%s' failed to decode movie frame %d"
+msgstr ""
+
+msgid "Layer Collection"
+msgstr ""
+
+msgid "Layer collection"
+msgstr ""
+
+msgid "Collection this layer collection is wrapping"
+msgstr ""
+
+msgid "Name of this layer collection (same as its collection one)"
+msgstr ""
+
+msgid "Children"
+msgstr ""
+
+msgid "Layer collection children"
+msgstr ""
+
+msgid "rna_LayerCollection_children_lookupint"
+msgstr ""
+
+msgid "rna_LayerCollection_children_lookupstring"
+msgstr ""
+
+msgid "Exclude from View Layer"
+msgstr ""
+
+msgid "Exclude from view layer"
+msgstr ""
+
+msgid "Holdout"
+msgstr ""
+
+msgid "Mask out objects in collection from view layer"
+msgstr ""
+
+msgid "Indirect Only"
+msgstr ""
+
+msgid "Objects in collection only contribute indirectly (through shadows and reflections) in the view layer"
+msgstr ""
+
+msgid "Hide in Viewport"
+msgstr ""
+
+msgid "Temporarily hide in viewport"
+msgstr ""
+
+msgid "Whether this collection is visible for the view layer, take into account the collection parent"
+msgstr ""
+
+msgid "Layer Objects"
+msgstr ""
+
+msgid "Collections of objects"
+msgstr ""
+
+msgid "Active object for this layer"
+msgstr ""
+
+msgid "rna_iterator_listbase_end"
+msgstr ""
+
+msgid "rna_ViewLayer_objects_get"
+msgstr ""
+
+msgid "All the selected objects of this layer"
+msgstr ""
+
+msgid "Object Base"
+msgstr ""
+
+msgid "An object instance in a View Layer (currently never exposed in Python API)"
+msgstr ""
+
+msgid "Object this base links to"
+msgstr ""
+
+msgid "Object base selection state"
+msgstr ""
+
+msgid "View layer"
+msgstr ""
+
+msgid "Root of collections hierarchy of this view layer, its 'collection' pointer property is the same as the scene's master collection"
+msgstr ""
+
+msgid "Active Layer Collection"
+msgstr ""
+
+msgid "Active layer collection in this view layer's hierarchy"
+msgstr ""
+
+msgid "Objects"
+msgstr ""
+
+msgid "All the objects in this layer"
+msgstr ""
+
+msgid "Enable or disable rendering of this View Layer"
+msgstr ""
+
+msgid "Has export collections"
+msgstr ""
+
+msgid "At least one Collection in this View Layer has an exporter"
+msgstr ""
+
+msgid "Freestyle"
+msgstr ""
+
+msgid "Render stylized strokes in this Layer"
+msgstr ""
+
+msgid "Freestyle Settings"
+msgstr ""
+
+msgid "Grease Pencil"
+msgstr ""
+
+msgid "Deliver Grease Pencil render result in a separate pass"
+msgstr ""
+
+msgid "Dependency Graph"
+msgstr ""
+
+msgid "Dependencies in the scene data"
+msgstr ""
+
+msgid "Viewport does not belong to an active window"
+msgstr ""
+
+msgid "Viewport has no active scene or view layer"
 msgstr ""
 
 msgid "Card drawing requires the active region's draw callback"
@@ -30183,7 +30330,25 @@ msgstr "圓角介面元素的圓角半徑"
 msgid "Mixie Chat"
 msgstr "Mixie 聊天"
 
+msgid "KeyMapItem not found in KeyMap '%s'"
+msgstr ""
+
+msgid "KeyMap not found in KeyConfig '%s'"
+msgstr ""
+
+msgid "KeyConfig not found, it cannot be removed"
+msgstr ""
+
 msgid "context \"window\" has no event state (popups need an interactive window)"
+msgstr ""
+
+msgid "KeyConfig has been removed, this reference is no longer valid"
+msgstr ""
+
+msgid "KeyMap has been removed, this reference is no longer valid"
+msgstr ""
+
+msgid "KeyMapItem has been removed, this reference is no longer valid"
 msgstr ""
 
 msgid "Double-click injection requires event simulation"
@@ -30197,6 +30362,12 @@ msgstr "拖放路徑必須是非空字串"
 
 msgid "Drop paths must be a nonempty JSON array"
 msgstr "拖放路徑必須是非空的 JSON 陣列"
+
+msgid "Draw Retention Statistics"
+msgstr ""
+
+msgid "Viewport sync counters as JSON"
+msgstr ""
 
 msgid "QA UI Dump"
 msgstr "QA 介面傾印"
@@ -30246,10 +30417,13 @@ msgstr ""
 msgid "UI text events require one UTF-8 character"
 msgstr ""
 
+msgid "Unable to read the frame"
+msgstr ""
+
 msgid "Wait for the window resize to finish"
 msgstr ""
 
-msgid "Unable to read window frame"
+msgid "The context's region is in another window"
 msgstr ""
 
 msgid "QA frame capture requires --enable-event-simulate"
@@ -30284,6 +30458,9 @@ msgstr "無法儲存 Mixar 檔案，路徑「%s」無法寫入"
 
 msgid "Cannot save mixar file, path \"%s\" is a directory"
 msgstr "無法儲存 Mixar 檔案，路徑「%s」是目錄"
+
+msgid "Failed to write blendfile"
+msgstr ""
 
 msgid "Mixar will start next time as it is now."
 msgstr "Mixar 下次啟動時將維持目前的狀態。"
@@ -30377,3 +30554,6 @@ msgstr "升級至最新版 macOS 可能會改善 Mixar 支援"
 msgctxt "WindowManager"
 msgid "Mixar will now close."
 msgstr "Mixar 即將關閉。"
+
+msgid "Could not save new paint for image '%s'"
+msgstr ""

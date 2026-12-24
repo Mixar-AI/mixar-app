@@ -72,9 +72,16 @@ QUEUE_SURFACE_AREA_TYPES = ('VIEW_3D', 'MIXIE', 'AGENT_BUBBLE')
 
 
 def tag_redraw_queue_surfaces():
-    """Tag every area that renders queue state for redraw."""
+    """Refresh the drawer, sidebar and island without re-entering the renderer."""
     for window in bpy.context.window_manager.windows:
+        if window.screen is None:
+            continue
         for area in window.screen.areas:
+            if area.type == 'VIEW_3D':
+                for region in area.regions:
+                    if region.type in {'UI', 'TOOL_PROPS', 'HEADER', 'TOOL_HEADER'} and region.width > 1:
+                        region.tag_redraw()
+                continue
             if area.type not in QUEUE_SURFACE_AREA_TYPES:
                 continue
             area.tag_redraw()

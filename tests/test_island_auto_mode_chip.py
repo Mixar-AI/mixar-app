@@ -109,7 +109,15 @@ def test_composer_send_reads_the_scene_property_on_the_shared_turn_path():
 
 
 def test_send_telemetry_records_the_mode_content_free():
-    assert '"auto_mode": bool(getattr(scene, "mixie_chat_auto_mode", False))' in CHAT_OPS_PY
+    # Both immediate and frozen sends emit once. The timer never re-enters execute.
+    live = CHAT_OPS_PY.split("connection_manager = get_connection_manager()", 1)[1]
+    assert live.count("capture_agent_message(") == 1
+    admitted = live.index("checkpoint_admission.admit(")
+    assert "return {" not in live[admitted:live.index("capture_agent_message(")]
+    helper = (CHAT.parent / "common/analytics/essential_events.py").read_text(encoding="utf-8")
+    fn = next(node for node in ast.parse(helper).body if isinstance(node, ast.FunctionDef)
+              and node.name == "capture_agent_message")
+    assert "'auto_mode': bool(getattr(scene, 'mixie_chat_auto_mode', False))" in ast.unparse(fn)
 
 
 # ---------------------------------------------------------------------------

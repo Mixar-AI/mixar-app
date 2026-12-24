@@ -23,6 +23,7 @@
 
 #include "BLI_math_matrix_c.hh"
 #include "BLI_math_vector_c.hh"
+#include "BLI_mixar_draw_retain.hh"
 #include "BLI_string.hh"
 #include "BLI_task.hh"
 #include "BLI_utildefines.hh"
@@ -122,6 +123,7 @@ void BKE_mesh_wrapper_ensure_mdata(Mesh *mesh)
       mesh->runtime->edit_data.reset();
     }
     else if (mesh->runtime->wrapper_type == ME_WRAPPER_TYPE_SUBD) {
+      ++draw_retain::batch; /* MIXAR: Even a release build must expire the old wrapper. */
       BLI_assert(!"Should not be converting subd wrapper to mdata wrapper");
     }
 
@@ -411,6 +413,9 @@ Mesh *BKE_mesh_wrapper_ensure_subdivision(Mesh *mesh)
     return (mesh->runtime->mesh_eval) ? mesh->runtime->mesh_eval : mesh;
   }
 
+  /* MIXAR: A CPU reader can install a tessellation without a graph update.
+   * Invalidate under the lock before replacing mesh_eval or publishing SUBD. */
+  ++draw_retain::batch;
   /* Must isolate multithreaded tasks while holding a mutex lock. */
   Mesh *result;
   threading::isolate_task([&]() { result = mesh_wrapper_ensure_subdivision(mesh); });

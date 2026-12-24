@@ -46,6 +46,17 @@ _request_lock = threading.Lock()
 _disconnected = set()
 
 
+def _wake():
+    """Registration is serialized on main, including arrivals during a final tick."""
+    from mixar.modules.common import main_thread_inbox
+    main_thread_inbox.post(_arm)
+
+
+def _arm():
+    if _registered and not bpy.app.timers.is_registered(_pump):
+        bpy.app.timers.register(_pump, first_interval=0.0, persistent=True)
+
+
 def submit(owner, name, args, call_id, session=""):
     """Called off the main thread; no bpy access, automatic retries or eval."""
     schema.validate(name, args)
@@ -73,6 +84,7 @@ def submit(owner, name, args, call_id, session=""):
         with _request_lock:
             _requests.pop((owner, call_id), None)
         raise UIError("ui_busy", "UI request queue is full; no action accepted") from None
+    _wake()
     if not req.done.wait(timeout+1):
         req.cancelled.set()
         if name in MUTATING:
@@ -93,6 +105,7 @@ def cancel(owner, call_id=None):
         for (principal, identity), req in _requests.items():
             if principal == owner and (call_id is None or identity == call_id):
                 req.cancelled.set()
+    _wake()
 
 
 def envelope(result, call_id, *, failed=False, blocks=(), recovery=None):
@@ -294,12 +307,13 @@ def _pump():
         _disconnected.clear()
     for owner in disconnected:
         ownership.release(owner)
-    ownership.active()  # Also expires an idle native lease and releases held input.
+    leased = ownership.active()  # Also expires an idle native lease and releases held input.
     if _active is None:
         try:
             req = _queue.get_nowait()
         except queue.Empty:
-            return 0.05
+            from mixar.modules.common import main_thread_inbox
+            return 0.05 if leased or not main_thread_inbox.installed() else None
         _active = (req, _run(req))
     req, gen = _active
     try:
@@ -343,6 +357,7 @@ def before_load(*_args):
 def after_load(*_args):
     observe.invalidate()
     ownership.reset_after_load()
+    _arm()  # load_pre may have discarded an outstanding wake
 
 
 @bpy.app.handlers.persistent

@@ -18,6 +18,10 @@ struct wmEvent;
 struct wmWindow;
 struct wmWindowManager;
 
+#ifdef __linux__
+void ED_agent_bubble_transition_tick(bContext *C);
+#endif
+
 /* Consume native edge gestures; outside dismissal leaves the destination event intact. */
 bool ED_agent_bubble_handle_event(bContext *C, const wmEvent *event);
 

@@ -83,7 +83,7 @@ def test_executor_failure_releases_lock_and_restores_output(executor, monkeypatc
     original_stdout, original_stderr = sys.stdout, sys.stderr
     monkeypatch.setattr(executor, stage, MagicMock(side_effect=RuntimeError("injected")))
     with pytest.raises(RuntimeError, match="injected"):
-        executor.execute("__RESULT__ = 7", push_undo=False)
+        executor.execute("__RESULT__ = 3 + 4", push_undo=False)
     assert not executor._execution_lock.locked()
     assert sys.stdout is original_stdout and sys.stderr is original_stderr
     monkeypatch.setattr(executor, stage, original)
@@ -280,3 +280,27 @@ def test_a_script_rejected_before_exec_validates_no_mesh(executor, monkeypatch):
     result = executor.execute("x = ().__class__.__bases__[0].__subclasses__()", push_undo=False)
     assert result.success is False
     assert repairs == [None]
+
+
+def test_literal_transform_reports_first_write_when_next_assignment_raises(executor, monkeypatch):
+    from types import SimpleNamespace as NS
+    from mixar.modules.space_mixie_chat.core import executor_scene_state
+    module = sys.modules[executor.__class__.__module__]
+
+    class ReadOnly:
+        location = property(lambda self: (0, 0, 0))
+        rotation_euler = (0, 0, 0)
+        scale = (1, 1, 1)
+
+    objects = {"A": NS(location=(0, 0, 0), rotation_euler=(0, 0, 0), scale=(1, 1, 1)),
+               "B": ReadOnly()}
+    fake = MagicMock()
+    fake.data.objects = objects
+    fake.data.libraries = []
+    monkeypatch.setattr(module, 'bpy', fake)
+    monkeypatch.setattr(executor_scene_state, 'bpy', fake)
+    monkeypatch.setattr(executor, "_capture_scene_state", lambda: pytest.fail("walked all objects"))
+    result = executor.execute("bpy.data.objects['A'].location = (1, 2, 3)\n"
+                              "bpy.data.objects['B'].location = (4, 5, 6)", push_undo=False)
+    assert not result.success and result.modified_objects == ["A"]
+    assert objects["A"].location == (1, 2, 3)

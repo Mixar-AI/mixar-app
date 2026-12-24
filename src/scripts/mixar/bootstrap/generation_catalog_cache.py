@@ -19,7 +19,8 @@ from mixar.bootstrap.generation_catalog import storage as generation_catalog_sto
 from mixar.bootstrap.generation_catalog import consumers as generation_catalog_consumers
 from mixar.bootstrap.generation_catalog.queries import GenerationCatalogQueries
 from mixar.config.logging_config import get_logger
-from mixar.modules.common.utils.threads import start_daemon_thread
+from mixar.modules.common import main_thread_inbox
+from mixar.modules.common.utils.threads import submit_refresh
 from mixar.modules.common.utils.platform_utils import trigger_ui_redraw
 
 logger = get_logger(__name__)
@@ -281,7 +282,7 @@ def refresh_generation_catalog_cache() -> None:
             _refresh_pending = True  # re-run when the in-flight fetch lands
             return
 
-    start_daemon_thread(_fetch_data_sync, name="MixarGenerationCatalogRefresh")
+    submit_refresh(_fetch_data_sync)
 
 
 def _on_catalog_swapped() -> None:
@@ -394,19 +395,13 @@ def _fetch_data_sync() -> None:
             else:
                 do_notify = False
         if do_notify:
-            _schedule_catalog_swapped()
+            main_thread_inbox.post(_schedule_catalog_swapped)
         if rerun:
             refresh_generation_catalog_cache()
 
 
-# ============================================================================
-# REGISTRATION (bootstrap contract)
-# ============================================================================
-
-
 def _start_background_fetch() -> None:
-    """Timer callback: kick off the background fetch thread (main thread)."""
-    start_daemon_thread(_fetch_data_sync, name="MixarGenerationCatalogCache")
+    submit_refresh(_fetch_data_sync)
     return None  # Don\'t repeat
 
 
@@ -424,9 +419,7 @@ def _periodic_revalidate() -> float:
             return _REVALIDATE_INTERVAL_S  # unregistered on shutdown anyway
         busy = _is_loading
     if not busy:
-        # A thread that cannot start is retried on the next tick; raising
-        # here would unregister this timer for the rest of the session.
-        start_daemon_thread(_fetch_data_sync, name="MixarGenerationCatalogRevalidate")
+        submit_refresh(_fetch_data_sync)
     return _REVALIDATE_INTERVAL_S  # repeat
 
 

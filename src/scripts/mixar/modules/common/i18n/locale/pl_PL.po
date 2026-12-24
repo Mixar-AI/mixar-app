@@ -6518,9 +6518,6 @@ msgstr "Wymagane są zarówno maska udoskonalona, jak i maska pomocnicza"
 msgid "SAM3 result does not overlap the original lasso"
 msgstr "Wynik SAM3 nie pokrywa się z oryginalnym lassem"
 
-msgid "Mask Result"
-msgstr ""
-
 msgid "Cannot decode media preview"
 msgstr "Nie można zdekodować podglądu multimediów"
 
@@ -6851,6 +6848,12 @@ msgstr "Udoskonalanie nie powiodło się — nie pobrano kredytów, proszę spr�
 msgid "Prompt refinement failed"
 msgstr "Udoskonalanie monitu nie powiodło się"
 
+msgid "OK"
+msgstr "OK"
+
+msgid "Failed after {attempts} attempts: {message}"
+msgstr "Niepowodzenie po {attempts} próbach: {message}"
+
 msgid "Label extraction failed"
 msgstr "Wyodrębnianie etykiet nie powiodło się"
 
@@ -6904,12 +6907,6 @@ msgstr "Nieznany błąd"
 
 msgid "Job failed: {error}"
 msgstr "Zadanie nie powiodło się: {error}"
-
-msgid "OK"
-msgstr "OK"
-
-msgid "Failed after {attempts} attempts: {message}"
-msgstr "Niepowodzenie po {attempts} próbach: {message}"
 
 msgid "No completed SceneGen objects were returned"
 msgstr "Nie zwrócono żadnych ukończonych obiektów SceneGen"
@@ -14864,6 +14861,12 @@ msgstr ""
 msgid "Relative Path:"
 msgstr "Ścieżka względna:"
 
+msgid "Use {name}"
+msgstr "Użyj {name}"
+
+msgid "No Images"
+msgstr "Brak obrazów"
+
 msgid "Open Image to Override Channel"
 msgstr "Otwórz obraz, aby zastąpić kanał"
 
@@ -18984,12 +18987,6 @@ msgstr "Nazwa segmentów atlasu UDIM"
 msgid "Name of UDIM Atlas"
 msgstr "Nazwa atlasu UDIM"
 
-msgid "No Images"
-msgstr "Brak obrazów"
-
-msgid "Use {name}"
-msgstr "Użyj {name}"
-
 msgid "Brush Texture Generation"
 msgstr "Generowanie tekstury pędzla"
 
@@ -20832,6 +20829,18 @@ msgstr "{count} d temu"
 msgid "Untitled chat"
 msgstr "Czat bez tytułu"
 
+msgid "Checkpoints"
+msgstr "Punkty kontrolne"
+
+msgid "No checkpoint was saved for this turn. You won’t be able to revert it."
+msgstr ""
+
+msgid "Message not sent"
+msgstr "Nie wysłano wiadomości"
+
+msgid "Failed to send message"
+msgstr "Nie udało się wysłać wiadomości"
+
 msgid "Scene restored, but the conversation could not be rewound: {error}. The agent may still remember the undone turns."
 msgstr "Przywrócono scenę, ale nie można było cofnąć rozmowy: {error}. Agent może nadal pamiętać cofnięte tury."
 
@@ -20861,9 +20870,6 @@ msgstr "Agent nie jest połączony"
 
 msgid "Failed to send input"
 msgstr "Nie udało się wysłać odpowiedzi"
-
-msgid "Failed to send message"
-msgstr "Nie udało się wysłać wiadomości"
 
 msgid "I created “{scene}”. You can open it from Scene tabs."
 msgstr ""
@@ -21908,9 +21914,6 @@ msgstr "Zastosować ponownie tę turę?"
 
 msgid "Reapply turns {first}–{last}?"
 msgstr "Zastosować ponownie tury {first}–{last}?"
-
-msgid "Checkpoints"
-msgstr "Punkty kontrolne"
 
 msgid "Revert or reapply turns of this chat"
 msgstr "Cofa lub ponownie stosuje tury tego czatu"
@@ -23025,9 +23028,6 @@ msgstr ""
 
 msgid "The message box is full ({kb} KB). Shorten the draft, or send it and continue in the next message."
 msgstr ""
-
-msgid "Message not sent"
-msgstr "Nie wysłano wiadomości"
 
 msgid "Enter a render prompt. Mixie will use the current scene's depth as the guide."
 msgstr "Proszę wprowadzić monit renderowania. Mixie użyje głębi bieżącej sceny jako wskazówki."
@@ -25609,9 +25609,6 @@ msgstr ""
 msgid "Storage did not return an ETag"
 msgstr ""
 
-msgid "Shader texture preparation timed out"
-msgstr ""
-
 msgid "Preparing shader textures ({done}/{total})…"
 msgstr ""
 
@@ -25631,6 +25628,21 @@ msgid "{material}: publishing {channel} requires a single UV map"
 msgstr ""
 
 msgid "{material}: required UV map is missing on {object}"
+msgstr ""
+
+msgid "Uploading…"
+msgstr ""
+
+msgid "Finalizing…"
+msgstr ""
+
+msgid "Publish to Web"
+msgstr ""
+
+msgid "Publish failed"
+msgstr ""
+
+msgid "Open in Browser"
 msgstr ""
 
 msgid "Reserving your scene link…"
@@ -25669,9 +25681,6 @@ msgstr ""
 msgid "Upload failed after {attempts} attempts"
 msgstr ""
 
-msgid "Publish to Web"
-msgstr ""
-
 msgid "Publish this scene as an explorable 3D website with a shareable link"
 msgstr ""
 
@@ -25702,9 +25711,6 @@ msgstr ""
 msgid "Link copied to clipboard"
 msgstr ""
 
-msgid "Open in Browser"
-msgstr ""
-
 msgid "Open this scene's 3D website in your browser"
 msgstr ""
 
@@ -25718,12 +25724,6 @@ msgid "Scene unpublished"
 msgstr ""
 
 msgid "Dismiss the publish outcome"
-msgstr ""
-
-msgid "Uploading…"
-msgstr ""
-
-msgid "Finalizing…"
 msgstr ""
 
 msgid "Publish unavailable"
@@ -25748,9 +25748,6 @@ msgid "explorable 3D website of this scene."
 msgstr ""
 
 msgid "Publish cancelled"
-msgstr ""
-
-msgid "Publish failed"
 msgstr ""
 
 msgid "Live · v{revision}"
@@ -26329,6 +26326,9 @@ msgstr ""
 msgid "File saved by newer Mixar version (%d.%d), some data may be lost"
 msgstr "Plik zapisany w nowszej wersji Mixar (%d.%d), część danych może zostać utracona"
 
+msgid "could not decode the undo step"
+msgstr ""
+
 msgid "nothing to undo in this tab"
 msgstr ""
 
@@ -26344,6 +26344,12 @@ msgstr ""
 msgid "the walk did not reach that step"
 msgstr ""
 
+msgid "could not open the undo step"
+msgstr ""
+
+msgid "a datablock that step edited no longer exists"
+msgstr ""
+
 msgid "another tab changed it since that step"
 msgstr ""
 
@@ -26351,6 +26357,12 @@ msgid "another tab has taken back its own change to it"
 msgstr ""
 
 msgid "this tab made it after that step and another tab uses it now"
+msgstr ""
+
+msgid "'{name}' is shared between tabs"
+msgstr ""
+
+msgid "'{name}' belongs to another tab"
 msgstr ""
 
 msgid "that step was recorded while per-tab undo was off (Edit > Undo Whole Document walks every tab)"
@@ -26375,15 +26387,6 @@ msgid "{name} ({why})"
 msgstr ""
 
 msgid "shared with another tab: {names} (Edit > Undo Whole Document walks every tab)"
-msgstr ""
-
-msgid "a datablock that step edited no longer exists"
-msgstr ""
-
-msgid "'{name}' is shared between tabs"
-msgstr ""
-
-msgid "'{name}' belongs to another tab"
 msgstr ""
 
 msgid "The file was saved by a newer version, open it with Mixar %s or later"
@@ -26412,6 +26415,9 @@ msgstr "Biblioteka '%s' została utworzona w przyszłej wersji Mixar i zawiera n
 
 msgid "LIB: Data refers to main .mixar file: '%s' from %s"
 msgstr "LIB: dane odwołują się do głównego pliku .mixar: '%s' z %s"
+
+msgid "Failed to compile EEVEE engine shaders"
+msgstr ""
 
 msgid "Welcome, %s !"
 msgstr "Witamy, %s!"
@@ -28894,6 +28900,9 @@ msgstr ""
 msgid "Undo waits for the render or bake running in '{tab}' (undoing now would cancel it)"
 msgstr ""
 
+msgid "Could not restore the undo step"
+msgstr ""
+
 msgid "Unavailable while this tab's agent works"
 msgstr ""
 
@@ -28909,10 +28918,148 @@ msgstr ""
 msgid "Step the whole document back one step, every tab at once, as the classic undo did (the Undo entry walks only this tab)"
 msgstr ""
 
+msgid "Could not save the undo step"
+msgstr ""
+
 msgid "Image '%s' is not a movie"
 msgstr ""
 
 msgid "Image '%s' failed to decode movie frame %d"
+msgstr ""
+
+msgid "Layer Collection"
+msgstr ""
+
+msgid "Layer collection"
+msgstr ""
+
+msgid "Collection this layer collection is wrapping"
+msgstr ""
+
+msgid "Name of this layer collection (same as its collection one)"
+msgstr ""
+
+msgid "Children"
+msgstr ""
+
+msgid "Layer collection children"
+msgstr ""
+
+msgid "rna_LayerCollection_children_lookupint"
+msgstr ""
+
+msgid "rna_LayerCollection_children_lookupstring"
+msgstr ""
+
+msgid "Exclude from View Layer"
+msgstr ""
+
+msgid "Exclude from view layer"
+msgstr ""
+
+msgid "Holdout"
+msgstr ""
+
+msgid "Mask out objects in collection from view layer"
+msgstr ""
+
+msgid "Indirect Only"
+msgstr ""
+
+msgid "Objects in collection only contribute indirectly (through shadows and reflections) in the view layer"
+msgstr ""
+
+msgid "Hide in Viewport"
+msgstr ""
+
+msgid "Temporarily hide in viewport"
+msgstr ""
+
+msgid "Whether this collection is visible for the view layer, take into account the collection parent"
+msgstr ""
+
+msgid "Layer Objects"
+msgstr ""
+
+msgid "Collections of objects"
+msgstr ""
+
+msgid "Active object for this layer"
+msgstr ""
+
+msgid "rna_iterator_listbase_end"
+msgstr ""
+
+msgid "rna_ViewLayer_objects_get"
+msgstr ""
+
+msgid "All the selected objects of this layer"
+msgstr ""
+
+msgid "Object Base"
+msgstr ""
+
+msgid "An object instance in a View Layer (currently never exposed in Python API)"
+msgstr ""
+
+msgid "Object this base links to"
+msgstr ""
+
+msgid "Object base selection state"
+msgstr ""
+
+msgid "View layer"
+msgstr ""
+
+msgid "Root of collections hierarchy of this view layer, its 'collection' pointer property is the same as the scene's master collection"
+msgstr ""
+
+msgid "Active Layer Collection"
+msgstr ""
+
+msgid "Active layer collection in this view layer's hierarchy"
+msgstr ""
+
+msgid "Objects"
+msgstr ""
+
+msgid "All the objects in this layer"
+msgstr ""
+
+msgid "Enable or disable rendering of this View Layer"
+msgstr ""
+
+msgid "Has export collections"
+msgstr ""
+
+msgid "At least one Collection in this View Layer has an exporter"
+msgstr ""
+
+msgid "Freestyle"
+msgstr ""
+
+msgid "Render stylized strokes in this Layer"
+msgstr ""
+
+msgid "Freestyle Settings"
+msgstr ""
+
+msgid "Grease Pencil"
+msgstr ""
+
+msgid "Deliver Grease Pencil render result in a separate pass"
+msgstr ""
+
+msgid "Dependency Graph"
+msgstr ""
+
+msgid "Dependencies in the scene data"
+msgstr ""
+
+msgid "Viewport does not belong to an active window"
+msgstr ""
+
+msgid "Viewport has no active scene or view layer"
 msgstr ""
 
 msgid "Card drawing requires the active region's draw callback"
@@ -30184,7 +30331,25 @@ msgstr "Promień narożników zaokrąglonych elementów interfejsu"
 msgid "Mixie Chat"
 msgstr "Czat Mixie"
 
+msgid "KeyMapItem not found in KeyMap '%s'"
+msgstr ""
+
+msgid "KeyMap not found in KeyConfig '%s'"
+msgstr ""
+
+msgid "KeyConfig not found, it cannot be removed"
+msgstr ""
+
 msgid "context \"window\" has no event state (popups need an interactive window)"
+msgstr ""
+
+msgid "KeyConfig has been removed, this reference is no longer valid"
+msgstr ""
+
+msgid "KeyMap has been removed, this reference is no longer valid"
+msgstr ""
+
+msgid "KeyMapItem has been removed, this reference is no longer valid"
 msgstr ""
 
 msgid "Double-click injection requires event simulation"
@@ -30198,6 +30363,12 @@ msgstr "Ścieżki upuszczenia muszą być niepustymi ciągami znaków"
 
 msgid "Drop paths must be a nonempty JSON array"
 msgstr "Ścieżki upuszczenia muszą być niepustą tablicą JSON"
+
+msgid "Draw Retention Statistics"
+msgstr ""
+
+msgid "Viewport sync counters as JSON"
+msgstr ""
 
 msgid "QA UI Dump"
 msgstr "Zrzut interfejsu QA"
@@ -30247,10 +30418,13 @@ msgstr ""
 msgid "UI text events require one UTF-8 character"
 msgstr ""
 
+msgid "Unable to read the frame"
+msgstr ""
+
 msgid "Wait for the window resize to finish"
 msgstr ""
 
-msgid "Unable to read window frame"
+msgid "The context's region is in another window"
 msgstr ""
 
 msgid "QA frame capture requires --enable-event-simulate"
@@ -30285,6 +30459,9 @@ msgstr "Nie można zapisać pliku mixar, ścieżka \"%s\" nie jest zapisywalna"
 
 msgid "Cannot save mixar file, path \"%s\" is a directory"
 msgstr "Nie można zapisać pliku mixar, ścieżka \"%s\" jest katalogiem"
+
+msgid "Failed to write blendfile"
+msgstr ""
 
 msgid "Mixar will start next time as it is now."
 msgstr "Przy następnym uruchomieniu Mixar będzie wyglądał tak jak teraz."
@@ -30378,3 +30555,6 @@ msgstr "Aktualizacja do najnowszej wersji macOS może poprawić obsługę Mixar"
 msgctxt "WindowManager"
 msgid "Mixar will now close."
 msgstr "Mixar zostanie teraz zamknięty."
+
+msgid "Could not save new paint for image '%s'"
+msgstr ""

@@ -7,6 +7,7 @@
  * \ingroup GHOST
  */
 
+#include <atomic>
 #include <limits>
 #include <map>
 
@@ -1658,6 +1659,16 @@ void GHOST_SystemWin32::processTrackpad()
 
 static void mixar_remove_parent_hook(HWND child);
 
+/* Owner visibility and native tracking can bypass GHOST move/size events.
+ * Coalesce changes without touching WM or GPU resources in a window proc. */
+static std::atomic<bool> mixar_placement_dirty{false};
+
+extern "C" bool Mixar_TakeWindowPlacementChange()
+{
+  return mixar_placement_dirty.load(std::memory_order_relaxed) &&
+         mixar_placement_dirty.exchange(false, std::memory_order_relaxed);
+}
+
 LRESULT WINAPI GHOST_SystemWin32::s_wndProc(HWND hwnd, uint msg, WPARAM wParam, LPARAM lParam)
 {
   std::unique_ptr<GHOST_Event> event = nullptr;
@@ -1671,6 +1682,18 @@ LRESULT WINAPI GHOST_SystemWin32::s_wndProc(HWND hwnd, uint msg, WPARAM wParam, 
   GHOST_ASSERT(system, "GHOST_SystemWin32::s_wndProc(): system not initialized");
 
   if (hwnd) {
+
+    if (msg == WM_SHOWWINDOW || msg == WM_SIZE || msg == WM_MOVE || msg == WM_NCDESTROY) {
+      mixar_placement_dirty.store(true, std::memory_order_relaxed);
+    }
+    if (msg == WM_WINDOWPOSCHANGED && lParam) {
+      const UINT flags = reinterpret_cast<const WINDOWPOS *>(lParam)->flags;
+      if ((flags & (SWP_SHOWWINDOW | SWP_HIDEWINDOW)) ||
+          (flags & (SWP_NOMOVE | SWP_NOSIZE)) != (SWP_NOMOVE | SWP_NOSIZE))
+      {
+        mixar_placement_dirty.store(true, std::memory_order_relaxed);
+      }
+    }
 
     /* GHOST clears GWLP_USERDATA before DestroyWindow. Retire a tracked child's
      * HWND even on close paths that never explicitly detach it. */
@@ -4044,6 +4067,7 @@ extern "C" void Mixar_WindowSetParent(void *child_handle, void *parent_handle)
 
   /* Conceptual owner — keeps child above parent in Z-order. */
   SetWindowLongPtr(child, GWLP_HWNDPARENT, (LONG_PTR)parent);
+  mixar_placement_dirty.store(true, std::memory_order_relaxed);
   s_child_windows.insert(child);
 
   /* Install position-tracking hook (above top-left mode).
@@ -4066,6 +4090,7 @@ extern "C" void Mixar_WindowSetParentPlain(void *child_handle, void *parent_hand
   if (!child || !parent) return;
 
   SetWindowLongPtr(child, GWLP_HWNDPARENT, (LONG_PTR)parent);
+  mixar_placement_dirty.store(true, std::memory_order_relaxed);
   s_child_windows.insert(child);
 }
 
@@ -4080,6 +4105,7 @@ extern "C" void Mixar_WindowSetParentTracked(void *child_handle, void *parent_ha
   if (!child || !parent) return;
 
   SetWindowLongPtr(child, GWLP_HWNDPARENT, (LONG_PTR)parent);
+  mixar_placement_dirty.store(true, std::memory_order_relaxed);
   s_child_windows.insert(child);
 
   /* Compute current offset from parent's top-left. */
@@ -4096,6 +4122,7 @@ extern "C" void Mixar_WindowDetachFromParent(void *child_handle, void * /*parent
   if (!child) return;
 
   SetWindowLongPtr(child, GWLP_HWNDPARENT, (LONG_PTR)NULL);
+  mixar_placement_dirty.store(true, std::memory_order_relaxed);
   mixar_remove_parent_hook(child);
   s_child_windows.erase(child);
 }
@@ -4185,6 +4212,7 @@ extern "C" void Mixar_WindowAnchorAtParentCentreBottom(void *child_handle,
   int phys_margin = (int)(margin_bottom * scale);
 
   SetWindowLongPtr(child, GWLP_HWNDPARENT, (LONG_PTR)parent);
+  mixar_placement_dirty.store(true, std::memory_order_relaxed);
   s_child_windows.insert(child);
   mixar_install_parent_hook(child, parent, MIXAR_TRACK_CENTRE_BOTTOM, phys_margin, 0, 0);
 
@@ -4220,6 +4248,7 @@ extern "C" void Mixar_WindowAnchorAtParentOffset(void *child_handle,
   int dy = (int)(offset_y * scale);
 
   SetWindowLongPtr(child, GWLP_HWNDPARENT, (LONG_PTR)parent);
+  mixar_placement_dirty.store(true, std::memory_order_relaxed);
   s_child_windows.insert(child);
   mixar_install_parent_hook(child, parent, MIXAR_TRACK_RELATIVE_OFFSET, 0, dx, dy);
 

@@ -232,7 +232,7 @@ def test_image_preview_is_a_downscaled_jpeg(folder):
 
 def test_send_stamps_folder_context_and_the_socket_routes_the_rpc():
     transport = (CHAT / "core/turn_transport.py").read_text()
-    assert "folders.folder_context_for_send(scene, payload['session_id'])" in transport
+    assert "folders.folder_context_for_send(selected, payload['session_id'])" in transport
     dispatch = (CHAT / "core/socket_dispatch.py").read_text()
     assert "method.startswith(CONTEXT_FOLDER_RPC_PREFIX)" in dispatch
     handshake = (CHAT / "core/socket_connection.py").read_text()

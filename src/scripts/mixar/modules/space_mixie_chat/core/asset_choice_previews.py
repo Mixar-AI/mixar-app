@@ -177,13 +177,8 @@ def _assign_image(scene_name, bubble_id, action_value, image_name):
 
 
 def _redraw_chat_regions():
-    wm = bpy.context.window_manager
-    if not wm:
-        return
-    for window in wm.windows:
-        for area in window.screen.areas:
-            if area.type in {'AGENT_BUBBLE'}:
-                area.tag_redraw()
+    from mixar.modules.common.utils.platform_utils import tag_islands
+    tag_islands(bpy.context.window_manager)
 
 
 def _resolve_blend_path(candidate):

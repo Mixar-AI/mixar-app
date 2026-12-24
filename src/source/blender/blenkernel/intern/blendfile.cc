@@ -31,6 +31,7 @@
 #include "BLI_string.hh"
 #include "BLI_string_utf8.hh"
 #include "BLI_system.hh"
+#include "BLI_mixar_open_profile.hh"
 #include "BLI_time.hh"
 #include "BLI_utildefines.hh"
 #include "BLI_vector.hh"
@@ -58,6 +59,7 @@
 #include "BKE_library.hh"
 #include "BKE_main.hh"
 #include "BKE_main_idmap.hh"
+#include "BKE_main_invariants.hh"
 #include "BKE_main_namemap.hh"
 #include "BKE_preferences.h"
 #include "BKE_report.hh"
@@ -66,6 +68,7 @@
 #include "BKE_studiolight.h"
 #include "BKE_undo_system.hh"
 #include "BKE_undo_tabs.hh"
+#include "BKE_undo_profile.hh"
 #include "BKE_workspace.hh"
 
 #include "BLO_read_write.hh"
@@ -911,6 +914,46 @@ static void wm_data_consistency_ensure(wmWindowManager *curwm,
   }
 }
 
+/* No Main replacement on a value patch or a staged batch. Reestablish
+ * the undo boundary before any editor or post-handler can push again. */
+void BKE_undo_tabs_finish_live_restore(bContext *C, Main *bmain, const bool batch)
+{
+  bmain->is_memfile_undo_written = false;
+  bmain->recovered = (G.fileflags & G_FILE_RECOVER_READ) != 0;
+  STRNCPY(G.filepath_last_blend, bmain->filepath);
+  if (batch) {
+    /* The batch requires exactly one scene and one view layer. A value
+     * patch proves unchanged camera, layer membership and local-view bits. */
+    Scene *scene = bmain->scenes.first();
+    wm_data_consistency_ensure(CTX_wm_manager(C), scene, scene->view_layers.first());
+    IMB_colormanagement_check_file_config(bmain);
+  }
+  if (bScreen *screen = CTX_wm_screen(C)) {
+    BKE_screen_gizmo_tag_refresh(screen);
+  }
+}
+
+/* Even an empty override resync builds Main relations three times, creates
+ * and deletes a collection, and searches for unused linked data. Existing
+ * residual collections and pending remaps have observable cleanup semantics. */
+static bool mixar_needs_override_resync(Main *bmain)
+{
+  if (!bmain->libraries.is_empty()) {
+    return true;
+  }
+  ID *id;
+  FOREACH_MAIN_ID_BEGIN (bmain, id) {
+    if (ID_IS_LINKED(id) || id->override_library || ID_IS_OVERRIDE_LIBRARY(id) || id->newid ||
+        (id->tag & ID_TAG_MISSING) ||
+        (GS(id->name) == ID_GR && STREQ(id->name + 2, "OVERRIDE_RESYNC_LEFTOVERS")))
+    {
+      return true;
+    }
+  }
+  FOREACH_MAIN_ID_END;
+  return false;
+}
+
 /**
  * This function runs after loading blend-file data and is responsible
  * for setting up the context (the active view-layer, scene & work-space).
@@ -930,6 +973,7 @@ static void setup_app_data(bContext *C,
                            BlendFileReadReport *reports)
 {
   Main *bmain = G_MAIN;
+  mixar_open::Timer phase(mixar_open::Prepare, params->undo_direction == STEP_INVALID);
   const bool recover = (G.fileflags & G_FILE_RECOVER_READ) != 0;
   enum {
     LOAD_UI = 1,
@@ -987,6 +1031,7 @@ static void setup_app_data(bContext *C,
   reuse_data.old_bmain = bmain;
   reuse_data.wm_setup_data = wm_setup_data;
 
+  phase.next(mixar_open::Reuse);
   const bool reuse_editable_assets = mode != LOAD_UNDO && !params->is_factory_settings &&
                                      reuse_editable_asset_needed(&reuse_data);
 
@@ -1105,6 +1150,7 @@ static void setup_app_data(bContext *C,
 
   /* Apply remapping of ID pointers caused by re-using part of the data from the 'old' main into
    * the new one. */
+  phase.next(mixar_open::Remap);
   if (reuse_data.remapper != nullptr) {
     /* In undo case all "keeping old data" and remapping logic is now handled
      * in file reading code itself, so there should never be any remapping to do here. */
@@ -1173,7 +1219,11 @@ static void setup_app_data(bContext *C,
   const MainColorspace old_colorspace = bmain->colorspace;
 
   /* This frees the `old_bmain`. */
+  phase.next(mixar_open::FreeOld);
+  UndoProfile replace_phase(mode == LOAD_UNDO);
   BKE_blender_globals_main_replace(bfd->main);
+  replace_phase.mark("main_replace");
+  phase.next(mixar_open::AfterSetup);
   bmain = G_MAIN;
   bfd->main = nullptr;
   CTX_data_main_set(C, bmain);
@@ -1241,6 +1291,7 @@ static void setup_app_data(bContext *C,
   /* Set the loaded .blend file path for crash recovery. */
   STRNCPY(G.filepath_last_blend, bmain->filepath);
 
+  phase.next(mixar_open::Background);
   /* Base-flags, groups, make depsgraph, etc. */
   /* first handle case if other windows have different scenes visible. */
   if (mode == LOAD_UI) {
@@ -1262,7 +1313,9 @@ static void setup_app_data(bContext *C,
   }
   IMB_colormanagement_check_file_config(bmain);
 
+  UndoProfile restore_phase(mode == LOAD_UNDO);
   BKE_scene_set_background(bmain, curscene);
+  restore_phase.mark("scene_background");
 
   if (mode != LOAD_UNDO) {
     /* TODO(@sergey): Can this be also move above? */
@@ -1271,24 +1324,47 @@ static void setup_app_data(bContext *C,
 
   /* Both undo and regular file loading can perform some fairly complex ID manipulation, simpler
    * and safer to fully redo reference-counting. This is a relatively cheap process anyway. */
-  BKE_main_id_refcount_recompute(bmain, false);
+  phase.next(mixar_open::Refcounts);
+  if (mode == LOAD_UNDO && BKE_undo_tabs_partial_active() &&
+      BKE_undo_tabs_partial_tab() != UNDO_TAB_DOCUMENT && !bmain->relations &&
+      !BKE_undo_tabs_reference_reader()) {
+    BKE_undo_tabs_restore_users(bmain);
+  }
+  else {
+    BKE_main_id_refcount_recompute(bmain, false);
+  }
+  restore_phase.mark("users");
 
   BLI_assert(BKE_main_namemap_validate(*bmain));
 
+  phase.next(mixar_open::Overrides);
   if (mode != LOAD_UNDO && liboverride::is_auto_resync_enabled()) {
     reports->duration.lib_overrides_resync = BLI_time_now_seconds();
 
-    /* Null hierarchy roots are never expected here for regular liboverrides. Attempt to fix them
-     * so that resync can perform as best as possible, and report them as errors. */
-    BKE_lib_override_library_main_hierarchy_root_ensure(
-        bmain, ONLY_PROCESS_NULL_ROOT_POINTERS | REPORT_NULL_ROOT_POINTERS, reports->reports);
+    if (mixar_needs_override_resync(bmain)) {
+      /* Null hierarchy roots are never expected here for regular liboverrides. Attempt to fix them
+       * so that resync can perform as best as possible, and report them as errors. */
+      BKE_lib_override_library_main_hierarchy_root_ensure(
+          bmain, ONLY_PROCESS_NULL_ROOT_POINTERS | REPORT_NULL_ROOT_POINTERS, reports->reports);
 
-    BKE_lib_override_library_main_resync(
-        bmain,
-        nullptr,
-        curscene,
-        bfd->cur_view_layer ? bfd->cur_view_layer : BKE_view_layer_default_view(curscene),
-        reports);
+      BKE_lib_override_library_main_resync(
+          bmain,
+          nullptr,
+          curscene,
+          bfd->cur_view_layer ? bfd->cur_view_layer : BKE_view_layer_default_view(curscene),
+          reports);
+    }
+    else {
+      /* Preserve collection/base repair, name-map cleanup and the invariants
+       * barrier even with no references to resync or missing IDs to delete.
+       * The shared operations pass below still ensures poses and view layers. */
+      BKE_main_relations_free(bmain);
+      BKE_main_id_tag_all(bmain, ID_TAG_DOIT, false);
+      BKE_main_collection_sync_remap(bmain);
+      BKE_main_namemap_destroy(&bmain->name_map_global);
+      BKE_main_ensure_invariants(*bmain);
+      BKE_main_id_tag_all(bmain, ID_TAG_DOIT, false);
+    }
 
     reports->duration.lib_overrides_resync = BLI_time_now_seconds() -
                                              reports->duration.lib_overrides_resync;
@@ -1297,6 +1373,7 @@ static void setup_app_data(bContext *C,
     BKE_lib_override_library_main_operations_create(bmain, true, nullptr);
   }
 
+  phase.finish();
   /* Now that liboverrides have been resynced and 'irrelevant' missing linked IDs has been removed,
    * report actual missing linked data. */
   if (mode != LOAD_UNDO) {
@@ -1368,6 +1445,7 @@ void BKE_blendfile_read_setup_readfile(bContext *C,
                                        const bool startup_update_defaults,
                                        const char *startup_app_template)
 {
+  mixar_open::Timer setup_timer(mixar_open::Setup, params->undo_direction == STEP_INVALID);
   if (bfd->main->is_read_invalid) {
     BKE_reports_prepend(reports->reports,
                         "File could not be read, critical data corruption detected");
@@ -1403,6 +1481,8 @@ BlendFileData *BKE_blendfile_read(const char *filepath,
     CLOG_INFO_NOCHECK(&LOG_BLEND, "Read mixar: \"%s\"", filepath);
   }
 
+  mixar_open::Timer read_timer(mixar_open::Read);
+  mixar_open::DocumentRead document(!params->is_startup && params->undo_direction == STEP_INVALID);
   BlendFileData *bfd = BLO_read_from_file(filepath, eBLOReadSkip(params->skip_flags), reports);
   if (bfd && bfd->main->is_read_invalid) {
     BLO_blendfiledata_free(bfd);

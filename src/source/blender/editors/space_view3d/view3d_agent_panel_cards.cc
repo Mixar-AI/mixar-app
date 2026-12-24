@@ -230,10 +230,13 @@ static void agent_panel_region_cursor(wmWindow *win, ScrArea * /*area*/, ARegion
   if (!runtime) { return; }
   const int mouse[2] = {win->runtime->eventstate->xy[0] - region->winrct.xmin,
                         win->runtime->eventstate->xy[1] - region->winrct.ymin};
-  const AgentPanelHit hit = view3d_agent_panel_hit_test(runtime, mouse, nullptr);
+  int card = -1;
+  const AgentPanelHit hit = view3d_agent_panel_hit_test(runtime, mouse, &card);
   const bool control = ELEM(hit, AgentPanelHit::Eye, AgentPanelHit::Action, AgentPanelHit::Chevron);
   WM_cursor_set(win, control ? WM_CURSOR_HAND : WM_CURSOR_DEFAULT);
-  ED_region_tag_redraw(region);
+  if (hit != runtime->painted_hover || card != runtime->painted_card) {
+    ED_region_tag_redraw(region);
+  }
 }
 
 void view3d_agent_panel_region_register(SpaceType *st)

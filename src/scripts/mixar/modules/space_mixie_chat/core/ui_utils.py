@@ -51,10 +51,8 @@ def _sync_bubble_attachment_size(force_attachment_height=False):
 def _tag_chat_and_bubble_areas():
     """Tag all MIXIE_CHAT and AGENT_BUBBLE areas for redraw."""
     try:
-        for window in bpy.context.window_manager.windows:
-            for area in window.screen.areas:
-                if area.type in {'AGENT_BUBBLE'}:
-                    area.tag_redraw()
+        from mixar.modules.common.utils.platform_utils import tag_islands
+        tag_islands(bpy.context.window_manager)
     except Exception:
         pass
 
@@ -128,13 +126,8 @@ def redraw_chat_areas():
     Safe to call from any context (timers, operators, callbacks).
     Uses window_manager.windows to handle multi-window setups.
     """
+    _tag_chat_and_bubble_areas()
     try:
-        for window in bpy.context.window_manager.windows:
-            for area in window.screen.areas:
-                if area.type in {'AGENT_BUBBLE'}:
-                    area.tag_redraw()
-                    for region in area.regions:
-                        region.tag_redraw()
         sync_bubble_attachment_size_deferred()
     except Exception:
         pass

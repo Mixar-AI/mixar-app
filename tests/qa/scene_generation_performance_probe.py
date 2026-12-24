@@ -14,6 +14,9 @@ from pathlib import Path
 
 import bpy
 
+from mixar.modules.common.agent_execution import scene_cost
+from mixar.modules.operation_history.core import capture_service
+from mixar.modules.space_mixie_chat.core import executor as scripts
 from mixar.modules.space_mixie_chat.core import main_thread_executor as mt
 from mixar.modules.space_mixie_chat.core.executor import ScriptExecutor
 
@@ -23,6 +26,8 @@ STACKS = open(ROOT / 'scene-performance-stacks.txt', 'a', buffering=1)
 SEQ = 0
 LAST_TICK = time.monotonic()
 LAST_LOG = 0
+PHASE_STACK = []
+EXCLUSIVE = None
 
 
 def record(kind, **data):
@@ -34,18 +39,41 @@ def wrap(owner, name):
 
     @functools.wraps(original)
     def timed(*args, **kwargs):
+        sample = EXCLUSIVE
         start = time.monotonic()
+        PHASE_STACK.append(0.0)
         try:
             return original(*args, **kwargs)
         finally:
-            record('phase', phase=name, seconds=time.monotonic() - start)
+            seconds = time.monotonic() - start
+            own = seconds - PHASE_STACK.pop()
+            if PHASE_STACK:
+                PHASE_STACK[-1] += seconds
+            if sample is None:
+                record('phase', phase=name, seconds=seconds)
+            else:
+                # No file writes inside the timed script. Both scene captures
+                # accumulate under one label, excluding nested phase time.
+                sample[name] = sample.get(name, 0.0) + own
 
     setattr(owner, name, timed)
 
 
+# Snapshot and diff timings are nested inside script_snapshot and script_changes.
+# Keep the old labels for back-to-back runs with a pre-native Python overlay.
+for phase in ('parse_checked', 'script_snapshot', 'script_changes', 'snapshot_mesh_sizes',
+              'exec_with_time_limit', 'repair_changed_meshes', 'restore_original_materials',
+              'refresh_edit_meshes', 'snapshot_collection_iterations', 'guard_mesh_conversions',
+              'make_sandboxed_bpy', 'get_safe_builtins'):
+    if hasattr(scripts, phase):
+        wrap(scripts, phase)
+wrap(scene_cost, 'scene_geometry_cost')
+for phase in ('_prime_scene_baseline', '_capture_scene'):
+    wrap(capture_service, phase)
 for phase in ('route_request', 'restore_after', 'archive_history'):
     wrap(mt, phase)
-for phase in ('_capture_scene_state', '_push_undo_checkpoint', '_detect_changes'):
+for phase in ('_capture_scene_state', '_push_undo_checkpoint', '_detect_changes',
+              '_snapshot_handlers', '_cleanup_handlers'):
     wrap(ScriptExecutor, phase)
 
 original_execute = ScriptExecutor.execute
@@ -53,17 +81,26 @@ original_execute = ScriptExecutor.execute
 
 @functools.wraps(original_execute)
 def execute(self, script, *args, **kwargs):
-    global SEQ
+    global SEQ, EXCLUSIVE
     SEQ += 1
     seq = SEQ
     (ROOT / f'performance-script-{seq:04}.py').write_text(script)
     record('script_start', seq=seq, info=mt.get_inflight_script(),
            objects=len(bpy.data.objects))
+    previous = EXCLUSIVE
+    EXCLUSIVE = {}
     start = time.monotonic()
     try:
         return original_execute(self, script, *args, **kwargs)
     finally:
-        record('script_end', seq=seq, seconds=time.monotonic() - start,
+        elapsed = time.monotonic() - start
+        sample, EXCLUSIVE = EXCLUSIVE, previous
+        sample["other"] = elapsed - sum(sample.values())
+        for key, value in sample.items():
+            record('phase', seq=seq, phase=key, seconds=value, exclusive=True)
+        record('script_end', seq=seq, seconds=elapsed,
+               non_undo_ms=1000 * (elapsed - sample.get('_push_undo_checkpoint', 0.0)),
+               exclusive_ms={key: round(1000 * value, 3) for key, value in sample.items()},
                objects=len(bpy.data.objects))
 
 

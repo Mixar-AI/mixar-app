@@ -31,6 +31,11 @@
 #include "DEG_depsgraph.hh"
 #include "DEG_depsgraph_query.hh"
 
+/* MIXAR sparse evaluation begin */
+#include <algorithm>
+#include "intern/depsgraph_registry.hh"
+#include "intern/node/deg_node_time.hh"
+/* MIXAR sparse evaluation end */
 #include "intern/depsgraph.hh"
 #include "intern/node/deg_node_id.hh"
 
@@ -385,84 +390,9 @@ void DEG_iterator_objects_end(BLI_Iterator *iter)
   }
 }
 
-/* ************************ DEG ID ITERATOR ********************* */
-
-static void DEG_iterator_ids_step(BLI_Iterator *iter, deg::IDNode *id_node, bool only_updated)
-{
-  ID *id_cow = id_node->id_cow;
-
-  /* Use the build time visibility so that the ID is not appearing/disappearing throughout
-   * animation export.
-   * When the dependency graph is asked for updates report all IDs, as the user of those updates
-   * might need to react to updates coming from IDs which do change visibility throughout the
-   * life-time of the graph. */
-  if (!only_updated && !id_node->is_visible_on_build) {
-    iter->skip = true;
-    return;
-  }
-
-  if (only_updated && !(id_cow->recalc & ID_RECALC_ALL)) {
-    /* Node-tree is considered part of the data-block. */
-    bNodeTree *ntree = bke::node_tree_from_id(id_cow);
-    if (ntree == nullptr) {
-      iter->skip = true;
-      return;
-    }
-    if ((ntree->id.recalc & ID_RECALC_NTREE_OUTPUT) == 0) {
-      iter->skip = true;
-      return;
-    }
-  }
-
-  iter->current = id_cow;
-  iter->skip = false;
-}
-
-void DEG_iterator_ids_begin(BLI_Iterator *iter, DEGIDIterData *data)
-{
-  Depsgraph *depsgraph = data->graph;
-  deg::Depsgraph *deg_graph = reinterpret_cast<deg::Depsgraph *>(depsgraph);
-  const size_t num_id_nodes = deg_graph->id_nodes.size();
-
-  iter->data = data;
-
-  if ((num_id_nodes == 0) || (data->only_updated && !DEG_id_type_any_updated(depsgraph))) {
-    iter->valid = false;
-    return;
-  }
-
-  data->id_node_index = 0;
-  data->num_id_nodes = num_id_nodes;
-
-  deg::IDNode *id_node = deg_graph->id_nodes[data->id_node_index];
-  DEG_iterator_ids_step(iter, id_node, data->only_updated);
-
-  if (iter->skip) {
-    DEG_iterator_ids_next(iter);
-  }
-}
-
-void DEG_iterator_ids_next(BLI_Iterator *iter)
-{
-  DEGIDIterData *data = static_cast<DEGIDIterData *>(iter->data);
-  Depsgraph *depsgraph = data->graph;
-  deg::Depsgraph *deg_graph = reinterpret_cast<deg::Depsgraph *>(depsgraph);
-
-  do {
-    iter->skip = false;
-
-    ++data->id_node_index;
-    if (data->id_node_index == data->num_id_nodes) {
-      iter->valid = false;
-      return;
-    }
-
-    deg::IDNode *id_node = deg_graph->id_nodes[data->id_node_index];
-    DEG_iterator_ids_step(iter, id_node, data->only_updated);
-  } while (iter->skip);
-}
-
-void DEG_iterator_ids_end(BLI_Iterator * /*iter*/) {}
+/* MIXAR sparse evaluation begin. Upstream split at function boundaries. */
+#include "depsgraph_query_ids.inc"
+/* MIXAR sparse evaluation end */
 
 bool DEG_iterator_object_is_visible(eEvaluationMode eval_mode, const Object *ob)
 {

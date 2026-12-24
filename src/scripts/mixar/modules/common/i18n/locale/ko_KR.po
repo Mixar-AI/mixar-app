@@ -6518,9 +6518,6 @@ msgstr "정제 마스크와 가이드 마스크가 모두 필요합니다"
 msgid "SAM3 result does not overlap the original lasso"
 msgstr "SAM3 결과가 원래 올가미와 겹치지 않습니다"
 
-msgid "Mask Result"
-msgstr ""
-
 msgid "Cannot decode media preview"
 msgstr "미디어 미리보기를 디코딩할 수 없습니다"
 
@@ -6851,6 +6848,12 @@ msgstr "다듬기 실패 — 크레딧은 사용되지 않았습니다. 다시 �
 msgid "Prompt refinement failed"
 msgstr "프롬프트 다듬기 실패"
 
+msgid "OK"
+msgstr "OK"
+
+msgid "Failed after {attempts} attempts: {message}"
+msgstr "{attempts}회 시도 후 실패: {message}"
+
 msgid "Label extraction failed"
 msgstr "레이블 추출 실패"
 
@@ -6904,12 +6907,6 @@ msgstr "알 수 없는 오류"
 
 msgid "Job failed: {error}"
 msgstr "작업 실패: {error}"
-
-msgid "OK"
-msgstr "OK"
-
-msgid "Failed after {attempts} attempts: {message}"
-msgstr "{attempts}회 시도 후 실패: {message}"
 
 msgid "No completed SceneGen objects were returned"
 msgstr "완료된 SceneGen 오브젝트가 반환되지 않았습니다"
@@ -14864,6 +14861,12 @@ msgstr ""
 msgid "Relative Path:"
 msgstr "상대 경로:"
 
+msgid "Use {name}"
+msgstr "{name} 사용"
+
+msgid "No Images"
+msgstr "이미지 없음"
+
 msgid "Open Image to Override Channel"
 msgstr "이미지를 열어 채널 오버라이드"
 
@@ -18984,12 +18987,6 @@ msgstr "UDIM 아틀라스 세그먼트 이름"
 msgid "Name of UDIM Atlas"
 msgstr "UDIM 아틀라스 이름"
 
-msgid "No Images"
-msgstr "이미지 없음"
-
-msgid "Use {name}"
-msgstr "{name} 사용"
-
 msgid "Brush Texture Generation"
 msgstr "브러시 텍스처 생성"
 
@@ -20832,6 +20829,18 @@ msgstr "{count}일 전"
 msgid "Untitled chat"
 msgstr "제목 없는 채팅"
 
+msgid "Checkpoints"
+msgstr "체크포인트"
+
+msgid "No checkpoint was saved for this turn. You won’t be able to revert it."
+msgstr ""
+
+msgid "Message not sent"
+msgstr "메시지를 보내지 못함"
+
+msgid "Failed to send message"
+msgstr "메시지를 보내지 못했습니다"
+
 msgid "Scene restored, but the conversation could not be rewound: {error}. The agent may still remember the undone turns."
 msgstr "씬은 복원되었지만 대화를 되감을 수 없습니다: {error}. 에이전트가 취소된 턴을 여전히 기억할 수 있습니다."
 
@@ -20861,9 +20870,6 @@ msgstr "에이전트가 연결되지 않았습니다"
 
 msgid "Failed to send input"
 msgstr "입력을 보내지 못했습니다"
-
-msgid "Failed to send message"
-msgstr "메시지를 보내지 못했습니다"
 
 msgid "I created “{scene}”. You can open it from Scene tabs."
 msgstr ""
@@ -21908,9 +21914,6 @@ msgstr "이 턴을 다시 적용할까요?"
 
 msgid "Reapply turns {first}–{last}?"
 msgstr "턴 {first}–{last}을(를) 다시 적용할까요?"
-
-msgid "Checkpoints"
-msgstr "체크포인트"
 
 msgid "Revert or reapply turns of this chat"
 msgstr "이 채팅의 턴을 되돌리거나 다시 적용합니다"
@@ -23024,9 +23027,6 @@ msgstr ""
 
 msgid "The message box is full ({kb} KB). Shorten the draft, or send it and continue in the next message."
 msgstr ""
-
-msgid "Message not sent"
-msgstr "메시지를 보내지 못함"
 
 msgid "Enter a render prompt. Mixie will use the current scene's depth as the guide."
 msgstr "렌더 프롬프트를 입력하세요. Mixie가 현재 씬의 깊이를 가이드로 사용합니다."
@@ -25608,9 +25608,6 @@ msgstr ""
 msgid "Storage did not return an ETag"
 msgstr ""
 
-msgid "Shader texture preparation timed out"
-msgstr ""
-
 msgid "Preparing shader textures ({done}/{total})…"
 msgstr ""
 
@@ -25630,6 +25627,21 @@ msgid "{material}: publishing {channel} requires a single UV map"
 msgstr ""
 
 msgid "{material}: required UV map is missing on {object}"
+msgstr ""
+
+msgid "Uploading…"
+msgstr ""
+
+msgid "Finalizing…"
+msgstr ""
+
+msgid "Publish to Web"
+msgstr ""
+
+msgid "Publish failed"
+msgstr ""
+
+msgid "Open in Browser"
 msgstr ""
 
 msgid "Reserving your scene link…"
@@ -25668,9 +25680,6 @@ msgstr ""
 msgid "Upload failed after {attempts} attempts"
 msgstr ""
 
-msgid "Publish to Web"
-msgstr ""
-
 msgid "Publish this scene as an explorable 3D website with a shareable link"
 msgstr ""
 
@@ -25701,9 +25710,6 @@ msgstr ""
 msgid "Link copied to clipboard"
 msgstr ""
 
-msgid "Open in Browser"
-msgstr ""
-
 msgid "Open this scene's 3D website in your browser"
 msgstr ""
 
@@ -25717,12 +25723,6 @@ msgid "Scene unpublished"
 msgstr ""
 
 msgid "Dismiss the publish outcome"
-msgstr ""
-
-msgid "Uploading…"
-msgstr ""
-
-msgid "Finalizing…"
 msgstr ""
 
 msgid "Publish unavailable"
@@ -25747,9 +25747,6 @@ msgid "explorable 3D website of this scene."
 msgstr ""
 
 msgid "Publish cancelled"
-msgstr ""
-
-msgid "Publish failed"
 msgstr ""
 
 msgid "Live · v{revision}"
@@ -26328,6 +26325,9 @@ msgstr ""
 msgid "File saved by newer Mixar version (%d.%d), some data may be lost"
 msgstr "최신 Mixar 버전(%d.%d)에서 저장된 파일이므로 일부 데이터가 손실될 수 있습니다"
 
+msgid "could not decode the undo step"
+msgstr ""
+
 msgid "nothing to undo in this tab"
 msgstr ""
 
@@ -26343,6 +26343,12 @@ msgstr ""
 msgid "the walk did not reach that step"
 msgstr ""
 
+msgid "could not open the undo step"
+msgstr ""
+
+msgid "a datablock that step edited no longer exists"
+msgstr ""
+
 msgid "another tab changed it since that step"
 msgstr ""
 
@@ -26350,6 +26356,12 @@ msgid "another tab has taken back its own change to it"
 msgstr ""
 
 msgid "this tab made it after that step and another tab uses it now"
+msgstr ""
+
+msgid "'{name}' is shared between tabs"
+msgstr ""
+
+msgid "'{name}' belongs to another tab"
 msgstr ""
 
 msgid "that step was recorded while per-tab undo was off (Edit > Undo Whole Document walks every tab)"
@@ -26374,15 +26386,6 @@ msgid "{name} ({why})"
 msgstr ""
 
 msgid "shared with another tab: {names} (Edit > Undo Whole Document walks every tab)"
-msgstr ""
-
-msgid "a datablock that step edited no longer exists"
-msgstr ""
-
-msgid "'{name}' is shared between tabs"
-msgstr ""
-
-msgid "'{name}' belongs to another tab"
 msgstr ""
 
 msgid "The file was saved by a newer version, open it with Mixar %s or later"
@@ -26411,6 +26414,9 @@ msgstr "라이브러리 '%s'은(는) 이후 버전의 Mixar에서 생성되었�
 
 msgid "LIB: Data refers to main .mixar file: '%s' from %s"
 msgstr "LIB: 데이터가 메인 .mixar 파일을 참조합니다: '%s' (%s에서)"
+
+msgid "Failed to compile EEVEE engine shaders"
+msgstr ""
 
 msgid "Welcome, %s !"
 msgstr "%s 님, 환영합니다!"
@@ -28893,6 +28899,9 @@ msgstr ""
 msgid "Undo waits for the render or bake running in '{tab}' (undoing now would cancel it)"
 msgstr ""
 
+msgid "Could not restore the undo step"
+msgstr ""
+
 msgid "Unavailable while this tab's agent works"
 msgstr ""
 
@@ -28908,10 +28917,148 @@ msgstr ""
 msgid "Step the whole document back one step, every tab at once, as the classic undo did (the Undo entry walks only this tab)"
 msgstr ""
 
+msgid "Could not save the undo step"
+msgstr ""
+
 msgid "Image '%s' is not a movie"
 msgstr ""
 
 msgid "Image '%s' failed to decode movie frame %d"
+msgstr ""
+
+msgid "Layer Collection"
+msgstr ""
+
+msgid "Layer collection"
+msgstr ""
+
+msgid "Collection this layer collection is wrapping"
+msgstr ""
+
+msgid "Name of this layer collection (same as its collection one)"
+msgstr ""
+
+msgid "Children"
+msgstr ""
+
+msgid "Layer collection children"
+msgstr ""
+
+msgid "rna_LayerCollection_children_lookupint"
+msgstr ""
+
+msgid "rna_LayerCollection_children_lookupstring"
+msgstr ""
+
+msgid "Exclude from View Layer"
+msgstr ""
+
+msgid "Exclude from view layer"
+msgstr ""
+
+msgid "Holdout"
+msgstr ""
+
+msgid "Mask out objects in collection from view layer"
+msgstr ""
+
+msgid "Indirect Only"
+msgstr ""
+
+msgid "Objects in collection only contribute indirectly (through shadows and reflections) in the view layer"
+msgstr ""
+
+msgid "Hide in Viewport"
+msgstr ""
+
+msgid "Temporarily hide in viewport"
+msgstr ""
+
+msgid "Whether this collection is visible for the view layer, take into account the collection parent"
+msgstr ""
+
+msgid "Layer Objects"
+msgstr ""
+
+msgid "Collections of objects"
+msgstr ""
+
+msgid "Active object for this layer"
+msgstr ""
+
+msgid "rna_iterator_listbase_end"
+msgstr ""
+
+msgid "rna_ViewLayer_objects_get"
+msgstr ""
+
+msgid "All the selected objects of this layer"
+msgstr ""
+
+msgid "Object Base"
+msgstr ""
+
+msgid "An object instance in a View Layer (currently never exposed in Python API)"
+msgstr ""
+
+msgid "Object this base links to"
+msgstr ""
+
+msgid "Object base selection state"
+msgstr ""
+
+msgid "View layer"
+msgstr ""
+
+msgid "Root of collections hierarchy of this view layer, its 'collection' pointer property is the same as the scene's master collection"
+msgstr ""
+
+msgid "Active Layer Collection"
+msgstr ""
+
+msgid "Active layer collection in this view layer's hierarchy"
+msgstr ""
+
+msgid "Objects"
+msgstr ""
+
+msgid "All the objects in this layer"
+msgstr ""
+
+msgid "Enable or disable rendering of this View Layer"
+msgstr ""
+
+msgid "Has export collections"
+msgstr ""
+
+msgid "At least one Collection in this View Layer has an exporter"
+msgstr ""
+
+msgid "Freestyle"
+msgstr ""
+
+msgid "Render stylized strokes in this Layer"
+msgstr ""
+
+msgid "Freestyle Settings"
+msgstr ""
+
+msgid "Grease Pencil"
+msgstr ""
+
+msgid "Deliver Grease Pencil render result in a separate pass"
+msgstr ""
+
+msgid "Dependency Graph"
+msgstr ""
+
+msgid "Dependencies in the scene data"
+msgstr ""
+
+msgid "Viewport does not belong to an active window"
+msgstr ""
+
+msgid "Viewport has no active scene or view layer"
 msgstr ""
 
 msgid "Card drawing requires the active region's draw callback"
@@ -30183,7 +30330,25 @@ msgstr "둥근 UI 요소의 모서리 반경"
 msgid "Mixie Chat"
 msgstr "Mixie 채팅"
 
+msgid "KeyMapItem not found in KeyMap '%s'"
+msgstr ""
+
+msgid "KeyMap not found in KeyConfig '%s'"
+msgstr ""
+
+msgid "KeyConfig not found, it cannot be removed"
+msgstr ""
+
 msgid "context \"window\" has no event state (popups need an interactive window)"
+msgstr ""
+
+msgid "KeyConfig has been removed, this reference is no longer valid"
+msgstr ""
+
+msgid "KeyMap has been removed, this reference is no longer valid"
+msgstr ""
+
+msgid "KeyMapItem has been removed, this reference is no longer valid"
 msgstr ""
 
 msgid "Double-click injection requires event simulation"
@@ -30197,6 +30362,12 @@ msgstr "드롭 경로는 비어 있지 않은 문자열이어야 합니다"
 
 msgid "Drop paths must be a nonempty JSON array"
 msgstr "드롭 경로는 비어 있지 않은 JSON 배열이어야 합니다"
+
+msgid "Draw Retention Statistics"
+msgstr ""
+
+msgid "Viewport sync counters as JSON"
+msgstr ""
 
 msgid "QA UI Dump"
 msgstr "QA UI 덤프"
@@ -30246,10 +30417,13 @@ msgstr ""
 msgid "UI text events require one UTF-8 character"
 msgstr ""
 
+msgid "Unable to read the frame"
+msgstr ""
+
 msgid "Wait for the window resize to finish"
 msgstr ""
 
-msgid "Unable to read window frame"
+msgid "The context's region is in another window"
 msgstr ""
 
 msgid "QA frame capture requires --enable-event-simulate"
@@ -30284,6 +30458,9 @@ msgstr "Mixar 파일을 저장할 수 없습니다. 경로 \"%s\"에 쓸 수 없
 
 msgid "Cannot save mixar file, path \"%s\" is a directory"
 msgstr "Mixar 파일을 저장할 수 없습니다. 경로 \"%s\"은(는) 디렉터리입니다"
+
+msgid "Failed to write blendfile"
+msgstr ""
 
 msgid "Mixar will start next time as it is now."
 msgstr "Mixar는 다음에 현재 상태 그대로 시작됩니다."
@@ -30377,3 +30554,6 @@ msgstr "최신 macOS 버전으로 업그레이드하면 Mixar 지원이 향상�
 msgctxt "WindowManager"
 msgid "Mixar will now close."
 msgstr "Mixar가 이제 종료됩니다."
+
+msgid "Could not save new paint for image '%s'"
+msgstr ""

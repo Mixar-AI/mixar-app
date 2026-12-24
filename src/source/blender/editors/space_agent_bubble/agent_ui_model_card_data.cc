@@ -201,22 +201,30 @@ bool refresh(bContext *C, State &state, const bool force)
   const std::string tabs = wm_string(wm, src.tabs_prop);
   const std::string rows = wm_string(wm, src.rows_prop);
   bool gated = state.gated;
+  bool reason_changed = false;
   const double now = BLI_time_now_seconds();
   if (force || now - state.polled_at >= POLL_SECONDS) {
     wmOperatorType *ot = WM_operatortype_find(src.pick_op, true);
     gated = ot && !WM_operator_poll_context(C, ot, wm::OpCallContext::InvokeDefault);
     state.polled_at = now;
+    /* A save can finish while the running turn still disables the picker. */
+    const char *reason = !gated ? "" :
+                         wm_string(wm, src.state_prop) == "BUSY" ? IFACE_(src.gate_busy) :
+                                                                   IFACE_(src.gate_other);
+    reason_changed = state.gate_text != reason;
+    if (reason_changed) {
+      state.gate_text = reason;
+    }
   }
-  if (!force && tabs == state.raw_tabs && rows == state.raw_rows && gated == state.gated) {
+  if (!force && !reason_changed && tabs == state.raw_tabs && rows == state.raw_rows &&
+      gated == state.gated)
+  {
     return false;
   }
   state.raw_tabs = tabs;
   state.raw_rows = rows;
   state.source = wm_string(wm, src.current_prop);
   state.gated = gated;
-  state.gate_text = !gated ? "" :
-                    wm_string(wm, src.state_prop) == "BUSY" ? IFACE_(src.gate_busy) :
-                                                               IFACE_(src.gate_other);
   state.tabs.clear();
   for (const std::string &rec : split(tabs, RS)) {
     const std::vector<std::string> f = split(rec, FS);
