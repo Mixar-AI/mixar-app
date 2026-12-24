@@ -57,7 +57,7 @@ struct UndoTabReuse {
   bool brush = false, observe = false, local_reader = false;
   size_t scene_capacity = 0;
   bool adjacent = false;
-  Set<uint32_t> unpushed, clean_meshes;
+  Set<uint32_t> equal_ids, clean_meshes;
   Vector<Base *> toggles;
   Base *active_base = nullptr;
   Set<uint32_t> selected;

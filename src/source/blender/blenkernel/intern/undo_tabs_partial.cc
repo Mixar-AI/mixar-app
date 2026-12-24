@@ -406,7 +406,8 @@ void BKE_undo_tabs_whole_document_begin()
 
 void BKE_undo_tabs_partial_end()
 {
-  if (g_partial.probe.chunks.first() || g_partial.probe.shared_storage) {
+  const MemFile &probe = g_partial.probe;
+  if (probe.probe_arena || probe.chunks.first() || probe.shared_storage) {
     UndoProfile profile;
     BLO_undo_release_live(&g_partial.probe, g_partial.headers);
     profile.mark("live_release");

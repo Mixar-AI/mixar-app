@@ -257,9 +257,12 @@ struct MoveComparison : RunComparison {
 
   Set<uint64_t> embedded;
 
-  bool matches(const UndoTabReuse::Runs &runs, int h, size_t scene_ids = 0)
+  bool matches(const UndoTabReuse::Runs &runs,
+               int h,
+               size_t scene_ids = 0,
+               const MemFile *target = nullptr)
   {
-    if (!load(runs, h, scene_ids) || !struct_is_id(blocks[0].sdna)) {
+    if (!load(runs, h, scene_ids, target) || !struct_is_id(blocks[0].sdna)) {
       return false;
     }
     for (const auto &block : blocks) {
@@ -438,7 +441,10 @@ static bool relocated_move(UndoTabReuse &reuse, uint32_t tab)
       }
       check.toggles = &reuse.toggles;
     }
-    if (!check.matches(pair, int(x - a.buf), uid == tab ? reuse.walk.entries.size() : 0)) {
+    const MemFile *target = (id->id_type() == ID_ME || id->id_type() == ID_IM) ? reuse.to : nullptr;
+    if (!check.matches(
+            pair, int(x - a.buf), uid == tab ? reuse.walk.entries.size() : 0, target))
+    {
       check.report_refusal();
       return false;
     }

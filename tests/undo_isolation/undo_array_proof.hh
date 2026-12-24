@@ -105,6 +105,45 @@ static void array_checks(int h, auto block)
   storage.size_by_address_id.add_overwrite(key, 16);
   storage.sharing_info_by_address_id.add_overwrite(key, {elements, nullptr});
   assert(!valid());
+
+  /* Omit only an intact raw payload borrowed from the pinned target.
+   * Check both ends of the range and the data after it. */
+  std::vector<char> payload(undo_encode::run_limit(), 0);
+  const size_t bytes = payload.size();
+  const uint64_t address = uint64_t(payload.data());
+  auto header = block(BLO_CODE_DATA, slots);
+  header.resize(size_t(h));
+  memcpy(header.data() + 8, &address, 8);
+  memcpy(header.data() + (h == 32 ? 16 : 4), &bytes, h == 32 ? 8 : 4);
+  auto first = block(ID_IM, image);
+  first.insert(first.end(), header.begin(), header.end());
+  auto last = block(BLO_CODE_DATA, slots);
+  auto end = last;
+  Chunk tail{nullptr, 89, last.data(), last.size()}, saved_tail{nullptr, 89, end.data(), end.size()};
+  Chunk second{&tail, 89, payload.data() + bytes / 2, bytes / 2};
+  Chunk saved_second{&saved_tail, 89, second.buf, second.size};
+  Chunk part{&second, 89, payload.data(), bytes / 2};
+  Chunk saved_part{&saved_second, 89, part.buf, part.size};
+  Chunk live{&part, 89, first.data(), first.size()};
+  Chunk stored{&saved_part, 89, first.data(), first.size()};
+  auto equal = [&] {
+    RunComparison run(ids);
+    return run.load({&live, &stored}, h, 0, &target) && run.x == run.y;
+  };
+  assert(!equal());
+  storage.sharing_info_by_address_id.add(address, {payload.data(), file.sharing_info});
+  storage.size_by_address_id.add(address, bytes - 1);
+  assert(!equal());
+  storage.size_by_address_id.add_overwrite(address, bytes);
+  assert(equal());
+  part.buf = second.buf;
+  assert(!equal());
+  part.buf = saved_part.buf;
+  second.buf = payload.data();
+  assert(!equal());
+  second.buf = saved_second.buf;
+  last.back() ^= 1;
+  assert(!equal());
 }
 
 static void clean_mesh_checks(int h, auto block)
@@ -136,7 +175,7 @@ static void clean_mesh_checks(int h, auto block)
     if (!identical) {
       reuse.changed.add(41, {&a, &b});
     }
-    undo_tabs_note_clean_meshes(reuse);
+    undo_tabs_note_equal_runs(reuse);
     return reuse.clean_meshes.contains(41);
   };
   assert(check(true, true) && check(true, false));

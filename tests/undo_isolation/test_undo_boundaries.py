@@ -483,3 +483,18 @@ int main(){
  }
 }
 """)
+
+
+def test_empty_probe_releases_arena(tmp_path):
+    source = (B / "blenkernel/intern/undo_tabs_partial.cc").read_text()
+    native(tmp_path, r"""
+#include <cassert>
+struct MemFile { struct { bool first() const {return false;} } chunks; bool shared_storage, probe_arena; };
+struct PartialState { MemFile probe{}; int headers{}; int *live_owners{}; } g_partial;
+struct UndoProfile { void mark(const char *) {} };
+int releases = 0;
+void BLO_undo_release_live(MemFile *file, int &) { assert(file->probe_arena); ++releases; }
+void BKE_undo_owner_map_free(int *) { assert(false); }
+""" + function(source, "void BKE_undo_tabs_partial_end()") + r"""
+int main() { g_partial.probe.probe_arena = true; BKE_undo_tabs_partial_end(); assert(releases == 1); }
+""")

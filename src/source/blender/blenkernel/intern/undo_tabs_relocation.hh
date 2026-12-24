@@ -81,7 +81,63 @@ struct RunComparison {
 
   explicit RunComparison(const DataPairs &ids) : ids(ids) {}
 
-  bool load(const UndoTabReuse::Runs &runs, int h, size_t scene_ids = 0)
+  /* A later owner can write a pinned array inline. Keep its header and key,
+   * but omit the payload from scratch only for identical whole chunks at the
+   * same offsets and an exact destination pin. Never omit typed data. */
+  bool compact(const IdStream &a, const IdStream &b, int h, const MemFile &target)
+  {
+    const auto *pins = target.shared_storage;
+    if (!pins || a.chunks.size() != b.chunks.size()) {
+      return false;
+    }
+    for (int64_t at = 0; at < a.size;) {
+      WrittenBlock p{};
+      if (!read_block(a, h, at, p)) {
+        return false;
+      }
+      const auto *pin = pins->sharing_info_by_address_id.lookup_ptr(p.old);
+      const bool shared = p.code == BLO_CODE_DATA && !p.sdna && p.nr == 1 && p.len > 128 * 1024 &&
+                          pin && pin->sharing_info && uint64_t(pin->data) == p.old &&
+                          pins->size_by_address_id.lookup_default(p.old, 0) == size_t(p.len);
+      const size_t start = x.size();
+      const size_t n = size_t(h) + (shared ? 0 : size_t(p.len));
+      if (n > undo_encode::run_limit() - start) {
+        return false;
+      }
+      x.resize(start + n);
+      y.resize(start + n);
+      if (!a.read(at, x.data() + start, int64_t(n)) || !b.read(at, y.data() + start, int64_t(n))) {
+        return false;
+      }
+      at = p.data_at + p.len;
+      if (shared) {
+        if (memcmp(x.data() + start, y.data() + start, n)) {
+          return false;
+        }
+        auto i = std::lower_bound(a.starts.begin(), a.starts.end(), p.data_at) - a.starts.begin();
+        for (int64_t pos = p.data_at; pos < at; ++i) {
+          if (i >= a.chunks.size() || a.starts.data()[i] != pos || b.starts.data()[i] != pos) {
+            return false;
+          }
+          const auto &left = *a.chunks.data()[i], &right = *b.chunks.data()[i];
+          if (left.buf != right.buf || left.size != right.size || left.size > size_t(at - pos)) {
+            return false;
+          }
+          pos += int64_t(left.size);
+        }
+        /* The compact streams retain an empty block for allocation pairing. */
+        for (char *header : {x.data() + start, y.data() + start}) {
+          memset(header + (h == 32 ? 16 : 4), 0, h == 32 ? 8 : 4);
+        }
+      }
+    }
+    return true;
+  }
+
+  bool load(const UndoTabReuse::Runs &runs,
+            int h,
+            size_t scene_ids = 0,
+            const MemFile *target = nullptr)
   {
     if (!runs.source || !runs.target || (h != 24 && h != 32) ||
         runs.source->id_session_uid != runs.target->id_session_uid)
@@ -91,26 +147,34 @@ struct RunComparison {
     const auto left = run_chunks(runs.source), right = run_chunks(runs.target);
     const IdStream a(left), b(right);
     /* Allow a Base and collection link per live ID. Keep other runs bounded. */
-    if (a.size != b.size || a.size < h || size_t(a.size) > undo_encode::run_limit(scene_ids)) {
+    if (a.size != b.size || a.size < h) {
       return false;
     }
-    x.resize(a.size);
-    y.resize(b.size);
-    if (!a.read(0, x.data(), a.size) || !b.read(0, y.data(), b.size)) {
-      return false;
+    if (size_t(a.size) > undo_encode::run_limit(scene_ids)) {
+      if (!target || !compact(a, b, h, *target)) {
+        return false;
+      }
     }
+    else {
+      x.resize(size_t(a.size));
+      y.resize(size_t(b.size));
+      if (!a.read(0, x.data(), a.size) || !b.read(0, y.data(), b.size)) {
+        return false;
+      }
+    }
+    const int64_t size = int64_t(x.size());
     /* Decode the flat copies once. Only the address can differ in a header. */
-    const int64_t estimate = a.size / 80;
+    const int64_t estimate = size / 80;
     if (estimate > 1024) {
       blocks.reserve(estimate);
       data.keys.reserve(estimate);
       data.targets.reserve(estimate);
     }
-    for (int64_t at = 0; at < a.size;) {
+    for (int64_t at = 0; at < size;) {
       WrittenBlock p{};
-      if (a.size - at < h || !decode_block(x.data() + at, a.size, h, at, p) ||
+      if (size - at < h || !decode_block(x.data() + at, size, h, at, p) ||
           memcmp(x.data() + at, y.data() + at, 8) ||
-          memcmp(x.data() + at + 16, y.data() + at + 16, h - 16) || !p.old || p.nr <= 0)
+          memcmp(x.data() + at + 16, y.data() + at + 16, size_t(h - 16)) || !p.old || p.nr <= 0)
       {
         return false;
       }
@@ -127,7 +191,7 @@ struct RunComparison {
       }
       else if (p.code != BLO_CODE_DATA || p.old == blocks[0].old ||
                saved == read_value<uint64_t>(y.data() + 8) ||
-               !data.add(p.old, saved, p.len ? p.len : 1))
+               !data.add(p.old, saved, p.len ? uint64_t(p.len) : 1))
       {
         return false;
       }

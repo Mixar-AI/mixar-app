@@ -85,13 +85,12 @@ struct RestoredRuns {
   }
 };
 
-/* The ordinary reader has already combined pending and directional flags,
- * pose exceptions and sync. Only adjacent steps of one scene have no
- * intervening push which could consume a different tab's component tags. */
+/* Recorded flags can omit silent edits even when another component was tagged.
+ * Only a proved equal live run can rely on the reader's directional flags. */
 UndoRereadTags BKE_undo_tabs_reread_tags(const ID &id)
 {
   const auto &reuse = g_partial.reuse;
-  if (!reuse.dictionary || reuse.mode_blocked || reuse.unpushed.contains(id.session_uid)) {
+  if (!reuse.equal_ids.contains(id.session_uid)) {
     return UndoRereadTags::Components;
   }
   if (id.id_type() == ID_ME && id.recalc == ID_RECALC_SYNC_TO_EVAL &&
@@ -100,7 +99,7 @@ UndoRereadTags BKE_undo_tabs_reread_tags(const ID &id)
     g_partial.mesh_caches.restore(id);
     return UndoRereadTags::IdenticalMesh;
   }
-  return reuse.adjacent ? UndoRereadTags::Directional : UndoRereadTags::Components;
+  return UndoRereadTags::Directional;
 }
 
 void undo_tabs_forget_reader_output()
