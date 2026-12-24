@@ -2709,6 +2709,15 @@ void RNA_property_boolean_set(PointerRNA *ptr, PropertyRNA *prop, bool value)
 {
   BLI_assert(RNA_property_type(prop) == PROP_BOOLEAN);
 
+  /* MIXAR: Constraint panel expansion controls relationship lines. It has no
+   * RNA update callback, including when written directly on an evaluated ID. */
+  if (ptr->owner_id && GS(ptr->owner_id->name) == ID_OB &&
+      STREQ(RNA_property_identifier(prop), "show_expanded") &&
+      RNA_struct_is_a(ptr->type, RNA_Constraint))
+  {
+    ++draw_retain::mutation;
+  }
+
   PropertyRNAOrID prop_rna_or_id;
   rna_property_rna_or_id_get(prop, ptr, &prop_rna_or_id);
   BLI_assert(!prop_rna_or_id.is_array);

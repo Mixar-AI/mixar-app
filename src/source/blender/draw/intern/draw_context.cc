@@ -58,8 +58,10 @@
 #include "BKE_volume.hh"
 
 #include "DNA_camera_types.h"
+#include "DNA_constraint_types.h"
 #include "DNA_light_types.h"
 #include "DNA_mesh_types.h"
+#include "DNA_modifier_types.h"
 #include "DNA_scene_types.h"
 #include "DNA_userdef_types.h"
 #include "DNA_view3d_types.h"
@@ -81,6 +83,8 @@
 #include "GPU_uniform_buffer.hh"
 #include "GPU_viewport.hh"
 
+#include "IMB_colormanagement.hh"
+
 #include "UI_resources.hh"
 #include "UI_view2d.hh"
 
@@ -90,6 +94,7 @@
 
 #include "DRW_render.hh"
 #include "draw_cache.hh"
+#include "draw_cache_extract.hh"
 #include "draw_color_management.hh"
 #include "draw_common_c.hh"
 #include "draw_context_private.hh"

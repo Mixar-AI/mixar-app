@@ -137,6 +137,13 @@ class Instance : public DrawEngine {
   void end_sync() final
   {
     if (auto *out = draw_retain::recording) {
+      /* MIXAR: Record stable pass choices, excluding per-sample lighting and jitter. */
+      out->shading.add(scene_state_.lighting_type);
+      out->shading.add(scene_state_.shading.color_type);
+      out->shading.add(scene_state_.draw_cavity);
+      out->shading.add(scene_state_.draw_curvature);
+      out->shading.add(scene_state_.draw_object_id);
+      out->shading.add(static_cast<gpu::Texture *>(resources_.matcap_tx));
       const auto &materials = resources_.material_buf;
       out->materials.add(materials.size());
       for (int64_t i = 0; i < materials.size(); ++i) {
@@ -183,6 +190,10 @@ class Instance : public DrawEngine {
     }
 
     ObjectState object_state = ObjectState(this->draw_ctx, scene_state_, resources_, ob, manager);
+    if (auto *out = draw_retain::recording) {
+      out->shading.add(object_state.color_type);
+      out->shading.add(object_state.use_per_material_batches);
+    }
 
     bool is_object_data_visible = (DRW_object_visibility_in_active_context(ob) &
                                    OB_VISIBLE_SELF) &&

@@ -55,8 +55,10 @@ static Reason prepare(DRWContext &ctx, Key &key)
   if (!ELEM(v.shading.color_type,
             V3D_SHADING_MATERIAL_COLOR,
             V3D_SHADING_OBJECT_COLOR,
+            V3D_SHADING_RANDOM_COLOR,
+            V3D_SHADING_VERTEX_COLOR,
             V3D_SHADING_SINGLE_COLOR) ||
-      !ELEM(v.shading.light, V3D_LIGHTING_FLAT, V3D_LIGHTING_STUDIO) ||
+      !ELEM(v.shading.light, V3D_LIGHTING_FLAT, V3D_LIGHTING_STUDIO, V3D_LIGHTING_MATCAP) ||
       (v.shading.flag & (V3D_SHADING_SHADOW | V3D_SHADING_DEPTH_OF_FIELD | V3D_SHADING_XRAY)))
   {
     return Reason::Shading;
@@ -76,6 +78,8 @@ static Reason prepare(DRWContext &ctx, Key &key)
   /* All persistent View3D fields including both complete settings structs.
    * Exclude timing/stats in runtime, and the region's changing projection. */
   key.bytes(&v, offsetof(View3D, runtime));
+  const char *working_space = IMB_colormanagement_working_space_get();
+  key.bytes(working_space, std::strlen(working_space) + 1);
   key.add(ctx.viewport,
           ctx.region,
           ctx.rv3d,
@@ -147,10 +151,17 @@ static bool supported(const Object &ob)
   if (!DEG_is_evaluated(&ob) || !ob.runtime || ob.mode != OB_MODE_OBJECT ||
       (ob.base_flag & (BASE_FROM_DUPLI | BASE_FROM_SET)) || (ob.transflag & OB_DUPLI) ||
       (ob.dtx & OB_DRAWNAME) || ob.pd || ob.mpath || ob.rigidbody_constraint ||
-      !ob.modifiers.is_empty() || !ob.constraints.is_empty() || !ob.particlesystem.is_empty() ||
+      !ob.greasepencil_modifiers.is_empty() || !ob.particlesystem.is_empty() ||
       ob.runtime->sculpt_session)
   {
     return false;
+  }
+  /* Workbench and Overlay consume domain and particle caches directly. Hook
+   * draws a separate center and target even for a disabled modifier. */
+  for (const ModifierData &md : ob.modifiers) {
+    if (ELEM(md.type, eModifierType_Fluid, eModifierType_ParticleSystem, eModifierType_Hook)) {
+      return false;
+    }
   }
   switch (ob.type) {
     case OB_EMPTY:
@@ -160,12 +171,84 @@ static bool supported(const Object &ob)
       return ob.data != nullptr;
     case OB_MESH: {
       const Mesh *mesh = id_cast<const Mesh *>(ob.data);
-      return mesh && DEG_is_evaluated(mesh) && mesh->runtime &&
-             mesh->runtime->wrapper_type == ME_WRAPPER_TYPE_MDATA && !mesh->runtime->edit_mesh &&
-             !mesh->runtime->subsurf_runtime_data && !mesh->runtime->subdiv_ccg;
+      /* A modifier can return a new no-Main mesh without a copy-on-eval tag.
+       * Require the evaluated object's own assigned result in that case. */
+      return mesh && mesh->runtime &&
+             (DEG_is_evaluated(mesh) ||
+              (ob.runtime->data_eval == &mesh->id && (mesh->id.tag & ID_TAG_NO_MAIN))) &&
+             ELEM(mesh->runtime->wrapper_type, ME_WRAPPER_TYPE_MDATA, ME_WRAPPER_TYPE_SUBD) &&
+             !mesh->runtime->edit_mesh && !mesh->runtime->subdiv_ccg;
     }
     default:
       return false;
+  }
+}
+
+static void capture_geometry(Signature &out, const Object &ob)
+{
+  for (const bConstraint &con : ob.constraints) {
+    out.relations.add(con.type);
+    out.relations.add(con.flag);
+    out.relations.add(con.ui_expand_flag);
+    out.relations.add(con.enforce);
+  }
+  for (const ModifierData &md : ob.modifiers) {
+    out.geometry.add(md.type);
+    out.geometry.add(md.mode);
+    out.geometry.add(md.persistent_uid);
+    if (md.type == eModifierType_Subsurf) {
+      const auto &sub = reinterpret_cast<const SubsurfModifierData &>(md);
+      out.geometry.add(sub.levels);
+      out.geometry.add(sub.flags);
+      out.geometry.add(sub.quality);
+    }
+  }
+  if (ob.type != OB_MESH) {
+    return;
+  }
+  const Mesh *mesh = id_cast<const Mesh *>(ob.data);
+  const auto &runtime = *mesh->runtime;
+  auto &geometry = out.geometry;
+  geometry.add(runtime.wrapper_type);
+  geometry.add(runtime.subsurf_runtime_data);
+  if (const SubsurfRuntimeData *sub = runtime.subsurf_runtime_data) {
+    geometry.add(sub->settings.is_simple);
+    geometry.add(sub->settings.is_adaptive);
+    geometry.add(sub->settings.level);
+    geometry.add(sub->settings.use_creases);
+    geometry.add(sub->settings.vtx_boundary_interpolation);
+    geometry.add(sub->settings.fvar_linear_interpolation);
+    geometry.add(sub->resolution);
+    geometry.add(sub->has_gpu_subdiv);
+    geometry.add(sub->use_optimal_display);
+    geometry.add(sub->use_loop_normals);
+    geometry.add(sub->subdiv_gpu);
+    if (sub->has_gpu_subdiv && runtime.batch_cache) {
+      const auto *cache = runtime.batch_cache->subdiv_cache;
+      geometry.add(cache);
+      if (cache) {
+        geometry.add(cache->resolution);
+        geometry.add(cache->num_subdiv_verts);
+        geometry.add(cache->num_subdiv_loops);
+        geometry.add(cache->patch_coords);
+        geometry.add(cache->corner_patch_coords);
+      }
+    }
+    /* Observe the published wrapper without forcing lazy CPU evaluation. */
+    if (runtime.wrapper_type == ME_WRAPPER_TYPE_SUBD) {
+      geometry.add(runtime.mesh_eval);
+      if (!sub->has_gpu_subdiv && runtime.mesh_eval) {
+        mesh = runtime.mesh_eval;
+      }
+    }
+  }
+  geometry.add(mesh->runtime->batch_cache);
+  geometry.add(mesh->verts_num);
+  geometry.add(mesh->edges_num);
+  geometry.add(mesh->faces_num);
+  geometry.add(mesh->corners_num);
+  for (const char *name : {mesh->active_color_attribute, mesh->default_color_attribute}) {
+    out.shading.bytes(name ? name : "", name ? std::strlen(name) + 1 : 1);
   }
 }
 
@@ -210,6 +293,7 @@ struct Frame {
   Reason gate;
   Reason decision;
   bool verify;
+  bool gpu_subdiv = false;
 
   explicit Frame(DRWContext &ctx)
       : slot(ctx.view_data_active->retained),
@@ -248,7 +332,7 @@ struct Frame {
     }
     slot.replaying = true;
     slot.valid = true;
-    counters.count(decision, false, false);
+    counters.count(decision, false, false, slot.gpu_subdiv);
     return true;
   }
 
@@ -266,8 +350,21 @@ struct Frame {
       gate = Reason::Object;
       return;
     }
+    if (ob.type == OB_MESH && !gpu_subdiv) {
+      const auto &runtime = *id_cast<const Mesh *>(ob.data)->runtime;
+      const auto *sub = runtime.subsurf_runtime_data;
+      if (sub && sub->has_gpu_subdiv && runtime.batch_cache) {
+        const auto *cache = runtime.batch_cache->subdiv_cache;
+        gpu_subdiv = cache && cache->num_subdiv_verts && cache->resolution == sub->resolution;
+      }
+    }
     if (verify) {
+      capture_geometry(signature, ob);
       auto &objects = signature.objects;
+      objects.bytes(ob.id.name, std::strlen(ob.id.name) + 1);
+      if (ob.id.lib) {
+        objects.bytes(ob.id.lib->filepath, std::strlen(ob.id.lib->filepath) + 1);
+      }
       objects.add(ref.object);
       objects.add(ob.id.session_uid);
       objects.add(ob.data);
@@ -317,7 +414,8 @@ struct Frame {
     if (mismatch) {
       fprintf(stderr,
               "MIXAR_DRAW_RETAIN ERROR sync mismatch region=%p gate=%s objects=%d matrices=%d "
-              "bounds=%d infos=%d materials=%d groups=%d prototypes=%d\n",
+              "bounds=%d infos=%d materials=%d groups=%d prototypes=%d geometry=%d "
+              "relations=%d shading=%d\n",
               static_cast<void *>(ctx.region),
               names[size_t(gate)],
               slot.signature.objects != signature.objects,
@@ -326,15 +424,21 @@ struct Frame {
               slot.signature.infos != signature.infos,
               slot.signature.materials != signature.materials,
               slot.signature.groups != signature.groups,
-              slot.signature.prototypes != signature.prototypes);
+              slot.signature.prototypes != signature.prototypes,
+              slot.signature.geometry != signature.geometry,
+              slot.signature.relations != signature.relations,
+              slot.signature.shading != signature.shading);
     }
     if (ctx.mode == DRWContext::VIEWPORT && ctx.v3d) {
-      counters.count(
-          decision == Reason::Hit || gate == Reason::Hit ? decision : gate, verify, mismatch);
+      counters.count(decision == Reason::Hit || gate == Reason::Hit ? decision : gate,
+                     verify,
+                     mismatch,
+                     gpu_subdiv);
     }
     if (gate == Reason::Hit && !mismatch) {
       slot.saved = std::move(key);
       slot.signature = signature;
+      slot.gpu_subdiv = gpu_subdiv;
       slot.valid = true;
     }
   }

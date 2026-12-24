@@ -148,8 +148,10 @@ def test_upstream_guard_and_all_unrelated_code_ship_unchanged():
         source = OVERLAY.read_text()
         for include in ("BLI_task.hh", "WM_stall_monitor.hh", "mesh_extractors/mixar_small_mesh.hh",
                         "mixar_pick.hh", "DNA_scene_types.h", "DNA_node_types.h",
-                        "ED_object.hh", "DNA_light_types.h", "mixar_draw_retain.hh"):
+                        "ED_object.hh", "DNA_light_types.h", "DNA_modifier_types.h",
+                        "DNA_constraint_types.h", "draw_cache_extract.hh", "mixar_draw_retain.hh"):
             source = source.replace(f'#include "{include}"\n', '', 1)
+        source = source.replace('#include "IMB_colormanagement.hh"\n\n', '', 1)
         source = source.replace('#include "mixar_draw_retain.inc"\n\n', '', 1)
         source, count = re.subn(r"^ */\* MIXAR retain begin \*/\n.*?^ */\* MIXAR retain end \*/\n",
                                 "", source, flags=re.M | re.S)
@@ -190,3 +192,35 @@ def test_upstream_guard_and_all_unrelated_code_ship_unchanged():
         drw_engines_cache_populate(ob_ref, duplis, extraction);
       });"""
         assert source[:start] + original + source[end:] == upstream(REL)
+
+
+def test_subdivision_cache_rebuild_is_inside_mesh_generation():
+    """Re-audit epoch coverage if a subdivision rebuild gains another entry point."""
+    directory = REL.parent
+
+    def source(name):
+        relative = directory / name
+        overlay = ROOT / "src" / relative
+        return overlay.read_text() if overlay.exists() else upstream(relative)
+
+    subdivision = source("draw_cache_impl_subdivision.cc")
+    for name in ("draw_subdiv_cache_free", "draw_subdiv_build_cache",
+                 "mesh_batch_cache_ensure_subdiv_cache", "draw_subdiv_create_requested_buffers"):
+        assert subdivision.count(name + "(") == 2  # Definition and one internal call.
+    build = function(subdivision, "static bool draw_subdiv_build_cache(")
+    assert build.index("cache.resolution !=") < build.index("draw_subdiv_cache_free(cache)")
+    request = function(subdivision, "static bool draw_subdiv_create_requested_buffers(")
+    assert "mesh_batch_cache_ensure_subdiv_cache(batch_cache)" in request
+    assert "draw_subdiv_build_cache(" in request
+    assert "draw_subdiv_create_requested_buffers(" in function(subdivision, "void DRW_create_subdivision(")
+
+    combined = source("draw_cache_impl_mesh_batches.inc") + source("draw_cache_impl_mesh_create.inc")
+    generation = function(combined, "void DRW_mesh_batch_cache_create_requested(")
+    epoch = generation.rindex("++draw_retain::batch")
+    for operation in ("DRW_create_subdivision(", "mesh_batch_cache_free_subdiv_cache(",
+                      "mesh_buffer_cache_create_requested(", "GPU_batch_init("):
+        assert epoch < generation.index(operation)
+    cache = source("draw_cache_impl_mesh_cache.inc")
+    assert "draw_subdiv_cache_free(" in function(cache, "static void mesh_batch_cache_free_subdiv_cache(")
+    clear = function(cache, "static void mesh_batch_cache_clear(")
+    assert clear.index("++draw_retain::batch") < clear.index("mesh_batch_cache_free_subdiv_cache(")

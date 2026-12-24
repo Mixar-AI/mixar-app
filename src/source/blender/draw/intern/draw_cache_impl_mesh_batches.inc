@@ -301,6 +301,8 @@ void DRW_mesh_batch_cache_create_requested(TaskGraph &task_graph,
     return;
   }
 
+  /* MIXAR: All lazy batch and buffer creation passes here, including subdivision
+   * cache creation, resolution rebuild, evaluator replacement and GPU to CPU switch. */
   ++draw_retain::batch;
   /* TODO(pablodp606): This always updates the sculpt normals for regular drawing (non-pbvh::Tree).
    * This makes tools that sample the surface per step get wrong normals until a redraw happens.

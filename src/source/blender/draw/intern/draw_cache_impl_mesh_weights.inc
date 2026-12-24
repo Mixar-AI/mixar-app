@@ -190,6 +190,7 @@ static void mesh_batch_cache_check_vertex_group(MeshBatchCache &cache,
                                                 const DRW_MeshWeightState *wstate)
 {
   if (!drw_mesh_weight_state_compare(&cache.weight_state, wstate)) {
+    ++draw_retain::batch;
     FOREACH_MESH_BUFFER_CACHE (cache, mbc) {
       mbc->buff.vbos.remove(VBOType::VertexGroupWeight);
     }

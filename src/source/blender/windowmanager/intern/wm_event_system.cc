@@ -384,7 +384,9 @@ static void wm_event_add_notifier_intern(wmWindowManager *wm,
 
   /* The notifier may be coalesced. Invalidate before queue lookup. */
   const uint category = type & NOTE_CATEGORY;
-  if ((category == NC_WM && ELEM(type & NOTE_DATA, ND_FILEREAD, ND_UNDO, ND_DATACHANGED)) ||
+  /* MIXAR: Saving can remap library paths used for random object colors. */
+  if ((category == NC_WM &&
+       ELEM(type & NOTE_DATA, ND_FILEREAD, ND_FILESAVE, ND_UNDO, ND_DATACHANGED)) ||
       (category >= NC_SCENE && category <= NC_VIEWER_PATH && category != NC_SPACE))
   {
     ++draw_retain::mutation;

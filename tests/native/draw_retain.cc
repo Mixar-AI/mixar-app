@@ -19,10 +19,12 @@ constexpr int GPU_PRIM_NONE = 0;
 
 struct Batch {
   int prim_type = 1, reads = 0, vertices = 42;
+  int *verts[2] = {};
+  int *elem = nullptr;
 };
 
 struct DrawGroup {
-  uint start = 0, len = 2;
+  uint start = 0, len = 2, next = 0, front_facing_len = 1;
   int vertex_len = 0, vertex_first = 0, base_index = 0;
   int total_counter = 1, front_facing_counter = 1, back_facing_counter = 1;
   struct {
@@ -175,6 +177,23 @@ int main()
   assert(!replay);
 
   Signature original;
+  struct {
+    int uuid = 1, group_first = 0;
+  } command;
+  DrawGroup group;
+  Batch buffers;
+  group.desc.gpu_batch = &buffers;
+  auto record = [&]() {
+    Signature signature;
+    signature.record_draw(&command, command, group, 7);
+    return signature;
+  };
+  const Signature bound = record();
+  buffers.verts[0] = &graph;
+  assert(record().geometry != bound.geometry);
+  buffers.verts[0] = nullptr;
+  buffers.elem = &graph;
+  assert(record().geometry != bound.geometry);
   assert(left.matches(Reason::Hit, Reason::Hit, original));
   assert(!left.matches(Reason::Hit, Reason::Instance, original));
   for (auto field : {&Signature::objects,
@@ -182,6 +201,9 @@ int main()
                      &Signature::bounds,
                      &Signature::infos,
                      &Signature::materials,
+                     &Signature::geometry,
+                     &Signature::relations,
+                     &Signature::shading,
                      &Signature::groups,
                      &Signature::prototypes})
   {
@@ -191,9 +213,9 @@ int main()
     assert(left.matches(Reason::Settings, Reason::Hit, different));
   }
 
-  counters.count(Reason::Hit, false, false);
+  counters.count(Reason::Hit, false, false, true);
   counters.count(Reason::Hit, true, false);
-  counters.count(Reason::Hit, true, true);
+  counters.count(Reason::Hit, true, true, true);
   counters.count(Reason::Cold, false, false);
   counters.count(Reason::Batch, true, false);
   std::cout << counters.json();

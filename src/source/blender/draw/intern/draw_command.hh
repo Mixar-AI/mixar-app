@@ -19,6 +19,7 @@
 #include "BLI_math_base_c.hh"
 #include "DRW_gpu_wrapper.hh"
 
+#include "GPU_batch.hh"
 #include "GPU_index_buffer.hh"
 #include "GPU_ray_tracing.hh"
 #include "draw_command_shared.hh"

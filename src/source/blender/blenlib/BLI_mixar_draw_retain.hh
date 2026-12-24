@@ -138,6 +138,7 @@ struct Digest {
 
 struct Signature {
   Digest objects, matrices, bounds, infos, materials, groups, prototypes;
+  Digest geometry, relations, shading;
   /* Every CPU group transition, before visibility or GPU counting. */
   template<typename Command, typename Group, typename Prototype>
   void record_draw(const void *pass, const Command &cmd, const Group &group, const Prototype &draw)
@@ -149,6 +150,11 @@ struct Signature {
     groups.add(group.len);
     groups.add(group.front_facing_len);
     groups.add(group.desc.gpu_batch);
+    if (const auto *batch = group.desc.gpu_batch) {
+      geometry.add(batch->verts);
+      geometry.add(batch->elem);
+      geometry.add(batch->prim_type);
+    }
     groups.add(group.desc.vertex_first);
     groups.add(unsigned(group.desc.vertex_len));
     groups.add(unsigned(group.desc.expand_prim_type));
@@ -180,6 +186,7 @@ struct ReplayScope {
 struct Slot {
   bool replaying = false;
   bool valid = false;
+  bool gpu_subdiv = false;
   Key saved;
   Signature signature;
 
@@ -212,10 +219,14 @@ struct Slot {
 
 struct Counters {
   std::atomic<uint64_t> reused{0}, full{0}, verified{0}, mismatches{0};
+  std::atomic<uint64_t> gpu_subdiv_hits{0};
   std::array<std::atomic<uint64_t>, size_t(Reason::Count)> refused{};
 
-  void count(Reason reason, bool verify, bool mismatch)
+  void count(Reason reason, bool verify, bool mismatch, bool gpu_subdiv = false)
   {
+    if (reason == Reason::Hit && gpu_subdiv && !mismatch) {
+      ++gpu_subdiv_hits;
+    }
     if (reason == Reason::Hit && !verify) {
       ++reused;
       return;
@@ -237,6 +248,7 @@ struct Counters {
     std::string result = "{\"reused\":" + std::to_string(reused.load()) +
                          ",\"full\":" + std::to_string(full.load()) +
                          ",\"verified\":" + std::to_string(verified.load()) +
+                         ",\"gpu_subdiv_hits\":" + std::to_string(gpu_subdiv_hits.load()) +
                          ",\"mismatches\":" + std::to_string(mismatches.load()) + ",\"refused\":{";
     for (size_t i = 1; i < refused.size(); ++i) {
       result += (i == 1 ? "\"" : ",\"") + std::string(names[i]) +
