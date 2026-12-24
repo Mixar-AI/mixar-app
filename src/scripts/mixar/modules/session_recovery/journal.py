@@ -201,12 +201,15 @@ def acquire_lock(directory: str):
     """Hold this session's lock; returns the fd to keep open, or None."""
     path = os.path.join(directory, LOCK)
     fd = os.open(path, os.O_RDWR | os.O_CREAT, 0o600)
-    if os.name == "nt" and os.fstat(fd).st_size == 0:
-        os.write(fd, b"\0")
-    if not _lock_fd(fd):
-        os.close(fd)
-        return None
-    return fd
+    acquired = False
+    try:
+        if os.name == "nt" and os.fstat(fd).st_size == 0:
+            os.write(fd, b"\0")
+        acquired = _lock_fd(fd)
+        return fd if acquired else None
+    finally:
+        if not acquired:
+            os.close(fd)
 
 
 def is_locked(directory: str) -> bool:
