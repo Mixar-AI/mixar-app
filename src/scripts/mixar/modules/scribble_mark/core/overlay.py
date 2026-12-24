@@ -403,7 +403,7 @@ def _draw_hint(area, region, scene, scale):
 
 def _draw_callback():
     try:
-        if not _armed():
+        if freeze.capturing_display or not _armed():
             return
         area = bpy.context.area
         region = bpy.context.region

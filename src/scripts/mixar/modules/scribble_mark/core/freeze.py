@@ -74,6 +74,40 @@ def window_resizing(context):
     return getattr(wm, "mixar_window_resizing", False) is True
 
 
+#: The engines an offscreen viewport render draws. Any other (Cycles, a Hydra
+#: delegate, an add-on's) draws itself, and only into the region on screen.
+OFFSCREEN_ENGINES = ("BLENDER_EEVEE", "BLENDER_EEVEE_NEXT", "BLENDER_WORKBENCH")
+
+# True while the frozen region is redrawn for a capture: the overlay stays out
+# of it, or a re-freeze would bake the previous still and ink into the new one.
+capturing_display = False
+
+
+def _capture_display(context, window, area, region, path, name):
+    """Freeze the frame *region* shows, for an engine of its own (Cycles).
+
+    ``render.opengl`` draws a viewport offscreen, and Blender leaves an
+    external render engine out of an offscreen draw: its still was the grid
+    over black. The region's own draw has the render in it, so it is drawn
+    once more without the Sketch overlay and read back. Nothing in the scene
+    changes, so the engine does not start its render again.
+    """
+    global capturing_display
+    capturing_display = True
+    try:
+        with context.temp_override(window=window, area=area, region=region):
+            saved = window.mixar_region_capture(filepath=path)
+    except Exception as exc:  # noqa: BLE001
+        logger.warning("Scribble mark: viewport capture failed: %s", exc, exc_info=True)
+        saved = False
+    finally:
+        capturing_display = False
+    if not saved:
+        logger.warning("Scribble mark: capture produced no file at %s", path)
+        return None
+    return _load_packed(path, name)
+
+
 def capture_region_still(context, window, area, region, name):
     """Render *region*'s view to a packed image datablock. Returns its name.
 
@@ -96,6 +130,10 @@ def capture_region_still(context, window, area, region, name):
     )
 
     render = scene.render
+    if (area.spaces.active.shading.type == "RENDERED"
+            and render.engine not in OFFSCREEN_ENGINES):
+        return _capture_display(context, window, area, region, path, name)
+
     settings = render.image_settings
     saved = {
         "filepath": render.filepath,
