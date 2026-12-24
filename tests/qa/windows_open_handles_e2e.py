@@ -16,7 +16,8 @@ import time
 import traceback
 
 WARMUP, OPENS = 8, 24
-VARIANTS = ("normal", "without_bubble", "without_handlers", "background")
+VARIANTS = ("normal", "without_bubble", "without_handlers", "background",
+            "opengl", "extra_window", "minimise_chat")
 # Module prefix of the load callbacks a variant removes.
 REMOVED = {"without_bubble": ("mixar.bootstrap.agent_bubble", "mixar.modules.agent_bubble"),
            "without_handlers": ("mixar",)}
@@ -163,6 +164,31 @@ def mixar_handlers(handlers, remove=()):
     return found
 
 
+def extra_window(bpy, _scene):
+    """Open and close a plain second window, without reading a file."""
+    wm = bpy.context.window_manager
+    before = {w.as_pointer() for w in wm.windows}
+    if "FINISHED" not in bpy.ops.wm.window_new():
+        raise RuntimeError("no second window")
+    yield .25
+    window, = [w for w in wm.windows if w.as_pointer() not in before]
+    with bpy.context.temp_override(window=window):
+        bpy.ops.wm.window_close()
+    yield .25
+
+
+def minimise_chat(bpy, _scene):
+    """Minimise the chat and bring it back, without reading a file."""
+    for _ in range(2):
+        with bpy.context.temp_override(window=bpy.context.window_manager.windows[0]):
+            if "FINISHED" not in bpy.ops.mixar.bubble_toggle_minimise():
+                raise RuntimeError("chat did not toggle")
+        yield .25
+
+
+WINDOW_ONLY = {"extra_window": extra_window, "minimise_chat": minimise_chat}
+
+
 def sequence(bpy, variant, scene, result):
     background = variant == "background"
     if bpy.app.background != background or getattr(sys, "large_scene_mode", None) != "mixar":
@@ -184,6 +210,12 @@ def sequence(bpy, variant, scene, result):
     totals = [census.total()]
     samples = [census.sample(0)]
     for opened in range(1, OPENS + 1):
+        if variant in WINDOW_ONLY:
+            yield from WINDOW_ONLY[variant](bpy, scene)
+            totals.append(census.total())
+            if opened in (WARMUP, OPENS):
+                samples.append(census.sample(opened))
+            continue
         if remove:
             mixar_handlers(bpy.app.handlers, remove)
         if opened > 1:
@@ -276,7 +308,7 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--mixar", type=run.executable)
     args = parser.parse_args(argv)
-    deadline = time.monotonic() + 4 * TIMEOUT
+    deadline = time.monotonic() + len(VARIANTS) * TIMEOUT
     exe = args.mixar or binary()
     out = (evidence("open-handles") if os.getenv("QA_SCENARIO_OUT")
            else Path(tempfile.mkdtemp(prefix="open-handles-")))
@@ -299,6 +331,8 @@ def main(argv=None):
             work = root / variant
             result = out / (variant + ".json")
             flags = ["--background"] if variant == "background" else ["-p", "10", "10", "960", "640"]
+            if variant == "opengl":
+                flags += ["--gpu-backend", "opengl"]
             command = [exe, *flags, *run.flags(), "--python", str(Path(__file__).resolve()),
                        "--", "--census-child", variant, str(scene), str(result)]
             try:

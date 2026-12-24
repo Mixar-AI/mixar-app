@@ -129,13 +129,33 @@ def test_threshold_and_all_variants(tmp_path, monkeypatch, capsys, growth, expec
     assert "+2.0000" in capsys.readouterr().out
 
 
+def test_window_only_variants_read_no_file(tmp_path, monkeypatch):
+    toggles = []
+    monkeypatch.setitem(probe.WINDOW_ONLY, "minimise_chat", lambda bpy, scene: iter([toggles.append(1)]))
+    monkeypatch.setitem(sys.modules, "bench_driver", SimpleNamespace(check_mode=lambda mode: None))
+    monkeypatch.setitem(sys.modules, "bootstrap", SimpleNamespace(_ui_loading_complete=True))
+    monkeypatch.setitem(sys.modules, "mixar.modules.space_mixie_chat.ui.operators.auth_ops",
+                        SimpleNamespace(benchmark_offline=True))
+    monkeypatch.setattr(sys, "large_scene_mode", "mixar", raising=False)
+    monkeypatch.setattr(probe, "Census", lambda: SimpleNamespace(
+        sample=lambda i: i, total=lambda: len(toggles)))
+    callback = lambda: None
+    callback.__module__ = "mixar.example"
+    bpy = SimpleNamespace(app=SimpleNamespace(background=False, handlers=SimpleNamespace(
+        load_pre=[callback], load_post=[])))
+    result = tmp_path / "result.json"
+    list(probe.sequence(bpy, "minimise_chat", tmp_path / "unused.mixar", result))
+    record = json.loads(result.read_text())
+    assert record["samples"] == [0, 8, 24] and len(record["totals"]) == 25
+
+
 def test_skip_without_harness(monkeypatch, capsys):
     monkeypatch.setattr(sys, "platform", "darwin")
     assert probe.main([]) == 0
     assert "SKIP" in capsys.readouterr().out
 
 
-@pytest.mark.parametrize("variant", [*probe.VARIANTS, "noop"])
+@pytest.mark.parametrize("variant", [*(v for v in probe.VARIANTS if v not in probe.WINDOW_ONLY), "noop"])
 def test_open_sequence(tmp_path, monkeypatch, variant):
     scene = (tmp_path / "fixture.mixar").resolve()
     result = tmp_path / "result.json"
