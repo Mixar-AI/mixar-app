@@ -9,6 +9,7 @@
  */
 
 #include "BLI_listbase.hh"
+#include "BLI_mixar_draw_retain.hh"
 #include "BLI_utildefines.hh"
 
 #include "DNA_cachefile_types.h"
@@ -285,36 +286,42 @@ Depsgraph *DEG_get_graph_from_handle(DepsNodeHandle *node_handle)
 
 void DEG_graph_build_from_view_layer(Depsgraph *graph)
 {
+  ++draw_retain::relations;
   deg::ViewLayerBuilderPipeline builder(graph);
   builder.build();
 }
 
 void DEG_graph_build_for_all_objects(Depsgraph *graph)
 {
+  ++draw_retain::relations;
   deg::AllObjectsBuilderPipeline builder(graph);
   builder.build();
 }
 
 void DEG_graph_build_for_render_pipeline(Depsgraph *graph)
 {
+  ++draw_retain::relations;
   deg::RenderBuilderPipeline builder(graph);
   builder.build();
 }
 
 void DEG_graph_build_for_compositor_preview(Depsgraph *graph)
 {
+  ++draw_retain::relations;
   deg::CompositorBuilderPipeline builder(graph);
   builder.build();
 }
 
 void DEG_graph_build_from_ids(Depsgraph *graph, Span<ID *> ids)
 {
+  ++draw_retain::relations;
   deg::FromIDsBuilderPipeline builder(graph, ids);
   builder.build();
 }
 
 void DEG_graph_build_from_collection(Depsgraph *graph, Collection *collection)
 {
+  ++draw_retain::relations;
   deg::FromCollectionBuilderPipeline builder(graph, collection);
   builder.build();
 }
@@ -323,6 +330,7 @@ void DEG_graph_tag_relations_update(Depsgraph *graph)
 {
   DEG_DEBUG_PRINTF(graph, TAG, "%s: Tagging relations for update.\n", __func__);
   deg::Depsgraph *deg_graph = reinterpret_cast<deg::Depsgraph *>(graph);
+  ++draw_retain::relations;
   deg_graph->need_update_relations = true;
 
   /* NOTE: When relations are updated, it's quite possible that we've got new bases in the scene.
@@ -347,6 +355,7 @@ void DEG_graph_relations_update(Depsgraph *graph)
     /* Graph is up to date, nothing to do. */
     return;
   }
+  ++draw_retain::relations;
   /* MIXAR graph patch begin */
   if (deg::patch::update(*deg_graph)) {
     return;

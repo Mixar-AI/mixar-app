@@ -15,6 +15,7 @@
 
 #include "BLI_index_range.hh"
 #include "BLI_listbase.hh"
+#include "BLI_mixar_draw_retain.hh"
 #include "BLI_span.hh"
 #include "BLI_string_ref.hh"
 
@@ -62,6 +63,7 @@ static void discard_buffers(MeshBatchCache &cache,
                             const Span<VBOType> vbos,
                             const Span<IBOType> ibos)
 {
+  ++draw_retain::batch;
   Set<const void *, 16> buffer_ptrs;
   buffer_ptrs.reserve(vbos.size() + ibos.size());
   FOREACH_MESH_BUFFER_CACHE (cache, mbc) {

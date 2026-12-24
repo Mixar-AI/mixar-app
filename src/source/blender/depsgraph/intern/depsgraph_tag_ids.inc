@@ -228,6 +228,8 @@ static void set_id_update_count(ID *id)
 void graph_id_tag_update(
     Main *bmain, Depsgraph *graph, ID *id, uint flags, eUpdateSource update_source)
 {
+  /* Also cover rejected/reentrant tags and edits with no scheduled operation. */
+  ++draw_retain::mutation;
   const int debug_flags = (graph != nullptr) ?
                               DEG_debug_flags_get(
                                   reinterpret_cast<::blender::Depsgraph *>(graph)) :

@@ -147,8 +147,15 @@ def test_upstream_guard_and_all_unrelated_code_ship_unchanged():
     if OVERLAY.exists():
         source = OVERLAY.read_text()
         for include in ("BLI_task.hh", "WM_stall_monitor.hh", "mesh_extractors/mixar_small_mesh.hh",
-                        "mixar_pick.hh", "DNA_scene_types.h", "DNA_node_types.h"):
+                        "mixar_pick.hh", "DNA_scene_types.h", "DNA_node_types.h",
+                        "ED_object.hh", "DNA_light_types.h", "mixar_draw_retain.hh"):
             source = source.replace(f'#include "{include}"\n', '', 1)
+        source = source.replace('#include "mixar_draw_retain.inc"\n\n', '', 1)
+        source, count = re.subn(r"^ */\* MIXAR retain begin \*/\n.*?^ */\* MIXAR retain end \*/\n",
+                                "", source, flags=re.M | re.S)
+        assert count == 6
+        source = source.replace("  frame.finish(*this);\n", "", 1)
+        source = source.replace("  ++draw_retain::contexts;\n", "", 1)
         for tag in ('candidates', 'scan'):
             start = source.index(f'/* MIXAR grease {tag} begin */')
             end = source.index(f'/* MIXAR grease {tag} end */') + len(f'/* MIXAR grease {tag} end */')

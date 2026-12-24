@@ -58,6 +58,7 @@
 #include "BKE_volume.hh"
 
 #include "DNA_camera_types.h"
+#include "DNA_light_types.h"
 #include "DNA_mesh_types.h"
 #include "DNA_scene_types.h"
 #include "DNA_userdef_types.h"
@@ -65,6 +66,7 @@
 #include "DNA_world_types.h"
 
 #include "ED_gpencil_legacy.hh"
+#include "ED_object.hh"
 #include "ED_screen.hh"
 #include "ED_space_api.hh"
 #include "ED_view3d.hh"
@@ -99,6 +101,7 @@
 #include "draw_view_data.hh"
 #include "mesh_extractors/mixar_small_mesh.hh"
 #include "mixar_pick.hh"
+#include "mixar_draw_retain.hh"
 
 /* only for callbacks */
 #include "draw_cache_impl.hh"
@@ -470,6 +473,13 @@ void DRWContext::acquire_data()
     int view = (this->viewport) ? GPU_viewport_active_view_get(this->viewport) : 0;
     this->view_data_active = this->data->view_data[view];
 
+    /* MIXAR retain begin */
+    view_data_active->retained.replaying = false;
+    /* Depth/select can borrow the region viewport and overwrite its manager. */
+    if (mode != VIEWPORT || !v3d || view_data_active->texture_list_size != int2(size)) {
+      view_data_active->retained.valid = false;
+    }
+    /* MIXAR retain end */
     this->view_data_active->texture_list_size_validate(int2(this->size));
 
     if (this->viewport) {
@@ -676,6 +686,8 @@ ObjectRef::ObjectRef(Object &ob, Object *dupli_parent, const VectorList<DupliObj
 }  // namespace draw
 
 /** \} */
+
+#include "mixar_draw_retain.inc"
 
 /* -------------------------------------------------------------------- */
 /** \name Scene Iteration
@@ -1047,6 +1059,11 @@ static void foreach_obref_in_scene(
       continue;
     }
 
+    /* MIXAR retain begin */
+    if (draw_retain::active) {
+      draw_retain::active->gate = draw_retain::Reason::Instance;
+    }
+    /* MIXAR retain end */
     /* Generate and walk this instancer's duplis. */
     duplilist.clear();
     object_duplilist(draw_ctx.depsgraph, ob, deg_iter_settings.included_objects, duplilist);
@@ -1200,8 +1217,16 @@ static void drw_engines_cache_populate(draw::ObjectRef &ref,
   }
 
   DRWContext &ctx = drw_get();
+  /* MIXAR retain begin */
+  const uint first = DRW_manager_get()->resource_handle_count();
+  /* MIXAR retain end */
   ctx.view_data_active->foreach_enabled_engine(
       [&](DrawEngine &instance) { instance.object_sync(ref, *DRW_manager_get()); });
+  /* MIXAR retain begin */
+  if (draw_retain::active) {
+    draw_retain::active->observe(ref, first, DRW_manager_get()->resource_handle_count());
+  }
+  /* MIXAR retain end */
 
   /* TODO: in the future it would be nice to generate once for all viewports.
    * But we need threaded DRW manager first. */
@@ -1245,6 +1270,14 @@ void DRWContext::engines_init_and_sync(iter_callback_t iter_callback)
 
   view_data_active->foreach_enabled_engine([&](DrawEngine &instance) { instance.init(); });
 
+  /* MIXAR retain begin */
+  draw_retain::Frame frame(*this);
+  if (frame.reuse(*this)) {
+    last_sync_time_ = float(BLI_time_now_seconds() - start_time);
+    return;
+  }
+
+  /* MIXAR retain end */
   view_data_active->manager->begin_sync(this->obact);
 
   view_data_active->foreach_enabled_engine([&](DrawEngine &instance) { instance.begin_sync(); });
@@ -1254,6 +1287,7 @@ void DRWContext::engines_init_and_sync(iter_callback_t iter_callback)
   view_data_active->foreach_enabled_engine([&](DrawEngine &instance) { instance.end_sync(); });
 
   view_data_active->manager->end_sync();
+  frame.finish(*this);
 
   last_sync_time_ = float(BLI_time_now_seconds() - start_time);
 }
@@ -1382,6 +1416,9 @@ static void drw_render_border_mask(const DRWContext &ctx)
 void DRWContext::engines_draw_scene()
 {
   double start_time = BLI_time_now_seconds();
+  /* MIXAR retain begin */
+  draw_retain::ReplayScope replay(view_data_active->retained.replaying);
+  /* MIXAR retain end */
   /* Start Drawing */
   draw::command::StateSet::set();
 
@@ -2703,6 +2740,7 @@ void DRW_engines_register()
 
 void DRW_engines_free()
 {
+  ++draw_retain::contexts;
   eevee::Engine::free_static();
   workbench::Engine::free_static();
   draw::gpencil::Engine::free_static();

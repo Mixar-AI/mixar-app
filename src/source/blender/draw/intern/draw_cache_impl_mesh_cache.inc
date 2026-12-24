@@ -5,6 +5,7 @@
 
 void DRW_mesh_batch_cache_dirty_tag(Mesh *mesh, eMeshBatchDirtyMode mode)
 {
+  ++draw_retain::batch;
   if (!mesh->runtime->batch_cache) {
     return;
   }
@@ -60,6 +61,7 @@ static void mesh_batch_cache_free_subdiv_cache(MeshBatchCache &cache)
 
 static void mesh_batch_cache_clear(MeshBatchCache &cache)
 {
+  ++draw_retain::batch;
   FOREACH_MESH_BUFFER_CACHE (cache, mbc) {
     mesh_buffer_cache_clear(mbc);
   }

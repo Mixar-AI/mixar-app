@@ -17,6 +17,7 @@
 
 #include "BLI_index_range.hh"
 #include "BLI_math_bits.hh"
+#include "BLI_mixar_draw_retain.hh"
 #include "BLI_utildefines.hh"
 
 #include "DNA_curve_types.h"
@@ -192,12 +193,12 @@ void deg_graph_tag_parameters_if_needed(Main *bmain,
 
 void graph_tag_on_visible_update(Depsgraph *graph, const bool do_time)
 {
+  ++draw_retain::mutation;
   graph->need_tag_id_on_graph_visibility_update = true;
   graph->need_tag_id_on_graph_visibility_time_update |= do_time;
 }
 
 } /* namespace */
-
 /* MIXAR sparse evaluation begin. Upstream split at function boundaries. */
 #include "depsgraph_tag_ids.inc"
 /* MIXAR sparse evaluation end */

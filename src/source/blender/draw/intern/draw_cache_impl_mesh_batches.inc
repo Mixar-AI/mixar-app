@@ -225,6 +225,7 @@ void DRW_mesh_batch_cache_create_requested(TaskGraph &task_graph,
         (cache.cd_needed.tan_orco && !cache.cd_used.tan_orco) ||
         (cache.cd_needed.sculpt_overlays && !cache.cd_used.sculpt_overlays))
     {
+      ++draw_retain::batch;
       FOREACH_MESH_BUFFER_CACHE (cache, mbc) {
         if (!uvs_overlap) {
           mbc->buff.vbos.remove(VBOType::UVs);
@@ -268,6 +269,7 @@ void DRW_mesh_batch_cache_create_requested(TaskGraph &task_graph,
     /* Discard UV batches if sync_selection changes */
     const bool is_uvsyncsel = ts && (ts->uv_flag & UV_FLAG_SELECT_SYNC);
     if (cd_uv_update || (cache.is_uvsyncsel != is_uvsyncsel)) {
+      ++draw_retain::batch;
       cache.is_uvsyncsel = is_uvsyncsel;
       FOREACH_MESH_BUFFER_CACHE (cache, mbc) {
         mbc->buff.vbos.remove(VBOType::EditUVData);
@@ -299,6 +301,7 @@ void DRW_mesh_batch_cache_create_requested(TaskGraph &task_graph,
     return;
   }
 
+  ++draw_retain::batch;
   /* TODO(pablodp606): This always updates the sculpt normals for regular drawing (non-pbvh::Tree).
    * This makes tools that sample the surface per step get wrong normals until a redraw happens.
    * Normal updates should be part of the brush loop and only run during the stroke when the

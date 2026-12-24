@@ -32,6 +32,7 @@
 
 #include "BLI_enum_flags.hh"
 #include "BLI_ghash.hh"
+#include "BLI_mixar_draw_retain.hh"
 #include "BLI_listbase.hh"
 #include "BLI_math_vector_c.hh"
 #include "BLI_string.hh"
@@ -380,6 +381,14 @@ static void wm_event_add_notifier_intern(wmWindowManager *wm,
                                          void *reference)
 {
   BLI_assert(wm != nullptr);
+
+  /* The notifier may be coalesced. Invalidate before queue lookup. */
+  const uint category = type & NOTE_CATEGORY;
+  if ((category == NC_WM && ELEM(type & NOTE_DATA, ND_FILEREAD, ND_UNDO, ND_DATACHANGED)) ||
+      (category >= NC_SCENE && category <= NC_VIEWER_PATH && category != NC_SPACE))
+  {
+    ++draw_retain::mutation;
+  }
 
   wmNotifier note_test = {nullptr};
 

@@ -13,6 +13,7 @@
 #include <cstring>
 #include <type_traits>
 
+#include "BLI_mixar_draw_retain.hh"
 #include "BLI_utildefines.hh"
 
 #include "BKE_global.hh"
@@ -316,6 +317,7 @@ void DEG_graph_replace_owners(Depsgraph *depsgraph,
 {
   deg::Depsgraph *deg_graph = reinterpret_cast<deg::Depsgraph *>(depsgraph);
 
+  ++draw_retain::relations;
   const bool do_update_register = deg_graph->bmain != bmain;
   if (do_update_register && deg_graph->bmain != nullptr) {
     deg::unregister_graph(deg_graph);
@@ -335,6 +337,7 @@ void DEG_graph_free(Depsgraph *graph)
   if (graph == nullptr) {
     return;
   }
+  ++draw_retain::relations;
   using deg::Depsgraph;
   deg::Depsgraph *deg_depsgraph = reinterpret_cast<deg::Depsgraph *>(graph);
   deg::unregister_graph(deg_depsgraph);
