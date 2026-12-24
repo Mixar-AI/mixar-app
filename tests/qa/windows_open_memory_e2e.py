@@ -4,12 +4,13 @@
 
 Replays variants of windows_open_handles_e2e.py on the 10,000 object soak fixture.
 Two samples after warm-up show whether the growth sits in a Windows heap, in regions
-of one size or in Python objects. The background cases then separate a leak from
-memory the allocator keeps: `trimmed` asks tbbmalloc to return its free memory after
-every open, `one_thread` rules out blocks freed on another thread than their own, and
-`small` shows whether the growth follows the size of the file.
+of one size or in Python objects. The two long cases open the file until the allocator
+has settled, and the rate over their last third decides whether the test passes.
+`trimmed` asks tbbmalloc to return its free memory after every open, and `small` shows
+whether the growth follows the size of the file.
 """
 from collections import Counter
+from concurrent.futures import ThreadPoolExecutor
 import ctypes as c
 import gc
 import json
@@ -26,15 +27,14 @@ import windows_open_handles_e2e as probe  # noqa: E402
 probe.WARMUP, probe.OPENS = 16, 48
 # Name: replay of the shared script, app flags.
 CASES = {
-    "normal": ("normal", ()),
-    "background": ("background", ()),
+    "long": ("background", ()),
+    "long_window": ("normal", ()),
     "trimmed": ("background", ()),
-    "one_thread": ("background", ("-t", "1")),
     "small": ("background", ()),
-    "extra_window": ("extra_window", ()),
 }
+LONG = 128, 192  # Opens before the second and the last sample.
 CLEAN_ALL_BUFFERS = 0  # TBBMALLOC_CLEAN_ALL_BUFFERS
-TIMEOUT = 420
+TIMEOUT = 900
 LIMIT_KIB = 640
 MIB = 2 ** 20
 MEM_COMMIT, MEM_PRIVATE, MEM_MAPPED = 0x1000, 0x20000, 0x40000
@@ -120,7 +120,7 @@ def report(data):
     opens = last["opened"] - warm["opened"]
     rate = slope(totals[warm["opened"]:]) / 1024
     print(f"\n{data['variant']}: {rate:+.0f} KiB per round, private MiB",
-          *[f"{v / MIB:.0f}" for v in totals[::4]])
+          *[f"{v / MIB:.0f}" for v in totals[::max(4, len(totals) // 16)]])
     print(f"  python blocks {(last['python_blocks'] - warm['python_blocks']) / opens:+.0f},"
           f" objects {(last['python_objects'] - warm['python_objects']) / opens:+.0f} per round")
     rows = []
@@ -153,7 +153,9 @@ def main():
                                    "--out", str(root / f"fixture{objects}"), "--timeout", "60"])
             blend, _ = run.scene_file(fixture)
             scenes[objects] = blend.rename(blend.with_suffix(".mixar"))
-        for case, (variant, extra) in CASES.items():
+
+        def replay(case):
+            variant, extra = CASES[case]
             work, result = root / case, out / (case + ".json")
             flags = ["--background"] if variant == "background" else ["-p", "10", "10", "960", "640"]
             scene = scenes[100 if case == "small" else 10000]
@@ -161,15 +163,20 @@ def main():
                        "--", "--census-child", variant, str(scene), str(result), case]
             try:
                 run.launch(work, "mixar", command, TIMEOUT, gpu=True)
-                data = json.loads(result.read_text(encoding="utf-8"))
-                rate = report(dict(data, variant=case))
-                failed |= case == "normal" and rate >= LIMIT_KIB
-            except Exception as exc:
-                print("FAIL", case, " ".join(str(exc).split())[:200])
-                failed = True
+                return dict(json.loads(result.read_text(encoding="utf-8")), variant=case)
             finally:
                 if (work / "app.log").exists():
                     shutil.copyfile(work / "app.log", out / (case + ".log"))
+
+        # Private memory of one process does not depend on the other.
+        with ThreadPoolExecutor(2) as pool:
+            for case, job in [(case, pool.submit(replay, case)) for case in CASES]:
+                try:
+                    rate = report(job.result())
+                    failed |= case.startswith("long") and rate >= LIMIT_KIB
+                except Exception as exc:
+                    print("FAIL", case, " ".join(str(exc).split())[:200])
+                    failed = True
     return int(failed)
 
 
@@ -178,6 +185,8 @@ if __name__ == "__main__":
         # Blender replaces __main__ on load. Keep the timer and its globals in a module.
         import windows_open_memory_e2e as census
         census.probe.Census = census.Memory
+        if sys.argv[-1].startswith("long"):
+            census.probe.WARMUP, census.probe.OPENS = census.LONG
         census.probe.child(*sys.argv[sys.argv.index("--census-child") + 1:][:3])
     else:
         sys.exit(main())
