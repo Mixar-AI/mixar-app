@@ -319,22 +319,26 @@ public names), `core/checkpoint_store.py` (paths, index, per-kind prune),
 
 For a fresh turn `chat_ops.send_message` attempts to capture the document before
 inserting the user bubble. The native disk writer captures bytes without
-a thumbnail. Turn, tip and safety captures dispatch save_pre and save_post
-on the main thread before serialization. Automatic resource packing is honored. The
+a thumbnail. Turn, tip and safety captures run save_pre before serialization
+and save_post after capture and restoration of temporary state. File readers
+must use the published index because the callback path is logical. Automatic
+resource packing preserves the last recovery paint. The
 bubble windows and their layouts are temporarily unlinked and restored.
 Only binaries missing the snapshot API use `save_as_mainfile(copy=True,
 thumbnail=False)` inside `keep_windows_for_snapshot`.
 
 `core/checkpoint_admission.py` owns one queued fresh turn. While a writer or
 the byte budget prevents capture, the timer retains detached text, encoded
-media, names, project and Sketch context, history and mode settings. It resolves
+media, names, project and Sketch context, history and mode settings.
+Folder and file selections exclude chips added later or removed before dispatch. It resolves
 the original scene UID and session even when no window shows that tab, removes
 the transient bubble before capture, then calls the shared composer dispatch
 once. A final retry at 1.5 seconds ignores the readiness hint. Another Send
 brings that retry forward to preserve order. If capture fails, the writer stays
 busy or the timer cannot run, the original message goes out without a checkpoint.
 Closing the conversation or loading another document cancels visibly.
-Transport refusal preserves the draft. Direct RNA edits can bypass undo and
+Only successful dispatch releases a provisional receipt for publication.
+Refusal preserves the draft and timeline. Direct RNA edits can bypass undo and
 graph notifications, so an earlier capture can never substitute for this one.
 `bind_request` accepts a pending receipt. The FIFO publishes the compressed
 file and then its index under `~/.mixar/checkpoints/<session>/`, deduplicating

@@ -1987,10 +1987,10 @@ static Vector<ID *> gather_local_ids_to_write(Main *bmain,
                                               bool &has_override)
 {
   Vector<ID *> local_ids_to_write;
-  /* No library namespace in a local snapshot. Validate uniqueness in this walk,
-   * without allocating strings or auditing the runtime reverse name cache.
-   * A duplicate must never land as an ambiguous recovery file. */
+  /* Use the ordinary name repair only for malformed local files. Renaming
+   * can reorder list bases, so finish gathering before invoking it. */
   const bool check_names = snapshot && !bmain->libraries.first();
+  bool duplicate = false;
   Set<StringRef> names;
   for (ID &id : MainAllIDsIterator(*bmain)) {
     /* Assign before filtering, in Main order, including linked and unused
@@ -2001,10 +2001,8 @@ static Vector<ID *> gather_local_ids_to_write(Main *bmain,
       const uint64_t value = get_next_stable_address_id(*disk, hint);
       disk->stable_address_ids.pointer_map.add(&id, value);
     }
-    if (check_names && (ID_IS_LINKED(&id) || !names.add(StringRef(id.name)))) {
-      CLOG_ERROR(&LOG, "Invalid local snapshot ID: %s", id.name);
-      snapshot->validation_data.critical_error = true;
-      return {};
+    if (check_names && !names.add(StringRef(id.name))) {
+      duplicate = true;
     }
     if (id.id_type() == ID_LI) {
       /* Libraries are handled separately below. */
@@ -2064,6 +2062,10 @@ static Vector<ID *> gather_local_ids_to_write(Main *bmain,
       has_override = true;
     }
     local_ids_to_write.append(&id);
+  }
+  if (duplicate) {
+    /* Blender reports each renamed ID and clears stale name caches. */
+    BKE_main_namemap_validate_and_fix(*bmain);
   }
   return local_ids_to_write;
 }
@@ -2287,7 +2289,7 @@ static void write_file_main_validate_pre(Main &bmain,
   }
   phases.mark("names");
 
-  if (G.debug & G_DEBUG_IO) {
+  if (!snapshot && (G.debug & G_DEBUG_IO)) {
     BLO_main_validate_libraries(&bmain, reports);
   }
   phases.mark("libraries");
@@ -2365,14 +2367,7 @@ static bool BLO_write_file_impl(Main *mainvar,
                                             BKE_BPATH_FOREACH_PATH_SKIP_MULTIFILE);
 
   ww.native_recovery = (write_flags & G_FILE_RECOVER_WRITE) != 0;
-  if (ww.native_recovery) {
-    if (!snapshot_valid(*mainvar)) {
-      return false;
-    }
-  }
-  else {
-    write_file_main_validate_pre(*mainvar, *params, reports);
-  }
+  write_file_main_validate_pre(*mainvar, *params, reports, ww.native_recovery);
   phases.mark("validation");
 
   /* Open temporary file, so we preserve the original in case we crash. */

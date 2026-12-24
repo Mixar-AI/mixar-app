@@ -393,6 +393,7 @@ class MIXIE_CHAT_OT_send_message(Operator):
         if not deferred:
             success, error = send_user_message(scene, payload)
             if not success:
+                checkpoint_admission.refused(scene, checkpoint)
                 self.report({'ERROR'}, error)
                 metrics.stop_timer('send_message_total')
                 return {'CANCELLED'}

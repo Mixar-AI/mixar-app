@@ -24,6 +24,7 @@ class OutgoingMessage:
     project_context: Optional[dict] = None
     mark_context: Optional[dict] = None
     user_message: object = None
+    context_selection: tuple | None = None
 
 
 def model_change_pending(scene):
@@ -132,6 +133,7 @@ def send_user_message(scene, msg):
         imported_object_names=msg.imported_object_names,
         project_context=msg.project_context, mark_context=msg.mark_context,
         user_message=msg.user_message, interjecting=interjecting,
+        context_selection=msg.context_selection,
         # The composer's Auto switch. Read here, on the ONE path a fresh turn
         # and an interjection share, so both carry it; an input answer
         # (start_input_stream above) is not a turn and never does.

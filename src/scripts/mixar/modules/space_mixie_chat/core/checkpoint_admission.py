@@ -163,11 +163,25 @@ def _options(scene, item):
         _append(media, hidden)
 
 
+def refused(scene, record):
+    """Leave the receipt unpublished and undo a provisional session assignment."""
+    if (record and "_unsent" in record and record["session_was_new"]
+            and scene is not None and scene.mixie_session_id == record["session_id"]):
+        scene.mixie_session_id = ""
+        if hasattr(scene, "mixie_checkpoint_session_id"):
+            scene.mixie_checkpoint_session_id = record["_unsent"]
+
+
 def bind(scene, record, user_msg):
     """Called only after dispatch. Missing checkpoints never veto a turn."""
     if not record:
         warn()
         return
+    if record.pop("_unsent", None) is not None:
+        with _best_effort("schedule checkpoint cleanup"):
+            from mixar.modules.session_recovery import snapshots
+            from .turn_checkpoints import _queue_prune
+            _queue_prune(record["session_id"], snapshots)
     with _best_effort("bind turn checkpoint"):
         from . import turn_checkpoints
         from .turn_transport import get_turn_handler
@@ -230,7 +244,7 @@ def _attempt(scene, item, due):
         wm = bpy.context.window_manager
         _remove(scene, item)
         busy = []
-        record = cp.capture(scene, item["text"], busy=busy)
+        record = cp.capture(scene, item["text"], busy=busy, provisional=True)
         if busy and not due and _waiting is item:
             _bubble(scene, item)
             wm.mixar_snapshot_waiting(True)
@@ -248,7 +262,7 @@ def _retry():
     if not item or item.get("running"):
         return None
     item["running"] = True
-    scene = None
+    scene = record = None
     try:
         scene = _scene(item)
         if scene is None or scene.mixie_session_id != item["session"]:
@@ -295,6 +309,10 @@ def _retry():
         if _waiting is item and not item.get("sent"):
             with _best_effort("remove unsent bubble"):
                 _remove(scene, item)
+            with _best_effort("restore checkpoint session"):
+                refused(scene, record)
+                if record and record["session_was_new"]:
+                    item["session"] = ""
             with _best_effort("return unsent draft"):
                 _return_draft(scene, item)
     if _waiting is item:
@@ -316,6 +334,7 @@ def freeze(payload, user_msg):
     with _best_effort("freeze Send payload"):
         item["history"] = [_values(a, _MEDIA) for a in user_msg.attachments]
         item["payload"] = deepcopy(payload)
+        item["payload"].context_selection = item["context_selection"]
         return True
     _stop_timer()
     _clear()
@@ -330,10 +349,12 @@ def admit(scene, text, operator, *, keep_media=False):
         return None, False
     with _best_effort("prepare turn checkpoint"):
         busy = []
-        record = cp.capture(scene, text, busy=busy)
+        record = cp.capture(scene, text, busy=busy, provisional=True)
         if record or not busy:
             return record, False
-        _waiting = dict(scene=scene.session_uid, session=scene.mixie_session_id,
+        from mixar.modules.context_folder.core.attach import context_selection
+        _waiting = dict(context_selection=context_selection(scene),
+                        scene=scene.session_uid, session=scene.mixie_session_id,
                         id="held_" + uuid.uuid4().hex, text=text,
                         override=operator.message_override, preserve=operator.preserve_composer,
                         options=_values(scene, _OPTIONS),

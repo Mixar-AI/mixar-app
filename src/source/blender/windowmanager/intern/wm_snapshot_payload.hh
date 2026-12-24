@@ -4,6 +4,7 @@
 #pragma once
 
 #include <mutex>
+#include <unordered_set>
 
 #include "DNA_image_types.h"
 #include "DNA_modifier_types.h"
@@ -51,6 +52,28 @@ static void flush_edits(Main *main)
       }
     }
   }
+}
+
+/* Packing an external file clears automatic paint even though it only reads
+ * the older disk pixels. Preserve the recovery list through project autopack. */
+static void pack_project(Main &main, ReportList *reports)
+{
+  std::vector<std::pair<Image *, ListBaseT<ImagePackedFile>>> paint;
+  BLI_SCOPED_DEFER([&]() {
+    for (auto &[image, files] : paint) {
+      image->autosave_packedfiles = files;
+      image->flag |= IMA_AUTOSAVE_TEMPPACK;
+    }
+  });
+  for (Image &image : main.images) {
+    if (!image.autosave_packedfiles.is_empty() && image.packedfiles.is_empty() &&
+        ELEM(image.source, IMA_SRC_FILE, IMA_SRC_TILED))
+    {
+      paint.emplace_back(&image, image.autosave_packedfiles);
+      image.autosave_packedfiles.clear_no_delete();
+    }
+  }
+  BKE_packedfile_pack_all(&main, reports, false);
 }
 
 /* Main-thread scope around the writer only. Keep every temporary address alive
@@ -150,20 +173,36 @@ class Payload {
     return !image.autosave_packedfiles.is_empty();
   }
 
+  /* A complete encode replaces the last recovery image. Failed encodes
+   * and automatic packing from disk must keep the previous bytes. */
+  static void finish_image(ImageState &old, const bool encoded)
+  {
+    Image &image = *old.image;
+    if (encoded) {
+      std::swap(image.autosave_packedfiles, old.autosave);
+      old.flag |= IMA_AUTOSAVE_TEMPPACK;
+    }
+    BKE_image_clear_autosave(&image);
+    image.autosave_packedfiles = old.autosave;
+    image.flag = old.flag;
+  }
+
+  static void restore_views(ImageState &old)
+  {
+    Image &image = *old.image;
+    BKE_image_free_views(&image);
+    image.views = old.views;
+    image.views_format = old.format;
+  }
+
  public:
   ~Payload()
   {
     for (ImageState &old : images) {
-      Image &image = *old.image;
       if (old.autopack) {
-        BKE_image_free_packedfiles(&image);
+        BKE_image_free_packedfiles(old.image);
       }
-      BKE_image_clear_autosave(&image);
-      BKE_image_free_views(&image);
-      image.views = old.views;
-      image.views_format = old.format;
-      image.autosave_packedfiles = old.autosave;
-      image.flag = old.flag;
+      restore_views(old);
     }
     for (PackedFile **slot : packed) {
       if (*slot) {
@@ -180,8 +219,11 @@ class Payload {
     }
   }
 
-  bool recovery(Main &main)
+  void recovery(Main &main, ReportList *reports)
   {
+    /* Only consecutive failures are suppressed. Never retain an Image pointer. */
+    static std::unordered_set<uint32_t> previous;
+    std::unordered_set<uint32_t> failed;
     /* Mirror ED_image_internal_autosave_flush eligibility, including
      * pathless generated images and dirty packed/tiled images. */
     for (Image &image : main.images) {
@@ -197,12 +239,28 @@ class Payload {
           (writable && (strchr(image.filepath, '/') || strchr(image.filepath, '\\'))))
       {
         detach(image, false);
-        if (!encode(image)) {
-          return false;
+        bool encoded = false;
+        try {
+          encoded = encode(image);
+        }
+        catch (const std::exception &) {
+          /* Discard partial tiles and keep processing independent images. */
+        }
+        finish_image(images.back(), encoded);
+        if (!encoded) {
+          restore_views(images.back());
+          images.pop_back();
+          failed.insert(image.id.session_uid);
+          if (!previous.contains(image.id.session_uid)) {
+            BKE_reportf(reports,
+                        RPT_WARNING,
+                        "Could not save new paint for image '%s'",
+                        image.id.name + 2);
+          }
         }
       }
     }
-    return true;
+    previous.swap(failed);
   }
 
   void autopack(Main &main, ReportList *reports)
@@ -212,6 +270,7 @@ class Payload {
           ELEM(image.source, IMA_SRC_FILE, IMA_SRC_TILED))
       {
         detach(image, true);
+        BLI_SCOPED_DEFER([&]() { finish_image(images.back(), false); });
         BKE_image_packfiles(reports, &image, ID_BLEND_PATH(&main, &image.id));
       }
     }

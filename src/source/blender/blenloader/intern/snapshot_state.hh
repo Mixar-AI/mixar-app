@@ -3,32 +3,6 @@
 
 #pragma once
 
-/* Main thread only. Blender's normal validation can delete orphan keys,
- * repair names and reset user counts. Refuse malformed recovery inputs
- * instead. Local name uniqueness is checked during gather. */
-static bool snapshot_valid(Main &main)
-{
-  if (main.libraries.first() && !BKE_main_namemap_validate(main)) {
-    return false;
-  }
-  if (main.shapekeys.first()) {
-    for (Key &key : main.shapekeys) {
-      if (!key.from) {
-        return false;
-      }
-    }
-    for (ID &id : MainAllIDsIterator(main)) {
-      if (!ID_IS_LINKED(&id) && BKE_key_idtype_support(id.id_type())) {
-        Key *key = BKE_key_from_id(&id);
-        if (key && key->from != &id) {
-          return false;
-        }
-      }
-    }
-  }
-  return true;
-}
-
 struct SnapshotState {
   struct Link {
     ID *id;

@@ -42,10 +42,7 @@ std::shared_ptr<BlendSnapshot> BLO_snapshot_capture(
   {
     snapshot->remap = std::make_unique<SnapshotRemap>();
   }
-  if (!snapshot_valid(*bmain)) {
-    BKE_report(reports, RPT_ERROR, "Failed to write blendfile");
-    return {};
-  }
+  write_file_main_validate_pre(*bmain, BlendFileWriteParams{}, reports, true);
   if (write_file_handle(
           bmain, snapshot.get(), filepath, nullptr, nullptr, flags, false, nullptr, nullptr))
   {
@@ -125,7 +122,7 @@ bool BLO_snapshot_write(BlendSnapshot &snapshot,
 #endif
   const int closed = ::close(fd);
   phases.mark("sync_close");
-  if (closed != 0 || !ok) {
+  if (closed != 0 || !ok || cancel.load()) {
     BLI_delete(staging, false, false);
     return false;
   }

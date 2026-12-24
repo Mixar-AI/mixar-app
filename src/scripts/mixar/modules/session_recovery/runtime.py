@@ -325,6 +325,7 @@ def _legacy_save_point(reasons) -> dict | None:
 
 def _tick():
     try:
+        snapshots.resume()
         scheduler = _state["scheduler"]
         if scheduler is None:
             return None

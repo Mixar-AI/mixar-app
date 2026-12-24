@@ -2696,7 +2696,7 @@ static bool wm_file_write(bContext *C,
   phases.mark("thumbnail");
 
   if (G.fileflags & G_FILE_AUTOPACK) {
-    BKE_packedfile_pack_all(bmain, reports, false);
+    snapshot::pack_project(*bmain, reports);
   }
   phases.mark("autopack");
 
@@ -2829,9 +2829,7 @@ static bool wm_recovery_sync(wmWindowManager *wm, Main *bmain, const char *filep
   snapshot::Payload payload;
   snapshot::flush_edits(bmain);
   phases.mark("edit_flush");
-  if (!payload.recovery(*bmain)) {
-    return false;
-  }
+  payload.recovery(*bmain, reports);
   phases.mark("image_flush");
   const int fileflags = G.fileflags | G_FILE_RECOVER_WRITE | G_FILE_COMPRESS;
   BlendFileWriteParams params{};
@@ -2928,7 +2926,7 @@ static bool wm_recovery_final(wmWindowManager *wm, Main *bmain, const char *path
   if (snapshot::save_depth) {
     return false;
   }
-  snapshot::drain(true);
+  snapshot::interrupt(nullptr);
   /* With an immediate waiter, stream straight to the threaded disk writer.
    * Overlap encoding, compression and IO without a detached snapshot or
    * a second serial relocation pass before the first frame. */

@@ -48,8 +48,10 @@ def test_later_job(native):
 
 def test_turn_save_callbacks():
     code = (WM / "wm_snapshot_jobs.hh").read_text().split("static int start(")[1]
-    assert code.index("BKE_CB_EVT_SAVE_PRE") < code.index("BKE_CB_EVT_SAVE_POST") < code.index("BLO_snapshot_capture")
-    assert code.index("BKE_CB_EVT_SAVE_POST") < code.index("wm_agent_bubble_windows_unlink")
+    post = code.index("BKE_CB_EVT_SAVE_POST)")
+    assert code.index("BKE_CB_EVT_SAVE_PRE") < code.index("BLO_snapshot_capture") < post
+    assert code.index("if (!captured)") < code.index("std::thread([") < post
+    assert "BKE_CB_EVT_SAVE_POST_FAIL" in code
 
 
 def test_turn_skips_live_image_flush():
@@ -105,12 +107,11 @@ def test_recovery_uses_private_image_and_rolls_back_live_fields():
     assert "nodes_modifier_packed_bake_free" in code
     assert "BKE_packedfile_free(*slot)" in code
     assert "BKE_packedfile_pack_all" not in (WM / "wm_snapshot_jobs.hh").read_text()
+    assert "snapshot::pack_project(*bmain, reports)" in (WM / "wm_files.cc").read_text()
 
 
-def test_readonly_recovery_validation():
+def test_recovery_preserves_override_and_link_state():
     code = (B / "blenloader/intern/snapshot_state.hh").read_text()
-    assert "BKE_main_namemap_validate(main)" in code
-    assert "validate_and_fix" not in code and "BLO_main_validate_shapekeys" not in code
     assert "RNA_OVERRIDE_COMPARE_CREATE, &result" in code
     assert "reference->us = users" in code and "lib->runtime->parent = parent" in code
 

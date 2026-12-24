@@ -17,11 +17,11 @@ D = ROOT / "blenloader/intern"
 def test_waiters_bypass_background_serialization():
     source = (ROOT / "windowmanager/intern/wm_files.cc").read_text()
     final = source.split("static bool wm_recovery_final(")[1].split("static char quit_autosave")[0]
-    assert final.index("snapshot::drain(true)") < final.index("return wm_recovery_sync")
+    assert final.index("snapshot::interrupt(nullptr)") < final.index("return wm_recovery_sync")
     assert "snapshot::native_start" not in final
     assert "quit_written = wm_recovery_final" in source
     jobs = (ROOT / "windowmanager/intern/wm_snapshot_jobs.hh").read_text()
-    assert jobs.count("job->waiting.store(true)") == jobs.count("job->thread.join()") == 3
+    assert jobs.count("job->waiting.store(true)") == jobs.count("job->thread.join()") == 2
 
 
 @pytest.mark.parametrize("cores", [2, 4])

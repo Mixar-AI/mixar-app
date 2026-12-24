@@ -56,37 +56,23 @@ static bool publish(Job &job)
   return job.claimed;
 }
 
-/* Synchronize only the native recovery lane. Python owns separate immutable
- * checkpoint files. Leave deletion and timer disposal to release(). */
-static bool drain(const bool cancel)
+/* Revoke publication even if the worker finished between events. Its timer
+ * owns the thread and staging path until the final result or teardown. */
+static void cancel_job(Job &job)
 {
-  bool published = false;
-  for (Job *job : jobs) {
-    if (job->destination.empty() || job->released) {
-      continue;
-    }
-    if (cancel && !job->result.load()) {
-      job->cancel.store(true);
-    }
-    if (job->thread.joinable()) {
-      job->waiting.store(true);
-      job->thread.join();
-    }
-    published = publish(*job);
-    job->released = true;
-  }
-  return published;
+  job.cancel.store(true);
+  job.released = true;
 }
 
 static void interrupt(wmWindowManager *wm)
 {
   for (Job *job : jobs) {
     if (!job->destination.empty() && !job->released) {
-      if (!drain(true) && wm) {
+      cancel_job(*job);
+      if (wm) {
         /* A Save Copy or failed save must not lose an autosave interval. */
         wm_autosave_timer_begin_ex(wm, 0.25);
       }
-      return;
     }
   }
 }
@@ -94,12 +80,12 @@ static void interrupt(wmWindowManager *wm)
 static double finish(uintptr_t /*uuid*/, void *data)
 {
   Job &job = *static_cast<Job *>(data);
-  if (job.released) {
-    return -1;
-  }
   const int result = job.result.load();
   if (!result) {
     return 0.1;
+  }
+  if (job.released) {
+    return -1;
   }
   if (job.destination.empty()) {
     /* The persistent Python timer calls WM_snapshot_poll even after a file load. */
@@ -307,48 +293,50 @@ static int start(Main *bmain,
   /* Save Copy hooks can edit the authoring state or replace Main. Never
    * retain a pointer into the document across a callback without checking. */
   const uint64_t generation = snapshot_generation;
-  if (turn) {
-    /* Do not join or cancel an unrelated, already detached autosave. */
+  const auto same_document = [&]() {
+    return bmain == G_MAIN && wm == G_MAIN->wm.first();
+  };
+  const std::string copy_path = turn ? staging.substr(0, staging.size() - 5) + ".tmp.mixar" : "";
+  const auto notify = [&](const eCbEvent event) {
     ++save_depth;
     BLI_SCOPED_DEFER([&]() { --save_depth; });
-    const auto valid = [&]() {
-      return generation == snapshot_generation && bmain == G_MAIN && wm == G_MAIN->wm.first();
-    };
-    const std::string copy_path = staging.substr(0, staging.size() - 5) + ".tmp.mixar";
-    BKE_callback_exec_string(bmain, copy_path.c_str(), BKE_CB_EVT_SAVE_PRE);
-    if (!valid()) {
+    BKE_callback_exec_string(bmain, copy_path.c_str(), event);
+  };
+  bool accepted = false;
+  BLI_SCOPED_DEFER([&]() {
+    if (turn && !accepted && same_document()) {
+      notify(BKE_CB_EVT_SAVE_POST_FAIL);
+    }
+  });
+  if (turn) {
+    notify(BKE_CB_EVT_SAVE_PRE);
+    if (generation != snapshot_generation || !same_document()) {
       return -1;
     }
-    BKE_callback_exec_string(bmain, copy_path.c_str(), BKE_CB_EVT_SAVE_POST);
-    if (!valid()) {
-      return -1;
+    if (unsafe(wm)) {
+      return 0;
     }
   }
-  /* Handlers can themselves start a render or bake. */
-  if (turn && unsafe(wm)) {
-    return 0;
-  }
+
   ReportList *reports = &wm->runtime->reports;
-  Payload payload;
-  {
-    Mixar_StallScope flush_scope("autosave", "snapshot_flush");
-    if (turn && (G.fileflags & G_FILE_AUTOPACK)) {
-      payload.autopack(*bmain, reports);
-    }
-    phases.mark("autopack");
-    flush_edits(bmain);
-    phases.mark("edit_flush");
-    if (!turn) {
-      if (!payload.recovery(*bmain)) {
-        return -1;
-      }
-    }
-    phases.mark("image_flush");
-  }
-  const int flags = G.fileflags | G_FILE_RECOVER_WRITE | G_FILE_COMPRESS;
   std::shared_ptr<BlendSnapshot> captured;
   bool full = false;
   try {
+    Payload payload;
+    {
+      Mixar_StallScope flush_scope("autosave", "snapshot_flush");
+      if (turn && (G.fileflags & G_FILE_AUTOPACK)) {
+        payload.autopack(*bmain, reports);
+      }
+      phases.mark("autopack");
+      flush_edits(bmain);
+      phases.mark("edit_flush");
+      if (!turn) {
+        payload.recovery(*bmain, reports);
+      }
+      phases.mark("image_flush");
+    }
+    const int flags = G.fileflags | G_FILE_RECOVER_WRITE | G_FILE_COMPRESS;
     const AgentBubbleWriteStash stash = wm_agent_bubble_windows_unlink_for_write(bmain, wm);
     BLI_SCOPED_DEFER([&]() { wm_agent_bubble_windows_relink_after_write(bmain, wm, stash); });
     phases.mark("screens_unlink");
@@ -391,7 +379,17 @@ static int start(Main *bmain,
     Job *task = job.release();
     jobs.push_back(task);
     BLI_timer_register(uintptr_t(task), finish, task, release, 0.1, true);
-    if (!turn) {
+    if (turn) {
+      /* The logical copy path identifies this capture. Only publication
+       * yields a readable file. No temporary Main state survives into post. */
+      accepted = true;
+      notify(BKE_CB_EVT_SAVE_POST);
+      if (generation != snapshot_generation || !same_document() || unsafe(wm)) {
+        cancel_job(*task);
+        return -1;
+      }
+    }
+    else {
       quiet_deadline = -1;
     }
     return task->ticket;
@@ -471,7 +469,12 @@ void WM_snapshot_finish(wmWindowManager *wm, const int ticket, const bool filed)
     return;
   }
   for (snapshot::Job *job : snapshot::jobs) {
-    if (job->ticket == ticket && job->claimed && !job->released) {
+    if (job->ticket == ticket && job->destination.empty() && !job->released) {
+      if (!job->claimed) {
+        /* A stale point or refused Send abandons the unclaimed file. */
+        snapshot::cancel_job(*job);
+        return;
+      }
       job->released = true;
       if (filed && wm && wm == G_MAIN->wm.first() && job->generation == snapshot_generation) {
         wm->autosave_scheduled = false;

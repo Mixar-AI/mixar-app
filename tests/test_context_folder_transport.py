@@ -50,8 +50,12 @@ def test_answer_sends_replaced_and_removed_folders(tmp_path, monkeypatch, action
         old_id = attach.attach_folder(scene, str(empty))["folder_id"]
         assert handler.start_stream("Create a character", "instance", "session")
         assert sent[-1][1]["folder_context"]["folders"][0]["file_count"] == 0
+        clicked = attach.context_selection(scene)
         attach.detach_folder(scene, old_id)
         new_id = attach.attach_folder(scene, str(hero))["folder_id"]
+        assert handler.start_stream("Held Send", "instance", "session", context_selection=clicked)
+        assert sent[-1][1]["folder_context"] == {"version": 1, "folders": []}
+        assert not grants.granted("session")
         # A question answer, not a fresh chat: reproduce the reported sequence.
         assert handler.start_input_stream("session", action, text="Create this")
         method, payload = sent[-1]

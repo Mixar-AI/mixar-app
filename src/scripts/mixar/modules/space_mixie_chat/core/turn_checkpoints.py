@@ -140,10 +140,9 @@ def _prune_sessions_once_per_day(keep_session_id: str = "") -> None:
         logger.warning(f"Turn checkpoint session prune skipped: {e}")
 
 
-def capture(scene, label: str, *, kind: str = "turn", session_id: str = "", protect_id: str = "", busy=None):
+def capture(scene, label: str, *, kind: str = "turn", session_id: str = "", protect_id: str = "",
+            busy=None, provisional=False):
     """Return a pending turn receipt, a durable jump copy, or None on failure.
-    Pending receipts accept request IDs but never enter the timeline.
-
     A turn snapshot is filed under the chat's session; a chat with no session
     id yet gets one here (``start_session`` keeps an existing id), and
     ``session_was_new`` remembers that the backend has no conversation for
@@ -205,7 +204,10 @@ def capture(scene, label: str, *, kind: str = "turn", session_id: str = "", prot
                         if hasattr(scene, "mixie_checkpoint_session_id"):
                             scene.mixie_checkpoint_session_id = previous
                     return None
-                _queue_prune(session_id, snapshots)
+                if provisional:
+                    record["_unsent"] = previous if session_was_new else ""
+                else:
+                    _queue_prune(session_id, snapshots)
                 return record
             with _keep_bubble_windows():
                 result = snapshots.keep_before_jump(tmp, publish, record)
@@ -235,7 +237,6 @@ def capture(scene, label: str, *, kind: str = "turn", session_id: str = "", prot
 
 
 def _queue_prune(session_id, snapshots):
-    """Resolve live document protection here. Only paths cross to the worker."""
     global _last_cleanup_day
     day = int(time.time() // 86400)
     if _last_cleanup_day == day:
@@ -266,9 +267,7 @@ def bind_request(record: dict, request_id: str) -> None:
         logger.warning(f"Turn checkpoint bind skipped: {e}")
 
 
-# =============================================================================
 # Restore
-# =============================================================================
 
 def is_restoring() -> bool:
     """True while the snapshot is being read; ``load_pre`` must not abort the session."""

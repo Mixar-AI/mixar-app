@@ -42,6 +42,7 @@ class _Entry:
     phase: str = "native"
     filed: bool = False
     renewed: float = 0
+    destination: str = ""
     point: dict | None = None
     base: dict | None = None
     proposed: dict | None = None
@@ -63,12 +64,24 @@ def available():
     return "mixar_snapshot_start" in dir(bpy.context.window_manager)
 
 
+def _ensure_pump():
+    import bpy
+    if not bpy.app.timers.is_registered(_pump):
+        bpy.app.timers.register(_pump, first_interval=0.05, persistent=True)
+
+
+def resume():
+    if _queue:
+        _ensure_pump()
+
+
 def start(staging, *, record=None, publish=None, reasons=()):
     """Return 1 accepted, 0 busy, -1 failed. Called before adding the user bubble."""
     import bpy
     from . import runtime as rt
 
     turn = record is not None
+    _ensure_pump()
     if (_queue and not turn) or len(_queue) >= _MAX_PENDING:
         return 0
     scheduler = rt._state["scheduler"]
@@ -79,12 +92,9 @@ def start(staging, *, record=None, publish=None, reasons=()):
     if rt._state["journal"] is not None:
         metadata.update(scenes=[s.name for s in rt._tab_scenes()], agent_scenes=rt.agent_scenes(),
                         jobs=deepcopy(rt._job_records()))
-    if not _queue:
-        if not bpy.app.timers.is_registered(_pump):
-            bpy.app.timers.register(_pump, first_interval=0.05, persistent=True)
-        handlers = bpy.app.handlers
-        if _exit not in handlers.exit_pre:
-            handlers.exit_pre.append(handlers.persistent(_exit))
+    handlers = bpy.app.handlers
+    if _exit not in handlers.exit_pre:
+        handlers.exit_pre.append(handlers.persistent(_exit))
     captured = time.time()
     begin = time.perf_counter()
     ticket = bpy.context.window_manager.mixar_snapshot_start(staging, turn=turn)
@@ -99,8 +109,8 @@ def start(staging, *, record=None, publish=None, reasons=()):
     return 1
 
 
-def _file(staging, publish, record, directory, seq, fields):
-    """Only recovery captures include unsaved paint. Never retire one for a turn."""
+def _file(staging, publish, record, directory, seq, fields, destination=""):
+    """Only recovery captures refresh paint. Never retire one for a turn."""
     if publish is not None:
         try:
             saved = publish(staging, record)
@@ -110,9 +120,8 @@ def _file(staging, publish, record, directory, seq, fields):
     # Native success means closed and synced. From here on the staging
     # file itself is a fallback if even stat or rename fails.
     size = os.path.getsize(staging)
-    dst = os.path.join(directory, f"sp-{seq}.mixar")
-    journal.move_file(staging, dst)
-    return None, dict(fields, file=dst, bytes=size, seq=seq)
+    journal.move_file(staging, destination)
+    return None, dict(fields, file=destination, bytes=size, seq=seq)
 
 
 def _stage_manifest(job, jr):
@@ -129,12 +138,50 @@ def _stage_manifest(job, jr):
     job.future = _pool.submit(journal.stage_manifest, jr.dir, job.proposed)
 
 
+def _discard_files(staging, destination, manifest):
+    """Queued behind the move or manifest write on the single file worker."""
+    if manifest is not None:
+        try:
+            tmp = manifest.result()
+        except Exception:
+            pass  # stage_manifest removes its own failed temporary file.
+        else:
+            journal._remove(tmp)
+    data = journal.read_manifest(os.path.dirname(staging))
+    if data is None:
+        return  # The durable ownership record cannot be verified.
+    named = {p.get("file") for key in ("save_points", "snapshots", "inherited_points")
+             for p in data.get(key, ())}
+    for path in (staging, destination):
+        if path and path not in named:
+            journal._remove(path)
+
+
+def _discard(job, wm):
+    if job.phase == "sync":
+        return  # Manifest replacement already transferred ownership to the journal.
+    if job.phase == "native" and wm.mixar_snapshot_poll(job.ticket, wait=False) != 1:
+        return  # finish cancels an unclaimed writer. Only it owns the exclusive path.
+    if job.record is not None:
+        _pool.submit(journal._remove, job.staging)
+        return
+    if job.future is not None:
+        job.future.cancel()
+    _pool.submit(_discard_files, job.staging, job.destination,
+                 job.future if job.phase == "manifest" else None)
+
+
 def _advance(job, wait):
     import bpy
     from . import runtime as rt
 
     jr = rt._state["journal"] if job.epoch == _epoch else None
     wm = bpy.context.window_manager
+    # Send binds synchronously before returning to the event loop. An unbound
+    # provisional receipt must never reach the branch-pruning publisher.
+    if (job.record is None and jr is None) or (job.record and "_unsent" in job.record):
+        _discard(job, wm)
+        return True
     if job.phase != "native" and time.monotonic() - job.renewed >= 30:
         # Keep later tickets behind this publisher even on slow storage.
         wm.mixar_snapshot_poll(job.ticket, wait=False)
@@ -145,12 +192,13 @@ def _advance(job, wait):
             return False
         if result < 0:
             raise OSError("native snapshot failed")
-        if jr is None and job.record is None:
-            return True
+        seq = jr.reserve_sequence() if job.record is None else 0
+        if seq:
+            job.destination = os.path.join(jr.dir, f"sp-{seq}.mixar")
         fields = dict(job.metadata, at=job.captured, cost_s=round(job.cost, 4))
         job.future = _pool.submit(_file, job.staging, job.publish,
                                   dict(job.record) if job.record is not None else None,
-                                  jr.dir if jr else "", jr.reserve_sequence() if jr and not job.record else 0, fields)
+                                  jr.dir if jr else "", seq, fields, job.destination)
         job.renewed = time.monotonic()
         job.phase = "file"
     if not wait and not job.future.done():
@@ -216,14 +264,17 @@ def _pump(wait=False):
                 return 0.05
         except Exception as error:
             logger.warning("Snapshot not filed", exc_info=True)
-            if job.record is not None:
-                if job.record.pop("_pending", None) and not wait:
-                    from mixar.modules.space_mixie_chat.core.checkpoint_admission import warn
-                    warn()
-            elif job.epoch == _epoch and rt._state["scheduler"]:
-                rt._state["scheduler"].record_save(rt._mono(), job.cost, False)
-                rt.telemetry.save_point_write_failed(rt._state["journal"].dir + os.sep if rt._state["journal"] else "",
-                                                     str(error), False)
+            try:
+                if job.record is not None:
+                    if job.record.pop("_pending", None) and not wait:
+                        from mixar.modules.space_mixie_chat.core.checkpoint_admission import warn
+                        warn()
+                elif job.epoch == _epoch and rt._state["scheduler"]:
+                    rt._state["scheduler"].record_save(rt._mono(), job.cost, False)
+                    rt.telemetry.save_point_write_failed(rt._state["journal"].dir + os.sep if rt._state["journal"] else "",
+                                                         str(error), False)
+            except Exception:
+                logger.warning("Snapshot failure notification failed", exc_info=True)
         _queue.popleft()
         try:
             if job.ticket:
@@ -292,6 +343,7 @@ def schedule(reasons):
         return False
     from . import runtime as rt
     jr = rt._state["journal"]
+    resume()
     if jr is None or _queue:
         return False
     staging = os.path.join(jr.dir, uuid.uuid4().hex + ".part")
