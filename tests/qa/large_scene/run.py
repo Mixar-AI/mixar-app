@@ -46,6 +46,9 @@ def options(argv):
     p.add_argument("--rendered", action="store_true", help="Cycles viewport for mouse_move")
     p.add_argument("--gpu", action="store_true",
                    help="hardware OpenGL and CUDA Cycles (on Linux wrap run.py in `vglrun -d egl`)")
+    p.add_argument("--gpu-backend", choices=("opengl", "vulkan"),
+                   default="opengl" if sys.platform.startswith("linux") else None,
+                   help="viewport backend; the app's own default when omitted")
     for key in ("objects", "polygons", "materials", "packed-mb"):
         p.add_argument("--" + key, type=int)
     for key in ("two-scenes", "no-parents", "small"):
@@ -181,8 +184,8 @@ def group_run(args, scene, root, group, mode, cases):
     path = root / "job.json"
     exe = args.stock if mode == "stock" else args.mixar
     command = [exe, *flags(), "-p", "10", "10", "1280", "800"]
-    if sys.platform.startswith("linux"):
-        command.extend(["--gpu-backend", "opengl"])
+    if args.gpu_backend:
+        command.extend(["--gpu-backend", args.gpu_backend])
     if group == "input":
         command.append("--enable-event-simulate")
     command.extend(["--python", str(HERE / "run_case.py"), "--", str(path)])
