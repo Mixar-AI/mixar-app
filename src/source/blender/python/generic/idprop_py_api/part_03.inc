@@ -80,6 +80,15 @@ static IDProperty *idp_from_DatablockPointer(IDProperty *prop_exist,
   ID *value = nullptr;
   pyrna_id_FromPyObject(ob, &value);
 
+  /* MIXAR-2313 begin */
+  /* A property user count cannot keep a depsgraph copy alive. A later ID copy would
+   * visit the dangling pointer while accounting for the new property users. */
+  if (value && (value->tag & ID_TAG_COPIED_ON_EVAL)) {
+    PyErr_SetString(PyExc_ValueError, "Cannot store an evaluated ID. Use its original");
+    return nullptr;
+  }
+  /* MIXAR-2313 end */
+
   if (value && (value->flag & ID_FLAG_EMBEDDED_DATA) != 0) {
     PyErr_SetString(PyExc_ValueError, "Cannot assign an embedded ID pointer to an id-property");
     return nullptr;
