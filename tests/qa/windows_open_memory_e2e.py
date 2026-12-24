@@ -16,7 +16,9 @@ import shutil
 import sys
 import tempfile
 
-import windows_open_handles_e2e as probe
+# The app runs this file as a script, without its folder on the path.
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import windows_open_handles_e2e as probe  # noqa: E402
 
 probe.WARMUP, probe.OPENS = 16, 48
 VARIANTS = ("normal", "without_bubble", "without_handlers", "background", "extra_window", "opengl")
@@ -154,7 +156,6 @@ def main():
 if __name__ == "__main__":
     if "--census-child" in sys.argv:
         # Blender replaces __main__ on load. Keep the timer and its globals in a module.
-        sys.path.insert(0, str(Path(__file__).resolve().parent))
         import windows_open_memory_e2e as census
         census.probe.Census = census.Memory
         census.probe.child(*sys.argv[sys.argv.index("--census-child") + 1:])
