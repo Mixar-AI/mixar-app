@@ -242,7 +242,8 @@ def test_snapshot_failure_restores_preferences(monkeypatch):
 
 
 @pytest.mark.parametrize("latency,exit_code", [(10, 0), (900, 1)])
-def test_render_priority_runner(tmp_path, monkeypatch, capsys, latency, exit_code):
+@pytest.mark.parametrize("snapshots", [False, True])
+def test_render_priority_runner(tmp_path, monkeypatch, capsys, latency, exit_code, snapshots):
     """Compile the submitted code and check that an inner timing fails the run."""
     import runpy
 
@@ -258,10 +259,12 @@ def test_render_priority_runner(tmp_path, monkeypatch, capsys, latency, exit_cod
 
     def evaluate(code):
         compile(code, "<qa>", "exec")
+        if "importlib.util.find_spec" in code:
+            return snapshots
         if code == script["SETUP"]:
             assert "range(30000 // 60)" in code
             return [30000, "VULKAN"]
-        if code.endswith(script["DURING"]):
+        if code.endswith(script["DURING" if snapshots else "PLAIN_DURING"]):
             return [["Thread.start 1", latency, 200]]
         if code.endswith("samples[-1]"):
             return [100, 1]

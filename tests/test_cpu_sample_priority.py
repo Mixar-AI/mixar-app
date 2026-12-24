@@ -18,42 +18,100 @@ PREAMBLE = """
 #define CCL_NAMESPACE_END
 """
 WINDOWS = """
+#include <string>
 #undef __APPLE__
 #define _WIN32
 using DWORD = std::thread::id;
+using HANDLE = int;
+using BOOL = int;
+const BOOL TRUE = 1, FALSE = 0;
 const int THREAD_PRIORITY_NORMAL = 0, THREAD_PRIORITY_BELOW_NORMAL = -1;
-thread_local int priority = 0, calls = 0;
-thread_local bool fail = false;
+thread_local int priority = 0;
+thread_local BOOL disabled = FALSE;
+thread_local std::string calls, fail_once;
+
+bool record(const std::string &call) {
+  calls += call + " ";
+  if (!fail_once.starts_with(call + " ")) return true;
+  fail_once.erase(0, call.size() + 1);
+  return false;
+}
 DWORD GetCurrentThreadId() { return std::this_thread::get_id(); }
-int GetCurrentThread() { return 0; }
-int GetThreadPriority(int) { return priority; }
-int SetThreadPriority(int, int value) {
-  ++calls;
-  if (fail) return 0;
+HANDLE GetCurrentThread() { return 0; }
+int GetThreadPriority(HANDLE) {
+  return record("priority") ? priority : 0x7fffffff;
+}
+BOOL GetThreadPriorityBoost(HANDLE, BOOL *out) {
+  if (!record("boost")) return FALSE;
+  *out = disabled;
+  return TRUE;
+}
+BOOL SetThreadPriorityBoost(HANDLE, BOOL value) {
+  if (!record(value ? "disable" : "enable")) return FALSE;
+  disabled = value;
+  return TRUE;
+}
+BOOL SetThreadPriority(HANDLE, int value) {
+  if (!record(value == -1 ? "lower" : "restore")) return FALSE;
   priority = value;
-  return 1;
+  return TRUE;
 }
 """
 EXERCISE = """
 int main() {
-  { CPUSamplePriority scope; assert(priority == 0 && calls == 0); }
+  { CPUSamplePriority scope; }
+  assert(calls.empty() && priority == 0 && !disabled);
   std::thread worker([]{
     try {
       CPUSamplePriority outer;
-      assert(priority == -1);
-      { CPUSamplePriority inner; assert(priority == -1); }
-      assert(priority == -1 && calls == 1);
+      assert(priority == -1 && disabled);
+      { CPUSamplePriority inner; assert(priority == -1 && disabled); }
+      assert(priority == -1 && disabled);
       throw 1;
     }
     catch (int) {}
-    assert(priority == 0 && calls == 2);
-    priority = 1;
+    assert(priority == 0 && !disabled);
+    assert(calls == "priority boost disable lower priority restore enable ");
+
+    calls.clear();
+    disabled = TRUE;
+    { CPUSamplePriority scope; assert(priority == -1 && disabled); }
+    assert(priority == 0 && disabled && calls == "priority boost lower restore ");
+
+    calls.clear();
+    fail_once = "lower ";
     { CPUSamplePriority scope; }
-    assert(priority == 1 && calls == 2);
+    assert(priority == 0 && disabled && calls == "priority boost lower ");
+
+    disabled = FALSE;
+    for (int initial : {-1, 1}) {
+      calls.clear();
+      priority = initial;
+      { CPUSamplePriority scope; }
+      assert(priority == initial && !disabled && calls == "priority ");
+    }
     priority = 0;
-    fail = true;
+    auto skipped = [](const char *failure, const char *expected) {
+      calls.clear();
+      fail_once = failure;
+      { CPUSamplePriority scope; assert(priority == 0 && !disabled); }
+      assert(priority == 0 && !disabled && calls == expected);
+    };
+    skipped("priority ", "priority ");
+    skipped("boost ", "priority boost ");
+    skipped("disable ", "priority boost disable ");
+    skipped("lower ", "priority boost disable lower enable ");
+
+    calls.clear();
+    fail_once = "lower enable ";
     { CPUSamplePriority scope; }
-    assert(priority == 0 && calls == 3);
+    assert(priority == 0 && !disabled && calls == "priority boost disable lower enable enable ");
+
+    calls.clear();
+    fail_once = "restore enable ";
+    { CPUSamplePriority scope; assert(priority == -1 && disabled); }
+    assert(priority == 0 && !disabled);
+    assert(calls == "priority boost disable lower restore restore enable enable ");
   });
   worker.join();
 }

@@ -26,10 +26,28 @@ class CPUSamplePriority {
   CPUSamplePriority()
   {
 #ifdef _WIN32
-    if (GetCurrentThreadId() != cycles_main_thread_id &&
-        GetThreadPriority(GetCurrentThread()) == THREAD_PRIORITY_NORMAL)
+    if (GetCurrentThreadId() == cycles_main_thread_id) {
+      return;
+    }
+    const HANDLE thread = GetCurrentThread();
+    BOOL boost_disabled;
+    if (GetThreadPriority(thread) != THREAD_PRIORITY_NORMAL ||
+        !GetThreadPriorityBoost(thread, &boost_disabled))
     {
-      changed_ = SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_BELOW_NORMAL) != 0;
+      return;
+    }
+
+    /* Foreground boosts can put even below-normal workers above the console host
+     * that new threads wait on. Keep boosts off throughout the priority change. */
+    if (!boost_disabled) {
+      if (!SetThreadPriorityBoost(thread, TRUE)) {
+        return;
+      }
+      restore_boost_ = true;
+    }
+    changed_ = SetThreadPriority(thread, THREAD_PRIORITY_BELOW_NORMAL) != 0;
+    if (!changed_ && restore_boost_) {
+      restore_boost_ = !SetThreadPriorityBoost(thread, FALSE);
     }
 #elif defined(__APPLE__)
     /* UNSPECIFIED cannot be restored. Stay within the requested class so
@@ -45,8 +63,12 @@ class CPUSamplePriority {
   ~CPUSamplePriority()
   {
 #ifdef _WIN32
-    if (changed_) {
+    /* Retry a failed restore once. Always attempt both owned changes. */
+    if (changed_ && !SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_NORMAL)) {
       SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_NORMAL);
+    }
+    if (restore_boost_ && !SetThreadPriorityBoost(GetCurrentThread(), FALSE)) {
+      SetThreadPriorityBoost(GetCurrentThread(), FALSE);
     }
 #elif defined(__APPLE__)
     if (changed_) {
@@ -62,7 +84,9 @@ class CPUSamplePriority {
 #if defined(_WIN32) || defined(__APPLE__)
   bool changed_ = false;
 #endif
-#ifdef __APPLE__
+#ifdef _WIN32
+  bool restore_boost_ = false;
+#elif defined(__APPLE__)
   qos_class_t qos_ = QOS_CLASS_UNSPECIFIED;
   int relative_ = 0;
 #endif
