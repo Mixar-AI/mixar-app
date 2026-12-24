@@ -90,6 +90,25 @@ void BLO_memfile_merge(MemFile *first, MemFile *second)
     }
   }
   if (aligned) {
+    /* A memfile can hold one buffer several times (equal pieces of a blank preview). The aligned
+     * borrower may then sit beside a duplicate, away from the owner. Look every buffer that is
+     * about to be freed up once more. Only changed data is left to look up. */
+    Map<const char *, MemFileChunk *> owned;
+    for (MemFileChunk &fc : first->chunks) {
+      if (!fc.is_identical) {
+        owned.add(fc.buf, &fc);
+      }
+    }
+    if (!owned.is_empty()) {
+      for (MemFileChunk &sc : second->chunks) {
+        if (sc.is_identical) {
+          MemFileChunk *fc = owned.lookup_default(sc.buf, nullptr);
+          if (fc && !fc->is_identical) {
+            transfer(*fc, sc);
+          }
+        }
+      }
+    }
     BLO_memfile_free(first);
     return;
   }
