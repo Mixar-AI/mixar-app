@@ -11,7 +11,7 @@ untranslated templates and is translated here (``iface_``).
 
 import bpy
 
-from mixar.modules.common.i18n import iface_, n_
+from mixar.modules.common.i18n import iface_
 from mixar.modules.web_publish.core.publish_state import (
     STATUS_CANCELLED,
     STATUS_DONE,
@@ -19,12 +19,8 @@ from mixar.modules.web_publish.core.publish_state import (
     format_message,
     get_publish_state,
 )
+from mixar.modules.web_publish.core.toasts import STATUS_LABELS
 
-_STATUS_LABELS = {
-    "EXPORTING": n_("Exporting scene…"),
-    "UPLOADING": n_("Uploading…"),
-    "FINALIZING": n_("Finalizing…"),
-}
 _WRAP = 36
 
 
@@ -93,7 +89,7 @@ class MIXAR_PT_web_publish(bpy.types.Panel):
 
     def _draw_progress(self, layout, progress):
         col = layout.column(align=True)
-        label = iface_(_STATUS_LABELS.get(progress.status, progress.status))
+        label = iface_(STATUS_LABELS.get(progress.status, progress.status))
         col.label(text=label, icon="SORTTIME", translate=False)
         col.progress(factor=progress.progress, type="BAR", text="")
         if progress.detail:

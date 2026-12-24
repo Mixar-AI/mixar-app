@@ -125,7 +125,8 @@ def test_new_version_with_a_crafted_id_is_refused_before_export(monkeypatch):
 # -- begin_publish up to the worker hand-off -----------------------------------------
 
 
-def _run_begin(monkeypatch, props, export=None, **kwargs):
+def _run_begin(monkeypatch, props, export=None, pending=False,
+               thumbnail=lambda scene, path: "", **kwargs):
     """``begin_publish`` with every Blender-side step faked; returns
     ``(outcome, job)`` where ``job`` is what reached the worker."""
     seen = {}
@@ -134,12 +135,15 @@ def _run_begin(monkeypatch, props, export=None, **kwargs):
     monkeypatch.setattr(pipeline.workspace, "make_export_workspace",
                         lambda: ("/tmp/mixar_web_publish_t", "/tmp/mixar_web_publish_t/s.glb"))
     monkeypatch.setattr(pipeline.workspace, "cleanup_workspace", lambda folder: None)
-    monkeypatch.setattr(pipeline.glb_export, "export_glb",
-                        export or (lambda *a, **k: {"warning": ""}))
-    monkeypatch.setattr(pipeline, "compute_sha256", lambda path: ("c" * 64, 10))
-    monkeypatch.setattr(pipeline.thumbnail, "render_thumbnail", lambda scene, path: "")
-    monkeypatch.setattr(pipeline.glb_export, "collect_scene_meta", lambda scene, meshes: {})
-    monkeypatch.setattr(pipeline.glb_export, "collect_camera_config", lambda scene: {})
+    from mixar.modules.web_publish.core import shader_export
+
+    def complete(*args):
+        args[-1]({"result": {"_publish_digest": ("c" * 64, 10),
+                             "_publish_scene_meta": {}, "_publish_camera_config": {}}})
+
+    if not pending:
+        monkeypatch.setattr(shader_export, "start", export or complete)
+    monkeypatch.setattr(pipeline.thumbnail, "render_thumbnail", thumbnail)
     monkeypatch.setattr(publish_api, "ScenePublishService", MagicMock())
     monkeypatch.setattr(upload_worker, "spawn",
                         lambda job, folder, service: seen.setdefault("job", job) and True)
@@ -373,7 +377,7 @@ def test_shader_preparation_failure_never_uploads(monkeypatch, outcome):
                         lambda *args: pending.setdefault('finished', args[-1]))
     continuation = MagicMock()
     monkeypatch.setattr(pipeline, '_continue_publish', continuation)
-    response, _ = _run_begin(monkeypatch, _props())
+    response, _ = _run_begin(monkeypatch, _props(), pending=True)
     assert response['ok']
     pending['finished'](outcome)
     continuation.assert_not_called()
@@ -390,7 +394,7 @@ def test_shader_completion_cannot_upload_after_cancel_load_or_new_claim(monkeypa
                         lambda *args: pending.setdefault('finished', args[-1]))
     continuation = MagicMock()
     monkeypatch.setattr(pipeline, '_continue_publish', continuation)
-    response, _ = _run_begin(monkeypatch, _props())
+    response, _ = _run_begin(monkeypatch, _props(), pending=True)
     assert response['ok']
     state = get_publish_state()
     if change == 'cancel':
@@ -404,3 +408,32 @@ def test_shader_completion_cannot_upload_after_cancel_load_or_new_claim(monkeypa
     continuation.assert_not_called()
     if change == 'new_claim':
         assert state.publish_id == 'next' and state.busy
+
+
+def test_plain_publish_returns_while_export_pending(monkeypatch):
+    pending = []
+
+    def delayed(folder, scene, meshes, plans, animation, state, finished):
+        assert not plans
+        pending.append(finished)
+
+    response, job = _run_begin(monkeypatch, _props(), export=delayed)
+    state = get_publish_state()
+    assert response["ok"] and job is None and state.busy
+    assert state.snapshot()[0].status == "EXPORTING"
+    state.request_cancel()
+    pending.pop()({"result": {}})
+    assert state.snapshot()[0].status == "CANCELLED"
+
+
+def test_the_thumbnail_is_taken_with_the_snapshot(monkeypatch):
+    order = []
+
+    def export(*args):
+        order.append("snapshot")
+        args[-1]({"result": {"_publish_digest": ("c" * 64, 10),
+                             "_publish_scene_meta": {}, "_publish_camera_config": {}}})
+
+    _, job = _run_begin(monkeypatch, _props(), export=export,
+                        thumbnail=lambda scene, path: order.append("thumbnail") or "t.png")
+    assert order == ["thumbnail", "snapshot"] and job.thumbnail_path == "t.png"

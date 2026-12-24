@@ -10,8 +10,7 @@ A tool script reads ``__PARAMS__`` and prints the result::
     print("__RESULT__" + json.dumps(start_publish(__PARAMS__)))
 
 Both functions run on Blender's main thread (the agent executor) and return
-JSON-safe dicts; neither raises. ``start_publish`` exports synchronously
-(seconds) and returns as soon as the upload thread starts; the agent then
+JSON-safe dicts. ``start_publish`` schedules the export and the agent then
 polls ``publish_status``. Every string is English and untranslated (agent
 text is never localized), and no local path ever appears. Contract:
 ``docs/modules/web-publish.md`` § Agent API.
@@ -69,7 +68,7 @@ def start_publish(params: Dict[str, Any] | None = None) -> Dict[str, Any]:
     site's current access).
 
     Returns ``{"publish_id": str, "status": "started"}``; a refusal (signed
-    out, already publishing, nothing visible, export failure) returns
+    out, already publishing, nothing visible, snapshot failure) returns
     ``{"publish_id": None, "status": "failed", "error": str}``.
     """
     params = dict(params or {})
