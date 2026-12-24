@@ -378,6 +378,27 @@ void Instance::begin_sync()
     return;
   }
 
+  /* MIXAR-2314: StaticShader::is_ready includes failed compilations. Check the
+   * cached programs before building passes that look up named bindings. */
+  for (const eShaderType type : {LIGHT_CULLING_SELECT,
+                                 LIGHT_CULLING_SORT,
+                                 LIGHT_CULLING_ZBIN,
+                                 LIGHT_CULLING_TILE,
+                                 LIGHT_SHADOW_SETUP})
+  {
+    gpu::Shader *shader = shaders.static_shader_get(type);
+    if (G.background && (G.f & G_FLAG_EVENT_SIMULATE) && G.debug_value == 2314) {
+      G.debug_value = 0;
+      shader = nullptr;
+    }
+    if (!shader) {
+      CLOG_ERROR(&log, "EEVEE light shader %d unavailable", int(type));
+      info_append_i18n("Errors during render. See the System Console for more info.");
+      skip_render_ = true;
+      return;
+    }
+  }
+
   materials.begin_sync();
   velocity.begin_sync(); /* NOTE: Also syncs camera. */
   lights.begin_sync();
