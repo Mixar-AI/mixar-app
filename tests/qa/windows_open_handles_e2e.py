@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
-"""Census the handles of three isolated offline Mixar processes during file reads.
+"""Census the handles of isolated offline Mixar processes during file reads.
 
 Use the Windows QA runner environment or pass --mixar path/to/mixar.exe.
 """
@@ -16,7 +16,11 @@ import time
 import traceback
 
 WARMUP, OPENS = 8, 24
-VARIANTS = ("normal", "without_handlers", "background")
+VARIANTS = ("normal", "without_bubble", "without_handlers", "background")
+# Module prefix of the load callbacks a variant removes.
+REMOVED = {"without_bubble": ("mixar.bootstrap.agent_bubble", "mixar.modules.agent_bubble"),
+           "without_handlers": ("mixar",)}
+TIMEOUT = 75
 PROCESS_HANDLE_INFORMATION = 51
 OBJECT_TYPE_INFORMATION = 2
 FILE_TYPE_DISK = 1
@@ -145,7 +149,7 @@ class Census:
         return dict(opened=opened, total=len(rows), counts=counts, files=files, threads=threads)
 
 
-def mixar_handlers(handlers, remove):
+def mixar_handlers(handlers, remove=()):
     found = []
     for event in ("load_pre", "load_post"):
         callbacks = getattr(handlers, event)
@@ -154,7 +158,7 @@ def mixar_handlers(handlers, remove):
             if module.partition(".")[0] == "mixar":
                 name = getattr(callback, "__qualname__", type(callback).__qualname__)
                 found.append(f"{event} {module}.{name}")
-                if remove:
+                if any(module == p or module.startswith((p + ".", p + "_")) for p in remove):
                     callbacks.remove(callback)
     return found
 
@@ -172,7 +176,7 @@ def sequence(bpy, variant, scene, result):
         if not sys.modules["mixar.modules.space_mixie_chat.ui.operators.auth_ops"].benchmark_offline:
             raise RuntimeError("offline login stub missing")
         yield .4
-    remove = variant == "without_handlers"
+    remove = REMOVED.get(variant, ())
     handlers = mixar_handlers(bpy.app.handlers, remove)
     if not background and not handlers:
         raise RuntimeError("Mixar load handlers missing")
@@ -181,7 +185,7 @@ def sequence(bpy, variant, scene, result):
     samples = [census.sample(0)]
     for opened in range(1, OPENS + 1):
         if remove:
-            handlers.extend(mixar_handlers(bpy.app.handlers, True))
+            mixar_handlers(bpy.app.handlers, remove)
         if opened > 1:
             bpy.data.objects["Bench000000"].location.x += 1
         if background:
@@ -272,7 +276,7 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--mixar", type=run.executable)
     args = parser.parse_args(argv)
-    deadline = time.monotonic() + 88
+    deadline = time.monotonic() + 4 * TIMEOUT
     exe = args.mixar or binary()
     out = (evidence("open-handles") if os.getenv("QA_SCENARIO_OUT")
            else Path(tempfile.mkdtemp(prefix="open-handles-")))
@@ -301,7 +305,7 @@ def main(argv=None):
                 remaining = deadline - time.monotonic()
                 if remaining <= 0:
                     raise TimeoutError("scenario deadline reached")
-                run.launch(work, "mixar", command, min(remaining, 34), gpu=True)
+                run.launch(work, "mixar", command, min(remaining, TIMEOUT), gpu=True)
                 data = json.loads(result.read_text(encoding="utf-8"))
                 if data["variant"] != variant:
                     raise ValueError("wrong variant")

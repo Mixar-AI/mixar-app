@@ -92,8 +92,8 @@ def test_remove_only_mixar_load_callbacks():
     mixar.__module__ = "mixar.bootstrap.example"
     stock.__module__ = "mixar_other"
     handlers = SimpleNamespace(load_pre=[stock, mixar], load_post=[mixar], undo_post=[mixar])
-    assert len(probe.mixar_handlers(handlers, False)) == 2
-    assert len(probe.mixar_handlers(handlers, True)) == 2
+    assert len(probe.mixar_handlers(handlers)) == 2
+    assert len(probe.mixar_handlers(handlers, ("mixar",))) == 2
     assert handlers.load_pre == [stock] and not handlers.load_post
     assert handlers.undo_post == [mixar]
 
@@ -125,7 +125,7 @@ def test_threshold_and_all_variants(tmp_path, monkeypatch, capsys, growth, expec
 
     monkeypatch.setattr(run, "launch", launch)
     assert probe.main([]) == expected
-    assert seen == ["normal", "without_handlers", "background"]
+    assert seen == list(probe.VARIANTS)
     assert "+2.0000" in capsys.readouterr().out
 
 
