@@ -4,7 +4,9 @@
 
 QA_HARNESS=/path/to/harness MIXAR_QA_PORT=4777 python3 tests/qa/screenshot_current_frame_e2e.py
 
-Use an isolated QA app. No agent requests or scene edits.
+Use an isolated QA app. No agent requests or scene edits. Skipped on Linux with
+OpenGL, where X11 front buffer contents are undefined after a swap; the harness's
+own capture draws first there.
 """
 from itertools import permutations
 import json
@@ -131,6 +133,8 @@ def check(rows):
 
 def run(qa, rows):
     qa.eval("import os\nassert os.environ.get('MIXAR_QA') == '1'\nresult=True")
+    if qa.eval("import gpu, sys\nresult=[sys.platform, gpu.platform.backend_type_get()]") == ['linux', 'OPENGL']:
+        return 'Linux OpenGL front buffer reads are undefined'
     qa.cmd('dismiss_splash')
     ensure_scenes_drawer(qa)
     mode = qa.island_state()['mode']
@@ -164,7 +168,7 @@ if __name__ == '__main__':
     OUT.mkdir(parents=True, exist_ok=True)
     verdict = {'passed': False, 'frames': []}
     try:
-        run(QA(), verdict['frames'])
+        verdict['skipped'] = run(QA(), verdict['frames'])
         verdict['passed'] = True
     except Exception as exc:
         verdict['error'] = repr(exc)
