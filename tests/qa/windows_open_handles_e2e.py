@@ -24,7 +24,9 @@ REMOVED = {"without_bubble": ("mixar.bootstrap.agent_bubble", "mixar.modules.age
            "without_handlers": ("mixar",)}
 TIMEOUT = 75
 PROCESS_HANDLE_INFORMATION = 51
-OBJECT_TYPE_INFORMATION = 2
+OBJECT_NAME_INFORMATION, OBJECT_TYPE_INFORMATION = 1, 2
+# Naming these never blocks, unlike a pipe or a device.
+NAMED = ("Mutant", "Section", "Event", "Semaphore")
 FILE_TYPE_DISK = 1
 FILE_NAME_OPENED = 8
 DUPLICATE_SAME_ACCESS = 2
@@ -92,14 +94,19 @@ class Census:
         return value.value
 
     def type_name(self, handle):
+        return self.string(handle, OBJECT_TYPE_INFORMATION)
+
+    def string(self, handle, kind):
         try:
-            data = query(self.object_info, handle, OBJECT_TYPE_INFORMATION, 1024)
+            data = query(self.object_info, handle, kind, 1024)
         except OSError:
             return None  # A worker may have closed the handle since the snapshot.
         name = UnicodeString.from_buffer(data)
         start = c.addressof(data)
+        if kind == OBJECT_NAME_INFORMATION and not name.length:
+            return ""
         if not name.buffer or not start <= name.buffer <= start + len(data) - name.length:
-            raise ValueError("invalid object type string")
+            raise ValueError("invalid object string")
         return c.wstring_at(name.buffer, name.length // 2)
 
     def detail(self, handle, kind):
@@ -140,7 +147,7 @@ class Census:
         names = {index: kinds.most_common(1)[0][0] for index, kinds in votes.items()}
         if not names:
             raise RuntimeError("no object types resolved")
-        counts, files, threads = Counter(), Counter(), {}
+        counts, files, objects, threads = Counter(), Counter(), Counter(), {}
         for row in rows:
             kind = names.get(row.index, f"Unknown[{row.index}]")
             counts[kind] += 1
@@ -148,7 +155,11 @@ class Census:
                 files[self.detail(row.handle, kind) or "<unavailable>"] += 1
             elif kind == "Thread":
                 threads[hex(row.handle)] = self.detail(row.handle, kind) or {"state": "unknown"}
-        return dict(opened=opened, total=len(rows), counts=counts, files=files, threads=threads)
+            elif kind in NAMED:
+                label = self.string(row.handle, OBJECT_NAME_INFORMATION) or "<unnamed>"
+                objects[f"{kind} access={row.access:#x} {label}"] += 1
+        return dict(opened=opened, total=len(rows), counts=counts, files=files, threads=threads,
+                    objects=objects)
 
 
 def mixar_handlers(handlers, remove=()):
@@ -296,6 +307,9 @@ def report(data):
     rate = line("Total", [s["total"] for s in samples])
     for path, count in (Counter(samples[-1]["files"]) - Counter(samples[1]["files"])).most_common():
         print(f"  File +{count} {path}")
+    grown = Counter(samples[-1].get("objects", {})) - Counter(samples[1].get("objects", {}))
+    for label, count in grown.most_common(12):
+        print(f"  +{count} {label}")
     return rate
 
 

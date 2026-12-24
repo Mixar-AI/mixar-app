@@ -51,9 +51,9 @@ def test_type_only_and_disk_only():
         return 0
 
     def object_info(handle, kind, buffer, size, needed):
-        assert kind == 2
+        assert kind == 2 or handles[handle] == "Event"  # A name query blocks on a pipe.
         msg = probe.UnicodeString.from_buffer(buffer)
-        value = handles[handle % 100]
+        value = handles[handle % 100] if kind == 2 else "Local fixture"
         msg.length = len(value) * 2
         msg.buffer = c.addressof(buffer) + 64
         c.memmove(msg.buffer, c.create_unicode_buffer(value), len(value) * c.sizeof(c.c_wchar))
@@ -79,6 +79,7 @@ def test_type_only_and_disk_only():
     assert sample["counts"] == {"File": 3, "Thread": 2, "Event": 1}
     assert sample["threads"] == {"0xc": {"id": 113, "state": "exited"},
                                  "0x10": {"id": 117, "state": "running"}}
+    assert sample["objects"] == {"Event access=0x0 Local fixture": 1}
     assert paths == [104] and sample["files"]["fixture.mixar"] == 1
     assert closed == [104, 112, 116, 124]
 
