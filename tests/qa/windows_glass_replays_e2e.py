@@ -4,12 +4,15 @@
 
 They read desktop pixels with NumPy and Pillow, which the scenario runner's own
 Python may lack and the app always ships. Every scenario runs even if an
-earlier one fails. No credits.
+earlier one fails. The opacity scenarios compare exact pixels of the bare pill
+and island, so the seasonal theme (snow, hat) is off for them and restored after.
+No credits.
 """
 import os
 from pathlib import Path
 import subprocess
 import sys
+import time
 
 from windows_qa import HERE, binary
 
@@ -24,6 +27,13 @@ def bundled_python():
     return str(found[-1])
 
 
+def christmas(value=None):
+    sys.path.insert(0, str(Path(os.environ['QA_HARNESS']) / 'scenarios'))
+    from lib import QA
+    change = '' if value is None else f'\nbpy.context.window_manager.mixar_christmas_theme = {value}'
+    return QA().eval(f'old = bpy.context.window_manager.mixar_christmas_theme{change}\nresult = old')
+
+
 def main():
     python, root, failed = bundled_python(), Path(os.environ['QA_SCENARIO_OUT']), []
     for name in SCENARIOS:
@@ -31,12 +41,19 @@ def main():
         folder.mkdir(parents=True, exist_ok=True)
         env = dict(os.environ, QA_SCENARIO_OUT=str(folder), PYTHONUTF8='1', PYTHONDONTWRITEBYTECODE='1',
                    PYTHONPATH=os.pathsep.join([str(HERE), str(Path(os.environ['QA_HARNESS']) / 'scenarios')]))
+        themed = 'opacity' in name and christmas()
+        if themed:
+            christmas(False)
+            time.sleep(2)  # The island's tick takes the hat off and resizes the window.
         try:
             done = subprocess.run([python, str(HERE / f'{name}.py')], env=env, cwd=str(HERE), timeout=240,
                                   stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
             code, text = done.returncode, done.stdout.decode('utf-8', 'replace')
         except subprocess.TimeoutExpired as error:
             code, text = -1, 'timed out\n' + (error.stdout or b'').decode('utf-8', 'replace')
+        finally:
+            if themed:
+                christmas(True)
         print('PASS' if code == 0 else 'FAIL', name, text[-1500:].strip() if code else text[-300:].strip(), flush=True)
         if code:
             failed.append(name)
