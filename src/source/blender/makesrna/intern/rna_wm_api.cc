@@ -33,6 +33,9 @@
 #include "WM_types.hh"
 
 #include "rna_internal.hh" /* own include */
+/* MIXAR-STALE-KEYMAP begin */
+#include "rna_wm_api_mixar_keymap.hh"
+/* MIXAR-STALE-KEYMAP end */
 
 namespace blender {
 
@@ -369,6 +372,11 @@ static wmKeyMapItem *rna_KeyMap_item_new(wmKeyMap *km,
                                          bool repeat,
                                          bool head)
 {
+  /* MIXAR-STALE-KEYMAP begin */
+  if (!rna_mixar_keymap_valid(km, reports)) {
+    return nullptr;
+  }
+  /* MIXAR-STALE-KEYMAP end */
   /* only on non-modal maps */
   if (km->flag & KEYMAP_MODAL) {
     BKE_report(reports, RPT_ERROR, "Not a non-modal keymap");
@@ -411,6 +419,11 @@ static wmKeyMapItem *rna_KeyMap_item_new_from_item(wmKeyMap *km,
                                                    wmKeyMapItem *kmi_src,
                                                    bool head)
 {
+  /* MIXAR-STALE-KEYMAP begin */
+  if (!rna_mixar_keymap_valid(km, reports) || !rna_mixar_keymap_item_valid(km, kmi_src, reports)) {
+    return nullptr;
+  }
+  /* MIXAR-STALE-KEYMAP end */
   // wmWindowManager *wm = CTX_wm_manager(C);
 
   if ((km->flag & KEYMAP_MODAL) == (kmi_src->idname[0] != '\0')) {
@@ -442,6 +455,11 @@ static wmKeyMapItem *rna_KeyMap_item_new_modal(wmKeyMap *km,
                                                int direction,
                                                bool repeat)
 {
+  /* MIXAR-STALE-KEYMAP begin */
+  if (!rna_mixar_keymap_valid(km, reports)) {
+    return nullptr;
+  }
+  /* MIXAR-STALE-KEYMAP end */
   /* only modal maps */
   if ((km->flag & KEYMAP_MODAL) == 0) {
     BKE_report(reports, RPT_ERROR, "Not a modal keymap");
@@ -483,11 +501,26 @@ static void rna_KeyMap_item_remove(wmKeyMap *km, ReportList *reports, PointerRNA
 {
   wmKeyMapItem *kmi = static_cast<wmKeyMapItem *>(kmi_ptr->data);
 
+  /* MIXAR-STALE-KEYMAP begin */
+  if (!rna_mixar_keymap_valid(km, reports)) {
+    return;
+  }
+  if (BLI_findindex(&km->items, kmi) == -1) [[unlikely]] {
+    BKE_reportf(reports, RPT_ERROR, "KeyMapItem not found in KeyMap '%s'", km->idname);
+    return;
+  }
+  /* Upstream's test is compiled out: the same walk again, and its report reads the name of
+   * the item that is not in the list. */
+#  if 0
+  /* MIXAR-STALE-KEYMAP end */
   if (BLI_findindex(&km->items, kmi) == -1) [[unlikely]] {
     BKE_reportf(
         reports, RPT_ERROR, "KeyMapItem '%s' not found in KeyMap '%s'", kmi->idname, km->idname);
     return;
   }
+  /* MIXAR-STALE-KEYMAP begin */
+#  endif
+  /* MIXAR-STALE-KEYMAP end */
 
   WM_keymap_remove_item(km, kmi);
   kmi_ptr->invalidate();
@@ -496,6 +529,12 @@ static void rna_KeyMap_item_remove(wmKeyMap *km, ReportList *reports, PointerRNA
 static PointerRNA rna_KeyMap_item_find_match(
     ID *id, wmKeyMap *km_base, ReportList *reports, wmKeyMap *km_match, wmKeyMapItem *kmi_match)
 {
+  /* MIXAR-STALE-KEYMAP begin */
+  /* `kmi_match` is only compared with the items of `km_match` before it is read. */
+  if (!rna_mixar_keymap_valid(km_base, reports) || !rna_mixar_keymap_valid(km_match, reports)) {
+    return {};
+  }
+  /* MIXAR-STALE-KEYMAP end */
   wmKeyMapItem *kmi_base = WM_keymap_item_find_match(km_base, km_match, kmi_match, reports);
   if (kmi_base) {
     return RNA_pointer_create_discrete(id, RNA_KeyMapItem, kmi_base);
@@ -534,6 +573,11 @@ static wmKeyMap *rna_KeyMaps_new(wmKeyConfig *keyconf,
                                  bool modal,
                                  bool tool)
 {
+  /* MIXAR-STALE-KEYMAP begin */
+  if (!rna_mixar_keyconfig_valid(keyconf, reports)) {
+    return nullptr;
+  }
+  /* MIXAR-STALE-KEYMAP end */
   if (modal) {
     /* Sanity check: Don't allow add-ons to override internal modal key-maps
      * because this isn't supported, the restriction can be removed when
@@ -584,6 +628,12 @@ static wmKeyMap *rna_KeyMaps_find_modal(wmKeyConfig * /*keyconf*/, const char *i
   if (!ot) {
     return nullptr;
   }
+  /* MIXAR-STALE-KEYMAP begin */
+  /* The operator type keeps its pointer when a script removes the key-map. */
+  if (!rna_mixar_keymap_is_owned(ot->modalkeymap)) {
+    return nullptr;
+  }
+  /* MIXAR-STALE-KEYMAP end */
   return ot->modalkeymap;
 }
 
@@ -591,6 +641,18 @@ static void rna_KeyMaps_remove(wmKeyConfig *keyconfig, ReportList *reports, Poin
 {
   wmKeyMap *keymap = static_cast<wmKeyMap *>(keymap_ptr->data);
 
+  /* MIXAR-STALE-KEYMAP begin */
+  if (!rna_mixar_keyconfig_valid(keyconfig, reports)) {
+    return;
+  }
+  if (BLI_findindex(&keyconfig->keymaps, keymap) == -1) [[unlikely]] {
+    BKE_reportf(reports, RPT_ERROR, "KeyMap not found in KeyConfig '%s'", keyconfig->idname);
+    return;
+  }
+  /* Upstream's test is compiled out: the same walk again, and its report reads the name of
+   * the key-map that is not in the list. */
+#  if 0
+  /* MIXAR-STALE-KEYMAP end */
   if (BLI_findindex(&keyconfig->keymaps, keymap) == -1) [[unlikely]] {
     BKE_reportf(reports,
                 RPT_ERROR,
@@ -599,6 +661,9 @@ static void rna_KeyMaps_remove(wmKeyConfig *keyconfig, ReportList *reports, Poin
                 keyconfig->idname);
     return;
   }
+  /* MIXAR-STALE-KEYMAP begin */
+#  endif
+  /* MIXAR-STALE-KEYMAP end */
 
   WM_keymap_remove(keyconfig, keymap);
   keymap_ptr->invalidate();
@@ -617,10 +682,22 @@ wmKeyConfig *rna_KeyConfig_new(wmWindowManager *wm, const char *idname)
 static void rna_KeyConfig_remove(wmWindowManager *wm, ReportList *reports, PointerRNA *keyconf_ptr)
 {
   wmKeyConfig *keyconf = static_cast<wmKeyConfig *>(keyconf_ptr->data);
+  /* MIXAR-STALE-KEYMAP begin */
+  if (BLI_findindex(&wm->runtime->keyconfigs, keyconf) == -1) [[unlikely]] {
+    BKE_report(reports, RPT_ERROR, "KeyConfig not found, it cannot be removed");
+    return;
+  }
+  /* Upstream's test is compiled out: its report reads the name of the key configuration that
+   * is not in the list. */
+#  if 0
+  /* MIXAR-STALE-KEYMAP end */
   if (BLI_findindex(&wm->runtime->keyconfigs, keyconf) == -1) [[unlikely]] {
     BKE_reportf(reports, RPT_ERROR, "KeyConfig '%s' cannot be removed", keyconf->idname);
     return;
   }
+  /* MIXAR-STALE-KEYMAP begin */
+#  endif
+  /* MIXAR-STALE-KEYMAP end */
   WM_keyconfig_remove(wm, keyconf);
   keyconf_ptr->invalidate();
 }
@@ -949,6 +1026,9 @@ static void rna_register_node_group_operators(bContext *C)
 }
 
 }  // namespace blender
+/* MIXAR-STALE-KEYMAP begin */
+#  include "rna_wm_api_mixar_keymap_wrap.hh"
+/* MIXAR-STALE-KEYMAP end */
 
 #else
 
@@ -1522,15 +1602,24 @@ void RNA_api_keymap(StructRNA *srna)
 
   func = RNA_def_function(srna, "active", "rna_keymap_active");
   RNA_def_function_flag(func, FUNC_USE_CONTEXT);
+  /* MIXAR-STALE-KEYMAP begin */
+  RNA_def_function_flag(func, FUNC_USE_REPORTS);
+  /* MIXAR-STALE-KEYMAP end */
   parm = RNA_def_pointer(func, "keymap", "KeyMap", "Key Map", "Active key map");
   RNA_def_parameter_flags(parm, PROP_NEVER_NULL, ParameterFlag(0));
   RNA_def_function_return(func, parm);
 
   func = RNA_def_function(srna, "restore_to_default", "rna_keymap_restore_to_default");
   RNA_def_function_flag(func, FUNC_USE_CONTEXT);
+  /* MIXAR-STALE-KEYMAP begin */
+  RNA_def_function_flag(func, FUNC_USE_REPORTS);
+  /* MIXAR-STALE-KEYMAP end */
 
   func = RNA_def_function(srna, "restore_item_to_default", "rna_keymap_restore_item_to_default");
   RNA_def_function_flag(func, FUNC_USE_CONTEXT);
+  /* MIXAR-STALE-KEYMAP begin */
+  RNA_def_function_flag(func, FUNC_USE_REPORTS);
+  /* MIXAR-STALE-KEYMAP end */
   parm = RNA_def_pointer(func, "item", "KeyMapItem", "Item", "");
   RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED);
 }
@@ -1541,12 +1630,18 @@ void RNA_api_keymapitem(StructRNA *srna)
   PropertyRNA *parm;
 
   func = RNA_def_function(srna, "compare", "rna_KeyMapItem_compare");
+  /* MIXAR-STALE-KEYMAP begin */
+  RNA_def_function_flag(func, FUNC_USE_REPORTS);
+  /* MIXAR-STALE-KEYMAP end */
   parm = RNA_def_pointer(func, "item", "KeyMapItem", "Item", "");
   RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
   parm = RNA_def_boolean(func, "result", false, "Comparison result", "");
   RNA_def_function_return(func, parm);
 
   func = RNA_def_function(srna, "to_string", "rna_KeyMapItem_to_string");
+  /* MIXAR-STALE-KEYMAP begin */
+  RNA_def_function_flag(func, FUNC_USE_REPORTS);
+  /* MIXAR-STALE-KEYMAP end */
   RNA_def_boolean(func, "compact", false, "Compact", "");
   parm = RNA_def_string(func, "result", nullptr, UI_MAX_SHORTCUT_STR, "result", "");
   RNA_def_parameter_flags(parm, PROP_THICK_WRAP, ParameterFlag(0));
@@ -1622,6 +1717,9 @@ void RNA_api_keymapitems(StructRNA *srna)
   RNA_def_parameter_clear_flags(parm, PROP_THICK_WRAP, ParameterFlag(0));
 
   func = RNA_def_function(srna, "from_id", "WM_keymap_item_find_id");
+  /* MIXAR-STALE-KEYMAP begin */
+  RNA_def_function_flag(func, FUNC_USE_REPORTS);
+  /* MIXAR-STALE-KEYMAP end */
   parm = RNA_def_property(func, "id", PROP_INT, PROP_NONE);
   RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
   RNA_def_property_ui_text(parm, "id", "ID of the item");
@@ -1632,6 +1730,9 @@ void RNA_api_keymapitems(StructRNA *srna)
    * Args follow: KeyConfigs.find_item_from_operator */
   func = RNA_def_function(srna, "find_from_operator", "rna_KeyMap_item_find_from_operator");
   RNA_def_function_flag(func, FUNC_USE_SELF_ID);
+  /* MIXAR-STALE-KEYMAP begin */
+  RNA_def_function_flag(func, FUNC_USE_REPORTS);
+  /* MIXAR-STALE-KEYMAP end */
   parm = RNA_def_string(func, "idname", nullptr, 0, "Operator Identifier", "");
   RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
   parm = RNA_def_pointer(func, "properties", "OperatorProperties", "", "");
@@ -1660,6 +1761,9 @@ void RNA_api_keymapitems(StructRNA *srna)
 
   func = RNA_def_function(srna, "match_event", "rna_KeyMap_item_match_event");
   RNA_def_function_flag(func, FUNC_USE_SELF_ID | FUNC_USE_CONTEXT);
+  /* MIXAR-STALE-KEYMAP begin */
+  RNA_def_function_flag(func, FUNC_USE_REPORTS);
+  /* MIXAR-STALE-KEYMAP end */
   parm = RNA_def_pointer(func, "event", "Event", "", "Event to match against");
   RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
   parm = RNA_def_pointer(func, "item", "KeyMapItem", "", "");
@@ -1702,9 +1806,15 @@ void RNA_api_keymaps(StructRNA *srna)
   RNA_def_parameter_clear_flags(parm, PROP_THICK_WRAP, ParameterFlag(0));
 
   func = RNA_def_function(srna, "clear", "rna_KeyMaps_clear");
+  /* MIXAR-STALE-KEYMAP begin */
+  RNA_def_function_flag(func, FUNC_USE_REPORTS);
+  /* MIXAR-STALE-KEYMAP end */
   RNA_def_function_ui_description(func, "Remove all keymaps.");
 
   func = RNA_def_function(srna, "find", "rna_KeyMaps_find");
+  /* MIXAR-STALE-KEYMAP begin */
+  RNA_def_function_flag(func, FUNC_USE_REPORTS);
+  /* MIXAR-STALE-KEYMAP end */
   parm = RNA_def_string(func, "name", nullptr, 0, "Name", "");
   RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
   RNA_def_enum(func, "space_type", rna_enum_space_type_items, SPACE_EMPTY, "Space Type", "");
@@ -1714,6 +1824,9 @@ void RNA_api_keymaps(StructRNA *srna)
   RNA_def_function_return(func, parm);
 
   func = RNA_def_function(srna, "find_match", "rna_KeyMaps_find_match");
+  /* MIXAR-STALE-KEYMAP begin */
+  RNA_def_function_flag(func, FUNC_USE_REPORTS);
+  /* MIXAR-STALE-KEYMAP end */
   parm = RNA_def_pointer(func, "keymap", "KeyMap", "Key Map", "The key map for comparison");
   RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
   parm = RNA_def_pointer(func, "result", "KeyMap", "Key Map", "Corresponding key map");

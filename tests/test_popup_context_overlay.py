@@ -33,7 +33,8 @@ UPSTREAM_CANDIDATES = (
     ROOT.parents[1] / "upstream" / RELATIVE,
 )
 MIXAR_SPDX = " * SPDX-FileCopyrightText: 2026 Adeveda Enterprises Private Limited\n"
-MARKED = re.compile(r"[ \t]*/\* MIXAR-(2062|SNAPSHOT) begin \*/\n.*?[ \t]*/\* MIXAR-\1 end \*/\n", re.S)
+MARKED = re.compile(
+    r"[ \t]*/\* MIXAR-(2062|SNAPSHOT|STALE-KEYMAP) begin \*/\n.*?[ \t]*/\* MIXAR-\1 end \*/\n", re.S)
 CHECK = "rna_popup_context_ok_or_report(C, reports)"
 BEGIN_WRAPPERS = {
     "rna_PopMenuBegin": "ui::popup_menu_begin(",
@@ -99,12 +100,14 @@ def test_the_overlay_is_upstream_plus_the_marked_hunk():
     if "eventstate" in _function(up, "rna_popup_context_ok_or_report"):
         pytest.fail(
             "upstream rna_popup_context_ok_or_report now checks the window's event state "
-            "(mixar-backend#2062): delete the rna_wm_api.cc overlay and its CLAUDE.md entry",
+            "(mixar-backend#2062): remove the MIXAR-2062 hunk from the rna_wm_api.cc overlay (the other "
+            "fenced hunks stay) and its part of the CLAUDE.md entry",
             pytrace=False,
         )
     ov = OVERLAY.read_text(encoding="utf-8")
     assert ov.count("/* MIXAR-2062 begin */") == ov.count("/* MIXAR-2062 end */") == 1
     assert ov.count("/* MIXAR-SNAPSHOT begin */") == ov.count("/* MIXAR-SNAPSHOT end */") == 2
+    assert ov.count("/* MIXAR-STALE-KEYMAP begin */") == ov.count("/* MIXAR-STALE-KEYMAP end */")
     assert MIXAR_SPDX in ov
     unpatched = MARKED.sub("", ov.replace(MIXAR_SPDX, "", 1))
     if unpatched != up:
@@ -113,7 +116,7 @@ def test_the_overlay_is_upstream_plus_the_marked_hunk():
         pytest.fail(
             "upstream rna_wm_api.cc changed (first difference at upstream line "
             f"{line + 1}), or an overlay edit is not fenced: re-copy the upstream file and "
-            "re-apply the MIXAR-2062 hunk (or delete the overlay if upstream now checks "
-            "the window's event state)",
+            "re-apply every fenced hunk (dropping MIXAR-2062 if upstream now checks the "
+            "window's event state)",
             pytrace=False,
         )
