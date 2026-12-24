@@ -6,6 +6,9 @@ They read desktop pixels with NumPy and Pillow, which the scenario runner's own
 Python may lack and the app always ships. Every scenario runs even if an
 earlier one fails. The opacity scenarios compare exact pixels of the bare pill
 and island, so the seasonal theme (snow, hat) is off for them and restored after.
+
+The Scenes drawer stays CLOSED here, unlike the harness default: open, it slides
+the toolbar and its own dark panel behind the island whose backdrop is measured.
 No credits.
 """
 import os
@@ -14,7 +17,7 @@ import subprocess
 import sys
 import time
 
-from windows_qa import HERE, binary
+from windows_qa import HERE, binary, harness
 
 SCENARIOS = ('windows_glass_e2e', 'windows_glass_lifecycle_e2e',
              'windows_transcript_opacity_e2e', 'windows_message_opacity_e2e')
@@ -27,15 +30,27 @@ def bundled_python():
     return str(found[-1])
 
 
+def close_drawer():
+    qa = harness()
+    qa.eval('''
+if bpy.context.window_manager.mixar_scenes_drawer_target:
+    w = drv.main_window()
+    area = next(a for a in w.screen.areas if a.type == 'VIEW_3D')
+    with bpy.context.temp_override(window=w, area=area):
+        bpy.ops.view3d.scenes_drawer_toggle()
+result = True''')
+    qa.wait('int(bpy.context.window_manager.mixar_scenes_drawer_target) == 0', timeout=8)
+    time.sleep(1)  # Let the slide finish.
+
+
 def christmas(value=None):
-    sys.path.insert(0, str(Path(os.environ['QA_HARNESS']) / 'scenarios'))
-    from lib import QA
     change = '' if value is None else f'\nbpy.context.window_manager.mixar_christmas_theme = {value}'
-    return QA().eval(f'old = bpy.context.window_manager.mixar_christmas_theme{change}\nresult = old')
+    return harness().eval(f'old = bpy.context.window_manager.mixar_christmas_theme{change}\nresult = old')
 
 
 def main():
     python, root, failed = bundled_python(), Path(os.environ['QA_SCENARIO_OUT']), []
+    close_drawer()
     for name in SCENARIOS:
         folder = root / name
         folder.mkdir(parents=True, exist_ok=True)
