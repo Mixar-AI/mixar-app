@@ -5,6 +5,8 @@
 from pathlib import Path
 import runpy
 
+import pytest
+
 ROOT = Path(__file__).resolve().parents[2]
 B = ROOT / "src/source/blender"
 helpers = runpy.run_path(str(ROOT / "tests/test_outliner_delta.py"))
@@ -14,31 +16,41 @@ native = helpers["run_cpp"]
 STUBS = r"""
 #include <cassert>
 #include <cstddef>
+#include <cstdint>
 #include <unordered_map>
 #include <unordered_set>
 #include <vector>
 #define BLI_assert assert
 using std::size_t;
 template<class K, class V> struct Map : std::unordered_map<K,V> {
+  inline static int constructions=0;
+  Map(){++constructions;}
   void add(K k,V v){this->emplace(k,v);}
   bool is_empty(){return this->empty();}
   V lookup_default(K k,V v){return this->count(k) ? this->at(k) : v;}
 };
 template<class K> struct Set : std::unordered_set<K> {
+  inline static int constructions=0;
+  Set(){++constructions;}
   void add(K k){this->insert(k);}
   bool contains(K k){return this->count(k);}
 };
 struct MemFileChunk {
   const char *buf;
   bool is_identical;
+  unsigned int id_session_uid=0;
   size_t size=7;
   bool is_identical_future=true;
   MemFileChunk *next=nullptr;
 };
 struct Chunks : std::vector<MemFileChunk> {
   using std::vector<MemFileChunk>::vector;
+  const MemFileChunk *first() const {
+    return const_cast<Chunks *>(this)->first();
+  }
   MemFileChunk *first() {
     for(size_t i=1;i<size();i++) (*this)[i-1].next=&(*this)[i];
+    if(!empty()) back().next=nullptr;
     return empty()? nullptr : data();
   }
 };
@@ -61,10 +73,10 @@ int main(){
   for(bool reorder: {false,true}) {
     freed.clear();
     auto a=data, b=a+1, c=b+1, d=c+1, e=d+1;
-    MemFile base{{{a,false},{b,false},{c,false}}};
-    MemFile dead{{{d,false},{b,true},{c,true},{e,false}}};
-    MemFile tail{{{d,true},{b,true},{c,true},{e,true}}};
-    MemFile live{{{d,true},{b,true},{c,true}}};
+    MemFile base{{{a,false,1},{b,false,2},{c,false,3}}};
+    MemFile dead{{{d,false,1},{b,true,2},{c,true,3},{e,false,4}}};
+    MemFile tail{{{d,true,1},{b,true,2},{c,true,3},{e,true,4}}};
+    MemFile live{{{d,true,1},{b,true,2},{c,true,3}}};
     if(reorder) std::swap(live.chunks[1],live.chunks[2]);
     // Newest first. Drop e, inherit d only at the second merge.
     BLO_memfile_merge(&tail,&live);
@@ -179,13 +191,7 @@ int main() {
 """)
 
 
-def test_discard_run_splices_once_per_survivor(tmp_path):
-    merge = (B / "blenloader/intern/undofile.cc").read_text()
-    history = (B / "editors/undo/memfile_undo_history.hh").read_text()
-    stubs = STUBS.replace("using std::size_t;", "using std::size_t; int maps,sets;")
-    stubs = stubs.replace("  void add(K k,V v)", "  Map(){++maps;} void add(K k,V v)")
-    stubs = stubs.replace("  void add(K k)", "  Set(){++sets;} void add(K k)")
-    native(tmp_path, stubs + helpers["function"](merge, "void BLO_memfile_merge(") + r"""
+STEP_STUBS = r"""
 struct UndoStep {
   UndoStep *prev=nullptr,*next=nullptr;
   bool mixar_abandoned=false;
@@ -201,8 +207,21 @@ void BLO_memfile_clear_future(MemFile *f){
   ++clears;
   for(auto &c:f->chunks)c.is_identical_future=false;
 }
-""" + history[history.index("static void memfile_future_flags_recompute("):] + r"""
+"""
+
+
+def splice_source():
+    merge = (B / "blenloader/intern/undofile.cc").read_text()
+    history = (B / "editors/undo/memfile_undo_history.hh").read_text()
+    return (STUBS + helpers["function"](merge, "void BLO_memfile_merge(") + STEP_STUBS
+            + history[history.index("static void memfile_future_flags_recompute("):])
+
+
+def test_discard_run_splices_once_per_survivor(tmp_path):
+    native(tmp_path, splice_source() + r"""
 int main(){
+  auto &borrowers=Map<const char *, MemFileChunk *>::constructions;
+  auto &indexes=Map<uint32_t, const MemFileChunk *>::constructions;
   char buf[7];
   auto a=buf,b=a+1,c=b+1,d=c+1,e=d+1,f=e+1,g=f+1;
   for(bool tail : {false,true}){
@@ -219,26 +238,27 @@ int main(){
         steps[i-1].step.next=&step.step;
       }
     };
-    init(0,{{a,false},{b,false}});
-    init(1,{{a,true},{c,false},{c,true},{b,true}},true);
-    init(2,{{d,false},{c,true},{a,true},{c,true}},true);
-    init(3,{{c,true},{a,true},{c,true}});
-    init(4,{{e,false},{c,true},{a,true}},true);
-    init(5,{{f,false},{e,true},{a,true},{c,true}},true);
-    if(!tail)init(6,{{g,false},{e,true},{c,true},{e,true}});
-    maps=sets=clears=0;
+    init(0,{{a,false,1},{b,false,2}});
+    init(1,{{a,true,1},{c,false,3},{c,true,4},{b,true,2}},true);
+    init(2,{{d,false,2},{c,true,3},{a,true,1},{c,true,4}},true);
+    init(3,{{c,true,3},{a,true,1},{c,true,4}});
+    init(4,{{e,false,5},{c,true,4},{a,true,1}},true);
+    init(5,{{f,false,3},{e,true,5},{a,true,1},{c,true,4}},true);
+    if(!tail)init(6,{{g,false,3},{e,true,5},{c,true,4},{e,true,6}});
+    borrowers=indexes=Set<const char *>::constructions=clears=0;
     for(int i : {5,4,2,1}){
       auto *p=&steps[i].step;
       memfile_undosys_step_free(p);
       p->prev->next=p->next;
       if(p->next)p->next->prev=p->prev;
     }
-    assert(maps==2 && sets==0 && clears==int(tail));
+    assert(borrowers==2 && indexes<=2-int(tail) && clears==int(tail));
+    assert(Set<const char *>::constructions==0);
     auto &base=files[0].memfile.chunks;
     assert(base[0].is_identical_future && !base[1].is_identical_future);
     auto &mid=files[3].memfile.chunks;
     assert(mid[0].is_identical!=mid[2].is_identical && mid[1].is_identical);
-    assert(mid[0].is_identical_future==!tail && mid[2].is_identical_future==!tail);
+    assert(!mid[0].is_identical_future && mid[2].is_identical_future==!tail);
     assert(!mid[1].is_identical_future);
     for(int i:{3,6}){
       if(tail && i==6)break;
@@ -256,3 +276,9 @@ int main(){
   }
 }
 """)
+
+
+@pytest.mark.parametrize("case", ["aligned", "reordered", "shifted", "randomized"])
+def test_splice_future_flags(tmp_path, case):
+    cases = Path(__file__).with_name("undo_splice_flags.cc").read_text()
+    native(tmp_path, splice_source() + cases + f"\nint main() {{ {case}(); }}\n")

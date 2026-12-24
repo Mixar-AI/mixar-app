@@ -23,48 +23,48 @@ static void memfile_mark_applied(UndoStep *us_p)
   }
 }
 
-/**
- * Mixar per-tab undo (review 2026-10-01, R2): a memfile freed between two others
- * (the per-tab step limit frees steps between the tabs' reserves; upstream only
- * ever frees the oldest one or the redo branch). The previous memfile's
- * "identical in the next step" flags were written against the freed one; the
- * undo reader trusts them to keep an ID unchanged, so they are recomputed
- * against the memfile that follows now. A chunk of the next memfile that is not
- * its own (#MemFileChunk::is_identical) shares its buffer with the previous
- * memfile exactly when the bytes are the same: #BLO_memfile_merge hands a buffer
- * the freed memfile owned to the next one and clears that flag, so sharing a
- * buffer still means equal data.
- */
+/* A shared buffer can occur at several positions. Match by ID and piece within the ID. */
 static void memfile_future_flags_recompute(MemFile *prev, const MemFile *next)
 {
-  /* In-order runs need only pointer comparisons. A borrowed buffer out of
-   * position requires the general set lookup, including for the prefix. */
   MemFileChunk *prior = prev->chunks.first();
-  bool aligned = true;
-  for (const MemFileChunk &chunk : next->chunks) {
-    if (chunk.is_identical && (!prior || chunk.buf != prior->buf)) {
-      aligned = false;
-      break;
-    }
-    if (prior) {
-      prior->is_identical_future = chunk.is_identical;
+  auto compare_run = [&](const MemFileChunk *future) {
+    MemFileChunk *first = prior;
+    const uint32_t uid = first->id_session_uid;
+    do {
+      const bool paired = future && future->id_session_uid == uid;
+      prior->is_identical_future = uid && paired && future->is_identical &&
+                                   prior->buf == future->buf && prior->size == future->size;
       prior = static_cast<MemFileChunk *>(prior->next);
+      if (paired) {
+        future = static_cast<const MemFileChunk *>(future->next);
+      }
+    } while (prior && prior->id_session_uid == uid);
+
+    /* The reader checks only the old run, so an added suffix must invalidate its header. */
+    while (future && future->id_session_uid == uid) {
+      first->is_identical_future = false;
+      future = static_cast<const MemFileChunk *>(future->next);
     }
+    return future;
+  };
+
+  const MemFileChunk *future = next->chunks.first();
+  while (prior && (!future || prior->id_session_uid == future->id_session_uid)) {
+    future = compare_run(future);
   }
-  if (aligned) {
-    for (; prior; prior = static_cast<MemFileChunk *>(prior->next)) {
-      prior->is_identical_future = false;
-    }
+  if (!prior) {
     return;
   }
-  Set<const char *> shared;
-  for (const MemFileChunk &chunk : next->chunks) {
-    if (chunk.is_identical) {
-      shared.add(chunk.buf);
+
+  /* Index only the unmatched suffix when the ID order changes. */
+  Map<uint32_t, const MemFileChunk *> starts;
+  for (; future; future = static_cast<const MemFileChunk *>(future->next)) {
+    if (future->id_session_uid) {
+      starts.add(future->id_session_uid, future);
     }
   }
-  for (MemFileChunk &chunk : prev->chunks) {
-    chunk.is_identical_future = shared.contains(chunk.buf);
+  while (prior) {
+    compare_run(starts.lookup_default(prior->id_session_uid, nullptr));
   }
 }
 
@@ -109,12 +109,7 @@ static void memfile_splice_run(UndoStep *last, MemFile *next)
     BLO_memfile_clear_future(&previous);
     return;
   }
-  /* An inherited buffer cannot belong to previous. Every remaining
-   * borrower spans the gap. Include every alias in the predecessor. */
-  for (MemFileChunk &chunk : previous.chunks) {
-    const auto *borrower = borrowers.lookup_default(chunk.buf, nullptr);
-    chunk.is_identical_future = borrower && borrower->is_identical;
-  }
+  memfile_future_flags_recompute(&previous, next);
 }
 
 static void memfile_undosys_step_free(UndoStep *step)
