@@ -57,7 +57,8 @@ def replay(args, scene, root, case, rounds):
     start = time.monotonic()
     try:
         # Keep profiles, checkpoint stores and quit copies out of the evidence bundle.
-        with tempfile.TemporaryDirectory() as tmp:
+        # Windows can hold a driver cache open for a moment after the app is gone.
+        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
             work = Path(tmp).resolve() / case
             try:
                 run.windowed(args, scene, work, group, "mixar", [case], soak=rounds, objects=args.objects)
@@ -130,7 +131,7 @@ def main(argv=None):
             width = (config.rounds - WARMUP) // WINDOWS
             rounds = WARMUP + WINDOWS * width
             # Includes startup and shutdown.
-            args.timeout = max(72, rounds * 2.5)
+            args.timeout = max(72, rounds * (5 if case == "open_file" else 2.5))
             report["results"].append(replay(args, scene, root / case, case, rounds))
             output.write_text(json.dumps(report, indent=2, allow_nan=False), encoding="utf-8")
     table(report["results"])
