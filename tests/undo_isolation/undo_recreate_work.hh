@@ -25,7 +25,7 @@ bool struct_is_id(int type)
   return type == 2;
 }
 namespace undo_tabs {
-const std::vector<int> &pointer_offsets(int)
+const std::vector<int> &pointer_offsets(int, bool = false)
 {
   static std::vector<int> offsets{offsetof(Mesh, mat)};
   return offsets;

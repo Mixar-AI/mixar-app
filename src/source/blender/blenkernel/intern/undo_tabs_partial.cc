@@ -113,11 +113,11 @@ static CLG_LogRef LOG = {"undo.tabs"};
 namespace blender::undo_tabs {
 /* Copy only integer offsets. Do not retain SDNA strings or guarded allocations
  * across DNA shutdown. Includes nested structures and arrays of pointers. */
-static const std::vector<int> &pointer_offsets(const int type)
+static const std::vector<int> &pointer_offsets(const int type, bool id_links = false)
 {
   static const auto tables = [] {
     const SDNA *sdna = DNA_sdna_current_get();
-    std::vector<std::vector<int>> result(sdna->structs.size());
+    std::vector<std::vector<int>> result(2 * sdna->structs.size());
     const dna::pointers::PointersInDNA layout(*sdna);
     for (int index = 0; index < sdna->structs.size(); ++index) {
       auto &offsets = result[index];
@@ -130,6 +130,7 @@ static const std::vector<int> &pointer_offsets(const int type)
               (to >= 0 && sdna->structs[to]->members_num &&
                sdna->types[sdna->structs[to]->members[0].type_index] == "ID"))
           {
+            result[index + sdna->structs.size()].push_back(int(p.offset));
             continue;
           }
         }
@@ -138,7 +139,7 @@ static const std::vector<int> &pointer_offsets(const int type)
     }
     return result;
   }();
-  return tables[type];
+  return tables[type + (id_links ? tables.size() / 2 : 0)];
 }
 }  // namespace blender::undo_tabs
 #include "undo_tabs_translation.hh"
@@ -231,9 +232,7 @@ void BKE_undo_tabs_step_caches_forget(const UndoStep *step)
   if (!step) {
     return;
   }
-  if (!g_eq_cache.is_empty()) {
-    g_eq_cache.remove_if([&](auto item) { return item.key.a == step || item.key.b == step; });
-  }
+  forget_comparisons(step);
   if (undo_tabs::bindings.serial == step->mixar_serial) {
     undo_tabs::bindings = {};
   }

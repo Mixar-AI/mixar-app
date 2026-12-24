@@ -20,7 +20,6 @@ struct RestoredRuns {
     if (capture && !ID_IS_LINKED(id) && !id->override_library &&
         !ID_IS_OVERRIDE_LIBRARY_VIRTUAL(id) &&
         (id->id_type() == ID_ME ||
-         (id->id_type() == ID_SCE && !G_MAIN->libraries.is_empty()) ||
          (id->id_type() == ID_OB && id_cast<Object *>(id)->mode == OB_MODE_OBJECT)))
     {
       candidates.append(id);
@@ -40,6 +39,25 @@ struct RestoredRuns {
       }
       std::fprintf(stderr, "\n");
     }
+    /* The reader removes a newly read library with no linked IDs. Record
+     * that outcome only for this immutable destination, never a pathname. */
+    if (g_partial.decoded && !step.mixar_last_translation && g_partial.reuse.empty_library && G_MAIN &&
+        G_MAIN->libraries.is_empty())
+    {
+      undo_tabs::bindings.dropped_library = step.mixar_serial;
+    }
+    const auto &reuse = g_partial.reuse;
+    if (reuse.observe) {
+      if (!g_partial.decoded || step.mixar_last_translation || !G_MAIN ||
+          !G_MAIN->scenes.is_single() || G_MAIN->scenes.first()->id.session_uid != g_partial.tab ||
+          !g_partial.reread.contains(g_partial.tab))
+      {
+        return;
+      }
+      /* One independently owned Scene run, even after a large read. */
+      candidates = {};
+      candidates.append(&G_MAIN->scenes.first()->id);
+    }
     if (candidates.is_empty()) {
       return;
     }
@@ -53,7 +71,12 @@ struct RestoredRuns {
     };
     auto file = std::make_shared<OwnedFile>();
     if (BLO_undo_capture_restored(candidates, file.get())) {
-      undo_tabs::bindings.merge(file, candidates.size());
+      if (reuse.observe) {
+        undo_tabs::bindings.preserve = {reuse.source_serial, step.mixar_serial, file};
+      }
+      else {
+        undo_tabs::bindings.merge(file, candidates.size());
+      }
     }
     timer.mark("capture_restored");
   }
@@ -65,6 +88,7 @@ void undo_tabs_forget_reader_output()
    * integer DATA keys for that destination. No post-read bytes or pins
    * are evidence across a push. */
   undo_tabs::bindings.after = {};
+  undo_tabs::bindings.preserve = {};
 }
 
 void BKE_undo_tabs_partial_record(const ID &id)

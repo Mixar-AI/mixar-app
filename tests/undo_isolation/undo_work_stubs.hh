@@ -178,7 +178,7 @@ struct UndoOwnerMap {
   uint32_t owner = 7;
   uint32_t single_scene = 0, shared = 0;
 };
-enum { ID_OB, ID_LI, ID_IM, ID_SCE, ID_ME, ID_GR };
+enum { ID_OB, ID_LI, ID_IM, ID_SCE, ID_ME, ID_GR, ID_BR };
 enum {
   IDP_GROUP,
   IDP_STRING,

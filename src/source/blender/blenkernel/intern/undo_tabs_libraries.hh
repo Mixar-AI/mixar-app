@@ -35,6 +35,32 @@ static const char *library_target(const Main &main,
   return nullptr;
 }
 
+/* A local append can leave one unused Library in the saved suffix.
+ * readfile removes it when no member was loaded. Require the observed
+ * reader result too. No archives, links, custom data or packed bytes. */
+static bool empty_library(const MemFileChunk *c)
+{
+  if (!c || !c->buf || (c->size != 24 + sizeof(Library) && c->size != 32 + sizeof(Library))) {
+    return false;
+  }
+  const auto *next = Cursor::next(c);
+  const auto chunks = run_chunks(c);
+  WrittenBlock b{};
+  Library lib{};
+  if (!next || next->id_session_uid ||
+      !read_block(IdStream(chunks), c->size - sizeof(lib), 0, b) || b.code != ID_LI ||
+      b.len != sizeof(lib) || b.nr != 1 || b.sdna != dna::sdna_struct_id_get<Library>())
+  {
+    return false;
+  }
+  memcpy(&lib, c->buf + b.data_at, sizeof(lib));
+  return lib.id.session_uid == c->id_session_uid && !lib.id.lib && !lib.packedfile &&
+         !lib.archive_parent_library &&
+         !(lib.flag & (LIBRARY_FLAG_IS_ARCHIVE | LIBRARY_FLAG_IS_EXTERNAL)) &&
+         !lib.id.properties && !lib.id.system_properties && !lib.id.override_library &&
+         !lib.id.asset_data;
+}
+
 /* write_libraries follows all local IDs and precedes DNA1. Locate just
  * that suffix in the fresh probe, including the never-undo placeholders. */
 static const MemFileChunk *library_suffix(const MemFile &file, int64_t count)
@@ -149,7 +175,7 @@ static const char *check_libraries(Main &main,
        * placeholder. Leave that ownership transition to the split reader. */
       if (!owner || id->lib != owner ||
           BKE_undo_owner_map_lookup(reuse.live_map, uid) !=
-              BKE_undo_owner_map_lookup(g_partial.step_owners, uid))
+              BKE_undo_owner_map_lookup(reuse.brush ? reuse.source_map : g_partial.step_owners, uid))
       {
         return "linked ownership";
       }
@@ -189,4 +215,23 @@ static const char *check_libraries(Main &main,
     } while (target && target->id_session_uid == uid);
   }
   return expected.is_empty() && live && !live->id_session_uid && target ? nullptr : "library set";
+}
+
+/* A linked brush is excluded from undo. The ordinary reader retains
+ * its library when the destination predates the first Sculpt visit. */
+static bool brush_source(const Main &main, UndoTabReuse &reuse, const MemFileChunk *&suffix)
+{
+  if (suffix || !main.libraries.is_single() || reuse.walk.linked_ids.size() != 1 ||
+      !reuse.source_serial || !reuse.target_serial || !reuse.aligned ||
+      reuse.live_map->single_scene != g_partial.tab)
+  {
+    return false;
+  }
+  const ID *id = reuse.walk.linked_ids[0];
+  const auto *type = BKE_idtype_get_info_from_idcode(id->id_type());
+  const auto *lib = main.libraries.first();
+  return id->id_type() == ID_BR && type && (type->flags & IDTYPE_FLAGS_NO_MEMFILE_UNDO) &&
+         id->lib == lib && !lib->packedfile && !lib->archive_parent_library &&
+         !(lib->flag & (LIBRARY_FLAG_IS_ARCHIVE | LIBRARY_FLAG_IS_EXTERNAL)) &&
+         !library_target(main, *reuse.dictionary, suffix) && suffix;
 }

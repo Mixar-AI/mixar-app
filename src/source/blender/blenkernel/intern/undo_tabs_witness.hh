@@ -95,22 +95,6 @@ static void compare_restored(UndoTabReuse &reuse, Main *main = nullptr)
       continue;
     }
     const auto *post = entry->post;
-    /* Direct link allocates private Scene DATA. The preserve callback
-     * then swaps live tool settings back, so the reader's allocation map
-     * alone cannot describe the resulting Sculpt paint data. Require two
-     * complete equal pairs before bypassing that callback. Never carry this
-     * proof across membership changes or a Scene edit. */
-    if (id->id_type() == ID_SCE) {
-      if (reuse.libraries_verified && !reuse.membership && uid == bindings.scene &&
-          same_except_tags(*saved, *pair->target, *id, sizeof(Scene)) &&
-          same_tail({saved, pair->target}) &&
-          same_except_tags(*post, *pair->source, *id, sizeof(Scene)) &&
-          same_tail({post, pair->source}))
-      {
-        reuse.witnessed.add(uid);
-      }
-      continue;
-    }
     if (id->id_type() != ID_OB && id->id_type() != ID_ME) {
       continue;
     }

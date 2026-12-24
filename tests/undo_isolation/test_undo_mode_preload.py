@@ -399,8 +399,11 @@ struct Entry {struct Key {const UndoStep *a, *b;} key;};
 struct Cache : std::vector<Entry> {
   bool is_empty() const {return empty();}
   void remove_if(auto pred) {std::erase_if(*this, pred);}
+  bool released = false;
+  void clear() {assert(empty()); released = true;}
 } g_eq_cache;
-""" + function(partial, "void BKE_undo_tabs_step_caches_forget(") + r"""
+""" + function((KERNEL / "undo_tabs_changes.hh").read_text(), "static void forget_comparisons(")
+           + function(partial, "void BKE_undo_tabs_step_caches_forget(") + r"""
 int main() {
   UndoStep p{1}, d1{2}, d2{3}, f{4};
   undo_tabs::bindings = {p.mixar_serial, 99};
@@ -412,6 +415,6 @@ int main() {
   assert(g_eq_cache.size()==1 && g_eq_cache[0].key.a==&p && g_eq_cache[0].key.b==&f);
   assert(undo_tabs::bindings.serial==1 && undo_tabs::bindings.keys==99);
   BKE_undo_tabs_step_caches_forget(&p);
-  assert(g_eq_cache.empty() && !undo_tabs::bindings.serial && !undo_tabs::bindings.keys);
+  assert(g_eq_cache.released && g_eq_cache.empty() && !undo_tabs::bindings.serial && !undo_tabs::bindings.keys);
 }
 """)

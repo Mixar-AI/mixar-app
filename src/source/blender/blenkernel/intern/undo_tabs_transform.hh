@@ -19,7 +19,7 @@ namespace blender::undo_tabs {
 
 static const char *plan_translation(Main &main, UndoTabReuse &reuse, TransformPlan &plan)
 {
-  if (!reuse.ready || reuse.membership) {
+  if (!reuse.ready || (reuse.membership && !reuse.relocated)) {
     return reuse.declined;
   }
   if (!g_partial.restore.is_empty()) {
@@ -77,7 +77,8 @@ static const char *plan_translation(Main &main, UndoTabReuse &reuse, TransformPl
       return "unknown ID";
     }
     const size_t size = info->struct_size;
-    const char *x = id_start(*a, *id, size), *y = id_start(*b, *id, size);
+    const char *x = id_start(*a, *id, size);
+    const char *y = id_start(*b, *id, size, reuse.relocated ? Cursor::address(b) : 0);
     if (!x || !y || size_t(x - a->buf) != header || size_t(y - b->buf) != header) {
       return plan.properties.fail(*id, "ID address or header");
     }
@@ -95,20 +96,22 @@ static const char *plan_translation(Main &main, UndoTabReuse &reuse, TransformPl
       continue;
     }
     bool restore = false;
-    if (reuse.relocated_moves.contains(uid)) {
+    if (reuse.patches_object(uid)) {
       Translation move;
       move.object = id_cast<Object *>(id);
       move.target = y;
-      move.transform = true;
+      move.transform = !reuse.relocated || reuse.transforms.contains(uid);
+      move.selection = reuse.relocated && reuse.selected.contains(uid);
       move.read(y);
       plan.moves.append(move);
       edit = true;
       continue;
     }
-    if (reuse.witnessed.contains(uid)) {
-      if (id == &scene.id) {
+    if (reuse.relocated || reuse.witnessed.contains(uid)) {
+      if (reuse.relocated && id == &scene.id) {
         plan.scene_run = true;
         plan.selection.read(y);
+        plan.selection.toggle = std::move(reuse.toggles);
         ++plan.kept;
         continue;
       }
@@ -191,7 +194,9 @@ static const char *plan_translation(Main &main, UndoTabReuse &reuse, TransformPl
       edit |= plan.render.changed;
       int type = 0;
       int64_t offset = -1;
-      if (const char *why = prove_selection(scene, *runs, plan.selection, &type, &offset)) {
+      if (const char *why = prove_selection(scene, *runs, plan.selection, &type, &offset);
+          why && !same_scene_data(scene, *runs, int(header), plan.selection))
+      {
         return offset < 0 ?
                    why :
                    plan.properties.fail(*id, std::string(why) + " " + field_name(type, offset));
@@ -345,6 +350,10 @@ bool BKE_undo_tabs_try_translation(Main *bmain, UndoStep *target, const bool is_
   undo_tabs::TransformPlan plan;
   target->mixar_declined = undo_tabs::plan_translation(*bmain, g_partial.reuse, plan);
   auto &reuse = g_partial.reuse;
+  if (target->mixar_declined && reuse.move_only) {
+    reuse.declined = reuse.move_only;
+    reuse.ready = false;
+  }
   if (target->mixar_declined && reuse.ready && !reuse.membership) {
     /* Aligned scalar walks do not pay for the index. On refusal consume
      * the packed projection, without revisiting scattered ID bodies. */
@@ -460,6 +469,9 @@ bool BKE_undo_tabs_try_translation(Main *bmain, UndoStep *target, const bool is_
   }
   for (const auto &tree : plan.values.trees) {
     tag(tree.tree->id, tree, BKE_undo_tabs_restore_flags(tree.tree->id), true);
+  }
+  for (const auto &item : reuse.embedded_tags) {
+    tag(*item.id, {item.up_to, item.recalc}, item.id->recalc_after_undo_push, true);
   }
   if (plan.selection.tag_master) {
     ID &master = plan.scene->master_collection->id;

@@ -20,10 +20,17 @@ struct Library {
   PackedFile *packedfile = nullptr;
 };
 constexpr int IDTYPE_FLAGS_NO_MEMFILE_UNDO = 2, ID_RECALC_SOURCE = 256;
-constexpr int LIBRARY_FLAG_IS_ARCHIVE = 1;
+constexpr int LIBRARY_FLAG_IS_ARCHIVE = 1, LIBRARY_FLAG_IS_EXTERNAL = 2;
 constexpr short ID_FLAG_LINKED_AND_PACKED = 16, ID_FLAG_FAKEUSER = 32;
 #define ID_IS_OVERRIDE_LIBRARY_VIRTUAL(id) ((id)->flag & 64)
 #define ID_IS_PACKED(id) (ID_IS_LINKED(id) && ((id)->flag & ID_FLAG_LINKED_AND_PACKED))
+struct bNodeTreeInterfacePanel {
+  void **items_array = nullptr;
+  int items_num = 0;
+};
+struct bNodeTreeInterface {
+  bNodeTreeInterfacePanel root_panel;
+};
 struct Attribute {
   const char *name;
   int64_t type;
@@ -106,11 +113,6 @@ constexpr int SDNA_TYPE_RAW_DATA = 13;
 struct AssetWeakReference {
   int type = 1;
   const char *asset_library_identifier = nullptr, *relative_asset_identifier = nullptr;
-};
-struct NamedBrushAssetReference {
-  void *next = nullptr, *prev = nullptr;
-  const char *name = nullptr;
-  AssetWeakReference *brush_asset_reference = nullptr;
 };
 struct ToolSystemBrushBindings {
   AssetWeakReference *main_brush_asset_reference = nullptr;

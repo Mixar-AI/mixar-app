@@ -33,6 +33,7 @@ struct Bindings {
    * without walking the allocations of any surviving owner. */
   void start_reader()
   {
+    preserve = {};
     pending = {};
     capture = true;
   }
@@ -113,6 +114,11 @@ struct Bindings {
   }
 
   uint64_t serial = 0;
+  struct Preserve {
+    uint64_t from = 0, to = 0;
+    std::shared_ptr<MemFile> scene;
+  } preserve;
+  uint64_t dropped_library = 0;
   uint32_t scene = 0;
   bool capture = false;
 

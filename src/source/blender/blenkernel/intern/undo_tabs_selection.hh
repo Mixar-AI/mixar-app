@@ -75,6 +75,13 @@ struct SelectionPlan : EvaluationTags {
   }
 };
 
+constexpr Field scene_caches[] = {
+    {offsetof(Scene, runtime), sizeof(Scene::runtime)},
+    {offsetof(Scene, fps_info), sizeof(Scene::fps_info)},
+    {offsetof(Scene, depsgraph_hash), sizeof(Scene::depsgraph_hash)},
+    {offsetof(Scene, customdata_mask), sizeof(Scene::customdata_mask)},
+    {offsetof(Scene, customdata_mask_modal), sizeof(Scene::customdata_mask_modal)}};
+
 /* scene_undo_preserve swaps back live tool settings after resolving
  * selected links. Keep primitive settings and the transient particle context. */
 static bool preserved_tool_value(const Scene &scene,
@@ -208,13 +215,7 @@ static const char *prove_selection(Scene &scene,
       /* scene_blend_read_data unconditionally discards these serialized
        * cache fields. They have no allocation keys in the direct-link map. */
       if (block.data_at == header) {
-        static constexpr Field caches[] = {
-            {offsetof(Scene, runtime), sizeof(Scene::runtime)},
-            {offsetof(Scene, fps_info), sizeof(Scene::fps_info)},
-            {offsetof(Scene, depsgraph_hash), sizeof(Scene::depsgraph_hash)},
-            {offsetof(Scene, customdata_mask), sizeof(Scene::customdata_mask)},
-            {offsetof(Scene, customdata_mask_modal), sizeof(Scene::customdata_mask_modal)}};
-        for (const Field &field : caches) {
+        for (const Field &field : scene_caches) {
           if (size_t(off) >= field.offset && size_t(off) < field.offset + field.size) {
             accepted_end = block.data_at + field.offset + field.size;
             break;

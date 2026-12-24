@@ -89,6 +89,8 @@ static bool reader_cache(const std::string &type, const std::string &member)
       {"GreasePencilModifierData", {"*error"}},
       {"Material", {"*texpaintslot"}},
       {"bNode", {"*typeinfo", "*runtime"}},
+      {"bNodeTreeInterface", {"*runtime"}},
+      {"IDPropertyData", {"*children_map"}},
       {"bNodeTree", {"*typeinfo", "*runtime"}},
       {"bNodeSocket", {"*typeinfo", "*runtime"}},
       {"PreviewImage", {"*runtime"}},

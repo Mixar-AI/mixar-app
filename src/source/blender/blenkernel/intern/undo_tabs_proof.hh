@@ -67,6 +67,9 @@ static const char *check_globals(const MemFile &live, const MemFile &target)
   return x && y && x->id_session_uid && y->id_session_uid ? nullptr : "schema boundary";
 }
 
+#include "undo_tabs_relocation.hh"
+#include "undo_tabs_relocated_move.hh"
+
 /* Compare complete runs even when the restored subset pinned an array
  * that a full run writes inline. Require paired allocation keys witnessed
  * by both streams and the reader map or the typed private string field.
@@ -85,24 +88,15 @@ static void canonicalize_data(const UndoTabReuse::Runs &runs, int h)
   if (!parse_blocks(live, h, blocks)) {
     return;
   }
-  /* Attribute names and brush references can be copied outside direct
-   * link. Pair a specific owning field with exactly one allocation header.
-   * The payload, including every byte of both identifiers, still compares. */
-  struct PrivateKey {
+  /* AttributeStorage copies each name into a string, then releases the
+   * reader's char buffer. Pair only the typed name field and its raw
+   * allocation header. The string bytes and all array data still compare. */
+  struct Name {
     uint64_t saved;
     int64_t field;
-    int type;
   };
-  Map<uint64_t, PrivateKey> private_keys;
-  Set<uint64_t> brush_keys;
-  Vector<int64_t> tokens;
-  const int weak = dna::sdna_struct_id_get<AssetWeakReference>();
-  auto pair_field = [&](int64_t at, int type, bool optional = true) {
-    uint64_t x, y;
-    return live.read(at, &x, 8) && target.read(at, &y, 8) &&
-           (type != weak || !x || brush_keys.add(x)) &&
-           ((x == y && (x || optional)) || (x && y && private_keys.add(x, PrivateKey{y, at, type})));
-  };
+  Map<uint64_t, Name> names;
+  Vector<int64_t> name_tokens;
   for (const WrittenBlock &block : blocks) {
     WrittenBlock old{};
     if (!read_block(target, h, block.data_at - h, old) || block.code != old.code ||
@@ -123,50 +117,22 @@ static void canonicalize_data(const UndoTabReuse::Runs &runs, int h)
       for (int64_t i = 0; i < block.nr; ++i) {
         const int64_t at = block.data_at + i * sizeof(blender::Attribute) +
                            offsetof(blender::Attribute, name);
-        if (!pair_field(at, 0, false)) {
-          return;
-        }
-      }
-    }
-    if (blocks[0].code == ID_SCE && block.code == BLO_CODE_DATA && block.nr == 1) {
-      /* Tool refresh can replace both weak references after undo. Neither
-       * the active Brush nor the Palette or gravity Object is a DATA key. */
-      if (block.sdna == dna::sdna_struct_id_get<Sculpt>() && block.len == sizeof(Sculpt)) {
-        const int64_t paint = block.data_at + offsetof(Sculpt, paint);
-        if (!pair_field(paint + offsetof(Paint, brush_asset_reference), weak) ||
-            !pair_field(paint + offsetof(Paint, tool_brush_bindings) +
-                            offsetof(ToolSystemBrushBindings, main_brush_asset_reference),
-                        weak))
-        {
-          return;
-        }
-      }
-      if (block.sdna == dna::sdna_struct_id_get<NamedBrushAssetReference>() &&
-          block.len == sizeof(NamedBrushAssetReference) &&
-          !pair_field(block.data_at + offsetof(NamedBrushAssetReference, brush_asset_reference),
-                      weak))
-      {
-        return;
-      }
-      if (block.sdna == weak && block.len == sizeof(AssetWeakReference) &&
-          brush_keys.contains(block.old))
-      {
-        if (!pair_field(block.data_at + offsetof(AssetWeakReference, asset_library_identifier), 0) ||
-            !pair_field(block.data_at + offsetof(AssetWeakReference, relative_asset_identifier), 0))
+        uint64_t x, y;
+        if (!live.read(at, &x, 8) || !target.read(at, &y, 8) || !x || !y ||
+            (x != y && !names.add(x, Name{y, at})))
         {
           return;
         }
       }
     }
-    if (const PrivateKey *key = private_keys.lookup_ptr(block.old)) {
-      if (block.code != BLO_CODE_DATA || block.sdna != key->type || block.nr != 1 ||
-          !block.len || (key->type == weak && block.len != sizeof(AssetWeakReference)) ||
-          old.old != key->saved || !destinations.add(old.old))
+    if (const Name *name = names.lookup_ptr(block.old)) {
+      if (block.code != BLO_CODE_DATA || block.sdna || block.nr != 1 || !block.len ||
+          old.old != name->saved || !destinations.add(old.old))
       {
         return;
       }
-      tokens.append(key->field);
-      tokens.append(block.data_at - h + 8);
+      name_tokens.append(name->field);
+      name_tokens.append(block.data_at - h + 8);
       continue;
     }
     if (block.old != old.old && (block.code != BLO_CODE_DATA || struct_is_id(block.sdna) ||
@@ -176,17 +142,13 @@ static void canonicalize_data(const UndoTabReuse::Runs &runs, int h)
       return;
     }
   }
-  if (tokens.size() != 2 * private_keys.size()) {
+  if (name_tokens.size() != 2 * names.size()) {
     return;
   }
-  /* A tool refresh can recycle one weak reference for another. Only
-   * allow cycles among field-specific pairs. A general pointer mapping
-   * must never overlap any other key, including an unchanged allocation. */
+  /* No collisions with an unchanged allocation or another relocation.
+   * Even a swapped pair of allocations can simply use the reader. */
   for (const WrittenBlock &block : blocks) {
-    if (destinations.contains(block.old) &&
-        (blocks[0].code != ID_SCE || !private_keys.contains(block.old) ||
-         !private_keys.contains(private_keys.lookup_ptr(block.old)->saved)))
-    {
+    if (destinations.contains(block.old)) {
       return;
     }
   }
@@ -216,7 +178,7 @@ static void canonicalize_data(const UndoTabReuse::Runs &runs, int h)
       pos += n;
     }
   };
-  for (const int64_t at : tokens) {
+  for (const int64_t at : name_tokens) {
     mask(at, 8, 0xff);
   }
   if (!blocks.is_empty() && blocks[0].code == ID_ME && blocks[0].len == sizeof(Mesh)) {
@@ -300,8 +262,19 @@ void BKE_undo_tabs_verify_live(Main *main)
   }
   const MemFileChunk *libraries = nullptr;
   if (const char *reason = undo_tabs::library_target(*main, *reuse.to, libraries)) {
-    reuse.declined = reason;
-    return;
+    reuse.empty_library = main->libraries.is_empty() && reuse.walk.linked_ids.is_empty() &&
+                          undo_tabs::empty_library(libraries);
+    reuse.brush = undo_tabs::brush_source(*main, reuse, libraries);
+    if (!reuse.brush && (!reuse.empty_library || !reuse.target_serial ||
+                         undo_tabs::bindings.dropped_library != reuse.target_serial))
+    {
+      reuse.declined = reason;
+      return;
+    }
+    reuse.move_only = reason;
+    if (!reuse.brush) {
+      libraries = nullptr;
+    }
   }
   MemFile &probe = g_partial.probe;
   if (!BLO_undo_capture_live(
@@ -318,7 +291,7 @@ void BKE_undo_tabs_verify_live(Main *main)
     reuse.declined = reason;
     return;
   }
-  reuse.libraries_verified = libraries != nullptr;
+  reuse.libraries_verified = libraries != nullptr && !reuse.brush;
   /* QA inventory exercises every owned reader callback, retaining the
    * real cursor and relocation recording needed on the following walk. */
   const char *reread = std::getenv("MIXAR_UNDO_REREAD_ALL");
@@ -347,13 +320,23 @@ void BKE_undo_tabs_verify_live(Main *main)
       reuse.start_batch_index();
       for (const auto [uid, id] : reuse.walk.entries) {
         reuse.index_live(uid, id);
-        if (index.a.matches(*id) && index.b.find(uid) &&
-            (index.b.matches(*id) || id->id_type() == ID_ME || id->id_type() == ID_OB) &&
+        if (BKE_undo_owner_map_lookup(reuse.live_map, uid) == g_partial.tab &&
+            index.a.matches(*id) && index.b.find(uid) &&
             !index.a.equal_run(index.b, uid))
         {
           reuse.changed.add(uid, {index.a.find(uid), index.b.find(uid)});
         }
       }
+    }
+    if (undo_tabs::relocated_move(reuse, g_partial.tab)) {
+      reuse.relocated = true;
+      return;
+    }
+    reuse.embedded_tags = {};
+    if (reuse.move_only) {
+      reuse.ready = false;
+      reuse.declined = reuse.move_only;
+      return;
     }
     undo_tabs::compare_restored(reuse, main);
     Vector<uint32_t> equal;

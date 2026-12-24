@@ -7,6 +7,14 @@
 static void sculpt_binding_checks(int h, auto block)
 {
   using namespace blender;
+  auto &dna = *const_cast<SDNA *>(DNA_sdna_current_get());
+  static SDNA::Struct paint{5, 0, {}}, weak{6, 0, {}};
+  dna.structs.resize(7);
+  dna.types_size.resize(7);
+  dna.structs[5] = &paint;
+  dna.structs[6] = &weak;
+  dna.types_size[5] = sizeof(Sculpt);
+  dna.types_size[6] = sizeof(AssetWeakReference);
   Scene scene{};
   Sculpt sculpt{};
   AssetWeakReference refs[4]{};
@@ -22,10 +30,10 @@ static void sculpt_binding_checks(int h, auto block)
     const int first = index + int(swap), second = index + int(!swap);
     sculpt.paint.brush_asset_reference = refs + first;
     sculpt.paint.tool_brush_bindings.main_brush_asset_reference = refs + second;
-    append(sculpt, dna::sdna_struct_id_get<Sculpt>());
+    append(sculpt, 5);
     for (int i : {first, second}) {
       refs[i].relative_asset_identifier = names[i];
-      append(refs[i], dna::sdna_struct_id_get<AssetWeakReference>());
+      append(refs[i], 6);
       append(names[i], 0);
     }
     return bytes;
@@ -33,8 +41,11 @@ static void sculpt_binding_checks(int h, auto block)
   auto saved = encode(0);
   auto compare = [&](auto fresh, bool equal) {
     Chunk a{nullptr, 69, fresh.data(), fresh.size()}, b{nullptr, 69, saved.data(), saved.size()};
-    undo_tabs::canonicalize_data({&a, &b}, h);
-    assert((fresh == saved) == equal);
+    undo_tabs::RunComparison check;
+    const auto before = fresh;
+    assert((check.load({&a, &b}, h, {}) &&
+            check.compare([](auto &, auto) { return true; }, [] { return true; })) == equal);
+    assert(fresh == before);
   };
   compare(encode(2), true);
   compare(encode(0, true), true);
@@ -72,6 +83,20 @@ static void library_checks(int h, auto block)
   Object local{ID(44)};
   local.data = &link;
   FileGlobal fg;
+  auto unused = [&](Library &candidate, bool extra) {
+    auto bytes = block(ID_LI, candidate);
+    const int type = dna::sdna_struct_id_get<Library>();
+    memcpy(bytes.data() + (h == 32 ? 4 : 16), &type, 4);
+    Chunk tail{nullptr, extra ? 42u : 0u, "DNA1", 4};
+    Chunk start{&tail, candidate.id.session_uid, bytes.data(), bytes.size()};
+    return undo_tabs::empty_library(&start);
+  };
+  assert(unused(lib, false));
+  assert(!unused(lib, true) && !unused(archive, false));
+  PackedFile file{};
+  lib.packedfile = &file;
+  assert(!unused(lib, false));
+  lib.packedfile = nullptr;
   auto placeholder = [&](ID &id) {
     auto bytes = block(ID_LINK_PLACEHOLDER, id);
     const int type = dna::sdna_struct_id_get<ID>();

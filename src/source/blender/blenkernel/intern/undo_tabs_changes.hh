@@ -191,6 +191,17 @@ struct EqKey {
 /* Cache expensive semantic comparisons across preflight and decode. */
 static Map<EqKey, bool> g_eq_cache;
 
+static void forget_comparisons(const UndoStep *step)
+{
+  if (!g_eq_cache.is_empty()) {
+    g_eq_cache.remove_if([&](auto item) { return item.key.a == step || item.key.b == step; });
+    if (g_eq_cache.is_empty()) {
+      /* Release the guarded slot array before allocator shutdown. */
+      g_eq_cache.clear();
+    }
+  }
+}
+
 static bool steps_id_equal(ComparisonWindow &window,
                            const UndoStep *a,
                            const UndoStep *b,

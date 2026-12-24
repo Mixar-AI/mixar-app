@@ -6,6 +6,8 @@
 
 namespace blender::undo_tabs {
 
+inline bool same_scene_data(Scene &, const UndoTabReuse::Runs &, int, SelectionPlan &);
+
 static const char *graph_check(Main &main, Scene &scene)
 {
   bool found = false;

@@ -9,6 +9,7 @@ enum {
   ID_LA,
   ID_CA,
   ID_WO,
+  ID_LS,
   CONSTRAINT_TYPE_LOCLIKE,
   eModifierType_Bevel,
   eModifierType_Solidify,
@@ -127,6 +128,7 @@ struct bNodeTree {
   ID id{900};
   Items<bNode> nodes;
   ID *owner_id = nullptr;
+  bNodeTreeInterface tree_interface{};
 };
 static bNodeTree *test_tree = nullptr;
 namespace bke {

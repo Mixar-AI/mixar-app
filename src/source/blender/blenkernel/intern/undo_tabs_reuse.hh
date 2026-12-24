@@ -8,6 +8,7 @@
 #include "undo_tabs_walk_ids.hh"
 
 namespace blender {
+struct Base;
 
 /* A completed walk can reconstruct the same partition in a fresh allocation.
  * Collapse only equal partitions without shared/conflict metadata.
@@ -48,6 +49,17 @@ struct UndoTabReuse {
     bool rebound = false;
   };
   std::unique_ptr<Membership> membership;
+  /* A complete live comparison can authorize a move with selection.
+   * Never give its local address map to the structural reader. */
+  bool relocated = false;
+  const char *move_only = nullptr;
+  uint64_t source_serial = 0, target_serial = 0;
+  bool brush = false, observe = false;
+  Vector<Base *> toggles;
+  Set<uint32_t> selected;
+  bool empty_library = false;
+  Vector<UndoWalkIDs::Recalc> embedded_tags;
+  Set<uint32_t> transforms;
   bool aligned = false;
   bool mode_blocked = false;
   const MemFile *dictionary = nullptr;
@@ -55,6 +67,12 @@ struct UndoTabReuse {
   bool ready = false;
   int reused = 0;
   Set<short> profiled_refusals;
+
+  bool patches_object(uint32_t uid) const
+  {
+    return relocated ? transforms.contains(uid) || selected.contains(uid) :
+                       relocated_moves.contains(uid);
+  }
 
   void start_batch_index()
   {
@@ -139,6 +157,8 @@ struct UndoTabReuse {
     aligned = source_matches &&
               (validated_target ? validated_target == live :
                                   undo_tabs_same_partition(target->mixar_owners, live));
+    source_serial = source->mixar_serial;
+    target_serial = target->mixar_serial;
     dictionary = from;
     declined = "live capture required";
   }
@@ -176,8 +196,8 @@ struct UndoTabReuse {
         declined = nullptr;
         return;
       }
-      /* A resurrected ID may be at a new address. Only the indexed reader
-       * checks every outgoing reference against both address spaces. */
+      /* A resurrected ID may be at a new address. Check both address spaces
+       * before accepting a move or letting the indexed reader reuse it. */
       aligned = false;
     }
     membership = std::make_unique<Membership>();

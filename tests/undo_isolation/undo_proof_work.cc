@@ -20,8 +20,20 @@ constexpr int ME_TEXSPACE_FLAG_AUTO = 1, ME_TEXSPACE_FLAG_AUTO_EVALUATED = 2;
 struct Mesh {
   ID id;
   ID **mat = nullptr;
+  int totcol = 0;
   char texspace_flag = ME_TEXSPACE_FLAG_AUTO;
 };
+struct bNodeTree {
+  ID id;
+  bNodeTreeInterface tree_interface;
+};
+namespace bke {
+bNodeTree *node_tree_from_id(ID *)
+{
+  return nullptr;
+}
+}  // namespace bke
+constexpr int ID_NT = 9, ID_MA = 10, ID_LA = 12, ID_CA = 13, ID_WO = 14, ID_LS = 15;
 struct Main {
   Items<Object> objects{};
   Items<Library> libraries{};
@@ -44,15 +56,29 @@ bool BLO_undo_capture_live(
   *out = main->file;
   return success;
 }
+bool BKE_view_layer_is_synced(const ViewLayer &)
+{
+  return true;
+}
 bool struct_is_id(int type)
 {
-  return type == 1;
+  return type == 1 || type == 4;
 }
 namespace undo_tabs {
-const std::vector<int> &pointer_offsets(int)
+std::vector<int> pair_offsets, link_offsets;
+const std::vector<int> &pointer_offsets(int type, bool links = false)
 {
-  static std::vector<int> offsets;
-  return offsets;
+  static const std::vector<int> paint{
+      offsetof(Sculpt, paint) + offsetof(Paint, brush_asset_reference),
+      offsetof(Sculpt, paint) + offsetof(Paint, tool_brush_bindings) +
+          offsetof(ToolSystemBrushBindings, main_brush_asset_reference)};
+  static const std::vector<int> weak{offsetof(AssetWeakReference, asset_library_identifier),
+                                     offsetof(AssetWeakReference, relative_asset_identifier)};
+  static const std::vector<int> none;
+  if (links) {
+    return type == 4 ? link_offsets : none;
+  }
+  return type == 5 ? paint : type == 6 ? weak : pair_offsets;
 }
 }  // namespace undo_tabs
 struct IDTypeInfo {
@@ -72,6 +98,7 @@ int DNA_struct_find_index_without_alias(const SDNA *dna, const std::string &name
 }  // namespace blender
 
 #include "undo_library_work.hh"
+#include "undo_data_pairs.hh"
 
 using namespace blender;
 int main()
@@ -139,6 +166,7 @@ int main()
       memcpy(&got, new_flags.data() + h, 4);
       assert(got == (value & ~(PTCACHE_SIMULATION_VALID | PTCACHE_FLAG_INFO_DIRTY)));
     }
+    data_pair_checks(h, block);
     FileGlobal fg;
     auto global = block(BLO_CODE_GLOB, fg), fresh = global;
     Object rig{ID(33)};
