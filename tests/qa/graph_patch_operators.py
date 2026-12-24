@@ -1,3 +1,4 @@
+# SPDX-FileCopyrightText: 2026 Adeveda Enterprises Private Limited
 # SPDX-License-Identifier: GPL-2.0-or-later
 """Operator census and reader checks for graph_patch_e2e.py --operators."""
 

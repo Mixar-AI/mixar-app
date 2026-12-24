@@ -1,3 +1,4 @@
+# SPDX-FileCopyrightText: 2026 Adeveda Enterprises Private Limited
 # SPDX-License-Identifier: GPL-2.0-or-later
 """Exercise the external runners without opening a desktop application."""
 from contextlib import nullcontext

@@ -1,3 +1,4 @@
+# SPDX-FileCopyrightText: 2026 Adeveda Enterprises Private Limited
 # SPDX-License-Identifier: GPL-2.0-or-later
 """Object-mode and scene-copy probes shared by the three background runs."""
 

@@ -1,4 +1,6 @@
-/* SPDX-License-Identifier: GPL-2.0-or-later */
+/* SPDX-FileCopyrightText: 2026 Adeveda Enterprises Private Limited
+ *
+ * SPDX-License-Identifier: GPL-2.0-or-later */
 
 /* Run the ordinary free/copy/remap on the actual evaluated ID. Only the lists
  * which Blender would discard or which we can transfer are absent from the

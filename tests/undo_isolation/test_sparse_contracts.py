@@ -1,3 +1,4 @@
+# SPDX-FileCopyrightText: 2026 Adeveda Enterprises Private Limited
 # SPDX-License-Identifier: GPL-2.0-or-later
 """Check the renderer's original-ID semantics and the layer cache lifetime contract."""
 

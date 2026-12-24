@@ -1,3 +1,4 @@
+# SPDX-FileCopyrightText: 2026 Adeveda Enterprises Private Limited
 # SPDX-License-Identifier: GPL-2.0-or-later
 """Additional differential operations. All setup and redraws precede the timer."""
 import os

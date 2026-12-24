@@ -1,4 +1,6 @@
-/* SPDX-License-Identifier: GPL-2.0-or-later */
+/* SPDX-FileCopyrightText: 2026 Adeveda Enterprises Private Limited
+ *
+ * SPDX-License-Identifier: GPL-2.0-or-later */
 
 /* An unscoped BASE_FLAGS tag may also describe a collection change. A resync may
  * have replaced or reordered bases. Accept only the exact existing correspondence. */

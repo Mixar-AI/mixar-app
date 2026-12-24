@@ -1,3 +1,4 @@
+# SPDX-FileCopyrightText: 2026 Adeveda Enterprises Private Limited
 # SPDX-License-Identifier: GPL-2.0-or-later
 """Exercise native saves and checkpoint publication in a disposable running QA document."""
 from contextlib import contextmanager

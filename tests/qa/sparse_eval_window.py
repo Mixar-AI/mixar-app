@@ -1,3 +1,4 @@
+# SPDX-FileCopyrightText: 2026 Adeveda Enterprises Private Limited
 # SPDX-License-Identifier: GPL-2.0-or-later
 """Windowed supplement for sparse_eval_e2e.py --windowed. Use only in a disposable child."""
 

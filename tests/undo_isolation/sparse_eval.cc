@@ -1,4 +1,6 @@
-/* SPDX-License-Identifier: GPL-2.0-or-later */
+/* SPDX-FileCopyrightText: 2026 Adeveda Enterprises Private Limited
+ *
+ * SPDX-License-Identifier: GPL-2.0-or-later */
 /* Run with python3 tests/undo_isolation/test_sparse_eval.py [--sanitize]. */
 #include "sparse_eval_stubs.hh"
 #include <random>

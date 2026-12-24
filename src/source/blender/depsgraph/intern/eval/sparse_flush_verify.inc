@@ -1,4 +1,6 @@
-/* SPDX-License-Identifier: GPL-2.0-or-later */
+/* SPDX-FileCopyrightText: 2026 Adeveda Enterprises Private Limited
+ *
+ * SPDX-License-Identifier: GPL-2.0-or-later */
 
 /* Shadow the stock traversal before the first live flush write. No worklists,
  * base projections, editor callbacks or changes to graph scratch flags. */

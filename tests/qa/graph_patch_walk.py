@@ -1,3 +1,4 @@
+# SPDX-FileCopyrightText: 2026 Adeveda Enterprises Private Limited
 # SPDX-License-Identifier: GPL-2.0-or-later
 """Repeated reader walks with linked stacks. Run via graph_patch_e2e.py --walk."""
 

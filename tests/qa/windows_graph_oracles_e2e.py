@@ -1,3 +1,4 @@
+# SPDX-FileCopyrightText: 2026 Adeveda Enterprises Private Limited
 # SPDX-License-Identifier: GPL-2.0-or-later
 """Run the existing native graph oracles in four independent profiles."""
 from concurrent.futures import ThreadPoolExecutor

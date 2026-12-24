@@ -1,3 +1,4 @@
+# SPDX-FileCopyrightText: 2026 Adeveda Enterprises Private Limited
 # SPDX-License-Identifier: GPL-2.0-or-later
 """Fingerprint a stock round-trip, including non-RNA fields and raw array payloads."""
 import hashlib

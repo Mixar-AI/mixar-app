@@ -1,3 +1,4 @@
+# SPDX-FileCopyrightText: 2026 Adeveda Enterprises Private Limited
 # SPDX-License-Identifier: GPL-2.0-or-later
 """Pin editor effects against Blender and check scope cleanup on non-success exits."""
 from collections import Counter
