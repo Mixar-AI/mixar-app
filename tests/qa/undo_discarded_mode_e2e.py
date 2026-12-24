@@ -56,7 +56,7 @@ w.view_layer.update()
 wm = bpy.context.window_manager
 assert wm.mixar_undo_push("QA replacement", scene=w.scene)
 history = json.loads(wm.mixar_undo_history)['steps']
-assert any(s['name']=='QA edit' and s['skip'] for s in history), history[:8]
+assert not any(s['name'] in {'QA edit', 'QA add'} for s in history), history[:8]
 result = True
 '''
 

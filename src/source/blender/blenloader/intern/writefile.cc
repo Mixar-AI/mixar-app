@@ -2606,6 +2606,13 @@ void BLO_undo_release_live(MemFile *file, Vector<MemFileChunk> &headers)
 bool BLO_write_file_mem(Main *mainvar, MemFile *compare, MemFile *current, const int write_flags)
 {
   if (undo_encode::write_checked(mainvar, compare, current, write_flags)) {
+    /* Pin registries are private to this step. Array payloads already have
+     * Blender's proportional charge in the serial and parallel writers. */
+    current->size += sizeof(MemFileUndoData);
+    if (const MemFileSharedStorage *pins = current->shared_storage) {
+      current->size += sizeof(*pins) + pins->sharing_info_by_address_id.size_in_bytes() +
+                       pins->size_by_address_id.size_in_bytes();
+    }
     return true;
   }
   /* The kernel wrapper ignores this return value. Never expose a partial

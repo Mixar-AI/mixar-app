@@ -132,6 +132,9 @@ struct UndoReader {
   int undo_direction;
 
   bool memchunk_identical;
+  /* The stock reader cursor belongs to this file, like UndoRunReader's. */
+  size_t seek, chunk_start;
+  MemFileChunk *chunk;
 };
 
 /* Actually only used `writefile.cc`. */
@@ -170,7 +173,8 @@ bool BLO_undo_capture_restored(const Vector<ID *> &ids, MemFile *out);
 void BLO_undo_release_live(MemFile *file, Vector<MemFileChunk> &headers);
 /**
  * Result is that 'first' is being freed.
- * To keep the #MemFile linked list of consistent, `first` is always first in list.
+ * Transfer shared buffers and their byte charges to the immediate successor.
+ * A caller removing a middle step also repairs the previous file's future bits.
  */
 void BLO_memfile_merge(MemFile *first, MemFile *second);
 /**

@@ -166,6 +166,7 @@ struct UndoStep {
  UndoStep *prev=nullptr,*next=nullptr;
  bool skip=false,mixar_abandoned=false,is_applied=true;
  const char *name="test";
+ uint64_t mixar_serial=0;
 };
 struct UndoStack {UndoStep *step_active;int steps=0;};
 struct bContext {};
@@ -424,7 +425,7 @@ struct Depsgraph {};
 struct Step {
   Step *prev=nullptr, *next=nullptr;
   int type=1;
-  bool is_applied=false, mixar_abandoned=false;
+  bool is_applied=false, mixar_abandoned=false, mixar_break_before=false;
 };
 struct SculptUndoStep {Step step; int active_color_start=0, active_color_end=0;};
 using ImageUndoStep=SculptUndoStep;
@@ -459,6 +460,15 @@ int main(){
   a.step.is_applied=b.step.is_applied=true;
   undo(&a);
   assert(!a.step.is_applied && b.step.is_applied);
+  // Same boundary after physically unlinking the dead stroke.
+  a.step.next=&c.step; c.step.prev=&a.step; c.step.mixar_break_before=true;
+  a.active_color_end=1;
+  redo();
+  assert(!a.step.is_applied && c.step.is_applied);
+  undo(&c);
+  a.step.is_applied=c.step.is_applied=true;
+  undo(&a);
+  assert(!a.step.is_applied && c.step.is_applied);
  }
 }
 """)

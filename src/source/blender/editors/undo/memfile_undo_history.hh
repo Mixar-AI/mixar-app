@@ -37,6 +37,26 @@ static void memfile_mark_applied(UndoStep *us_p)
  */
 static void memfile_future_flags_recompute(MemFile *prev, const MemFile *next)
 {
+  /* In-order runs need only pointer comparisons. A borrowed buffer out of
+   * position requires the general set lookup, including for the prefix. */
+  MemFileChunk *prior = prev->chunks.first();
+  bool aligned = true;
+  for (const MemFileChunk &chunk : next->chunks) {
+    if (chunk.is_identical && (!prior || chunk.buf != prior->buf)) {
+      aligned = false;
+      break;
+    }
+    if (prior) {
+      prior->is_identical_future = chunk.is_identical;
+      prior = static_cast<MemFileChunk *>(prior->next);
+    }
+  }
+  if (aligned) {
+    for (; prior; prior = static_cast<MemFileChunk *>(prior->next)) {
+      prior->is_identical_future = false;
+    }
+    return;
+  }
   Set<const char *> shared;
   for (const MemFileChunk &chunk : next->chunks) {
     if (chunk.is_identical) {

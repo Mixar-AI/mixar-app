@@ -197,13 +197,16 @@ static void owner_map_record(UndoOwnerMap *map, const ID *id, const uint32_t tab
   if (*slot == UNDO_TAB_SHARED) {
     Vector<uint32_t> &tabs = map->shared_by.lookup(id->session_uid);
     if (!tabs.contains(tab)) {
+      const size_t before = undo_vector_bytes(tabs);
       tabs.append(tab);
+      map->nested_bytes += undo_vector_bytes(tabs) - before;
     }
     return;
   }
   Vector<uint32_t> tabs;
   tabs.append(*slot);
   tabs.append(tab);
+  map->nested_bytes += undo_vector_bytes(tabs);
   map->shared_by.add_new(id->session_uid, std::move(tabs));
   *slot = UNDO_TAB_SHARED;
   /* A datablock linked from a library is never edited locally: a partial
@@ -212,10 +215,13 @@ static void owner_map_record(UndoOwnerMap *map, const ID *id, const uint32_t tab
     return;
   }
   map->shared += 1;
-  map->shared_name.add_new(id->session_uid, std::string(id->name + 2));
+  std::string name(id->name + 2);
+  map->nested_bytes += undo_name_bytes(name);
+  map->shared_name.add_new(id->session_uid, std::move(name));
   map->shared_type.add_new(id->session_uid, GS(id->name));
   if (map->shared_names.size() < 32) {
     map->shared_names.append(std::string(id->name));
+    map->nested_bytes += undo_name_bytes(map->shared_names.last());
   }
 }
 

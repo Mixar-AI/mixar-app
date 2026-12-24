@@ -103,14 +103,12 @@ struct {
   uint32_t tab = 69;
 } g_partial;
 struct {
-  struct {
-    struct Attribution {
-      int serial;
-      uint32_t tab;
-      const char *name;
-    };
-    void add_overwrite(uint32_t, Attribution) {}
-  } ids;
+  struct Attribution {
+    int serial;
+    uint32_t tab;
+    const char *name;
+  };
+  void record(uint32_t, Attribution) {}
 } g_walk_restored;
 enum {
   ID_RECALC_NTREE_OUTPUT = 64, ID_RECALC_ANIMATION = 128, ID_RECALC_BASE_FLAGS = 256,

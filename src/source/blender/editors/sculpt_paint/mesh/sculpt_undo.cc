@@ -65,6 +65,7 @@
 #include "BKE_scene.hh"
 #include "BKE_subdiv_ccg.hh"
 #include "BKE_undo_system.hh"
+#include "BKE_undo_tabs.hh"
 
 /* TODO(sergey): Ideally should be no direct call to such low level things. */
 #include "BKE_subdiv_eval.hh"
@@ -2026,6 +2027,7 @@ void push_begin_ex(const Scene & /*scene*/, Object &ob, const char *name)
       break;
     }
     case bke::pbvh::Type::BMesh: {
+      BKE_undo_tabs_begin_dyntopo(ustack);
       break;
     }
   }
@@ -2240,7 +2242,8 @@ static void step_decode_undo(bContext *C,
    * then walk back in the next loop, un-applying them. */
   SculptUndoStep *us_iter = us;
   while (us_iter->step.next && (us_iter->step.next->type == us_iter->step.type)) {
-    if (us_iter->step.next->mixar_abandoned || !us_iter->step.next->is_applied) {
+    if (us_iter->step.next->mixar_break_before || us_iter->step.next->mixar_abandoned ||
+        !us_iter->step.next->is_applied) {
       break;
     }
     us_iter = reinterpret_cast<SculptUndoStep *>(us_iter->step.next);
@@ -2253,7 +2256,8 @@ static void step_decode_undo(bContext *C,
     step_decode_undo_impl(C, depsgraph, us_iter);
 
     if (us_iter == us) {
-      if (us_iter->step.prev && !us_iter->step.prev->mixar_abandoned &&
+      if (us_iter->step.prev && !us_iter->step.mixar_break_before &&
+          !us_iter->step.prev->mixar_abandoned &&
           us_iter->step.prev->type == BKE_UNDOSYS_TYPE_SCULPT)
       {
         set_active_layer(
@@ -2270,7 +2274,8 @@ static void step_decode_redo(bContext *C, Depsgraph *depsgraph, SculptUndoStep *
 {
   SculptUndoStep *us_iter = us;
   while (us_iter->step.prev && (us_iter->step.prev->type == us_iter->step.type)) {
-    if (us_iter->step.prev->mixar_abandoned || us_iter->step.prev->is_applied) {
+    if (us_iter->step.mixar_break_before || us_iter->step.prev->mixar_abandoned ||
+        us_iter->step.prev->is_applied) {
       break;
     }
     us_iter = reinterpret_cast<SculptUndoStep *>(us_iter->step.prev);

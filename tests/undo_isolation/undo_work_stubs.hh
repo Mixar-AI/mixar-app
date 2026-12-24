@@ -318,7 +318,7 @@ struct UndoStep {
   bool mixar_last_translation = false;
   const char *mixar_declined = nullptr;
   char mixar_detail[192] = {};
-  bool skip = false;
+  bool skip = false, mixar_mode_barrier = false;
 };
 struct UndoStack {
   UndoStep steps[3];

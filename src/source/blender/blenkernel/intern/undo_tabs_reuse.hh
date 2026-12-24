@@ -91,13 +91,16 @@ struct UndoTabReuse {
       declined = "unverified source";
       return;
     }
-    /* A discarded redo branch still owns memfiles for chunk lifetime. In a
-     * single scene its population says nothing about the two endpoints.
-     * Check each barrier, but certify membership directly against live DNA. */
+    /* Check each barrier, but certify single-scene membership directly
+     * against live DNA. Intermediate populations can differ. */
     const bool single = live && live->single_scene == tab && source_map->single_scene == tab &&
                         target->mixar_owners->single_scene == tab;
     int endpoints = 0;
     for (const UndoStep &step : stack.steps) {
+      if (endpoints && step.mixar_mode_barrier) {
+        declined = "mode or barrier";
+        return;
+      }
       if (&step == source || &step == target) {
         endpoints++;
       }

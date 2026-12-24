@@ -132,6 +132,7 @@ void BKE_undo_tabs_walk_restored_note(const UndoStep *source)
   if (g_partial.whole) {
     g_walk_restored.all = {source->mixar_serial, UNDO_TAB_DOCUMENT};
     g_walk_restored.ids.clear();
+    g_walk_restored.name_bytes = 0;
     return;
   }
   RestoredRuns restored;
@@ -154,7 +155,7 @@ void BKE_undo_tabs_walk_restored_note(const UndoStep *source)
   }
   restored.finish(*source);
   for (const uint32_t uid : g_partial.reread) {
-    g_walk_restored.ids.add_overwrite(
+    g_walk_restored.record(
         uid, {source->mixar_serial, g_partial.tab, names.lookup_default(uid, "")});
   }
 }

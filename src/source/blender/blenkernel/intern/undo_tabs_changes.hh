@@ -33,7 +33,29 @@ struct WalkRestored {
   /** Taken at the push: the data of objects in Edit Mode then. Every push flushes
    * every edit mesh, so their difference is the editing tab's, whoever pushed. */
   Set<uint32_t> in_edit;
+  /* Sparse results of the existing shared-ID comparison. If A changes a
+   * shared ID, B snapshots it and A branches, the new difference at B is
+   * still A's. No memfile or ID pointer survives the comparison. */
+  Map<uint32_t, uint32_t> authors;
+  size_t name_bytes = 0;
+
+  void record(uint32_t uid, WalkSource source)
+  {
+    WalkSource &slot = ids.lookup_or_add_default(uid);
+    name_bytes -= undo_name_bytes(slot.name);
+    slot = std::move(source);
+    name_bytes += undo_name_bytes(slot.name);
+  }
 };
+
+static WalkRestored &walk_info_ensure(const UndoStep *step)
+{
+  if (!step->mixar_walk_restored) {
+    const_cast<UndoStep *>(step)->mixar_walk_restored = MEM_new<WalkRestored>(__func__);
+  }
+  return *static_cast<WalkRestored *>(step->mixar_walk_restored);
+}
+
 static UndoTabsMemfileGetFn g_memfile_get = nullptr;
 
 bool BKE_undo_tabs_can_open(const UndoStep *step, std::string *reason)
@@ -223,8 +245,7 @@ struct IdChange {
 using IdChanges = Map<uint32_t, Vector<IdChange>>;
 
 /** The change history of ``watched`` across the whole stack. A memfile change is
- * credited to every author of the steps since the memfile before it (a step's
- * #UndoStep::mixar_author_uid, which a dead redo branch keeps). */
+ * credited to the authors of surviving edits since the preceding memfile. */
 static IdChanges collect_id_changes(const UndoStack *ustack, const Map<uint32_t, ID *> &watched)
 {
   IdChanges out;
@@ -296,6 +317,7 @@ static IdChanges collect_id_changes(const UndoStack *ustack, const Map<uint32_t,
             },
             &match);
         for (const uint32_t uid : match.found) {
+          walk_info_ensure(us).authors.add(uid, us->mixar_author_uid);
           out.lookup_or_add_default(uid).append({index, us->mixar_author_uid});
           mode_authors.lookup_or_add_default(uid).append_non_duplicates(us->mixar_author_uid);
           last_mode_author.add_overwrite(uid, us->mixar_author_uid);
@@ -349,7 +371,9 @@ static IdChanges collect_id_changes(const UndoStack *ustack, const Map<uint32_t,
            * (a mode step naming an object does not make the object's delete by the
            * next push another tab's). */
           if (by_mode == nullptr || !flushed) {
-            out.lookup_or_add_default(uid).append({index, editor ? *editor : us->mixar_author_uid});
+            const uint32_t author = walk_info_ensure(us).authors.lookup_or_add(
+                uid, editor ? *editor : us->mixar_author_uid);
+            out.lookup_or_add_default(uid).append({index, author});
           }
         }
       }

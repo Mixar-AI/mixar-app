@@ -57,18 +57,21 @@ def run(stalled):
             creationflags=subprocess.CREATE_NO_WINDOW)
         try:
             deadline = time.monotonic() + 90
+            waiting = 'menu not found'
             while time.monotonic() < deadline:
                 if process.poll() is not None:
                     raise AssertionError(f'App exited during startup: {process.returncode}')
                 try:
+                    # Signing in is optional. Quit must work from every account state.
                     state = command('status')
-                    if state['logged_in'] and state['state'] == 'IDLE':
+                    if command('eval', code="result=bool(drv.find_one(text='File', but_type='Pulldown'))"):
                         break
-                except OSError:
-                    pass
+                except (OSError, AssertionError) as exc:
+                    # The harness reports a server that is still starting as a failed reply.
+                    waiting = exc
                 time.sleep(.25)
             else:
-                raise AssertionError('App did not reach logged-in IDLE')
+                raise AssertionError(f'App did not show its File menu: {waiting}')
             verdict['before'] = state
             command('eval', code='import faulthandler; '
                     'faulthandler.dump_traceback_later(5, repeat=True); result=True')

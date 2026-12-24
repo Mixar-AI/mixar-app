@@ -120,12 +120,6 @@ void ED_undo_group_end(bContext *C)
  * that operator (Adjust Last Operation, F9, the HUD) loads the step before and runs it again,
  * which would apply it to the old selection: move the nodes selected before the click. Such
  * steps are remembered here and never redone; undo and redo of them are unchanged. */
-static Set<const UndoStep *> &ed_undo_unsaved_selection_steps()
-{
-  static Set<const UndoStep *> steps;
-  return steps;
-}
-
 static bool ed_undo_is_node_selection_op(const wmOperatorType *ot)
 {
   static const char *names[] = {"NODE_OT_select",
@@ -164,18 +158,9 @@ static bool ed_undo_selection_unsaved(const wmWindowManager *wm)
  * walk above sees what ran since the previous one. */
 static void ed_undo_note_pushed_step(wmWindowManager *wm, const eUndoPushReturn push_retval)
 {
-  Set<const UndoStep *> &steps = ed_undo_unsaved_selection_steps();
   UndoStack *ustack = wm->runtime->undo_stack;
-  /* Forget freed steps, so a new step at a reused address starts unmarked. */
-  steps.remove_if([&](const UndoStep *us) { return BLI_findindex(&ustack->steps, us) == -1; });
-  if (!(push_retval & UNDO_PUSH_RET_SUCCESS) || ustack->step_active == nullptr) {
-    return;
-  }
-  if (ed_undo_selection_unsaved(wm)) {
-    steps.add(ustack->step_active);
-  }
-  else {
-    steps.remove(ustack->step_active);
+  if ((push_retval & UNDO_PUSH_RET_SUCCESS) && ustack->step_active) {
+    ustack->step_active->mixar_unsaved_selection = ed_undo_selection_unsaved(wm);
   }
 }
 /* MIXAR-node-select-undo end */
@@ -637,8 +622,15 @@ static int ed_undo_step_by_name(bContext *C, const char *undo_name, ReportList *
             undo_name,
             (undo_dir == STEP_UNDO) ? "STEP_UNDO" : "STEP_REDO");
 
+  const uint64_t serial = undo_step_target->mixar_serial;
   ed_undo_step_pre(C, wm, undo_dir, reports);
-
+  /* A pre handler can push, pruning or replacing the chosen step. */
+  if (BLI_findindex(&wm->runtime->undo_stack->steps, undo_step_target) == -1 ||
+      undo_step_target->mixar_serial != serial)
+  {
+    ed_undo_step_post(C, wm, undo_dir, reports);
+    return OPERATOR_CANCELLED;
+  }
   return ed_undo_document_finish(C, wm, undo_dir, reports, undo_step_target, true);
 }
 
@@ -673,7 +665,13 @@ static int ed_undo_step_by_index(bContext *C, const int undo_index, ReportList *
         ed_undo_tab_report_refusal(C, reports, undo_dir, reason, type);
         return OPERATOR_CANCELLED;
       }
+      const uint64_t serial = target->mixar_serial;
       ed_undo_step_pre(C, wm, undo_dir, reports);
+      ustack = wm->runtime->undo_stack;
+      if (BLI_findindex(&ustack->steps, target) == -1 || target->mixar_serial != serial) {
+        ed_undo_step_post(C, wm, undo_dir, reports);
+        return OPERATOR_CANCELLED;
+      }
       const bool ok = BKE_undosys_tab_step_load(ustack, C, tab, target, &reason);
       const bool moved = BKE_undosys_tab_cursor(ustack, tab) != cursor;
       ed_undo_step_post(C, wm, undo_dir, reports);
@@ -960,7 +958,7 @@ static bool ed_undo_redo_loses_selection(const bContext *C, UndoStack *ustack, c
   const UndoStep *us = (tab != UNDO_TAB_DOCUMENT) ?
                            BKE_undosys_tab_cursor(ustack, tab) :
                            BKE_undosys_step_find_by_name(ustack, undoname);
-  return us != nullptr && ed_undo_unsaved_selection_steps().contains(us);
+  return us != nullptr && us->mixar_unsaved_selection;
 }
 /* MIXAR-node-select-undo end */
 
@@ -1781,7 +1779,9 @@ size_t ED_undosys_total_memory_calc(UndoStack *ustack)
 {
   size_t total_memory = 0;
 
-  for (UndoStep *us = ustack->steps.first(); us != nullptr; us = us->next) {
+  Set<const UndoOwnerMap *> counted;
+  for (UndoStep *us = ustack->steps.last(); us != nullptr; us = us->prev) {
+    total_memory += BKE_undo_step_tab_memory(us, counted);
     if (us->type == BKE_UNDOSYS_TYPE_SCULPT) {
       total_memory += ed::sculpt_paint::undo::step_memory_size_get(us);
     }

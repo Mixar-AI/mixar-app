@@ -19,7 +19,21 @@
 
 namespace blender {
 
+/* Size of allocations beyond the inline storage counted by sizeof. */
+inline size_t undo_name_bytes(const std::string &name)
+{
+  return name.capacity() > std::string().capacity() ? name.capacity() + 1 : 0;
+}
+
+template<typename T, int64_t N> inline size_t undo_vector_bytes(const Vector<T, N> &items)
+{
+  return items.capacity() > N ? size_t(items.capacity()) * sizeof(T) : 0;
+}
+
 struct UndoOwnerMap {
+  /* Account variable-sized values while building. Neither a cache hit nor
+   * the memory limiter should have to visit the shared IDs again. */
+  size_t nested_bytes = 0;
   /* Immutable once built. Steps, the live baseline and the topology cache hold
    * independent references. Undo and stack disposal run on the main thread. */
   int users = 1;

@@ -117,8 +117,8 @@ struct UndoStep {
   size_t data_size;
   /** Users should never see this step (only use for internal consistency). */
   bool skip;
-  /** A discarded redo state can still own chunks. Never use it as a mode baseline. */
-  bool mixar_abandoned;
+  bool mixar_abandoned, mixar_break_before; /* Never join strokes across a removed step. */
+  bool mixar_unsaved_selection, mixar_mode_barrier;
   /** Some situations require the global state to be stored, edge cases when exiting modes. */
   bool use_memfile_step;
   /**
@@ -128,9 +128,9 @@ struct UndoStep {
   bool use_old_bmain_data;
   /** For use by undo systems that accumulate changes (mesh-sculpt & image-painting). */
   bool is_applied;
-  /** Owning tab's Scene session UID, or zero for document and retired steps. */
+  /** Owning tab's Scene session UID, or zero for document steps. */
   uint32_t mixar_tab_uid;
-  /** Original author for change attribution, even on abandoned branches. */
+  /** Original author for change attribution. */
   uint32_t mixar_author_uid;
   struct UndoOwnerMap *mixar_owners;
   /** Walk attribution can outlive a pruned step. Never identify it by a recycled address. */

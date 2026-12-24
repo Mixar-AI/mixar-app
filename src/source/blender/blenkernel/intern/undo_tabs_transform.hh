@@ -420,8 +420,7 @@ bool BKE_undo_tabs_try_translation(Main *bmain, UndoStep *target, const bool is_
     if (embedded) {
       return;
     }
-    g_walk_restored.ids.add_overwrite(id.session_uid,
-                                      {target->mixar_serial, g_partial.tab, id.name});
+    g_walk_restored.record(id.session_uid, {target->mixar_serial, g_partial.tab, id.name});
   };
   for (const auto &move : plan.moves) {
     unsigned int flags = move.transform ? (ID_RECALC_TRANSFORM | ID_RECALC_SYNC_TO_EVAL) : 0;

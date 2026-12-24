@@ -30,8 +30,8 @@ def native(tmp_path, source):
 def test_abandoned_branch_and_disappearing_object(tmp_path):
     start = SYSTEM.index("static bool undosys_tab_step_is_global(")
     end = SYSTEM.index("/**\n * Would #undosys_tab_step_decode", start)
-    retire = SYSTEM[SYSTEM.index("      /* Retire hidden checkpoints"):SYSTEM.index(
-        "      if (TabCursors *cursors", SYSTEM.index("      /* Retire hidden checkpoints"))]
+    retire = (KERNEL / "undo_tabs_discard.hh").read_text()
+    retire = retire[retire.index("static void undosys_tab_discard_redo"):retire.index("/* BM_log_entry_drop")]
     native(tmp_path, r"""
 #include <cassert>
 #include <cstdint>
@@ -44,7 +44,7 @@ def test_abandoned_branch_and_disappearing_object(tmp_path):
 #define RPT_(x) x
 #define UNDO_NESTED_CHECK_BEGIN ((void)0)
 #define UNDO_NESTED_CHECK_END ((void)0)
-constexpr int UNDOTYPE_FLAG_DECODE_ACTIVE_STEP = 1, UNDO_TAB_DOCUMENT = 0;
+constexpr int UNDOTYPE_FLAG_DECODE_ACTIVE_STEP = 1;
 enum eUndoStepDir {STEP_UNDO, STEP_REDO};
 template<class T> struct Set : std::set<T> {void add(T v) {this->insert(v);}};
 template<class T> struct Vector : std::vector<T> {void append(T v) {this->push_back(v);}};
@@ -63,8 +63,11 @@ struct UndoStep {
   UndoStep *prev = nullptr;
   unsigned mixar_tab_uid = 1;
   bool skip = false, mixar_abandoned = false, mixar_last_translation = false, mixar_live_batch = false;
+  UndoStep *next = nullptr;
+  bool mixar_break_before = false, use_old_bmain_data = true, mixar_mode_barrier = false;
 };
 struct UndoStack {
+  UndoStep *step_active = nullptr;
   struct {UndoStep *tail; UndoStep *last() {return tail;}} steps;
   UndoStep *mixar_reuse_source = nullptr;
   unsigned mixar_reuse_tab = 0;
@@ -101,21 +104,32 @@ bool undosys_step_decode(bContext *, void *, UndoStack *, UndoStep *, eUndoStepD
 void BKE_undo_tabs_partial_end() {--active;}
 void BKE_undo_tabs_walk_restored_note(UndoStep *) {}
 bool BKE_undo_tabs_partial_source_valid() {return true;}
-""" + SYSTEM[start:end] + r"""
+Type *BKE_UNDOSYS_TYPE_MEMFILE;
+std::vector<UndoStep *> removed;
+void undosys_step_free_and_unlink(UndoStack *stack, UndoStep *s) {
+  assert(s != stack->step_active && s->next && !s->next->mixar_abandoned);
+  removed.push_back(s);
+  s->prev->next = s->next;
+  s->next->prev = s->prev;
+}
+""" + SYSTEM[start:end] + retire + r"""
 int main() {
   Type file{"GLOBAL_UNDO", nullptr};
+  BKE_UNDOSYS_TYPE_MEMFILE = &file;
   Type mesh{"EDIT_MESH", [](UndoStep *, auto cb, void *p){cb(p,&ref);}, 0,
             [](bContext *, void *, UndoStep *, eUndoStepDir, bool){++mode;}};
   UndoStep base{&file}, old_pre{&file,&base,1,true}, dead{&file,&old_pre}, foreign{&file,&dead,2};
   UndoStep internal{&file,&foreign,1,true}, edit{&mesh,&internal}, later{&file,&edit};
-  UndoStack stack{{&internal}};
-  UndoStack *ustack = &stack;
-  UndoStep *stands = &base, *us = &edit;
-""" + retire + r"""
-  assert(dead.mixar_abandoned && dead.skip && old_pre.mixar_abandoned);
+  UndoStack stack{&edit, {&edit}};
+  for (auto *s = &edit; s->prev; s = s->prev) s->prev->next = s;
+  dead.use_old_bmain_data = false;
+  undosys_tab_discard_redo(&stack, edit.prev, &base, 1);
+  assert((removed == std::vector<UndoStep *>{&dead,&old_pre}));
+  assert(foreign.prev == &base && !foreign.use_old_bmain_data && foreign.mixar_break_before);
+  assert(internal.prev == &foreign && edit.prev == &internal);
   assert(!internal.mixar_abandoned && !foreign.mixar_abandoned);
   assert(undosys_tab_preload_step(&later, &edit, STEP_UNDO) == &internal);
-  edit.prev = &dead;
+  edit.prev = &base;
   assert(undosys_tab_preload_step(&later, &edit, STEP_UNDO) == &base);
   assert(undosys_tab_preload_step(&base, &edit, STEP_REDO) == &base);
   auto apply = [&]{return undosys_tab_step_decode(&stack,nullptr,1,&edit,STEP_UNDO,true,

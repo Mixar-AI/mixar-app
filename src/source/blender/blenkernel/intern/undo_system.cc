@@ -367,17 +367,12 @@ static bool undosys_step_decode(bContext *C,
 static void undosys_step_free_and_unlink(UndoStack *ustack, UndoStep *us)
 {
   CLOG_DEBUG(&LOG, "addr=%p, name='%s', type='%s'", us, us->name, us->type->identifier);
-  UNDO_NESTED_CHECK_BEGIN;
-  us->type->step_free(us);
-  UNDO_NESTED_CHECK_END;
   if (ustack->mixar_reuse_source == us) {
     ustack->mixar_reuse_source = nullptr;
   }
   BKE_undo_step_tab_free(us);
   tab_cursors_snapshot_free(us);
   tab_cursors_forget_step(ustack, us);
-
-  BLI_remlink(&ustack->steps, us);
 
 #ifdef WITH_GLOBAL_UNDO_CORRECT_ORDER
   if (ustack->step_active_memfile == us) {
@@ -390,8 +385,16 @@ static void undosys_step_free_and_unlink(UndoStack *ustack, UndoStep *us)
   }
 #endif
 
+  /* Forget borrowed state first, but keep both neighbours linked through
+   * the type callback for chunk ownership transfer and future flags. */
+  UNDO_NESTED_CHECK_BEGIN;
+  us->type->step_free(us);
+  UNDO_NESTED_CHECK_END;
+  BLI_remlink(&ustack->steps, us);
   MEM_delete(us);
 }
+
+#include "undo_tabs_discard.hh"
 
 /** \} */
 
@@ -683,8 +686,9 @@ static void undosys_tab_limit_free_between(UndoStack *ustack,
 
 void BKE_undosys_stack_limit_steps_and_memory(UndoStack *ustack, int steps, size_t memory_limit)
 {
-  UNDO_NESTED_ASSERT(false);
-  if ((steps == -1) && (memory_limit == 0)) {
+  if (g_undo_callback_running || BKE_undo_tabs_partial_active() ||
+      ((steps == -1) && (memory_limit == 0)))
+  {
     return;
   }
 
@@ -692,11 +696,12 @@ void BKE_undosys_stack_limit_steps_and_memory(UndoStack *ustack, int steps, size
   UndoStep *us;
   UndoStep *us_exclude = nullptr;
   /* keep at least two (original + other) */
+  Set<const UndoOwnerMap *> counted;
   size_t data_size_all = 0;
   size_t us_count = 0;
   for (us = ustack->steps.last(); us && us->prev; us = us->prev) {
     if (memory_limit) {
-      data_size_all += us->data_size;
+      data_size_all += us->data_size + BKE_undo_step_tab_memory(us, counted);
       if (data_size_all > memory_limit) {
         CLOG_DEBUG(&LOG,
                    "At step %zu: data_size_all=%zu >= memory_limit=%zu",
@@ -770,8 +775,10 @@ UndoStep *BKE_undosys_step_push_init_with_type(UndoStack *ustack,
       undosys_step_free_and_unlink(ustack, us);
       ustack->step_init = nullptr;
     }
-    if (UndoStep *keep = undosys_push_keep_until(ustack)) {
-      undosys_stack_clear_all_last(ustack, keep->next);
+    if (!g_undo_callback_running && !BKE_undo_tabs_partial_active()) {
+      if (UndoStep *keep = undosys_push_keep_until(ustack)) {
+        undosys_stack_clear_all_last(ustack, keep->next);
+      }
     }
 
     UndoStep *us = static_cast<UndoStep *>(MEM_new_zeroed(ut->step_size, __func__));
@@ -811,6 +818,11 @@ eUndoPushReturn BKE_undosys_step_push_with_type(UndoStack *ustack,
 {
   BLI_assert((ut->flags & UNDOTYPE_FLAG_NEED_CONTEXT_FOR_ENCODE) == 0 || C != nullptr);
 
+  /* A reader can borrow chunks and owner maps through partial_end, even
+   * outside the type callback. Reject reentrant pushes in release builds too. */
+  if (g_undo_callback_running || BKE_undo_tabs_partial_active()) {
+    return UNDO_PUSH_RET_FAILURE;
+  }
   UNDO_NESTED_ASSERT(false);
   undosys_stack_validate(ustack, false);
   bool is_not_empty = ustack->step_active != nullptr;
@@ -917,44 +929,23 @@ eUndoPushReturn BKE_undosys_step_push_with_type(UndoStack *ustack,
       Mixar_StallScope scope("undo", "Mixar tab annotation");
       BKE_undo_step_tab_annotate(us, C, G_MAIN, ustack->step_active);
     }
-    /* A push in a tab that stands behind its newest step: that tab's redo branch
-     * dies (its newer steps lose the tag, they still carry the other tabs'
-     * history) and the tab is at the top again. Where it stands is its cursor
-     * entry, or with none its newest step at or below the document's active step:
-     * after Undo Whole Document the tab's undone steps sit ABOVE the active step
-     * with no entry, and were left alive by a push, so a later undo in the tab
-     * landed on a state Undo Whole Document had taken back (the invariant test,
-     * 2026-10-02). */
-    if (us->mixar_tab_uid != UNDO_TAB_DOCUMENT) {
-      const UndoStep *stands = BKE_undosys_tab_cursor(ustack, us->mixar_tab_uid);
-      /* Retire hidden checkpoints under discarded steps too. Hidden steps
-       * above the last visible step belong to the push/group in progress. */
-      bool discarded = false;
-      for (UndoStep *it = ustack->steps.last(); it && it != stands; it = it->prev) {
-        if (it->mixar_tab_uid == us->mixar_tab_uid) {
-          discarded |= !it->skip;
-          if (!discarded) {
-            continue;
-          }
-          /* The tab's dead redo branch: no tab walks it, and the document-wide
-           * walk must not either (the campaign of 09-30: Undo Whole Document
-           * stepped into a state the tab had discarded), so it is a skip step
-           * from here on. Its memfile stays in the chain for the steps above it. */
-          it->mixar_abandoned = true;
-          it->mixar_tab_uid = UNDO_TAB_DOCUMENT;
-          it->skip = true;
-        }
-      }
+    /* Resolve the cursor against the OLD document position, including
+     * implicit cursors after Undo Whole Document. Publish before disposal so
+     * the replacement owns the active pointers and participates in merging. */
+    const uint32_t tab = us->mixar_tab_uid;
+    const UndoStep *stands = tab ? BKE_undosys_tab_cursor(ustack, tab) : nullptr;
+    ustack->step_active = us;
+    BLI_addtail(&ustack->steps, us);
+    if (tab != UNDO_TAB_DOCUMENT) {
+      undosys_tab_discard_redo(ustack, us->prev, stands, tab);
       if (TabCursors *cursors = tab_cursors_get(ustack, false)) {
-        cursors->remove(us->mixar_tab_uid);
+        cursors->remove(tab);
       }
     }
     us->mixar_cursors = tab_cursors_snapshot(ustack);
     ustack->mixar_reuse_source = us->mixar_owners ? us : nullptr;
     ustack->mixar_reuse_tab = UNDO_TAB_DOCUMENT;
     BKE_undo_tabs_note_push(); /* the live document is this step's state again */
-    ustack->step_active = us;
-    BLI_addtail(&ustack->steps, us);
     use_memfile_step = us->use_memfile_step;
   }
 

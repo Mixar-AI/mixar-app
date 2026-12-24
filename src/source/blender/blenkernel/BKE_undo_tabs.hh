@@ -154,6 +154,9 @@ void BKE_undo_tabs_live_owners_note(Main *bmain, UndoUserFold *users = nullptr);
 void BKE_undo_tabs_live_owners_forget();
 /** Free what #BKE_undo_step_tab_annotate attached. */
 void BKE_undo_step_tab_free(UndoStep *us);
+void BKE_undo_tabs_begin_dyntopo(UndoStack *ustack);
+/** Traverse newest first, charging each shared owner allocation only once. */
+size_t BKE_undo_step_tab_memory(const UndoStep *us, Set<const UndoOwnerMap *> &counted);
 
 /* -------------------------------------------------------------------- */
 /* Partial restore (design M2).

@@ -10,6 +10,38 @@ namespace blender {
 /** \name Harness view
  * \{ */
 
+/* BLI's size_in_bytes includes slots already inside the struct. */
+template<typename K, typename V, int64_t N> static size_t undo_table_bytes(const Map<K, V, N> &table)
+{
+  constexpr int64_t slots = LoadFactor::compute_total_slots(N, 1, 2);
+  return table.capacity() > slots ? size_t(table.size_in_bytes()) : 0;
+}
+
+template<typename K, int64_t N> static size_t undo_table_bytes(const Set<K, N> &table)
+{
+  constexpr int64_t slots = LoadFactor::compute_total_slots(N, 1, 2);
+  return table.capacity() > slots ? size_t(table.size_in_bytes()) : 0;
+}
+
+size_t BKE_undo_step_tab_memory(const UndoStep *us, Set<const UndoOwnerMap *> &counted)
+{
+  size_t bytes = us->type->step_size;
+  if (const auto *cursors = static_cast<const Map<uint32_t, UndoStep *> *>(us->mixar_cursors)) {
+    bytes += sizeof(*cursors) + undo_table_bytes(*cursors);
+  }
+  if (const auto *walk = static_cast<const WalkRestored *>(us->mixar_walk_restored)) {
+    bytes += sizeof(*walk) + undo_table_bytes(walk->ids) + undo_table_bytes(walk->in_edit) +
+             undo_table_bytes(walk->authors) + walk->name_bytes;
+  }
+  const UndoOwnerMap *map = us->mixar_owners;
+  if (map && counted.add(map)) {
+    bytes += sizeof(*map) + undo_table_bytes(map->owner) + undo_table_bytes(map->shared_by) +
+             undo_table_bytes(map->shared_name) + undo_table_bytes(map->shared_type) +
+             undo_vector_bytes(map->shared_names) + map->nested_bytes;
+  }
+  return bytes;
+}
+
 static void json_escape_into(std::string &out, const char *text)
 {
   for (const char *p = text; p != nullptr && *p; p++) {
@@ -56,6 +88,7 @@ std::string BKE_undo_tabs_history_json(const wmWindowManager *wm)
                                  BKE_undosys_tab_cursor(const_cast<UndoStack *>(ustack), current) :
                                  nullptr;
     int index = BLI_listbase_count(&ustack->steps) - 1;
+    Set<const UndoOwnerMap *> counted;
     bool first = true;
     for (const UndoStep *us = ustack->steps.last_as<const UndoStep>(); us; us = us->prev) {
       if (!first) {
@@ -92,7 +125,9 @@ std::string BKE_undo_tabs_history_json(const wmWindowManager *wm)
       }
       out += "],\"owner_map_ms\":" +
              std::to_string(us->mixar_owner_ms);
-      out += ",\"step_bytes\":" + std::to_string(us->data_size);
+      const size_t tab_bytes = BKE_undo_step_tab_memory(us, counted);
+      out += ",\"tab_bytes\":" + std::to_string(tab_bytes);
+      out += ",\"step_bytes\":" + std::to_string(us->data_size + tab_bytes);
       out += ",\"owner_reused\":" + std::string(us->mixar_owner_hit ? "true" : "false");
       out += ",\"translation_in_place\":" + std::string(us->mixar_last_translation ? "true" : "false");
       out += ",\"declined\":\"";

@@ -182,7 +182,23 @@ static WalkRestored g_walk_restored;
 void BKE_undo_tabs_walk_restored_free(UndoStep *us)
 {
   if (us != nullptr && us->mixar_walk_restored != nullptr) {
-    MEM_delete(static_cast<WalkRestored *>(us->mixar_walk_restored));
+    WalkRestored *info = static_cast<WalkRestored *>(us->mixar_walk_restored);
+    if (us->mixar_abandoned && !info->authors.is_empty()) {
+      UndoStep *next = us->next;
+      while (next && !step_is_memfile(next)) {
+        next = next->next;
+      }
+      /* Newest first. Preserve the successor's own authorship and any more
+       * recent change already folded into it. Never grow the replacement's
+       * records with its own tab's discarded edits. */
+      if (next && next->mixar_tab_uid != us->mixar_tab_uid) {
+        auto &authors = walk_info_ensure(next).authors;
+        for (const auto item : info->authors.items()) {
+          authors.add(item.key, item.value);
+        }
+      }
+    }
+    MEM_delete(info);
     us->mixar_walk_restored = nullptr;
   }
 }

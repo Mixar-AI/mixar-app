@@ -815,6 +815,18 @@ static void image_undosys_step_encode_init(bContext * /*C*/, UndoStep *us_p)
   us->paint_tile_map = MEM_new<PaintTileMap>(__func__);
 }
 
+/* The document tail can still contain a tab's undone stroke during encode.
+ * Never use its post tiles as the new stroke's pre-state. */
+static ImageUndoStep *image_last_applied_step()
+{
+  for (UndoStep *step = ED_undo_stack_get()->step_active; step; step = step->prev) {
+    if (step->type == BKE_UNDOSYS_TYPE_IMAGE && step->is_applied) {
+      return reinterpret_cast<ImageUndoStep *>(step);
+    }
+  }
+  return nullptr;
+}
+
 static bool image_undosys_step_encode(bContext *C, Main * /*bmain*/, UndoStep *us_p)
 {
   /* Encoding is done along the way by adding tiles
@@ -828,11 +840,7 @@ static bool image_undosys_step_encode(bContext *C, Main * /*bmain*/, UndoStep *u
 
   if (us->is_encode_init) {
 
-    ImageUndoStep *us_reference = reinterpret_cast<ImageUndoStep *>(
-        ED_undo_stack_get()->step_active);
-    while (us_reference && us_reference->step.type != BKE_UNDOSYS_TYPE_IMAGE) {
-      us_reference = reinterpret_cast<ImageUndoStep *>(us_reference->step.prev);
-    }
+    ImageUndoStep *us_reference = image_last_applied_step();
 
     /* Initialize undo tiles from paint-tiles (if they exist). */
     for (PaintTile *ptile : us->paint_tile_map->map.values()) {
@@ -973,7 +981,8 @@ static void image_undosys_step_decode_undo(ImageUndoStep *us, bool is_final)
    * then walk back in the next loop, un-applying them. */
   ImageUndoStep *us_iter = us;
   while (us_iter->step.next && (us_iter->step.next->type == us_iter->step.type)) {
-    if (us_iter->step.next->mixar_abandoned || !us_iter->step.next->is_applied) {
+    if (us_iter->step.next->mixar_break_before || us_iter->step.next->mixar_abandoned ||
+        !us_iter->step.next->is_applied) {
       break;
     }
     us_iter = reinterpret_cast<ImageUndoStep *>(us_iter->step.next);
@@ -992,7 +1001,8 @@ static void image_undosys_step_decode_redo(ImageUndoStep *us)
 {
   ImageUndoStep *us_iter = us;
   while (us_iter->step.prev && (us_iter->step.prev->type == us_iter->step.type)) {
-    if (us_iter->step.prev->mixar_abandoned || us_iter->step.prev->is_applied) {
+    if (us_iter->step.mixar_break_before || us_iter->step.prev->mixar_abandoned ||
+        us_iter->step.prev->is_applied) {
       break;
     }
     us_iter = reinterpret_cast<ImageUndoStep *>(us_iter->step.prev);
@@ -1173,11 +1183,7 @@ void ED_image_undo_push(Image *image, ImBuf *ibuf, ImageUser *iuser, ImageUndoSt
   UndoImageBuf *ubuf_pre = uhandle_ensure_ubuf(uh, image, ibuf);
   BLI_assert(ubuf_pre->post == nullptr);
 
-  ImageUndoStep *us_reference = reinterpret_cast<ImageUndoStep *>(
-      ED_undo_stack_get()->step_active);
-  while (us_reference && us_reference->step.type != BKE_UNDOSYS_TYPE_IMAGE) {
-    us_reference = reinterpret_cast<ImageUndoStep *>(us_reference->step.prev);
-  }
+  ImageUndoStep *us_reference = image_last_applied_step();
   UndoImageBuf *ubuf_reference = (us_reference ? ubuf_lookup_from_reference(
                                                      us_reference, image, iuser->tile, ubuf_pre) :
                                                  nullptr);
