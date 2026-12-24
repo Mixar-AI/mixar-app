@@ -350,11 +350,8 @@ def run(qa):
             qa.snap(str(out / f"{case}-{op}.png"))
             assert state["name"] == name, state
             assert state["last_reused"] >= COUNT, state
-            assert state["translation_in_place"] == (not multi), state
-            if multi:
-                assert 0 < state["last_reread"] < COUNT, state
-            else:
-                assert state["last_reread"] == 0, state
+            # Another tab's edit in between must not cost this tab a reread.
+            assert state["translation_in_place"] and state["last_reread"] == 0, state
         if not multi:
             check_membership(qa, out, rows, bindings, prefix)
     return {"cases": rows, "backend_turns": 0}

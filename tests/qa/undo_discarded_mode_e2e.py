@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-FileCopyrightText: 2026 Adeveda Enterprises Private Limited
 # SPDX-License-Identifier: GPL-2.0-or-later
-"""Unrun GUI scenario. Isolated startup scene, no backend turns, about one minute.
+"""GUI scenario. Isolated startup scene, no backend turns, about one minute.
 
 Inspect the saved views for the anchor's move and absence of the discarded triangle.
 """

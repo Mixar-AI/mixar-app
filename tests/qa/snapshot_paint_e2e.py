@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2026 Adeveda Enterprises Private Limited
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Unrun app scenario. Fresh disposable QA profile, no backend turns, about one minute."""
+"""App scenario. Fresh disposable QA profile, no backend turns, about one minute."""
 
 import os
 from pathlib import Path
