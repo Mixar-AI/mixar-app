@@ -340,6 +340,12 @@ void Instance::init_light_bake(Depsgraph *depsgraph, draw::Manager *manager)
   needed_shaders = IRRADIANCE_BAKE_SHADERS | SHADOW_SHADERS | SURFEL_SHADERS;
   shaders.static_shaders_load_async(needed_shaders);
   shaders.static_shaders_wait_ready(needed_shaders);
+  /* MIXAR-2323 begin */
+  /* The bake passes dereference these shaders. `light_bake_irradiance` stops on the flag. */
+  if (shaders.static_shaders_failed() & needed_shaders) {
+    skip_render_ = true;
+  }
+  /* MIXAR-2323 end */
 }
 
 void Instance::set_time(float time)
@@ -727,6 +733,12 @@ void Instance::render_frame(RenderEngine *engine, RenderLayer *render_layer, con
   skip_render_ = skip_render_ || !is_loaded(needed_shaders);
 
   if (skip_render_) {
+    /* MIXAR-2323 begin */
+    if (shaders.static_shaders_failed() & needed_shaders) {
+      info_append_i18n("Failed to compile EEVEE engine shaders");
+      RE_engine_report(engine, RPT_ERROR, RPT_("Failed to compile EEVEE engine shaders"));
+    }
+    /* MIXAR-2323 end */
     if (!info_.empty()) {
       RE_engine_set_error_message(engine, info_.c_str());
       info_ = "";
@@ -803,7 +815,14 @@ void Instance::draw_viewport()
   if (skip_render_ || !is_loaded(needed_shaders)) {
     DefaultFramebufferList *dfbl = draw_ctx->viewport_framebuffer_list_get();
     GPU_framebuffer_clear_color_depth(dfbl->default_fb, double4(0.0), 1.0f);
-    if (!is_loaded(needed_shaders & ~WORLD_SHADERS)) {
+    /* MIXAR-2323 begin */
+    /* A failed compilation is not retried, so do not keep redrawing for it. */
+    const bool shaders_failed = bool(shaders.static_shaders_failed() & needed_shaders);
+    if (shaders_failed) {
+      info_append_i18n("Failed to compile EEVEE engine shaders");
+    }
+    if (!shaders_failed && !is_loaded(needed_shaders & ~WORLD_SHADERS)) {
+      /* MIXAR-2323 end */
       info_append_i18n("Compiling EEVEE engine shaders");
       DRW_viewport_request_redraw();
     }
