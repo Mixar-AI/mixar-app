@@ -26418,6 +26418,9 @@ msgstr "藏庫「%s」由未來版本的 Mixar 建立，其中包含超過目前
 msgid "LIB: Data refers to main .mixar file: '%s' from %s"
 msgstr "LIB：資料參照了主 .mixar 檔案：「%s」，來自 %s"
 
+msgid "Failed to compile EEVEE engine shaders"
+msgstr ""
+
 msgid "Welcome, %s !"
 msgstr "歡迎，%s！"
 

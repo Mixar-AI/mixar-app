@@ -26418,6 +26418,9 @@ msgstr "Kirjaston '%s' on luonut tuleva Mixar-versio, ja se sis채lt채채 pidempi�
 msgid "LIB: Data refers to main .mixar file: '%s' from %s"
 msgstr "LIB: Data viittaa p채채-.mixar-tiedostoon: '%s' l채hteest채 %s"
 
+msgid "Failed to compile EEVEE engine shaders"
+msgstr ""
+
 msgid "Welcome, %s !"
 msgstr "Tervetuloa, %s!"
 

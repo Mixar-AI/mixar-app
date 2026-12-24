@@ -13,7 +13,7 @@ import bpy
 from bpy.types import Operator
 
 from mixar.modules.uv_editor.common.uv_utils import (
-    poll_mixar_uv_edit_mode,
+    poll_mixar_uv_editable,
     with_uv_context,
     get_operator_properties,
 )
@@ -31,7 +31,7 @@ class MIXAR_OT_export_uv_layout(Operator):
 
     @classmethod
     def poll(cls, context):
-        return poll_mixar_uv_edit_mode(context)
+        return poll_mixar_uv_editable(context)
 
     @with_uv_context
     def execute(self, context, area):

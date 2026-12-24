@@ -26418,6 +26418,9 @@ msgstr "Ашәҟәыԥхьарҭа '%s' Mixar аҧхьаҟатәи аверси�
 msgid "LIB: Data refers to main .mixar file: '%s' from %s"
 msgstr "LIB: Адырра хадоу .mixar ашәҟәы ахь азхьарԥш ауеит: '%s', %s аҟынтәи"
 
+msgid "Failed to compile EEVEE engine shaders"
+msgstr ""
+
 msgid "Welcome, %s !"
 msgstr "Бзиала шәаабеит, %s !"
 

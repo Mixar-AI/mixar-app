@@ -26418,6 +26418,9 @@ msgstr "ലൈബ്രറി '%s' ഭാവി Mixar പതിപ്പിൽ �
 msgid "LIB: Data refers to main .mixar file: '%s' from %s"
 msgstr "LIB: ഡാറ്റ പ്രധാന .mixar ഫയലിനെ സൂചിപ്പിക്കുന്നു: '%s', %s-ൽ നിന്ന്"
 
+msgid "Failed to compile EEVEE engine shaders"
+msgstr ""
+
 msgid "Welcome, %s !"
 msgstr "സ്വാഗതം, %s !"
 

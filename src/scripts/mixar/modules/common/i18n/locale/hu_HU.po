@@ -26418,6 +26418,9 @@ msgstr "A(z) '%s' könyvtárat a Mixar jövőbeli verziója hozta létre, és a 
 msgid "LIB: Data refers to main .mixar file: '%s' from %s"
 msgstr "LIB: Az adat a fő .mixar fájlra hivatkozik: '%s', forrás: %s"
 
+msgid "Failed to compile EEVEE engine shaders"
+msgstr ""
+
 msgid "Welcome, %s !"
 msgstr "Üdvözöljük, %s !"
 

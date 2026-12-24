@@ -26418,6 +26418,9 @@ msgstr "Biblioteką „%s“ sukūrė būsima „Mixar“ versija, ir joje yra I
 msgid "LIB: Data refers to main .mixar file: '%s' from %s"
 msgstr "LIB: duomenys nurodo pagrindinį .mixar failą: „%s“ iš %s"
 
+msgid "Failed to compile EEVEE engine shaders"
+msgstr ""
+
 msgid "Welcome, %s !"
 msgstr "Sveiki, %s !"
 

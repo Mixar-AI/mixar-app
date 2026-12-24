@@ -13,6 +13,7 @@ import bpy
 from bpy.types import Operator
 
 from mixar.modules.uv_editor.common.uv_utils import (
+    poll_mixar_uv_editable,
     get_mixar_uv_image_editor,
     get_window_region,
     poll_mixar_uv_mode,
@@ -97,7 +98,7 @@ class MIXAR_OT_view_selected(Operator):
 
     @classmethod
     def poll(cls, context):
-        return poll_mixar_uv_mode(context)
+        return poll_mixar_uv_editable(context)
 
     @with_uv_context_and_region
     def execute(self, context, area, region):
@@ -131,7 +132,7 @@ class MIXAR_OT_view_center_cursor(Operator):
 
     @classmethod
     def poll(cls, context):
-        return poll_mixar_uv_mode(context)
+        return poll_mixar_uv_editable(context)
 
     @with_uv_context_and_region
     def execute(self, context, area, region):

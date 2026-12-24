@@ -10610,6 +10610,9 @@ void pyrna_alloc_types()
 
 void BPY_free_srna_pytype(StructRNA *srna)
 {
+  /* The type is about to be freed: `kmi.properties` wrappers of it raise #ReferenceError. */
+  BPy_rna_node_liveness_release(srna); /* MIXAR-2397 */
+
   PyObject *py_ptr = static_cast<PyObject *>(RNA_struct_py_type_get(srna));
 
   if (py_ptr) {

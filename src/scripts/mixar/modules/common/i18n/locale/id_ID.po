@@ -26418,6 +26418,9 @@ msgstr "Perpustakaan '%s' dibuat oleh versi Mixar yang lebih baru dan berisi nam
 msgid "LIB: Data refers to main .mixar file: '%s' from %s"
 msgstr "LIB: Data merujuk ke berkas .mixar utama: '%s' dari %s"
 
+msgid "Failed to compile EEVEE engine shaders"
+msgstr ""
+
 msgid "Welcome, %s !"
 msgstr "Selamat datang, %s!"
 

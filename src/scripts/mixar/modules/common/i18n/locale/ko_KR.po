@@ -26418,6 +26418,9 @@ msgstr "라이브러리 '%s'은(는) 이후 버전의 Mixar에서 생성되었�
 msgid "LIB: Data refers to main .mixar file: '%s' from %s"
 msgstr "LIB: 데이터가 메인 .mixar 파일을 참조합니다: '%s' (%s에서)"
 
+msgid "Failed to compile EEVEE engine shaders"
+msgstr ""
+
 msgid "Welcome, %s !"
 msgstr "%s 님, 환영합니다!"
 

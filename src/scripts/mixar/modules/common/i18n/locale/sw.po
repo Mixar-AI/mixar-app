@@ -26418,6 +26418,9 @@ msgstr "Maktaba '%s' iliundwa na toleo la baadaye la Mixar na ina majina ya ID m
 msgid "LIB: Data refers to main .mixar file: '%s' from %s"
 msgstr "LIB: Data inarejelea faili kuu ya .mixar: '%s' kutoka %s"
 
+msgid "Failed to compile EEVEE engine shaders"
+msgstr ""
+
 msgid "Welcome, %s !"
 msgstr "Karibu, %s !"
 

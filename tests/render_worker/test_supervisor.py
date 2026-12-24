@@ -107,6 +107,40 @@ def test_a_second_crash_fails_the_job_and_nothing_else(sup, tmp_path):
     assert following["state"] == "done"
 
 
+def test_a_plain_crash_is_not_out_of_memory(sup, tmp_path):
+    sup.crash_next("preview", 2)
+    state = _wait(sup, sup.submit("preview", _job(tmp_path), timeout_s=10))
+    assert state["error"] == "worker_crashed" and state["out_of_memory"] is False
+
+
+def test_a_worker_that_dies_after_a_failed_allocation_is_out_of_memory(sup, tmp_path, monkeypatch):
+    # More output than the worker log keeps comes first: the line is still seen.
+    monkeypatch.setenv("FAKE_NOISE_BYTES", str(sup.LOG_LIMIT_BYTES + 4096))
+    sup.crash_next("preview", 2, out_of_memory=True)
+    state = _wait(sup, sup.submit("preview", _job(tmp_path), timeout_s=20), timeout=20)
+    assert state == dict(state, state="failed", error="worker_crashed", attempts=2, out_of_memory=True)
+    following = _wait(sup, sup.submit("preview", _job(tmp_path, "next"), timeout_s=10))
+    assert following["state"] == "done" and following["out_of_memory"] is False
+
+
+def test_an_out_of_memory_crash_is_still_retried_and_a_good_retry_is_a_plain_success(sup, tmp_path):
+    sup.crash_next("preview", 1, out_of_memory=True)
+    state = _wait(sup, sup.submit("preview", _job(tmp_path), timeout_s=10))
+    assert state["state"] == "done" and state["attempts"] == 2 and state["retried_after_crash"]
+    assert state["out_of_memory"] is False
+
+
+@pytest.mark.parametrize("line, expected", [
+    ("Malloc returns null: len=96 in socket_value_copy, total 9130745392\n", True),
+    ("Calloc returns null: len=4096 in x, total 1\n", True),
+    ("Fra:1 Mem:12M | aligned_malloc returns null: len=64 in y, total 2\n", True),
+    ("Read blend: \"/refs/Malloc returns null.blend\"\n", False),
+    ("Error: Not freed memory blocks: 2, total unfreed memory 0.000122 MB\n", False),
+])
+def test_only_the_allocators_own_line_reads_as_a_failed_allocation(line, expected):
+    assert bool(supervisor._ALLOC_FAILED.search(line)) is expected
+
+
 def test_a_worker_that_cannot_boot_falls_back_and_disables_the_path(sup, tmp_path, monkeypatch):
     monkeypatch.setenv("FAKE_BOOT", "fail")
     state = _wait(sup, sup.submit("preview", _job(tmp_path), timeout_s=10))

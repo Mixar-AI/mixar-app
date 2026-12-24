@@ -26418,6 +26418,9 @@ msgstr "Thư viện '%s' được tạo bởi một phiên bản Mixar tương l
 msgid "LIB: Data refers to main .mixar file: '%s' from %s"
 msgstr "LIB: Dữ liệu tham chiếu đến tập tin .mixar chính: '%s' từ %s"
 
+msgid "Failed to compile EEVEE engine shaders"
+msgstr ""
+
 msgid "Welcome, %s !"
 msgstr "Chào mừng, %s!"
 

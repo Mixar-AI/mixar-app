@@ -26418,6 +26418,9 @@ msgstr "Библиотека «%s» создана будущей версией
 msgid "LIB: Data refers to main .mixar file: '%s' from %s"
 msgstr "LIB: данные ссылаются на основной файл .mixar: «%s» из %s"
 
+msgid "Failed to compile EEVEE engine shaders"
+msgstr ""
+
 msgid "Welcome, %s !"
 msgstr "Добро пожаловать, %s!"
 

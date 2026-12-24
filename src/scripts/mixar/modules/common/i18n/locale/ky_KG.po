@@ -26418,6 +26418,9 @@ msgstr "Китепкана '%s' Mixar'дын келечек версиясы м�
 msgid "LIB: Data refers to main .mixar file: '%s' from %s"
 msgstr "LIB: Маалымат негизги .mixar файлына шилтейт: '%s', %s ичинен"
 
+msgid "Failed to compile EEVEE engine shaders"
+msgstr ""
+
 msgid "Welcome, %s !"
 msgstr "Кош келиңиз, %s !"
 

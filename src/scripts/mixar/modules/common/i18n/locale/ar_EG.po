@@ -26418,6 +26418,9 @@ msgstr ".ﻲﻟﺎﺤﻟﺍ Mixar ﺭﺍﺪﺻﺈﺑ ﺎﻬﻈﻔﺣ ﺓﺩﺎ�
 msgid "LIB: Data refers to main .mixar file: '%s' from %s"
 msgstr "LIB: ﻒﻠﻣ ﻰﻟﺇ ﺕﺎﻧﺎﻴﺒﻟﺍ ﺮﻴﺸﺗ .mixar ﻲﺴﻴﺋﺮﻟﺍ: '%s' ﻦﻣ %s"
 
+msgid "Failed to compile EEVEE engine shaders"
+msgstr ""
+
 msgid "Welcome, %s !"
 msgstr "!%s ،ﺎﺒًﺣﺮﻣ"
 

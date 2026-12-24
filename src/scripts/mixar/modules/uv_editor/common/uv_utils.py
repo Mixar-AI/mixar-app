@@ -85,6 +85,28 @@ def poll_mixar_uv_edit_mode(context):
     return obj and obj.type == 'MESH' and obj.mode == 'EDIT'
 
 
+def poll_mixar_uv_editable(context):
+    """Poll function: Check if native UV editing can run in the MIXAR_UV editor.
+
+    Native UV operators need more than Edit Mode: the mesh needs faces and a UV
+    map, and the editor must not be showing a render result. Asking a native
+    operator that uses that shared poll (`ED_operator_uvedit`) keeps the Mixar
+    buttons disabled exactly when the operator behind them would refuse to run.
+
+    Args:
+        context: Blender context
+
+    Returns:
+        bool: True if native UV operators can run
+    """
+    area = get_mixar_uv_image_editor(context)
+    region = get_window_region(area)
+    if not region:
+        return False
+    with context.temp_override(area=area, region=region):
+        return bpy.ops.uv.select_all.poll()
+
+
 def clear_mixar_uv_active_panel(context):
     """Reset `wm.mixar_uv_ui.active_panel` to 'NONE' and force every
     IMAGE_EDITOR area / region to repaint *immediately*.

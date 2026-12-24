@@ -26418,6 +26418,9 @@ msgstr "库“%s”由更新版本的 Mixar 创建，包含的 ID 名称超出�
 msgid "LIB: Data refers to main .mixar file: '%s' from %s"
 msgstr "LIB：数据引用了主 .mixar 文件：“%s”（来自 %s）"
 
+msgid "Failed to compile EEVEE engine shaders"
+msgstr ""
+
 msgid "Welcome, %s !"
 msgstr "欢迎，%s！"
 

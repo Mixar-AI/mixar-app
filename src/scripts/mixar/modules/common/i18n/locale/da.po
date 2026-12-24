@@ -26418,6 +26418,9 @@ msgstr "Biblioteket '%s' blev oprettet af en fremtidig version af Mixar og indeh
 msgid "LIB: Data refers to main .mixar file: '%s' from %s"
 msgstr "LIB: Data henviser til den primære .mixar-fil: '%s' fra %s"
 
+msgid "Failed to compile EEVEE engine shaders"
+msgstr ""
+
 msgid "Welcome, %s !"
 msgstr "Velkommen, %s !"
 

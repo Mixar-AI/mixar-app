@@ -209,8 +209,8 @@ def run(job: dict, seconds: dict, crash) -> dict:
     try:
         _open(path)
         seconds["load"] = round(time.perf_counter() - started, 3)
-        if job.get("crash") == "segv":
-            crash()
+        if job.get("crash") in ("segv", "oom"):
+            crash(job["crash"])
         phase = time.perf_counter()
         op = params.get("op")
         if op == "inspect":

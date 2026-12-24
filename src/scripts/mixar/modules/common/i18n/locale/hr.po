@@ -26418,6 +26418,9 @@ msgstr "Biblioteku '%s' stvorila je buduća verzija Mixara i sadrži ID nazive d
 msgid "LIB: Data refers to main .mixar file: '%s' from %s"
 msgstr "LIB: Podaci upućuju na glavnu .mixar datoteku: '%s' iz %s"
 
+msgid "Failed to compile EEVEE engine shaders"
+msgstr ""
+
 msgid "Welcome, %s !"
 msgstr "Dobro došli, %s !"
 

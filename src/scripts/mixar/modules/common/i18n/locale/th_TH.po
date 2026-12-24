@@ -26418,6 +26418,9 @@ msgstr "คลัง '%s' ถูกสร้างโดย Mixar รุ่น�
 msgid "LIB: Data refers to main .mixar file: '%s' from %s"
 msgstr "LIB: ข้อมูลอ้างอิงถึงไฟล์ .mixar หลัก: '%s' จาก %s"
 
+msgid "Failed to compile EEVEE engine shaders"
+msgstr ""
+
 msgid "Welcome, %s !"
 msgstr "ยินดีต้อนรับ %s !"
 

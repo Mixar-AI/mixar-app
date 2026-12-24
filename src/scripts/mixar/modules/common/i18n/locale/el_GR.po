@@ -26418,6 +26418,9 @@ msgstr "Η βιβλιοθήκη «%s» δημιουργήθηκε από μελ�
 msgid "LIB: Data refers to main .mixar file: '%s' from %s"
 msgstr "LIB: Τα δεδομένα αναφέρονται στο κύριο αρχείο .mixar: «%s» από %s"
 
+msgid "Failed to compile EEVEE engine shaders"
+msgstr ""
+
 msgid "Welcome, %s !"
 msgstr "Καλώς ορίσατε, %s !"
 

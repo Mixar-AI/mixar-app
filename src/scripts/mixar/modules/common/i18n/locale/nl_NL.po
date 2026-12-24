@@ -26418,6 +26418,9 @@ msgstr "Bibliotheek '%s' is gemaakt met een toekomstige versie van Mixar en beva
 msgid "LIB: Data refers to main .mixar file: '%s' from %s"
 msgstr "LIB: gegevens verwijzen naar het hoofdbestand .mixar: '%s' uit %s"
 
+msgid "Failed to compile EEVEE engine shaders"
+msgstr ""
+
 msgid "Welcome, %s !"
 msgstr "Welkom, %s!"
 
