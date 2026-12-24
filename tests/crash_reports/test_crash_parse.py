@@ -6,8 +6,11 @@
 import json
 import textwrap
 
+import pytest
+
 from mixar.modules.common.crash_reports.core.parse_crash_txt import parse_crash_txt
 from mixar.modules.common.crash_reports.core.parse_ips import parse_ips, raw_text as ips_raw_text
+from mixar.modules.common.crash_reports.core.report import native_report
 
 
 def test_macos_render_crash(fixture_text):
@@ -287,3 +290,39 @@ def test_windows_block_frames_keep_the_walks_names(fixture_text):
     # The first nameless line ends Blender's walk; frames past it stay unnamed.
     assert parsed["frames"][14]["module"] == "mixar.exe" and parsed["frames"][14]["function"] == ""
     assert all(frame["function"] == "" for frame in parsed["frames"][15:])
+
+
+PROCESS_STATE = """
+# mixar process state v1
+cpu_model AMD Ryzen 7 7840HS w/ Radeon 780M Graphics
+cpu family=25 model=116 stepping=1 logical=16
+crashed_thread 4242
+register rip 0x00007ff6a1d2c3d4
+code 0x00007ff6a1d2c3c4 {code}
+image base=0x7ffa6e5f0000 vmaddr=0x180000000 size=0x200000 id=0a name=ntdll.dll
+threads captured=2 total=2
+thread 5012 5016
+pc 0 0x00007ffa6e68d4e4
+""".format(code="90" * 48)
+
+
+@pytest.mark.parametrize("name", [
+    "windows_access_violation.crashlog", "windows_access_violation_v1.crashlog",
+    "windows_ctypes_v1_named.crashlog",
+])
+def test_the_process_state_changes_nothing_but_the_cpu_model(fixture_text, name):
+    before = parse_crash_txt(fixture_text(name))
+    after = parse_crash_txt(fixture_text(name) + PROCESS_STATE)
+    assert before.pop("cpu_model") is None
+    assert after.pop("cpu_model") == "AMD Ryzen 7 7840HS w/ Radeon 780M Graphics"
+    assert after == before
+
+
+def test_the_process_state_reaches_the_server_whole(fixture_text):
+    text = fixture_text("windows_access_violation_v1.crashlog") + PROCESS_STATE
+    payload = native_report(
+        parse_crash_txt(text), source="crash_txt", report_id="r" * 8, device_id="d" * 8,
+        crashed_at=None, static={}, session=None, current={}, raw_text=text,
+    )
+    assert payload["raw_text"].endswith(PROCESS_STATE.rstrip("\n"))
+    assert payload["context"]["cpu_model"] == "AMD Ryzen 7 7840HS w/ Radeon 780M Graphics"

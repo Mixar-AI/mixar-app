@@ -202,6 +202,14 @@ def test_signals_overlay_tracks_the_pinned_upstream():
     overlay = overlay.replace(
         " * SPDX-FileCopyrightText: 2026 Adeveda Enterprises Private Limited\n", "", 1
     )
+    for call in (
+        "  /* MIXAR: CPU, registers and the other threads' stacks (Windows). */\n"
+        "  mixar_crash_state_write(fp, os_info);\n",
+        "      /* MIXAR: the other threads' stacks, before anything slow. */\n"
+        "      mixar_crash_state_capture();\n",
+    ):
+        assert overlay.count(call) == 1
+        overlay = overlay.replace(call, "")
     overlay = re.sub(
         r"    /\* MIXAR:.*?\*/\n    signal\(SIGBUS, sig_handle_crash_fn\);\n",
         "",
@@ -274,6 +282,33 @@ def test_crash_log_gets_the_symbolication_block_after_the_backtrace():
     assert backtrace < block < python
     cmake = (ROOT / "src/source/creator/CMakeLists.txt").read_text()
     assert "mixar_crash_info.cc" in cmake
+
+
+def test_crash_log_ends_with_the_process_state():
+    """The threads are captured before anything slow and written after all else.
+
+    Late capture shows where the other threads went, not where they were. The
+    block goes last so a fault while writing it costs nothing else in the log.
+    """
+    src = SIGNALS.read_text()
+    generate = _fn(src, "static void crashlog_file_generate")
+    assert (generate.index("BPY_python_backtrace(fp);")
+            < generate.index("mixar_crash_state_write(fp, os_info);")
+            < generate.index("fclose(fp);"))
+    handler = src[src.index("windows_exception_handler(EXCEPTION_POINTERS"):]
+    assert (handler.index("mixar_crash_state_capture();")
+            < handler.index("BLI_windows_exception_print_message(ExceptionInfo);"))
+
+
+def test_nothing_runs_between_suspending_and_resuming_a_thread():
+    """A suspended thread may hold the heap, loader or stdio lock."""
+    src = (ROOT / "src/source/creator/mixar_crash_info.cc").read_text()
+    capture = _fn(src, "void capture_thread")
+    held = capture[capture.index("SuspendThread(thread)"):capture.index("ResumeThread(thread);")]
+    assert re.findall(r"\b(\w+)\(", held) == ["SuspendThread", "DWORD", "copy_suspended_thread"]
+    copy = _fn(src, "bool copy_suspended_thread")
+    for call in ("printf", "malloc", "RtlLookupFunctionEntry", "GetModuleHandle", "OpenThread"):
+        assert call not in copy
 
 
 def test_redo_hud_defers_layout_without_gpu_context():
