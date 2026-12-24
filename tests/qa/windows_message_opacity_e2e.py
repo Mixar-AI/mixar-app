@@ -57,8 +57,9 @@ def run(qa):
             x, y, width, height = geo['region']
             top = geo['height']-y-height
             # A low row percentile removes glyphs while retaining broad message holes.
+            # Letters can cover over 80% of this strip where a text line is densest.
             interior = pixels[top+12:top+height-12, x+int(width*.15):x+int(width*.30)]
-            row_beds = np.percentile(interior, 20, axis=1)
+            row_beds = np.percentile(interior, 5, axis=1)
             error = float(np.max(np.abs(row_beds-np.asarray(metrics['rgb']))))
             results[label] = {'max_message_bed_error':error, 'path':metrics['path']}
         (out/'metrics.json').write_text(json.dumps(results, indent=2))
