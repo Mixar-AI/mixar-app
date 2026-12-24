@@ -3,7 +3,8 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 
 """Temporary publish workspace (GLB + thumbnail). No bpy: the worker thread
-owns cleanup."""
+owns cleanup. It lives in the render worker's session folder, which is removed
+at quit and, after a crash, by the next launch."""
 
 from __future__ import annotations
 
@@ -21,7 +22,9 @@ from mixar.modules.web_publish.constants import (
 
 def make_export_workspace() -> Tuple[str, str]:
     """``(workspace, glb_path)`` in a fresh temp directory. Caller cleans up."""
-    workspace = tempfile.mkdtemp(prefix=WORKSPACE_PREFIX)
+    from mixar.modules.common.render_worker import supervisor
+
+    workspace = tempfile.mkdtemp(prefix=WORKSPACE_PREFIX, dir=supervisor.root_dir())
     return workspace, os.path.join(workspace, GLB_EXPORT_FILENAME)
 
 

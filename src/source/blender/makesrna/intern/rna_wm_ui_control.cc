@@ -75,24 +75,11 @@ static bool rna_ui_event(wmWindow *win, bContext *C, ReportList *reports,
   return Mixar_ui_control_input(CTX_wm_manager(C), win, owner, &event);
 }
 
-static bool rna_ui_capture(wmWindow *win, bContext *C, ReportList *reports,
-                           const char *filepath, int x, int y, int width, int height)
+static bool rna_ui_capture_write(ReportList *reports, uint8_t *pixels, const int size[2],
+                                 const char *filepath, int x, int y, int width, int height)
 {
-  if (Mixar_window_resize_dispatch_active()) {
-    BKE_report(reports, RPT_ERROR, "Wait for the window resize to finish");
-    return false;
-  }
-  int size[2];
-#ifdef __APPLE__
-  /* The offscreen reader owns the Metal context switch. */
-  uint8_t *pixels = WM_window_pixels_read_from_offscreen(C, win, size);
-#else
-  const bool switched = Mixar_window_gpu_context_push(CTX_wm_manager(C), win);
-  uint8_t *pixels = WM_window_pixels_read_from_offscreen(C, win, size);
-  if (switched) { Mixar_window_gpu_context_pop(CTX_wm_manager(C)); }
-#endif
   if (!pixels) {
-    BKE_report(reports, RPT_ERROR, "Unable to read window frame");
+    BKE_report(reports, RPT_ERROR, "Unable to read the frame");
     return false;
   }
   ImBuf *buffer = IMB_allocImBuf(size[0], size[1], ImBufFlags::Zero);
@@ -110,6 +97,42 @@ static bool rna_ui_capture(wmWindow *win, bContext *C, ReportList *reports,
   const bool saved = BKE_imbuf_write(buffer, filepath, &format);
   IMB_freeImBuf(buffer);
   return saved;
+}
+
+/* MIXAR-2362: Sketch freezes the frame a viewport shows (an offscreen render has no Cycles). */
+static bool rna_Window_mixar_region_capture(wmWindow *win, bContext *C, ReportList *reports,
+                                            const char *filepath)
+{
+  if (Mixar_window_resize_dispatch_active()) {
+    BKE_report(reports, RPT_ERROR, "Wait for the window resize to finish");
+    return false;
+  }
+  if (CTX_wm_window(C) != win) {
+    BKE_report(reports, RPT_ERROR, "The context's region is in another window");
+    return false;
+  }
+  int size[2];
+  uint8_t *pixels = Mixar_region_pixels_read(C, size);
+  return rna_ui_capture_write(reports, pixels, size, filepath, 0, 0, 0, 0);
+}
+
+static bool rna_ui_capture(wmWindow *win, bContext *C, ReportList *reports,
+                           const char *filepath, int x, int y, int width, int height)
+{
+  if (Mixar_window_resize_dispatch_active()) {
+    BKE_report(reports, RPT_ERROR, "Wait for the window resize to finish");
+    return false;
+  }
+  int size[2];
+#ifdef __APPLE__
+  /* The offscreen reader owns the Metal context switch. */
+  uint8_t *pixels = WM_window_pixels_read_from_offscreen(C, win, size);
+#else
+  const bool switched = Mixar_window_gpu_context_push(CTX_wm_manager(C), win);
+  uint8_t *pixels = WM_window_pixels_read_from_offscreen(C, win, size);
+  if (switched) { Mixar_window_gpu_context_pop(CTX_wm_manager(C)); }
+#endif
+  return rna_ui_capture_write(reports, pixels, size, filepath, x, y, width, height);
 }
 
 static bool rna_Window_mixar_qa_capture_frame(wmWindow *win, bContext *C,
@@ -164,6 +187,13 @@ static void RNA_def_mixar_ui_control(BlenderRNA *brna, StructRNA *window)
 
   func = RNA_def_function(window, "mixar_ui_modal_count", "rna_ui_modal_count");
   RNA_def_function_return(func, RNA_def_int(func, "count", 0, 0, INT_MAX, "", "", 0, INT_MAX));
+
+  func = RNA_def_function(window, "mixar_region_capture", "rna_Window_mixar_region_capture");
+  RNA_def_function_ui_description(
+      func, "Draw the context's region of this window again and save the frame it shows to a PNG");
+  RNA_def_function_flag(func, FUNC_USE_CONTEXT | FUNC_USE_REPORTS);
+  RNA_def_string_file_path(func, "filepath", nullptr, 1024, "", "PNG path");
+  RNA_def_function_return(func, RNA_def_boolean(func, "saved", false, "", ""));
 
   func = RNA_def_function(window, "mixar_ui_capture", "rna_ui_capture_enabled");
   RNA_def_function_flag(func, FUNC_USE_CONTEXT | FUNC_USE_REPORTS);

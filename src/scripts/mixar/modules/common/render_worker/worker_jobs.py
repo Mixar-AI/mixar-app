@@ -263,6 +263,9 @@ def _run_snapshot_job(job, started, seconds):
         result = _run_preview(job, scene, view_layer)
     elif job.get("kind") == "export":
         result = _run_export(job, scene, view_layer)
+    elif job.get("kind") == "publish":
+        from mixar.modules.web_publish.core import shader_export
+        result = shader_export.run(scene, view_layer, **dict(job.get("params") or {}))
     else:
         raise ValueError("unknown_job_kind")
     seconds["run"] = round(time.perf_counter() - phase, 3)

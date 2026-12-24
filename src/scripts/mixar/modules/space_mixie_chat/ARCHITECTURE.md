@@ -12,7 +12,7 @@ The client is both the agent UI and its Blender execution arm. All desktop agent
 - `socket_writer.py` and `socket_queue.py`: connection-scoped bounded writer, independent of reads.
 - `socket_reauth.py`: same-user token rotation; `jsonrpc_auth.py` shares refresh synchronization.
 - `composer_send.py`, `chat_payloads.py`, `turn_transport.py`: shared outgoing context and chat/input selection. Answers carry native interrupt IDs; open-run interjections settle through command receipts.
-- `turn_events.py`: bounded main-thread inbox for starts, slot payloads and terminal records; per-turn sequence deduplication and replay. `turn_cursor.py` persists the rendered cursor with the scene transcript.
+- `turn_events.py`: bounded main-thread inbox for starts, slot payloads and terminal records; per-turn sequence deduplication and replay. Each buffered frame released by a sequence gap shares the normal drain budget so Stop can run between batches. `turn_cursor.py` persists the rendered cursor with the scene transcript.
 - `queue_processor.py`, `slot_processor.py`: typed payload/state updates and slot rendering shared by both chat surfaces.
 - `main_thread_executor.py`, `executor.py`, sandbox modules: existing script execution and safety boundaries.
 

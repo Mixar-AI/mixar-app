@@ -6,9 +6,8 @@
 
 ``begin_publish`` runs on Blender's main thread in the caller's context
 (the operator's scene, or the scene an agent script runs in): it claims the
-single publish slot, prepares UV shaders in a background process when needed,
-exports the GLB through the shared export lane, hashes
-it, renders the thumbnail, and hands the upload to the worker thread. A
+single publish slot, renders the thumbnail and snapshots the document for the
+background export (``core/shader_export.py``). A
 persistent timer mirrors ``PublishState`` into WindowManager RNA (progress,
 for the panel and QA) and, once per outcome, writes the result onto the
 scene that was published — resolved by name, never ``bpy.context.scene``,
@@ -39,7 +38,6 @@ from mixar.modules.web_publish.core import glb_export, thumbnail, workspace
 from mixar.modules.web_publish.core.publish_state import (
     STATUS_DONE,
     PublishJob,
-    compute_sha256,
     derive_title,
     get_publish_state,
     viewer_config_block,
@@ -140,54 +138,49 @@ def begin_publish(context, *, title: Optional[str] = None, description: Optional
         from mixar.modules.web_publish.core.shader_textures import plans_for_meshes
 
         plans = plans_for_meshes(meshes)
+        # Now, not after the export: it must show what the snapshot holds.
+        thumb = thumbnail.render_thumbnail(scene, workspace.thumbnail_path(folder))
         options = dict(title=title, description=description, visibility=visibility,
+                       thumbnail_path=thumb or "",
                        existing_scene_id=existing_id,
                        existing_slug=props.slug if update_existing else "")
-        if plans:
-            from mixar.modules.web_publish.core.shader_export import start
+        from mixar.modules.web_publish.core.shader_export import start
 
-            token = _load_generation
+        token = _load_generation
 
-            def finished(outcome):
-                if state.publish_id != publish_id:
-                    workspace.cleanup_workspace(folder)
-                    return
-                if token != _load_generation or state.cancel_requested or outcome.get("cancelled"):
-                    workspace.cleanup_workspace(folder)
-                    state.set_cancelled()
-                    ensure_timer()
-                    return
-                if outcome.get("error"):
-                    _fail(state, folder, outcome["error"])
-                    return
-                _continue_publish(state, folder, glb_path, scene, meshes,
-                                  outcome["result"], options)
+        def finished(outcome):
+            if state.publish_id != publish_id:
+                workspace.cleanup_workspace(folder)
+                return
+            if token != _load_generation or state.cancel_requested or outcome.get("cancelled"):
+                workspace.cleanup_workspace(folder)
+                state.set_cancelled()
+                ensure_timer()
+                return
+            if outcome.get("error"):
+                _fail(state, folder, outcome["error"], **outcome.get("args", {}))
+                return
+            _continue_publish(state, folder, glb_path, outcome["result"], options)
 
-            start(folder, scene, meshes, plans, include_animation, state, finished)
-            ensure_timer()
-            return {"ok": True, "publish_id": publish_id}
-        result = glb_export.export_glb(glb_path, meshes, include_animation, scene)
+        start(folder, scene, meshes, plans, include_animation, state, finished)
+        ensure_timer()
+        return {"ok": True, "publish_id": publish_id}
     except Exception as exc:  # noqa: BLE001 - report export problems inline
         _logger.warning("web_publish export failed: %s", exc)
         return _fail(state, folder, "{message}", message=_error_text(exc))
-    return _continue_publish(state, folder, glb_path, scene, meshes, result, options)
 
 
-def _continue_publish(state, folder, glb_path, scene, meshes, result, options):
-    """Shared hand-off after either direct or background shader export."""
+def _continue_publish(state, folder, glb_path, result, options):
+    """Resume without retaining RNA references across undo."""
     try:
         state.set_warning(result.get("warning") or "")
-        sha256, size = compute_sha256(glb_path)
+        sha256, size = result["_publish_digest"]
         if size > MAX_SCENE_BYTES:
             raise _TooLarge(size)
-        thumb = thumbnail.render_thumbnail(scene, workspace.thumbnail_path(folder))
-        meta = result.get("_publish_scene_meta")
-        camera = result.get("_publish_camera_config")
         job = PublishJob(
-            **options, glb_path=glb_path, thumbnail_path=thumb or "", content_sha256=sha256,
-            scene_meta=meta if meta is not None else glb_export.collect_scene_meta(scene, meshes),
-            viewer_config=viewer_config_block(camera if "_publish_camera_config" in result
-                                             else glb_export.collect_camera_config(scene)),
+            **options, glb_path=glb_path, content_sha256=sha256,
+            scene_meta=result["_publish_scene_meta"],
+            viewer_config=viewer_config_block(result["_publish_camera_config"]),
         )
         from mixar.modules.web_publish.core.publish_api import ScenePublishService
         from mixar.modules.web_publish.core.upload_worker import spawn
@@ -241,6 +234,13 @@ def _mirror() -> Optional[float]:
             pass
     if state.mark_applied():
         _apply_outcome(state.scene_name, state.via, progress, result, state.token)
+    if state.via == "panel":  # an agent's publish is reported in the chat
+        try:
+            from mixar.modules.web_publish.core import toasts
+
+            toasts.update(state.publish_id, progress, result)
+        except Exception as exc:  # noqa: BLE001 - cosmetic; the timer must go on
+            _logger.warning("web_publish toast failed: %s", exc)
     _redraw(wm)
     return STATE_POLL_INTERVAL_SECONDS if state.busy else None
 

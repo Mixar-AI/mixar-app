@@ -66,18 +66,15 @@ cube = bpy.data.objects['QA_Publish_Cube']
 from mixar.modules.paint.core.node.node_utils import get_active_mpaint_node
 node = get_active_mpaint_node(cube)
 tree = node.node_tree
-image = tree.nodes[tree.mp.channels[0].baked].image
-red = image.pixels[0::4]
 result = {
     'original_material_restored': cube.active_material.name == cube['qa_original_paint_material'],
     'live_paint_restored': not tree.mp.use_baked,
-    'baked_size': list(image.size),
-    'baked_red_range': [min(red), max(red)],
+    # The bake happens on the export worker's snapshot, never in this document.
+    'bakes_in_document': [ch.name for ch in tree.mp.channels if tree.nodes.get(ch.baked)],
 }
 """)
     assert state['original_material_restored'] and state['live_paint_restored'], state
-    assert state['baked_size'][0] > 0
-    assert state['baked_red_range'][1] - state['baked_red_range'][0] > 0.3, state
+    assert not state['bakes_in_document'], state
     path = publish.OUT / 'verdict.json'
     verdict = json.loads(path.read_text())
     verdict['paint'] = state

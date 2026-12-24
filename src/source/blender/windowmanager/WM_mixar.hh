@@ -57,6 +57,15 @@ bool Mixar_window_gpu_context_push(const wmWindowManager *wm, wmWindow *win);
 void Mixar_window_gpu_context_pop(const wmWindowManager *wm);
 
 /**
+ * Draw the context's region again and return the frame it shows (viewport
+ * overlays included, display colours, bottom row first), without the regions
+ * drawn over it; null when it has no viewport. An offscreen viewport render
+ * leaves out an external render engine such as Cycles, so Sketch freezes
+ * this instead (`wm_draw.cc`). Python: `Window.mixar_region_capture`.
+ */
+uint8_t *Mixar_region_pixels_read(bContext *C, int r_size[2]);
+
+/**
  * Hide the Agent island and pill while a modal pop-up is open
  * (`wm_mixar_modal_dialog.cc`). Keyed by `owner` (the pop-up's data, or a
  * per-dialog static): a second hold by the same owner is ignored and a

@@ -1794,6 +1794,59 @@ uint8_t *WM_window_pixels_read_from_offscreen(bContext *C, wmWindow *win, int r_
   return rect;
 }
 
+/* MIXAR-2362 begin: the frame the context's region shows, without the regions over it. An
+ * offscreen viewport render (`render.opengl`) leaves out an external render engine such as
+ * Cycles, and the front-buffer cannot be read on every platform. The region is drawn again
+ * first, so a draw callback can keep itself out of the frame. */
+uint8_t *Mixar_region_pixels_read(bContext *C, int r_size[2])
+{
+  const wmWindowManager *wm = CTX_wm_manager(C);
+  wmWindow *win = CTX_wm_window(C);
+  ScrArea *area = CTX_wm_area(C);
+  ARegion *region = CTX_wm_region(C);
+  if (win == nullptr || area == nullptr || region == nullptr) {
+    return nullptr;
+  }
+  const bool switched = Mixar_window_gpu_context_push(wm, win);
+  wm_draw_region_test(C, area, region);
+  GPUViewport *viewport = WM_draw_region_get_viewport(region);
+  gpu::Texture *color = viewport ? GPU_viewport_color_texture(viewport, 0) : nullptr;
+  GPUOffScreen *offscreen = nullptr;
+  if (color) {
+    r_size[0] = GPU_texture_width(color);
+    r_size[1] = GPU_texture_height(color);
+    offscreen = GPU_offscreen_create(r_size[0],
+                                     r_size[1],
+                                     false,
+                                     gpu::TextureFormat::UNORM_8_8_8_8,
+                                     GPU_TEXTURE_USAGE_SHADER_READ,
+                                     false,
+                                     nullptr);
+  }
+  uint8_t *rect = nullptr;
+  if (offscreen) {
+    rcti frame;
+    BLI_rcti_init(&frame, 0, r_size[0] - 1, 0, r_size[1] - 1);
+    rect = MEM_new_array_uninitialized<uint8_t>(4 * size_t(r_size[0]) * size_t(r_size[1]),
+                                                __func__);
+    GPU_offscreen_bind(offscreen, true);
+    GPU_matrix_push_projection();
+    GPU_matrix_push();
+    wmViewport(&frame);
+    GPU_viewport_draw_to_screen(viewport, 0, &frame);
+    GPU_matrix_pop();
+    GPU_matrix_pop_projection();
+    GPU_offscreen_read_color(offscreen, GPU_DATA_UBYTE, rect);
+    GPU_offscreen_unbind(offscreen, true);
+    GPU_offscreen_free(offscreen);
+  }
+  if (switched) {
+    Mixar_window_gpu_context_pop(wm);
+  }
+  return rect;
+}
+/* MIXAR-2362 end */
+
 bool WM_window_pixels_read_sample_from_offscreen(bContext *C,
                                                  wmWindow *win,
                                                  const int pos[2],

@@ -307,7 +307,8 @@ def test_export_failure_reports_through_fail_and_releases(monkeypatch):
     monkeypatch.setattr(pipeline, "ensure_timer", lambda: None)
     monkeypatch.setattr(pipeline, "_telemetry", lambda *a: None)
     monkeypatch.setattr(pipeline.glb_export, "visible_meshes", lambda scene: [SimpleNamespace(data=SimpleNamespace(materials=[]))])
-    monkeypatch.setattr(pipeline.glb_export, "export_glb", explode)
+    from mixar.modules.web_publish.core import shader_export
+    monkeypatch.setattr(shader_export, "start", explode)
     props = SimpleNamespace(title="", description="", visibility="public",
                             include_animation=True, published_scene_id="", slug="")
     context = SimpleNamespace(scene=SimpleNamespace(name="Loft", mixar_web_publish=props))

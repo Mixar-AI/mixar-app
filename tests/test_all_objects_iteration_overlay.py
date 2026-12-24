@@ -39,7 +39,7 @@ UPSTREAM_CANDIDATES = (
 )
 MIXAR_SPDX = " * SPDX-FileCopyrightText: 2026 Adeveda Enterprises Private Limited\n"
 MARKED = re.compile(r"[ \t]*/\* MIXAR-1978 begin \*/\n.*?[ \t]*/\* MIXAR-1978 end \*/\n", re.S)
-OTHER_TAGGED = re.compile(r"^[^\n]*/\* MIXAR-(?:2031|2232|2205) \*/\r?\n", re.M)
+OTHER_TAGGED = re.compile(r"^[^\n]*/\* MIXAR-(?:2031|2232|2205|2397) \*/\r?\n", re.M)
 # The same file carries the MIXAR-2144 allocation checks (tests/test_rna_array_slice_oom_overlay.py),
 # the MIXAR-2232 node/socket wrapper liveness hooks (tests/test_node_liveness_overlay.py) and the
 # MIXAR-2205 data-block wrapper liveness hooks (tests/test_id_liveness_overlay.py).
