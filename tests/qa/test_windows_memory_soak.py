@@ -46,6 +46,17 @@ def test_one_late_cache_fill():
     assert not check(rows, ROUNDS, "win32")["failures"]
 
 
+def test_known_handles():
+    rows = series()
+    for i, row in enumerate(rows):
+        row["handles"] = 1000 + 2 * i
+    assert check(rows, ROUNDS, "win32")["failures"] == ["handles"]
+    assert not check(rows, ROUNDS, "win32", 4)["failures"]
+    for i, row in enumerate(rows):
+        row["handles"] = 1000 + 6 * i
+    assert check(rows, ROUNDS, "win32", 4)["failures"] == ["handles"]
+
+
 def test_missing_samples():
     rows = series()
     with pytest.raises(ValueError):
@@ -84,5 +95,5 @@ def test_failed_children_do_not_stop_replay(tmp_path, monkeypatch, capsys):
     report = json.loads(next(tmp_path.glob("soak-*/results.json")).read_text())
     rows = report["results"]
     assert [bool(row["failures"]) for row in rows] == [True, True, True, False]
-    assert len(rows[-1]["samples"]) == ROUNDS
+    assert len(rows[-1]["samples"]) == WARMUP + 2 * (ROUNDS - WARMUP)
     assert len(capsys.readouterr().out.splitlines()) < 60

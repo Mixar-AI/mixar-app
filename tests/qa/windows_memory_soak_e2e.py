@@ -17,7 +17,8 @@ import time
 
 from large_scene import run
 from large_scene.bench_metrics import GROUPS
-from large_scene.soak_metrics import LIMIT_KIB, STEP_KIB, UNDO_MIB, UNDO_STEPS, WARMUP, WINDOWS, check
+from large_scene.soak_metrics import (LIMIT_KIB, STEP_KIB, UNDO_MIB, UNDO_STEPS, WARMUP,
+                                      WINDOW_HANDLES, WINDOWS, check)
 from windows_qa import binary, evidence
 
 CASES = ("undo_redo", "duplicate_delete", "select_toggle", "orbit_solid", "autosave",
@@ -75,7 +76,8 @@ def replay(args, scene, root, case, rounds):
             for line in stream:
                 result["samples"].append(json.loads(line))
         samples = result["samples"]
-        stats = check(samples, rounds, sys.platform)
+        known = WINDOW_HANDLES if case == "open_file" and sys.platform == "win32" else 0
+        stats = check(samples, rounds, sys.platform, known)
         if len({row["pid"] for row in samples}) != 1:
             raise ValueError("app process changed")
         result["failures"].extend(stats.pop("failures"))
@@ -128,7 +130,8 @@ def main(argv=None):
             return 1
 
         for case in config.cases:
-            width = (config.rounds - WARMUP) // WINDOWS
+            # Driver and allocator pools keep filling for longer when every round reads a file.
+            width = (config.rounds - WARMUP) // WINDOWS * (2 if case == "open_file" else 1)
             rounds = WARMUP + WINDOWS * width
             # Includes startup and shutdown.
             args.timeout = max(72, rounds * (5 if case == "open_file" else 2.5))

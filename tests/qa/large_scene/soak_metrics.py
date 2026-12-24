@@ -15,6 +15,10 @@ WINDOWS = 4
 MEMORY = ("private", "rss")
 LIMIT_KIB = 640
 STEP_KIB = 256
+# The graphics stack keeps two named handles (one mutant, one section) of a single
+# shared object for every window it has seen, four with OpenGL. A file open replaces
+# the chat window. windows_open_handles_e2e.py checks that a plain window costs the same.
+WINDOW_HANDLES = 4
 
 
 def counters(platform):
@@ -28,8 +32,11 @@ def counters(platform):
     raise ValueError(f"Unsupported platform {platform}")
 
 
-def check(samples, rounds, platform):
-    """Require complete, ordered samples, including warm-up. Memory units are bytes."""
+def check(samples, rounds, platform, handles=0):
+    """Require complete, ordered samples, including warm-up. Memory units are bytes.
+
+    ``handles`` is the growth per round that is known and accepted.
+    """
     keys = counters(platform)
     width, remainder = divmod(rounds - WARMUP, WINDOWS)
     if width < 2 or remainder or len(samples) != rounds:
@@ -53,7 +60,7 @@ def check(samples, rounds, platform):
             rates[key] = sum(changes) / (1024 * width * len(changes))
             growing = rates[key] >= LIMIT_KIB and min(changes) >= STEP_KIB * 1024 * width
         else:
-            growing = min(changes) > 0
+            growing = min(changes) > (handles * width if key == "handles" else 0)
         if growing:
             failures.append(key)
     return dict(medians=levels, kib_per_round=rates, failures=failures)
