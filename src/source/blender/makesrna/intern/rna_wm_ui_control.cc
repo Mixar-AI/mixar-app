@@ -83,9 +83,14 @@ static bool rna_ui_capture(wmWindow *win, bContext *C, ReportList *reports,
     return false;
   }
   int size[2];
+#ifdef __APPLE__
+  /* The offscreen reader owns the Metal context switch. */
+  uint8_t *pixels = WM_window_pixels_read_from_offscreen(C, win, size);
+#else
   const bool switched = Mixar_window_gpu_context_push(CTX_wm_manager(C), win);
   uint8_t *pixels = WM_window_pixels_read_from_offscreen(C, win, size);
   if (switched) { Mixar_window_gpu_context_pop(CTX_wm_manager(C)); }
+#endif
   if (!pixels) {
     BKE_report(reports, RPT_ERROR, "Unable to read window frame");
     return false;

@@ -24,6 +24,7 @@
 
 #include "MEM_guardedalloc.h"
 
+#include "BLI_function_ref.hh"
 #include "BLI_listbase.hh"
 #include "BLI_math_matrix_c.hh"
 #include "BLI_math_vector_c.hh"
@@ -45,6 +46,7 @@
 #include "RNA_enum_types.hh"
 #include "RNA_access.hh"
 
+#include "GHOST_IContext.hh"
 #include "GHOST_ISystem.hh"
 #include "GHOST_IWindow.hh"
 #include "GHOST_Rect.hh"
@@ -1602,6 +1604,13 @@ static void wm_draw_surface(bContext *C, wmSurface *surface)
  * Include here since it can involve low level buffer switching.
  * \{ */
 
+static void wm_window_pixels_make_opaque(uint8_t *rect, const uint rect_len)
+{
+  for (size_t i = 0; i < rect_len; i++) {
+    rect[4 * i + 3] = 0xff;
+  }
+}
+
 uint8_t *WM_window_pixels_read_from_frontbuffer(const wmWindowManager *wm,
                                                 const wmWindow *win,
                                                 int r_size[2])
@@ -1637,11 +1646,7 @@ uint8_t *WM_window_pixels_read_from_frontbuffer(const wmWindowManager *wm,
   }
 
   /* Clear alpha, it is not set to a meaningful value in OpenGL. */
-  uchar *cp = static_cast<uchar *>(rect);
-  uint i;
-  for (i = 0, cp += 3; i < rect_len; i++, cp += 4) {
-    *cp = 0xff;
-  }
+  wm_window_pixels_make_opaque(rect, rect_len);
 
   r_size[0] = win_size[0];
   r_size[1] = win_size[1];
@@ -1680,6 +1685,74 @@ void WM_window_pixels_read_sample_from_frontbuffer(const wmWindowManager *wm,
   }
 }
 
+static bool wm_window_read_offscreen(bContext *C,
+                                     wmWindow *win,
+                                     const int2 &win_size,
+                                     gpu::TextureFormat format,
+                                     FunctionRef<void(GPUOffScreen *)> read_pixels)
+{
+#ifdef __APPLE__
+  Mixar_StallScope scope("gpu", "window_read_offscreen");
+  /* Sample region textures in their owning context without changing windrawable. */
+  auto *window = static_cast<GHOST_IWindow *>(win->runtime->ghostwin);
+  auto *target_gpu = static_cast<GPUContext *>(win->runtime->gpuctx);
+  if (!window || !target_gpu) {
+    return false;
+  }
+  GPUContext *previous_gpu = GPU_context_active_get();
+  GHOST_IContext *previous_ghost = GHOST_IContext::getActiveDrawingContext();
+  if (target_gpu != previous_gpu) {
+    window->activateDrawingContext();
+    GPU_context_active_set(target_gpu);
+  }
+  gpu::FrameBuffer *previous_fb = GPU_framebuffer_active_get();
+  GPU_matrix_push();
+  GPU_matrix_push_projection();
+  BLI_SCOPED_DEFER([&] {
+    GPU_matrix_pop_projection();
+    GPU_matrix_pop();
+    if (previous_fb && previous_fb != GPU_framebuffer_active_get()) {
+      GPU_framebuffer_bind(previous_fb);
+    }
+    if (target_gpu != previous_gpu) {
+      GPU_context_active_set(nullptr);
+      if (previous_ghost) {
+        previous_ghost->activateDrawingContext();
+      }
+      else {
+        window->getDrawingContext()->releaseDrawingContext();
+      }
+      GPU_context_active_set(previous_gpu);
+    }
+  });
+
+  /* Overlay callbacks must see the window under the eyedropper. */
+  bContext *local = nullptr;
+  if (CTX_wm_window(C) != win) {
+    local = CTX_copy(C);
+    CTX_wm_window_set(local, win);
+    C = local;
+  }
+  BLI_SCOPED_DEFER([&] {
+    if (local) {
+      CTX_free(local);
+    }
+  });
+#endif
+
+  GPUOffScreen *offscreen = GPU_offscreen_create(
+      win_size[0], win_size[1], false, format, GPU_TEXTURE_USAGE_SHADER_READ, false, nullptr);
+  if (!offscreen) [[unlikely]] {
+    return false;
+  }
+  GPU_offscreen_bind(offscreen, false);
+  wm_draw_window_onscreen(C, win, -1);
+  GPU_offscreen_unbind(offscreen, false);
+  read_pixels(offscreen);
+  GPU_offscreen_free(offscreen);
+  return true;
+}
+
 uint8_t *WM_window_pixels_read_from_offscreen(bContext *C, wmWindow *win, int r_size[2])
 {
   /* NOTE(@ideasman42): There is a problem reading the windows front-buffer after redrawing
@@ -1698,26 +1771,23 @@ uint8_t *WM_window_pixels_read_from_offscreen(bContext *C, wmWindow *win, int r_
   const int2 win_size = WM_window_native_pixel_size(win);
 
   /* Determine desired offscreen format depending on HDR availability. */
-  gpu::TextureFormat desired_format = get_hdr_framebuffer_format(WM_window_get_active_scene(win));
-
-  GPUOffScreen *offscreen = GPU_offscreen_create(win_size[0],
-                                                 win_size[1],
-                                                 false,
-                                                 desired_format,
-                                                 GPU_TEXTURE_USAGE_SHADER_READ,
-                                                 false,
-                                                 nullptr);
-  if (!offscreen) [[unlikely]] {
+  const gpu::TextureFormat format = get_hdr_framebuffer_format(WM_window_get_active_scene(win));
+  const uint rect_len = win_size[0] * win_size[1];
+  uint8_t *rect = nullptr;
+  const auto read_pixels = [&](GPUOffScreen *offscreen) {
+    rect = MEM_new_array_uninitialized<uint8_t>(4 * rect_len, __func__);
+    GPU_offscreen_read_color(offscreen, GPU_DATA_UBYTE, rect);
+  };
+  if (!wm_window_read_offscreen(C, win, win_size, format, read_pixels)) {
+    /* Asset preview crops validate the dimensions before using the buffer. */
+    r_size[0] = r_size[1] = 0;
     return nullptr;
   }
 
-  const uint rect_len = win_size[0] * win_size[1];
-  uint8_t *rect = MEM_new_array_uninitialized<uint8_t>(4 * rect_len, __func__);
-  GPU_offscreen_bind(offscreen, false);
-  wm_draw_window_onscreen(C, win, -1);
-  GPU_offscreen_unbind(offscreen, false);
-  GPU_offscreen_read_color(offscreen, GPU_DATA_UBYTE, rect);
-  GPU_offscreen_free(offscreen);
+#ifdef __APPLE__
+  /* Keep island and pill alpha private to the native compositor. */
+  wm_window_pixels_make_opaque(rect, rect_len);
+#endif
 
   r_size[0] = win_size[0];
   r_size[1] = win_size[1];
@@ -1739,25 +1809,17 @@ bool WM_window_pixels_read_sample_from_offscreen(bContext *C,
     return false;
   }
 
-  GPUOffScreen *offscreen = GPU_offscreen_create(win_size[0],
-                                                 win_size[1],
-                                                 false,
-                                                 gpu::TextureFormat::UNORM_8_8_8_8,
-                                                 GPU_TEXTURE_USAGE_SHADER_READ,
-                                                 false,
-                                                 nullptr);
-  if (!offscreen) [[unlikely]] {
-    return false;
-  }
-
-  float rect_pixel[4];
-  GPU_offscreen_bind(offscreen, false);
-  wm_draw_window_onscreen(C, win, -1);
-  GPU_offscreen_unbind(offscreen, false);
-  GPU_offscreen_read_color_region(offscreen, GPU_DATA_FLOAT, pos[0], pos[1], 1, 1, rect_pixel);
-  GPU_offscreen_free(offscreen);
-  copy_v3_v3(r_col, rect_pixel);
-  return true;
+#ifdef __APPLE__
+  /* Keep the precision and extended range of Metal's window texture. */
+  const gpu::TextureFormat format = gpu::TextureFormat::SFLOAT_16_16_16_16;
+#else
+  const gpu::TextureFormat format = gpu::TextureFormat::UNORM_8_8_8_8;
+#endif
+  return wm_window_read_offscreen(C, win, win_size, format, [&](GPUOffScreen *offscreen) {
+    float rect_pixel[4];
+    GPU_offscreen_read_color_region(offscreen, GPU_DATA_FLOAT, pos[0], pos[1], 1, 1, rect_pixel);
+    copy_v3_v3(r_col, rect_pixel);
+  });
 }
 
 /**
@@ -1765,6 +1827,10 @@ bool WM_window_pixels_read_sample_from_offscreen(bContext *C,
  */
 static bool wm_window_pixels_read_use_frontbuffer()
 {
+#ifdef __APPLE__
+  /* Activating a Metal context advances the swapchain even without a present. */
+  return false;
+#else
   if ((WM_capabilities_flag() & WM_CAPABILITY_GPU_FRONT_BUFFER_READ) == 0) {
     return false;
   }
@@ -1773,6 +1839,7 @@ static bool wm_window_pixels_read_use_frontbuffer()
     return false;
   }
   return true;
+#endif
 }
 
 uint8_t *WM_window_pixels_read(bContext *C, wmWindow *win, int r_size[2])
