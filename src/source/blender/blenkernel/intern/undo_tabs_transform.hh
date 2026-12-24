@@ -81,6 +81,19 @@ static const char *plan_translation(Main &main, UndoTabReuse &reuse, TransformPl
     if (!x || !y || size_t(x - a->buf) != header || size_t(y - b->buf) != header) {
       return plan.properties.fail(*id, "ID address or header");
     }
+    /* The override operation list and its reference belong to the native reader.
+     * Only directional recalc bookkeeping may differ on an unchanged override. */
+    if (id->override_library || ID_IS_OVERRIDE_LIBRARY_VIRTUAL(id)) {
+      if (!same_except_tags(*a, *b, *id, size) || !same_tail(*runs)) {
+        return "library override";
+      }
+      TransformPlan::Recalc recalc;
+      recalc.id = id;
+      recalc.read(y);
+      plan.recalc.append(recalc);
+      ++plan.kept;
+      continue;
+    }
     bool restore = false;
     if (reuse.relocated_moves.contains(uid)) {
       Translation move;
@@ -326,7 +339,7 @@ bool BKE_undo_tabs_try_translation(Main *bmain, UndoStep *target, const bool is_
   undo_tabs::TransformPlan plan;
   target->mixar_declined = undo_tabs::plan_translation(*bmain, g_partial.reuse, plan);
   auto &reuse = g_partial.reuse;
-  if (target->mixar_declined && reuse.ready && !reuse.membership) {
+  if (target->mixar_declined && reuse.ready && !reuse.membership && !bmain->libraries.first()) {
     /* Aligned scalar walks do not pay for the index. On refusal consume
      * the packed projection, without revisiting scattered ID bodies. */
     reuse.start_batch_index();
@@ -334,13 +347,13 @@ bool BKE_undo_tabs_try_translation(Main *bmain, UndoStep *target, const bool is_
       reuse.index_live(uid, id);
     }
   }
-  reuse.walk = {};
   /* Retain only proved pairs. Object channels copied independently of
    * a private stack must be checked against the next target on every walk.
    * A failed decode has no new source serial and cannot advance the chain. */
   auto &bindings = undo_tabs::bindings;
   bindings.retain(reuse.witnessed, reuse.leaf_only, reuse.relocated_moves);
   if (target->mixar_declined) {
+    reuse.walk = {};
     STRNCPY_UTF8(target->mixar_detail, target->mixar_declined);
     target->mixar_declined = target->mixar_detail;
     bindings.start_reader();
@@ -453,6 +466,8 @@ bool BKE_undo_tabs_try_translation(Main *bmain, UndoStep *target, const bool is_
         plan.selection,
         plan.selection.changed() ? (ID_RECALC_SELECT | ID_RECALC_SYNC_TO_EVAL) : 0);
   }
+  undo_tabs::restore_library_tags(*bmain, reuse.walk, is_undo);
+  reuse.walk = {};
   g_partial.reuse.reused = plan.kept;
   target->mixar_last_translation = true;
   BKE_undo_tabs_partial_decoded(target, true);

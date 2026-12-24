@@ -14,7 +14,8 @@ struct FileGlobal {
   int globalf{}, fileflags{};
 };
 bool BLO_undo_capture_live(
-    Main *main, const MemFile *, MemFile *out, Vector<MemFileChunk> &, const Vector<ID *> &)
+    Main *main, const MemFile *, MemFile *out, Vector<MemFileChunk> &, const Vector<ID *> &,
+    const Vector<ID *> &)
 {
   *out = main->file;
   return true;

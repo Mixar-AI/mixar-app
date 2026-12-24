@@ -141,8 +141,8 @@ template<typename Chunk> struct RunIndex {
    * key for every common UID. Fold that check into the collision scan. */
   bool compatible(const RunIndex &other, const bool fixed_keys = false) const
   {
-    /* Local ID runs come from two native Main populations (no LI or
-     * placeholders). Within each, distinct ID allocations cannot alias.
+    /* Both indexes include library runs and placeholders at the original
+     * ID addresses. Within one Main, distinct ID allocations cannot alias.
      * An address rebound across the two populations must therefore occur
      * among the removed/relocated and the inserted/relocated IDs. Only
      * those addresses need a hash entry. */

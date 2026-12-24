@@ -28,6 +28,42 @@ static const char *graph_check(Main &main, Scene &scene)
   return found ? nullptr : "no graph";
 }
 
+static void restore_library_tags(Main &main, const UndoWalkIDs &walk, bool is_undo)
+{
+  /* Only owned archive members follow direct_link_id_restore_recalc.
+   * Foreign IDs and ordinary placeholders keep their live directional tags. */
+  for (const auto &packed : walk.packed) {
+    ID &id = *packed.id;
+    id.recalc |= packed.recalc | (is_undo ? id.recalc_up_to_undo_push : packed.up_to);
+    if (id.id_type() == ID_OB && id_cast<Object *>(&id)->pose) {
+      id.recalc |= ID_RECALC_GEOMETRY;
+    }
+    id.recalc_up_to_undo_push = packed.up_to;
+  }
+  /* As in memfile_undosys_step_decode, replay pending evaluation on retained
+   * links before clearing accumulated tags. A placeholder never installs DNA. */
+  auto visit_libraries = [&](auto visit) {
+    for (Library &lib : main.libraries) {
+      visit(lib.id);
+    }
+    for (ID *id : walk.linked_ids) {
+      visit(*id);
+      if (bNodeTree *tree = bke::node_tree_from_id(id)) {
+        visit(tree->id);
+      }
+      if (id->id_type() == ID_SCE && id_cast<Scene *>(id)->master_collection) {
+        visit(id_cast<Scene *>(id)->master_collection->id);
+      }
+    }
+  };
+  visit_libraries([&](ID &id) {
+    if (id.recalc) {
+      DEG_id_tag_update_ex(&main, &id, id.recalc);
+    }
+  });
+  visit_libraries([](ID &id) { id.recalc_after_undo_push = 0; });
+}
+
 struct TransformPlan {
   struct Recalc : EvaluationTags {
     ID *id = nullptr;

@@ -11,11 +11,6 @@ struct AttributeArray {
   int64_t size;
   bool is_single = false;
 };
-struct PackedFile {
-  const void *data = nullptr;
-  const ImplicitSharingInfo *sharing_info = nullptr;
-  int size = 0;
-};
 struct ImagePackedFile {
   PackedFile *packedfile = nullptr;
 };
@@ -30,7 +25,7 @@ struct Main {
   void *relations = nullptr;
   Items<Scene> scenes;
   std::vector<ID *> ids;
-  Items<int> libraries{};
+  Items<Library> libraries{};
   MemFile file{};
 };
 struct Depsgraph {
@@ -79,6 +74,7 @@ void DEG_graph_time_tag_update(Depsgraph *) {}
 #include "undo_value_stubs.hh"
 struct IDTypeInfo {
   size_t struct_size;
+  int flags = 0;
 };
 const IDTypeInfo *BKE_idtype_get_info_from_id(ID *id)
 {
@@ -161,6 +157,7 @@ template<typename T> std::vector<char> encode_id(const T &value)
 #include "undo_value_work.hh"
 #include "undo_structure_work.hh"
 #include "undo_recreate_work.hh"
+#include "undo_library_transform.hh"
 static void property_checks()
 {
   using namespace undo_tabs;
@@ -483,4 +480,5 @@ int main()
     recreate_checks(count, true);
   }
   IDP_FreeProperty_ex(scene.id.properties, false);
+  library_transform_checks();
 }

@@ -13,7 +13,14 @@ struct UndoWalkIDs {
     ID *id;
   };
   std::vector<Entry> entries;
-  Vector<ID *> writer_ids, never_undo;
+  /* In writer order, including never-undo brushes in the linked projection. */
+  Vector<ID *> writer_ids, linked_ids, never_undo;
+  /* Archive members have full ID headers, including directional tags. */
+  struct Packed {
+    ID *id;
+    unsigned int recalc, up_to;
+  };
+  Vector<Packed> packed;
   bool mode = false;
 };
 

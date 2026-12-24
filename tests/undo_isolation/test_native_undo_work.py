@@ -389,3 +389,16 @@ def test_recreated_pairs_never_charge_an_unrelated_step():
         for n in (2, 199, 201):
             with pytest.raises(AssertionError):
                 check(step, dict(memfile=True, last_reread=n, read_types={"ME": n}))
+
+
+def test_library_scenario_server_scripts():
+    import ast
+
+    path = Path(__file__).parents[1] / "qa/undo_library_reuse_e2e.py"
+    tree = ast.parse(path.read_text(), filename=str(path))
+    scripts = {stmt.targets[0].id: ast.literal_eval(stmt.value)
+               for stmt in tree.body if isinstance(stmt, ast.Assign)
+               and isinstance(stmt.value, ast.Constant)}
+    compile(scripts["SOURCE"], str(path), "exec")
+    for action in ("SETUP", "EDIT", "STATE"):
+        compile(scripts["COMMON"] + scripts[action], str(path), "exec")

@@ -24,7 +24,9 @@ static bool same_tail(const UndoTabReuse::Runs &runs)
   const uint32_t uid = runs.source->id_session_uid;
   auto *a = Cursor::next(runs.source), *b = Cursor::next(runs.target);
   while (a && b && a->id_session_uid == uid && b->id_session_uid == uid) {
-    if (a->size != b->size || (a->buf != b->buf && memcmp(a->buf, b->buf, a->size))) {
+    if (!a->buf || !b->buf || a->size != b->size ||
+        (a->buf != b->buf && memcmp(a->buf, b->buf, a->size)))
+    {
       return false;
     }
     a = Cursor::next(a);

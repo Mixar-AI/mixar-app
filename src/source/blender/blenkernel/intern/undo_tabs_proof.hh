@@ -6,6 +6,7 @@
 /* Included by undo_tabs_partial.cc inside namespace blender. */
 namespace undo_tabs {
 #include "undo_tabs_derived.hh"
+#include "undo_tabs_libraries.hh"
 
 /* write_file_handle flushes immediately after FileGlobal. REND contains
  * render queue hints, not undo data. BHead.old here is a stack address. */
@@ -384,34 +385,23 @@ void BKE_undo_tabs_verify_live(Main *main)
     reuse.declined = "mode step";
     return;
   }
-  if (!main->libraries.is_empty()) {
-    reuse.declined = "library reader";
+  const MemFileChunk *libraries = nullptr;
+  if (const char *reason = undo_tabs::library_target(*main, *reuse.to, libraries)) {
+    reuse.declined = reason;
     return;
   }
-  /* A library may also have been removed since the checkpoint. Its
-   * placeholders are references, not serialized ID bodies. */
-  uint32_t last = 0;
-  for (const auto &c : reuse.to->chunks) {
-    if (c.id_session_uid && c.id_session_uid != last) {
-      int code;
-      if (!c.buf || c.size < 16) {
-        reuse.declined = "missing ID header";
-        return;
-      }
-      memcpy(&code, c.buf, 4);
-      if (code == ID_LI || code == ID_LINK_PLACEHOLDER) {
-        reuse.declined = "library target";
-        return;
-      }
-    }
-    last = c.id_session_uid;
-  }
   MemFile &probe = g_partial.probe;
-  if (!BLO_undo_capture_live(main, reuse.to, &probe, g_partial.headers, reuse.walk.writer_ids)) {
+  if (!BLO_undo_capture_live(
+          main, reuse.to, &probe, g_partial.headers, reuse.walk.writer_ids, reuse.walk.linked_ids))
+  {
     reuse.declined = "live encode failed";
     return;
   }
   if (const char *reason = undo_tabs::check_globals(probe, *reuse.to)) {
+    reuse.declined = reason;
+    return;
+  }
+  if (const char *reason = undo_tabs::check_libraries(*main, reuse, probe, libraries)) {
     reuse.declined = reason;
     return;
   }
@@ -424,6 +414,15 @@ void BKE_undo_tabs_verify_live(Main *main)
   }
   reuse.compare_live(probe, g_partial.tab);
   if (reuse.ready) {
+    /* Recalc-only differences in library runs have already been proved.
+     * Keep their address keys in the indexes, never patch a placeholder. */
+    if (libraries) {
+      for (auto *c = libraries; c && c->id_session_uid; c = undo_tabs::Cursor::next(c)) {
+        if (reuse.changed.contains(c->id_session_uid)) {
+          reuse.changed.remove(c->id_session_uid);
+        }
+      }
+    }
     /* Apply the same reader-derived projection to mismatched indexed
      * runs as to aligned runs. Never mutate shared history buffers. */
     if (reuse.membership) {
@@ -431,9 +430,13 @@ void BKE_undo_tabs_verify_live(Main *main)
       /* Reuse the comparison walk as the native reader's live UID index.
        * No UID hashing for the common prefix. Absent UIDs still have to
        * pass removal and foreign-reference checks in the batch plan. */
-      reuse.start_batch_index();
+      if (!libraries) {
+        reuse.start_batch_index();
+      }
       for (const auto [uid, id] : reuse.walk.entries) {
-        reuse.index_live(uid, id);
+        if (!libraries) {
+          reuse.index_live(uid, id);
+        }
         if (index.a.matches(*id) && index.b.find(uid) &&
             (index.b.matches(*id) || id->id_type() == ID_ME || id->id_type() == ID_OB) &&
             !index.a.equal_run(index.b, uid))
@@ -442,7 +445,9 @@ void BKE_undo_tabs_verify_live(Main *main)
         }
       }
     }
-    undo_tabs::compare_restored(reuse);
+    if (!libraries) {
+      undo_tabs::compare_restored(reuse);
+    }
     Vector<uint32_t> equal;
     for (const auto &pair : reuse.changed.values()) {
       int code;

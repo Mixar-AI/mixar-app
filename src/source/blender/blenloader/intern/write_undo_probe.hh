@@ -10,6 +10,7 @@ struct Probe {
   Map<uint64_t, uint64_t> borrowed;
   MemFile *out;
   const Vector<ID *> *ids = nullptr;
+  const Vector<ID *> *linked_ids = nullptr;
   int64_t used = 0;
 
   Probe(Vector<MemFileChunk> &headers, MemFile *out) : headers(headers), out(out) {}

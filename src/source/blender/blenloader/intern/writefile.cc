@@ -1766,16 +1766,22 @@ static bool write_library_if_needed(WriteData *wd,
 }
 
 /** Keep it last of `write_*_data` functions. */
-static void write_libraries(WriteData *wd, Main *bmain)
+static void write_libraries(WriteData *wd, Main *bmain, const Vector<ID *> *linked_ids)
 {
   /* Gather IDs coming from each library. */
   MultiValueMap<Library *, ID *> linked_ids_by_library;
-  for (ID &id : MainAllIDsIterator(*bmain)) {
-    if (!ID_IS_LINKED(&id)) {
-      continue;
+  if (linked_ids) {
+    /* Same projection as the local probe. The serial oracle gathers independently. */
+    for (ID *id : *linked_ids) {
+      linked_ids_by_library.add(id->lib, id);
     }
-    BLI_assert(id.lib);
-    linked_ids_by_library.add(id.lib, &id);
+  }
+  else {
+    for (ID &id : MainAllIDsIterator(*bmain)) {
+      if (ID_IS_LINKED(&id)) {
+        linked_ids_by_library.add(id.lib, &id);
+      }
+    }
   }
 
   Set<Library *> written_libraries;
@@ -2186,7 +2192,7 @@ static bool write_file_handle(Main *mainvar,
 
   /* Write libraries about libraries and linked data-blocks. */
   if (visit_libraries) {
-    write_libraries(wd, mainvar);
+    write_libraries(wd, mainvar, gathered ? probe->linked_ids : nullptr);
   }
   phases.mark("libraries");
 
@@ -2567,10 +2573,17 @@ bool BLO_write_file(Main *mainvar,
 #include "write_undo_check.hh"
 
 bool BLO_undo_capture_live(Main *main, const MemFile *source, MemFile *out,
-                           Vector<MemFileChunk> &headers, const Vector<ID *> &ids)
+                           Vector<MemFileChunk> &headers,
+                           const Vector<ID *> &ids,
+                           const Vector<ID *> &linked_ids)
 {
-  return undo_encode::live_file(
-      main, const_cast<MemFile *>(source), out, G.fileflags | G_FILE_RECOVER_WRITE, headers, &ids);
+  return undo_encode::live_file(main,
+                                const_cast<MemFile *>(source),
+                                out,
+                                G.fileflags | G_FILE_RECOVER_WRITE,
+                                headers,
+                                &ids,
+                                &linked_ids);
 }
 
 bool BLO_undo_capture_restored(const Vector<ID *> &ids, MemFile *out)

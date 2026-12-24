@@ -7,6 +7,23 @@
 #include "undo_work_stubs.hh"
 
 namespace blender {
+struct PackedFile {
+  const void *data = nullptr;
+  const ImplicitSharingInfo *sharing_info = nullptr;
+  int size = 0;
+};
+struct Library {
+  ID id{40, 0, false, ID_LI};
+  int flag = 0, undo_runtime_tag = 0;
+  char filepath[64]{};
+  Library *archive_parent_library = nullptr;
+  PackedFile *packedfile = nullptr;
+};
+constexpr int IDTYPE_FLAGS_NO_MEMFILE_UNDO = 2, ID_RECALC_SOURCE = 256;
+constexpr int LIBRARY_FLAG_IS_ARCHIVE = 1;
+constexpr short ID_FLAG_LINKED_AND_PACKED = 16, ID_FLAG_FAKEUSER = 32;
+#define ID_IS_OVERRIDE_LIBRARY_VIRTUAL(id) ((id)->flag & 64)
+#define ID_IS_PACKED(id) (ID_IS_LINKED(id) && ((id)->flag & ID_FLAG_LINKED_AND_PACKED))
 struct Attribute {
   const char *name;
   int64_t type;

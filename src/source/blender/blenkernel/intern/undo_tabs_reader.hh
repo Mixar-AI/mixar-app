@@ -371,7 +371,7 @@ bool BKE_undo_tabs_partial_try_reuse(ID &id,
   if (reader_refusal) {
     return refuse(reader_refusal);
   }
-  if (id.id_type() == ID_SCE || id.id_type() == ID_LI) {
+  if (id.id_type() == ID_SCE || id.id_type() == ID_LI || ID_IS_LINKED(&id)) {
     return refuse("native preserve");
   }
   if (reuse.membership) {

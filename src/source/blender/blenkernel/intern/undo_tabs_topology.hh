@@ -139,8 +139,12 @@ class UndoTopology {
     FOREACH_MAIN_ID_BEGIN (bmain, id) {
       /* The same reverse-list, forward-ID order as MainAllIDsIterator.
        * gather_local_ids_to_write(undo) includes UI, globals and unused IDs. */
-      if (walk && id->id_type() != ID_LI && !ID_IS_LINKED(id)) {
+      const bool local = id->id_type() != ID_LI && !ID_IS_LINKED(id);
+      if (walk && local) {
         walk->writer_ids.append(id);
+      }
+      else if (walk && ID_IS_LINKED(id)) {
+        walk->linked_ids.append(id);
       }
       if (users) {
         users->begin(id);
@@ -162,11 +166,11 @@ class UndoTopology {
         }
       }
       const uint32_t uid = id->session_uid;
-      if (walk) {
+      if (walk && local) {
         walk->entries.push_back({uid, id});
-        if (id->id_type() == ID_OB && reinterpret_cast<Object *>(id)->mode != OB_MODE_OBJECT) {
-          walk->mode = true;
-        }
+      }
+      if (walk && id->id_type() == ID_OB && reinterpret_cast<Object *>(id)->mode != OB_MODE_OBJECT) {
+        walk->mode = true;
       }
       if (!uid || (id->flag & ID_FLAG_EMBEDDED_DATA)) {
         valid = false;
@@ -199,7 +203,7 @@ class UndoTopology {
         put(ref->session_uid);
       };
       const bool count = users && !(id->tag & ID_TAG_NO_USER_REFCOUNT) && !ID_IS_LINKED(id);
-      const bool plain = !bmain->relations &&
+      const bool plain = !bmain->relations && !ID_IS_LINKED(id) && !id->asset_data &&
                          plain_links(id, emit, count ? &users->counted : nullptr);
       if (users && (!count || !plain)) {
         /* UI and generic users need INCLUDE_UI, which must never

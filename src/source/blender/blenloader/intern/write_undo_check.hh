@@ -168,13 +168,15 @@ static bool live_file(Main *main,
                       MemFile *out,
                       int flags,
                       Vector<MemFileChunk> &headers,
-                      const Vector<ID *> *ids = nullptr)
+                      const Vector<ID *> *ids = nullptr,
+                      const Vector<ID *> *linked_ids = nullptr)
 {
   if (!BLI_thread_is_main() || probing || serial_replay || !source) {
     return false;
   }
   Probe fast(headers, out);
   fast.ids = ids;
+  fast.linked_ids = linked_ids;
   live_probe = &fast;
   probing = true;
   const bool ok = write_checked(main, source, out, flags);

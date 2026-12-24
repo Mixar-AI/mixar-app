@@ -71,7 +71,7 @@ constexpr int IDWALK_CB_LOOPBACK = 8, IDWALK_READONLY = 16, IDWALK_RET_NOP = 0;
 struct ID {
   uint32_t session_uid = 0;
   int type = ID_OB, flag = 0, tag = 0;
-  bool linked = false, properties = false, system_properties = false, override_library = false;
+  bool asset_data = false, linked = false, properties = false, system_properties = false, override_library = false;
   const char *name = "OBShared";
   ID *edge = nullptr;
   int us = 0, fake = 0, cb_flag = 0;
@@ -244,7 +244,7 @@ int main()
   objects[20].id.edge = &objects[10].id;
   calls = 0;
   miss();
-  assert(calls == 2);
+  assert(calls == 3); /* Linked IDs use the same walker as the owner map. */
   map.shared = 1;
   objects[0].id.name = "OBRenamed";
   miss();
@@ -291,7 +291,7 @@ int main()
     objects[8].id.us = 999;
     UndoUserFold users;
     UndoOwnerMap *result = projection.match(&main, nullptr, nullptr, &users);
-    assert(main_visits == int(main.ids.size()) && calls == 6);
+    assert(main_visits == int(main.ids.size()) && calls == 7);
     assert(users.other.size() == 4 && users.counted.size() == 4);
     assert(mesh.id.us == 3 && objects[0].id.us == 1 && s.id.us == 1);
     assert(objects[10].id.us == 2 && objects[8].id.us == 2);
@@ -303,6 +303,25 @@ int main()
       assert(result == &map);
       BKE_undo_owner_map_free(result);
     }
+  }
+  /* The library projection includes never-undo types, independent of reach. */
+  ID lib{uid++, ID_LI};
+  main.ids.append(&lib);
+  brush.linked = true;
+  objects[12].mode = 1;
+  UndoWalkIDs collected;
+  projection.match(&main, nullptr, &collected);
+  assert(collected.mode && collected.linked_ids.size() == 2);
+  assert(collected.linked_ids[0] == &objects[12].id && collected.linked_ids[1] == &brush);
+  assert(collected.writer_ids.size() == main.ids.size() - 3);
+  assert(collected.entries.size() == collected.writer_ids.size());
+  /* Recompute linked users from slot occurrences without promoting a link. */
+  slots[0] = slots[1] = &objects[12].id;
+  objects[12].id.tag = 1024;
+  for (int n : {2, 0, 1, 2}) {
+    mesh.totcol = n;
+    undo_tabs_fold_users(&main);
+    assert(objects[12].id.us == n && objects[12].id.tag == 1024);
   }
   objects[0].id.session_uid = 0;
   assert(!projection.match(&main) && !projection.cacheable() && map.users == 1);

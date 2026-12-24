@@ -24,7 +24,7 @@ struct Mesh {
 };
 struct Main {
   Items<Object> objects{};
-  Items<int> libraries{};
+  Items<Library> libraries{};
   MemFile file{};
 };
 struct {
@@ -37,7 +37,8 @@ struct {
 static int calls;
 static bool success;
 bool BLO_undo_capture_live(
-    Main *main, const MemFile *, MemFile *out, Vector<MemFileChunk> &, const Vector<ID *> &)
+    Main *main, const MemFile *, MemFile *out, Vector<MemFileChunk> &, const Vector<ID *> &,
+    const Vector<ID *> &)
 {
   ++calls;
   *out = main->file;
@@ -56,6 +57,7 @@ const std::vector<int> &pointer_offsets(int)
 }  // namespace undo_tabs
 struct IDTypeInfo {
   size_t struct_size = sizeof(Object);
+  int flags = 0;
 };
 const IDTypeInfo *BKE_idtype_get_info_from_idcode(short)
 {
@@ -68,6 +70,8 @@ int DNA_struct_find_index_without_alias(const SDNA *dna, const std::string &name
 }
 #include "undo_tabs_proof.hh"
 }  // namespace blender
+
+#include "undo_library_work.hh"
 
 using namespace blender;
 int main()
@@ -171,10 +175,10 @@ int main()
     check();
     assert(!reuse.ready);
     success = true;
-    int pinned_library = 1;
+    Library pinned_library;
     main.libraries = {&pinned_library, &pinned_library + 1};
     check();
-    assert(!reuse.ready && STREQ(reuse.declined, "library reader") && calls == 1);
+    assert(!reuse.ready && STREQ(reuse.declined, "library set") && calls == 1);
     main.libraries = {};
     for (const auto offset : {offsetof(FileGlobal, colorspace_scene_linear_name),
                               offsetof(FileGlobal, colorspace_scene_linear_to_xyz)})
@@ -337,6 +341,7 @@ int main()
     assert(reuse.batch_dense[32] == &absent && reuse.batch_dense[33] == &rig.id);
     assert(reuse.batch.size() == 1 && reuse.batch[0] == &sparse);
 #include "undo_witness_work.hh"
+    library_checks(h, block);
     (void)prove_selection;
   }
 }

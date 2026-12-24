@@ -167,7 +167,9 @@ bool BLO_undo_read_batch(Main &main, MemFile &file, int direction, FunctionRef<v
 
 /** Synchronous proof only. Release with BLO_undo_release_live before the source step. */
 bool BLO_undo_capture_live(Main *main, const MemFile *source, MemFile *out,
-                           Vector<MemFileChunk> &headers, const Vector<ID *> &ids);
+                           Vector<MemFileChunk> &headers,
+                           const Vector<ID *> &ids,
+                           const Vector<ID *> &linked_ids);
 /** Independent, bounded post-read runs. Caller owns out even on failure. */
 bool BLO_undo_capture_restored(const Vector<ID *> &ids, MemFile *out);
 void BLO_undo_release_live(MemFile *file, Vector<MemFileChunk> &headers);

@@ -235,6 +235,7 @@ struct ID {
   int tag = 0, us = 0, icon_id = 0;
   uint32_t session_uid;
   bool linked = false;
+  struct Library *lib = nullptr;
   int type = ID_OB;
   char name[8] = {};
   unsigned int recalc = 0, recalc_up_to_undo_push = 0;
