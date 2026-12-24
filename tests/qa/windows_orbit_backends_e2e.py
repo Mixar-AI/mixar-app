@@ -26,7 +26,7 @@ def scopes(folder):
                 values.setdefault(name, []).append(ms)
             values.setdefault("whole frame", []).append(row["ms"])
     rows = [(len(v), sorted(v)[len(v) // 2], name) for name, v in values.items()]
-    return sorted(rows, reverse=True)[:14]
+    return sorted(rows, reverse=True)
 
 
 def main():

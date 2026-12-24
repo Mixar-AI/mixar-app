@@ -46,7 +46,7 @@ namespace {
 
 constexpr int SCOPE_NAME_LEN = 96;
 constexpr int SCOPE_STACK_MAX = 16;
-constexpr int TOP_MAX = 4;
+constexpr int TOP_MAX = 16;
 constexpr int KIND_MAX = 12;
 constexpr size_t LOG_ROTATE_BYTES = 4 * 1024 * 1024;
 constexpr double DEFAULT_THRESHOLD_MS = 100.0;
@@ -331,7 +331,8 @@ void write_record(const bContext *C, double total_ms)
 {
   g_mon.records++;
 
-  char line[3072];
+  /* Allow for escaped scope names, kind counts and the optional open profile. */
+  char line[2048 + TOP_MAX * (2 * SCOPE_NAME_LEN + 128)];
   size_t len = 0;
 
   char stamp[32];

@@ -39,6 +39,7 @@
 #include "BKE_main.hh"
 #include "BKE_scene.hh"
 #include "BLI_string.hh"
+#include "BLI_string_utf8.hh"
 #include "BKE_screen.hh"
 
 #include "RNA_enum_types.hh"
@@ -2037,9 +2038,12 @@ void wm_draw_update(bContext *C)
     /* Query native visibility only for a pending draw, before binding or presenting. */
     if (wm_draw_update_test_window(C, &win) && !Mixar_window_draw_skipped(&win)) {
       PRF_frame_mark_start("Window Drawing"_ustr);
+      char stall_name[96];
       /* Sets context window+screen. */
       {
-        Mixar_StallScope scope("gpu", "acquire_window");
+        SNPRINTF_UTF8(
+            stall_name, "acquire_window/%s", WM_window_get_active_screen(&win)->id.name + 2);
+        Mixar_StallScope scope("gpu", stall_name);
         wm_window_make_drawable(wm, &win);
         wm_window_swap_buffer_acquire(&win);
       }
@@ -2051,7 +2055,9 @@ void wm_draw_update(bContext *C)
       wm_draw_update_clear_window(C, &win);
 
       {
-        Mixar_StallScope scope("gpu", "present_window");
+        SNPRINTF_UTF8(
+            stall_name, "present_window/%s", WM_window_get_active_screen(&win)->id.name + 2);
+        Mixar_StallScope scope("gpu", stall_name);
         wm_window_swap_buffer_release(&win);
       }
       PRF_frame_mark_end("Window Drawing"_ustr);

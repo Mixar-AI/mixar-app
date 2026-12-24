@@ -184,7 +184,7 @@ void capture_host(wmWindowManager *wm, wmWindow *win)
   Mixar_StallScope capture_scope("gpu", "glass_crop");
   {
     Mixar_StallScope wait_scope("gpu", "glass_writer_wait");
-    glass_sync.wait();
+    glass_sync.wait_for_access();
   }
   gpu::FrameBuffer *window_fb = GPU_framebuffer_active_get();
   int viewport[4], scissor[4];
@@ -274,7 +274,7 @@ void composite_backdrop(wmWindowManager * /*wm*/, wmWindow *win)
                               found->second.blurred : nullptr;
   if (texture != nullptr) {
     Mixar_StallScope scope("gpu", "glass_reader_wait");
-    glass_sync.wait();
+    glass_sync.wait_for_access();
   }
   const int2 size = WM_window_native_pixel_size(win);
   const GPUBlend blend = GPU_blend_get();
@@ -403,7 +403,7 @@ void wm_draw_mixar_glass_free(wmWindow *win)
   if (found == host_backdrops.end() && GPU_backend_get_type() == GPU_BACKEND_OPENGL) {
     return;
   }
-  glass_sync.wait();
+  glass_sync.drain();
   if (found != host_backdrops.end()) {
     release_backdrop(found->second);
     host_backdrops.erase(found);
