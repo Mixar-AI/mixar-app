@@ -265,7 +265,12 @@ static bool snapshot_read_viewport(GPUViewport *viewport,
     }
     GPU_texture_copy(copy, src);
     GPU_memory_barrier(GPU_BARRIER_TEXTURE_UPDATE);
-    void *data = GPU_texture_read(copy, data_format, 0);
+    /* The allocating `GPU_texture_read` writes into its buffer unchecked, so a full-frame
+     * allocation the machine cannot satisfy crashed in the conversion. Allocate here. */
+    void *data = MEM_new_uninitialized(GPU_texture_read_size_get(copy, data_format, 0), __func__);
+    if (data != nullptr) {
+      GPU_texture_read(copy, data_format, 0, data);
+    }
     GPU_texture_free(copy);
     return data;
   };

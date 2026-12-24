@@ -113,3 +113,21 @@ def test_snapshot_helper_never_raises_and_props_share_the_override():
     assert "bpy.ops.view3d.scenes_drawer_snapshot()" in SNAPSHOT
     assert "from ...core.scene_tab_snapshot import drawer_view3d_override" in PROPS
     assert "def _view3d_override" not in PROPS
+
+
+def test_read_back_never_converts_into_a_failed_allocation():
+    """4.5.10, Windows: `half_to_float_array` wrote to address 0 under
+    `GPU_texture_read` -> `snapshot_read_viewport`. The allocating read hands
+    its buffer to the backend unchecked; the snapshot allocates the full-frame
+    buffer itself and reads only into a real one, so a failed allocation is an
+    ordinary failed capture (last pixels kept, retried on the next tick)."""
+    body = THUMBS.split("static bool snapshot_read_viewport")[1].split("\n}\n")[0]
+    read_copy = body.split("auto read_copy")[1].split("};")[0]
+    assert "GPU_texture_read(copy, data_format, 0);" not in read_copy
+    alloc = read_copy.index("MEM_new_uninitialized(GPU_texture_read_size_get(copy, data_format, 0)")
+    guard = read_copy.index("if (data != nullptr) {", alloc)
+    read = read_copy.index("GPU_texture_read(copy, data_format, 0, data);", guard)
+    assert read < read_copy.index("GPU_texture_free(copy);") < read_copy.index("return data;")
+    # A null scene buffer is reported and keeps the stored card untouched.
+    failed = body.index("if (scene == nullptr) {")
+    assert body.index('snapshot_failed("scene read-back");', failed) < body.index("r_pixels.assign")
