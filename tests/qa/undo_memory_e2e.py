@@ -2,6 +2,7 @@
 """Run matched walks in separate processes so allocator history cannot cross cases."""
 
 import json
+import os
 from pathlib import Path
 import runpy
 import subprocess
@@ -35,10 +36,12 @@ def measure(count, force):
 
 def run(count):
     results = []
+    # macOS keeps freed pages in its malloc zones. Return them so growth means live memory.
+    env = {**os.environ, "MallocSpaceEfficient": "1"}
     for force in (0, 1):
         cmd = [bpy.app.binary_path, "-b", "--factory-startup", "--offline-mode",
                "--python-exit-code", "1", "-P", __file__, "--", str(count), str(force)]
-        output = subprocess.check_output(cmd, text=True)
+        output = subprocess.check_output(cmd, text=True, env=env)
         results.append(json.loads(next(row.split(" ", 1)[1] for row in output.splitlines()
                                        if row.startswith("FOOTPRINT "))))
     print("MEMORY", count, results, flush=True)
