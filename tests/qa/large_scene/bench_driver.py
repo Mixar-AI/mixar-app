@@ -217,8 +217,7 @@ class Driver:
         assert fingerprint(self.name) == self.expected, "checkpoint contents differ"
         print("Checkpoint reopened and verified", flush=True)
 
-    def sequence(self):
-        cases = self.job["cases"]
+    def ready(self):
         if self.full:
             yield from self.wait(lambda: sys.modules["bootstrap"]._ui_loading_complete,
                                  "Mixar UI registration", 60)
@@ -231,6 +230,10 @@ class Driver:
         import gpu
         self.renderer = gpu.platform.renderer_get()
         print("Renderer", self.renderer, flush=True)
+
+    def sequence(self):
+        cases = self.job["cases"]
+        yield from self.ready()
         if "open_file" in cases:
             self.begin("open_file")
             yield from self.call(open_file, self.scene, self.full)
@@ -324,4 +327,9 @@ def start(job):
     prefs.filepaths.use_auto_save_temporary_files = False
     prefs.filepaths.temporary_directory = job["tmp"]
     assert Path(bpy.app.tempdir).resolve().is_relative_to(Path(job["tmp"])), bpy.app.tempdir
-    bpy.app.timers.register(Driver(job).tick, first_interval=.1, persistent=True)
+    if "soak" in job:
+        from soak_driver import SoakDriver
+        driver = SoakDriver(job)
+    else:
+        driver = Driver(job)
+    bpy.app.timers.register(driver.tick, first_interval=.1, persistent=True)

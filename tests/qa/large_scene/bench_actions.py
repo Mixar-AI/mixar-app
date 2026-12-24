@@ -210,9 +210,8 @@ def edit(bench, case):
         raise ValueError(case)
 
 
-def scripts(bench, count):
+def scripts(bench, count, script="import bpy\nbpy.context.view_layer.objects.active.location.x += 1"):
     name, x = target().name, target().location.x
-    script = "import bpy\nbpy.context.view_layer.objects.active.location.x += 1"
     if bench.full:
         from mixar.modules.space_mixie_chat.core.executor import get_executor
         from mixar.modules.space_mixie_chat.core.main_thread_routing import archive_history

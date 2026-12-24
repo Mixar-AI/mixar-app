@@ -177,10 +177,10 @@ def jobs(args):
                     yield repeat, group, mode, cases
 
 
-def group_run(args, scene, root, group, mode, cases):
+def windowed(args, scene, root, group, mode, cases, **options):
     root.mkdir()
     job = dict(root=str(root), mode=mode, cases=cases, quick=args.quick,
-               scene=str(scene), rendered=args.rendered)
+               scene=str(scene), rendered=args.rendered, **options)
     path = root / "job.json"
     exe = args.stock if mode == "stock" else args.mixar
     command = [exe, *flags(), "-p", "10", "10", "1280", "800"]
@@ -201,6 +201,10 @@ def group_run(args, scene, root, group, mode, cases):
         finally:
             for crash in Path(tmp).glob("*.crash.txt"):
                 shutil.copyfile(crash, root / crash.name)
+
+
+def group_run(args, scene, root, group, mode, cases):
+    windowed(args, scene, root, group, mode, cases)
     rows = [json.loads(line) for line in (root / "cases.jsonl").read_text(encoding="utf-8").splitlines()]
     if [r["case"] for r in rows] != cases or not (root / "complete").is_file():
         raise ValueError(f"missing completion or cases, got {[r['case'] for r in rows]}")

@@ -52,14 +52,25 @@ def distribution(samples):
     return statistics.median(samples), sorted(samples)[math.ceil(.95 * len(samples)) - 1]
 
 
-class Meter:
+class ActionLog:
+    """Action timings and write receipts, without process queries on the UI thread."""
+
     def __init__(self, case):
         self.case = case
         self.ops = []
         self.sync = []
-        self.gaps = []
         self.files = {}
         self.landed = None
+        self.start = self.last = time.perf_counter()
+
+    def tick(self, now):
+        self.last = now
+
+
+class Meter(ActionLog):
+    def __init__(self, case):
+        super().__init__(case)
+        self.gaps = []
         self.start_rss = self.peak = rss()
         self.cpu = time.process_time()
         self.start = self.last = self.sampled = time.perf_counter()
