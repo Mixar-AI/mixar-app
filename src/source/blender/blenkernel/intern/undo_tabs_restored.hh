@@ -2,6 +2,8 @@
  * SPDX-License-Identifier: GPL-2.0-or-later */
 #pragma once
 
+#include "BLO_undo_capture_limits.hh"
+
 /* Included inside blender, after PartialState. No evidence from a failed
  * reader, an editor preload, a linked owner or a mode transition. */
 struct RestoredRuns {
@@ -70,6 +72,7 @@ struct RestoredRuns {
       }
     };
     auto file = std::make_shared<OwnedFile>();
+    undo_encode::CaptureLimit limit(reuse.observe ? reuse.scene_capacity : 0);
     if (BLO_undo_capture_restored(candidates, file.get())) {
       if (reuse.observe) {
         undo_tabs::bindings.preserve = {reuse.source_serial, step.mixar_serial, file};
@@ -81,6 +84,24 @@ struct RestoredRuns {
     timer.mark("capture_restored");
   }
 };
+
+/* The ordinary reader has already combined pending and directional flags,
+ * pose exceptions and sync. Only adjacent steps of one scene have no
+ * intervening push which could consume a different tab's component tags. */
+UndoRereadTags BKE_undo_tabs_reread_tags(const ID &id)
+{
+  const auto &reuse = g_partial.reuse;
+  if (!reuse.dictionary || reuse.mode_blocked || reuse.unpushed.contains(id.session_uid)) {
+    return UndoRereadTags::Components;
+  }
+  if (id.id_type() == ID_ME && id.recalc == ID_RECALC_SYNC_TO_EVAL &&
+      reuse.clean_meshes.contains(id.session_uid))
+  {
+    g_partial.mesh_caches.restore(id);
+    return UndoRereadTags::IdenticalMesh;
+  }
+  return reuse.adjacent ? UndoRereadTags::Directional : UndoRereadTags::Components;
+}
 
 void undo_tabs_forget_reader_output()
 {

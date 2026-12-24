@@ -41,9 +41,10 @@ static void sculpt_binding_checks(int h, auto block)
   auto saved = encode(0);
   auto compare = [&](auto fresh, bool equal) {
     Chunk a{nullptr, 69, fresh.data(), fresh.size()}, b{nullptr, 69, saved.data(), saved.size()};
-    undo_tabs::RunComparison check;
+    undo_tabs::DataPairs ids;
+    undo_tabs::RunComparison check(ids);
     const auto before = fresh;
-    assert((check.load({&a, &b}, h, {}) &&
+    assert((check.load({&a, &b}, h) &&
             check.compare([](auto &, auto) { return true; }, [] { return true; })) == equal);
     assert(fresh == before);
   };

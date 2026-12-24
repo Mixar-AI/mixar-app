@@ -62,6 +62,8 @@ constexpr int UNDO_TAB_MIN_STEPS = 8;
  * always recorded. */
 bool BKE_undo_tabs_enabled();
 bool BKE_undo_tabs_reference_reader();
+enum class UndoRereadTags { Components, Directional, IdenticalMesh };
+UndoRereadTags BKE_undo_tabs_reread_tags(const ID &id);
 /** Mandatory component tags even when an unrelated push consumed the edit tags. */
 unsigned int BKE_undo_tabs_restore_flags(const ID &id);
 void BKE_undo_tabs_tag_key_owner(Main *main, ID &id);

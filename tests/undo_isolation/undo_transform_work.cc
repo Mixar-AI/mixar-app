@@ -94,6 +94,7 @@ struct {
 
   Set<uint32_t> restore;
   UndoTabReuse reuse;
+  struct { void hold(ID &) {} } mesh_caches;
   MemFile probe{};
   Vector<MemFileChunk> headers;
   uint32_t tab = 69;

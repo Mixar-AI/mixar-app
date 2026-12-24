@@ -6,9 +6,9 @@
  * changes no membership. Resolve links only through the complete UID
  * indexes, with no address rebound. Never interpret opaque bytes as links. */
 struct MoveComparison : RunComparison {
-  const DataPairs &ids;
   bool transform = false, selection = false;
   Vector<Base *> *toggles = nullptr;
+  Base *active_base = nullptr;
   Vector<UndoWalkIDs::Recalc> &tags;
   ID &owner;
   struct Array {
@@ -18,7 +18,7 @@ struct MoveComparison : RunComparison {
   Map<uint64_t, Array> arrays;
 
   MoveComparison(const DataPairs &ids, Vector<UndoWalkIDs::Recalc> &tags, ID &owner)
-      : ids(ids), tags(tags), owner(owner)
+      : RunComparison(ids), tags(tags), owner(owner)
   {
   }
 
@@ -35,6 +35,52 @@ struct MoveComparison : RunComparison {
     return count > 0 && key && arrays.add(key, {count, &pairs});
   }
 
+  /* A first brush visit can also switch the active object. Resolve the
+   * saved Base through its paired block and the synchronized live list. */
+  bool active(const WrittenBlock &block, char *a, const char *b)
+  {
+    constexpr size_t off = offsetof(ViewLayer, basact);
+    const auto before = read_value<uint64_t>(a + off), after = read_value<uint64_t>(b + off);
+    if (data.matches(before, after)) {
+      return true;
+    }
+    if (active_base || !after || owner.id_type() != ID_SCE || block.nr != 1) {
+      return false;
+    }
+    auto &layers = reinterpret_cast<Scene *>(&owner)->view_layers;
+    ViewLayer *layer = layers.first();
+    if (!layers.is_single() || uint64_t(layer) != block.old || !BKE_view_layer_is_synced(*layer) ||
+        before != uint64_t(layer->basact))
+    {
+      return false;
+    }
+    int64_t i = &block - blocks.data();
+    for (Base &base : BKE_view_layer_object_bases_get(layer)->items_mutable()) {
+      if (++i >= blocks.size()) {
+        return false;
+      }
+      const WrittenBlock &p = blocks[i];
+      if (p.sdna != dna::sdna_struct_id_get<Base>() || p.nr != 1 || p.len != sizeof(Base) ||
+          p.old != uint64_t(&base))
+      {
+        return false;
+      }
+      if (data.matches(p.old, after)) {
+        if (read_value<uint64_t>(x.data() + p.data_at + offsetof(Base, object)) !=
+            uint64_t(base.object))
+        {
+          return false;
+        }
+        active_base = &base;
+        memcpy(a + off, &p.old, 8);
+        return true;
+      }
+    }
+    return false;
+  }
+
+#include "undo_tabs_move_arrays.hh"
+
   bool prepare(const WrittenBlock &block, int64_t at)
   {
     const auto type = block.sdna;
@@ -44,6 +90,9 @@ struct MoveComparison : RunComparison {
     for (const DerivedField f : derived_fields(*DNA_sdna_current_get(), type)) {
       if (f.bits == 0xff) {
         copy(f.offset, f.size);
+        if (f.size == sizeof(uint64_t)) {
+          handled.append(f.offset);
+        }
       }
       else {
         a[f.offset] = (a[f.offset] & ~f.bits) | (b[f.offset] & f.bits);
@@ -115,6 +164,9 @@ struct MoveComparison : RunComparison {
         }
       }
     }
+    if (toggles && type == dna::sdna_struct_id_get<ViewLayer>() && !active(block, a, b)) {
+      return false;
+    }
     if (toggles && type == dna::sdna_struct_id_get<Base>() &&
         memcmp(a + offsetof(Base, flag), b + offsetof(Base, flag), 2))
     {
@@ -146,6 +198,15 @@ struct MoveComparison : RunComparison {
       toggles->append(found);
       copy(offsetof(Base, flag), 2);
     }
+    if (owner.id_type() == ID_AC && !action_arrays(type, at)) {
+      return false;
+    }
+    if (type == dna::sdna_struct_id_get<Object>() && read_value<uint64_t>(a + offsetof(Object, mat)) &&
+        !array(at + offsetof(Object, mat),
+               read_value<decltype(Object::totcol)>(a + offsetof(Object, totcol)), ids))
+    {
+      return false;
+    }
     if (type == dna::sdna_struct_id_get<Mesh>()) {
       const auto flag = offsetof(Mesh, texspace_flag);
       if ((a[flag] & b[flag] & ME_TEXSPACE_FLAG_AUTO) != 0) {
@@ -160,10 +221,13 @@ struct MoveComparison : RunComparison {
       }
     }
     if (type == dna::sdna_struct_id_get<IDProperty>() &&
-        read_value<decltype(IDProperty::type)>(a + offsetof(IDProperty, type)) == IDP_ID &&
-        !pointer(at + offsetof(IDProperty, data) + offsetof(IDPropertyData, pointer), ids))
+        read_value<decltype(IDProperty::type)>(a + offsetof(IDProperty, type)) == IDP_ID)
     {
-      return false;
+      constexpr int off = offsetof(IDProperty, data) + offsetof(IDPropertyData, pointer);
+      if (!pointer(at + off, ids)) {
+        return false;
+      }
+      handled.append(off);
     }
     if (type == dna::sdna_struct_id_get<bNodeTree>() ||
         type == dna::sdna_struct_id_get<bNodeTreeInterfacePanel>())
@@ -180,6 +244,9 @@ struct MoveComparison : RunComparison {
       }
     }
     for (const int off : pointer_offsets(type, true)) {
+      if (handled_slot(off)) {
+        continue;
+      }
       const uint64_t key = read_value<uint64_t>(a + off);
       if (!pointer(at + off, embedded.contains(key) ? data : ids)) {
         return false;
@@ -188,40 +255,11 @@ struct MoveComparison : RunComparison {
     return true;
   }
 
-  bool compare_arrays()
-  {
-    for (const auto &block : blocks) {
-      const Array *array = arrays.lookup_ptr(block.old);
-      if (!array) {
-        /* Unknown raw arrays compare byte for byte. A recycled key
-         * could change the meaning of an unchanged pointer slot. */
-        if (!block.sdna) {
-          for (int64_t i = 0; i + 8 <= block.len; i += 8) {
-            if (data.rebound(read_value<uint64_t>(x.data() + block.data_at + i))) {
-              return false;
-            }
-          }
-        }
-        continue;
-      }
-      if (block.sdna || block.nr != 1 || block.len != int64_t(array->count) * 8) {
-        return false;
-      }
-      for (int i = 0; i < array->count; ++i) {
-        if (!pointer(block.data_at + int64_t(i) * 8, *array->pairs)) {
-          return false;
-        }
-      }
-      arrays.remove(block.old);
-    }
-    return arrays.is_empty();
-  }
-
   Set<uint64_t> embedded;
 
-  bool matches(const UndoTabReuse::Runs &runs, int h)
+  bool matches(const UndoTabReuse::Runs &runs, int h, size_t scene_ids = 0)
   {
-    if (!load(runs, h, ids) || !struct_is_id(blocks[0].sdna)) {
+    if (!load(runs, h, scene_ids) || !struct_is_id(blocks[0].sdna)) {
       return false;
     }
     for (const auto &block : blocks) {
@@ -232,6 +270,29 @@ struct MoveComparison : RunComparison {
     return compare([&](const WrittenBlock &block, int64_t at) { return prepare(block, at); },
                    [&]() { return compare_arrays(); });
   }
+
+  void report_refusal() const
+  {
+    const char *profile = std::getenv("MIXAR_UNDO_PROFILE");
+    if (!profile || !STREQ(profile, "1")) {
+      return;
+    }
+    std::string reason = "block layout or array";
+    for (const WrittenBlock &p : blocks) {
+      const int64_t stride = p.len / p.nr;
+      for (int64_t i = 0; i < p.len; i++) {
+        const int64_t at = p.data_at + i;
+        if (failed >= 0 ? failed == at : x[at] != y[at]) {
+          reason = field_name(p.sdna, stride ? i % stride : i);
+          std::fprintf(stderr, "UNDO_PROFILE move_declined type=%.2s field=%s\n",
+                       owner.name, reason.c_str());
+          return;
+        }
+      }
+    }
+    std::fprintf(stderr, "UNDO_PROFILE move_declined type=%.2s field=%s\n",
+                 owner.name, reason.c_str());
+  }
 };
 
 /* A property patch can change the lengths of the two Scene runs. Compare
@@ -240,12 +301,14 @@ struct MoveComparison : RunComparison {
 inline bool same_scene_data(Scene &scene,
                             const UndoTabReuse::Runs &runs,
                             int h,
-                            SelectionPlan &plan)
+                            SelectionPlan &plan,
+                            size_t scene_ids)
 {
   DataPairs ids;
   Vector<UndoWalkIDs::Recalc> tags;
   MoveComparison check(ids, tags, scene.id);
-  if (!check.matches(runs, h) || check.transform || check.selection || !tags.is_empty()) {
+  if (!check.matches(runs, h, scene_ids) || check.transform || check.selection || !tags.is_empty())
+  {
     return false;
   }
   plan = {};
@@ -272,7 +335,7 @@ static bool same_brush_input(UndoTabReuse &reuse, ID &id, const UndoTabReuse::Ru
   DataPairs ids;
   Vector<UndoWalkIDs::Recalc> tags;
   MoveComparison source(ids, tags, id);
-  return source.matches({runs.source, previous.find(id.session_uid)}, h);
+  return source.matches({runs.source, previous.find(id.session_uid)}, h, reuse.walk.entries.size());
 }
 
 static bool relocated_move(UndoTabReuse &reuse, uint32_t tab)
@@ -298,10 +361,13 @@ static bool relocated_move(UndoTabReuse &reuse, uint32_t tab)
       if (!index.a.matches(*id) || !target) {
         return false;
       }
-      if (!index.b.matches(*id) &&
-          (!reuse.changed.contains(uid) || !ids.add(uint64_t(id), Cursor::address(target))))
-      {
-        return false;
+      if (!index.b.matches(*id)) {
+        const auto *info = BKE_idtype_get_info_from_idcode(id->id_type());
+        if (!info || !reuse.changed.contains(uid) ||
+            !ids.add(uint64_t(id), Cursor::address(target), info->struct_size))
+        {
+          return false;
+        }
       }
     }
     if (ids.keys.is_empty()) {
@@ -319,7 +385,7 @@ static bool relocated_move(UndoTabReuse &reuse, uint32_t tab)
     ++verified;
     const auto *info = BKE_idtype_get_info_from_idcode(id->id_type());
     if (!info || id->session_uid != uid || ID_IS_LINKED(id) || id->override_library ||
-        ID_IS_OVERRIDE_LIBRARY_VIRTUAL(id) || id->id_type() == ID_IM ||
+        ID_IS_OVERRIDE_LIBRARY_VIRTUAL(id) ||
         BKE_undo_owner_map_lookup(g_partial.step_owners, uid) != tab)
     {
       return false;
@@ -341,6 +407,8 @@ static bool relocated_move(UndoTabReuse &reuse, uint32_t tab)
       case ID_WO:
       case ID_LA:
       case ID_MA:
+      case ID_AC:
+      case ID_IM:
       case ID_NT:
         break;
       default:
@@ -370,8 +438,16 @@ static bool relocated_move(UndoTabReuse &reuse, uint32_t tab)
       }
       check.toggles = &reuse.toggles;
     }
-    if (!check.matches(pair, int(x - a.buf))) {
+    if (!check.matches(pair, int(x - a.buf), uid == tab ? reuse.walk.entries.size() : 0)) {
+      check.report_refusal();
       return false;
+    }
+    if (id->id_type() == ID_IM && !check.image_source(*reuse.to, y)) {
+      check.report_refusal();
+      return false;
+    }
+    if (check.active_base) {
+      reuse.active_base = check.active_base;
     }
     if (check.selection) {
       reuse.selected.add(uid);

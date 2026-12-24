@@ -9,23 +9,50 @@ struct DataPairs {
   Map<uint64_t, uint64_t> keys;
   Set<uint64_t> targets;
 
-  bool add(uint64_t a, uint64_t b)
+  /* One bit per eight bytes, rounded outwards. Only moved ranges matter.
+   * Include both address spaces, even when just one contains the token. */
+  Map<uint64_t, uint64_t> moved;
+
+  void mark(uint64_t start, uint64_t len)
   {
-    return a && b && keys.add(a, b) && targets.add(b);
+    const uint64_t end = (start + len - 1) >> 3;
+    for (uint64_t i = start >> 3; i <= end; i = (i | 63) + 1) {
+      const uint64_t last = std::min(end, i | 63);
+      const uint64_t bits = (UINT64_MAX << (i & 63)) & (UINT64_MAX >> (63 - (last & 63)));
+      moved.lookup_or_add_default(i >> 6) |= bits;
+    }
+  }
+
+  bool add(uint64_t a, uint64_t b, uint64_t len = 0)
+  {
+    if (!a || !b || !keys.add(a, b) || !targets.add(b)) {
+      return false;
+    }
+    if (a != b && len) {
+      if (len - 1 > UINT64_MAX - std::max(a, b)) {
+        return false;
+      }
+      mark(a, len);
+      mark(b, len);
+    }
+    return true;
   }
 
   bool rebound(uint64_t key) const
   {
-    const auto *to = keys.lookup_ptr(key);
-    return to && *to != key && targets.contains(key);
+    return key && !moved.is_empty() &&
+           (moved.lookup_default(key >> 9, 0) & (uint64_t(1) << ((key >> 3) & 63)));
   }
 
   bool matches(uint64_t a, uint64_t b) const
   {
+    if (!a || !b) {
+      return a == b;
+    }
     if (const uint64_t *mapped = keys.lookup_ptr(a)) {
       return b == *mapped;
     }
-    return a == b && !targets.contains(b);
+    return a == b && !targets.contains(b) && !rebound(a);
   }
 };
 
@@ -40,16 +67,31 @@ template<typename T> static T read_value(const char *at)
  * refused move still needs the original bytes for the native reader. */
 struct RunComparison {
   DataPairs data;
+  const DataPairs &ids;
   Vector<WrittenBlock> blocks;
   std::vector<char> x, y;
+  /* Exact offsets in the current element only. A translated ID or copied
+   * reader cache already contains a target token, not a live DATA key. */
+  Vector<int> handled;
 
-  bool load(const UndoTabReuse::Runs &runs, int h, const DataPairs &ids)
+  bool handled_slot(int offset) const
   {
+    return std::find(handled.begin(), handled.end(), offset) != handled.end();
+  }
+
+  explicit RunComparison(const DataPairs &ids) : ids(ids) {}
+
+  bool load(const UndoTabReuse::Runs &runs, int h, size_t scene_ids = 0)
+  {
+    if (!runs.source || !runs.target || (h != 24 && h != 32) ||
+        runs.source->id_session_uid != runs.target->id_session_uid)
+    {
+      return false;
+    }
     const auto left = run_chunks(runs.source), right = run_chunks(runs.target);
     const IdStream a(left), b(right);
-    if (a.size != b.size || a.size < h || a.size > (8 << 20) ||
-        runs.source->id_session_uid != runs.target->id_session_uid || !parse_blocks(a, h, blocks))
-    {
+    /* Allow a Base and collection link per live ID. Keep other runs bounded. */
+    if (a.size != b.size || a.size < h || size_t(a.size) > undo_encode::run_limit(scene_ids)) {
       return false;
     }
     x.resize(a.size);
@@ -57,23 +99,35 @@ struct RunComparison {
     if (!a.read(0, x.data(), a.size) || !b.read(0, y.data(), b.size)) {
       return false;
     }
-    for (const WrittenBlock &p : blocks) {
-      const int64_t at = p.data_at - h;
-      WrittenBlock q{};
-      if (!read_block(b, h, at, q) || p.code != q.code || p.sdna != q.sdna || p.len != q.len ||
-          p.nr != q.nr || !p.old || !q.old || p.nr <= 0)
+    /* Decode the flat copies once. Only the address can differ in a header. */
+    const int64_t estimate = a.size / 80;
+    if (estimate > 1024) {
+      blocks.reserve(estimate);
+      data.keys.reserve(estimate);
+      data.targets.reserve(estimate);
+    }
+    for (int64_t at = 0; at < a.size;) {
+      WrittenBlock p{};
+      if (a.size - at < h || !decode_block(x.data() + at, a.size, h, at, p) ||
+          memcmp(x.data() + at, y.data() + at, 8) ||
+          memcmp(x.data() + at + 16, y.data() + at + 16, h - 16) || !p.old || p.nr <= 0)
       {
+        return false;
+      }
+      const uint64_t saved = read_value<uint64_t>(y.data() + at + 8);
+      if (!saved) {
         return false;
       }
       if (!at) {
         if (p.code == BLO_CODE_DATA || p.len < int64_t(sizeof(ID)) || p.nr != 1 ||
-            !ids.matches(p.old, q.old))
+            !ids.matches(p.old, saved))
         {
           return false;
         }
       }
       else if (p.code != BLO_CODE_DATA || p.old == blocks[0].old ||
-               q.old == read_value<uint64_t>(y.data() + 8) || !data.add(p.old, q.old))
+               saved == read_value<uint64_t>(y.data() + 8) ||
+               !data.add(p.old, saved, p.len ? p.len : 1))
       {
         return false;
       }
@@ -83,23 +137,30 @@ struct RunComparison {
         if (p.nr != 1 || p.len < int64_t(sizeof(ID)) ||
             !read_value<uint32_t>(x.data() + p.data_at + offsetof(ID, session_uid)) ||
             memcmp(x.data() + p.data_at + offsetof(ID, session_uid),
-                   y.data() + q.data_at + offsetof(ID, session_uid),
+                   y.data() + p.data_at + offsetof(ID, session_uid),
                    sizeof(uint32_t)))
         {
           return false;
         }
       }
-      memcpy(x.data() + at + 8, &q.old, 8);
+      memcpy(x.data() + at + 8, &saved, 8);
+      blocks.append(p);
+      at = p.data_at + p.len;
     }
     memcpy(x.data() + h + recalc_begin, y.data() + h + recalc_begin, recalc_end - recalc_begin);
     return true;
   }
 
+  int64_t failed = -1;
   bool pointer(int64_t at, const DataPairs &pairs)
   {
     const uint64_t a = read_value<uint64_t>(x.data() + at);
     const uint64_t b = read_value<uint64_t>(y.data() + at);
-    if (!pairs.matches(a, b)) {
+    if (!a && !b) {
+      return true;
+    }
+    if (!pairs.matches(a, b) || (a == b && (&pairs == &data ? ids.rebound(a) : data.rebound(a)))) {
+      failed = at;
       return false;
     }
     memcpy(x.data() + at, &b, 8);
@@ -122,11 +183,14 @@ struct RunComparison {
       }
       const auto &offsets = pointer_offsets(p.sdna);
       for (int64_t at = p.data_at; at < p.data_at + p.len; at += stride) {
+        handled.clear();
         if (!prepare(p, at)) {
           return false;
         }
         for (int offset : offsets) {
-          if (offset < 0 || offset > stride - 8 || !pointer(at + offset, data)) {
+          if (offset < 0 || offset > stride - 8 ||
+              (!handled_slot(offset) && !pointer(at + offset, data)))
+          {
             return false;
           }
         }

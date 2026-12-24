@@ -24,6 +24,7 @@
 
 #include "BLI_implicit_sharing.hh"
 #include "BLI_listbase.hh"
+#include "BLI_memarena.hh"
 
 #include "BLO_readfile.hh"
 #include "BLO_undofile.hh"
@@ -40,8 +41,40 @@ namespace blender {
 
 /* **************** support for memory-write, for undo buffers *************** */
 
+void BLO_memfile_begin_probe(MemFile *file)
+{
+  BLI_assert(file->chunks.is_empty() && !file->probe_arena);
+  file->probe_arena = BLI_memarena_new(MEM_SIZE_OPTIMAL(1 << 20), __func__);
+}
+
+void BLO_memfile_profile_step(const MemFile &file)
+{
+  size_t headers = 0, owned = 0;
+  for (const MemFileChunk &chunk : file.chunks) {
+    headers += sizeof(chunk);
+    if (!chunk.is_identical) {
+      owned += chunk.size;
+    }
+  }
+  const auto *pins = file.shared_storage;
+  const size_t tables = pins ? sizeof(*pins) +
+                                   size_t(pins->sharing_info_by_address_id.size_in_bytes()) +
+                                   size_t(pins->size_by_address_id.size_in_bytes()) :
+                               0;
+  std::fprintf(stderr,
+               "UNDO_PROFILE step_headers=%zu pin_tables=%zu owned=%zu apportioned=%zu\n",
+               headers, tables, owned, file.size - headers - owned);
+}
+
 void BLO_memfile_free(MemFile *memfile)
 {
+  if (memfile->probe_arena) {
+    /* Only serial chunks remain after detaching the dense borrowed headers.
+     * All owned probe buffers and headers have the same short lifetime. */
+    memfile->chunks.clear_no_delete();
+    BLI_memarena_free(memfile->probe_arena);
+    memfile->probe_arena = nullptr;
+  }
   while (MemFileChunk *chunk = static_cast<MemFileChunk *>(BLI_pophead(&memfile->chunks))) {
     if (chunk->is_identical == false) {
       MEM_delete(chunk->buf);
@@ -186,7 +219,9 @@ void BLO_memfile_chunk_add(MemFileWriteData *mem_data, const char *buf, size_t s
   MemFile *memfile = mem_data->written_memfile;
   MemFileChunk **compchunk_step = &mem_data->reference_current_chunk;
 
-  MemFileChunk *curchunk = MEM_new_uninitialized<MemFileChunk>("MemFileChunk");
+  MemArena *arena = memfile->probe_arena;
+  MemFileChunk *curchunk = arena ? BLI_memarena_alloc<MemFileChunk>(arena) :
+                                  MEM_new_uninitialized<MemFileChunk>("MemFileChunk");
   curchunk->size = size;
   curchunk->buf = nullptr;
   curchunk->is_identical = false;
@@ -214,7 +249,8 @@ void BLO_memfile_chunk_add(MemFileWriteData *mem_data, const char *buf, size_t s
 
   /* not equal... */
   if (curchunk->buf == nullptr) {
-    char *buf_new = MEM_new_array_uninitialized<char>(size, "Chunk buffer");
+    char *buf_new = arena ? BLI_memarena_alloc<char>(arena, size) :
+                            MEM_new_array_uninitialized<char>(size, "Chunk buffer");
     memcpy(buf_new, buf, size);
     curchunk->buf = buf_new;
     memfile->size += size;

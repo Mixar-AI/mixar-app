@@ -360,7 +360,17 @@ static void memfile_undosys_step_decode(
       /* Foreign pushes can consume this tab's directional flags. Include
        * the components of each swapped owner and embedded ID. */
       const bool reread = (id->tag & ID_TAG_UNDO_OLD_ID_REREAD_IN_PLACE) != 0;
-      const bool replaced = reread && BKE_undo_tabs_partial_active();
+      const auto policy = reread && BKE_undo_tabs_partial_active() ?
+                              BKE_undo_tabs_reread_tags(*id) :
+                              UndoRereadTags::Directional;
+      if (policy == UndoRereadTags::IdenticalMesh) {
+        /* The reader added sync solely because it swapped the original.
+         * Mesh copy-on-eval flushes geometry to every user. Remove only
+         * that synthetic bit before relations replay original tags. */
+        id->recalc &= ~ID_RECALC_SYNC_TO_EVAL;
+        continue;
+      }
+      const bool replaced = reread && policy == UndoRereadTags::Components;
       const uint sync = reread ? uint(ID_RECALC_SYNC_TO_EVAL) : 0u;
       if (replaced && id->id_type() == ID_KE) {
         BKE_undo_tabs_tag_key_owner(bmain, *id);

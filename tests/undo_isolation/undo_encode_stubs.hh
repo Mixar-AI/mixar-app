@@ -239,6 +239,8 @@ struct MemFile {
   size_t size = 0;
   MemFileSharedStorage *shared_storage = nullptr;
 };
+void BLO_memfile_begin_probe(MemFile *) {}
+void BLO_memfile_profile_step(const MemFile &) {}
 void BLO_memfile_free(MemFile *file)
 {
   if (file->shared_storage) {

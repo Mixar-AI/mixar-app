@@ -3,6 +3,8 @@
 
 #pragma once
 
+#include "BLO_undo_capture_limits.hh"
+
 /* Included by undo_tabs_partial.cc inside namespace blender. */
 namespace undo_tabs {
 #include "undo_tabs_derived.hh"
@@ -243,6 +245,44 @@ bool BKE_undo_tabs_reference_reader()
   return env && STREQ(env, "1");
 }
 
+/* Avoid fabricating geometry edits during a native read. Object mode,
+ * unchanged local identity and a complete live comparison are mandatory.
+ * The reader swaps the Mesh body back into the same ID. The evaluated
+ * copy owns its arrays independently. No edit mesh can be borrowed here.
+ * Keep even a pure sync request if it existed on either side. */
+static void undo_tabs_note_clean_meshes(UndoTabReuse &reuse)
+{
+  using namespace undo_tabs;
+  if (!reuse.ready || !reuse.aligned || reuse.membership || !reuse.adjacent) {
+    return;
+  }
+  DataPairs ids;
+  for (const auto [uid, id] : reuse.walk.entries) {
+    if (id->id_type() != ID_ME || id->recalc || id->recalc_up_to_undo_push ||
+        id->recalc_after_undo_push || id->override_library || ID_IS_OVERRIDE_LIBRARY_VIRTUAL(id) ||
+        BKE_undo_owner_map_lookup(reuse.live_map, uid) != g_partial.tab)
+    {
+      continue;
+    }
+    if (const auto *runs = reuse.changed.lookup_ptr(uid)) {
+      const char *body = id_start(*runs->target, *id, sizeof(Mesh));
+      if (!body || !id_start(*runs->source, *id, sizeof(Mesh))) {
+        continue;
+      }
+      EvaluationTags tags;
+      tags.read(body);
+      Vector<UndoWalkIDs::Recalc> embedded;
+      MoveComparison check(ids, embedded, *id);
+      if (tags.target_tags || tags.target_recalc ||
+          !check.matches(*runs, int(body - runs->target->buf)) || !embedded.is_empty())
+      {
+        continue;
+      }
+    }
+    reuse.clean_meshes.add(uid);
+  }
+}
+
 void BKE_undo_tabs_verify_live(Main *main)
 {
   auto &reuse = g_partial.reuse;
@@ -250,6 +290,7 @@ void BKE_undo_tabs_verify_live(Main *main)
     return;
   }
   if (BKE_undo_tabs_reference_reader()) {
+    reuse.adjacent = false;
     reuse.declined = "reference reader";
     return;
   }
@@ -260,13 +301,30 @@ void BKE_undo_tabs_verify_live(Main *main)
     reuse.declined = "mode step";
     return;
   }
+  if (reuse.adjacent) {
+    for (const auto [uid, id] : reuse.walk.entries) {
+      if (id->recalc_after_undo_push) {
+        reuse.unpushed.add(uid);
+      }
+    }
+  }
+  bool reader_only = false;
   const MemFileChunk *libraries = nullptr;
   if (const char *reason = undo_tabs::library_target(*main, *reuse.to, libraries)) {
+    if (!STREQ(reason, "library set")) {
+      reuse.declined = reason;
+      return;
+    }
     reuse.empty_library = main->libraries.is_empty() && reuse.walk.linked_ids.is_empty() &&
                           undo_tabs::empty_library(libraries);
+    const bool retained = undo_tabs::retained_brush(*main, reuse, libraries);
     reuse.brush = undo_tabs::brush_source(*main, reuse, libraries);
-    if (!reuse.brush && (!reuse.empty_library || !reuse.target_serial ||
-                         undo_tabs::bindings.dropped_library != reuse.target_serial))
+    /* Both saved steps can predate the sole live brush. The reader alone
+     * preserves the Scene and links, even when all local runs are stable. */
+    reader_only = retained && !reuse.brush && !libraries;
+    if (!reader_only && !reuse.brush &&
+        (!reuse.empty_library || !reuse.target_serial ||
+         undo_tabs::bindings.dropped_library != reuse.target_serial))
     {
       reuse.declined = reason;
       return;
@@ -287,7 +345,9 @@ void BKE_undo_tabs_verify_live(Main *main)
     reuse.declined = reason;
     return;
   }
-  if (const char *reason = undo_tabs::check_libraries(*main, reuse, probe, libraries)) {
+  if (const char *reason = reader_only ? nullptr :
+                                         undo_tabs::check_libraries(*main, reuse, probe, libraries))
+  {
     reuse.declined = reason;
     return;
   }
@@ -295,11 +355,25 @@ void BKE_undo_tabs_verify_live(Main *main)
   /* QA inventory exercises every owned reader callback, retaining the
    * real cursor and relocation recording needed on the following walk. */
   const char *reread = std::getenv("MIXAR_UNDO_REREAD_ALL");
+  reuse.compare_live(probe, g_partial.tab);
   if (reread && STREQ(reread, "1")) {
+    undo_tabs_note_clean_meshes(reuse);
+    /* The inventory needs only the proved UIDs during tag replay. */
+    reuse.changed = {};
+    reuse.membership.reset();
+    reuse.from = nullptr;
+    BLO_undo_release_live(&probe, g_partial.headers);
+    reuse.ready = false;
     reuse.declined = "inventory reader";
     return;
   }
-  reuse.compare_live(probe, g_partial.tab);
+  if (reader_only) {
+    undo_tabs_note_clean_meshes(reuse);
+    reuse.local_reader = reuse.ready && reuse.aligned && !reuse.membership;
+    reuse.ready = false;
+    reuse.declined = reuse.move_only;
+    return;
+  }
   if (reuse.ready) {
     /* Recalc-only differences in library runs have already been proved.
      * Keep their address keys in the indexes, never patch a placeholder. */
@@ -333,7 +407,12 @@ void BKE_undo_tabs_verify_live(Main *main)
       return;
     }
     reuse.embedded_tags = {};
+    undo_tabs_note_clean_meshes(reuse);
     if (reuse.move_only) {
+      /* Leave the missing brush and Scene to the native reader. A stable
+       * local partition still permits its ordinary identical-ID path. */
+      reuse.local_reader = reuse.brush && reuse.aligned && !reuse.membership;
+      reuse.scene_capacity = reuse.walk.entries.size();
       reuse.ready = false;
       reuse.declined = reuse.move_only;
       return;

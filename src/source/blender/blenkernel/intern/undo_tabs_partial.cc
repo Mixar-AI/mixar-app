@@ -42,6 +42,7 @@
 #include "DNA_ID.h"
 #include "DNA_fileglobal_types.h"
 #include "BLO_core_bhead.hh"
+#include "DNA_action_types.h"
 #include "DNA_anim_types.h"
 #include "DNA_asset_types.h"
 #include "DNA_attribute_types.h"
@@ -101,6 +102,7 @@
 
 #include "undo_tabs_intern.hh"
 #include "undo_tabs_reuse.hh"
+#include "undo_tabs_mesh_caches.hh"
 #include "undo_tabs_topology.hh"
 
 namespace blender {
@@ -157,6 +159,7 @@ struct PartialState {
   bool active = false;
   bool decoded = false;
   UndoTabReuse reuse;
+  undo_tabs::MeshCacheHolds mesh_caches;
   MemFile probe{};
   Vector<MemFileChunk> headers;
   /** M4: a whole-document restore, every ID re-read. */

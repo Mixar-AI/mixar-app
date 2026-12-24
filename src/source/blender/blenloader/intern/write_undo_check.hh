@@ -135,6 +135,9 @@ static bool write_checked(Main *main, MemFile *previous, MemFile *current, int f
     }
     BLO_memfile_free(&serial);
   }
+  if (success && !probing && enabled("MIXAR_UNDO_PROFILE")) {
+    BLO_memfile_profile_step(*current);
+  }
   if (verify && probing) {
     restore_future(previous, initial);
   }
@@ -174,6 +177,7 @@ static bool live_file(Main *main,
   if (!BLI_thread_is_main() || probing || serial_replay || !source) {
     return false;
   }
+  BLO_memfile_begin_probe(out);
   Probe fast(headers, out);
   fast.ids = ids;
   fast.linked_ids = linked_ids;

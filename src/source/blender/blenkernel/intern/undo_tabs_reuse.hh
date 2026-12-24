@@ -54,8 +54,12 @@ struct UndoTabReuse {
   bool relocated = false;
   const char *move_only = nullptr;
   uint64_t source_serial = 0, target_serial = 0;
-  bool brush = false, observe = false;
+  bool brush = false, observe = false, local_reader = false;
+  size_t scene_capacity = 0;
+  bool adjacent = false;
+  Set<uint32_t> unpushed, clean_meshes;
   Vector<Base *> toggles;
+  Base *active_base = nullptr;
   Set<uint32_t> selected;
   bool empty_library = false;
   Vector<UndoWalkIDs::Recalc> embedded_tags;
@@ -122,6 +126,7 @@ struct UndoTabReuse {
     const bool single = live && live->single_scene == tab && source_map->single_scene == tab &&
                         target->mixar_owners->single_scene == tab;
     int endpoints = 0;
+    bool consecutive = true;
     for (const UndoStep &step : stack.steps) {
       if (endpoints && step.mixar_mode_barrier) {
         declined = "mode or barrier";
@@ -140,6 +145,9 @@ struct UndoTabReuse {
       if (endpoints == 2) {
         break;
       }
+      if (&step != source && &step != target) {
+        consecutive = false;
+      }
       if (!step.skip && !(single && step.mixar_owners && step.mixar_owners->single_scene == tab) &&
           !undo_tabs_same_partition(step.mixar_owners, source_map) &&
           !undo_tabs_same_partition(step.mixar_owners, target->mixar_owners))
@@ -157,6 +165,7 @@ struct UndoTabReuse {
     aligned = source_matches &&
               (validated_target ? validated_target == live :
                                   undo_tabs_same_partition(target->mixar_owners, live));
+    adjacent = single && consecutive;
     source_serial = source->mixar_serial;
     target_serial = target->mixar_serial;
     dictionary = from;
@@ -250,7 +259,7 @@ struct UndoTabReuse {
                  bool metadata_only = false,
                  bool references_proven = false)
   {
-    if (!ready || (membership && membership->rebound && !references_proven) ||
+    if ((!ready && !local_reader) || (membership && membership->rebound && !references_proven) ||
         (!metadata_only && id.recalc_after_undo_push) || ID_IS_LINKED(&id) ||
         id.id_type() == ID_LI || id.id_type() == ID_SCE ||
         (!metadata_only && changed.contains(id.session_uid)) ||

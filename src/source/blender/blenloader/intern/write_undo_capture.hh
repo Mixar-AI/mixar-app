@@ -3,6 +3,8 @@
 
 #pragma once
 
+#include "../BLO_undo_capture_limits.hh"
+
 static uint64_t get_address_id_int(WriteData &wd, const void *address);
 
 namespace undo_encode {
@@ -11,7 +13,7 @@ namespace undo_encode {
 static thread_local bool checking = false;
 static thread_local bool probing = false;
 [[maybe_unused]] static thread_local MemFile *restored_file = nullptr;
-constexpr size_t restored_limit = 8u << 20;
+
 static thread_local bool serial_replay = false;
 static thread_local bool force_serial = false;
 

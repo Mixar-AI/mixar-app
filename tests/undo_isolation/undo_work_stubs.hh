@@ -40,6 +40,7 @@ template<typename T> struct Vector : std::vector<T> {
   }
 };
 template<typename T> struct Set : std::set<T> {
+  void reserve(int64_t) {}
   bool is_empty() const
   {
     return this->empty();
@@ -51,6 +52,14 @@ template<typename T> struct Set : std::set<T> {
 };
 template<typename K, typename V> struct Map {
   std::unordered_map<K, V> data;
+  void reserve(int64_t count)
+  {
+    data.reserve(count);
+  }
+  V &lookup_or_add_default(K k)
+  {
+    return data[k];
+  }
   bool contains(K k) const
   {
     return data.contains(k);
@@ -174,6 +183,11 @@ struct MemFile {
   Storage *shared_storage = nullptr;
   size_t size = 0;
 };
+inline void BLO_undo_release_live(MemFile *file, Vector<MemFileChunk> &headers)
+{
+  *file = {};
+  headers.clear();
+}
 struct UndoOwnerMap {
   uint32_t owner = 7;
   uint32_t single_scene = 0, shared = 0;

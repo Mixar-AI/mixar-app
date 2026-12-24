@@ -33,6 +33,7 @@ bNodeTree *node_tree_from_id(ID *)
   return nullptr;
 }
 }  // namespace bke
+constexpr int ID_AC = 16;
 constexpr int ID_NT = 9, ID_MA = 10, ID_LA = 12, ID_CA = 13, ID_WO = 14, ID_LS = 15;
 struct Main {
   Items<Object> objects{};
@@ -62,9 +63,11 @@ bool BKE_view_layer_is_synced(const ViewLayer &)
 }
 bool struct_is_id(int type)
 {
-  return type == 1 || type == 4;
+  return type == 1 || type == 4 || type == int(sizeof(Scene)) ||
+         type == int(sizeof(Object)) || type == int(sizeof(Mesh));
 }
 namespace undo_tabs {
+std::string field_name(int, size_t) { return {}; }
 std::vector<int> pair_offsets, link_offsets;
 const std::vector<int> &pointer_offsets(int type, bool links = false)
 {
@@ -75,6 +78,26 @@ const std::vector<int> &pointer_offsets(int type, bool links = false)
   static const std::vector<int> weak{offsetof(AssetWeakReference, asset_library_identifier),
                                      offsetof(AssetWeakReference, relative_asset_identifier)};
   static const std::vector<int> none;
+  static const std::vector<int> scene_data{offsetof(Scene, ed)}, scene_links{offsetof(Scene, camera)};
+  static const std::vector<int> active{offsetof(ViewLayer, basact)}, object{offsetof(Base, object)};
+  static const std::vector<int> property{
+      offsetof(IDProperty, data) + offsetof(IDPropertyData, pointer)};
+  static const std::vector<int> single{0}, both{0, 8};
+  if (type == dna::sdna_struct_id_get<IDProperty>()) {
+    return links ? none : property;
+  }
+  if (type == 2 || type == 11 || type == 12) {
+    return links ? none : type == 11 ? single : both;
+  }
+  if (type == int(sizeof(ViewLayer))) {
+    return links ? none : active;
+  }
+  if (type == int(sizeof(Base))) {
+    return links ? object : none;
+  }
+  if (type == int(sizeof(Scene))) {
+    return links ? scene_links : scene_data;
+  }
   if (links) {
     return type == 4 ? link_offsets : none;
   }
@@ -85,8 +108,12 @@ struct IDTypeInfo {
   size_t struct_size = sizeof(Object);
   int flags = 0;
 };
-const IDTypeInfo *BKE_idtype_get_info_from_idcode(short)
+const IDTypeInfo *BKE_idtype_get_info_from_idcode(short code)
 {
+  static IDTypeInfo scene{sizeof(Scene)}, brush{sizeof(ID), IDTYPE_FLAGS_NO_MEMFILE_UNDO};
+  if (code == ID_SCE || code == ID_BR) {
+    return code == ID_SCE ? &scene : &brush;
+  }
   static IDTypeInfo type;
   return &type;
 }
@@ -99,6 +126,8 @@ int DNA_struct_find_index_without_alias(const SDNA *dna, const std::string &name
 
 #include "undo_library_work.hh"
 #include "undo_data_pairs.hh"
+#include "undo_move_proof.hh"
+#include "undo_array_proof.hh"
 
 using namespace blender;
 int main()
@@ -167,6 +196,7 @@ int main()
       assert(got == (value & ~(PTCACHE_SIMULATION_VALID | PTCACHE_FLAG_INFO_DIRTY)));
     }
     data_pair_checks(h, block);
+    interior_checks(h, block);
     FileGlobal fg;
     auto global = block(BLO_CODE_GLOB, fg), fresh = global;
     Object rig{ID(33)};
@@ -370,6 +400,11 @@ int main()
     assert(reuse.batch.size() == 1 && reuse.batch[0] == &sparse);
 #include "undo_witness_work.hh"
     library_checks(h, block);
+    relocation_checks(h, block);
+    pointer_slot_checks(h, block);
+    array_checks(h, block);
+    clean_mesh_checks(h, block);
+    brush_gate_checks(block);
     (void)prove_selection;
   }
 }

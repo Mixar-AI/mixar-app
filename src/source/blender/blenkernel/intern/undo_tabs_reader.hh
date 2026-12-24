@@ -343,6 +343,9 @@ bool BKE_undo_tabs_partial_try_reuse(ID &id,
   auto &reuse = g_partial.reuse;
   metadata_only = false;
   auto refuse = [&](const char *why, const UndoTabReuse::Runs *pair = nullptr) {
+    if (id.id_type() == ID_ME && reuse.clean_meshes.contains(id.session_uid)) {
+      g_partial.mesh_caches.hold(id);
+    }
     /* Profile the first refusal per type. Per-ID tracing also identifies
      * different causes within the same type. */
     if (UndoProfile::enabled() &&
@@ -365,7 +368,7 @@ bool BKE_undo_tabs_partial_try_reuse(ID &id,
     }
     return false;
   };
-  if (!reuse.ready) {
+  if (!reuse.ready && !(reuse.local_reader && reuse.dictionary)) {
     return refuse(reuse.declined ? reuse.declined : "no live proof");
   }
   if (reader_refusal) {
@@ -414,6 +417,10 @@ bool BKE_undo_tabs_partial_try_reuse(ID &id,
       reuse.reused++;
       return true;
     }
+  }
+  if (reuse.clean_meshes.contains(id.session_uid)) {
+    metadata_only = reuse.try_reuse(id, g_partial.step_owners, g_partial.tab, true, true);
+    return metadata_only || refuse("ownership");
   }
   bNodeTree *tree = bke::node_tree_from_id(&id);
   const bool tree_pending = tree && tree->id.recalc_after_undo_push;

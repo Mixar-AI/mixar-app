@@ -105,7 +105,12 @@ struct MemFile {
    * without making a copy. This is faster and requires less memory.
    */
   MemFileSharedStorage *shared_storage;
+  /* Private to a synchronous live comparison. Never shared with a step. */
+  struct MemArena *probe_arena;
 };
+
+void BLO_memfile_begin_probe(MemFile *file);
+void BLO_memfile_profile_step(const MemFile &file);
 
 struct MemFileWriteData {
   MemFile *written_memfile;

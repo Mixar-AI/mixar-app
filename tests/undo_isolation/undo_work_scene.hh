@@ -7,6 +7,24 @@
 #include "undo_work_stubs.hh"
 
 namespace blender {
+struct ActionLayer {
+  void **strip_array;
+  int strip_array_num;
+};
+struct ActionStripKeyframeData {
+  void **channelbag_array;
+  int channelbag_array_num;
+  int spare[2];
+};
+struct ActionChannelbag {
+  void **group_array, **fcurve_array;
+  int group_array_num, fcurve_array_num, spare[2];
+};
+struct bAction {
+  ID id;
+  void **layer_array, **slot_array, **strip_keyframe_data_array;
+  int layer_array_num, slot_array_num, strip_keyframe_data_array_num;
+};
 struct PackedFile {
   const void *data = nullptr;
   const ImplicitSharingInfo *sharing_info = nullptr;

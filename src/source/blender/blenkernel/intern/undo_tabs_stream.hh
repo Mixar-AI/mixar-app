@@ -53,15 +53,11 @@ struct WrittenBlock {
   int64_t nr;
 };
 
-static bool read_block(const IdStream &s, int64_t header, int64_t at, WrittenBlock &b)
+/* The caller supplies one complete native header. */
+static bool decode_block(
+    const void *bytes, int64_t size, int64_t header, int64_t at, WrittenBlock &b)
 {
-  if (header != 24 && header != 32) {
-    return false;
-  }
-  uint8_t h[32];
-  if (!s.read(at, h, header)) {
-    return false;
-  }
+  const auto *h = static_cast<const uint8_t *>(bytes);
   memcpy(&b.code, h, 4);
   memcpy(&b.old, h + 8, 8);
   if (header == 32) { /* #LargeBHead8 */
@@ -78,10 +74,22 @@ static bool read_block(const IdStream &s, int64_t header, int64_t at, WrittenBlo
     b.nr = nr;
   }
   b.data_at = at + header;
-  if (b.len < 0 || b.len > s.size - b.data_at) {
+  if (b.len < 0 || b.len > size - b.data_at) {
     return false;
   }
   return true;
+}
+
+static bool read_block(const IdStream &s, int64_t header, int64_t at, WrittenBlock &b)
+{
+  if (header != 24 && header != 32) {
+    return false;
+  }
+  uint8_t h[32];
+  if (!s.read(at, h, header)) {
+    return false;
+  }
+  return decode_block(h, s.size, header, at, b);
 }
 
 inline bool parse_blocks(const IdStream &s, const int64_t header, Vector<WrittenBlock> &r_blocks)

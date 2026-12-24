@@ -219,7 +219,7 @@ static const char *check_libraries(Main &main,
 
 /* A linked brush is excluded from undo. The ordinary reader retains
  * its library when the destination predates the first Sculpt visit. */
-static bool brush_source(const Main &main, UndoTabReuse &reuse, const MemFileChunk *&suffix)
+static bool retained_brush(const Main &main, UndoTabReuse &reuse, const MemFileChunk *suffix)
 {
   if (suffix || !main.libraries.is_single() || reuse.walk.linked_ids.size() != 1 ||
       !reuse.source_serial || !reuse.target_serial || !reuse.aligned ||
@@ -232,6 +232,11 @@ static bool brush_source(const Main &main, UndoTabReuse &reuse, const MemFileChu
   const auto *lib = main.libraries.first();
   return id->id_type() == ID_BR && type && (type->flags & IDTYPE_FLAGS_NO_MEMFILE_UNDO) &&
          id->lib == lib && !lib->packedfile && !lib->archive_parent_library &&
-         !(lib->flag & (LIBRARY_FLAG_IS_ARCHIVE | LIBRARY_FLAG_IS_EXTERNAL)) &&
-         !library_target(main, *reuse.dictionary, suffix) && suffix;
+         !(lib->flag & (LIBRARY_FLAG_IS_ARCHIVE | LIBRARY_FLAG_IS_EXTERNAL));
+}
+
+static bool brush_source(const Main &main, UndoTabReuse &reuse, const MemFileChunk *&suffix)
+{
+  return retained_brush(main, reuse, suffix) && !library_target(main, *reuse.dictionary, suffix) &&
+         suffix;
 }

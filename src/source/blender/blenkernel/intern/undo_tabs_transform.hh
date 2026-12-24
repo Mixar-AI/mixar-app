@@ -4,7 +4,6 @@
 
 #pragma once
 
-/* Private implementation of undo_tabs_partial.cc. */
 #include "undo_tabs_translation.hh"
 #include "undo_tabs_selection.hh"
 #include "undo_tabs_properties.hh"
@@ -16,7 +15,6 @@
 #include "undo_tabs_plan.hh"
 
 namespace blender::undo_tabs {
-
 static const char *plan_translation(Main &main, UndoTabReuse &reuse, TransformPlan &plan)
 {
   if (!reuse.ready || (reuse.membership && !reuse.relocated)) {
@@ -112,6 +110,9 @@ static const char *plan_translation(Main &main, UndoTabReuse &reuse, TransformPl
         plan.scene_run = true;
         plan.selection.read(y);
         plan.selection.toggle = std::move(reuse.toggles);
+        if (reuse.active_base) {
+          plan.selection.active.append({scene.view_layers.first(), reuse.active_base});
+        }
         ++plan.kept;
         continue;
       }
@@ -195,7 +196,8 @@ static const char *plan_translation(Main &main, UndoTabReuse &reuse, TransformPl
       int type = 0;
       int64_t offset = -1;
       if (const char *why = prove_selection(scene, *runs, plan.selection, &type, &offset);
-          why && !same_scene_data(scene, *runs, int(header), plan.selection))
+          why && !same_scene_data(
+                     scene, *runs, int(header), plan.selection, reuse.walk.entries.size()))
       {
         return offset < 0 ?
                    why :
@@ -425,7 +427,7 @@ bool BKE_undo_tabs_try_translation(Main *bmain, UndoStep *target, const bool is_
   auto tag = [&](ID &id,
                  const undo_tabs::EvaluationTags &tags,
                  unsigned int flags,
-                 bool embedded = false) {
+                 bool tags_only = false) {
     if (property_ids.contains(&id) || (plan.render.changed && id.id_type() == ID_SCE)) {
       flags |= id.recalc_after_undo_push;
       flags |= ID_RECALC_SYNC_TO_EVAL | ID_RECALC_PARAMETERS;
@@ -446,10 +448,9 @@ bool BKE_undo_tabs_try_translation(Main *bmain, UndoStep *target, const bool is_
       DEG_id_tag_update_ex(bmain, &id, flags);
       id.recalc_after_undo_push = 0;
     }
-    if (embedded) {
-      return;
+    if (!tags_only) {
+      g_walk_restored.record(id.session_uid, {target->mixar_serial, g_partial.tab, id.name});
     }
-    g_walk_restored.record(id.session_uid, {target->mixar_serial, g_partial.tab, id.name});
   };
   for (const auto &move : plan.moves) {
     unsigned int flags = move.transform ? (ID_RECALC_TRANSFORM | ID_RECALC_SYNC_TO_EVAL) : 0;
@@ -465,7 +466,8 @@ bool BKE_undo_tabs_try_translation(Main *bmain, UndoStep *target, const bool is_
     tag(move.object->id, move, flags);
   }
   for (const auto &item : plan.recalc) {
-    tag(*item.id, item, item.id->recalc_after_undo_push);
+    /* Relocation leaves these values and their previous attribution intact. */
+    tag(*item.id, item, item.id->recalc_after_undo_push, reuse.relocated);
   }
   for (const auto &tree : plan.values.trees) {
     tag(tree.tree->id, tree, BKE_undo_tabs_restore_flags(tree.tree->id), true);
