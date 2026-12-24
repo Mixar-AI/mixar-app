@@ -314,6 +314,7 @@ static void ed_undo_step_pre(bContext *C,
     timing.mark("pre_callbacks");
     wm->op_undo_depth--;
   }
+  BKE_undo_tabs_begin_walk();
 }
 
 /**
@@ -486,6 +487,26 @@ static void ed_undo_step_post(bContext *C,
   }
 }
 
+/* The caller has run pre handlers. An exhausted walk still completes the pair. */
+static wmOperatorStatus ed_undo_document_finish(bContext *C,
+                                                wmWindowManager *wm,
+                                                eUndoStepDir dir,
+                                                ReportList *reports,
+                                                UndoStep *target,
+                                                bool use_skip)
+{
+  bool failed = false;
+  if (target && (use_skip || !target->skip)) {
+    BKE_undosys_step_load_data_ex(wm->runtime->undo_stack, C, target, nullptr, use_skip, &failed);
+  }
+  ed_undo_step_post(C, wm, dir, reports);
+  if (failed) {
+    BKE_report(reports, RPT_WARNING, "Could not restore the undo step");
+    return OPERATOR_CANCELLED;
+  }
+  return OPERATOR_FINISHED;
+}
+
 /**
  * Undo or redo one step from current active one.
  * May undo or redo several steps at once only if the target step is a 'skipped' one.
@@ -509,12 +530,11 @@ static wmOperatorStatus ed_undo_step_direction(bContext *C,
   UndoProfile timing;
   const uint32_t tab = per_tab ? ed_undo_window_tab(C) : UNDO_TAB_DOCUMENT;
   if (tab != UNDO_TAB_DOCUMENT) {
-    /* Every refusal is decided before the pre step (review 2026-10-01, R3): a
-     * refused press kills no job and runs no handler. Nothing is restored, so
-     * the post handlers do not run either: the chat module's undo_post bumps
-     * the DOCUMENT epoch when the last walk was document-wide, which a refusal
-     * after an Undo Whole Document would have reported, revoking the in-flight
-     * commits of every other tab (review of #1746). */
+    /* Direction, name and index must pair every pre with post. A late refusal
+     * must never inherit Undo Whole Document and revoke other tabs' commits.
+     * Pre resets the result without marking divergence. With nothing restored,
+     * discard snapshots and skip epoch, history and rejection updates. A
+     * committed preload is a real tab walk even when the requested step fails. */
     std::string reason;
     eReportType type = RPT_INFO;
     if (ed_undo_tab_walk_refused(C, wm, tab, step, &reason, &type)) {
@@ -528,6 +548,7 @@ static wmOperatorStatus ed_undo_step_direction(bContext *C,
                         BKE_undosys_tab_step_undo(wm->runtime->undo_stack, C, tab, &reason) :
                         BKE_undosys_tab_step_redo(wm->runtime->undo_stack, C, tab, &reason);
     timing.mark("walk_inclusive");
+    ed_undo_step_post(C, wm, step, reports);
     if (!ok) {
       ed_undo_tab_report_refusal(C, reports, step, reason, RPT_INFO);
       return OPERATOR_CANCELLED;
@@ -535,16 +556,10 @@ static wmOperatorStatus ed_undo_step_direction(bContext *C,
   }
   else {
     ed_undo_step_pre(C, wm, step, reports);
-    const bool ok = step == STEP_UNDO ? BKE_undosys_step_undo(wm->runtime->undo_stack, C) :
-                                       BKE_undosys_step_redo(wm->runtime->undo_stack, C);
-    if (!ok) {
-      BKE_report(reports, RPT_WARNING, "Could not restore the undo step");
-      return OPERATOR_CANCELLED;
-    }
+    UndoStep *active = wm->runtime->undo_stack->step_active;
+    UndoStep *target = active ? (step == STEP_UNDO ? active->prev : active->next) : nullptr;
+    return ed_undo_document_finish(C, wm, step, reports, target, true);
   }
-
-  ed_undo_step_post(C, wm, step, reports);
-
   return OPERATOR_FINISHED;
 }
 
@@ -588,11 +603,12 @@ static int ed_undo_step_by_name(bContext *C, const char *undo_name, ReportList *
       return OPERATOR_CANCELLED;
     }
     ed_undo_step_pre(C, wm, STEP_UNDO, reports);
-    if (!BKE_undosys_tab_step_undo(ustack, C, tab, &reason)) {
+    const bool ok = BKE_undosys_tab_step_undo(ustack, C, tab, &reason);
+    ed_undo_step_post(C, wm, STEP_UNDO, reports);
+    if (!ok) {
       ed_undo_tab_report_refusal(C, reports, STEP_UNDO, reason, RPT_INFO);
       return OPERATOR_CANCELLED;
     }
-    ed_undo_step_post(C, wm, STEP_UNDO, reports);
     return OPERATOR_FINISHED;
   }
 
@@ -623,14 +639,7 @@ static int ed_undo_step_by_name(bContext *C, const char *undo_name, ReportList *
 
   ed_undo_step_pre(C, wm, undo_dir, reports);
 
-  if (!BKE_undosys_step_load_data_ex(wm->runtime->undo_stack, C, undo_step_target, nullptr, true)) {
-    BKE_report(reports, RPT_WARNING, "Could not restore the undo step");
-    return OPERATOR_CANCELLED;
-  }
-
-  ed_undo_step_post(C, wm, undo_dir, reports);
-
-  return OPERATOR_FINISHED;
+  return ed_undo_document_finish(C, wm, undo_dir, reports, undo_step_target, true);
 }
 
 /**
@@ -666,17 +675,14 @@ static int ed_undo_step_by_index(bContext *C, const int undo_index, ReportList *
       }
       ed_undo_step_pre(C, wm, undo_dir, reports);
       const bool ok = BKE_undosys_tab_step_load(ustack, C, tab, target, &reason);
+      const bool moved = BKE_undosys_tab_cursor(ustack, tab) != cursor;
+      ed_undo_step_post(C, wm, undo_dir, reports);
       if (!ok) {
         BKE_report(reports, RPT_INFO, reason.c_str());
-        /* The jump walks one tagged step at a time: a refusal part way leaves the
-         * tab moved, and the post handlers (chat guard, epoch, live-state repair)
-         * must see that walk (review 2026-10-01). Refused at the first step:
-         * nothing changed, no post handlers (see ed_undo_step_direction). */
-        if (BKE_undosys_tab_cursor(ustack, tab) == cursor) {
+        if (!moved) {
           return OPERATOR_CANCELLED;
         }
       }
-      ed_undo_step_post(C, wm, undo_dir, reports);
       return OPERATOR_FINISHED;
     }
   }
@@ -695,14 +701,10 @@ static int ed_undo_step_by_index(bContext *C, const int undo_index, ReportList *
 
   ed_undo_step_pre(C, wm, undo_dir, reports);
 
-  if (!BKE_undosys_step_load_from_index(wm->runtime->undo_stack, C, undo_index)) {
-    BKE_report(reports, RPT_WARNING, "Could not restore the undo step");
-    return OPERATOR_CANCELLED;
-  }
-
-  ed_undo_step_post(C, wm, undo_dir, reports);
-
-  return OPERATOR_FINISHED;
+  UndoStack *ustack = wm->runtime->undo_stack;
+  UndoStep *target = static_cast<UndoStep *>(BLI_findlink(&ustack->steps, undo_index));
+  return ed_undo_document_finish(
+      C, wm, undo_dir, reports, target == ustack->step_active ? nullptr : target, false);
 }
 
 static bool ed_undo_grouped_check_by_name(const UndoStack *ustack, const char *str)

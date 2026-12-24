@@ -396,24 +396,24 @@ def run_m5_probes() -> None:
             bpy.ops.ed.redo()
     win().scene = tab("C")
 
-    # P22 (review of #1746): a refused per-tab walk fires no undo_post / redo_post
-    # handler. The chat module's undo_post bumps the DOCUMENT epoch when the
-    # last walk was document-wide; a refusal after an Undo Whole Document would
-    # have reported that and revoked every other tab's in-flight commit.
-    counts = {"undo": 0, "redo": 0}
+    with _override_window():
+        bpy.ops.ed.undo_whole_document()
+        bpy.ops.ed.redo()
+    # P22: only a late refusal pairs pre with a no-restore post.
+    events = []
 
-    def _p22_undo_post(_scene):
-        counts["undo"] += 1
+    def before(_scene):
+        events.append("pre")
 
-    def _p22_redo_post(_scene):
-        counts["redo"] += 1
-    bpy.app.handlers.undo_post.append(_p22_undo_post)
-    bpy.app.handlers.redo_post.append(_p22_redo_post)
+    def after(_scene):
+        wm = bpy.context.window_manager
+        events.append((wm.mixar_last_undo_document, wm.mixar_last_undo_restored))
+
+    hooks = ((bpy.app.handlers.undo_pre, before), (bpy.app.handlers.undo_post, after),
+             (bpy.app.handlers.redo_pre, before), (bpy.app.handlers.redo_post, after))
+    for callbacks, fn in hooks:
+        callbacks.append(fn)
     try:
-        with _override_window():
-            bpy.ops.ed.undo_whole_document()          # the last walk is document-wide
-            bpy.ops.ed.redo()
-        counts["undo"] = counts["redo"] = 0
         if "B" in TABS:
             tab("B").collection.objects.link(tab("A").objects["A_p17"])
             show("A")
@@ -424,10 +424,9 @@ def run_m5_probes() -> None:
             tab("B").objects["A_p17"].location.y += 1.0     # and B changes it after A
             push("B · moves shared A_p17 (p22)")
             show("A")
-            probe("P22a a refused per-tab undo (shared, changed by A then by B) runs no undo_post handler",
-                  lambda: press("undo"),
+            probe("P22a shared edit conflict fails preflight", lambda: press("undo"),
                   expect_document={}, expect_isolation={"undo_result": "CANCELLED"})
-            check("M5 P22a no undo_post fired on the refusal", counts["undo"] == 0, f"{counts}")
+            check("M5 P22a preflight rejects before handlers", not events, str(events))
             tab("B").collection.objects.unlink(tab("A").objects["A_p17"])
             push("A · p22 unshared")
         show("C")
@@ -436,17 +435,14 @@ def run_m5_probes() -> None:
         if other is not None:
             with _override_window():
                 r = bpy.ops.ed.undo_history(item=other["index"])
-            check("M5 P22b a refused history jump (another tab's step) runs no handler",
-                  "CANCELLED" in r and counts["undo"] == 0 and counts["redo"] == 0, f"{r} {counts}")
+            check("M5 P22b a foreign history step restores nothing",
+                  "CANCELLED" in r and events in ([], ["pre", (False, False)]), f"{r} {events}")
     finally:
-        bpy.app.handlers.undo_post.remove(_p22_undo_post)
-        bpy.app.handlers.redo_post.remove(_p22_redo_post)
+        for callbacks, fn in hooks:
+            callbacks.remove(fn)
 
-    # P23 (review 2026-10-02): a datablock two tabs share is kept as it is when
-    # the pressing tab did not change it since the step (the HDRI image a new
-    # tab's world copy shares with its source tab used to refuse undo in both
-    # tabs for good). Another tab's change to it is kept; this tab's own change
-    # to it still refuses (a restore would have to revert it under the other).
+    # P23: preserve another tab's edits to a shared HDRI. Refuse a conflicting
+    # restore that would undo the other tab's work.
     if "B" in TABS:
         img = bpy.data.images.new("P23_hdri", 8, 8, float_buffer=True)
 

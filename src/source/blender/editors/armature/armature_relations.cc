@@ -302,14 +302,16 @@ static void joined_armature_fix_links(Main *bmain,
                                       Object *srcArm,
                                       bPoseChannel *pchan,
                                       EditBone *curbone,
-                                      Span<Object *> owners)
+                                      Span<Object *> owners,
+                                      const bke::JoinObjectUnlink &batch)
 {
   bPose *pose;
 
   /* Important: Ensure that no hierarchy cycles are created with this operation. See #154651. */
   Set<Object *> skip_reparenting;
   Object *ob_iter = tarArm;
-  while (ob_iter) {
+  /* Deferred unlink cuts the parent chain at the first removed ancestor. */
+  while (ob_iter && !batch.removed(ob_iter)) {
     skip_reparenting.add(ob_iter);
     ob_iter = ob_iter->parent;
   }
@@ -548,7 +550,8 @@ wmOperatorStatus ED_armature_join_objects_exec(bContext *C, wmOperator *op)
         }
 
         /* Fix Constraints and Other Links to this Bone and Armature */
-        joined_armature_fix_links(bmain, ob_active, ob_iter, pchan, curbone, owners);
+        joined_armature_fix_links(
+            bmain, ob_active, ob_iter, pchan, curbone, owners, unlink_batch);
 
         /* Rename pchan */
         STRNCPY_UTF8(pchan->name, curbone->name);

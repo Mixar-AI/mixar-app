@@ -85,6 +85,12 @@ struct MixarTree {
   bool synced = false, simple = true, sliced = false, layout = false;
   bool selection_redraw = false;
   int min_width = 0, first = 0, end = 0, top = 0, unit = 0, unit_x = 0, indent = 0;
+
+  void invalidate_layout()
+  {
+    layout = false;
+    sliced = false;
+  }
 };
 
 bool mixar_uses_newid(const SpaceOutliner &space);

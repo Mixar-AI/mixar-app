@@ -235,7 +235,7 @@ Key mechanics:
 **File:** `core/undo_guard.py`. Blender's undo system rolls back scene properties — including `mixie_chat_messages`. Without intervention, every undo erases chat. The guard installs four `@persistent` handlers:
 
 - `undo_pre` / `redo_pre` → `_snapshot_all_scenes()` deep-copies every scene's chat collection.
-- `undo_post` / `redo_post` → `_restore_all_scenes()` writes them back. K4 fix wraps this in `try/finally` so `_saved_messages` always clears, even on restore failure.
+- `undo_post` / `redo_post` → `_finish_walk()` clears the saved snapshots before applying them. If `mixar_last_undo_restored` is false, it skips transcript writes, run repair and the all-tabs warning. A committed preload counts as a restore.
 
 Snapshot covers everything: `sender`, `text`, `bubble_id`, all loader fields, content/ephemeral, attachments, todo_items, action_items, image_items.
 
@@ -296,7 +296,7 @@ The desktop end of the agent's `engine_*` tools (backend `tools/domains/engine.p
 | Why did Blender just segfault? | render guard in `main_thread_executor.py`, or sandbox bypass in `executor.py` |
 | Why did the agent stop responding mid-turn? | `turn_events.py` / `socket_connection.py` (replay availability, connection state) |
 | Why am I getting auth errors on long sessions? | `jsonrpc_auth.py` K5 shared refresh; check both channels hold the same token |
-| Why did the chat disappear after undo? | `undo_guard.py` snapshot/restore + K4 try/finally |
+| Why did the chat disappear after undo? | `undo_guard.py` snapshot keys, `_finish_walk()` and `_restore_all_scenes()` |
 | Why did loading a new `.blend` break the agent? | `file_handlers.py` load_pre cleanup + K6 exception-safety |
 | Why is the plugin using 15% CPU at idle? | `animation_manager.py` + `queue_processor.py` K2 scene iteration |
 | Why didn't my script run? | First check sandbox in `executor.py` + `sandbox_validator.py`; then check session state in `session.py`; then check the render guard. |

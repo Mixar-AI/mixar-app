@@ -1105,7 +1105,13 @@ static PyObject *bpy_batch_remove(PyObject *self, PyObject *args, PyObject *kwds
   Vector<Scene *> scenes;
   for (ID *id : ids_to_delete) {
     if (id->id_type() == ID_SCE) {
-      scenes.append(reinterpret_cast<Scene *>(id));
+      Scene *scene = reinterpret_cast<Scene *>(id);
+      /* Switching away joins scene jobs. Render handlers may be waiting for the GIL. */
+      if (wm && WM_jobs_has_running(wm, scene, WM_JOB_TYPE_RENDER)) {
+        PyErr_SetString(PyExc_RuntimeError, "Cannot remove a scene while it is rendering");
+        return nullptr;
+      }
+      scenes.append(scene);
     }
     if (baking) {
       const LightProbe *probe = nullptr;

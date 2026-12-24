@@ -59,7 +59,8 @@ static bool env_disables_per_tab_undo()
 
 static bool g_enabled = !env_disables_per_tab_undo();
 static bool g_live_diverged = false;
-static bool g_last_walk_document = false;
+enum class UndoWalkResult { NoRestore, Tab, Document };
+static UndoWalkResult g_last_walk = UndoWalkResult::NoRestore;
 
 bool BKE_undo_tabs_enabled()
 {
@@ -83,20 +84,30 @@ void BKE_undo_tabs_set_enabled(const bool enabled)
   }
 }
 
+void BKE_undo_tabs_begin_walk()
+{
+  g_last_walk = UndoWalkResult::NoRestore;
+}
+
+bool BKE_undo_tabs_last_walk_restored()
+{
+  return g_last_walk != UndoWalkResult::NoRestore;
+}
+
 void BKE_undo_tabs_note_tab_walk()
 {
   g_live_diverged = true;
-  g_last_walk_document = false;
+  g_last_walk = UndoWalkResult::Tab;
 }
 
 void BKE_undo_tabs_note_document_walk()
 {
-  g_last_walk_document = true;
+  g_last_walk = UndoWalkResult::Document;
 }
 
 bool BKE_undo_tabs_last_walk_was_document()
 {
-  return g_last_walk_document;
+  return g_last_walk == UndoWalkResult::Document;
 }
 
 void BKE_undo_tabs_note_push()
@@ -109,12 +120,8 @@ bool BKE_undo_tabs_live_diverged()
   return g_live_diverged;
 }
 
-/* A `bpy.props` StringProperty on the Scene (the chat module's
- * `mixie_session_id`) lives in `id.system_properties` (Blender 4.3+); a raw
- * custom property (`scene["…"] = …`, what the headless lab writes and what the
- * backend's workspace script stamps) in `id.properties`. Read both: M5's
- * seven-tab soak found the lane mapping dead in the app because only the
- * second store was read. */
+/* A `bpy.props` StringProperty lives in `id.system_properties` (Blender 4.3+).
+ * Raw workspace and lab tags live in `id.properties`. Lane mapping needs both. */
 static const char *scene_string_prop(const Scene *scene, const char *name)
 {
   if (scene == nullptr) {
@@ -340,17 +347,10 @@ uint32_t BKE_undo_tabs_push_override_set(const uint32_t tab_uid)
 /* -------------------------------------------------------------------- */
 /** \name Attribution by reach (the invariant test, 2026-10-02)
  *
- * A step belongs to the tab whose data it changed. A step that changes which
- * tabs reach a datablock (an object linked into another tab: Engine Mode's Link
- * to Scene, an outliner drag, Linked Copy; an object unlinked from one of two
- * tabs) changed the collections of the tab that gained or lost it, whatever
- * window it was pushed from. With the step filed under the window's tab, the
- * receiving tab's walk restored its collection from a memfile that predates the
- * link while its mode steps kept it, and the pushing tab's undo had nothing of
- * its own to take back. The reach is compared with the owner map of the live
- * document right before the push (refreshed after every push and every walk,
- * never the previous step's map: after a tab walked back that map is not the
- * live document).
+ * Credit a link or unlink to the tab whose collection gained or lost the
+ * datablock, regardless of the pushing window. Compare against live ownership
+ * refreshed after each push and walk. A previous step's map may predate a
+ * tab walk and leave its collection out of sync with its mode steps.
  * \{ */
 
 static UndoOwnerMap *g_live_owners = nullptr;

@@ -419,7 +419,13 @@ void apply(Depsgraph &g, Snapshot &now, const Plan &plan)
   const int retained = g.id_nodes.size();
   if (plan.empty()) {
     /* Even with no edge edits restore_node reset enabled bits. */
-    g.time_source->work.visibility_stable = false;
+    auto &work = g.time_source->work;
+    work.visibility_stable = false;
+    /* Restored components may now expose pending parents. A reseed already
+     * collects them from the operation flags on the next flush. */
+    if (!work.reseed) {
+      work.wake();
+    }
     const double begin = BLI_time_now_seconds();
     nodes.validate_copies();
     now.cow_ms = (BLI_time_now_seconds() - begin) * 1000;

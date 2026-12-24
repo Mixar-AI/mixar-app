@@ -2719,8 +2719,11 @@ void BlendWriter::write_raw(size_t size_in_bytes, const void *data)
   writedata(this->wd, BLO_CODE_DATA, size_in_bytes, data);
 }
 
-static size_t checked_array_size(WriteData *wd, int64_t count, size_t stride)
+static size_t checked_array_size(WriteData *wd, int64_t count, size_t stride, const void *data)
 {
+  if (!data) {
+    return 0;
+  }
   if (count < 0 || uint64_t(count) > std::min<uint64_t>(INT64_MAX, SIZE_MAX) / stride) {
     wd->validation_data.critical_error = true;
     return 0;
@@ -2730,7 +2733,7 @@ static size_t checked_array_size(WriteData *wd, int64_t count, size_t stride)
 
 void BlendWriter::write_char_array(int64_t num, const char *data)
 {
-  this->write_raw(checked_array_size(this->wd, num, sizeof(char)), data);
+  this->write_raw(checked_array_size(this->wd, num, sizeof(char), data), data);
 }
 
 /* Only the typed numeric array calls opt in. Struct, pointer, nested and
@@ -2749,53 +2752,54 @@ static void write_numeric_array(WriteData *wd, const size_t bytes, const void *d
 
 void BlendWriter::write_int8_array(int64_t num, const int8_t *data)
 {
-  write_numeric_array(this->wd, checked_array_size(this->wd, num, sizeof(int8_t)), data);
+  write_numeric_array(this->wd, checked_array_size(this->wd, num, sizeof(int8_t), data), data);
 }
 
 void BlendWriter::write_int16_array(int64_t num, const int16_t *data)
 {
-  write_numeric_array(this->wd, checked_array_size(this->wd, num, sizeof(int16_t)), data);
+  write_numeric_array(this->wd, checked_array_size(this->wd, num, sizeof(int16_t), data), data);
 }
 
 void BlendWriter::write_uint8_array(int64_t num, const uint8_t *data)
 {
-  write_numeric_array(this->wd, checked_array_size(this->wd, num, sizeof(uint8_t)), data);
+  write_numeric_array(this->wd, checked_array_size(this->wd, num, sizeof(uint8_t), data), data);
 }
 
 void BlendWriter::write_int32_array(int64_t num, const int32_t *data)
 {
-  write_numeric_array(this->wd, checked_array_size(this->wd, num, sizeof(int32_t)), data);
+  write_numeric_array(this->wd, checked_array_size(this->wd, num, sizeof(int32_t), data), data);
 }
 
 void BlendWriter::write_uint32_array(int64_t num, const uint32_t *data)
 {
-  write_numeric_array(this->wd, checked_array_size(this->wd, num, sizeof(uint32_t)), data);
+  write_numeric_array(this->wd, checked_array_size(this->wd, num, sizeof(uint32_t), data), data);
 }
 
 void BlendWriter::write_float_array(int64_t num, const float *data)
 {
-  write_numeric_array(this->wd, checked_array_size(this->wd, num, sizeof(float)), data);
+  write_numeric_array(this->wd, checked_array_size(this->wd, num, sizeof(float), data), data);
 }
 
 void BlendWriter::write_double_array(int64_t num, const double *data)
 {
-  write_numeric_array(this->wd, checked_array_size(this->wd, num, sizeof(double)), data);
+  write_numeric_array(this->wd, checked_array_size(this->wd, num, sizeof(double), data), data);
 }
 
 void BlendWriter::write_float3_array(int64_t num, const float *data)
 {
-  write_numeric_array(this->wd, checked_array_size(this->wd, num, sizeof(float[3])), data);
+  write_numeric_array(this->wd, checked_array_size(this->wd, num, sizeof(float[3]), data), data);
 }
 
 void BlendWriter::write_pointer_array(int64_t num, const void *data_ptr)
 {
-  if (!checked_array_size(this->wd, num, sizeof(void *))) {
+  const size_t bytes = checked_array_size(this->wd, num, sizeof(void *), data_ptr);
+  if (!bytes) {
     return;
   }
   if (this->wd->ww && this->wd->ww->remap) {
     SnapshotRemap &plan = *this->wd->ww->remap;
     plan.pointer_array = true;
-    writedata(this->wd, BLO_CODE_DATA, checked_array_size(this->wd, num, sizeof(void *)), data_ptr);
+    writedata(this->wd, BLO_CODE_DATA, bytes, data_ptr);
     plan.pointer_array = false;
     return;
   }

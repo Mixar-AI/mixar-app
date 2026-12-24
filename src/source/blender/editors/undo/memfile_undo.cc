@@ -30,6 +30,7 @@
 #include "BKE_main.hh"
 #include "BKE_node.hh"
 #include "BKE_preview_image.hh"
+#include "BKE_report.hh"
 #include "BKE_scene.hh"
 #include "BKE_scene_runtime.hh"
 #include "BKE_undo_system.hh"
@@ -79,7 +80,7 @@ static bool memfile_undosys_poll(bContext *C)
   return true;
 }
 
-static bool memfile_undosys_step_encode(bContext * /*C*/, Main *bmain, UndoStep *us_p)
+static bool memfile_undosys_step_encode(bContext *C, Main *bmain, UndoStep *us_p)
 {
   MemFileUndoStep *us = reinterpret_cast<MemFileUndoStep *>(us_p);
 
@@ -102,6 +103,7 @@ static bool memfile_undosys_step_encode(bContext * /*C*/, Main *bmain, UndoStep 
     bmain->is_memfile_undo_written = false;
     bmain->use_memfile_full_barrier = true;
     ustack->mixar_reuse_source = nullptr;
+    BKE_report(C ? CTX_wm_reports(C) : nullptr, RPT_WARNING, "Could not save the undo step");
     return false;
   }
   us->step.data_size = us->data->undo_size;
@@ -355,11 +357,13 @@ static void memfile_undosys_step_decode(
 
       /* Foreign pushes can consume this tab's directional flags. Include
        * the components of each swapped owner and embedded ID. */
-      const bool replaced = (id->tag & ID_TAG_UNDO_OLD_ID_REREAD_IN_PLACE) != 0;
+      const bool reread = (id->tag & ID_TAG_UNDO_OLD_ID_REREAD_IN_PLACE) != 0;
+      const bool replaced = reread && BKE_undo_tabs_partial_active();
+      const uint sync = reread ? uint(ID_RECALC_SYNC_TO_EVAL) : 0u;
       if (replaced && id->id_type() == ID_KE) {
         BKE_undo_tabs_tag_key_owner(bmain, *id);
       }
-      uint recalc_flags = id->recalc | (replaced ? BKE_undo_tabs_restore_flags(*id) : 0u);
+      uint recalc_flags = id->recalc | (replaced ? BKE_undo_tabs_restore_flags(*id) : sync);
       /* Tag depsgraph to update data-block for changes that happened between the
        * current and the target state, see direct_link_id_restore_recalc(). */
       if (recalc_flags != 0) {
@@ -368,7 +372,7 @@ static void memfile_undosys_step_decode(
 
       bNodeTree *nodetree = bke::node_tree_from_id(id);
       if (nodetree != nullptr) {
-        recalc_flags = nodetree->id.recalc;
+        recalc_flags = nodetree->id.recalc | sync;
         if (replaced) {
           recalc_flags |= BKE_undo_tabs_restore_flags(nodetree->id);
         }
@@ -379,7 +383,7 @@ static void memfile_undosys_step_decode(
       if (id->id_type() == ID_SCE) {
         Scene *scene = id_cast<Scene *>(id);
         if (scene->master_collection != nullptr) {
-          recalc_flags = scene->master_collection->id.recalc;
+          recalc_flags = scene->master_collection->id.recalc | sync;
           if (replaced) {
             recalc_flags |= BKE_undo_tabs_restore_flags(scene->master_collection->id);
           }

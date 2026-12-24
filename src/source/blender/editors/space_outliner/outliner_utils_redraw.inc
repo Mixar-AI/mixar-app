@@ -29,7 +29,7 @@ void outliner_tag_redraw_avoid_rebuild_on_open_change(const SpaceOutliner *space
                                                       ARegion *region)
 {
   if (space_outliner->runtime->index) {
-    space_outliner->runtime->index->layout = false;
+    space_outliner->runtime->index->invalidate_layout();
   }
   /* Avoid rebuild if possible. */
   if (space_outliner->runtime->tree_display->is_lazy_built()) {

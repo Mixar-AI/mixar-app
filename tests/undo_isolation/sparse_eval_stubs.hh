@@ -22,6 +22,8 @@
 #include "sparse_work.hh"
 #include "sparse_binding.hh"
 
+using uint = unsigned int;
+
 namespace blender {
 struct ID {
   int name = 3, recalc = 0;

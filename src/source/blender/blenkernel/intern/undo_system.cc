@@ -1122,11 +1122,14 @@ bool BKE_undosys_step_load_data_ex(UndoStack *ustack,
                                    bContext *C,
                                    UndoStep *us_target,
                                    UndoStep *us_reference,
-                                   const bool use_skip)
+                                   const bool use_skip,
+                                   bool *r_decode_failed)
 {
   UNDO_NESTED_ASSERT(false);
-  if (us_target == nullptr) {
-    CLOG_ERROR(&LOG, "called with a nullptr target step");
+  if (r_decode_failed) {
+    *r_decode_failed = false;
+  }
+  if (us_target == nullptr || (!use_skip && us_target->mixar_abandoned)) {
     return false;
   }
   undosys_stack_validate(ustack, true);
@@ -1248,10 +1251,19 @@ bool BKE_undosys_step_load_data_ex(UndoStack *ustack,
      * anyway. */
     us_first = us_reference->prev;
   }
+  /* A retired mode edit has already been undone. Keep live deltas, including
+   * paint buffers outside the memfile. Only the stock reader needs the
+   * intermediate retired memfiles for its adjacent-chunk comparisons. */
+  const auto discard = [reread_all](const UndoStep *step) {
+    return step->mixar_abandoned && (reread_all || step->type != BKE_UNDOSYS_TYPE_MEMFILE);
+  };
   /* Validate inputs before any preceding mode or skipped step can mutate Main. */
   if (us_first != us_target_active) {
     for (UndoStep *it = us_first; it; it = undo_dir == STEP_UNDO ? it->prev : it->next) {
-      if (!BKE_undo_tabs_can_open(it)) {
+      if (!discard(it) && !BKE_undo_tabs_can_open(it)) {
+        if (r_decode_failed) {
+          *r_decode_failed = true;
+        }
         return false;
       }
       if (it == us_target_active) {
@@ -1275,7 +1287,13 @@ bool BKE_undosys_step_load_data_ex(UndoStack *ustack,
                  us_iter->type->identifier);
     }
 
+    if (discard(us_iter)) {
+      continue;
+    }
     if (!undosys_step_decode(C, G_MAIN, ustack, us_iter, undo_dir, is_final)) {
+      if (r_decode_failed) {
+        *r_decode_failed = true;
+      }
       return false;
     }
     advanced = true;
@@ -1615,6 +1633,26 @@ static Vector<ID *> undosys_tab_resolve_refs(UndoStep *target)
   return refs;
 }
 
+static void undosys_tab_step_commit(UndoStack *ustack, const uint32_t tab_uid, UndoStep *target)
+{
+  BKE_undo_tabs_note_tab_walk();
+  /* A live batch already projected final ownership with its user fold.
+   * The next walk still validates everything after pre-handlers. */
+  if (!target->mixar_last_translation && !target->mixar_live_batch) {
+    UndoProfile owners;
+    BKE_undo_tabs_live_owners_note(G_MAIN);
+    owners.mark("refresh_owners");
+  }
+  TabCursors *cursors = tab_cursors_get(ustack, true);
+  /* Back on its newest step, the tab is at the top again: no cursor entry. */
+  if (target == undosys_tab_newest_step(ustack, tab_uid)) {
+    cursors->remove(tab_uid);
+  }
+  else {
+    cursors->add_overwrite(tab_uid, target);
+  }
+}
+
 static bool undosys_tab_step_decode(UndoStack *ustack,
                                     bContext *C,
                                     const uint32_t tab_uid,
@@ -1657,6 +1695,9 @@ static bool undosys_tab_step_decode(UndoStack *ustack,
       BKE_undo_tabs_partial_end();
       const Vector<ID *> resolved = undosys_tab_resolve_refs(target);
       if (!BKE_undo_tabs_ids_owned(G_MAIN, tab_uid, resolved, r_reason, ustack, target)) {
+        /* The preload already replaced this tab. Its checkpoint is the last
+         * committed state, even when hidden or written by another tab. */
+        undosys_tab_step_commit(ustack, tab_uid, preload);
         return false;
       }
     }
@@ -1729,22 +1770,7 @@ static bool undosys_tab_step_apply(UndoStack *ustack,
   {
     return false;
   }
-  BKE_undo_tabs_note_tab_walk();
-  /* A live batch already projected final ownership with its user fold.
-   * The next walk still validates everything after pre-handlers. */
-  if (!target->mixar_last_translation && !target->mixar_live_batch) {
-    UndoProfile owners;
-    BKE_undo_tabs_live_owners_note(G_MAIN);
-    owners.mark("refresh_owners");
-  }
-  TabCursors *cursors = tab_cursors_get(ustack, true);
-  /* Back on its newest step, the tab is at the top again: no cursor entry. */
-  if (target == undosys_tab_newest_step(ustack, tab_uid)) {
-    cursors->remove(tab_uid);
-  }
-  else {
-    cursors->add_overwrite(tab_uid, target);
-  }
+  undosys_tab_step_commit(ustack, tab_uid, target);
   return true;
 }
 

@@ -2053,7 +2053,8 @@ static void wm_gl_drain_buffers(wmWindowManager *wm)
   for (wmWindow &win : wm->windows) {
     GPUContext *ctx = static_cast<GPUContext *>(win.runtime->gpuctx);
     if (&win != saved && ctx && win.runtime->ghostwin && GPU_mixar_gl_buffers_pending(ctx)) {
-      wm_window_make_drawable(wm, &win);
+      /* Buffer maintenance needs only the context, even without a previous drawable. */
+      wm_window_make_drawable(wm, &win, false);
     }
   }
   if (saved != wm->runtime->windrawable) {

@@ -62,7 +62,7 @@ struct UndoStep {
   Type *type;
   UndoStep *prev = nullptr;
   unsigned mixar_tab_uid = 1;
-  bool skip = false, mixar_abandoned = false;
+  bool skip = false, mixar_abandoned = false, mixar_last_translation = false, mixar_live_batch = false;
 };
 struct UndoStack {
   struct {UndoStep *tail; UndoStep *last() {return tail;}} steps;
@@ -72,6 +72,17 @@ struct UndoStack {
 void *G_MAIN = nullptr;
 ID object;
 UndoRefID ref{&object, "OBCube"};
+UndoStep *cursor = nullptr;
+struct TabCursors {
+  void add_overwrite(unsigned, UndoStep *value) {cursor = value;}
+  void remove(unsigned) {cursor = nullptr;}
+} cursors;
+TabCursors *tab_cursors_get(UndoStack *, bool) {return &cursors;}
+UndoStep *undosys_tab_newest_step(UndoStack *stack, unsigned) {return stack->steps.tail;}
+bool walked = false;
+void BKE_undo_tabs_note_tab_walk() {walked = true;}
+void BKE_undo_tabs_live_owners_note(void *) {}
+struct UndoProfile {void mark(const char *) {}};
 int mode = 0, reads = 0, active = 0;
 bool disappear = false, present = true;
 void undosys_id_ref_resolve(void *, UndoRefID *id) {
@@ -111,8 +122,11 @@ int main() {
                                                   nullptr,&internal);};
   present = false;
   assert(!apply() && !reads && !mode && !active);
+  stack.steps.tail = &later;
+  cursor = &later;
   present = true; disappear = true;
   assert(!apply() && reads == 1 && !mode && !active);
+  assert(cursor == &internal && walked);
   disappear = false;
   assert(apply() && reads == 2 && mode == 1 && !active);
 }

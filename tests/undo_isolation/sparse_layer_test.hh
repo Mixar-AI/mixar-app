@@ -3,6 +3,23 @@
  * SPDX-License-Identifier: GPL-2.0-or-later */
 #pragma once
 
+namespace rna {
+using blender::DEGBaseChanges;
+using blender::ViewLayer;
+struct Main {};
+struct PointerRNA {
+  blender::ID *owner_id;
+  void *data;
+};
+Depsgraph *graph;
+void DEG_id_tag_update(blender::ID *id, unsigned flags)
+{
+  assert(id == &graph->scene->id);
+  blender::note_base_changes(graph, flags, DEG_UPDATE_SOURCE_USER_EDIT);
+}
+#include "active_update.inc"
+}  // namespace rna
+
 void remap_test()
 {
   using blender::Base;
@@ -101,6 +118,13 @@ void layer_test()
   assert(!layer.unknown);
   update(layer.tags);
   assert(layer.inplace && x.trace.size() == 2 && copy.view_layers.first()->basact == &evaluated[11]);
+  rna::graph = &g;
+  rna::PointerRNA ptr{&scene.id, g.view_layer};
+  g.view_layer->basact = nullptr;
+  rna::rna_LayerObjects_active_object_update(nullptr, &scene, &ptr);
+  assert(layer.tags == (activation | ID_RECALC_PARAMETERS) && !layer.unknown);
+  update(layer.tags);
+  assert(layer.inplace && x.trace.size() == 2 && !copy.view_layers.first()->basact);
   /* No scope. The operator changed both selection and the active base. */
   g.view_layer->basact = &bases[12];
   bases[12].flag = 1;

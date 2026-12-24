@@ -25,6 +25,11 @@ def native(tmp_path, sanitizer=None):
                        engine.index("void depsgraph_ensure_view_layer")]
     visibility = (EVAL / "deg_eval_visibility.cc").read_text()
     builder = EVAL.parent / "builder"
+    patch = (builder / "graph_patch.cc").read_text().split("  if (plan.empty()) {", 1)[1]
+    (tmp_path / "empty_patch.inc").write_text(patch.split("\n  }", 1)[0])
+    rna = (EVAL.parents[2] / "makesrna/intern/rna_layer.cc").read_text()
+    callback = rna[rna.index("static void rna_LayerObjects_active_object_update("):]
+    (tmp_path / "active_update.inc").write_text(callback.split("\n}", 1)[0] + "\n}")
     snapshot = (builder / "graph_patch.hh").read_text()
     dynamic = snapshot[snapshot.index("struct DynamicVisibility {"):snapshot.index("struct Snapshot {")]
     (tmp_path / "dynamic.inc").write_text(dynamic)

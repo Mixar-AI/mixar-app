@@ -2057,7 +2057,7 @@ void wm_window_clear_drawable(wmWindowManager *wm)
   }
 }
 
-void wm_window_make_drawable(wmWindowManager *wm, wmWindow *win)
+void wm_window_make_drawable(wmWindowManager *wm, wmWindow *win, const bool set_dpi)
 {
   BLI_assert(GPU_framebuffer_active_get() == GPU_framebuffer_back_get());
 
@@ -2072,7 +2072,7 @@ void wm_window_make_drawable(wmWindowManager *wm, wmWindow *win)
     wm_window_set_drawable(wm, win, true);
   }
 
-  if (win->runtime->ghostwin) {
+  if (set_dpi && win->runtime->ghostwin) {
     /* This can change per window. */
     WM_window_dpi_set_userdef(win);
   }

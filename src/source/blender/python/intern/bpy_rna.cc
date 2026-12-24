@@ -69,9 +69,6 @@
 #include "BKE_node.hh"
 
 #include "DEG_depsgraph_query.hh"
-/* MIXAR sparse evaluation begin */
-#include "DEG_depsgraph_selection.hh"
-/* MIXAR sparse evaluation end */
 
 #include "../generic/idprop_py_api.hh" /* For IDprop lookups. */
 #include "../generic/idprop_py_ui_api.hh"
@@ -2308,20 +2305,6 @@ static int pyrna_py_to_prop(PointerRNA *ptr,
 
   /* Run RNA property functions. */
   if (RNA_property_update_check(prop)) {
-    /* MIXAR sparse evaluation begin */
-    /* LayerObjects.active only assigns basact. Keep RNA's normal notifier and tag. */
-    std::optional<DEGBaseChanges> active_change;
-    if (ptr->type == RNA_LayerObjects && STREQ(RNA_property_identifier(prop), "active")) {
-      /* The explicit update replaces RNA's automatic parameter tag. */
-      const uint active_tag = (RNA_property_flag(prop) & PROP_NO_DEG_UPDATE) ?
-                                  ID_RECALC_SELECT :
-                                  ID_RECALC_PARAMETERS;
-      active_change.emplace(ptr->owner_id,
-                            static_cast<ViewLayer *>(ptr->data),
-                            Span<Base *>(),
-                            ID_RECALC_SYNC_TO_EVAL | active_tag);
-    }
-    /* MIXAR sparse evaluation end */
     RNA_property_update(BPY_context_get(), ptr, prop);
   }
 

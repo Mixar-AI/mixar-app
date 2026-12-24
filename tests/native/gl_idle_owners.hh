@@ -69,8 +69,12 @@ void wm_window_reset_drawable()
     GPU_context_active_set(ctx);
   }
 }
-void wm_window_make_drawable(wmWindowManager *, wmWindow *win)
+static wmWindow *dpi_owner;
+void wm_window_make_drawable(wmWindowManager *, wmWindow *win, bool set_dpi = true)
 {
+  if (set_dpi) {
+    dpi_owner = win;
+  }
   runtime.windrawable = win;
   wm_window_reset_drawable();
 }
@@ -129,6 +133,10 @@ static void test_idle_owners()
   assert(!queue.pending() && GLContext::current_buffer_context() == &host);
   assert(runtime.windrawable == &wm.windows[0]);
   wm_window_clear_drawable(&wm);
+  GLContext::buffer_free(45, 11);
+  wm_gl_drain_buffers(&wm);
+  assert(!queue.pending() && !runtime.windrawable && !GPU_context_active_get());
+  assert(dpi_owner == &wm.windows[0]);
   for (int i = 10; i <= 13; ++i) {
     queue.drain(i, true, DeleteGLBuffers{});
   }

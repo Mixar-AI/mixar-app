@@ -352,9 +352,11 @@ eUndoStepDir BKE_undosys_step_calc_direction(const UndoStack *ustack,
  * \param us_reference: If nullptr, will be set to current active step in the undo stack.
  * Otherwise, it is assumed to match the current state, and will be used as basis for the undo/redo
  * process (i.e. all steps in-between `us_reference` and `us_target` will be processed).
+ * \param r_decode_failed: Distinguish a failed restore from an exhausted walk.
  */
 bool BKE_undosys_step_load_data_ex(
-    UndoStack *ustack, bContext *C, UndoStep *us_target, UndoStep *us_reference, bool use_skip);
+    UndoStack *ustack, bContext *C, UndoStep *us_target, UndoStep *us_reference, bool use_skip,
+    bool *r_decode_failed = nullptr);
 /**
  * Undo/Redo until the given `us_target` step becomes the active (currently loaded) one.
  */

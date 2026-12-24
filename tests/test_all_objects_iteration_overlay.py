@@ -22,6 +22,7 @@ the snapshot list is released. Delete the hunk once
 upstream snapshots or guards all_objects iteration. Replayed in the app by
 `tests/qa/all_objects_iteration_e2e.py`."""
 
+import os
 import re
 from pathlib import Path
 
@@ -33,7 +34,7 @@ OVERLAY = ROOT / "src" / REL
 # A linked worktree (`<checkout>/.worktrees/<name>`) has no submodule checkout of
 # its own; read the main checkout's, as `settings.sh` does.
 UPSTREAM_CANDIDATES = (
-    ROOT / "upstream" / REL,
+    Path(os.environ.get("MIXAR_UPSTREAM_DIR", ROOT / "upstream")) / REL,
     ROOT.parents[1] / "upstream" / REL,
 )
 MIXAR_SPDX = " * SPDX-FileCopyrightText: 2026 Adeveda Enterprises Private Limited\n"
@@ -80,17 +81,22 @@ def test_only_collection_all_objects_iterates_a_snapshot():
                     "PyObject_GetIter(values)", "Py_DECREF(values);", "return iter;")
 
 
-def test_active_object_scope_preserves_the_automatic_rna_update():
+def test_active_object_scope_covers_the_rna_tag_only():
     text = OVERLAY.read_text(encoding="utf-8")
-    assert text.count("/* MIXAR sparse evaluation begin */") == 2
-    assert _ordered(text, '#include "DEG_depsgraph_selection.hh"',
-                    "std::optional<DEGBaseChanges> active_change;",
-                    'ptr->type == RNA_LayerObjects && STREQ(RNA_property_identifier(prop), "active")',
-                    "RNA_property_flag(prop) & PROP_NO_DEG_UPDATE",
-                    "ID_RECALC_SELECT :", "ID_RECALC_PARAMETERS;",
-                    "active_change.emplace(ptr->owner_id,", "static_cast<ViewLayer *>(ptr->data)",
-                    "ID_RECALC_SYNC_TO_EVAL | active_tag);",
-                    "/* MIXAR sparse evaluation end */\n    RNA_property_update(BPY_context_get(), ptr, prop);")
+    assert "DEGBaseChanges" not in text
+    assert "RNA_property_update(BPY_context_get(), ptr, prop);" in text
+    layer = ROOT / "src/source/blender/makesrna/intern"
+    definition = (layer / "rna_layer_define.hh").read_text().split(
+        'prop = RNA_def_property(srna, "active", PROP_POINTER, PROP_NONE);')[1].split(
+        'prop = RNA_def_property(', 1)[0]
+    assert _ordered(definition, "PROP_NO_DEG_UPDATE", "NC_SCENE | ND_OB_ACTIVE",
+                    "rna_LayerObjects_active_object_update")
+    callback = (layer / "rna_layer.cc").read_text().split(
+        "static void rna_LayerObjects_active_object_update(")[1].split("\n}", 1)[0]
+    assert _ordered(callback, "ID_RECALC_SELECT | ID_RECALC_SYNC_TO_EVAL | ID_RECALC_PARAMETERS",
+                    "DEGBaseChanges", "static_cast<ViewLayer *>(ptr->data)", "{}, flags",
+                    "DEG_id_tag_update(ptr->owner_id, flags)")
+    assert "DEG_relations_tag_update" not in callback
 
 
 def test_the_overlay_is_upstream_plus_the_marked_hunk():

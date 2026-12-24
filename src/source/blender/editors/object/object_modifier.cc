@@ -2086,6 +2086,11 @@ static wmOperatorStatus modifier_apply_exec_ex(bContext *C,
       DEG_relations_tag_update(bmain);
     }
 
+    /* Grease Pencil frame handlers can remove or rename any indexed ID,
+     * even when application fails. End the insertion batch before the first callback. */
+    if (do_all_keyframes && ob->type == OB_GREASE_PENCIL) {
+      single_users = {};
+    }
     if (!modifier_apply(bmain,
                         op->reports,
                         depsgraph,

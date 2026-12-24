@@ -94,6 +94,35 @@ struct Graph {
   }
 };
 
+void empty_patch(bool reseed)
+{
+  Graph x(3);
+  auto &g = x.g;
+  x.link(0, 1);
+  x.components[0].affects_visible_id = false;
+  x.components[1].affects_visible_id = false;
+  x.tag(0);
+  x.update();
+  assert(g.time.work.parked.size() == 2);
+  for (auto &component : x.components) {
+    component.affects_visible_id = true;
+  }
+  g.need_update_nodes_visibility = true;
+  g.time.work.reseed = reseed;
+  struct {void validate_copies() {}} nodes;
+  struct {double cow_ms;} now;
+#include "empty_patch.inc"
+  assert(!g.need_update_nodes_visibility && now.cow_ms >= 0);
+  assert(g.time.work.reseed == reseed);
+  x.tag(2);
+  x.update();
+  assert(g.time.work.parked.empty());
+  assert(x.trace.size() == 3);
+  auto parent = std::find(x.trace.begin(), x.trace.end(), std::pair{2, 0});
+  auto child = std::find(x.trace.begin(), x.trace.end(), std::pair{2, 1});
+  assert(parent < child && child != x.trace.end());
+}
+
 void edge_cases()
 {
   Graph x(12);
@@ -415,6 +444,8 @@ void benchmark()
 
 int main()
 {
+  empty_patch(false);
+  empty_patch(true);
   edge_cases();
   groups();
   differential();

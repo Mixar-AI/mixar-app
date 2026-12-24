@@ -71,6 +71,11 @@ bool BKE_undo_tabs_preload_has_refs(const UndoStep *step, Span<ID *> refs, std::
  * next document-wide walk re-reads every ID (see #BKE_undo_tabs_live_diverged). */
 void BKE_undo_tabs_set_enabled(bool enabled);
 
+/** Reset the post-handler result once after pre handlers, before the first
+ * decode. Only a committed restore changes it, including a partial walk. */
+void BKE_undo_tabs_begin_walk();
+bool BKE_undo_tabs_last_walk_restored();
+
 /** M5: after a tab walk the live document is no longer the state of the
  * stack's active step, until the next push encodes it again. A document-wide
  * walk in that window must re-read every ID: the reader's identical-chunk
@@ -79,10 +84,8 @@ void BKE_undo_tabs_set_enabled(bool enabled);
 void BKE_undo_tabs_note_tab_walk();
 void BKE_undo_tabs_note_push();
 bool BKE_undo_tabs_live_diverged();
-/** M5: the walk that ran last was document-wide (Undo Whole Document, or the
- * classic undo with the flag off) rather than one tab's. The chat module's
- * document epoch reads it (``WindowManager.mixar_last_undo_document``) to bump
- * one scene's epoch or every scene's. */
+/** True only for a document restore. Check #BKE_undo_tabs_last_walk_restored
+ * before attributing a false result to a restored tab. */
 void BKE_undo_tabs_note_document_walk();
 bool BKE_undo_tabs_last_walk_was_document();
 

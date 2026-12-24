@@ -18,6 +18,7 @@ import bpy
 from bpy.app.handlers import persistent
 
 from mixar.config.logging_config import get_logger
+from mixar.modules.common.utils.undo import undo_restored
 
 from ...space_mixie_chat.constants import SessionState
 from ...space_mixie_chat.core.session import get_session_manager
@@ -410,6 +411,8 @@ def _capture_tick():
 
 def _record_undo(scene, idname, label):
     try:
+        if not undo_restored(bpy):
+            return
         sid = get_scene_history_id(scene)
         from ...space_mixie_chat.core.undo_guard import _last_walk_was_per_tab
         key = _key(scene, scene.name)

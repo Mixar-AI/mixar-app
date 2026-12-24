@@ -46,6 +46,7 @@
 
 #  include "DEG_depsgraph_build.hh"
 #  include "DEG_depsgraph_query.hh"
+#  include "DEG_depsgraph_selection.hh"
 
 #  include "RE_engine.h"
 
@@ -91,12 +92,13 @@ static PointerRNA rna_LayerObjects_active_object_get(PointerRNA *ptr)
       reinterpret_cast<ID *>(BKE_view_layer_active_object_get(view_layer)));
 }
 
-/* Match base_active_refresh. The default RNA parameter tag makes an active-base change
- * indistinguishable from an edit to scene data. Keep the evaluated view layer in sync. */
+/* Drivers can read the active object. Only basact changed, so no base flags need copying. */
 static void rna_LayerObjects_active_object_update(
     Main * /*bmain*/, Scene * /*scene*/, PointerRNA *ptr)
 {
-  DEG_id_tag_update(ptr->owner_id, ID_RECALC_SELECT | ID_RECALC_SYNC_TO_EVAL);
+  constexpr unsigned int flags = ID_RECALC_SELECT | ID_RECALC_SYNC_TO_EVAL | ID_RECALC_PARAMETERS;
+  DEGBaseChanges changes(ptr->owner_id, static_cast<ViewLayer *>(ptr->data), {}, flags);
+  DEG_id_tag_update(ptr->owner_id, flags);
 }
 
 static void rna_LayerObjects_active_object_set(PointerRNA *ptr,

@@ -6,7 +6,8 @@
  * \ingroup RNA
  *
  * Mixar per-tab undo: the ``WindowManager`` extension (``mixar_undo_history``,
- * ``mixar_per_tab_undo``, ``mixar_last_undo_document``, ``mixar_undo_push``).
+ * ``mixar_per_tab_undo``, ``mixar_last_undo_document``, ``mixar_last_undo_restored``,
+ * ``mixar_undo_push``).
  * Split from ``rna_wm_mixar.cc`` and wired the same way: ``makesrna.cc`` lists
  * it after ``rna_wm_mixar.cc`` and ``#include``s it into ``rna_wm_gen.cc``
  * (the extension owns no struct of its own).
@@ -70,6 +71,11 @@ static void rna_WindowManager_mixar_per_tab_undo_set(PointerRNA * /*ptr*/, const
 static bool rna_WindowManager_mixar_last_undo_document_get(PointerRNA * /*ptr*/)
 {
   return blender::BKE_undo_tabs_last_walk_was_document();
+}
+
+static bool rna_WindowManager_mixar_last_undo_restored_get(PointerRNA * /*ptr*/)
+{
+  return blender::BKE_undo_tabs_last_walk_restored();
 }
 
 /* A checkpoint pushed on behalf of a scene tab. The agent executor's pushes
@@ -136,6 +142,11 @@ void RNA_def_wm_mixar_undo(BlenderRNA *brna)
       parm = RNA_def_boolean(func, "ok", false, "", "A step was pushed");
       RNA_def_function_return(func, parm);
     }
+
+    prop = RNA_def_property(srna_wm, "mixar_last_undo_restored", PROP_BOOLEAN, PROP_NONE);
+    RNA_def_property_boolean_funcs(prop, "rna_WindowManager_mixar_last_undo_restored_get", nullptr);
+    RNA_def_property_clear_flag(prop, PROP_EDITABLE);
+    RNA_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE);
 
     prop = RNA_def_property(srna_wm, "mixar_last_undo_document", PROP_BOOLEAN, PROP_NONE);
     RNA_def_property_boolean_funcs(prop, "rna_WindowManager_mixar_last_undo_document_get", nullptr);
