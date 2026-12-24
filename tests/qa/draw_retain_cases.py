@@ -75,10 +75,18 @@ def orbit(minimum=1):
 
 def snap(name):
     # Exclude window chrome, the open drawer and the status toast at the edges.
-    areas = [x for x in w.screen.areas if x.type=='VIEW_3D'] if name.startswith('split') else [a]
+    if name.startswith('split'):
+        # One picture per pane. The border between areas is blended by the window
+        # manager and can change by one level between two full syncs.
+        for i, area in enumerate(x for x in w.screen.areas if x.type=='VIEW_3D'):
+            snap_area(name.replace('split', f'split{i}', 1), area)
+        return
     if name.startswith('quad'):
         assert len(v.region_quadviews) == 4
-    regions = [x for area in areas for x in area.regions if x.type=='WINDOW']
+    snap_area(name, a)
+
+def snap_area(name, area):
+    regions = [x for x in area.regions if x.type=='WINDOW']
     x = min(t.x for t in regions)
     y = min(t.y for t in regions)
     width = max(t.x+t.width for t in regions)-x

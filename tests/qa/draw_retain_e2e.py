@@ -259,8 +259,9 @@ pair('split-filter')
 orbit(2)
 result=stats()
 """)
-        compare("split")
-        compare("split-filter")
+        for pane in ("split0", "split1"):
+            compare(pane)
+            compare(pane + "-filter")
         assert counts["mismatches"] == 0
         return {"seconds": round(time.monotonic()-start, 2), "stats": counts}
     finally:
