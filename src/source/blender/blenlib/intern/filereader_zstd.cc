@@ -216,7 +216,7 @@ static int64_t zstd_read_seekable(FileReader *reader, void *buffer, size_t size)
   if (!buffer || size_t(reader->offset) >= length) {
     return 0;
   }
-  const size_t end_offset = reader->offset + std::min(size, length - reader->offset);
+  const size_t end_offset = reader->offset + std::min(size, length - size_t(reader->offset));
   size_t read_len = 0;
   while (zstd->reader.offset < end_offset) {
     int frame = zstd_frame_from_pos(zstd, zstd->reader.offset);
