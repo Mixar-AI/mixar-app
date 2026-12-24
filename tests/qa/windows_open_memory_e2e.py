@@ -2,9 +2,12 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 """Find what keeps memory when a large file is opened again and again on Windows.
 
-Replays the variants of windows_open_handles_e2e.py on the 10,000 object soak
-fixture. Two samples after warm-up show whether the growth sits in a Windows heap,
-in regions of one size or in Python objects.
+Replays variants of windows_open_handles_e2e.py on the 10,000 object soak fixture.
+Two samples after warm-up show whether the growth sits in a Windows heap, in regions
+of one size or in Python objects. The background cases then separate a leak from
+memory the allocator keeps: `trimmed` asks tbbmalloc to return its free memory after
+every open, `one_thread` rules out blocks freed on another thread than their own, and
+`small` shows whether the growth follows the size of the file.
 """
 from collections import Counter
 import ctypes as c
@@ -21,7 +24,16 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import windows_open_handles_e2e as probe  # noqa: E402
 
 probe.WARMUP, probe.OPENS = 16, 48
-VARIANTS = ("normal", "without_bubble", "without_handlers", "background", "extra_window", "opengl")
+# Name: replay of the shared script, app flags.
+CASES = {
+    "normal": ("normal", ()),
+    "background": ("background", ()),
+    "trimmed": ("background", ()),
+    "one_thread": ("background", ("-t", "1")),
+    "small": ("background", ()),
+    "extra_window": ("extra_window", ()),
+}
+CLEAN_ALL_BUFFERS = 0  # TBBMALLOC_CLEAN_ALL_BUFFERS
 TIMEOUT = 420
 LIMIT_KIB = 640
 MIB = 2 ** 20
@@ -51,6 +63,10 @@ class Memory:
     """Stands in for the handle census of the shared replay."""
 
     def __init__(self):
+        self.trim = None
+        if "trimmed" in sys.argv:
+            self.trim = c.CDLL("tbbmalloc").scalable_allocation_command
+            self.trim.argtypes = c.c_int, c.c_void_p
         self.kernel = c.WinDLL("kernel32", use_last_error=True)
         self.kernel.GetCurrentProcess.restype = c.c_void_p
         self.info = self.kernel.K32GetProcessMemoryInfo
@@ -63,6 +79,8 @@ class Memory:
         self.summary.argtypes = c.c_void_p, c.c_uint32, c.c_void_p
 
     def total(self):
+        if self.trim:
+            self.trim(CLEAN_ALL_BUFFERS, None)
         value = Counters(size=c.sizeof(Counters))
         if not self.info(self.kernel.GetCurrentProcess(), c.byref(value), value.size):
             raise c.WinError(c.get_last_error())
@@ -128,28 +146,30 @@ def main():
     failed = False
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
         root = Path(tmp).resolve()
-        fixture = run.options(["--mixar", exe, "--modes", "mixar", "--quick", "--objects", "10000",
-                               "--polygons", "120000", "--out", str(root / "fixture"),
-                               "--timeout", "60"])
-        blend, _ = run.scene_file(fixture)
-        scene = blend.rename(blend.with_suffix(".mixar"))
-        for variant in VARIANTS:
-            work, result = root / variant, out / (variant + ".json")
+        scenes = {}
+        for objects in (10000, 100):
+            fixture = run.options(["--mixar", exe, "--modes", "mixar", "--quick",
+                                   "--objects", str(objects), "--polygons", str(objects * 12),
+                                   "--out", str(root / f"fixture{objects}"), "--timeout", "60"])
+            blend, _ = run.scene_file(fixture)
+            scenes[objects] = blend.rename(blend.with_suffix(".mixar"))
+        for case, (variant, extra) in CASES.items():
+            work, result = root / case, out / (case + ".json")
             flags = ["--background"] if variant == "background" else ["-p", "10", "10", "960", "640"]
-            if variant == "opengl":
-                flags += ["--gpu-backend", "opengl"]
-            command = [exe, *flags, *run.flags(), "--python", str(Path(__file__).resolve()),
-                       "--", "--census-child", variant, str(scene), str(result)]
+            scene = scenes[100 if case == "small" else 10000]
+            command = [exe, *flags, *extra, *run.flags(), "--python", str(Path(__file__).resolve()),
+                       "--", "--census-child", variant, str(scene), str(result), case]
             try:
                 run.launch(work, "mixar", command, TIMEOUT, gpu=True)
-                rate = report(json.loads(result.read_text(encoding="utf-8")))
-                failed |= variant == "normal" and rate >= LIMIT_KIB
+                data = json.loads(result.read_text(encoding="utf-8"))
+                rate = report(dict(data, variant=case))
+                failed |= case == "normal" and rate >= LIMIT_KIB
             except Exception as exc:
-                print("FAIL", variant, " ".join(str(exc).split())[:200])
+                print("FAIL", case, " ".join(str(exc).split())[:200])
                 failed = True
             finally:
                 if (work / "app.log").exists():
-                    shutil.copyfile(work / "app.log", out / (variant + ".log"))
+                    shutil.copyfile(work / "app.log", out / (case + ".log"))
     return int(failed)
 
 
@@ -158,6 +178,6 @@ if __name__ == "__main__":
         # Blender replaces __main__ on load. Keep the timer and its globals in a module.
         import windows_open_memory_e2e as census
         census.probe.Census = census.Memory
-        census.probe.child(*sys.argv[sys.argv.index("--census-child") + 1:])
+        census.probe.child(*sys.argv[sys.argv.index("--census-child") + 1:][:3])
     else:
         sys.exit(main())
