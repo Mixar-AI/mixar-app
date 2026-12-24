@@ -423,13 +423,18 @@ static uint32_t reach_changed_tab(const UndoOwnerMap *before, const UndoOwnerMap
 
 /** \} */
 
+uint32_t BKE_undo_tab_uid_for_push(bContext *C)
+{
+  return g_push_tab_override != UNDO_TAB_DOCUMENT ? g_push_tab_override :
+                                                    BKE_undo_tab_uid_from_context(C);
+}
+
 void BKE_undo_step_tab_annotate(UndoStep *us, bContext *C, Main *bmain, const UndoStep *inherit_from)
 {
   if (us == nullptr) {
     return;
   }
-  uint32_t tab = g_push_tab_override != UNDO_TAB_DOCUMENT ? g_push_tab_override :
-                                                             BKE_undo_tab_uid_from_context(C);
+  uint32_t tab = BKE_undo_tab_uid_for_push(C);
   if (tab == UNDO_TAB_DOCUMENT && inherit_from != nullptr) {
     tab = inherit_from->mixar_tab_uid;
   }

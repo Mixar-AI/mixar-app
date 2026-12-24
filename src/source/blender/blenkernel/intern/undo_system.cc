@@ -723,6 +723,51 @@ void BKE_undosys_stack_limit_steps_and_memory(UndoStack *ustack, int steps, size
 
 /** \} */
 
+/**
+ * Mixar per-tab undo (mixar-backend#2319): free the sculpt steps of the redo
+ * branch a push by `tab_uid` ends. The branch's other steps stay in the stack
+ * as skip steps (see #BKE_undosys_step_push_with_type), a sculpt step cannot:
+ *
+ * - With dynamic topology its #BMLogEntry stays linked in the object's #BMLog
+ *   after the log's current entry. The next stroke's entry is appended behind
+ *   it, and undoing that stroke leaves the log standing on the dead entry: the
+ *   undo after that un-applied it a second time and killed faces that were
+ *   already freed (read of 0x20 in #bmesh_radial_loop_remove).
+ * - Sculpt undo and redo walk their neighbours of the same type by
+ *   #UndoStep::is_applied, so a redo onto the next stroke re-applied the dead
+ *   one first.
+ *
+ * Upstream never meets either: a push frees every step after the active one.
+ * Called when the pushing step is initialized, before a stroke adds its log
+ * entry, and again when it is pushed (a push of another type has no
+ * initialized step). Newest first, so each log entry is the last of its log
+ * when it is dropped.
+ */
+static void undosys_tab_redo_branch_free_sculpt(UndoStack *ustack, const uint32_t tab_uid)
+{
+  if (tab_uid == UNDO_TAB_DOCUMENT) {
+    return;
+  }
+  const UndoStep *stands = BKE_undosys_tab_cursor(ustack, tab_uid);
+  for (UndoStep *it = ustack->steps.last_as<UndoStep>(), *it_prev; it != nullptr && it != stands;
+       it = it_prev)
+  {
+    it_prev = it->prev;
+    if (it->mixar_tab_uid != tab_uid || it->type != BKE_UNDOSYS_TYPE_SCULPT) {
+      continue;
+    }
+    if (it == ustack->step_active) {
+      /* As #BKE_undosys_stack_clear_active: a skip step is never the active one. */
+      UndoStep *active = it->prev;
+      while (active != nullptr && active->skip && active->prev != nullptr) {
+        active = active->prev;
+      }
+      ustack->step_active = active;
+    }
+    undosys_step_free_and_unlink(ustack, it);
+  }
+}
+
 /* -------------------------------------------------------------------- */
 /** \name Undo Step
  * \{ */
@@ -743,6 +788,7 @@ UndoStep *BKE_undosys_step_push_init_with_type(UndoStack *ustack,
     if (UndoStep *keep = undosys_push_keep_until(ustack)) {
       undosys_stack_clear_all_last(ustack, keep->next);
     }
+    undosys_tab_redo_branch_free_sculpt(ustack, BKE_undo_tab_uid_for_push(C));
 
     UndoStep *us = static_cast<UndoStep *>(MEM_new_zeroed(ut->step_size, __func__));
     if (name != nullptr) {
@@ -878,6 +924,7 @@ eUndoPushReturn BKE_undosys_step_push_with_type(UndoStack *ustack,
      * landed on a state Undo Whole Document had taken back (the invariant test,
      * 2026-10-02). */
     if (us->mixar_tab_uid != UNDO_TAB_DOCUMENT) {
+      undosys_tab_redo_branch_free_sculpt(ustack, us->mixar_tab_uid);
       const UndoStep *stands = BKE_undosys_tab_cursor(ustack, us->mixar_tab_uid);
       UndoStep *first = stands ? stands->next : ustack->steps.first_as<UndoStep>();
       for (UndoStep *it = first; it != nullptr; it = it->next) {
