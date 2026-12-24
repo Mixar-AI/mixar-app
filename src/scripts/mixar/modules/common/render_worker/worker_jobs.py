@@ -69,8 +69,14 @@ def restore_images(manifest_path: str) -> int:
     return restored
 
 
-def _crash_now():
+#: What guardedalloc prints (to stderr) for an allocation the system refused.
+_ALLOC_FAILED_LINE = b"Malloc returns null: len=1099511627776 in qa_crash_hook, total 0\n"
+
+
+def _crash_now(mode="segv"):
     """A real native access violation, like the crashes the worker guards against.
+    ``mode`` ``"oom"``: after the allocator's failure line, as a worker that ran
+    out of memory crashes (Blender then writes through the null pointer).
 
     A plain memory read in ``_ctypes``' own code, not a foreign call: on Windows
     ctypes wraps foreign calls (``string_at``) in SEH and raises ``OSError``
@@ -80,6 +86,8 @@ def _crash_now():
     so faulthandler dumps and Blender's handler writes ``*.crash.txt``.
     """
     import ctypes
+    if mode == "oom":
+        os.write(2, _ALLOC_FAILED_LINE)
     return ctypes.c_int.from_address(8).value
 
 
@@ -248,8 +256,8 @@ def _run_snapshot_job(job, started, seconds):
     restore_images(str(job.get("images") or ""))
     seconds["load"] = round(time.perf_counter() - started, 3)
     scene, view_layer = _context(job)
-    if job.get("crash") == "segv":
-        _crash_now()
+    if job.get("crash") in ("segv", "oom"):
+        _crash_now(job["crash"])
     phase = time.perf_counter()
     if job.get("kind") == "preview":
         result = _run_preview(job, scene, view_layer)

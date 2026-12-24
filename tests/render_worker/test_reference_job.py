@@ -78,9 +78,10 @@ def test_cancelled_open_never_renders_the_previous_document(fake, monkeypatch):
 
 def test_the_crash_hook_fires_after_the_reference_is_open(fake, monkeypatch):
     crashed = []
-    monkeypatch.setattr(worker_jobs, "_crash_now", lambda: crashed.append(True))
+    monkeypatch.setattr(worker_jobs, "_crash_now", lambda mode: crashed.append(mode))
     worker_jobs.run(dict(_job(fake, "inspect"), crash="segv", params={"op": "nope"}))
-    assert crashed == [True]
+    worker_jobs.run(dict(_job(fake, "inspect"), crash="oom", params={"op": "nope"}))
+    assert crashed == ["segv", "oom"]
 
 
 def test_an_unknown_op_is_refused(fake):

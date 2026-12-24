@@ -14,6 +14,13 @@ Failure model (every outcome is a fixed code, never a path or exception text):
   The job is sent again to a fresh worker once; a second crash fails it with
   ``worker_crashed``. The user's process never ran the job, so nothing of the
   user's is lost.
+- A worker that dies after Blender's allocator reported a failed allocation
+  (:data:`_ALLOC_FAILED`) ran out of memory: Blender does not check its
+  allocations, so the crash is a write to a null pointer wherever the next
+  one happened (node socket copy, file read, ...). The retry still runs (the
+  shortage is often over seconds later), and a job that fails this way twice
+  keeps ``worker_crashed`` with ``out_of_memory`` set in :func:`poll`, so the
+  caller can say "not enough memory" instead of "this file crashes".
 - The worker dies, or does not report ``ready`` within :data:`BOOT_TIMEOUT_S`,
   BEFORE it started the job: a boot failure. One more boot is tried; a second
   failure fails the job with ``worker_unavailable`` and, after
@@ -32,6 +39,7 @@ No ``bpy`` at module level.
 import itertools
 import os
 import queue
+import re
 import subprocess
 import sys
 import tempfile
@@ -50,6 +58,12 @@ MAX_BOOT_FAILURES = 2
 MAX_JOB_ATTEMPTS = 2
 LOG_LIMIT_BYTES = 2 * 1024 * 1024
 MAINTAIN_INTERVAL_S = 5.0
+#: How long a dead worker's stdout reader may take to reach the end of the pipe.
+READER_DRAIN_S = 0.5
+#: guardedalloc's message for an allocation the system refused
+#: (``intern/guardedalloc``: "Malloc returns null: len=%zu in %s, total %zu"),
+#: which ``creator.cc`` prints to stderr; a worker's stderr is its stdout pipe.
+_ALLOC_FAILED = re.compile(r"(?:Malloc|Calloc|aligned_malloc) returns null: len=\d+ in ")
 
 _lock = threading.Lock()
 _workers = {}          # kind -> _Worker
@@ -59,6 +73,7 @@ _ids = itertools.count(1)
 _boot_failures = 0
 _disabled_reason = ""
 _crash_next = {}       # kind -> how many next jobs crash on purpose (QA)
+_crash_mode = {}       # kind -> "segv" | "oom": how they crash (QA)
 _maintain_registered = False
 
 
@@ -345,6 +360,7 @@ class _Worker:
         self.spawned_at = time.monotonic()
         self.last_used = self.spawned_at
         self.boot_s = None
+        self.out_of_memory = False  # set by the reader thread, read after it ended
         self.messages = queue.Queue()
         folder = os.path.join(root_dir(), "worker-" + kind)
         os.makedirs(os.path.join(folder, "tmp"), exist_ok=True)
@@ -376,7 +392,10 @@ class _Worker:
                 message = protocol.decode(line)
                 if message is not None:
                     self.messages.put(message)
-                elif log is not None and written < LOG_LIMIT_BYTES:
+                    continue
+                if not self.out_of_memory and _ALLOC_FAILED.search(line):
+                    self.out_of_memory = True
+                if log is not None and written < LOG_LIMIT_BYTES:
                     log.write(line)
                     written += len(line)
         except (OSError, ValueError):
@@ -387,6 +406,10 @@ class _Worker:
 
     def alive(self) -> bool:
         return self.proc.poll() is None
+
+    def drain(self) -> None:
+        """Let the reader reach the end of a dead worker's output (bounded)."""
+        self._reader.join(timeout=READER_DRAIN_S)
 
     def send(self, message) -> bool:
         try:
@@ -433,10 +456,13 @@ def _reap(proc, grace=5.0):
             pass
 
 
-def crash_next(kind: str, count: int = 1) -> None:
+def crash_next(kind: str, count: int = 1, out_of_memory: bool = False) -> None:
     """QA hook: the next ``count`` jobs of ``kind`` crash their worker with a
-    native SIGSEGV after they started, to prove the app survives and retries."""
+    native SIGSEGV after they started, to prove the app survives and retries.
+    ``out_of_memory``: the worker first prints the allocator's failure line,
+    as a worker that ran out of memory does before it crashes."""
     _crash_next[kind] = max(0, int(count))
+    _crash_mode[kind] = "oom" if out_of_memory else "segv"
 
 
 def _new_job_id() -> str:
@@ -516,7 +542,7 @@ def _dispatch(kind):
     message = dict(job["message"], type="job", job=job_id)
     if _crash_next.get(kind, 0) > 0:
         _crash_next[kind] -= 1
-        message["crash"] = "segv"
+        message["crash"] = _crash_mode.get(kind, "segv")
     job["attempts"] += 1
     job["state"] = "running"
     job["pid"] = worker.pid
@@ -564,6 +590,7 @@ def _on_death(worker):
     job_id, started = worker.job, worker.started_job
     worker.job = None
     code = worker.proc.returncode
+    worker.drain()
     # Before the worker folder can be deleted (quit, the next launch's sweep).
     reports = _keep_crash_reports(worker.folder, str(os.getpid()), worker.kind)
     if job_id is None:
@@ -583,8 +610,10 @@ def _on_death(worker):
         else:
             _requeue(job_id)
         return
-    logger.warning("Render worker %s crashed in job %s (code %s, attempt %d): %s",
-                   worker.kind, job_id, code, job["attempts"], _crash_summary(reports))
+    job["out_of_memory"] = worker.out_of_memory  # of the last attempt
+    logger.warning("Render worker %s crashed in job %s (code %s, attempt %d%s): %s",
+                   worker.kind, job_id, code, job["attempts"],
+                   ", out of memory" if worker.out_of_memory else "", _crash_summary(reports))
     if job["attempts"] >= MAX_JOB_ATTEMPTS:
         _fail(job_id, "worker_crashed")
     else:
@@ -627,6 +656,7 @@ def _pump(worker):
     job = _jobs.get(worker.job) if worker.job else None
     if not worker.alive():
         # Drain what it wrote before it died (a result can race the exit).
+        worker.drain()
         while True:
             try:
                 _handle(worker, worker.messages.get_nowait())
@@ -667,14 +697,16 @@ def maintain():
 
 def poll(job_id: str) -> dict:
     """``{"state": "queued"|"running"|"done"|"failed"|"cancelled", "error",
-    "out", "seconds", "attempts"}``; an unknown id reads as ``failed``."""
+    "out", "seconds", "attempts"}``; an unknown id reads as ``failed``.
+    ``out_of_memory``: a failed job's last crash followed a failed allocation."""
     maintain()
     job = _jobs.get(job_id)
     if job is None:
         return {"state": "failed", "error": "worker_job_unknown"}
     return {"state": job["state"], "error": job["error"], "out": job["out"],
             "seconds": dict(job["seconds"]), "attempts": job["attempts"],
-            "retried_after_crash": bool(job.get("retried_after_crash")), "pid": job["pid"]}
+            "retried_after_crash": bool(job.get("retried_after_crash")), "pid": job["pid"],
+            "out_of_memory": job["state"] == "failed" and bool(job.get("out_of_memory"))}
 
 
 def forget(job_id: str) -> None:
@@ -751,6 +783,7 @@ def reset_for_tests() -> None:
     _jobs.clear()
     _queue.clear()
     _crash_next.clear()
+    _crash_mode.clear()
     _boot_failures = 0
     _disabled_reason = ""
     _maintain_registered = False

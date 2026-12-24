@@ -24,7 +24,8 @@ The checks run on the RPC's thread; the worker pool is main-thread state, so
 the job is queued from a timer and a 0.25 s main-thread poller answers the
 request when it ends. The main thread never waits for the worker, and no
 script lane is held. A worker crash costs one retry on a fresh worker, then a
-fixed code. Replies carry no absolute path. Then
+fixed code (``reference_out_of_memory`` when the worker died of a failed
+allocation, ``reference_worker_crashed`` otherwise). Replies carry no absolute path. Then
 ``importer.import_folder_file(..., names=[...])`` appends only what was named.
 """
 
@@ -59,6 +60,10 @@ _WORKER_ERRORS = {
     "worker_timeout": ("reference_timeout", "Reading the scene file took too long and was stopped"),
     "worker_unavailable": ("reference_unavailable", "The background reader could not start"),
 }
+#: ``worker_crashed`` after the allocator failed (``supervisor.poll``'s ``out_of_memory``).
+_OUT_OF_MEMORY = ("reference_out_of_memory", "This computer ran out of free memory while the background "
+                  "reader had the scene file open, twice. Closing other scenes, Mixar windows or apps "
+                  "frees memory; the user's scene is unaffected")
 
 
 def _scene_file(session_id: str, folder_id: str, path: str):
@@ -136,6 +141,8 @@ def poll_job(key) -> dict:
     if state["state"] != "done":
         code, message = _WORKER_ERRORS.get(state.get("error"), (
             "reference_failed", "The background reader could not read this file"))
+        if state.get("error") == "worker_crashed" and state.get("out_of_memory"):
+            code, message = _OUT_OF_MEMORY
         return {"status": "done", "result": _failure(code, message)}
     try:
         with open(state["out"], encoding="utf-8") as handle:

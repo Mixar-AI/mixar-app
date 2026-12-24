@@ -46,7 +46,11 @@ def _emit(message):
 
 
 def _rss_mb() -> float:
+    """This process's peak resident memory in MB; 0 when it cannot be read."""
     try:
+        if sys.platform == "win32":  # no ``resource`` module there
+            from mixar.modules.common.render_worker import memory
+            return (memory.windows_peak_resident() or 0) / 1048576.0
         import resource
         peak = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
         return peak / (1048576.0 if sys.platform == "darwin" else 1024.0)
