@@ -4,7 +4,7 @@
 
 QA_HARNESS must point at mixar-qa-harness. Optional BUILD is the executable,
 QA_EXTRA_PYTHONPATH supplies local test dependencies, and QA_SCENARIO_OUT owns
-the profile, snapshots, log and verdict. Run with --stalled-api for the fault.
+the profile, snapshots, log and verdict of both cases. --stalled-api runs the fault alone.
 Only this scenario's own process is terminated if normal quit exceeds 8 seconds.
 """
 import argparse
@@ -23,6 +23,7 @@ def run(stalled):
     harness = Path(os.environ['QA_HARNESS'])
     executable = Path(os.environ.get('BUILD', root / 'build/Dev/bin/mixar.exe'))
     out = Path(os.environ.get('QA_SCENARIO_OUT', root / 'outputs/shutdown-qa/replay'))
+    out /= 'stalled' if stalled else 'idle'
     out.mkdir(parents=True, exist_ok=True)
     profile = out / 'profile'
     for folder in ('scripts/startup', 'datafiles/mixar', 'config/mixar'):
@@ -116,4 +117,5 @@ def run(stalled):
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--stalled-api', action='store_true')
-    sys.exit(run(parser.parse_args().stalled_api))
+    cases = (True,) if parser.parse_args().stalled_api else (False, True)
+    sys.exit(max([run(case) for case in cases]))
