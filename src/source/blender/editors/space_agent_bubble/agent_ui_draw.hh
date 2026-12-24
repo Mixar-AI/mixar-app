@@ -111,7 +111,7 @@ struct AgentIslandState {
 
   /* The engine chip (wm.mixar_engine_*; space_mixie_chat/core/engine_connect.py
    * decides, the C++ only draws): its label ("Godot · Ruins", "Connect
-   * engine") and state "CONNECTED" | "OFF" | "BUSY" | "ERROR" (the dot's
+   * engine") and state "CONNECTED" | "OFF" | "BUSY" | "ERROR" (the gamepad's
    * colour). Absent mirror = no chip. Read by `agent_ui_engine_gather`. */
   bool engine_available;
   char engine_chip_name[96];

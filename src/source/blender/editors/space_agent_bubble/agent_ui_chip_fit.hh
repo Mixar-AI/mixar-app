@@ -19,7 +19,7 @@
  *     finally it drops.
  *  1b. The engine chip (the connected game engine, agent_ui_engine.hh) is
  *     bought after the model chip and given up before it: its name, then its
- *     status dot, then the chip.
+ *     gamepad.
  *  2. Only when the core chips alone would push Upload below its icon floor
  *     do they shed labels, in #AGENT_CHIP_SHED_ORDER: the live Voice trace
  *     (or the idle "Voice" word), "Auto", "Sketch"/"Done", the reading label,
@@ -176,14 +176,13 @@ inline AgentProviderSizes agent_provider_sizes(const AgentChipRowInputs &in,
 /* -------------------------------------------------------------------- */
 /** \name The engine chip
  *
- * Right of the model chip: a status dot (green connected, grey none, amber
- * connecting, red failed), the engine and project, and the chevron that opens
- * the engine card. Two forms: Full (dot + name + chevron) and Icon (the dot).
+ * The gamepad carries the connection state in both forms. Keep the compact
+ * width at 43 units and the full label offset at 40 units.
  * \{ */
 
-inline constexpr float AGENT_ENGINE_DOT = 15.0f;     /* status dot diameter */
-inline constexpr float AGENT_ENGINE_DOT_PAD = 14.0f; /* chip edge -> dot */
-inline constexpr float AGENT_ENGINE_DOT_GAP = 11.0f; /* dot -> name */
+inline constexpr float AGENT_ENGINE_SLOT = 15.0f;
+inline constexpr float AGENT_ENGINE_SLOT_PAD = 14.0f;
+inline constexpr float AGENT_ENGINE_SLOT_GAP = 11.0f;
 
 /** {Full, Icon} widths, device pixels. */
 template<typename StrongWidthFn>
@@ -196,8 +195,8 @@ inline void agent_engine_sizes(const AgentChipRowInputs &in,
   const float u = m.unit;
   const float chevron = AGENT_CHIP_CHEVRON_GAP * u + AGENT_PROVIDER_CHEVRON_W * u +
                         AGENT_CHIP_CHEVRON_PAD * u;
-  *r_icon = AGENT_ENGINE_DOT_PAD * u + AGENT_ENGINE_DOT * u + AGENT_ENGINE_DOT_PAD * u;
-  *r_full = AGENT_ENGINE_DOT_PAD * u + AGENT_ENGINE_DOT * u + AGENT_ENGINE_DOT_GAP * u +
+  *r_icon = AGENT_ENGINE_SLOT_PAD * u + AGENT_ENGINE_SLOT * u + AGENT_ENGINE_SLOT_PAD * u;
+  *r_full = AGENT_ENGINE_SLOT_PAD * u + AGENT_ENGINE_SLOT * u + AGENT_ENGINE_SLOT_GAP * u +
             strong_width(in.engine_name, 1.0f) + chevron;
 }
 
@@ -360,7 +359,7 @@ inline AgentChipFit agent_chip_fit(const AgentChipForms (&chips)[AGENT_CHIP_SLOT
   }
 
   /* Engine: bought after the model chip on what is left, by the same rule
-   * (its name, then its dot), and never when a core chip had to shed. */
+   * (its name, then its gamepad), and never when a core chip had to shed. */
   const AgentChipForms &engine = chips[AGENT_CHIP_SLOT_ENGINE];
   float engine_w = 0.0f;
   fit.form[AGENT_CHIP_SLOT_ENGINE] = engine.count;
@@ -368,7 +367,7 @@ inline AgentChipFit agent_chip_fit(const AgentChipForms (&chips)[AGENT_CHIP_SLOT
   auto engine_affordable = [&](const float w, const float upload_min) {
     return span - (with_model + w + gap) - gap >= upload_min;
   };
-  /* Only beside the model chip: the engine dot must not outlive the badge of
+  /* Only beside the model chip: the gamepad must not outlive the badge of
    * who answers (a row too narrow for the model chip shows neither). */
   const bool model_dropped = model.count > 0 && model_w <= 0.0f;
   if (!shed && !model_dropped) {

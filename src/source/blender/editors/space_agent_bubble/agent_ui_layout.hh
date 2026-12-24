@@ -157,7 +157,7 @@ struct AgentIslandLayout {
   /* The engine chip (the connected game engine, agent_ui_engine.hh), right of
    * the model chip; empty when not mirrored or the row dropped it. */
   rctf chip_engine;
-  bool engine_icon_only; /* The status dot alone. */
+  bool engine_icon_only; /* The gamepad alone. */
   /* Form each chip was fitted at (#agent_chip_fit): 0 is the full label; a
    * higher index sheds text down to the chip's icon. Painters read this. */
   int chip_form[AGENT_CHIP_SLOT_COUNT];
