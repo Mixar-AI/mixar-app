@@ -28,6 +28,11 @@ static void value_checks()
     value = 3;
     auto dst = typed(owner);
     value = 0;
+    /* Out of memory: decline the edit and leave the live value to the full reader. */
+    refuse_read = true;
+    ValuePlan no_memory;
+    assert(!stage(no_memory, owner.id, src, dst) && no_memory.writes.empty() && value == 0);
+    refuse_read = false;
     ValuePlan plan;
     assert(stage(plan, owner.id, src, dst) && value == 0 && plan.writes.size() == 1);
     plan.publish(main);

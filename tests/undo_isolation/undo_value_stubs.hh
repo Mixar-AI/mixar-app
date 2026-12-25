@@ -138,6 +138,7 @@ bNodeTree *node_tree_from_id(ID *)
 }
 }  // namespace bke
 static int socket_tags = 0, reads = 0;
+static bool refuse_read = false;
 void BKE_ntree_update_tag_socket_property(bNodeTree *, bNodeSocket *)
 {
   ++socket_tags;
@@ -145,6 +146,9 @@ void BKE_ntree_update_tag_socket_property(bNodeTree *, bNodeSocket *)
 void BKE_main_ensure_invariants(Main &, ID &) {}
 void *BLO_undo_read_value(int, const void *p, size_t size)
 {
+  if (refuse_read) {
+    return nullptr;
+  }
   ++reads;
   return memcpy(::operator new(size), p, size);
 }

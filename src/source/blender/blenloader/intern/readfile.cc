@@ -382,7 +382,7 @@ static void *read_native_block(const SDNA *dna,
                                const char *name)
 {
   void *result = MEM_new_uninitialized_aligned(size, DNA_struct_alignment(dna, sdna), name);
-  if (data) {
+  if (result && data) {
     memcpy(result, data, size);
   }
   return result;
