@@ -8,6 +8,10 @@ ONE multi-pass job serves both callers: a Director shot (span from its beats)
 and a natively keyframed camera driven from the Render / Timeline menus
 (`start_camera_render`). Everything caller-specific — whose camera, where the
 progress goes, what the movie is called — lives behind a `RenderTarget`.
+
+Blender calls the render handlers on its render job thread, so they only set
+plain fields on the job. `_poll_pass`, a main-thread timer, shows the progress
+and ends the pass.
 """
 
 from __future__ import annotations
@@ -210,7 +214,8 @@ def _start_current_pass() -> None:
     job["temp_group_name"] = configure_render_pass(
         scene, view_layer, target, kind, path
     )
-    job["finalize_scheduled"] = False
+    job["terminal"] = None
+    job["written_frame"] = job["shown_frame"] = None
     label = _KIND_LABELS[kind]
     target.set_status(
         status=rpt_("Rendering {label} {index}/{total} · Esc to cancel").format(
@@ -236,6 +241,8 @@ def _start_current_pass() -> None:
         _restore_active_pass(job, scene)
         _discard_temporary_movie(path)
         raise _RenderStartDeferred("Blender render slot is still busy")
+    job["pass_started"] = time.monotonic()
+    _schedule_for_job(_poll_pass, _NEXT_PASS_POLL_SECONDS)
 
 
 def _record_output(scene, target, kind: str, path: str) -> None:
@@ -346,49 +353,64 @@ def _start_next_pass_when_idle():
     return None
 
 
-def _on_render_complete(scene, _depsgraph=None) -> None:
+def _record_from_render(scene, **state) -> None:
+    """Runs on the render thread: plain Python state only, never bpy writes."""
+    job = _job
     if (
-        _job is None
-        or not _job.get("pass_running")
-        or scene.session_uid != _job["scene_uid"]
+        job is not None
+        and job.get("pass_running")
+        and job.get("terminal") is None
+        and scene.session_uid == job["scene_uid"]
     ):
-        return
-    if _job.get("finalize_scheduled"):
-        return
-    _job["finalize_scheduled"] = True
-    _schedule_for_job(_complete_current_pass, 0.1)
+        job.update(state)
+
+
+def _on_render_complete(scene, _depsgraph=None) -> None:
+    _record_from_render(scene, terminal="done")
 
 
 def _on_render_cancel(scene, _depsgraph=None) -> None:
-    if (
-        _job is None
-        or not _job.get("pass_running")
-        or scene.session_uid != _job["scene_uid"]
-    ):
-        return
-    if _job.get("finalize_scheduled"):
-        return
-    _job["pass_running"] = False
-    _job["finalize_scheduled"] = True
-    _schedule_for_job(lambda: _finish_job(False, rpt_("Shot render canceled")), 0.1)
+    _record_from_render(scene, terminal="cancelled")
 
 
 def _on_render_write(scene, _depsgraph=None) -> None:
-    if (
-        _job is None
-        or not _job.get("pass_running")
-        or scene.session_uid != _job["scene_uid"]
-    ):
+    _record_from_render(scene, written_frame=scene.frame_current)
+
+
+def _show_progress(job) -> None:
+    frame = job["written_frame"]
+    if frame == job["shown_frame"]:
         return
-    _scene, target = _job_target(_job)
+    job["shown_frame"] = frame
+    _scene, target = _job_target(job)
     if target is None:
         return
     frame_count = max(1, target.frame_end - target.frame_start + 1)
-    within_pass = (scene.frame_current - target.frame_start + 1) / frame_count
+    within_pass = (frame - target.frame_start + 1) / frame_count
     target.set_status(
-        progress=min(1.0, (_job["index"] + within_pass) / len(_job["kinds"]))
+        progress=min(1.0, (job["index"] + within_pass) / len(job["kinds"]))
     )
     _redraw()
+
+
+def _poll_pass():
+    """Main-thread timer for one pass: show its progress, then end it."""
+    job = _job
+    # Read before "terminal": the handlers run before the render job ends.
+    rendering = bpy.app.is_job_running("RENDER")
+    _show_progress(job)
+    if job["terminal"] == "done":
+        return _complete_current_pass()
+    if job["terminal"] == "cancelled":
+        _finish_job(False, rpt_("Shot render canceled"))
+        return None
+    if rendering or time.monotonic() - job["pass_started"] < _NEXT_PASS_TIMEOUT_SECONDS:
+        return _NEXT_PASS_POLL_SECONDS
+    # Blender ends a render it could not set up (e.g. the movie file cannot be
+    # opened) without calling either handler.
+    _finish_job(False, rpt_("Render failed: {error}").format(
+        error=rpt_("The animation render did not produce an MP4")))
+    return None
 
 
 def _start_render(context, scene, target, preparing: str) -> int:

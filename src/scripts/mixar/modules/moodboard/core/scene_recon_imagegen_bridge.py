@@ -53,15 +53,18 @@ class _SceneReconImageGenJob(SyncImageJob):
         job = self
 
         def _bg_download():
+            temp_path = ""
             try:
                 from mixar.modules.common.utils.image_utils import (
                     add_image_to_moodboard,
+                    cleanup_temp_image,
                     compress_image_for_upload,
-                    load_image_from_url,
+                    download_image_to_tempfile,
+                    load_image_from_file,
                 )
 
                 timestamp = int(time.time())
-                img = load_image_from_url(urls[0], f"scene_recon_{timestamp}")
+                temp_path, _byte_count = download_image_to_tempfile(urls[0])
 
                 def _chain():
                     # Pinned to the tab that queued the image: the image, the
@@ -74,9 +77,14 @@ class _SceneReconImageGenJob(SyncImageJob):
                     except Exception as e:
                         logger.error("Error chaining scene recon: %s", e)
                         on_error(rpt_("Error: {error}").format(error=e))
+                    finally:
+                        cleanup_temp_image(temp_path)
                     return None
 
                 def _chain_into_recon():
+                    img = load_image_from_file(
+                        temp_path, f"scene_recon_{timestamp}",
+                    )
                     add_image_to_moodboard(img, prompt)
                     logger.info(
                         "Generated image added to moodboard: %s", img.name,
@@ -103,6 +111,8 @@ class _SceneReconImageGenJob(SyncImageJob):
 
                 bpy.app.timers.register(_chain, first_interval=0.0)
             except Exception as e:
+                if temp_path:
+                    cleanup_temp_image(temp_path)
                 err = rpt_("Failed to download generated image: {error}").format(error=e)
                 logger.error("[SceneRecon] %s", err)
 

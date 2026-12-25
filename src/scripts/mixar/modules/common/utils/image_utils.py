@@ -450,20 +450,6 @@ def load_image_from_file(
     return img
 
 
-def load_image_from_url(url: str, name: str, retries: int = 3) -> bpy.types.Image:
-    """Load a Blender Image from a URL with retry on timeout."""
-    temp_path, _byte_count = download_image_to_tempfile(url, retries=retries)
-
-    try:
-        return load_image_from_file(temp_path, name)
-    finally:
-        # Clean up temp file
-        try:
-            os.unlink(temp_path)
-        except OSError:
-            pass
-
-
 def add_image_to_moodboard(
     image: bpy.types.Image,
     prompt: str = "",
