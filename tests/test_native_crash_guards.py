@@ -82,6 +82,17 @@ def test_bubble_layout_only_requests_a_resize():
     assert "Mixar_WindowForceSize" not in request and "ED_screen_refresh" not in request
 
 
+def test_the_conversation_resize_measures_the_window_in_logical_units():
+    """wmWindow::sizex/sizey are physical pixels on Windows, so at 200% scaling the
+    empty island already read taller than the conversation height and never grew;
+    below that its width was scaled twice (mixar-backend#2464)."""
+    src = BUBBLE.read_text(encoding="utf-8")
+    for name in ("agent_bubble_island_region_layout", "agent_bubble_footer_region_listener"):
+        body = re.sub(r"/\*.*?\*/", "", _fn(src, f"static void {name}"), flags=re.S)
+        assert "Mixar_WindowGetContentSize(win->runtime->ghostwin, &width, &height)" in body
+        assert "win->sizex" not in body and "win->sizey" not in body
+
+
 def test_bubble_resize_is_applied_from_the_footer_listener_by_tagging():
     src = BUBBLE.read_text(encoding="utf-8")
     assert "art->listener = agent_bubble_footer_region_listener;" in src

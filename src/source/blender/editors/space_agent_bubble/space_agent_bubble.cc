@@ -1136,7 +1136,10 @@ static void agent_bubble_island_region_layout(const bContext *C, ARegion * /*reg
     g_bubble_grown_for_chat = true;
 #if defined(__APPLE__) || defined(_WIN32) || defined(__linux__)
     const int floor = AGENT_BUBBLE_DEFAULT_HEIGHT + AGENT_BUBBLE_TRANSCRIPT_HEIGHT;
-    if (win->sizey < floor) {
+    /* Logical units, like the floor. wmWindow::sizey holds physical pixels on Windows:
+     * at 200% scaling the 230 empty window reads 460 and never grew. */
+    int width = 0, height = 0;
+    if (Mixar_WindowGetContentSize(win->runtime->ghostwin, &width, &height) && height < floor) {
       agent_bubble_request_resize(C, floor, floor);
     }
 #endif
@@ -1831,9 +1834,11 @@ static void agent_bubble_footer_region_listener(const wmRegionListenerParams *pa
   if (g_bubble_minimised) {
     return;
   }
+  /* The force-size takes logical units; wmWindow::sizex/sizey are physical on Windows. */
+  int width = AGENT_BUBBLE_DEFAULT_WIDTH, height = 0;
+  Mixar_WindowGetContentSize(win->runtime->ghostwin, &width, &height);
   bubble_apply_window_size(
-      nullptr, nullptr, win, win->runtime->ghostwin, win->sizex,
-      std::max(target_height, int(win->sizey)));
+      nullptr, nullptr, win, win->runtime->ghostwin, width, std::max(target_height, height));
   bubble_set_min_content_size(win->runtime->ghostwin, height_floor);
 #else
   (void)params;
