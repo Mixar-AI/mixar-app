@@ -21351,6 +21351,9 @@ msgstr "Аусура *уажәгьы иаусуеит* — еиҭа алагар
 msgid "Resume task"
 msgstr "Аусура еиҭа алагара"
 
+msgid "This chat could not be continued, so I started a new one. The old chat is in History."
+msgstr ""
+
 msgid "AllToolsets"
 msgstr ""
 

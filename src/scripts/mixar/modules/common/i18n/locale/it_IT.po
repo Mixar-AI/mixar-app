@@ -21351,6 +21351,9 @@ msgstr "L'attività è *ancora in esecuzione* — riprendendola verrà riprodott
 msgid "Resume task"
 msgstr "Riprendi attività"
 
+msgid "This chat could not be continued, so I started a new one. The old chat is in History."
+msgstr ""
+
 msgid "AllToolsets"
 msgstr ""
 

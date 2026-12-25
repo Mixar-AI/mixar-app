@@ -21351,6 +21351,9 @@ msgstr "Иш *али жүрүп жатат* — улантуу өткөрүп ж
 msgid "Resume task"
 msgstr "Ишти улантуу"
 
+msgid "This chat could not be continued, so I started a new one. The old chat is in History."
+msgstr ""
+
 msgid "AllToolsets"
 msgstr ""
 

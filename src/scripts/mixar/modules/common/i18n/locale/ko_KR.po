@@ -21351,6 +21351,9 @@ msgstr "작업이 *아직 실행 중*입니다 — 재개하면 놓친 내용을
 msgid "Resume task"
 msgstr "작업 재개"
 
+msgid "This chat could not be continued, so I started a new one. The old chat is in History."
+msgstr ""
+
 msgid "AllToolsets"
 msgstr ""
 

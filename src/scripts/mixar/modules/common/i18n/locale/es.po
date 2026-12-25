@@ -21351,6 +21351,9 @@ msgstr "La tarea *sigue en curso*: al reanudarla se reproducirá lo que se perdi
 msgid "Resume task"
 msgstr "Reanudar tarea"
 
+msgid "This chat could not be continued, so I started a new one. The old chat is in History."
+msgstr ""
+
 msgid "AllToolsets"
 msgstr ""
 

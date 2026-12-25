@@ -21351,6 +21351,9 @@ msgstr "பணி *இன்னும் இயங்குகிறது* — 
 msgid "Resume task"
 msgstr "பணியைத் தொடர்"
 
+msgid "This chat could not be continued, so I started a new one. The old chat is in History."
+msgstr ""
+
 msgid "AllToolsets"
 msgstr ""
 

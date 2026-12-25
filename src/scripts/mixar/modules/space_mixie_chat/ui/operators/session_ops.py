@@ -142,7 +142,7 @@ class MIXIE_CHAT_OT_disconnect(Operator):
         return {'FINISHED'}
 
 
-def start_new_chat(scene, report=None) -> None:
+def start_new_chat(scene, report=None, *, foreign=False) -> None:
     """Turn ``scene`` into a fresh chat: the live chat is archived to History,
     its stream, queued events and scripts dropped, the backend session
     cancelled, and the next message creates a new session.
@@ -150,6 +150,10 @@ def start_new_chat(scene, report=None) -> None:
     The New Chat button's body, shared with sign-out (every open tab belongs
     to the account that just left; the next identity owns none of them).
     ``report`` is the operator's ``self.report`` when there is one.
+
+    ``foreign``: the server refused this session (``core/refused_chat.py``).
+    Its run may be another account's, so it is not cancelled; the caller has
+    already kept the transcript, and the draft being typed stays.
     """
     from ...core import held_sends, voice
     voice.cancel()
@@ -176,7 +180,7 @@ def start_new_chat(scene, report=None) -> None:
     flush_executor_queue(session_id=old_session_id)
 
     # 4. Tell the backend to cancel the old session
-    if old_session_id:
+    if old_session_id and not foreign:
         send_cancel_request_async(old_session_id, 'new_chat')
 
     # 5. Archive the current chat to local history before wiping it —
@@ -185,7 +189,8 @@ def start_new_chat(scene, report=None) -> None:
     #    must never block starting a fresh chat.
     try:
         from ...core.chat_history import archive_current
-        archive_current(scene)
+        if not foreign:
+            archive_current(scene)
     except Exception as e:
         logger.error(f"Failed to archive chat before new session: {e}")
         if report is not None:
@@ -193,7 +198,8 @@ def start_new_chat(scene, report=None) -> None:
 
     # Clear messages and incremental markdown cache
     scene.mixie_chat_messages.clear()
-    scene.mixie_chat_input = held_text
+    if not foreign:
+        scene.mixie_chat_input = held_text
     # Re-arm the "Hi I'm Mixie" greeting for the fresh chat.
     if hasattr(scene, "mixie_chat_user_has_engaged"):
         scene.mixie_chat_user_has_engaged = False

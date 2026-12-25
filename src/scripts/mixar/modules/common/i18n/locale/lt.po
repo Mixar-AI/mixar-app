@@ -21351,6 +21351,9 @@ msgstr "Užduotis *vis dar vyksta* — tęsiant bus parodyta tai, ką praleidote
 msgid "Resume task"
 msgstr "Tęsti užduotį"
 
+msgid "This chat could not be continued, so I started a new one. The old chat is in History."
+msgstr ""
+
 msgid "AllToolsets"
 msgstr ""
 

@@ -21351,6 +21351,9 @@ msgstr ".יח רודישב הירחא בוקעיו ספסופש המ תא שדח
 msgid "Resume task"
 msgstr "המישמ שודיח"
 
+msgid "This chat could not be continued, so I started a new one. The old chat is in History."
+msgstr ""
+
 msgid "AllToolsets"
 msgstr ""
 

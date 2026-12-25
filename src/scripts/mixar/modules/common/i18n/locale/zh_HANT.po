@@ -21351,6 +21351,9 @@ msgstr "任務*仍在執行中*。繼續後會重播你錯過的內容並即時�
 msgid "Resume task"
 msgstr "繼續任務"
 
+msgid "This chat could not be continued, so I started a new one. The old chat is in History."
+msgstr ""
+
 msgid "AllToolsets"
 msgstr ""
 

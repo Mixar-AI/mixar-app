@@ -21351,6 +21351,9 @@ msgstr "Kazi *bado inaendelea* — kuiendeleza kutarudia ulichokosa na kuifuata 
 msgid "Resume task"
 msgstr "Endelea na kazi"
 
+msgid "This chat could not be continued, so I started a new one. The old chat is in History."
+msgstr ""
+
 msgid "AllToolsets"
 msgstr ""
 

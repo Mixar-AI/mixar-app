@@ -21351,6 +21351,9 @@ msgstr "La tasca *encara s'està executant* — reprendre-la reproduirà el que 
 msgid "Resume task"
 msgstr "Reprendre la tasca"
 
+msgid "This chat could not be continued, so I started a new one. The old chat is in History."
+msgstr ""
+
 msgid "AllToolsets"
 msgstr ""
 

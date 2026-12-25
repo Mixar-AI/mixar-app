@@ -21351,6 +21351,9 @@ msgstr "Lana *abian dago oraindik* — berrekitean galdu duzuna errepikatuko da 
 msgid "Resume task"
 msgstr "Berrekin lana"
 
+msgid "This chat could not be continued, so I started a new one. The old chat is in History."
+msgstr ""
+
 msgid "AllToolsets"
 msgstr ""
 

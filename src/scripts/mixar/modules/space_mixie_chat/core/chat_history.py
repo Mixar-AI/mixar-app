@@ -273,6 +273,11 @@ def archive_current(scene) -> bool:
     )
     if not snapshot:
         return False
+    return write_record(scene, snapshot, session_id)
+
+
+def write_record(scene, snapshot: list, session_id: str) -> bool:
+    """File a settled transcript under ``session_id`` (upsert)."""
     _copy_media(snapshot, session_id)
 
     import bpy
@@ -436,7 +441,7 @@ def _copy_media(snapshot: list, session_id: str) -> None:
     Best-effort: any failure keeps the original path.
     """
     target_dir = media_dir(session_id)
-    media_root_real = os.path.realpath(_media_root())
+    target_real = os.path.realpath(target_dir)
     copied = {}
     # CHAT_HISTORY_MEDIA_MAX_BYTES is a per-SESSION cap, and archive runs at
     # every turn end — seed the running total from what the session's media
@@ -456,7 +461,7 @@ def _copy_media(snapshot: list, session_id: str) -> None:
         if not src or not os.path.isabs(src) or not os.path.isfile(src):
             return src
         real_src = os.path.realpath(src)
-        if real_src.startswith(media_root_real + os.sep):
+        if real_src.startswith(target_real + os.sep):
             return src  # already durable (restored session being re-archived)
         if src in copied:
             return copied[src]

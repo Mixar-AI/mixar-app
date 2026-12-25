@@ -21351,6 +21351,9 @@ msgstr "Úloha *stále prebieha* – obnovenie prehrá, čo ste zmeškali, a bud
 msgid "Resume task"
 msgstr "Obnoviť úlohu"
 
+msgid "This chat could not be continued, so I started a new one. The old chat is in History."
+msgstr ""
+
 msgid "AllToolsets"
 msgstr ""
 

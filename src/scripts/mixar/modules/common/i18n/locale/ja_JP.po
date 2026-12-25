@@ -21355,6 +21355,9 @@ msgstr "タスクは*まだ実行中*です — 再開すると見逃した内�
 msgid "Resume task"
 msgstr "タスクを再開"
 
+msgid "This chat could not be continued, so I started a new one. The old chat is in History."
+msgstr ""
+
 msgid "AllToolsets"
 msgstr ""
 

@@ -14,7 +14,7 @@ from mixar.modules.common.agent_rpc.client import command, call
 from mixar.config.logging_config import get_logger
 from .agent_events import AgentEvent
 from .chat_payloads import build_chat_payload, collect_user_preferences
-from . import attachment_upload, command_retry, turn_events
+from . import attachment_upload, command_retry, refused_chat, turn_events
 
 logger = get_logger(__name__)
 _handlers = {}
@@ -155,6 +155,11 @@ class TurnTransport:
                     # state are that turn's, not this message's.
                     processor._clear_loader_bubbles(target)
                     get_session_manager().set_state(target, previous_state)
+                if (method == 'chat' and not joining and retry_of is None
+                        and _session_unavailable(result)
+                        and refused_chat.restart(target, payload, command_id, uploads['backup'],
+                                                 context_selection)):
+                    return
                 from mixar.modules.auth.core.guest import login_required_fields
                 from .byok_notice import byok_error_code
                 if (byok_error_code(result, result.get('data') or {})
@@ -206,7 +211,7 @@ class TurnTransport:
             if isinstance(result, dict) and result.get('code'):
                 turn_events.handle_turn_notification('agent.command.result', {
                     'session_id': payload['session_id'], 'command_id': command_id,
-                    'ok': False, 'message': result.get('message'),
+                    'ok': False, 'code': result['code'], 'message': result.get('message'),
                     'status_code': (result.get('data') or {}).get('status_code'),
                     'data': result.get('data') or {},
                     'uncertain': (result.get('data') or {}).get('uncertain', False),
@@ -432,3 +437,19 @@ def cleanup_all_turn_handlers(app_exit=False):
     _handlers.clear()
     turn_events.shutdown(app_exit=app_exit)
     _lines.clear()
+
+
+def _session_unavailable(result):
+    """The server did not accept this account as the chat's owner.
+
+    Another account owns it, the same person came back under a new identity,
+    or the server could not read the owner: the reply is the same. It arrives
+    as RPC code -32020 with status_code 403; -32013 is also raised for a
+    disabled account, so the message must match as well.
+    """
+    if (result.get('unsent') or result.get('undelivered')
+            or result.get('message') != 'Session unavailable'):
+        return False
+    code = result.get('code')
+    status = result.get('status_code') or (result.get('data') or {}).get('status_code')
+    return code == -32013 or status == 403 or (code is None and status is None)

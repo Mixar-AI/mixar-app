@@ -21351,6 +21351,9 @@ msgstr "Die Aufgabe *läuft noch* – beim Fortsetzen wird wiedergegeben, was Si
 msgid "Resume task"
 msgstr "Aufgabe fortsetzen"
 
+msgid "This chat could not be continued, so I started a new one. The old chat is in History."
+msgstr ""
+
 msgid "AllToolsets"
 msgstr ""
 

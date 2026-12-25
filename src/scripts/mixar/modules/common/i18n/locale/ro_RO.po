@@ -21351,6 +21351,9 @@ msgstr "Sarcina *încă rulează* — reluarea va reda ce ați ratat și o va ur
 msgid "Resume task"
 msgstr "Reluare sarcină"
 
+msgid "This chat could not be continued, so I started a new one. The old chat is in History."
+msgstr ""
+
 msgid "AllToolsets"
 msgstr ""
 

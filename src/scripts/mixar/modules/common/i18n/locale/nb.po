@@ -21351,6 +21351,9 @@ msgstr "Oppgaven *kjører fortsatt* — gjenopptak spiller av det du gikk glipp 
 msgid "Resume task"
 msgstr "Gjenoppta oppgave"
 
+msgid "This chat could not be continued, so I started a new one. The old chat is in History."
+msgstr ""
+
 msgid "AllToolsets"
 msgstr ""
 

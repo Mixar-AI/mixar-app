@@ -21351,6 +21351,9 @@ msgstr "Tehtävä on *yhä käynnissä* — jatkaminen toistaa sen, mikä jäi n
 msgid "Resume task"
 msgstr "Jatka tehtävää"
 
+msgid "This chat could not be continued, so I started a new one. The old chat is in History."
+msgstr ""
+
 msgid "AllToolsets"
 msgstr ""
 

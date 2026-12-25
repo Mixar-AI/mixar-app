@@ -609,7 +609,7 @@ def test_sign_out_starts_a_fresh_chat_in_every_tab():
     assert "for open_scene in bpy.data.scenes" in body
 
     ops = (MODULES / "space_mixie_chat/ui/operators/session_ops.py").read_text()
-    assert "def start_new_chat(scene, report=None)" in ops
+    assert "def start_new_chat(scene, report=None" in ops
     new_session = ops[ops.index("class MIXIE_CHAT_OT_new_session"):]
     assert "start_new_chat(context.scene, report=self.report)" in new_session
 

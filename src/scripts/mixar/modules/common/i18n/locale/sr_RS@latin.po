@@ -27090,6 +27090,9 @@ msgstr "Zadatak *još radi* — nastavljanje će ponoviti ono što ste propustil
 msgid "Resume task"
 msgstr "Nastavi zadatak"
 
+msgid "This chat could not be continued, so I started a new one. The old chat is in History."
+msgstr ""
+
 msgid "AllToolsets"
 msgstr ""
 
