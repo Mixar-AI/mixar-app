@@ -38,6 +38,7 @@
 #include "DNA_screen_types.h"
 #include "DNA_space_types.h"
 
+#include "ED_mixie_rna.hh"
 #include "RNA_access.hh"
 #include "RNA_prototypes.hh"
 
@@ -318,7 +319,7 @@ void mixie_chat_draw_messages(const bContext *C, ARegion *region) {
   GPU_blend(GPU_BLEND_ALPHA);
   GPU_line_smooth(false);
 
-  Scene *scene = CTX_data_scene(C);
+  Scene *scene = mixie_rna::current(CTX_data_scene(C));
   if (!scene) {
     return;
   }
@@ -343,8 +344,11 @@ void mixie_chat_draw_messages(const bContext *C, ARegion *region) {
 
   PointerRNA scene_ptr = RNA_id_pointer_create(&scene->id);
   PropertyRNA *prop =
-      RNA_struct_find_property(&scene_ptr, "mixie_chat_messages");
+      mixie_rna::property(&scene_ptr, "mixie_chat_messages", PROP_COLLECTION);
 
+  /* Rebind once per draw, including nested caches. A replacement class may
+   * reuse the same StructRNA address with completely different properties. */
+  mixie_chat_clear_property_caches();
   if (!prop) {
     return;
   }
@@ -361,10 +365,14 @@ void mixie_chat_draw_messages(const bContext *C, ARegion *region) {
 
   /* Check if collection is empty */
   int msg_count = RNA_property_collection_length(&scene_ptr, prop);
+  PointerRNA first;
+  if (msg_count > 0 && RNA_property_collection_lookup_int(&scene_ptr, prop, 0, &first)) {
+    init_message_property_cache(&first);
+  }
   int layout_epoch = 0;
   {
     PropertyRNA *epoch_prop =
-        RNA_struct_find_property(&scene_ptr, "mixie_chat_layout_epoch");
+        mixie_rna::property(&scene_ptr, "mixie_chat_layout_epoch", PROP_INT);
     if (epoch_prop) {
       layout_epoch = RNA_property_int_get(&scene_ptr, epoch_prop);
     }
@@ -381,7 +389,7 @@ void mixie_chat_draw_messages(const bContext *C, ARegion *region) {
      * False so a manual chat reset re-shows the greeting. */
     bool user_has_engaged = false;
     PropertyRNA *engaged_prop =
-        RNA_struct_find_property(&scene_ptr, "mixie_chat_user_has_engaged");
+        mixie_rna::property(&scene_ptr, "mixie_chat_user_has_engaged", PROP_BOOLEAN);
     if (engaged_prop) {
       user_has_engaged = RNA_property_boolean_get(&scene_ptr, engaged_prop);
     }
@@ -413,7 +421,7 @@ void mixie_chat_draw_messages(const bContext *C, ARegion *region) {
   rt->empty_anim_reset = true;
 
   /* Incremental layout cache: only rebuild when content has actually changed */
-  bool needs_layout_rebuild = false;
+  bool needs_layout_rebuild = rt->prev_msg_props != g_msg_props;
   bool slide_just_triggered = false;
   if (msg_count != rt->prev_msg_count) {
     needs_layout_rebuild = true;

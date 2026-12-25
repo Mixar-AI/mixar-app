@@ -24,6 +24,7 @@
 #include "DNA_scene_types.h"
 #include "DNA_windowmanager_types.h"
 
+#include "ED_mixie_rna.hh"
 #include "RNA_access.hh"
 
 #include "ED_mixie_chat_asset_picker.hh"
@@ -118,7 +119,7 @@ void read_action(PointerRNA *item, MixieAssetPicker *picker)
 /** The WM selection -> an index into the picks; the best match otherwise. */
 int selected_index(const bContext *C, const MixieAssetPicker &picker)
 {
-  wmWindowManager *wm = CTX_wm_manager(C);
+  wmWindowManager *wm = mixie_rna::current(CTX_wm_manager(C));
   if (!wm) {
     return 0;
   }
@@ -141,7 +142,7 @@ int selected_index(const bContext *C, const MixieAssetPicker &picker)
 bool mixie_chat_asset_picker_gather(const bContext *C, MixieAssetPicker *r_picker)
 {
   memset(r_picker, 0, sizeof(*r_picker));
-  Scene *scene = CTX_data_scene(C);
+  Scene *scene = mixie_rna::current(CTX_data_scene(C));
   if (!scene) {
     return false;
   }
@@ -149,8 +150,8 @@ bool mixie_chat_asset_picker_gather(const bContext *C, MixieAssetPicker *r_picke
   if (!enum_is(&scene_ptr, "mixie_chat_state", "AWAITING_INPUT")) {
     return false;
   }
-  PropertyRNA *messages = RNA_struct_find_property(&scene_ptr, "mixie_chat_messages");
-  if (!messages || RNA_property_type(messages) != PROP_COLLECTION) {
+  PropertyRNA *messages = mixie_rna::property(&scene_ptr, "mixie_chat_messages", PROP_COLLECTION);
+  if (!messages) {
     return false;
   }
 
@@ -173,8 +174,8 @@ bool mixie_chat_asset_picker_gather(const bContext *C, MixieAssetPicker *r_picke
     if (!STREQ(input_type, "choice")) {
       return false;
     }
-    PropertyRNA *actions = RNA_struct_find_property(&message, "action_items");
-    if (!actions || RNA_property_type(actions) != PROP_COLLECTION) {
+    PropertyRNA *actions = mixie_rna::property(&message, "action_items", PROP_COLLECTION);
+    if (!actions) {
       return false;
     }
     CollectionPropertyIterator iter;
@@ -202,7 +203,7 @@ bool mixie_chat_asset_picker_gather(const bContext *C, MixieAssetPicker *r_picke
 
 bool mixie_chat_asset_picker_shown(const bContext *C, MixieAssetPicker *r_picker)
 {
-  wmWindowManager *wm = CTX_wm_manager(C);
+  wmWindowManager *wm = mixie_rna::current(CTX_wm_manager(C));
   if (mixie_chat_rules_read_visible(wm) || mixie_chat_history_read_visible(wm) ||
       mixie_chat_ink_read_visible(wm))
   {

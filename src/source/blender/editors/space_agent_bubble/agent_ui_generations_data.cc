@@ -57,6 +57,7 @@
 #include "DNA_userdef_types.h"
 #include "DNA_windowmanager_types.h"
 
+#include "ED_mixie_rna.hh"
 #include "RNA_access.hh"
 #include "RNA_path.hh"
 
@@ -184,7 +185,7 @@ void gather_assets(const bContext *C, GenPaneData *data, const char *only_name, 
 /** Generated stills and movies on this scene's moodboard. */
 void gather_media(const bContext *C, GenPaneData *data)
 {
-  Scene *scene = CTX_data_scene(C);
+  Scene *scene = mixie_rna::current(CTX_data_scene(C));
   if (!scene) {
     return;
   }
@@ -269,18 +270,18 @@ void gather_splats(const bContext *C, GenPaneData *data)
 /** Jobs still in flight — the design's "GENERATING" tile. */
 void gather_jobs(const bContext *C, GenPaneData *data)
 {
-  wmWindowManager *wm = CTX_wm_manager(C);
+  wmWindowManager *wm = mixie_rna::current(CTX_wm_manager(C));
   if (!wm) {
     return;
   }
   PointerRNA wm_ptr = RNA_id_pointer_create(&wm->id);
-  PropertyRNA *queue_prop = RNA_struct_find_property(&wm_ptr, "mixie_queue");
-  if (!queue_prop || RNA_property_type(queue_prop) != PROP_POINTER) {
+  PropertyRNA *queue_prop = mixie_rna::property(&wm_ptr, "mixie_queue", PROP_POINTER);
+  if (!queue_prop) {
     return;
   }
   PointerRNA queue = RNA_property_pointer_get(&wm_ptr, queue_prop);
-  PropertyRNA *items = RNA_struct_find_property(&queue, "items");
-  if (!items || RNA_property_type(items) != PROP_COLLECTION) {
+  PropertyRNA *items = mixie_rna::property(&queue, "items", PROP_COLLECTION);
+  if (!items) {
     return;
   }
   CollectionPropertyIterator iter;
@@ -388,7 +389,7 @@ void agent_ui_generations_gather(const bContext *C, GenPaneData *r_data)
   static int g_seen_revision = 0;
   bool reload = false;
 
-  wmWindowManager *wm = CTX_wm_manager(C);
+  wmWindowManager *wm = mixie_rna::current(CTX_wm_manager(C));
   if (wm) {
     PointerRNA wm_ptr = RNA_id_pointer_create(&wm->id);
     int revision = g_seen_revision;

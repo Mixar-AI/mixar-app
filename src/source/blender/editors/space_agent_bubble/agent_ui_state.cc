@@ -46,6 +46,7 @@
 #include "DNA_scene_types.h"
 #include "DNA_windowmanager_types.h"
 
+#include "ED_mixie_rna.hh"
 #include "RNA_access.hh"
 #include "RNA_prototypes.hh"
 
@@ -135,12 +136,12 @@ int read_queue_count(wmWindowManager *wm, const bool first_only)
     return 0;
   }
   PointerRNA wm_ptr = RNA_id_pointer_create(&wm->id);
-  PropertyRNA *queue_prop = RNA_struct_find_property(&wm_ptr, "mixie_queue");
-  if (!queue_prop || RNA_property_type(queue_prop) != PROP_POINTER) {
+  PropertyRNA *queue_prop = mixie_rna::property(&wm_ptr, "mixie_queue", PROP_POINTER);
+  if (!queue_prop) {
     return 0;
   }
   PointerRNA queue = RNA_property_pointer_get(&wm_ptr, queue_prop);
-  PropertyRNA *items = RNA_struct_find_property(&queue, "items");
+  PropertyRNA *items = mixie_rna::property(&queue, "items", PROP_COLLECTION);
   if (!items) {
     return 0;
   }
@@ -197,7 +198,7 @@ AgentTabId agent_ui_tab_from_identifier(const char *identifier)
 
 bool ED_agent_bubble_tab_shows_chat(const bContext *C, const bool unknown)
 {
-  wmWindowManager *wm = CTX_wm_manager(C);
+  wmWindowManager *wm = mixie_rna::current(CTX_wm_manager(C));
   if (!wm) {
     return unknown;
   }
@@ -219,7 +220,7 @@ bool ED_agent_bubble_tab_shows_chat(const bContext *C, const bool unknown)
 void agent_ui_tab_probe(const bContext *C, AgentIslandState *r_state)
 {
   r_state->active_tab = AGENT_TAB_AGENT;
-  wmWindowManager *wm = CTX_wm_manager(C);
+  wmWindowManager *wm = mixie_rna::current(CTX_wm_manager(C));
   if (wm) {
     /* Falls back to AGENT before Python registers wm.mixar_bubble_tab. */
     PointerRNA wm_tab_ptr = RNA_id_pointer_create(&wm->id);
@@ -247,8 +248,8 @@ void agent_ui_state_gather(const bContext *C, AgentIslandState *r_state, const b
   r_state->placeholder = IFACE_("Describe your scene here...");
   r_state->agent_mode = true;
 
-  Scene *scene = CTX_data_scene(C);
-  wmWindowManager *wm = CTX_wm_manager(C);
+  Scene *scene = mixie_rna::current(CTX_data_scene(C));
+  wmWindowManager *wm = mixie_rna::current(CTX_wm_manager(C));
   MixieCatSignals cat;
   r_state->cat_scene = scene;
 
@@ -301,7 +302,7 @@ void agent_ui_state_gather(const bContext *C, AgentIslandState *r_state, const b
       r_state->placeholder = IFACE_("Mixie is working. Type here to steer it...");
     }
 
-    PropertyRNA *messages = RNA_struct_find_property(&scene_ptr, "mixie_chat_messages");
+    PropertyRNA *messages = mixie_rna::property(&scene_ptr, "mixie_chat_messages", PROP_COLLECTION);
     r_state->has_transcript =
         messages && RNA_property_collection_length(&scene_ptr, messages) > 0;
 
@@ -323,9 +324,9 @@ void agent_ui_state_gather(const bContext *C, AgentIslandState *r_state, const b
           /* Only live activity after the most recent user prompt. Old steps
            * and completed reasoning must not animate a later idle turn. */
           cat.thinking |= read_bool_prop(&item, "thinking_active");
-          PropertyRNA *content = RNA_struct_find_property(&item, "content");
+          PropertyRNA *content = mixie_rna::property(&item, "content", PROP_STRING);
           cat.responding |= content && RNA_property_string_length(&item, content) > 0;
-          PropertyRNA *steps = RNA_struct_find_property(&item, "step_items");
+          PropertyRNA *steps = mixie_rna::property(&item, "step_items", PROP_COLLECTION);
           if (steps) {
             CollectionPropertyIterator step;
             RNA_property_collection_begin(&item, steps, &step);
@@ -342,8 +343,8 @@ void agent_ui_state_gather(const bContext *C, AgentIslandState *r_state, const b
           continue;
         }
         seen_user = true;
-        PropertyRNA *text_prop = RNA_struct_find_property(&item, "text");
-        if (!text_prop || RNA_property_type(text_prop) != PROP_STRING) {
+        PropertyRNA *text_prop = mixie_rna::property(&item, "text", PROP_STRING);
+        if (!text_prop) {
           continue;
         }
         char text[160];
@@ -446,8 +447,8 @@ void agent_ui_state_gather(const bContext *C, AgentIslandState *r_state, const b
     /* DRAFT marks only: SENT marks stay in the scene for follow-up turns but
      * no longer ride with the next message, so they are not counted. */
     PointerRNA scene_ptr = RNA_id_pointer_create(&scene->id);
-    PropertyRNA *marks = RNA_struct_find_property(&scene_ptr, "mixar_marks");
-    if (marks && RNA_property_type(marks) == PROP_COLLECTION) {
+    PropertyRNA *marks = mixie_rna::property(&scene_ptr, "mixar_marks", PROP_COLLECTION);
+    if (marks) {
       CollectionPropertyIterator iter;
       RNA_property_collection_begin(&scene_ptr, marks, &iter);
       for (; iter.valid; RNA_property_collection_next(&iter)) {

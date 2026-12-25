@@ -65,6 +65,7 @@
 #include "ED_screen.hh"
 #include "WM_api.hh"
 
+#include "ED_mixie_rna.hh"
 #include "RNA_access.hh"
 
 #include "agent_ui_pane_kit.hh"
@@ -224,18 +225,18 @@ int pane_active_job_count(const bContext *C, const char *service_key, int *r_run
   if (r_running) {
     *r_running = 0;
   }
-  wmWindowManager *wm = CTX_wm_manager(C);
+  wmWindowManager *wm = mixie_rna::current(CTX_wm_manager(C));
   if (!wm) {
     return 0;
   }
   PointerRNA wm_ptr = RNA_id_pointer_create(&wm->id);
-  PropertyRNA *queue_prop = RNA_struct_find_property(&wm_ptr, "mixie_queue");
-  if (!queue_prop || RNA_property_type(queue_prop) != PROP_POINTER) {
+  PropertyRNA *queue_prop = mixie_rna::property(&wm_ptr, "mixie_queue", PROP_POINTER);
+  if (!queue_prop) {
     return 0;
   }
   PointerRNA queue = RNA_property_pointer_get(&wm_ptr, queue_prop);
-  PropertyRNA *items = RNA_struct_find_property(&queue, "items");
-  if (!items || RNA_property_type(items) != PROP_COLLECTION) {
+  PropertyRNA *items = mixie_rna::property(&queue, "items", PROP_COLLECTION);
+  if (!items) {
     return 0;
   }
 
@@ -291,7 +292,7 @@ rctf pane_report_line_rect(const rctf &box, const float u)
 
 bool pane_report_line_draw(const bContext *C, const rctf &box, const float u)
 {
-  wmWindowManager *wm = CTX_wm_manager(C);
+  wmWindowManager *wm = mixie_rna::current(CTX_wm_manager(C));
   if (!wm) {
     return false;
   }

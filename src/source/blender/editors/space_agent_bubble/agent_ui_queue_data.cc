@@ -8,6 +8,7 @@
 #include "BLT_translation.hh"
 #include "DNA_windowmanager_types.h"
 #include "MEM_guardedalloc.h"
+#include "ED_mixie_rna.hh"
 #include "RNA_access.hh"
 #include "agent_ui_queue_intern.hh"
 
@@ -139,17 +140,17 @@ void format_elapsed(double seconds, char r_out[32])
 
 static bool queue_items(wmWindowManager *wm, PointerRNA &queue, PropertyRNA *&items)
 {
-  if (!wm) {
+  if (!mixie_rna::current(wm)) {
     return false;
   }
   PointerRNA wm_ptr = RNA_id_pointer_create(&wm->id);
-  PropertyRNA *prop = RNA_struct_find_property(&wm_ptr, "mixie_queue");
-  if (!prop || RNA_property_type(prop) != PROP_POINTER) {
+  PropertyRNA *prop = mixie_rna::property(&wm_ptr, "mixie_queue", PROP_POINTER);
+  if (!prop) {
     return false;
   }
   queue = RNA_property_pointer_get(&wm_ptr, prop);
-  items = RNA_struct_find_property(&queue, "items");
-  return items && RNA_property_type(items) == PROP_COLLECTION;
+  items = mixie_rna::property(&queue, "items", PROP_COLLECTION);
+  return items != nullptr;
 }
 
 int total_rows(wmWindowManager *wm)
@@ -178,6 +179,9 @@ bool active_failure_present(wmWindowManager *wm)
 
 float offset_get(wmWindowManager *wm)
 {
+  if (!mixie_rna::current(wm)) {
+    return 0.0f;
+  }
   PointerRNA ptr = RNA_id_pointer_create(&wm->id);
   return read_item_float(&ptr, "mixar_queue_offset");
 }

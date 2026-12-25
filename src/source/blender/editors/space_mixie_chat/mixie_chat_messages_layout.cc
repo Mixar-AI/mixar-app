@@ -611,6 +611,7 @@ float mixie_chat_build_layout_cache(SpaceMixieChat *smixie,
     }
   }
   rt->prev_msg_count = msg_count;
+  rt->prev_msg_props = g_msg_props;
   rt->prev_winx = winx;
   {
     PropertyRNA *epoch_prop =

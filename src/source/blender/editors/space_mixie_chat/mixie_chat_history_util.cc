@@ -29,6 +29,7 @@
 #include "GPU_immediate.hh"
 #include "GPU_state.hh"
 
+#include "ED_mixie_rna.hh"
 #include "RNA_access.hh"
 
 #include "WM_api.hh"
@@ -49,7 +50,7 @@ namespace blender {
 static void history_read_string(PointerRNA *ptr, PropertyRNA *prop, char *buf, int buf_maxncpy)
 {
   buf[0] = '\0';
-  if (!prop) {
+  if (!prop || RNA_property_type(prop) != PROP_STRING) {
     return;
   }
   char fixed[256];
@@ -65,11 +66,11 @@ static void history_read_string(PointerRNA *ptr, PropertyRNA *prop, char *buf, i
 
 HistoryMode mixie_chat_history_read_mode(wmWindowManager *wm)
 {
-  if (!wm) {
+  if (!mixie_rna::current(wm)) {
     return HistoryMode::Chats;
   }
   PointerRNA wm_ptr = RNA_id_pointer_create(&wm->id);
-  PropertyRNA *prop = RNA_struct_find_property(&wm_ptr, "mixie_chat_history_mode");
+  PropertyRNA *prop = mixie_rna::property(&wm_ptr, "mixie_chat_history_mode", PROP_ENUM);
   if (!prop) {
     return HistoryMode::Chats;
   }
@@ -79,18 +80,18 @@ HistoryMode mixie_chat_history_read_mode(wmWindowManager *wm)
 
 bool mixie_chat_history_read_locked(wmWindowManager *wm)
 {
-  if (!wm) {
+  if (!mixie_rna::current(wm)) {
     return false;
   }
   PointerRNA wm_ptr = RNA_id_pointer_create(&wm->id);
-  PropertyRNA *prop = RNA_struct_find_property(&wm_ptr, "mixie_chat_history_locked");
+  PropertyRNA *prop = mixie_rna::property(&wm_ptr, "mixie_chat_history_locked", PROP_BOOLEAN);
   return prop ? RNA_property_boolean_get(&wm_ptr, prop) : false;
 }
 
 void mixie_chat_history_read_notice(wmWindowManager *wm, char *buf, int buf_maxncpy)
 {
   buf[0] = '\0';
-  if (!wm) {
+  if (!mixie_rna::current(wm)) {
     return;
   }
   PointerRNA wm_ptr = RNA_id_pointer_create(&wm->id);
@@ -100,11 +101,11 @@ void mixie_chat_history_read_notice(wmWindowManager *wm, char *buf, int buf_maxn
 
 bool mixie_chat_history_read_visible(wmWindowManager *wm)
 {
-  if (!wm) {
+  if (!mixie_rna::current(wm)) {
     return false;
   }
   PointerRNA wm_ptr = RNA_id_pointer_create(&wm->id);
-  PropertyRNA *prop = RNA_struct_find_property(&wm_ptr, "mixie_chat_history_visible");
+  PropertyRNA *prop = mixie_rna::property(&wm_ptr, "mixie_chat_history_visible", PROP_BOOLEAN);
   if (!prop) {
     return false;
   }
@@ -114,8 +115,12 @@ bool mixie_chat_history_read_visible(wmWindowManager *wm)
 void mixie_chat_history_read_entries(wmWindowManager *wm,
                                      blender::Vector<HistoryDrawEntry> &r_items)
 {
+  if (!mixie_rna::current(wm)) {
+    return;
+  }
   PointerRNA wm_ptr = RNA_id_pointer_create(&wm->id);
-  PropertyRNA *entries_prop = RNA_struct_find_property(&wm_ptr, "mixie_chat_history_entries");
+  PropertyRNA *entries_prop =
+      mixie_rna::property(&wm_ptr, "mixie_chat_history_entries", PROP_COLLECTION);
   if (!entries_prop) {
     return;
   }

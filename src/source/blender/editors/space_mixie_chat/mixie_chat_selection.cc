@@ -26,6 +26,7 @@
 #include "DNA_scene_types.h"
 #include "DNA_space_types.h"
 
+#include "ED_mixie_rna.hh"
 #include "RNA_access.hh"
 
 #include "GPU_immediate.hh"
@@ -122,13 +123,13 @@ char *mixie_chat_get_selected_text(const bContext *C)
     return selected;
   }
 
-  Scene *scene = CTX_data_scene(C);
+  Scene *scene = mixie_rna::current(CTX_data_scene(C));
   if (!scene) {
     return nullptr;
   }
 
   PointerRNA scene_ptr = RNA_id_pointer_create(&scene->id);
-  PropertyRNA *prop = RNA_struct_find_property(&scene_ptr, "mixie_chat_messages");
+  PropertyRNA *prop = mixie_rna::property(&scene_ptr, "mixie_chat_messages", PROP_COLLECTION);
   if (!prop) {
     return nullptr;
   }
@@ -140,9 +141,9 @@ char *mixie_chat_get_selected_text(const bContext *C)
   }
 
   /* Try slot-based 'content' field first, fall back to deprecated 'text' */
-  PropertyRNA *text_prop = RNA_struct_find_property(&msg_ptr, "content");
+  PropertyRNA *text_prop = mixie_rna::property(&msg_ptr, "content", PROP_STRING);
   if (!text_prop) {
-    text_prop = RNA_struct_find_property(&msg_ptr, "text");
+    text_prop = mixie_rna::property(&msg_ptr, "text", PROP_STRING);
   }
   if (!text_prop) {
     return nullptr;
@@ -156,7 +157,7 @@ char *mixie_chat_get_selected_text(const bContext *C)
   /* If content is empty, try text as fallback */
   if (text_len == 0) {
     MEM_delete_void(static_cast<void *>(text_buffer));
-    PropertyRNA *fallback_prop = RNA_struct_find_property(&msg_ptr, "text");
+    PropertyRNA *fallback_prop = mixie_rna::property(&msg_ptr, "text", PROP_STRING);
     if (fallback_prop) {
       text_len = RNA_property_string_length(&msg_ptr, fallback_prop);
       text_buffer = static_cast<char *>(MEM_new_uninitialized(text_len + 1, "chat_text"));

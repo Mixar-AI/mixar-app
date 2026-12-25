@@ -24,6 +24,7 @@
 
 #include "DNA_scene_types.h"
 
+#include "ED_mixie_rna.hh"
 #include "RNA_access.hh"
 
 #include "mixie_chat_prompt_history.hh"
@@ -59,8 +60,8 @@ static std::vector<std::string> prompt_history_collect(Scene *scene)
 {
   std::vector<std::string> prompts;
   PointerRNA scene_ptr = RNA_id_pointer_create(&scene->id);
-  PropertyRNA *messages = RNA_struct_find_property(&scene_ptr, "mixie_chat_messages");
-  if (!messages || RNA_property_type(messages) != PROP_COLLECTION) {
+  PropertyRNA *messages = mixie_rna::property(&scene_ptr, "mixie_chat_messages", PROP_COLLECTION);
+  if (!messages) {
     return prompts;
   }
   CollectionPropertyIterator iter;
@@ -92,7 +93,7 @@ bool mixie_chat_prompt_history_step(Scene *scene,
                                     const int direction,
                                     std::string &r_text)
 {
-  if (!scene || !current) {
+  if (!mixie_rna::current(scene) || !current) {
     return false;
   }
   const std::vector<std::string> prompts = prompt_history_collect(scene);

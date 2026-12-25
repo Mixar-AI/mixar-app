@@ -30,6 +30,8 @@ struct SpaceMixieChat;
  * \{ */
 
 struct ChatMessageProps {
+  bool operator==(const ChatMessageProps &) const = default;
+
   /* Legacy properties */
   PropertyRNA *sender;
   PropertyRNA *text;
@@ -478,6 +480,10 @@ struct MixieChatRuntime {
 
   /** Layout cache invalidation: previous message count. */
   int prev_msg_count = 0;
+
+  /** Layout cache invalidation: message properties the cache was built from.
+   * Per region, because the shared cache is already rebound for the second one. */
+  ChatMessageProps prev_msg_props = {};
 
   /** Layout cache invalidation: previous region width. */
   int prev_winx = 0;
