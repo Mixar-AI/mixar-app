@@ -4,6 +4,7 @@
 
 """A scene copy never keeps the original's chat session."""
 
+import threading
 from types import SimpleNamespace
 
 import pytest
@@ -75,6 +76,31 @@ def test_depsgraph_hook_only_scans_when_the_scene_count_grows(scenes, monkeypatc
     assert calls == [] and len(timers) == 1
     assert timers[0]() is None                     # the timer scans once and stops
     assert calls == [1]
+
+
+def test_switching_to_a_copy_schedules_the_scan(scenes, monkeypatch):
+    """Scene > Copy shows the copy through a frame change and tags nothing, so
+    no depsgraph update follows until the next edit (mixar-backend#2463)."""
+    timers = []
+    monkeypatch.setattr(scene_identity.bpy.app.timers, "is_registered", lambda fn: False)
+    monkeypatch.setattr(scene_identity.bpy.app.timers, "register",
+                        lambda fn, first_interval=0.0: timers.append(fn))
+    handlers = SimpleNamespace(depsgraph_update_post=[], frame_change_post=[], load_post=[])
+    monkeypatch.setattr(scene_identity.bpy.app, "handlers", handlers)
+    scene_identity.register()
+    scene_identity.register()                      # a reload never doubles them
+    assert [len(h) for h in vars(handlers).values()] == [1, 1, 1]
+    on_frame = handlers.frame_change_post[0]
+
+    scene_identity._last_scene_count = 2
+    render = threading.Thread(target=on_frame)     # an animation render's thread
+    render.start()
+    render.join()
+    assert timers == [] and scene_identity._last_scene_count == 2
+    on_frame()
+    assert timers == [scene_identity._dedupe_later]
+    scene_identity.unregister()
+    assert not any(vars(handlers).values())
 
 
 @pytest.fixture
