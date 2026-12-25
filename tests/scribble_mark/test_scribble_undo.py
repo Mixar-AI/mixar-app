@@ -114,26 +114,13 @@ class TestUndoTakesBackDraftsOnly:
             "with no mark left the still is unreferenced"
         )
 
-    def test_the_clear_operator_and_its_surfaces_agree_on_drafts(self):
-        text = source("ui/operators/mark_arm_ops.py")
-        clear = text[text.index("class MIXAR_OT_scribble_mark_clear"):]
-        assert clear.count("drafts_only=True") == 2, (
-            "both the poll and the execute must be draft-scoped — the chip "
-            "shows the DRAFT count and its tooltip says 'queued'"
-        )
+    def test_discard_only_removes_the_live_feedback_attachment(self):
+        text = source("core/feedback.py")
+        discard = text[text.index("def discard"):text.index("def forget")]
+        assert "pending[i].scribble_view == draft.images.owner" in discard
+        assert "reversed(range(len(pending)))" in discard
+        assert "mixar_marks" not in discard
 
-    def test_the_header_undo_polls_drafts_only(self):
-        text = source("ui/operators/mark_arm_ops.py")
-        undo = text[text.index("class MIXAR_OT_scribble_mark_undo"):]
-        undo = undo[:undo.index("class MIXAR_OT_scribble_mark_clear")]
-        assert "drafts_only=True" in undo, (
-            "a poll counting SENT marks arms a button that deletes one"
-        )
-
-
-# =============================================================================
-# The live freeze keeps its camera
-# =============================================================================
 
 class TestUndoKeepsTheLiveFreeze:
     def test_the_live_view_is_never_released(self, released):
@@ -160,19 +147,11 @@ class TestUndoKeepsTheLiveFreeze:
         assert mark_store.view_referenced(scene, "v3") is False
         assert mark_store.view_referenced(scene, "") is False
 
-    def test_the_modal_hands_its_view_over_and_re_reads_view_used(self):
-        text = source("ui/operators/mark_draw_ops.py")
-        undo = text[text.index("def _undo_last"):]
-        undo = undo[:undo.index("def _flip_reading")]
-        assert "keep_view=self._session.view_name" in undo, (
-            "the live freeze's camera must survive its last mark"
-        )
-        assert "view_used" in undo and "view_referenced" in undo, (
-            "and the freeze must learn it is unreferenced again, or "
-            "release_if_unused leaves the packed still in the .blend"
-        )
-
-    def test_the_header_undo_spares_a_live_freeze_too(self):
-        text = source("ui/operators/mark_arm_ops.py")
-        assert "keep_view=_live_view_name()" in text
-        assert "def live_view_name" in source("ui/operators/mark_draw_ops.py")
+    def test_undo_during_a_stroke_keeps_all_saved_feedback(self, feedback_modal):
+        from types import SimpleNamespace as NS
+        m = feedback_modal
+        m.op.ink.drawing = True
+        m.handle(NS(type='Z', ctrl=True, mouse_x=400, mouse_y=300, value='PRESS'))
+        m.op.ink.clear.assert_called_once()
+        m.op._dispatch.assert_not_called()
+        m.op._finish.assert_not_called()

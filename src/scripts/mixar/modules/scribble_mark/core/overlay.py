@@ -4,21 +4,13 @@
 
 """Painting the frozen frame and its marks.
 
-A ``BACKDROP`` composite handler on the 3D viewport. While mark mode is armed it
-paints, bottom to top: the captured still over the whole region, a light
-scrim so the frame reads as *paused* rather than merely idle, every settled
-mark, the stroke currently under the pen, and a hint pill.
-
 Draw callbacks **only read**. They run on every mouse move, and the repo's
 handler rule is absolute — depsgraph work and property writes belong in
 operators and timers. The live stroke is handed here by the modal operator
 through a module-level buffer rather than being read back off RNA, so a
 redraw never touches scene data.
 
-The still is drawn from a cached ``GPUTexture``. Rebuilding it per frame
-re-uploads a full-screen image on every mouse move; the cache is keyed on the
-image's name and update tag so a re-arm swaps it and nothing else does.
-
+Cached textures avoid re-uploading the still on every mouse move.
 The ink is cached the same way and for the same reason. Every stroke is drawn
 as a Catmull-Rom spline, and re-splining the whole drawing on every pointer
 sample makes the pen lag the further into a sketch the user gets — the cost
@@ -30,7 +22,6 @@ and sent is still the raw sample either way.
 
 from __future__ import annotations
 
-import blf
 import bpy
 import gpu
 from gpu_extras.batch import batch_for_shader
@@ -42,25 +33,7 @@ from mixar.config.logging_config import get_logger
 
 from . import freeze
 from mixar.modules.common.i18n import iface_
-from mixar.modules.common.utils.ui_utils import top_header_overlap_px
-from ..constants import (
-    INTENT_SKETCH,
-    MARK_HINT_BG_COLOR,
-    MARK_HINT_FONT_PX,
-    MARK_HINT_HEIGHT_PX,
-    MARK_HINT_IDLE,
-    MARK_HINT_MARKED,
-    MARK_HINT_SKETCH,
-    MARK_HINT_PAD_X_PX,
-    MARK_HINT_TEXT_COLOR,
-    MARK_HINT_TOP_GAP_PX,
-    MARK_HINT_TALK_KEY,
-    MARK_HINT_VOICE,
-    MARK_INK_WIDTH,
-    MARK_SCRIM_COLOR,
-)
-
-_FONT_ID = 0
+from ..constants import MARK_HINT_TALK_KEY, MARK_HINT_VOICE, MARK_INK_WIDTH, MARK_SCRIM_COLOR
 
 logger = get_logger(__name__)
 
@@ -88,11 +61,6 @@ _live_lens = []
 _texture = None
 _texture_key = None
 
-#: How the freeze's ink currently reads — ``(intent, stroke_count)`` — pushed
-#: in by ``marks.refresh_reading`` whenever a mark is committed, undone or
-#: the user flips it. Cached here because deciding it means parsing every
-#: draft mark, which a draw callback must not do on every mouse move.
-_reading = None
 
 #: Pointers to the ONE area/region that was frozen. A POST_PIXEL handler on
 #: SpaceView3D runs for every 3D viewport, so without this the still of one
@@ -144,12 +112,6 @@ def pop_settled():
         _settled_smooth.pop()
 
 
-def set_reading(intent, stroke_count):
-    """Record how the ink reads, for the hint pill. None clears it."""
-    global _reading
-    _reading = None if intent is None else (intent, int(stroke_count))
-
-
 def reset_ink():
     """Drop the drawn ink and the cached texture, keeping the target.
 
@@ -169,7 +131,7 @@ def reset_ink():
 
 def reset():
     """Forget everything the overlay was drawing. Called on disarm."""
-    global _live_strokes, _texture, _texture_key, _reading
+    global _live_strokes, _texture, _texture_key
     global _target_area_ptr, _target_region_ptr, _target_screen_uid
     _live_strokes = []
     _live_smooth.clear()
@@ -178,7 +140,6 @@ def reset():
     _settled_smooth.clear()
     _texture = None
     _texture_key = None
-    _reading = None
     _target_area_ptr = 0
     _target_region_ptr = 0
     _target_screen_uid = 0
@@ -210,14 +171,18 @@ def point_in_region(region, x, y):
 
 def _armed():
     wm = getattr(bpy.context, "window_manager", None)
-    return bool(getattr(wm, "mixar_mark_armed", False))
+    return bool(getattr(wm, "mixar_feedback_armed", False))
 
 
 def _frozen_texture(scene):
     """Cached GPUTexture of the frozen still, or None."""
     global _texture, _texture_key
 
+    from . import feedback
+    draft = feedback.current(scene)
     name = getattr(scene, "mixar_mark_frame_name", "") or ""
+    if draft and draft.live:
+        name = draft.previous if draft.before else ''
     if not name:
         return None
     image = freeze.get_image(name)
@@ -324,33 +289,6 @@ def _draw_strokes(strokes, color, width):
     _draw_smoothed([_smooth(stroke) for stroke in strokes], color, width)
 
 
-def _hint_text(scene):
-    """What the pill says, given how much has been drawn and how it reads.
-
-    Counts DRAFTS: the number that matters is what this message will carry,
-    not how many marks the .blend has accumulated over its life. The reading
-    (marks vs sketch) comes from the cache ``refresh_reading`` fills, so the
-    user can SEE which way their ink will be taken before they send it.
-    """
-    try:
-        count = sum(
-            1 for m in (getattr(scene, "mixar_marks", ()) or ())
-            if m.state == "DRAFT"
-        )
-    except Exception:  # noqa: BLE001
-        count = 0
-    if not count:
-        text = MARK_HINT_IDLE
-    elif _reading is not None and _reading[0] == INTENT_SKETCH:
-        strokes = _reading[1]
-        text = MARK_HINT_SKETCH.format(count=strokes,
-                                       plural="" if strokes == 1 else "s")
-    else:
-        text = MARK_HINT_MARKED.format(count=count, plural="" if count == 1 else "s")
-    # Translated item by item (MARK_HINT_ITEMS); the talk item is ``_hint_voice``'s.
-    return "  ·  ".join(s if s == MARK_HINT_VOICE else iface_(s) for s in text.split("  ·  "))
-
-
 def _hint_voice(text):
     """Name the talk key, or the live voice status and how to stop it."""
     from mixar.modules.space_mixie_chat.constants import VOICE_INPUT_SUPPORTED
@@ -365,46 +303,6 @@ def _hint_voice(text):
                 status=voice_status, key=MARK_HINT_TALK_KEY)
         return text.replace(MARK_HINT_VOICE, voice_status)
     return text.replace(MARK_HINT_VOICE, iface_("Hold {key}: talk").format(key=MARK_HINT_TALK_KEY))
-
-
-def _draw_hint(area, region, scene, scale):
-    """A legend across the top of the frozen frame.
-
-    Load-bearing, not decoration: the freeze consumes every pointer event over
-    the region, so without a visible way out the user is looking at a picture
-    of their scene with no idea how to get their viewport back.
-
-    Anchored below any header that overlaps the region's top (the Zen scene
-    toolbar paints an opaque bed there, drawn AFTER this region), or the pill
-    is painted underneath the toolbar and never seen.
-    """
-    text = _hint_voice(_hint_text(scene))
-    height = MARK_HINT_HEIGHT_PX * scale
-    pad_x = MARK_HINT_PAD_X_PX * scale
-
-    blf.size(_FONT_ID, int(round(MARK_HINT_FONT_PX * scale)))
-    text_w, text_h = blf.dimensions(_FONT_ID, text)
-
-    width = text_w + pad_x * 2.0
-    x0 = (region.width - width) / 2.0
-    y1 = (region.height - top_header_overlap_px(area, region)
-          - MARK_HINT_TOP_GAP_PX * scale)
-    y0 = y1 - height
-
-    shader = gpu.shader.from_builtin('UNIFORM_COLOR')
-    batch = batch_for_shader(
-        shader, 'TRIS',
-        {"pos": ((x0, y0), (x0 + width, y0), (x0 + width, y1), (x0, y1))},
-        indices=((0, 1, 2), (0, 2, 3)),
-    )
-    shader.bind()
-    shader.uniform_float("color", MARK_HINT_BG_COLOR)
-    batch.draw(shader)
-
-    colour = sketch_ink_color() if _live_strokes else MARK_HINT_TEXT_COLOR
-    blf.color(_FONT_ID, *colour)
-    blf.position(_FONT_ID, x0 + pad_x, y0 + (height - text_h) / 2.0, 0)
-    blf.draw(_FONT_ID, text)
 
 
 def _draw_callback():
@@ -426,6 +324,10 @@ def _draw_callback():
             return
 
         scene = bpy.context.scene
+        from . import feedback_draw
+        draft = feedback_draw.feedback.current(scene)
+        if draft and draft.live and not draft.before:
+            draft.images.warm(region, area.spaces.active.region_3d)
         texture = _frozen_texture(scene)
 
         gpu.state.blend_set('ALPHA')
@@ -438,12 +340,21 @@ def _draw_callback():
             width = MARK_INK_WIDTH * scale
             ink = sketch_ink_color()
             settled_ink = (*ink[:3], ink[3] * 0.55)
-            for polylines in _settled_smooth:
+            if draft and draft.live and draft.before:
+                return feedback_draw.draw(area, region, draft, scale)
+            view = draft.images.current_key(area.spaces.active.region_3d) if draft else None
+            for index, polylines in enumerate(_settled_smooth):
+                if draft and (index >= len(draft.marks) or draft.marks[index]['view'] != view):
+                    continue
                 _draw_smoothed(polylines, settled_ink, width)
+            if draft and draft.live and draft.writing:
+                from . import feedback_theme
+                feedback_draw.rect(*feedback_draw.writing_area(draft, scale), feedback_theme.palette().panel)
             if _live_strokes:
                 _draw_smoothed(_live_smoothed(), ink, width)
 
-            _draw_hint(area, region, scene, scale)
+            if draft and draft.live:
+                return feedback_draw.draw(area, region, draft, scale)
         finally:
             gpu.state.blend_set('NONE')
     except Exception as exc:  # noqa: BLE001 — a draw handler must never raise

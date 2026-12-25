@@ -106,11 +106,12 @@ def _register_keymaps():
 
         addon_keymaps.append((km_window, kmi))
 
-        # Escape while Sketch is armed finishes it, as Done does. The pill and
-        # island are their own OS windows (the pill has only a header region),
-        # so the viewport freeze's window modal never sees a key pressed there.
-        # A Window-keymap item reaches every window; its poll is "Sketch
-        # armed", so Escape passes through to everything else otherwise.
+        view = kc.keymaps.new(name='3D View', space_type='VIEW_3D')
+        addon_keymaps.append((view, view.keymap_items.new(
+            'mixar.viewport_feedback', type='M', value='PRESS', alt=True, ctrl=True)))
+
+        # The pill and island have their own OS windows. Route Escape to the
+        # same cancel action as the viewport modal while Feedback is armed.
         kmi_sketch_done = km_window.keymap_items.new(
             'mixar.scribble_done',
             type='ESC',

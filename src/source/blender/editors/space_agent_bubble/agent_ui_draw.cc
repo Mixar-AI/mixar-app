@@ -47,7 +47,6 @@
 #include "agent_ui_layout.hh"
 #include "agent_ui_motion.hh"
 #include "agent_ui_pill_cat.hh"
-#include "agent_ui_pill_draft.hh"
 #include "agent_ui_theme.hh"
 
 /* Mixar 5.2 port: namespace wrap. */
@@ -62,7 +61,6 @@ void agent_ui_draw_status_pill(ARegion *region, const float width,
                                const float height,
                                const AgentIslandState *state)
 {
-  agent_ui_pill_draft_clear();
   /* Sized from the WINDOW, not the region: the pill's header region comes back
    * taller than its window, and centring on it put the label out of view. */
   /* Christmas: a pill wearing the Santa hat is taller and wider than its
@@ -164,13 +162,7 @@ void agent_ui_draw_status_pill(ARegion *region, const float width,
     const float text_size = agent_ui_body_font_size();
     const float text_x = 28.0f * u;
 
-    if (state->scribble_armed) {
-      /* Sketch: the pill is where typing over the viewport lands — the draft,
-       * a blinking caret and a Voice button (the window is also a little
-       * larger while armed; see pill_rest_size in space_agent_bubble.cc). */
-      agent_ui_draw_pill_draft(*state, text_x, chip.xmin - 12.0f * u, h, text_size, u);
-    }
-    else if (is_working) {
+    if (is_working) {
       /* Pulsing indicator dot on the left. */
       const float dot_cx = text_x + 5.0f * u;
       const float dot_cy = h * 0.5f;

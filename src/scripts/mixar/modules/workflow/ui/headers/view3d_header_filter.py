@@ -104,6 +104,13 @@ def _patched_header_draw(self, context):
     # Let child controls own their widths; a smaller parent budget squeezes
     # the leading Add menu before the native header can adapt.
     zen_scene_controls.draw_left(left, context, tier=tier)
+    if hasattr(bpy.types, "MIXAR_OT_viewport_feedback"):
+        button = left.mixar_surface(theme="ZEN", density="COMPACT").row()
+        button.operator_context = "INVOKE_DEFAULT"
+        button.operator("mixar.viewport_feedback", icon="GREASEPENCIL",
+                        depress=bool(getattr(context.window_manager, "mixar_feedback_armed", False)),
+                        text="" if context.region.width < 1450 * context.preferences.system.ui_scale else "Feedback")
+        zen_scene_controls.style(button)
     layout.separator_spacer()
 
     # The reference's compact X-ray chip and native shading enum share the

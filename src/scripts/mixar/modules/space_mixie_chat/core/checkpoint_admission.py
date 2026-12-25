@@ -125,6 +125,9 @@ def _return_draft(scene, item):
         else:
             scene.mixie_chat_input = item["text"]
     _append(scene.mixie_chat_pending_attachments, item["media"])
+    if item.get("feedback"):
+        from mixar.modules.scribble_mark.core import feedback
+        feedback.restore(scene, item["feedback"])
 
 
 def cancel(*_args):
@@ -333,6 +336,9 @@ def freeze(payload, user_msg):
     item = _waiting
     with _best_effort("freeze Send payload"):
         item["history"] = [_values(a, _MEDIA) for a in user_msg.attachments]
+        if (getattr(payload, "mark_context", None) or {}).get("feedback"):
+            from mixar.modules.scribble_mark.core import feedback
+            item["feedback"] = feedback.current(_scene(item))
         item["payload"] = deepcopy(payload)
         item["payload"].context_selection = item["context_selection"]
         return True

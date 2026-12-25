@@ -163,7 +163,7 @@ def ground_point(origin, direction, z: float = 0.0):
 
 def _tabs_locked(wm: Any) -> bool:
     """Sketch and Voice lock the island's tab strip (agent_bubble doc)."""
-    return bool(getattr(wm, "mixar_mark_armed", False)
+    return bool(getattr(wm, "mixar_feedback_armed", False)
                 or getattr(wm, "mixie_chat_voice_listening", False))
 
 

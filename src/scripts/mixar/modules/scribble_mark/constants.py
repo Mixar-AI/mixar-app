@@ -18,7 +18,6 @@ of asking a vision model to guess one.
 
 import sys
 
-from mixar.modules.common.i18n import n_
 
 # =============================================================================
 # PAYLOAD CONTRACT
@@ -325,50 +324,6 @@ MARK_INK_WIDTH = 3.0
 #: Kept light: the frame must stay clearly readable to draw on.
 MARK_SCRIM_COLOR = (0.02, 0.03, 0.04, 0.25)
 
-#: Marks stay drawn while the freeze is up. Sending lowers the freeze, so the
-#: ink comes off the viewport and the count on the toolbar toggle becomes the
-#: badge — showing the marks while the agent works is reassuring, leaving the
-#: whole frozen frame up forever is not.
-
-#: Hint pill along the top of the frozen frame. Not decoration: a frozen
-#: viewport with no legend is a viewport the user cannot work out how to leave,
-#: and Esc is undiscoverable on its own.
-MARK_HINT_HEIGHT_PX = 28.0
-MARK_HINT_PAD_X_PX = 14.0
-MARK_HINT_TOP_GAP_PX = 12.0
-MARK_HINT_FONT_PX = 12
-MARK_HINT_BG_COLOR = (0.05, 0.07, 0.09, 0.86)
-MARK_HINT_TEXT_COLOR = (0.86, 0.93, 0.95, 1.0)
-
-#: The talk key, named in every reading: hold left Option (macOS) / left Alt
-#: (Windows), exactly as in the chat composer (``core/push_to_talk.py``). While
-#: listening the overlay swaps this segment for the voice status.
+#: Hold Option or Alt to dictate while marking the viewport.
 MARK_HINT_TALK_KEY = "Option" if sys.platform == "darwin" else "Alt"
 MARK_HINT_VOICE = f"Hold {MARK_HINT_TALK_KEY}: talk"
-
-#: What the pill says. Both states name every control that exists, because a
-#: mode whose boundaries and recovery are invisible is the failure the Thinkink
-#: study (arXiv:2607.21468) found first: users could not tell which mode they
-#: were in, and asked for visible controls and a way to undo.
-MARK_HINT_IDLE = (
-    "Draw a shape or circle what to change  ·  " + MARK_HINT_VOICE
-    + "  ·  Type instructions  ·  Enter: send  ·  Done / Esc: preview"
-)
-#: ...and once ink is down, what the ink is being READ as, with the way to
-#: change the reading. Both readings name Tab: a sketch mistaken for nine
-#: marks is exactly the misread the user must be able to see and flip.
-MARK_HINT_MARKED = (
-    "Point to edit  ·  " + MARK_HINT_VOICE + "  ·  Type instructions  ·  Enter: send"
-    "  ·  Tab: Draw to build  ·  Ctrl/Cmd+Z: undo  ·  Done / Esc: preview"
-)
-MARK_HINT_SKETCH = (
-    "Draw to build  ·  " + MARK_HINT_VOICE + "  ·  Type instructions  ·  Enter: send"
-    "  ·  Tab: Point to edit  ·  Ctrl/Cmd+Z: undo  ·  Done / Esc: preview"
-)
-#: Every item of the three pills above, for extraction: the overlay translates
-#: a pill item by item at draw time; the talk item is its own template there.
-MARK_HINT_ITEMS = (
-    n_("Draw a shape or circle what to change"), n_("Type instructions"), n_("Enter: send"),
-    n_("Done / Esc: preview"), n_("Point to edit"), n_("Tab: Draw to build"),
-    n_("Ctrl/Cmd+Z: undo"), n_("Draw to build"), n_("Tab: Point to edit"),
-)

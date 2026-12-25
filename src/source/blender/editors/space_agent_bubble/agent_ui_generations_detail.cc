@@ -131,7 +131,7 @@ void wrap_two_lines(
   pane_fit_text(r_b, 160, max_w, font);
 }
 
-/** Sketch and Voice lock every tab change, including this column's Queue jump. */
+/** Feedback and Voice lock every tab change, including this column's Queue jump. */
 bool tabs_locked(const bContext *C)
 {
   wmWindowManager *wm = CTX_wm_manager(C);
@@ -143,7 +143,7 @@ bool tabs_locked(const bContext *C)
     PropertyRNA *prop = RNA_struct_find_property(&wm_ptr, name);
     return prop != nullptr && RNA_property_boolean_get(&wm_ptr, prop);
   };
-  return armed("mixar_mark_armed") || armed("mixie_chat_voice_listening");
+  return armed("mixar_feedback_armed") || armed("mixie_chat_voice_listening");
 }
 
 /** The chip row under the preview: whichever of model / age / kind exist. */
@@ -458,7 +458,7 @@ void agent_ui_generations_detail(const bContext *C,
                              blender::wm::OpCallContext::InvokeDefault, "",
                              int(r.xmin), int(r.ymin), short(BLI_rctf_size_x(&r)),
                              short(BLI_rctf_size_y(&r)),
-                             locked ? TIP_("Finish sketching or dictating before switching tabs") :
+                             locked ? TIP_("Finish feedback or dictation before switching tabs") :
                                       TIP_("Show the generation queue"));
       if (but && !locked) {
         PointerRNA *op_ptr = ui::button_operator_ptr_ensure(but);

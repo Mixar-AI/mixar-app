@@ -23,7 +23,6 @@ from unittest.mock import MagicMock, Mock
 import pytest
 
 REPO = pathlib.Path(__file__).resolve().parents[2]
-MODAL = REPO / "src/scripts/mixar/modules/scribble_mark/ui/operators/mark_draw_ops.py"
 WM_WINDOW = REPO / "src/source/blender/windowmanager/intern/wm_window.cc"
 RNA_WM_MIXAR = REPO / "src/source/blender/makesrna/intern/rna_wm_mixar.cc"
 
@@ -58,65 +57,35 @@ class TestWindowResizing:
 
 
 # =============================================================================
-# The modal defers the re-freeze to the main loop
+# Resizing exits to a preview with the original image and annotations.
 # =============================================================================
 
-@pytest.fixture
-def modal_operator():
-    """The real operator class, with ``bpy.types.Operator`` as ``object``.
-
-    ``bpy`` is a MagicMock here, so subclassing its ``Operator`` yields a
-    mock with no methods. Executing the module with a plain base keeps
-    ``modal`` exactly as written.
-    """
-    tree = ast.parse(MODAL.read_text())
-    tree.body = [
-        node for node in tree.body
-        if not (isinstance(node, ast.ImportFrom) and node.module == "bpy.types")
-    ]
-    scope = {"__name__": "mark_draw_ops_under_test", "Operator": object}
-    exec(compile(tree, str(MODAL), "exec"), scope)
-
-    op = scope["MIXAR_OT_scribble_mark_draw"]()
-    region = NS(x=0, y=0, width=800, height=600)
-    op._region = lambda _context: region
-    op._talk = None
-    op._refreeze_if_resized = Mock(return_value=True)
-    op._maybe_commit = Mock()
-    op._disarm = Mock()
-    op._finish = Mock()
-    return op
+def test_resize_waits_for_the_main_loop_then_preserves_the_draft(feedback_modal):
+    m = feedback_modal
+    m.region.width += 20
+    m.op.draft.marks = [dict(pin=1)]
+    m.op.draft.preview = Mock(return_value=True)
+    m.ctx.window_manager.resizing = True
+    event = NS(type="TIMER", value="NOTHING")
+    assert m.handle(event) == {"PASS_THROUGH"}
+    m.op.draft.preview.assert_not_called()
+    m.op._finish.assert_not_called()
+    m.ctx.window_manager.resizing = False
+    assert m.handle(event) == {"FINISHED"}
+    m.op.draft.preview.assert_called_once_with(m.ctx.scene)
+    m.reveal.assert_called_once_with(m.ctx)
+    m.op._finish.assert_called_once_with(m.ctx)
 
 
-def _timer_tick(op, resizing):
-    context = NS(window_manager=NS(mixar_mark_armed=True, mixar_window_resizing=resizing))
-    event = NS(type="TIMER", value="NOTHING", mouse_x=0, mouse_y=0)
-    return op.modal(context, event)
+def test_resize_with_no_comments_leaves_chat_untouched(feedback_modal):
+    m = feedback_modal
+    m.region.width += 20
+    m.op.draft.preview = Mock()
+    assert m.handle(NS(type="TIMER", value="NOTHING")) == {"CANCELLED"}
+    m.op.cancel.assert_called_once_with(m.ctx)
+    m.op.draft.preview.assert_not_called()
+    m.reveal.assert_not_called()
 
-
-def test_a_tick_inside_the_resize_neither_refreezes_nor_commits(modal_operator):
-    """Re-freezing renders, and rendering here kills the app. Committing
-    waits too: it would measure a mark against a region the still no longer
-    matches."""
-    assert _timer_tick(modal_operator, resizing=True) == {"PASS_THROUGH"}
-    modal_operator._refreeze_if_resized.assert_not_called()
-    modal_operator._maybe_commit.assert_not_called()
-    modal_operator._finish.assert_not_called()
-
-
-def test_the_first_main_loop_tick_refreezes_then_commits(modal_operator):
-    order = []
-    modal_operator._refreeze_if_resized.side_effect = lambda *_: order.append("refreeze") or True
-    modal_operator._maybe_commit.side_effect = lambda *_: order.append("commit")
-
-    assert _timer_tick(modal_operator, resizing=True) == {"PASS_THROUGH"}
-    assert _timer_tick(modal_operator, resizing=False) == {"PASS_THROUGH"}
-    assert order == ["refreeze", "commit"]
-
-
-# =============================================================================
-# The native side: the flag spans exactly the re-entrant resize dispatch
-# =============================================================================
 
 class TestNativeResizeDispatchFlag:
     def test_the_depth_brackets_the_reentrant_dispatch(self):

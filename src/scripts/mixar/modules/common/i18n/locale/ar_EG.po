@@ -317,6 +317,9 @@ msgstr "ﻞﻤﻌﻳ"
 msgid "Idle"
 msgstr "ﻞﻣﺎﺧ"
 
+msgid "Feedback"
+msgstr ""
+
 msgid "Handwriting"
 msgstr "ﺔﻳﻭﺪﻴﻟﺍ ﺔﺑﺎﺘﻜﻟﺍ"
 
@@ -19995,32 +19998,176 @@ msgstr "ﺮﻴﻴﺼﺘﻟﺍ ﻞﺸﻓ"
 msgid "Render Scene to Moodboard"
 msgstr "ﻡﺎﻬﻟﻹ﻿ﺍ ﺔﺣﻮﻟ ﻰﻟﺇ ﺪﻬﺸﻤﻟﺍ ﺮﻴّﺻ"
 
-msgid "Draw a shape or circle what to change"
-msgstr "ﻩﺮﻴﻴﻐﺗ ﺪﻳﺮﺗ ﺎﻣ ﻝﻮﺣ ﺓﺮﺋﺍﺩ ﻊﺿ ﻭﺃ ﺎﻠًﻜﺷ ﻢﺳﺭﺍ"
+msgid "Marked area"
+msgstr ""
 
-msgid "Type instructions"
-msgstr "ﺕﺎﻤﻴﻠﻌﺘﻟﺍ ﺐﺘﻛﺍ"
+msgid "Move here"
+msgstr ""
 
-msgid "Enter: send"
-msgstr "Enter: ﻝﺎﺳﺭﺇ"
+msgid "New outline"
+msgstr ""
 
-msgid "Done / Esc: preview"
-msgstr "ﺔﻨﻳﺎﻌﻣ :Esc / ﻢﺗ"
+msgid "Keep unchanged"
+msgstr ""
 
-msgid "Point to edit"
-msgstr "ﻞﻳﺪﻌﺘﻠﻟ ﺮﺷﺃ"
+msgid "{number}. {comment}"
+msgstr ""
 
-msgid "Tab: Draw to build"
-msgstr "Tab: ءﺎﻨﺒﻠﻟ ﻢﺳﺭﺍ"
+msgid "Finish or discard viewport feedback in the original chat first."
+msgstr ""
 
-msgid "Ctrl/Cmd+Z: undo"
-msgstr "Ctrl/Cmd+Z: ﻊﺟﺍﺮﺗ"
+msgid "Finish writing the note first."
+msgstr ""
 
-msgid "Draw to build"
-msgstr "ءﺎﻨﺒﻠﻟ ﻢﺳﺭﺍ"
+msgid "Feedback is waiting for the current task."
+msgstr ""
 
-msgid "Tab: Point to edit"
-msgstr "Tab: ﻞﻳﺪﻌﺘﻠﻟ ﺮﺷﺃ"
+msgid "Could not prepare feedback. Free an attachment slot or retry."
+msgstr ""
+
+msgid "Drag to move the toolbar"
+msgstr ""
+
+msgid "Discard feedback"
+msgstr ""
+
+msgid "Stop dictation"
+msgstr ""
+
+msgid "Dictate a comment"
+msgstr ""
+
+msgid "Undo the last stroke"
+msgstr ""
+
+msgid "Undo the last mark"
+msgstr ""
+
+msgid "Mark an area"
+msgstr ""
+
+msgid "Draw new outline"
+msgstr ""
+
+msgid "Convert writing"
+msgstr ""
+
+msgid "Handwrite"
+msgstr ""
+
+msgid "Change target"
+msgstr ""
+
+msgid "Show current"
+msgstr ""
+
+msgid "Before"
+msgstr ""
+
+msgid "Adjust again"
+msgstr ""
+
+msgid "Clear previous targets"
+msgstr ""
+
+msgid "Mark"
+msgstr "ﻢﻠّﻋ"
+
+msgid "Keep"
+msgstr ""
+
+msgid "Outline"
+msgstr ""
+
+msgid "Comments ({count})"
+msgstr ""
+
+msgid "Comments"
+msgstr ""
+
+msgid "Send all"
+msgstr ""
+
+msgid "Whole view"
+msgstr ""
+
+msgid "Add a comment"
+msgstr ""
+
+msgid "Type a comment…"
+msgstr ""
+
+msgid "Comment {number}"
+msgstr ""
+
+msgid "Esc to cancel"
+msgstr ""
+
+msgid "Enter to save · Esc to cancel"
+msgstr ""
+
+msgid "Press Esc again to discard all feedback"
+msgstr ""
+
+msgid "Before · Select Show current to continue"
+msgstr ""
+
+msgid "Write in the box · Enter to convert · Esc to cancel"
+msgstr ""
+
+msgid "Point to the new target · Esc to cancel"
+msgstr ""
+
+msgid "Scene changed · Sending the picture without live targets"
+msgstr ""
+
+msgid "Preparing feedback · Esc to cancel"
+msgstr ""
+
+msgid "Tap or circle to add a comment"
+msgstr ""
+
+msgid "Drag from the object to its destination"
+msgstr ""
+
+msgid "Draw the new silhouette"
+msgstr ""
+
+msgid "Mark what should stay unchanged"
+msgstr ""
+
+msgid "Type for the whole view · Click or circle to start a comment"
+msgstr ""
+
+msgid "Type a comment or click elsewhere to move the pin"
+msgstr ""
+
+msgid "Saved · Orbit or zoom to mark another angle"
+msgstr ""
+
+msgid "Saved · Mark an area or send the whole view"
+msgstr ""
+
+msgid "Using previous targets"
+msgstr ""
+
+msgid "⌘ Enter to send"
+msgstr ""
+
+msgid "Ctrl Enter to send"
+msgstr ""
+
+msgid "Could not capture this angle. Try again."
+msgstr ""
+
+msgid "Position in scene"
+msgstr ""
+
+msgid "Viewport feedback"
+msgstr ""
+
+msgid "View {number}"
+msgstr ""
 
 msgid "{status} · release {key}: finish · Esc: cancel"
 msgstr "{status} · ﺖﻠﻓﺃ {key}: ءﺎﻬﻧﺇ · Esc: ءﺎﻐﻟﺇ"
@@ -20052,6 +20199,9 @@ msgstr "ﻕﺎﻴﺴﻟﺍ ﺔﻴﻧﺍﺰﻴﻣ ﻢﺋﻼ﻿ﺘﻟ ﻲﻄﻴﻄ
 msgid "sketch detail shed; still over budget"
 msgstr "ﺔﻴﻧﺍﺰﻴﻤﻟﺍ ﺯﻭﺎﺠﺘﻳ ﻝﺍﺰﻳ ﻻ﻿ﻭ ؛ﻲﻄﻴﻄﺨﺘﻟﺍ ﻢﺳﺮﻟﺍ ﻞﻴﺻﺎﻔﺗ ﺖﻔﻔﺧُ"
 
+msgid "Could not attach viewport feedback."
+msgstr ""
+
 msgid "Remove a reference to make room for the sketch preview."
 msgstr ".ﻲﻄﻴﻄﺨﺘﻟﺍ ﻢﺳﺮﻟﺍ ﺔﻨﻳﺎﻌﻤﻟ ﻝﺎﺠﻤﻟﺍ ﺡﺎﺴﻓﻹ﻿ ﺎﻌًﺟﺮﻣ ﻝﺯﺃ"
 
@@ -20082,83 +20232,56 @@ msgstr "ﺡﻮﺘﻔﻣ ﺩﺎﻌﺑﻷ﻿ﺍ ﻲﺛﻼ﻿ﺛ ﺬﻔﻨﻣ ﺪ�
 msgid "the viewport could not be frozen"
 msgstr "ﺬﻔﻨﻤﻟﺍ ﺪﻴﻤﺠﺗ ﺭﺬﻌﺗ"
 
-msgid "Cannot sketch: {reason}"
-msgstr "{reason} :ﻲﻄﻴﻄﺨﺘﻟﺍ ﻢﺳﺮﻟﺍ ﺭﺬﻌﺗ"
+msgid "Cannot open feedback: {reason}"
+msgstr ""
 
 msgid "Open a 3D viewport, then try again."
 msgstr ""
 
-msgid "Sketch Viewport"
-msgstr "ﺬﻔﻨﻤﻟﺍ ﻰﻠﻋ ﻲﻄﻴﻄﺨﺗ ﻢﺳﺭ"
-
-msgid "Draw what to build or circle what to change on the 3D view. The Agent minimizes and shows your typed instructions. Enter sends; Escape or Done opens the drawing preview"
-msgstr "ﻢﺳﺮﻟﺍ ﺔﻨﻳﺎﻌﻣ ﺢﺘﻔﻳ «ﻢﺗ» ﻭﺃ Escapeﻭ ؛ﻞﺳﺮﻳ Enter .ﺎﻬﺒﺘﻜﺗ ﻲﺘﻟﺍ ﺕﺎﻤﻴﻠﻌﺘﻟﺍ ﺽﺮﻌﻳﻭ ﻞﻴﻛﻮﻟﺍ ﺮﻐَّﺼﻳُ .ﺩﺎﻌﺑﻷ﻿ﺍ ﻲﺛﻼ﻿ﺛ ﺽﺮﻌﻟﺍ ﻲﻓ ﻩﺮﻴﻴﻐﺗ ﺪﻳﺮﺗ ﺎﻣ ﻝﻮﺣ ﺓﺮﺋﺍﺩ ﻊﺿ ﻭﺃ ﻩءﺎﻨﺑ ﺪﻳﺮﺗ ﺎﻣ ﻢﺳﺭﺍ"
-
-msgid "Finish Sketch"
+msgid "Send this view to Mixie. Tap or circle a part to add a note"
 msgstr ""
 
-msgid "Finish sketching and show the drawing preview, keeping your instructions"
+msgid "Finish the current feedback or recording first"
 msgstr ""
 
-msgid "Undo Last Mark"
-msgstr "ﺔﻣﻼ﻿ﻋ ﺮﺧﺁ ﻦﻋ ﻊﺟﺍﺮﺗ"
+msgid "Send or remove the current feedback preview first"
+msgstr ""
 
-msgid "Remove the most recent mark"
-msgstr "ﺔﻣﻼ﻿ﻋ ﺙﺪﺣﺃ ﻞﻳﺰﻳ"
+msgid "Remove an attachment to make room for feedback"
+msgstr ""
 
-msgid "Discard Sketch"
-msgstr "ﻲﻄﻴﻄﺨﺘﻟﺍ ﻢﺳﺮﻟﺍ ﻞﻫﺎﺠﺗ"
+msgid "Choose a single 3D viewport in this scene"
+msgstr ""
 
-msgid "Remove the unsent drawing and its preview from this message"
-msgstr "ﺔﻟﺎﺳﺮﻟﺍ ﻩﺬﻫ ﻦﻣ ﻪﺘﻨﻳﺎﻌﻣﻭ ﻞﺳﺮﻤﻟﺍ ﺮﻴﻏ ﻢﺳﺮﻟﺍ ﻞﻳﺰﻳ"
+msgid "Could not capture feedback: {error}"
+msgstr ""
 
-msgid "Cleared {count} mark(s)"
-msgstr "({count}) ﺕﺎﻣﻼ﻿ﻌﻟﺍ ﺖﺤﺴﻣُ"
+msgid "Feedback stopped: {error}"
+msgstr ""
 
-msgid "Mark the Viewport"
-msgstr "ﺬﻔﻨﻤﻟﺍ ﻰﻠﻋ ﺕﺎﻣﻼ﻿ﻋ ﻊﺿ"
+msgid "Could not prepare feedback preview"
+msgstr ""
 
-msgid "Freeze the viewport and draw marks on it for the agent"
-msgstr "ﻞﻴﻛﻮﻠﻟ ﺕﺎﻣﻼ﻿ﻋ ﻪﻴﻠﻋ ﻢﺳﺮﻳﻭ ﺬﻔﻨﻤﻟﺍ ﺪﻤّﺠﻳ"
+msgid "Unlock the camera to navigate during feedback"
+msgstr ""
 
-msgid "No 3D viewport to mark"
-msgstr "ﻪﻴﻠﻋ ﺕﺎﻣﻼ﻿ﻌﻟﺍ ﻊﺿﻮﻟ ﺩﺎﻌﺑﻷ﻿ﺍ ﻲﺛﻼ﻿ﺛ ﺬﻔﻨﻣ ﺪﺟﻮﻳ ﻻ﻿"
+msgid "Finishing handwriting"
+msgstr ""
 
-msgid "Could not freeze the viewport"
-msgstr "ﺬﻔﻨﻤﻟﺍ ﺪﻴﻤﺠﺗ ﺭﺬﻌﺗ"
+msgid "Send these notes before adding more"
+msgstr ""
 
-msgid "Could not start the mark overlay"
-msgstr "ﺔﻳﻮﻠﻌﻟﺍ ﺕﺎﻣﻼ﻿ﻌﻟﺍ ﺔﻘﺒﻃ ءﺪﺑ ﺭﺬﻌﺗ"
+msgid "Edit viewport feedback"
+msgstr ""
 
-msgid "Mark removed"
-msgstr "ﺔﻣﻼ﻿ﻌﻟﺍ ﺖﻠﻳﺯﺃُ"
+msgid "Finish speaking or writing first"
+msgstr ""
 
-msgid "Point to edit: your drawing shows where to make changes"
-msgstr "ﺕﺍﺮﻴﻴﻐﺘﻟﺍ ءﺍﺮﺟﺇ ﻊﺿﺍﻮﻣ ﻚﻤﺳﺭ ﺢﺿﻮﻳ :ﻞﻳﺪﻌﺘﻠﻟ ﺮﺷﺃ"
+msgid "Point again to confirm the changed target"
+msgstr ""
 
-msgid "Draw to build: the agent will build what you drew"
-msgstr "ﻪﺘﻤﺳﺭ ﺎﻣ ﻞﻴﻛﻮﻟﺍ ﻲﻨﺒﻴﺳ :ءﺎﻨﺒﻠﻟ ﻢﺳﺭﺍ"
-
-msgid "Only {count} marks per message"
-msgstr "ﺔﻟﺎﺳﺭ ﻞﻜﻟ ﻂﻘﻓ ﺕﺎﻣﻼ﻿ﻋ {count} ـﺑ ﺢﻤﺴﻳُ"
-
-msgid "Viewport resized — could not re-freeze"
-msgstr "ﺪﻴﻤﺠﺘﻟﺍ ﺓﺩﺎﻋﺇ ﺕﺭﺬﻌﺗ — ﺬﻔﻨﻤﻟﺍ ﻢﺠﺣ ﺮﻴّﻐﺗ"
-
-msgid "Viewport resized — frame re-captured"
-msgstr "ﺭﺎﻃﻹ﻿ﺍ ﻁﺎﻘﺘﻟﺍ ﺪﻴﻋﺃُ — ﺬﻔﻨﻤﻟﺍ ﻢﺠﺣ ﺮﻴّﻐﺗ"
-
-msgid "Auto detect"
-msgstr "ﻲﺋﺎﻘﻠﺗ ﻒﺸﻛ"
-
-msgid "Automatically detect from your drawing whether to build a shape or edit the places you marked"
-msgstr "ﺎﻬﺘﻤﻠّﻋ ﻲﺘﻟﺍ ﻊﺿﺍﻮﻤﻟﺍ ﻞﻳﺪﻌﺗ ﻭﺃ ﻞﻜﺷ ءﺎﻨﺑ ﺏﻮﻠﻄﻤﻟﺍ ﻥﺎﻛ ﺍﺫﺇ ﺎﻣ ﻚﻤﺳﺭ ﻦﻣ ﺎﻴًﺋﺎﻘﻠﺗ ﻒﺸﻜﻳ"
-
-msgid "Build the shape you draw — for example, sketch a chair to create a chair"
-msgstr "ﻲﺳﺮﻛ ءﺎﺸﻧﻹ﻿ ﺎﻴًﺳﺮﻛ ﻢﺳﺭﺍ ،ﺎﻠًﺜﻣ — ﻪﻤﺳﺮﺗ ﻱﺬﻟﺍ ﻞﻜﺸﻟﺍ ﻲﻨﺒﻳ"
-
-msgid "Circle an object or draw an arrow to show where to make a change. Describe the change in chat"
-msgstr "ﺔﺛﺩﺎﺤﻤﻟﺍ ﻲﻓ ﺮﻴﻴﻐﺘﻟﺍ ﻒﺻِ .ﺮﻴﻴﻐﺘﻟﺍ ﻊﺿﻮﻣ ﺢﻴﺿﻮﺘﻟ ﺎﻤًﻬﺳ ﻢﺳﺭﺍ ﻭﺃ ﻦﺋﺎﻛ ﻝﻮﺣ ﺓﺮﺋﺍﺩ ﻊﺿ"
+msgid "Cancel feedback"
+msgstr ""
 
 msgid "Serial"
 msgstr "ﻲﻠﺴﻠﺴﺘﻟﺍ ﻢﻗﺮﻟﺍ"
@@ -20181,9 +20304,6 @@ msgstr "ﺽﺮﻌﻟﺍ ﺍﺮﻴﻣﺎﻛ"
 msgid "Camera baked at the moment this mark's frame was frozen"
 msgstr "ﺔﻣﻼ﻿ﻌﻟﺍ ﻩﺬﻫ ﺭﺎﻃﺇ ﺪﻴﻤﺠﺗ ﺔﻈﺤﻟ ﺔﻠﺠّﺴﻤﻟﺍ ﺍﺮﻴﻣﺎﻜﻟﺍ"
 
-msgid "Mark"
-msgstr "ﻢﻠّﻋ"
-
 msgid "The serialized mark — region, gesture and resolved objects"
 msgstr "ﺓﺩﺪﺤﻤﻟﺍ ﺕﺎﻨﺋﺎﻜﻟﺍﻭ ﺓءﺎﻤﻳﻹ﻿ﺍﻭ ﺔﻘﻄﻨﻤﻟﺍ — ﺔﻠﺴَﻠﺴﻤُﻟﺍ ﺔﻣﻼ﻿ﻌﻟﺍ"
 
@@ -20201,24 +20321,6 @@ msgstr "ﺪﻤّﺠﻤﻟﺍ ﺭﺎﻃﻹ﻿ﺍ"
 
 msgid "bpy.data.images name of the still the marks were drawn on"
 msgstr "ﺕﺎﻣﻼ﻿ﻌﻟﺍ ﺎﻬﻴﻠﻋ ﺖﻤﺳﺭُ ﻲﺘﻟﺍ bpy.data.images ﻲﻓ ﺔﺘﺑﺎﺜﻟﺍ ﺓﺭﻮﺼﻟﺍ ﻢﺳﺍ"
-
-msgid "Stylus Marking"
-msgstr "ﻢﻠﻘﻟﺎﺑ ﻢﻴﻠﻌﺘﻟﺍ"
-
-msgid "Freeze the viewport and draw marks on it. The frozen frame is sent with your message, and each mark is resolved against the scene so the agent knows exactly what you pointed at"
-msgstr "ﻪﻴﻟﺇ ﺕﺮﺷﺃ ﺎﻣ ﻂﺒﻀﻟﺎﺑ ﻞﻴﻛﻮﻟﺍ ﻑﺮﻌﻴﻟ ﺪﻬﺸﻤﻟﺍ ﻊﻣ ﺔﻣﻼ﻿ﻋ ﻞﻛ ﻖﺑَﺎﻄﺗُﻭ ،ﻚﺘﻟﺎﺳﺭ ﻊﻣ ﺪﻤّﺠﻤﻟﺍ ﺭﺎﻃﻹ﻿ﺍ ﻞﺳﺮﻳُ .ﺕﺎﻣﻼ﻿ﻋ ﻪﻴﻠﻋ ﻢﺳﺮﻳﻭ ﺬﻔﻨﻤﻟﺍ ﺪﻤّﺠﻳ"
-
-msgid "Resolving Mark"
-msgstr "ﺔﻣﻼ﻿ﻌﻟﺍ ﻞﻴﻠﺤﺗ ﺭٍﺎﺟ"
-
-msgid "True while a mark is being raycast against the scene"
-msgstr "ﺪﻬﺸﻤﻟﺍ ﻰﻠﻋ ﺔﻣﻼ﻿ﻌﻟﺍ ﻉﺎﻌﺷ ﻕﻼ﻿ﻃﺇ ءﺎﻨﺛﺃ ﺢﻴﺤﺻ"
-
-msgid "Use Drawing To"
-msgstr "ـﻟ ﻢﺳﺮﻟﺍ ﻡﺍﺪﺨﺘﺳﺍ"
-
-msgid "Draw to build creates the shape you sketch. Point to edit uses circles and arrows to show where your instructions apply"
-msgstr "ﻚﺗﺎﻤﻴﻠﻌﺗ ﻖﻴﺒﻄﺗ ﻊﺿﺍﻮﻣ ﺢﻴﺿﻮﺘﻟ ﻢﻬﺳﻷ﻿ﺍﻭ ﺮﺋﺍﻭﺪﻟﺍ ﻡﺪﺨﺘﺴﻳ «ﻞﻳﺪﻌﺘﻠﻟ ﺮﺷﺃ» .ﻪﻤﺳﺮﺗ ﻱﺬﻟﺍ ﻞﻜﺸﻟﺍ ﺊﺸﻨﻳ «ءﺎﻨﺒﻠﻟ ﻢﺳﺭﺍ»"
 
 msgid "SyncImageJob"
 msgstr ""
@@ -21685,11 +21787,17 @@ msgstr "ﻲﺴﻴﺋﺮﻟﺍ ﺭﺮﺤﻤﻟﺍ ﺓﺩﻮﺴﻣ ﻰﻠﻋ ﻅ�
 msgid "Leave draft text, media, and viewport marks in the composer"
 msgstr ""
 
+msgid "Switch to Agent to send viewport feedback"
+msgstr ""
+
 msgid "Converting handwriting…"
 msgstr "…ﺔﻳﻭﺪﻴﻟﺍ ﺔﺑﺎﺘﻜﻟﺍ ﻞﻳﻮﺤﺗ ﺭٍﺎﺟ"
 
 msgid "Cannot send empty message"
 msgstr "ﺔﻏﺭﺎﻓ ﺔﻟﺎﺳﺭ ﻝﺎﺳﺭﺇ ﻦﻜﻤﻳ ﻻ﻿"
+
+msgid "Could not prepare viewport feedback"
+msgstr ""
 
 msgid "Message too long: {count} chars (max {max})"
 msgstr "({max} ﻰﺼﻗﻷ﻿ﺍ ﺪﺤﻟﺍ) ﺎﻓًﺮﺣ {count} :ﺍﺪًﺟ ﺔﻠﻳﻮﻃ ﺔﻟﺎﺳﺮﻟﺍ"
@@ -21699,6 +21807,9 @@ msgstr "ﻡﺩﺎﺨﻟﺎﺑ ﻞﺼﺘﻣ ﺮﻴﻏ"
 
 msgid "WebSocket not ready — no connection ID"
 msgstr "WebSocket ﻝﺎﺼﺗﺍ ﻑﺮّﻌﻣ ﺪﺟﻮﻳ ﻻ﻿ — ﺰﻫﺎﺟ ﺮﻴﻏ"
+
+msgid "Feedback queued with its screenshot"
+msgstr ""
 
 msgid "Add a message to send while Mixie works"
 msgstr ""
@@ -26493,9 +26604,6 @@ msgstr "ﻦﻳﻮﻠﺘﻟﺍ ءﺪﺒﻟ ﺕﺎﻘﺒﻄﻟﺍ ﺡﻮﻟ ﻲﻓ
 msgid "Missing%s%s%s detected!"
 msgstr "!%s%s%sﻲﻓ ﺺﻘﻧ ﻑﺎﺸﺘﻛﺍ ﻢﺗ"
 
-msgid "Start or stop dictating into the sketch draft"
-msgstr "ﻪﻔﻗﻮﻳ ﻭﺃ ﻲﻄﻴﻄﺨﺘﻟﺍ ﻢﺳﺮﻟﺍ ﺓﺩﻮﺴﻣ ﻲﻓ ءﻼ﻿ﻣﻹ﻿ﺍ ﺃﺪﺒﻳ"
-
 msgid "Stop the running turn"
 msgstr "ﻱﺭﺎﺠﻟﺍ ﺭﻭﺪﻟﺍ ﻒﻗﻮﻳ"
 
@@ -26658,8 +26766,8 @@ msgstr "ﺭﺎﻈﺘﻧﻻ﻿ﺍ ﺔﻤﺋﺎﻗ ﺢﺘﻓ"
 msgid "Select an item"
 msgstr ""
 
-msgid "Finish sketching or dictating before switching tabs"
-msgstr "ﺐﻳﻮﺒﺘﻟﺍ ﺕﺎﻣﻼ﻿ﻋ ﻞﻳﺪﺒﺗ ﻞﺒﻗ ءﻼ﻿ﻣﻹ﻿ﺍ ﻭﺃ ﻲﻄﻴﻄﺨﺘﻟﺍ ﻢﺳﺮﻟﺍ ﻪِﻧﺃ"
+msgid "Finish feedback or dictation before switching tabs"
+msgstr ""
 
 msgid "Show the generation queue"
 msgstr "ﺪﻴﻟﻮﺘﻟﺍ ﺭﺎﻈﺘﻧﺍ ﺔﻤﺋﺎﻗ ﺽﺮﻌﻳ"
@@ -26760,15 +26868,6 @@ msgstr "(%d) ﺪﻴﻟﻮﺘﻟﺍ ﺭٍﺎﺟ"
 msgid "Queued (%d)"
 msgstr "(%d) ﺭﺎﻈﺘﻧﻻ﻿ﺍ ﺔﻤﺋﺎﻗ ﻲﻓ"
 
-msgid "Type instructions..."
-msgstr "...ﺕﺎﻤﻴﻠﻌﺘﻟﺍ ﺐﺘﻛﺍ"
-
-msgid "{} · Enter to send"
-msgstr "{} · Enter ﻝﺎﺳﺭﻺ﻿ﻟ"
-
-msgid "Sketch · Enter to send"
-msgstr "ﻝﺎﺳﺭﻺ﻿ﻟ Enter · ﻲﻄﻴﻄﺨﺗ ﻢﺳﺭ"
-
 msgid "Who answers the agent and which model. Click to change"
 msgstr ""
 
@@ -26841,12 +26940,6 @@ msgstr "...ﺎﻨﻫ ﻙﺪﻬﺸﻣ ﻒﺻ"
 msgid "Mixie is working. Type here to steer it..."
 msgstr ""
 
-msgid "Draw or type instructions. Enter to send."
-msgstr ".ﻝﺎﺳﺭﻺ﻿ﻟ Enter .ﺎﻬﺒﺘﻛﺍ ﻭﺃ ﺕﺎﻤﻴﻠﻌﺘﻟﺍ ﻢﺳﺭﺍ"
-
-msgid "Sketch ready. Add instructions, then Send."
-msgstr ".ﻝﺎﺳﺭﺇ ﻂﻐﺿﺍ ﻢﺛ ،ﺕﺎﻤﻴﻠﻌﺘﻟﺍ ﻒﺿﺃ .ﺰﻫﺎﺟ ﻲﻄﻴﻄﺨﺘﻟﺍ ﻢﺳﺮﻟﺍ"
-
 msgid "AI model"
 msgstr "ﻲﻋﺎﻨﻄﺻﻻ﻿ﺍ ءﺎﻛﺬﻟﺍ ﺝﺫﻮﻤﻧ"
 
@@ -26916,8 +27009,8 @@ msgstr "ﺔﻴﺳﻭﺎﻐﻟﺍ ﻊﻘﺒﻟﺍ ﻢﻟﺎﻋ ﺪﻴﻟﻮﺗ"
 msgid "Generation queue"
 msgstr "ﺪﻴﻟﻮﺘﻟﺍ ﺭﺎﻈﺘﻧﺍ ﺔﻤﺋﺎﻗ"
 
-msgid "Finish sketching before switching tabs"
-msgstr "ﺐﻳﻮﺒﺘﻟﺍ ﺕﺎﻣﻼ﻿ﻋ ﻞﻳﺪﺒﺗ ﻞﺒﻗ ﻲﻄﻴﻄﺨﺘﻟﺍ ﻢﺳﺮﻟﺍ ﻪِﻧﺃ"
+msgid "Finish feedback before switching tabs"
+msgstr ""
 
 msgid "Finish dictating before switching tabs"
 msgstr "ﺐﻳﻮﺒﺘﻟﺍ ﺕﺎﻣﻼ﻿ﻋ ﻞﻳﺪﺒﺗ ﻞﺒﻗ ءﻼ﻿ﻣﻹ﻿ﺍ ﻪِﻧﺃ"
@@ -26946,17 +27039,8 @@ msgstr ""
 msgid "Attach files or a folder the agent can use as context"
 msgstr ""
 
-msgid "Finish drawing and show the sketch preview in chat (Esc). Add instructions, then Send"
-msgstr "ﻝﺎﺳﺭﺇ ﻂﻐﺿﺍ ﻢﺛ ،ﺕﺎﻤﻴﻠﻌﺘﻟﺍ ﻒﺿﺃ .(Esc) ﺔﺛﺩﺎﺤﻤﻟﺍ ﻲﻓ ﻲﻄﻴﻄﺨﺘﻟﺍ ﻢﺳﺮﻟﺍ ﺔﻨﻳﺎﻌﻣ ﺽﺮﻌﻳﻭ ﻢﺳﺮﻟﺍ ﻲﻬﻨﻳ"
-
-msgid "Draw what to build or circle what to change. Click Done to preview, then Send"
-msgstr "ﻝﺎﺳﺭﺇ ﻢﺛ ،ﺔﻨﻳﺎﻌﻤﻠﻟ ﻢﺗ ﺮﻘﻧﺍ .ﻩﺮﻴﻴﻐﺗ ﺪﻳﺮﺗ ﺎﻣ ﻝﻮﺣ ﺓﺮﺋﺍﺩ ﻊﺿ ﻭﺃ ﻩءﺎﻨﺑ ﺪﻳﺮﺗ ﺎﻣ ﻢﺳﺭﺍ"
-
-msgid "Draw to build creates the shape you sketch. Point to edit shows where to apply your chat instructions. Tab switches while drawing"
-msgstr "ﻢﺳﺮﻟﺍ ءﺎﻨﺛﺃ ﺎﻤﻬﻨﻴﺑ Tab ﻝﺪّﺒﻳ .ﺔﺛﺩﺎﺤﻤﻟﺍ ﺕﺎﻤﻴﻠﻌﺗ ﻖﺒَّﻄﺗُ ﻦﻳﺃ ﻦﻴّﺒﻳ «ﺮﻳﺮﺤﺘﻠﻟ ﺮﺷﺃ» .ﻪﻤﺳﺮﺗ ﻱﺬﻟﺍ ﻞﻜﺸﻟﺍ ﺊﺸﻨﻳ «ءﺎﻨﺒﻠﻟ ﻢﺳﺭﺍ»"
-
-msgid "Discard the unsent drawing and its preview"
-msgstr "ﻪﺘﻨﻳﺎﻌﻣﻭ ﻞﺳَﺮﻤُﻟﺍ ﺮﻴﻏ ﻢﺳﺮﻟﺍ ﻞﻫﺎﺠﺘﻳ"
+msgid "Send the current view or mark areas and send comments together"
+msgstr ""
 
 msgid "Stop dictating and insert the words (or release Option/Alt). Shift-click cancels"
 msgstr "ﻲﻐﻠﻳ ﺮﻘﻧ-Option/Alt). Shift ﺭﺮّﺣ ﻭﺃ) ﺕﺎﻤﻠﻜﻟﺍ ﺝﺭﺪﻳُﻭ ءﻼ﻿ﻣﻹ﻿ﺍ ﻒﻗﻮﻳ"
@@ -27071,9 +27155,6 @@ msgstr "ﻊﺳﻮﻣ"
 
 msgid "Tab Locked"
 msgstr "ﺔﻠﻔﻘﻣ ﺐﻳﻮﺒﺘﻟﺍ ﺔﻣﻼ﻿ﻋ"
-
-msgid "Tabs stay on this one while sketching or dictating"
-msgstr "ءﻼ﻿ﻣﻹ﻿ﺍ ﻭﺃ ﻲﻄﻴﻄﺨﺘﻟﺍ ﻢﺳﺮﻟﺍ ءﺎﻨﺛﺃ ﻩﺬﻫ ﻰﻠﻋ ﺐﻳﻮﺒﺘﻟﺍ ﺕﺎﻣﻼ﻿ﻋ ﻰﻘﺒﺗ"
 
 msgid "Set Agent Bubble Background Colour"
 msgstr "ﻞﻴﻛﻮﻟﺍ ﺔﻋﺎﻘﻓ ﺔﻴﻔﻠﺧ ﻥﻮﻟ ﻦﻴﻴﻌﺗ"

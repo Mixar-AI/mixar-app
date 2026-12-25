@@ -317,6 +317,9 @@ msgstr "Çalışıyor"
 msgid "Idle"
 msgstr "Boşta"
 
+msgid "Feedback"
+msgstr ""
+
 msgid "Handwriting"
 msgstr "El Yazısı"
 
@@ -19995,32 +19998,176 @@ msgstr "Sunum başarısız oldu"
 msgid "Render Scene to Moodboard"
 msgstr "Sahneyi Moodboard'a Sun"
 
-msgid "Draw a shape or circle what to change"
-msgstr "Bir şekil çizin veya değiştirilecek yeri daire içine alın"
+msgid "Marked area"
+msgstr ""
 
-msgid "Type instructions"
-msgstr "Talimatları yazın"
+msgid "Move here"
+msgstr ""
 
-msgid "Enter: send"
-msgstr "Enter: gönder"
+msgid "New outline"
+msgstr ""
 
-msgid "Done / Esc: preview"
-msgstr "Bitti / Esc: önizleme"
+msgid "Keep unchanged"
+msgstr ""
 
-msgid "Point to edit"
-msgstr "İşaretleyerek düzenle"
+msgid "{number}. {comment}"
+msgstr ""
 
-msgid "Tab: Draw to build"
-msgstr "Tab: Çizerek inşa et"
+msgid "Finish or discard viewport feedback in the original chat first."
+msgstr ""
 
-msgid "Ctrl/Cmd+Z: undo"
-msgstr "Ctrl/Cmd+Z: geri al"
+msgid "Finish writing the note first."
+msgstr ""
 
-msgid "Draw to build"
-msgstr "Çizerek inşa et"
+msgid "Feedback is waiting for the current task."
+msgstr ""
 
-msgid "Tab: Point to edit"
-msgstr "Tab: İşaretleyerek düzenle"
+msgid "Could not prepare feedback. Free an attachment slot or retry."
+msgstr ""
+
+msgid "Drag to move the toolbar"
+msgstr ""
+
+msgid "Discard feedback"
+msgstr ""
+
+msgid "Stop dictation"
+msgstr ""
+
+msgid "Dictate a comment"
+msgstr ""
+
+msgid "Undo the last stroke"
+msgstr ""
+
+msgid "Undo the last mark"
+msgstr ""
+
+msgid "Mark an area"
+msgstr ""
+
+msgid "Draw new outline"
+msgstr ""
+
+msgid "Convert writing"
+msgstr ""
+
+msgid "Handwrite"
+msgstr ""
+
+msgid "Change target"
+msgstr ""
+
+msgid "Show current"
+msgstr ""
+
+msgid "Before"
+msgstr ""
+
+msgid "Adjust again"
+msgstr ""
+
+msgid "Clear previous targets"
+msgstr ""
+
+msgid "Mark"
+msgstr "Mark"
+
+msgid "Keep"
+msgstr ""
+
+msgid "Outline"
+msgstr ""
+
+msgid "Comments ({count})"
+msgstr ""
+
+msgid "Comments"
+msgstr ""
+
+msgid "Send all"
+msgstr ""
+
+msgid "Whole view"
+msgstr ""
+
+msgid "Add a comment"
+msgstr ""
+
+msgid "Type a comment…"
+msgstr ""
+
+msgid "Comment {number}"
+msgstr ""
+
+msgid "Esc to cancel"
+msgstr ""
+
+msgid "Enter to save · Esc to cancel"
+msgstr ""
+
+msgid "Press Esc again to discard all feedback"
+msgstr ""
+
+msgid "Before · Select Show current to continue"
+msgstr ""
+
+msgid "Write in the box · Enter to convert · Esc to cancel"
+msgstr ""
+
+msgid "Point to the new target · Esc to cancel"
+msgstr ""
+
+msgid "Scene changed · Sending the picture without live targets"
+msgstr ""
+
+msgid "Preparing feedback · Esc to cancel"
+msgstr ""
+
+msgid "Tap or circle to add a comment"
+msgstr ""
+
+msgid "Drag from the object to its destination"
+msgstr ""
+
+msgid "Draw the new silhouette"
+msgstr ""
+
+msgid "Mark what should stay unchanged"
+msgstr ""
+
+msgid "Type for the whole view · Click or circle to start a comment"
+msgstr ""
+
+msgid "Type a comment or click elsewhere to move the pin"
+msgstr ""
+
+msgid "Saved · Orbit or zoom to mark another angle"
+msgstr ""
+
+msgid "Saved · Mark an area or send the whole view"
+msgstr ""
+
+msgid "Using previous targets"
+msgstr ""
+
+msgid "⌘ Enter to send"
+msgstr ""
+
+msgid "Ctrl Enter to send"
+msgstr ""
+
+msgid "Could not capture this angle. Try again."
+msgstr ""
+
+msgid "Position in scene"
+msgstr ""
+
+msgid "Viewport feedback"
+msgstr ""
+
+msgid "View {number}"
+msgstr ""
 
 msgid "{status} · release {key}: finish · Esc: cancel"
 msgstr "{status} · {key} tuşunu bırakın: bitir · Esc: iptal"
@@ -20052,6 +20199,9 @@ msgstr "en kısa eskiz darbeleri bağlam bütçesine sığmak için çıkarıld�
 msgid "sketch detail shed; still over budget"
 msgstr "eskiz ayrıntısı azaltıldı; hâlâ bütçeyi aşıyor"
 
+msgid "Could not attach viewport feedback."
+msgstr ""
+
 msgid "Remove a reference to make room for the sketch preview."
 msgstr "Eskiz önizlemesine yer açmak için bir referansı kaldırın."
 
@@ -20082,83 +20232,56 @@ msgstr "açık bir 3B görüş alanı yok"
 msgid "the viewport could not be frozen"
 msgstr "görüş alanı dondurulamadı"
 
-msgid "Cannot sketch: {reason}"
-msgstr "Eskiz çizilemiyor: {reason}"
+msgid "Cannot open feedback: {reason}"
+msgstr ""
 
 msgid "Open a 3D viewport, then try again."
 msgstr ""
 
-msgid "Sketch Viewport"
-msgstr "Görüş Alanına Eskiz Çiz"
-
-msgid "Draw what to build or circle what to change on the 3D view. The Agent minimizes and shows your typed instructions. Enter sends; Escape or Done opens the drawing preview"
-msgstr "3B görünüm üzerinde inşa edilecek şeyi çizin veya değiştirilecek yeri daire içine alın. Ajan küçülür ve yazdığınız talimatları gösterir. Enter gönderir; Escape veya Bitti çizim önizlemesini açar"
-
-msgid "Finish Sketch"
+msgid "Send this view to Mixie. Tap or circle a part to add a note"
 msgstr ""
 
-msgid "Finish sketching and show the drawing preview, keeping your instructions"
+msgid "Finish the current feedback or recording first"
 msgstr ""
 
-msgid "Undo Last Mark"
-msgstr "Son İşareti Geri Al"
+msgid "Send or remove the current feedback preview first"
+msgstr ""
 
-msgid "Remove the most recent mark"
-msgstr "En son işareti kaldırır"
+msgid "Remove an attachment to make room for feedback"
+msgstr ""
 
-msgid "Discard Sketch"
-msgstr "Eskizi At"
+msgid "Choose a single 3D viewport in this scene"
+msgstr ""
 
-msgid "Remove the unsent drawing and its preview from this message"
-msgstr "Gönderilmemiş çizimi ve önizlemesini bu mesajdan kaldırır"
+msgid "Could not capture feedback: {error}"
+msgstr ""
 
-msgid "Cleared {count} mark(s)"
-msgstr "{count} işaret temizlendi"
+msgid "Feedback stopped: {error}"
+msgstr ""
 
-msgid "Mark the Viewport"
-msgstr "Görüş Alanını İşaretle"
+msgid "Could not prepare feedback preview"
+msgstr ""
 
-msgid "Freeze the viewport and draw marks on it for the agent"
-msgstr "Görüş alanını dondurur ve ajan için üzerine işaretler çizer"
+msgid "Unlock the camera to navigate during feedback"
+msgstr ""
 
-msgid "No 3D viewport to mark"
-msgstr "İşaretlenecek 3B görüş alanı yok"
+msgid "Finishing handwriting"
+msgstr ""
 
-msgid "Could not freeze the viewport"
-msgstr "Görüş alanı dondurulamadı"
+msgid "Send these notes before adding more"
+msgstr ""
 
-msgid "Could not start the mark overlay"
-msgstr "İşaret kaplaması başlatılamadı"
+msgid "Edit viewport feedback"
+msgstr ""
 
-msgid "Mark removed"
-msgstr "İşaret kaldırıldı"
+msgid "Finish speaking or writing first"
+msgstr ""
 
-msgid "Point to edit: your drawing shows where to make changes"
-msgstr "İşaretleyerek düzenle: çiziminiz değişikliklerin nerede yapılacağını gösterir"
+msgid "Point again to confirm the changed target"
+msgstr ""
 
-msgid "Draw to build: the agent will build what you drew"
-msgstr "Çizerek inşa et: ajan çizdiğiniz şeyi inşa eder"
-
-msgid "Only {count} marks per message"
-msgstr "Mesaj başına yalnızca {count} işaret"
-
-msgid "Viewport resized — could not re-freeze"
-msgstr "Görüş alanı yeniden boyutlandırıldı — yeniden dondurulamadı"
-
-msgid "Viewport resized — frame re-captured"
-msgstr "Görüş alanı yeniden boyutlandırıldı — kare yeniden yakalandı"
-
-msgid "Auto detect"
-msgstr "Otomatik algıla"
-
-msgid "Automatically detect from your drawing whether to build a shape or edit the places you marked"
-msgstr "Çiziminizden bir şekil mi inşa edileceğini yoksa işaretlediğiniz yerlerin mi düzenleneceğini otomatik olarak algılar"
-
-msgid "Build the shape you draw — for example, sketch a chair to create a chair"
-msgstr "Çizdiğiniz şekli inşa eder — örneğin bir sandalye oluşturmak için sandalye çizin"
-
-msgid "Circle an object or draw an arrow to show where to make a change. Describe the change in chat"
-msgstr "Değişikliğin nerede yapılacağını göstermek için bir nesneyi daire içine alın veya ok çizin. Değişikliği sohbette açıklayın"
+msgid "Cancel feedback"
+msgstr ""
 
 msgid "Serial"
 msgstr "Seri"
@@ -20181,9 +20304,6 @@ msgstr "Kamerayı görüntüle"
 msgid "Camera baked at the moment this mark's frame was frozen"
 msgstr "Bu işaretin karesi dondurulduğu anda pişirilen kamera"
 
-msgid "Mark"
-msgstr "Mark"
-
 msgid "The serialized mark — region, gesture and resolved objects"
 msgstr "Serileştirilmiş işaret — bölge, hareket ve çözümlenen nesneler"
 
@@ -20201,24 +20321,6 @@ msgstr "Dondurulmuş Kare"
 
 msgid "bpy.data.images name of the still the marks were drawn on"
 msgstr "İşaretlerin üzerine çizildiği durağan görselin bpy.data.images adı"
-
-msgid "Stylus Marking"
-msgstr "Kalemle İşaretleme"
-
-msgid "Freeze the viewport and draw marks on it. The frozen frame is sent with your message, and each mark is resolved against the scene so the agent knows exactly what you pointed at"
-msgstr "Görüş alanını dondurur ve üzerine işaretler çizer. Dondurulmuş kare mesajınızla birlikte gönderilir ve her işaret sahneye göre çözümlenir; böylece ajan tam olarak neyi gösterdiğinizi bilir"
-
-msgid "Resolving Mark"
-msgstr "İşaret Çözümleniyor"
-
-msgid "True while a mark is being raycast against the scene"
-msgstr "Bir işaret sahneye karşı ışın izlemesiyle çözümlenirken Doğru"
-
-msgid "Use Drawing To"
-msgstr "Çizimi Şunun İçin Kullan"
-
-msgid "Draw to build creates the shape you sketch. Point to edit uses circles and arrows to show where your instructions apply"
-msgstr "Çizerek inşa et, çizdiğiniz şekli oluşturur. İşaretleyerek düzenle, talimatlarınızın nereye uygulanacağını göstermek için daireler ve oklar kullanır"
 
 msgid "SyncImageJob"
 msgstr ""
@@ -21685,11 +21787,17 @@ msgstr "Ana yazım alanındaki taslağı koruyarak kısayol metnini gönderir"
 msgid "Leave draft text, media, and viewport marks in the composer"
 msgstr ""
 
+msgid "Switch to Agent to send viewport feedback"
+msgstr ""
+
 msgid "Converting handwriting…"
 msgstr "El yazısı dönüştürülüyor…"
 
 msgid "Cannot send empty message"
 msgstr "Boş mesaj gönderilemez"
+
+msgid "Could not prepare viewport feedback"
+msgstr ""
 
 msgid "Message too long: {count} chars (max {max})"
 msgstr "Mesaj çok uzun: {count} karakter (en fazla {max})"
@@ -21699,6 +21807,9 @@ msgstr "Sunucuya bağlı değil"
 
 msgid "WebSocket not ready — no connection ID"
 msgstr "WebSocket hazır değil — bağlantı kimliği yok"
+
+msgid "Feedback queued with its screenshot"
+msgstr ""
 
 msgid "Add a message to send while Mixie works"
 msgstr ""
@@ -26493,9 +26604,6 @@ msgstr "Boyamaya başlamak için Katmanlar panelinde bir Boya Katmanı ekleyin"
 msgid "Missing%s%s%s detected!"
 msgstr "Eksik%s%s%s algılandı!"
 
-msgid "Start or stop dictating into the sketch draft"
-msgstr "Eskiz taslağına dikte etmeyi başlatır veya durdurur"
-
 msgid "Stop the running turn"
 msgstr "Çalışan turu durdurur"
 
@@ -26658,8 +26766,8 @@ msgstr "Kuyruğu Aç"
 msgid "Select an item"
 msgstr ""
 
-msgid "Finish sketching or dictating before switching tabs"
-msgstr "Sekme değiştirmeden önce eskizi veya dikteyi bitirin"
+msgid "Finish feedback or dictation before switching tabs"
+msgstr ""
 
 msgid "Show the generation queue"
 msgstr "Oluşturma kuyruğunu gösterir"
@@ -26760,15 +26868,6 @@ msgstr "Oluşturuluyor (%d)"
 msgid "Queued (%d)"
 msgstr "Sırada (%d)"
 
-msgid "Type instructions..."
-msgstr "Talimat yazın..."
-
-msgid "{} · Enter to send"
-msgstr "{} · Göndermek için Enter"
-
-msgid "Sketch · Enter to send"
-msgstr "Eskiz · Göndermek için Enter"
-
 msgid "Who answers the agent and which model. Click to change"
 msgstr ""
 
@@ -26841,12 +26940,6 @@ msgstr "Sahnenizi burada tarif edin..."
 msgid "Mixie is working. Type here to steer it..."
 msgstr ""
 
-msgid "Draw or type instructions. Enter to send."
-msgstr "Talimatları çizin veya yazın. Göndermek için Enter."
-
-msgid "Sketch ready. Add instructions, then Send."
-msgstr "Eskiz hazır. Talimat ekleyin, ardından Gönder'e basın."
-
 msgid "AI model"
 msgstr "YZ modeli"
 
@@ -26916,8 +27009,8 @@ msgstr "Gauss Splat dünyası oluşturma"
 msgid "Generation queue"
 msgstr "Oluşturma kuyruğu"
 
-msgid "Finish sketching before switching tabs"
-msgstr "Sekme değiştirmeden önce eskizi bitirin"
+msgid "Finish feedback before switching tabs"
+msgstr ""
 
 msgid "Finish dictating before switching tabs"
 msgstr "Sekme değiştirmeden önce dikteyi bitirin"
@@ -26946,17 +27039,8 @@ msgstr ""
 msgid "Attach files or a folder the agent can use as context"
 msgstr ""
 
-msgid "Finish drawing and show the sketch preview in chat (Esc). Add instructions, then Send"
-msgstr "Çizimi bitirir ve eskiz önizlemesini sohbette gösterir (Esc). Talimat ekleyin, ardından Gönder'e basın"
-
-msgid "Draw what to build or circle what to change. Click Done to preview, then Send"
-msgstr "Ne oluşturulacağını çizin veya neyin değiştirileceğini daire içine alın. Önizlemek için Bitti'ye, ardından Gönder'e tıklayın"
-
-msgid "Draw to build creates the shape you sketch. Point to edit shows where to apply your chat instructions. Tab switches while drawing"
-msgstr "\"Çizerek oluştur\" çizdiğiniz şekli oluşturur. \"İşaretleyerek düzenle\" sohbet talimatlarınızın nereye uygulanacağını gösterir. Çizerken Tab ile geçiş yapılır"
-
-msgid "Discard the unsent drawing and its preview"
-msgstr "Gönderilmemiş çizimi ve önizlemesini atar"
+msgid "Send the current view or mark areas and send comments together"
+msgstr ""
 
 msgid "Stop dictating and insert the words (or release Option/Alt). Shift-click cancels"
 msgstr "Dikteyi durdurur ve sözcükleri ekler (veya Option/Alt'ı bırakın). Shift-tıklama iptal eder"
@@ -27071,9 +27155,6 @@ msgstr "Genişletmek"
 
 msgid "Tab Locked"
 msgstr "Sekme Kilitli"
-
-msgid "Tabs stay on this one while sketching or dictating"
-msgstr "Eskiz veya dikte sırasında sekmeler bu sekmede kalır"
 
 msgid "Set Agent Bubble Background Colour"
 msgstr "Ajan Balonu Arka Plan Rengini Ayarla"

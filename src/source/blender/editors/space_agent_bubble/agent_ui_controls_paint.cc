@@ -275,10 +275,6 @@ void agent_ui_draw_chip_row(ARegion *region,
                IFACE_("Attach"),
                size, icon_edge, icon_gap, text, upload_fill);
 
-  /* Sketch becomes Done while drawing. The reading control explains what the
-   * drawing will do before the first stroke and while a preview is queued.
-   * After Done the preview's removal action and this clear control both discard
-   * draft ink; sent marks remain available to the conversation. */
   if (state->scribble_available) {
     MIXAR_THEME_LOAD(accent, AgentAccent);
     float scribble_fill[4];
@@ -289,55 +285,13 @@ void agent_ui_draw_chip_row(ARegion *region,
             region, AgentIslandControl::Scribble, layout->chip_scribble, state->scribble_armed),
         scribble_fill);
     fill_round(&layout->chip_scribble, radius, scribble_fill);
-    const char *label = state->scribble_armed ? IFACE_("Done") : IFACE_("Sketch");
+    const char *label = IFACE_("Feedback");
     if (layout->chip_form[AGENT_CHIP_SLOT_SCRIBBLE] > 0) {
       chip_icon(layout->chip_scribble, AGENT_ICON_PEN, icon_edge, text, scribble_fill);
     }
     else {
       chip_content(layout->chip_scribble, AGENT_ICON_PEN, label,
                    size, icon_edge, icon_gap, text, scribble_fill);
-    }
-
-    if (state->scribble_armed || state->mark_count > 0) {
-      float reading_fill[4];
-      agent_ui_motion_color(
-          chip,
-          chip,
-          agent_ui_motion_sample(region, AgentIslandControl::Reading, layout->chip_reading),
-          reading_fill);
-      fill_round(&layout->chip_reading, radius, reading_fill);
-      const float cy = BLI_rctf_cent_y(&layout->chip_reading);
-      /* Elided to the room left of the chevron: a narrow row fits this chip
-       * down to a couple of glyphs rather than running it into the next one. */
-      const std::string reading = ui::mixar_fit_text(
-          state->mark_intent[0] ? state->mark_intent : IFACE_("Auto detect"),
-          std::max(0.0f, BLI_rctf_size_x(&layout->chip_reading) - pad * 2.0f -
-                             icon_edge * 0.7f - icon_gap),
-          size);
-      label_left(reading.c_str(), layout->chip_reading.xmin + pad, cy, size, text);
-      rctf chevron = layout->chip_reading;
-      chevron.xmax -= pad;
-      chevron.xmin = chevron.xmax - icon_edge * 0.7f;
-      chevron.ymin = cy - icon_edge * 0.35f;
-      chevron.ymax = cy + icon_edge * 0.35f;
-      agent_ui_icon_draw(AGENT_ICON_CHEVRON_DOWN, &chevron, text, reading_fill);
-
-      if (!state->scribble_armed) {
-        float clear_fill[4];
-        agent_ui_motion_color(
-            chip,
-            chip,
-            agent_ui_motion_sample(region, AgentIslandControl::Clear, layout->chip_clear),
-            clear_fill);
-        fill_round(&layout->chip_clear, radius, clear_fill);
-        rctf cross = layout->chip_clear;
-        const float ccx = BLI_rctf_cent_x(&cross);
-        cross.xmin = ccx - icon_edge * 0.5f;
-        cross.xmax = ccx + icon_edge * 0.5f;
-        cross.ymin = cy - icon_edge * 0.5f;
-        cross.ymax = cy + icon_edge * 0.5f;
-        agent_ui_icon_draw(AGENT_ICON_CROSS, &cross, text, clear_fill);
-      }
     }
   }
 

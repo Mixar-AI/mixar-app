@@ -2,7 +2,7 @@
 #
 # SPDX-License-Identifier: GPL-3.0-or-later
 
-"""Island auto layout, the Voice Stop/ECG control and the Sketch pill.
+"""Island layout, the Voice Stop/ECG control and Feedback.
 
 Three contracts, pinned where they live:
 
@@ -14,12 +14,7 @@ Three contracts, pinned where they live:
   live ECG trace whose height follows the microphone level. The trace and the
   caret math are header-only too (``agent_ui_voice_motion.hh``,
   ``tests/voice_motion_harness.cc``); the level is ``core/voice_input/level.py``.
-* While viewport Sketch is armed, the minimised pill grows slightly, shows the
-  draft with a blinking caret, and carries a Voice button whose clicks are
-  claimed natively (``mixar.bubble_pill_voice``) before the pill restores.
-
-Native paint/interaction is pinned at source level like the rest of the
-island (``bpy`` is a MagicMock here).
+* Feedback owns the viewport while the resting pill is hidden.
 """
 
 from __future__ import annotations
@@ -57,8 +52,6 @@ DRAW_CC = _read(CPP / "agent_ui_draw.cc")
 DRAW_HH = _read(CPP / "agent_ui_draw.hh")
 STATE_CC = _read(CPP / "agent_ui_state.cc")
 THEME_HH = _read(CPP / "agent_ui_theme.hh")
-PILL_DRAFT_CC = _read(CPP / "agent_ui_pill_draft.cc")
-PILL_VOICE_CC = _read(CPP / "agent_bubble_pill_voice.cc")
 INTERN_HH = _read(CPP / "agent_bubble_intern.hh")
 CMAKE = _read(CPP / "CMakeLists.txt")
 VOICE_PY = _read(MODULES / "space_mixie_chat/core/voice.py")
@@ -118,8 +111,8 @@ def _fit_rows():
     return rows
 
 
-UPLOAD, SCRIBBLE, VOICE, AUTO, MODEL, ENGINE, READING, CLEAR = range(8)
-CORE = (SCRIBBLE, VOICE, AUTO, READING, CLEAR)
+UPLOAD, SCRIBBLE, VOICE, AUTO, MODEL, ENGINE = range(6)
+CORE = (SCRIBBLE, VOICE, AUTO)
 
 
 # ---------------------------------------------------------------------------
@@ -139,7 +132,6 @@ def test_harness_mirrors_the_theme_metrics():
         "CHIP_ICON_GAP": "AGENT_CHIP_ICON_GAP",
         "CHIP_PAD_X": "AGENT_CHIP_PAD_X",
         "SWITCH_W": "AGENT_SWITCH_W",
-        "CLEAR_W": "AGENT_CHIP_CLEAR_W",
         "WAVE_W": "AGENT_CHIP_WAVE_W",
     }
     for local, theme in pairs.items():
@@ -238,9 +230,9 @@ def test_shed_order_and_ladders_are_the_documented_ones():
     order = CHIP_FIT_HH[CHIP_FIT_HH.index("AGENT_CHIP_SHED_ORDER[] = {") :]
     order = order[: order.index("};")]
     assert re.findall(r"AGENT_CHIP_SLOT_(\w+)", order) == [
-        "VOICE", "AUTO", "SCRIBBLE", "READING", "VOICE"]
+        "VOICE", "AUTO", "SCRIBBLE", "VOICE"]
     forms = _function_body(CHIP_FIT_HH, "inline void agent_chip_forms(")
-    assert 'in.scribble_armed ? "Done" : "Sketch"' in forms
+    assert 'width("Feedback", m.icon)' in forms
     assert 'width("Auto", m.switch_w)' in forms
     assert "width(in.voice_status, m.icon)" in forms
     assert "{{std::max(idle, capture), stop, icon_only}, 3}" in forms
@@ -252,8 +244,7 @@ def test_painters_honour_the_fitted_forms():
     assert "chip_icon(layout->chip_scribble, AGENT_ICON_PEN" in row
     assert "layout->chip_form[AGENT_CHIP_SLOT_AUTO] > 0" in row
     assert "layout->chip_form[AGENT_CHIP_SLOT_VOICE]" in row
-    # The reading label elides into its chip instead of running past the chevron.
-    assert "ui::mixar_fit_text(\n          state->mark_intent[0]" in row
+    assert "chip_reading" not in row
 
 
 # ---------------------------------------------------------------------------
@@ -395,15 +386,9 @@ def test_recorder_publishes_the_level_and_clears_it_when_not_recording():
 # ---------------------------------------------------------------------------
 
 
-def test_sketch_pill_is_slightly_larger_and_still_elongated():
-    w = _define(BUBBLE_CC, "AGENT_BUBBLE_PILL_WIDTH_SKETCH")
-    h = _define(BUBBLE_CC, "AGENT_BUBBLE_PILL_HEIGHT_SKETCH")
-    r = _define(BUBBLE_CC, "AGENT_BUBBLE_PILL_CORNER_RADIUS_SKETCH")
-    base_w = _define(BUBBLE_CC, "AGENT_BUBBLE_PILL_WIDTH_LARGE")
-    base_h = _define(BUBBLE_CC, "AGENT_BUBBLE_PILL_HEIGHT_LARGE")
-    assert 1.0 < w / base_w <= 1.25 and 1.0 < h / base_h <= 1.25
-    assert w / h > 4.0, "the elongated painter runs on aspect > 4"
-    assert r == h / 2
+def test_resting_pill_is_one_capsule():
+    assert "AGENT_BUBBLE_PILL_WIDTH_SKETCH" not in BUBBLE_CC
+    assert _define(BUBBLE_CC, "AGENT_BUBBLE_PILL_HEIGHT_LARGE") == 44
 
 
 def test_every_resting_seat_uses_the_current_rest_size():
@@ -418,45 +403,25 @@ def test_every_resting_seat_uses_the_current_rest_size():
     drag = _function_body(BUBBLE_CC, "static wmOperatorStatus mixar_bubble_window_begin_drag_exec(")
     assert "g_pill_user_offset_x = ox - pill_rest_dx();" in drag
     finish = _function_body(BUBBLE_CC, "static void minimise_anim_finish(void *user_data)")
-    assert "g_pill_rest_sketch = G_MAIN && pill_sketch_wanted(" in finish
-    assert "pill_rest_width(), pill_rest_height()" in finish
+    assert "pill_rest_mode_refresh(G_MAIN ? G_MAIN->wm.first_as<wmWindowManager>()" in finish
+    assert "pill_rest_window_width(), pill_rest_height()" in finish
     band = _function_body(BUBBLE_CC, "int ED_agent_bubble_pill_band_px(")
-    assert "pill_rest_height()" in band
+    assert "pill_rest_capsule_height()" in band
 
 
-def test_heartbeat_grows_and_shrinks_the_resting_pill_on_the_sketch_edge():
-    tick = _function_body(BUBBLE_CC, "static wmOperatorStatus mixar_bubble_hover_tick_exec(")
-    edge = tick[tick.index("const bool sketch = pill_sketch_wanted(") :]
-    assert "if (sketch != g_pill_rest_sketch)" in edge
-    assert "pill_set_size(C, pill_rest_width(), pill_rest_height(), pill_rest_radius());" in edge
-    assert "pill_seat_on_host();" in edge
-    assert "!g_bubble_minimise_pending" in tick
-    restore = _function_body(BUBBLE_CC, "static wmOperatorStatus mixar_bubble_restore_exec(")
-    assert "g_pill_rest_sketch = false;" in restore
-    closed = _function_body(BUBBLE_CC, "void ED_agent_bubble_windows_closed()")
-    assert "g_pill_rest_sketch = false;" in closed
+def test_resting_pill_shape_depends_on_the_theme_only():
+    refresh = _function_body(BUBBLE_CC, "static bool pill_rest_mode_refresh(")
+    assert "hat != g_pill_rest_hat" in refresh
+    assert "mixar_mark_armed" not in BUBBLE_CC
 
 
-def test_sketch_pill_paints_draft_caret_and_voice_button():
-    elongated = _function_body(DRAW_CC, "void agent_ui_draw_status_pill(")
-    assert "agent_ui_draw_pill_draft(*state, text_x, chip.xmin - 12.0f * u, h, text_size, u);" in elongated
-    draft = _function_body(PILL_DRAFT_CC, "void agent_ui_draw_pill_draft(")
-    assert "agent_caret_visible(now, caret_epoch, ui::mixar_motion_reduced())" in draft
-    assert "caret_epoch = now;" in draft, "typing keeps the caret solid"
-    assert "draw_voice_button(state, voice_rect)" in draft
-    assert "agent_ui_draw_voice_wave(wave, now, state.voice_level, border)" in draft
-    button = _function_body(PILL_DRAFT_CC, "void draw_voice_button(")
-    assert "agent_ui_draw_stop_glyph(glyph, text)" in button
-    assert "AGENT_ICON_MIC" in button
-
-
-def test_sketch_pill_wakes_only_for_the_caret_edge_or_the_trace():
-    frame = _function_body(PILL_DRAFT_CC, "double agent_ui_pill_draft_next_frame()")
-    assert "agent_caret_next_change(now, caret_epoch, reduced)" in frame
-    assert "AGENT_VOICE_WAVE_FRAME_SECONDS" in frame
-    assert "std::numeric_limits<double>::infinity()" in frame
-    draw = _function_body(BUBBLE_CC, "void agent_bubble_header_region_draw(")
-    assert "std::min(agent_ui_cat_motion_next_frame(region),\n                                   agent_ui_pill_draft_next_frame())" in draw
+def test_feedback_hides_the_resting_window_and_restores_it_on_exit():
+    body = _function_body(BUBBLE_CC, "static wmOperatorStatus mixar_bubble_hover_tick_exec(")
+    assert '"mixar_feedback_armed"' in body
+    assert "hide != g_feedback_pill_hidden" in body
+    assert "Mixar_WindowOrderOut(g_pill_ghostwin)" in body
+    assert "Mixar_WindowOrderFront(g_pill_ghostwin)" in body
+    assert "agent_ui_draw_pill_draft(" not in _function_body(DRAW_CC, "void agent_ui_draw_status_pill(")
 
 
 def test_caret_blinks_like_a_text_field():
@@ -476,41 +441,14 @@ def test_caret_blinks_like_a_text_field():
     assert reduced and all(r[4] == "visible=1" and r[5] == "next=inf" for r in reduced)
 
 
-def test_pill_voice_hit_test_and_qa_share_the_painted_disc():
-    hit = _function_body(PILL_DRAFT_CC, "bool agent_ui_pill_voice_hit(")
-    assert "dx * dx + dy * dy <= r * r" in hit
-    targets = _function_body(PILL_DRAFT_CC, "void draft_targets(")
-    assert 'voice.surface = "pill_voice";' in targets
-    assert "BLI_rcti_rctf_copy_round(&voice.rect_win, &voice_rect);" in targets
-
-
-def test_pill_voice_operator_claims_only_hits_and_returns_the_keyboard():
-    invoke = _function_body(PILL_VOICE_CC, "static wmOperatorStatus pill_voice_invoke(")
-    assert "agent_ui_pill_voice_hit(event->xy[0], event->xy[1])" in invoke
-    assert invoke.index("return OPERATOR_CANCELLED;") < invoke.index('"MIXIE_CHAT_OT_voice_toggle"')
-    assert "wm::OpCallContext::InvokeDefault, nullptr, event);" in invoke, "Shift-click cancels"
-    assert "agent_bubble_return_key_to_host();" in invoke
-    assert "ED_agent_bubble_is_resting_pill(C)" in PILL_VOICE_CC
-    assert "WM_operatortype_append(MIXAR_OT_bubble_pill_voice);" in BUBBLE_CC
-    assert "void MIXAR_OT_bubble_pill_voice(wmOperatorType *ot);" in INTERN_HH
-    key = _function_body(BUBBLE_CC, "void agent_bubble_return_key_to_host()")
-    assert "Mixar_WindowMakeKey(g_host_ghostwin);" in key
-
-
-def test_pill_click_asks_the_voice_button_first():
-    tree = ast.parse(DRAG_OP_PY)
-    claimed = next(n for n in tree.body if isinstance(n, ast.FunctionDef) and n.name == "_pill_voice_claimed")
-    src = ast.get_source_segment(DRAG_OP_PY, claimed)
-    assert "bpy.ops.mixar.bubble_pill_voice('INVOKE_DEFAULT') == {'FINISHED'}" in src
-    assert "except Exception" in src
-    op = next(n for n in tree.body if isinstance(n, ast.ClassDef))
-    click = next(n for n in op.body if isinstance(n, ast.FunctionDef) and n.name == "_pill_click")
-    body = ast.get_source_segment(DRAG_OP_PY, click)
-    assert body.index("_pill_voice_claimed()") < body.index("bpy.ops.mixar.bubble_minimise()")
+def test_resting_pill_has_no_secondary_voice_handler():
+    assert "bubble_pill_voice" not in BUBBLE_CC
+    assert "bubble_pill_voice" not in DRAG_OP_PY
+    assert "agent_ui_pill_draft" not in CMAKE
 
 
 def test_new_sources_are_built():
-    for name in ("agent_bubble_pill_voice.cc", "agent_ui_voice_paint.cc", "agent_ui_chip_fit.hh",
+    for name in ("agent_ui_voice_paint.cc", "agent_ui_chip_fit.hh",
                  "agent_ui_voice_motion.hh", "agent_ui_voice_paint.hh"):
         assert f"  {name}\n" in CMAKE, name
 

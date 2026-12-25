@@ -317,6 +317,9 @@ msgstr "Trabajando"
 msgid "Idle"
 msgstr "Inactivo"
 
+msgid "Feedback"
+msgstr ""
+
 msgid "Handwriting"
 msgstr "Escritura a mano"
 
@@ -19995,32 +19998,176 @@ msgstr "Error en el procesamiento"
 msgid "Render Scene to Moodboard"
 msgstr "Procesar escena al moodboard"
 
-msgid "Draw a shape or circle what to change"
-msgstr "Dibuje una forma o encierre en un círculo lo que desea cambiar"
+msgid "Marked area"
+msgstr ""
 
-msgid "Type instructions"
-msgstr "Escriba instrucciones"
+msgid "Move here"
+msgstr ""
 
-msgid "Enter: send"
-msgstr "Enter: enviar"
+msgid "New outline"
+msgstr ""
 
-msgid "Done / Esc: preview"
-msgstr "Listo / Esc: previsualizar"
+msgid "Keep unchanged"
+msgstr ""
 
-msgid "Point to edit"
-msgstr "Señalar para editar"
+msgid "{number}. {comment}"
+msgstr ""
 
-msgid "Tab: Draw to build"
-msgstr "Tab: Dibujar para construir"
+msgid "Finish or discard viewport feedback in the original chat first."
+msgstr ""
 
-msgid "Ctrl/Cmd+Z: undo"
-msgstr "Ctrl/Cmd+Z: deshacer"
+msgid "Finish writing the note first."
+msgstr ""
 
-msgid "Draw to build"
-msgstr "Dibujar para construir"
+msgid "Feedback is waiting for the current task."
+msgstr ""
 
-msgid "Tab: Point to edit"
-msgstr "Tab: Señalar para editar"
+msgid "Could not prepare feedback. Free an attachment slot or retry."
+msgstr ""
+
+msgid "Drag to move the toolbar"
+msgstr ""
+
+msgid "Discard feedback"
+msgstr ""
+
+msgid "Stop dictation"
+msgstr ""
+
+msgid "Dictate a comment"
+msgstr ""
+
+msgid "Undo the last stroke"
+msgstr ""
+
+msgid "Undo the last mark"
+msgstr ""
+
+msgid "Mark an area"
+msgstr ""
+
+msgid "Draw new outline"
+msgstr ""
+
+msgid "Convert writing"
+msgstr ""
+
+msgid "Handwrite"
+msgstr ""
+
+msgid "Change target"
+msgstr ""
+
+msgid "Show current"
+msgstr ""
+
+msgid "Before"
+msgstr ""
+
+msgid "Adjust again"
+msgstr ""
+
+msgid "Clear previous targets"
+msgstr ""
+
+msgid "Mark"
+msgstr "Marcar"
+
+msgid "Keep"
+msgstr ""
+
+msgid "Outline"
+msgstr ""
+
+msgid "Comments ({count})"
+msgstr ""
+
+msgid "Comments"
+msgstr ""
+
+msgid "Send all"
+msgstr ""
+
+msgid "Whole view"
+msgstr ""
+
+msgid "Add a comment"
+msgstr ""
+
+msgid "Type a comment…"
+msgstr ""
+
+msgid "Comment {number}"
+msgstr ""
+
+msgid "Esc to cancel"
+msgstr ""
+
+msgid "Enter to save · Esc to cancel"
+msgstr ""
+
+msgid "Press Esc again to discard all feedback"
+msgstr ""
+
+msgid "Before · Select Show current to continue"
+msgstr ""
+
+msgid "Write in the box · Enter to convert · Esc to cancel"
+msgstr ""
+
+msgid "Point to the new target · Esc to cancel"
+msgstr ""
+
+msgid "Scene changed · Sending the picture without live targets"
+msgstr ""
+
+msgid "Preparing feedback · Esc to cancel"
+msgstr ""
+
+msgid "Tap or circle to add a comment"
+msgstr ""
+
+msgid "Drag from the object to its destination"
+msgstr ""
+
+msgid "Draw the new silhouette"
+msgstr ""
+
+msgid "Mark what should stay unchanged"
+msgstr ""
+
+msgid "Type for the whole view · Click or circle to start a comment"
+msgstr ""
+
+msgid "Type a comment or click elsewhere to move the pin"
+msgstr ""
+
+msgid "Saved · Orbit or zoom to mark another angle"
+msgstr ""
+
+msgid "Saved · Mark an area or send the whole view"
+msgstr ""
+
+msgid "Using previous targets"
+msgstr ""
+
+msgid "⌘ Enter to send"
+msgstr ""
+
+msgid "Ctrl Enter to send"
+msgstr ""
+
+msgid "Could not capture this angle. Try again."
+msgstr ""
+
+msgid "Position in scene"
+msgstr ""
+
+msgid "Viewport feedback"
+msgstr ""
+
+msgid "View {number}"
+msgstr ""
 
 msgid "{status} · release {key}: finish · Esc: cancel"
 msgstr "{status} · suelte {key}: terminar · Esc: cancelar"
@@ -20052,6 +20199,9 @@ msgstr "trazos más cortos del boceto descartados para ajustarse al presupuesto 
 msgid "sketch detail shed; still over budget"
 msgstr "detalle del boceto recortado; aún supera el presupuesto"
 
+msgid "Could not attach viewport feedback."
+msgstr ""
+
 msgid "Remove a reference to make room for the sketch preview."
 msgstr "Elimine una referencia para dejar espacio a la previsualización del boceto."
 
@@ -20082,83 +20232,56 @@ msgstr "no hay ninguna vista 3D abierta"
 msgid "the viewport could not be frozen"
 msgstr "no se pudo congelar la vista"
 
-msgid "Cannot sketch: {reason}"
-msgstr "No se puede bocetar: {reason}"
+msgid "Cannot open feedback: {reason}"
+msgstr ""
 
 msgid "Open a 3D viewport, then try again."
 msgstr ""
 
-msgid "Sketch Viewport"
-msgstr "Bocetar en la vista"
-
-msgid "Draw what to build or circle what to change on the 3D view. The Agent minimizes and shows your typed instructions. Enter sends; Escape or Done opens the drawing preview"
-msgstr "Dibuje lo que desea construir o encierre en un círculo lo que desea cambiar en la vista 3D. El agente se minimiza y muestra las instrucciones que escribe. Enter envía; Escape o Listo abre la previsualización del dibujo"
-
-msgid "Finish Sketch"
+msgid "Send this view to Mixie. Tap or circle a part to add a note"
 msgstr ""
 
-msgid "Finish sketching and show the drawing preview, keeping your instructions"
+msgid "Finish the current feedback or recording first"
 msgstr ""
 
-msgid "Undo Last Mark"
-msgstr "Deshacer última marca"
+msgid "Send or remove the current feedback preview first"
+msgstr ""
 
-msgid "Remove the most recent mark"
-msgstr "Elimina la marca más reciente"
+msgid "Remove an attachment to make room for feedback"
+msgstr ""
 
-msgid "Discard Sketch"
-msgstr "Descartar boceto"
+msgid "Choose a single 3D viewport in this scene"
+msgstr ""
 
-msgid "Remove the unsent drawing and its preview from this message"
-msgstr "Elimina de este mensaje el dibujo no enviado y su previsualización"
+msgid "Could not capture feedback: {error}"
+msgstr ""
 
-msgid "Cleared {count} mark(s)"
-msgstr "Se eliminaron {count} marca(s)"
+msgid "Feedback stopped: {error}"
+msgstr ""
 
-msgid "Mark the Viewport"
-msgstr "Marcar la vista"
+msgid "Could not prepare feedback preview"
+msgstr ""
 
-msgid "Freeze the viewport and draw marks on it for the agent"
-msgstr "Congela la vista y dibuja marcas sobre ella para el agente"
+msgid "Unlock the camera to navigate during feedback"
+msgstr ""
 
-msgid "No 3D viewport to mark"
-msgstr "No hay ninguna vista 3D que marcar"
+msgid "Finishing handwriting"
+msgstr ""
 
-msgid "Could not freeze the viewport"
-msgstr "No se pudo congelar la vista"
+msgid "Send these notes before adding more"
+msgstr ""
 
-msgid "Could not start the mark overlay"
-msgstr "No se pudo iniciar la superposición de marcas"
+msgid "Edit viewport feedback"
+msgstr ""
 
-msgid "Mark removed"
-msgstr "Marca eliminada"
+msgid "Finish speaking or writing first"
+msgstr ""
 
-msgid "Point to edit: your drawing shows where to make changes"
-msgstr "Señalar para editar: su dibujo indica dónde hacer los cambios"
+msgid "Point again to confirm the changed target"
+msgstr ""
 
-msgid "Draw to build: the agent will build what you drew"
-msgstr "Dibujar para construir: el agente construirá lo que dibujó"
-
-msgid "Only {count} marks per message"
-msgstr "Solo {count} marcas por mensaje"
-
-msgid "Viewport resized — could not re-freeze"
-msgstr "La vista cambió de tamaño: no se pudo volver a congelar"
-
-msgid "Viewport resized — frame re-captured"
-msgstr "La vista cambió de tamaño: fotograma recapturado"
-
-msgid "Auto detect"
-msgstr "Detección automática"
-
-msgid "Automatically detect from your drawing whether to build a shape or edit the places you marked"
-msgstr "Detecta automáticamente a partir de su dibujo si debe construir una forma o editar los lugares que marcó"
-
-msgid "Build the shape you draw — for example, sketch a chair to create a chair"
-msgstr "Construye la forma que dibuja; por ejemplo, bocete una silla para crear una silla"
-
-msgid "Circle an object or draw an arrow to show where to make a change. Describe the change in chat"
-msgstr "Encierre un objeto en un círculo o dibuje una flecha para indicar dónde hacer un cambio. Describa el cambio en el chat"
+msgid "Cancel feedback"
+msgstr ""
 
 msgid "Serial"
 msgstr "Número de serie"
@@ -20181,9 +20304,6 @@ msgstr "Cámara de la vista"
 msgid "Camera baked at the moment this mark's frame was frozen"
 msgstr "Cámara capturada en el momento en que se congeló el fotograma de esta marca"
 
-msgid "Mark"
-msgstr "Marcar"
-
 msgid "The serialized mark — region, gesture and resolved objects"
 msgstr "La marca serializada: región, gesto y objetos resueltos"
 
@@ -20201,24 +20321,6 @@ msgstr "Fotograma congelado"
 
 msgid "bpy.data.images name of the still the marks were drawn on"
 msgstr "Nombre en bpy.data.images de la imagen fija sobre la que se dibujaron las marcas"
-
-msgid "Stylus Marking"
-msgstr "Marcado con lápiz"
-
-msgid "Freeze the viewport and draw marks on it. The frozen frame is sent with your message, and each mark is resolved against the scene so the agent knows exactly what you pointed at"
-msgstr "Congela la vista y dibuja marcas sobre ella. El fotograma congelado se envía con su mensaje y cada marca se resuelve contra la escena para que el agente sepa exactamente qué señaló"
-
-msgid "Resolving Mark"
-msgstr "Resolviendo marca"
-
-msgid "True while a mark is being raycast against the scene"
-msgstr "Verdadero mientras se lanza un rayo desde una marca contra la escena"
-
-msgid "Use Drawing To"
-msgstr "Usar dibujo para"
-
-msgid "Draw to build creates the shape you sketch. Point to edit uses circles and arrows to show where your instructions apply"
-msgstr "Dibujar para construir crea la forma que boceta. Señalar para editar usa círculos y flechas para indicar dónde se aplican sus instrucciones"
 
 msgid "SyncImageJob"
 msgstr ""
@@ -21685,11 +21787,17 @@ msgstr "Envía el texto del atajo conservando el borrador principal del editor d
 msgid "Leave draft text, media, and viewport marks in the composer"
 msgstr ""
 
+msgid "Switch to Agent to send viewport feedback"
+msgstr ""
+
 msgid "Converting handwriting…"
 msgstr "Convirtiendo la escritura a mano…"
 
 msgid "Cannot send empty message"
 msgstr "No se puede enviar un mensaje vacío"
+
+msgid "Could not prepare viewport feedback"
+msgstr ""
 
 msgid "Message too long: {count} chars (max {max})"
 msgstr "Mensaje demasiado largo: {count} caracteres (máx. {max})"
@@ -21699,6 +21807,9 @@ msgstr "No conectado al servidor"
 
 msgid "WebSocket not ready — no connection ID"
 msgstr "WebSocket no está listo: no hay ID de conexión"
+
+msgid "Feedback queued with its screenshot"
+msgstr ""
 
 msgid "Add a message to send while Mixie works"
 msgstr ""
@@ -26493,9 +26604,6 @@ msgstr "Agrega una capa de pintura en el panel Capas para empezar a pintar"
 msgid "Missing%s%s%s detected!"
 msgstr "¡Faltan%s%s%s!"
 
-msgid "Start or stop dictating into the sketch draft"
-msgstr "Inicia o detiene el dictado en el borrador del boceto"
-
 msgid "Stop the running turn"
 msgstr "Detiene el turno en curso"
 
@@ -26658,8 +26766,8 @@ msgstr "Abrir cola"
 msgid "Select an item"
 msgstr ""
 
-msgid "Finish sketching or dictating before switching tabs"
-msgstr "Termina de bocetar o de dictar antes de cambiar de solapa"
+msgid "Finish feedback or dictation before switching tabs"
+msgstr ""
 
 msgid "Show the generation queue"
 msgstr "Muestra la cola de generación"
@@ -26760,15 +26868,6 @@ msgstr "Generando (%d)"
 msgid "Queued (%d)"
 msgstr "En cola (%d)"
 
-msgid "Type instructions..."
-msgstr "Escriba instrucciones..."
-
-msgid "{} · Enter to send"
-msgstr "{} · Enter para enviar"
-
-msgid "Sketch · Enter to send"
-msgstr "Boceto · Enter para enviar"
-
 msgid "Who answers the agent and which model. Click to change"
 msgstr ""
 
@@ -26841,12 +26940,6 @@ msgstr "Describa su escena aquí..."
 msgid "Mixie is working. Type here to steer it..."
 msgstr ""
 
-msgid "Draw or type instructions. Enter to send."
-msgstr "Dibuje o escriba instrucciones. Enter para enviar."
-
-msgid "Sketch ready. Add instructions, then Send."
-msgstr "Boceto listo. Agregue instrucciones y luego pulse Enviar."
-
 msgid "AI model"
 msgstr "Modelo de IA"
 
@@ -26916,8 +27009,8 @@ msgstr "Generación de mundos de splats gaussianos"
 msgid "Generation queue"
 msgstr "Cola de generación"
 
-msgid "Finish sketching before switching tabs"
-msgstr "Termina el boceto antes de cambiar de solapa"
+msgid "Finish feedback before switching tabs"
+msgstr ""
 
 msgid "Finish dictating before switching tabs"
 msgstr "Termina de dictar antes de cambiar de solapa"
@@ -26946,17 +27039,8 @@ msgstr ""
 msgid "Attach files or a folder the agent can use as context"
 msgstr ""
 
-msgid "Finish drawing and show the sketch preview in chat (Esc). Add instructions, then Send"
-msgstr "Termina de dibujar y muestra la previsualización del boceto en el chat (Esc). Agregue instrucciones y luego pulse Enviar"
-
-msgid "Draw what to build or circle what to change. Click Done to preview, then Send"
-msgstr "Dibuje lo que desea construir o encierre en un círculo lo que desea cambiar. Haga clic en Listo para previsualizar y luego en Enviar"
-
-msgid "Draw to build creates the shape you sketch. Point to edit shows where to apply your chat instructions. Tab switches while drawing"
-msgstr "Dibujar para construir crea la forma que boceta. Señalar para editar indica dónde aplicar sus instrucciones del chat. Tab alterna entre ambos mientras dibuja"
-
-msgid "Discard the unsent drawing and its preview"
-msgstr "Descarta el dibujo sin enviar y su previsualización"
+msgid "Send the current view or mark areas and send comments together"
+msgstr ""
 
 msgid "Stop dictating and insert the words (or release Option/Alt). Shift-click cancels"
 msgstr "Detiene el dictado e inserta las palabras (o suelte Option/Alt). Shift+clic cancela"
@@ -27071,9 +27155,6 @@ msgstr "Expandir"
 
 msgid "Tab Locked"
 msgstr "Solapa bloqueada"
-
-msgid "Tabs stay on this one while sketching or dictating"
-msgstr "Las solapas permanecen en esta mientras bocetas o dictas"
 
 msgid "Set Agent Bubble Background Colour"
 msgstr "Definir color de fondo de la burbuja del agente"

@@ -223,7 +223,8 @@ def _execute(tc, r, monkeypatch):
     bridge = NS(flush_for_send=lambda _: None, finish_send=lambda _: None,
                 prepare_for_send=lambda _: ({"points": [2]}, []),
                 preview=NS(outgoing_attachments=lambda s: list(s.mixie_chat_pending_attachments)))
-    monkeypatch.setitem(sys.modules, "mixar.modules.scribble_mark.core", NS(chat_bridge=bridge))
+    monkeypatch.setitem(sys.modules, "mixar.modules.scribble_mark.core", NS(
+        chat_bridge=bridge, feedback=NS(current=lambda _: None)))
     ops = NS(message_override="", preserve_composer=False, report=MagicMock())
     r.scene.mixie_chat_pending_attachments[0].scribble_view = ""
     r.scene.mixie_chat_pending_attachments[0].display_name = "reference"

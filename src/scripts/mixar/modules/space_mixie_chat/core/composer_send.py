@@ -25,6 +25,7 @@ class OutgoingMessage:
     mark_context: Optional[dict] = None
     user_message: object = None
     context_selection: tuple | None = None
+    feedback_prompt: str | None = None
 
 
 def model_change_pending(scene):
@@ -123,7 +124,7 @@ def send_user_message(scene, msg):
             session.set_state(scene, SessionState.BUSY)
             session.clear_streaming()
         return ok, '' if ok else n_('Failed to send input')
-    wire_message = compose_wire_message(scene, msg.text)
+    wire_message = compose_wire_message(scene, msg.feedback_prompt or msg.text)
     sid = session.get_session_id(scene) if state == SessionState.BUSY else session.start_session(scene, msg.text)
     ok = handler.start_stream(
         message=wire_message, instance_id=client.connection_id, session_id=sid,

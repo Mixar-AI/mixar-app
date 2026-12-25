@@ -85,22 +85,12 @@ def test_capture_exception_restores_the_drawer(monkeypatch):
 
 
 @pytest.mark.parametrize('event_type', ['MOUSEMOVE', 'INBETWEEN_MOUSEMOVE', 'MIDDLEMOUSE'])
-def test_live_pointer_events_cannot_pan_the_underlying_canvas(event_type):
-    # Execute the actual modal method without Blender's mocked Operator base.
-    import ast
-    from pathlib import Path
-    path = Path(__file__).resolve().parents[2] / (
-        'src/scripts/mixar/modules/scribble_mark/ui/operators/mark_draw_ops.py')
-    node = next(n for n in ast.walk(ast.parse(path.read_text()))
-                if isinstance(n, ast.FunctionDef) and n.name == 'modal')
-    namespace = {'overlay': NS(point_in_region=lambda *a: True)}
-    exec(compile(ast.Module(body=[node], type_ignores=[]), str(path), 'exec'), namespace)
-    region = NS(x=100, y=20)
-    operator = NS(_region=lambda c: region, _ink=NS(drawing=True), _extend_stroke=Mock())
-    context = NS(window_manager=NS(mixar_mark_armed=True))
+def test_live_pointer_events_cannot_pan_the_underlying_canvas(event_type, feedback_modal):
+    modal = feedback_modal
+    modal.op.ink.drawing = True
     event = NS(type=event_type, value='NOTHING', mouse_x=150, mouse_y=80)
-    assert namespace['modal'](operator, context, event) == {'RUNNING_MODAL'}
+    assert modal.handle(event) == {'RUNNING_MODAL'}
     if event_type != 'MIDDLEMOUSE':
-        operator._extend_stroke.assert_called_once_with((50.0, 60.0))
+        modal.op.ink.extend.assert_called_once_with((50.0, 60.0), 2)
     else:
-        operator._extend_stroke.assert_not_called()
+        modal.op.ink.extend.assert_not_called()

@@ -317,6 +317,9 @@ msgstr "Работи"
 msgid "Idle"
 msgstr "В покой"
 
+msgid "Feedback"
+msgstr ""
+
 msgid "Handwriting"
 msgstr "Ръкопис"
 
@@ -19995,32 +19998,176 @@ msgstr "Рендерирането не успя"
 msgid "Render Scene to Moodboard"
 msgstr "Рендирай сцената в мудборда"
 
-msgid "Draw a shape or circle what to change"
-msgstr "Нарисувайте форма или оградете какво да се промени"
+msgid "Marked area"
+msgstr ""
 
-msgid "Type instructions"
-msgstr "Въведете указания"
+msgid "Move here"
+msgstr ""
 
-msgid "Enter: send"
-msgstr "Enter: изпращане"
+msgid "New outline"
+msgstr ""
 
-msgid "Done / Esc: preview"
-msgstr "Готово / Esc: преглед"
+msgid "Keep unchanged"
+msgstr ""
 
-msgid "Point to edit"
-msgstr "Посочи за редакция"
+msgid "{number}. {comment}"
+msgstr ""
 
-msgid "Tab: Draw to build"
-msgstr "Tab: Рисувай, за да се построи"
+msgid "Finish or discard viewport feedback in the original chat first."
+msgstr ""
 
-msgid "Ctrl/Cmd+Z: undo"
-msgstr "Ctrl/Cmd+Z: отмяна"
+msgid "Finish writing the note first."
+msgstr ""
 
-msgid "Draw to build"
-msgstr "Рисувай, за да се построи"
+msgid "Feedback is waiting for the current task."
+msgstr ""
 
-msgid "Tab: Point to edit"
-msgstr "Tab: Посочи за редакция"
+msgid "Could not prepare feedback. Free an attachment slot or retry."
+msgstr ""
+
+msgid "Drag to move the toolbar"
+msgstr ""
+
+msgid "Discard feedback"
+msgstr ""
+
+msgid "Stop dictation"
+msgstr ""
+
+msgid "Dictate a comment"
+msgstr ""
+
+msgid "Undo the last stroke"
+msgstr ""
+
+msgid "Undo the last mark"
+msgstr ""
+
+msgid "Mark an area"
+msgstr ""
+
+msgid "Draw new outline"
+msgstr ""
+
+msgid "Convert writing"
+msgstr ""
+
+msgid "Handwrite"
+msgstr ""
+
+msgid "Change target"
+msgstr ""
+
+msgid "Show current"
+msgstr ""
+
+msgid "Before"
+msgstr ""
+
+msgid "Adjust again"
+msgstr ""
+
+msgid "Clear previous targets"
+msgstr ""
+
+msgid "Mark"
+msgstr "Маркировка"
+
+msgid "Keep"
+msgstr ""
+
+msgid "Outline"
+msgstr ""
+
+msgid "Comments ({count})"
+msgstr ""
+
+msgid "Comments"
+msgstr ""
+
+msgid "Send all"
+msgstr ""
+
+msgid "Whole view"
+msgstr ""
+
+msgid "Add a comment"
+msgstr ""
+
+msgid "Type a comment…"
+msgstr ""
+
+msgid "Comment {number}"
+msgstr ""
+
+msgid "Esc to cancel"
+msgstr ""
+
+msgid "Enter to save · Esc to cancel"
+msgstr ""
+
+msgid "Press Esc again to discard all feedback"
+msgstr ""
+
+msgid "Before · Select Show current to continue"
+msgstr ""
+
+msgid "Write in the box · Enter to convert · Esc to cancel"
+msgstr ""
+
+msgid "Point to the new target · Esc to cancel"
+msgstr ""
+
+msgid "Scene changed · Sending the picture without live targets"
+msgstr ""
+
+msgid "Preparing feedback · Esc to cancel"
+msgstr ""
+
+msgid "Tap or circle to add a comment"
+msgstr ""
+
+msgid "Drag from the object to its destination"
+msgstr ""
+
+msgid "Draw the new silhouette"
+msgstr ""
+
+msgid "Mark what should stay unchanged"
+msgstr ""
+
+msgid "Type for the whole view · Click or circle to start a comment"
+msgstr ""
+
+msgid "Type a comment or click elsewhere to move the pin"
+msgstr ""
+
+msgid "Saved · Orbit or zoom to mark another angle"
+msgstr ""
+
+msgid "Saved · Mark an area or send the whole view"
+msgstr ""
+
+msgid "Using previous targets"
+msgstr ""
+
+msgid "⌘ Enter to send"
+msgstr ""
+
+msgid "Ctrl Enter to send"
+msgstr ""
+
+msgid "Could not capture this angle. Try again."
+msgstr ""
+
+msgid "Position in scene"
+msgstr ""
+
+msgid "Viewport feedback"
+msgstr ""
+
+msgid "View {number}"
+msgstr ""
 
 msgid "{status} · release {key}: finish · Esc: cancel"
 msgstr "{status} · пуснете {key}: край · Esc: отказ"
@@ -20052,6 +20199,9 @@ msgstr "най-късите щрихи на скицата са махнати, 
 msgid "sketch detail shed; still over budget"
 msgstr "подробностите на скицата са орязани; пак надхвърля бюджета"
 
+msgid "Could not attach viewport feedback."
+msgstr ""
+
 msgid "Remove a reference to make room for the sketch preview."
 msgstr "Премахнете референция, за да има място за прегледа на скицата."
 
@@ -20082,83 +20232,56 @@ msgstr "няма отворен 3D изглед"
 msgid "the viewport could not be frozen"
 msgstr "3D изгледът не можа да се замрази"
 
-msgid "Cannot sketch: {reason}"
-msgstr "Скицирането е невъзможно: {reason}"
+msgid "Cannot open feedback: {reason}"
+msgstr ""
 
 msgid "Open a 3D viewport, then try again."
 msgstr ""
 
-msgid "Sketch Viewport"
-msgstr "Скицирай 3D изгледа"
-
-msgid "Draw what to build or circle what to change on the 3D view. The Agent minimizes and shows your typed instructions. Enter sends; Escape or Done opens the drawing preview"
-msgstr "Нарисувайте какво да се построи или оградете какво да се промени в 3D изгледа. Агентът се смалява и показва въведените указания. Enter изпраща; Escape или „Готово“ отваря прегледа на рисунката"
-
-msgid "Finish Sketch"
+msgid "Send this view to Mixie. Tap or circle a part to add a note"
 msgstr ""
 
-msgid "Finish sketching and show the drawing preview, keeping your instructions"
+msgid "Finish the current feedback or recording first"
 msgstr ""
 
-msgid "Undo Last Mark"
-msgstr "Отмени последната маркировка"
+msgid "Send or remove the current feedback preview first"
+msgstr ""
 
-msgid "Remove the most recent mark"
-msgstr "Премахва най-новата маркировка"
+msgid "Remove an attachment to make room for feedback"
+msgstr ""
 
-msgid "Discard Sketch"
-msgstr "Отхвърли скицата"
+msgid "Choose a single 3D viewport in this scene"
+msgstr ""
 
-msgid "Remove the unsent drawing and its preview from this message"
-msgstr "Премахва неизпратената рисунка и прегледа ѝ от това съобщение"
+msgid "Could not capture feedback: {error}"
+msgstr ""
 
-msgid "Cleared {count} mark(s)"
-msgstr "Изчистени маркировки: {count}"
+msgid "Feedback stopped: {error}"
+msgstr ""
 
-msgid "Mark the Viewport"
-msgstr "Маркирай 3D изгледа"
+msgid "Could not prepare feedback preview"
+msgstr ""
 
-msgid "Freeze the viewport and draw marks on it for the agent"
-msgstr "Замразява 3D изгледа и рисува маркировки върху него за агента"
+msgid "Unlock the camera to navigate during feedback"
+msgstr ""
 
-msgid "No 3D viewport to mark"
-msgstr "Няма 3D изглед за маркиране"
+msgid "Finishing handwriting"
+msgstr ""
 
-msgid "Could not freeze the viewport"
-msgstr "3D изгледът не можа да се замрази"
+msgid "Send these notes before adding more"
+msgstr ""
 
-msgid "Could not start the mark overlay"
-msgstr "Наслагването за маркировки не можа да се стартира"
+msgid "Edit viewport feedback"
+msgstr ""
 
-msgid "Mark removed"
-msgstr "Маркировката е премахната"
+msgid "Finish speaking or writing first"
+msgstr ""
 
-msgid "Point to edit: your drawing shows where to make changes"
-msgstr "Посочи за редакция: рисунката показва къде да се направят промени"
+msgid "Point again to confirm the changed target"
+msgstr ""
 
-msgid "Draw to build: the agent will build what you drew"
-msgstr "Рисувай, за да се построи: агентът ще построи това, което сте нарисували"
-
-msgid "Only {count} marks per message"
-msgstr "Маркировки на съобщение: {count}"
-
-msgid "Viewport resized — could not re-freeze"
-msgstr "3D изгледът е преоразмерен — не можа да се замрази отново"
-
-msgid "Viewport resized — frame re-captured"
-msgstr "3D изгледът е преоразмерен — кадърът е заснет отново"
-
-msgid "Auto detect"
-msgstr "Автоматично разпознаване"
-
-msgid "Automatically detect from your drawing whether to build a shape or edit the places you marked"
-msgstr "Автоматично разпознава от рисунката дали да се построи форма, или да се редактират маркираните места"
-
-msgid "Build the shape you draw — for example, sketch a chair to create a chair"
-msgstr "Построява формата, която рисувате — например скицирайте стол, за да се създаде стол"
-
-msgid "Circle an object or draw an arrow to show where to make a change. Describe the change in chat"
-msgstr "Оградете обект или нарисувайте стрелка, за да покажете къде да се направи промяна. Опишете промяната в чата"
+msgid "Cancel feedback"
+msgstr ""
 
 msgid "Serial"
 msgstr "Пореден номер"
@@ -20181,9 +20304,6 @@ msgstr "Камера на изгледа"
 msgid "Camera baked at the moment this mark's frame was frozen"
 msgstr "Камера, изпечена в момента, в който кадърът на тази маркировка е замразен"
 
-msgid "Mark"
-msgstr "Маркировка"
-
 msgid "The serialized mark — region, gesture and resolved objects"
 msgstr "Сериализираната маркировка — област, жест и разпознати обекти"
 
@@ -20201,24 +20321,6 @@ msgstr "Замразен кадър"
 
 msgid "bpy.data.images name of the still the marks were drawn on"
 msgstr "Име в bpy.data.images на кадъра, върху който са нарисувани маркировките"
-
-msgid "Stylus Marking"
-msgstr "Маркиране със стилус"
-
-msgid "Freeze the viewport and draw marks on it. The frozen frame is sent with your message, and each mark is resolved against the scene so the agent knows exactly what you pointed at"
-msgstr "Замразява 3D изгледа и рисува маркировки върху него. Замразеният кадър се изпраща със съобщението, а всяка маркировка се съпоставя със сцената, за да знае агентът точно какво сте посочили"
-
-msgid "Resolving Mark"
-msgstr "Разпознаване на маркировка"
-
-msgid "True while a mark is being raycast against the scene"
-msgstr "Вярно, докато маркировка се проследява с лъч към сцената"
-
-msgid "Use Drawing To"
-msgstr "Използвай рисунката за"
-
-msgid "Draw to build creates the shape you sketch. Point to edit uses circles and arrows to show where your instructions apply"
-msgstr "„Рисувай, за да се построи“ създава формата, която скицирате. „Посочи за редакция“ използва кръгове и стрелки, за да покаже къде се отнасят указанията"
 
 msgid "SyncImageJob"
 msgstr ""
@@ -21685,11 +21787,17 @@ msgstr "Изпраща текста от пряк път, като запазв�
 msgid "Leave draft text, media, and viewport marks in the composer"
 msgstr ""
 
+msgid "Switch to Agent to send viewport feedback"
+msgstr ""
+
 msgid "Converting handwriting…"
 msgstr "Преобразуване на ръкопис…"
 
 msgid "Cannot send empty message"
 msgstr "Празно съобщение не може да се изпрати"
+
+msgid "Could not prepare viewport feedback"
+msgstr ""
 
 msgid "Message too long: {count} chars (max {max})"
 msgstr "Съобщението е твърде дълго: {count} знака (макс. {max})"
@@ -21699,6 +21807,9 @@ msgstr "Няма връзка със сървъра"
 
 msgid "WebSocket not ready — no connection ID"
 msgstr "WebSocket не е готов — няма ID на връзката"
+
+msgid "Feedback queued with its screenshot"
+msgstr ""
 
 msgid "Add a message to send while Mixie works"
 msgstr ""
@@ -26493,9 +26604,6 @@ msgstr "Добавете слой за рисуване в панела „Сл�
 msgid "Missing%s%s%s detected!"
 msgstr "Открито е липсващо%s%s%s!"
 
-msgid "Start or stop dictating into the sketch draft"
-msgstr "Стартира или спира диктовката в черновата на скицата"
-
 msgid "Stop the running turn"
 msgstr "Спри текущия ход"
 
@@ -26658,8 +26766,8 @@ msgstr "Отвори опашката"
 msgid "Select an item"
 msgstr ""
 
-msgid "Finish sketching or dictating before switching tabs"
-msgstr "Завършете скицирането или диктовката, преди да сменяте разделите"
+msgid "Finish feedback or dictation before switching tabs"
+msgstr ""
 
 msgid "Show the generation queue"
 msgstr "Показва опашката за генерации"
@@ -26760,15 +26868,6 @@ msgstr "Генериране (%d)"
 msgid "Queued (%d)"
 msgstr "На опашка (%d)"
 
-msgid "Type instructions..."
-msgstr "Напишете указания..."
-
-msgid "{} · Enter to send"
-msgstr "{} · Enter за изпращане"
-
-msgid "Sketch · Enter to send"
-msgstr "Скица · Enter за изпращане"
-
 msgid "Who answers the agent and which model. Click to change"
 msgstr ""
 
@@ -26841,12 +26940,6 @@ msgstr "Опишете сцената си тук..."
 msgid "Mixie is working. Type here to steer it..."
 msgstr ""
 
-msgid "Draw or type instructions. Enter to send."
-msgstr "Рисувайте или пишете указания. Enter за изпращане."
-
-msgid "Sketch ready. Add instructions, then Send."
-msgstr "Скицата е готова. Добавете указания, после Изпращане."
-
 msgid "AI model"
 msgstr "AI модел"
 
@@ -26916,8 +27009,8 @@ msgstr "Генерация на свят с гаусов сплат"
 msgid "Generation queue"
 msgstr "Опашка за генерации"
 
-msgid "Finish sketching before switching tabs"
-msgstr "Завършете скицирането, преди да сменяте разделите"
+msgid "Finish feedback before switching tabs"
+msgstr ""
 
 msgid "Finish dictating before switching tabs"
 msgstr "Завършете диктовката, преди да сменяте разделите"
@@ -26946,17 +27039,8 @@ msgstr ""
 msgid "Attach files or a folder the agent can use as context"
 msgstr ""
 
-msgid "Finish drawing and show the sketch preview in chat (Esc). Add instructions, then Send"
-msgstr "Завършете рисуването и покажете прегледа на скицата в чата (Esc). Добавете указания, после Изпращане"
-
-msgid "Draw what to build or circle what to change. Click Done to preview, then Send"
-msgstr "Рисувайте какво да се построи или оградете какво да се промени. Кликнете Готово за преглед, после Изпращане"
-
-msgid "Draw to build creates the shape you sketch. Point to edit shows where to apply your chat instructions. Tab switches while drawing"
-msgstr "„Рисувай, за да построиш“ създава формата, която скицирате. „Посочи, за да редактираш“ показва къде да се приложат указанията от чата. Tab превключва по време на рисуване"
-
-msgid "Discard the unsent drawing and its preview"
-msgstr "Отхвърля неизпратената рисунка и нейния преглед"
+msgid "Send the current view or mark areas and send comments together"
+msgstr ""
 
 msgid "Stop dictating and insert the words (or release Option/Alt). Shift-click cancels"
 msgstr "Спрете диктовката и вмъкнете думите (или отпуснете Option/Alt). Shift-клик отменя"
@@ -27071,9 +27155,6 @@ msgstr "Разшири"
 
 msgid "Tab Locked"
 msgstr "Разделът е заключен"
-
-msgid "Tabs stay on this one while sketching or dictating"
-msgstr "Разделите остават на този, докато се скицира или диктува"
 
 msgid "Set Agent Bubble Background Colour"
 msgstr "Задай цвета на фона на балона на агента"

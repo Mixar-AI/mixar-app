@@ -159,8 +159,8 @@ class TestPropertyLifetimes:
         """A .blend reopened mid-freeze — viewport blocked, no modal left to
         unblock it — would be a file the user could not navigate."""
         text = source(PROPS)
-        assert "bpy.types.WindowManager.mixar_mark_armed" in text
-        armed = text.index("mixar_mark_armed")
+        assert "bpy.types.WindowManager.mixar_feedback_armed" in text
+        armed = text.index("mixar_feedback_armed")
         following = text[armed:armed + 800]
         assert "SKIP_SAVE" in following
 
@@ -221,14 +221,14 @@ class TestDrawCallback:
 # =============================================================================
 
 class TestFreezeDiscipline:
-    def test_arming_refuses_without_a_captured_frame(self):
-        """With nothing frozen the user would be drawing on a live viewport
-        that can move under them, and every mark would describe a view that
-        no longer exists."""
-        text = source("src/scripts/mixar/modules/scribble_mark/ui/operators/mark_draw_ops.py")
-        marker = text.index("self._session.take(")
-        following = text[marker:marker + 600]
-        assert "CANCELLED" in following
+    def test_feedback_only_commits_marks_with_a_captured_frame(self):
+        """Opening is cheap. A failed capture cannot strand earlier comments."""
+        operator = source(MODULE / 'ui/operators/feedback_ops.py')
+        assert 'capture_region_still' not in operator
+        text = source(MODULE / 'core/feedback.py')
+        add = text[text.index('def add('):text.index('def undo(')]
+        assert add.index('self.images.ensure') < add.index('if not capture:') < add.index('facts.pin(')
+        assert 'return None' in add
 
     def test_render_settings_are_restored(self):
         text = source("src/scripts/mixar/modules/scribble_mark/core/freeze.py")
@@ -262,7 +262,8 @@ class TestFreezeDiscipline:
         guard are module state that survives."""
         text = source("src/scripts/mixar/modules/scribble_mark/ui/mark_lifecycle.py")
         assert "load_post" in text
-        assert "reset_running_guard" in text
+        assert "feedback.reset()" in text
+        assert "overlay_providers.discard" in text
         assert "overlay.remove" in text
 
 
@@ -328,53 +329,26 @@ def test_no_module_file_exceeds_the_line_limit(path):
 
 
 class TestVisibleControlsAndRecovery:
-    HEADER = "src/scripts/mixar/modules/agent_bubble/ui/header.py"
-    """A mode whose boundaries and recovery are invisible is the first thing
-    users trip on with ink tools (arXiv:2607.21468 found exactly this: people
-    could not tell which mode they were in, and asked for visible controls and
-    a way to undo). The freeze consumes every pointer event over the region,
-    so both have to be on screen."""
+    def test_the_feedback_overlay_draws_the_hint_and_controls(self):
+        callback = source(MODULE / "core/overlay.py")
+        assert "feedback_draw.draw(area, region, draft, scale)" in callback
+        text = source(MODULE / "core/feedback_draw.py")
+        assert "feedback_controls.draw(draft, geometry, colors)" in text
+        assert "_hint(region, top, scale, hint, colors)" in text
+        assert "Enter to save" in text
 
-    OVERLAY = "src/scripts/mixar/modules/scribble_mark/core/overlay.py"
-    MODAL = "src/scripts/mixar/modules/scribble_mark/ui/operators/mark_draw_ops.py"
+    def test_undo_and_discard_are_reachable_from_the_frozen_view(self):
+        controls = source(MODULE / "core/feedback_bar.py")
+        assert "'UNDO'" in controls and "'DISCARD'" in controls
+        modal = source(MODULE / "ui/operators/feedback_ops.py")
+        assert "event.type == 'Z'" in modal
+        assert "self._dispatch('UNDO')" in modal
+        assert "draft.undo(context)" in modal
 
-    def test_the_frozen_frame_carries_a_hint(self):
-        text = source(self.OVERLAY)
-        assert "_draw_hint" in text
-        callback = text[text.index("def _draw_callback"):]
-        assert "_draw_hint(" in callback, "the hint is defined but never drawn"
-
-    def test_the_hint_names_the_way_out(self):
-        from mixar.modules.scribble_mark.constants import (
-            MARK_HINT_IDLE, MARK_HINT_MARKED,
-        )
-        assert "Esc" in MARK_HINT_IDLE
-        assert "Esc" in MARK_HINT_MARKED
-
-    def test_the_hint_names_the_way_back(self):
-        from mixar.modules.scribble_mark.constants import MARK_HINT_MARKED
-        assert "Ctrl/Cmd+Z" in MARK_HINT_MARKED
-
-    def test_undo_is_reachable_from_inside_the_freeze(self):
-        """Bound in the modal rather than a keymap: the freeze already owns
-        every event over the region, and a GUI keyconfig reload wipes
-        C-registered keymap items."""
-        text = source(self.MODAL)
-        assert 'event.type == "Z"' in text
-        assert "_undo_last" in text
-
-    def test_undo_prefers_the_half_drawn_stroke(self):
-        """Mid-gesture, the thing the user means to take back is what is under
-        the pen, not the mark they already finished."""
-        text = source(self.MODAL)
-        body = text[text.index("def _undo_last"):]
-        body = body[:body.index("\n    def ", 1)]
-        assert body.index("self._ink") < body.index("remove_last")
-
-    def test_queued_marks_can_be_cleared_without_re_arming(self):
-        text = source("src/source/blender/editors/space_agent_bubble/space_agent_bubble.cc")
-        assert "mixar.scribble_mark_clear" in text
-        assert "!state->scribble_armed" in text
+    def test_queued_feedback_can_be_cleared_without_rearming(self):
+        preview = source(MODULE / "core/preview.py")
+        assert "if view.startswith(feedback.PREFIX)" in preview
+        assert "feedback.discard(scene, wm)" in preview
 
 
 class TestReviewFindings:
@@ -382,7 +356,7 @@ class TestReviewFindings:
     invisible in this suite's mocked world and only shows up in Blender, which
     is exactly why they are pinned at the source level."""
 
-    MODAL = "src/scripts/mixar/modules/scribble_mark/ui/operators/mark_draw_ops.py"
+    MODAL = "src/scripts/mixar/modules/scribble_mark/ui/operators/feedback_ops.py"
     FREEZE = "src/scripts/mixar/modules/scribble_mark/core/freeze.py"
     OVERLAY = "src/scripts/mixar/modules/scribble_mark/core/overlay.py"
 
@@ -399,7 +373,7 @@ class TestReviewFindings:
 
         text = source(self.MODAL)
         invoke = text[text.index("def invoke"):text.index("def modal")]
-        assert "window, area, region = find_view3d" in invoke
+        assert "window, area, region = _viewport" in invoke
         assert "temp_override(window=window" in invoke
         assert "window=window" in invoke, "the timer must be on that window too"
 
@@ -458,20 +432,11 @@ class TestReviewFindings:
         assert "_target_area_ptr" in callback
         assert "as_pointer()" in callback
 
-    def test_a_region_resize_takes_a_new_freeze(self):
-        """Once the region and the still disagree, neither size is right:
-        the arm-time size mismaps the mark onto the stretched still the user
-        drew on, and the live size pairs it with a raycast through a view the
-        still no longer depicts. So the freeze is replaced, and marks already
-        committed keep the view they were drawn on."""
+    def test_a_resize_preserves_the_original_draft_without_refreezing(self):
         text = source(self.MODAL)
-        assert "_refreeze_if_resized" in text
-        timer = text[text.index('if event.type == "TIMER":'):]
-        assert timer.index("_refreeze_if_resized") < timer.index("_maybe_commit")
-
-        session = source("src/scripts/mixar/modules/scribble_mark/core/freeze_session.py")
-        assert "def matches" in session
-        assert "def take" in session
+        body = text[text.index("def _handle"):]
+        assert body.index("freeze.window_resizing(context)") < body.index("draft.preview(scene)")
+        assert "capture_region_still" not in body
 
     def test_a_freeze_still_referenced_by_a_mark_is_not_released(self):
         """A mark drawn before a resize is still going to be sent, and its
@@ -482,141 +447,22 @@ class TestReviewFindings:
         release = session[session.index("def release_if_unused"):]
         assert "if self.view_used" in release
 
-    def test_the_per_turn_cap_counts_drafts_only(self):
-        """Counting every mark ever made lets eight SENT marks disable the
-        feature for the rest of the .blend's life."""
-        assert "drafts_only=True" in source(self.MODAL)
-        marks = source("src/scripts/mixar/modules/scribble_mark/core/marks.py")
-        add = marks[marks.index("def add_mark"):marks.index("def mark_all_sent")]
-        assert "STATE_DRAFT" in add
+    def test_the_per_turn_cap_counts_only_this_session(self):
+        code = source(MODULE / "core/feedback.py")
+        assert "len(self.marks) + 1" in code
+        assert "if index > MAX_PINS:" in code
 
     def test_every_exit_path_clears_the_armed_flag(self):
         text = source(self.MODAL)
-        cancel = text[text.index("def cancel"):]
-        cancel = cancel[:cancel.index("\n    # --")]
-        assert "_disarm" in cancel
+        finish = text[text.index("def _finish"):text.index("def cancel")]
+        assert "wm.mixar_feedback_armed = False" in finish
+        assert "overlay.remove()" in finish
+        assert "self._finish(context)" in text[text.index("def cancel"):text.index("def modal")]
 
     def test_an_unused_freeze_is_released(self):
-        """Every arm/disarm that commits no mark would otherwise add a still
-        AND a camera to the .blend."""
-        text = source(self.MODAL)
-        finish = text[text.index("def _finish"):]
-        assert "release_if_unused" in finish[:700]
-
-        session = source("src/scripts/mixar/modules/scribble_mark/core/freeze_session.py")
-        release = session[session.index("def release_if_unused"):]
-        assert "view_bake.release" in release
-        assert "freeze.release" in release
-
-
-class TestIndependentScribbleTools:
-    """Handwriting over the chat becomes text, ink over the viewport becomes
-    marks, with independent lifetimes and a shared Send flush. Pinned at the source
-    level because every seam here is a Blender operator or a wmTimer."""
-
-    MODAL = "src/scripts/mixar/modules/scribble_mark/ui/operators/mark_draw_ops.py"
-    ARM = "src/scripts/mixar/modules/scribble_mark/ui/operators/mark_arm_ops.py"
-    BRIDGE = "src/scripts/mixar/modules/scribble_mark/core/chat_bridge.py"
-    LIFECYCLE = "src/scripts/mixar/modules/scribble_mark/ui/mark_lifecycle.py"
-    INK = "src/scripts/mixar/modules/space_mixie_chat/core/scribble.py"
-    INK_OPS = "src/scripts/mixar/modules/space_mixie_chat/ui/operators/ink_ops.py"
-    HEADERS = (
-        "src/scripts/mixar/modules/agent_bubble/ui/header.py",
-    )
-
-    def test_annotation_and_handwriting_have_distinct_controls(self):
-        for header in self.HEADERS:
-            text = source(header)
-            assert text.count("mixar.scribble_toggle") == 1, header
-            assert text.count("mixie_chat.ink_toggle") == 1, header
-
-    def test_the_toggle_arms_and_disarms_through_the_coordinator(self):
-        text = source(self.ARM)
-        body = text[text.index("class MIXAR_OT_scribble_toggle"):text.index("class MIXAR_OT_scribble_mark_undo")]
-        assert "scribble_mode.arm(" in body
-        assert "scribble_mode.disarm_marks(" in body
-
-    def test_the_annotate_control_shows_only_viewport_state(self):
-        for header in self.HEADERS:
-            text = source(header)
-            block = text[text.index("mixar.scribble_toggle") - 600:text.index("mixar.scribble_toggle")]
-            assert "mixar_mark_armed" in block and "mixie_chat_ink_visible" not in block, header
-
-    def test_the_freeze_passes_timer_events_through(self):
-        """A window-level modal that swallows every TIMER starves the chat
-        canvas's idle-commit timer: with a docked chat in the same window,
-        handwriting would never convert while the viewport was frozen."""
-        text = source(self.MODAL)
-        timer = text[text.index('if event.type == "TIMER":'):text.index("# A pen-up")]
-        assert 'return {"PASS_THROUGH"}' in timer
-        assert 'return {"RUNNING_MODAL"}' not in timer
-
-    def test_all_drawing_keys_are_scoped_to_viewport(self):
-        text = source(self.MODAL)
-        modal = text[text.index("def modal"):text.index("def cancel")]
-        gate = modal.index('if not inside:')
-        for key in ('prompt_input.handle', '"TAB"'):
-            assert modal.index(key) > gate
-        # Escape ends Sketch wherever the cursor is in the window, so it is
-        # handled BEFORE the viewport gate that passes everything else through.
-        assert modal.index('event.type == "ESC"') < gate
-        assert modal.index('and self._ink.drawing') < gate
-
-    def test_freeze_lifetime_does_not_follow_handwriting(self):
-        text = source(self.MODAL)
-        assert "_ink_linked" not in text
-        assert "scribble_mode.close_ink" not in text
-        assert "scribble_mode.ink_open" not in text
-
-    def test_the_send_waits_for_handwriting_before_the_empty_check(self):
-        """A prompt written entirely by hand is EMPTY until its last batch
-        lands; bouncing it as empty throws away what the user wrote."""
-        text = source(CHAT_OPS)
-        execute = text[text.index("def execute"):]
-        assert execute.index("flush_pending_ink") < execute.index("Cannot send empty message")
-        assert execute.index("defer_until_idle") < execute.index("Cannot send empty message")
-
-    def test_the_send_leaves_both_halves(self):
-        text = source(self.BRIDGE)
-        body = text[text.index("def finish_send"):]
-        assert "scribble_mode.disarm" in body
-        assert "mixar_mark_armed = False" not in body, "the coordinator owns the flag"
-
-    def test_closing_the_canvas_converts_first(self):
-        text = source(self.INK)
-        body = text[text.index("def close_canvas"):]
-        assert body.index("flush_pending_ink()") < body.index("mixie_chat_ink_visible = False")
-
-    def test_a_file_load_drops_the_recognition_queue(self):
-        assert "scribble.reset_state()" in source(self.LIFECYCLE)
-
-
-class TestSharedViewCamera:
-    """The baked camera belongs to a FREEZE, not to a mark. Releasing it with
-    any one mark leaves its siblings pointing at a deleted camera — and
-    render_viewport(view="mark") then silently renders the scene camera and
-    reports it as the frame the user drew on."""
-
-    class _Item:
-        def __init__(self, view_name):
-            self.view_name = view_name
-            self.mark_json = "{}"
-
-    def _shared(self, item, collection):
-        from mixar.modules.scribble_mark.core.marks import _view_shared
-        return _view_shared(item, collection)
-
-    def test_a_camera_used_by_a_sibling_is_kept(self):
-        a, b = self._Item("cam1"), self._Item("cam1")
-        assert self._shared(a, [a, b]) is True
-
-    def test_the_last_mark_of_a_freeze_releases_its_camera(self):
-        a = self._Item("cam1")
-        assert self._shared(a, [a]) is False
-
-    def test_a_different_freeze_does_not_keep_it_alive(self):
-        a, b = self._Item("cam1"), self._Item("cam2")
-        assert self._shared(a, [a, b]) is False
-
-    def test_no_collection_means_do_not_guess(self):
-        assert self._shared(self._Item("cam1"), None) is False
+        text = source(MODULE / "core/feedback.py")
+        discard = text[text.index("def discard"):text.index("def forget")]
+        assert "draft.images.release()" in discard
+        views = source(MODULE / "core/feedback_views.py")
+        assert "freeze.release(record.frame)" in views
+        assert "freeze.release(record.images.preview)" in views

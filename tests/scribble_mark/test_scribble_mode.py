@@ -28,7 +28,7 @@ class FakeWM:
     back MagicMocks and hide every flag bug."""
 
     def __init__(self, ink=True):
-        self.mixar_mark_armed = False
+        self.mixar_feedback_armed = False
         self.mixie_chat_rules_visible = False
         self.mixie_chat_history_visible = False
         if ink:
@@ -57,7 +57,7 @@ def quiet(monkeypatch):
 
 def _draw_returns(monkeypatch, result):
     draw = MagicMock(return_value=result)
-    monkeypatch.setattr(bpy.ops.mixar, "scribble_mark_draw", draw, raising=False)
+    monkeypatch.setattr(bpy.ops.mixar, "viewport_feedback", draw, raising=False)
     return draw
 
 
@@ -107,11 +107,11 @@ class TestArm:
     def test_a_freeze_error_is_reported_not_raised(self, monkeypatch, quiet):
         wm = FakeWM()
         draw = MagicMock(side_effect=RuntimeError("boom"))
-        monkeypatch.setattr(bpy.ops.mixar, "scribble_mark_draw", draw, raising=False)
+        monkeypatch.setattr(bpy.ops.mixar, "viewport_feedback", draw, raising=False)
         reports = []
 
         assert scribble_mode.arm(FakeContext(wm), report=lambda *a: reports.append(a)) is False
-        assert reports and "Cannot sketch" in reports[0][1]
+        assert reports and "Cannot open feedback" in reports[0][1]
 
     def test_opening_the_canvas_closes_the_other_chat_overlays(self, quiet):
         """Scribble, rules and past chats are all modal over the same
@@ -136,7 +136,7 @@ class TestDisarm:
         that skipped the flush would drop the user's last words."""
         wm = FakeWM()
         wm.mixie_chat_ink_visible = True
-        wm.mixar_mark_armed = True
+        wm.mixar_feedback_armed = True
         seen = []
         monkeypatch.setattr(
             scribble, "flush_pending_ink",
@@ -148,22 +148,22 @@ class TestDisarm:
 
         assert seen == [("flush", True)], "flush must run while the canvas is still up"
         assert wm.mixie_chat_ink_visible is False
-        assert wm.mixar_mark_armed is False
+        assert wm.mixar_feedback_armed is False
 
     def test_a_lowered_canvas_is_not_flushed_again(self, quiet):
         wm = FakeWM()
-        wm.mixar_mark_armed = True
+        wm.mixar_feedback_armed = True
 
         scribble_mode.disarm(wm)
 
         assert quiet == []
-        assert wm.mixar_mark_armed is False
+        assert wm.mixar_feedback_armed is False
 
     def test_disarm_tolerates_a_build_without_the_canvas(self, quiet):
         wm = FakeWM(ink=False)
-        wm.mixar_mark_armed = True
+        wm.mixar_feedback_armed = True
         scribble_mode.disarm(wm)
-        assert wm.mixar_mark_armed is False
+        assert wm.mixar_feedback_armed is False
 
 
 class TestIsArmed:
@@ -173,14 +173,14 @@ class TestIsArmed:
         wm.mixie_chat_ink_visible = True
         assert scribble_mode.is_armed(wm) is False
         wm.mixie_chat_ink_visible = False
-        wm.mixar_mark_armed = True
+        wm.mixar_feedback_armed = True
         assert scribble_mode.is_armed(wm) is True
 
     def test_no_canvas_means_marks_alone_decide(self):
         wm = FakeWM(ink=False)
         assert scribble_mode.ink_available(wm) is False
         assert scribble_mode.is_armed(wm) is False
-        wm.mixar_mark_armed = True
+        wm.mixar_feedback_armed = True
         assert scribble_mode.is_armed(wm) is True
 
 
@@ -266,17 +266,17 @@ class TestAnnotationUnavailableIsVisible:
 
     def test_annotation_exit_keeps_handwriting(self, quiet):
         wm = FakeWM()
-        wm.mixar_mark_armed = wm.mixie_chat_ink_visible = True
+        wm.mixar_feedback_armed = wm.mixie_chat_ink_visible = True
         scribble_mode.disarm_marks(wm)
-        assert wm.mixar_mark_armed is False
+        assert wm.mixar_feedback_armed is False
         assert wm.mixie_chat_ink_visible is True
         assert quiet == []
 
     def test_handwriting_exit_keeps_annotation(self, quiet):
         wm = FakeWM()
-        wm.mixar_mark_armed = wm.mixie_chat_ink_visible = True
+        wm.mixar_feedback_armed = wm.mixie_chat_ink_visible = True
         scribble_mode.close_ink(wm)
-        assert wm.mixar_mark_armed is True
+        assert wm.mixar_feedback_armed is True
         assert wm.mixie_chat_ink_visible is False
         assert quiet == ["flush"]
 

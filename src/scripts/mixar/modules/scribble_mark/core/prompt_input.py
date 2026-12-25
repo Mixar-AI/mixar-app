@@ -13,7 +13,7 @@ def handle(context, event, report):
 
     There is no text caret in the viewport. Release a previous composer edit
     before changing RNA so its private buffer cannot overwrite these words.
-    Enter uses the composer's send path; Shift+Enter inserts a newline.
+    The modal owns saving and sending. Only Shift+Enter inserts a newline.
     """
     if event.value != "PRESS":
         return False
@@ -25,16 +25,6 @@ def handle(context, event, report):
         text = text.replace("\r\n", "\n").replace("\r", "\n").replace("\x1f", "")
     elif event.type in {"RET", "NUMPAD_ENTER"} and not command and not event.alt:
         if not event.shift:
-            # Reuse native composer preflight/reporting and pending-ink flush.
-            # A submit marker would truncate a draft already at its RNA limit.
-            if not getattr(event, "is_repeat", False):
-                from mixar.modules.space_mixie_chat.core import scribble
-                from mixar.modules.space_mixie_chat.ui.properties.chat_props import (
-                    _execute_send_message,
-                )
-
-                scribble.release_composer()
-                _execute_send_message()
             return True
         text = "\n"
     elif command and not event.alt:

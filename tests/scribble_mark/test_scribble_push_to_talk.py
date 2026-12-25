@@ -124,12 +124,12 @@ def test_focus_loss_discards_an_owned_hold(talk):
     assert calls == ['begin', 'discard'] and not h.started
 
 
-def test_modal_routes_the_hold_before_the_viewport_test():
-    source = (ROOT / 'src/scripts/mixar/modules/scribble_mark/ui/operators/'
-              'mark_draw_ops.py').read_text()
-    talk = source.index('talk.handle(')
-    assert talk < source.index('if event.type == "TIMER":') < source.index(
-        'inside = overlay.point_in_region(region, event.mouse_x, event.mouse_y)')
+def test_modal_routes_hold_release_even_outside_the_viewport(feedback_modal):
+    modal = feedback_modal
+    event = NS(type='LEFT_ALT', value='RELEASE', mouse_x=0, mouse_y=0)
+    modal.op.talk.handle.return_value = True
+    assert modal.handle(event) == {'RUNNING_MODAL'}
+    modal.op.talk.handle.assert_called_once_with(modal.ctx, event, False)
 
 
 def test_voice_status_changes_repaint_the_frozen_hint(talk):

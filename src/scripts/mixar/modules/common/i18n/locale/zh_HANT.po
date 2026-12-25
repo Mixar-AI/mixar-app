@@ -317,6 +317,9 @@ msgstr "工作中"
 msgid "Idle"
 msgstr "閒置"
 
+msgid "Feedback"
+msgstr ""
+
 msgid "Handwriting"
 msgstr "手寫"
 
@@ -19995,32 +19998,176 @@ msgstr "算繪失敗"
 msgid "Render Scene to Moodboard"
 msgstr "將場景算繪至情緒板"
 
-msgid "Draw a shape or circle what to change"
-msgstr "畫出形狀，或圈出要修改的地方"
+msgid "Marked area"
+msgstr ""
 
-msgid "Type instructions"
-msgstr "輸入指示"
+msgid "Move here"
+msgstr ""
 
-msgid "Enter: send"
-msgstr "Enter：送出"
+msgid "New outline"
+msgstr ""
 
-msgid "Done / Esc: preview"
-msgstr "完成 / Esc：預覽"
+msgid "Keep unchanged"
+msgstr ""
 
-msgid "Point to edit"
-msgstr "指點編輯"
+msgid "{number}. {comment}"
+msgstr ""
 
-msgid "Tab: Draw to build"
-msgstr "Tab：繪製建構"
+msgid "Finish or discard viewport feedback in the original chat first."
+msgstr ""
 
-msgid "Ctrl/Cmd+Z: undo"
-msgstr "Ctrl/Cmd+Z：復原"
+msgid "Finish writing the note first."
+msgstr ""
 
-msgid "Draw to build"
-msgstr "繪製建構"
+msgid "Feedback is waiting for the current task."
+msgstr ""
 
-msgid "Tab: Point to edit"
-msgstr "Tab：指點編輯"
+msgid "Could not prepare feedback. Free an attachment slot or retry."
+msgstr ""
+
+msgid "Drag to move the toolbar"
+msgstr ""
+
+msgid "Discard feedback"
+msgstr ""
+
+msgid "Stop dictation"
+msgstr ""
+
+msgid "Dictate a comment"
+msgstr ""
+
+msgid "Undo the last stroke"
+msgstr ""
+
+msgid "Undo the last mark"
+msgstr ""
+
+msgid "Mark an area"
+msgstr ""
+
+msgid "Draw new outline"
+msgstr ""
+
+msgid "Convert writing"
+msgstr ""
+
+msgid "Handwrite"
+msgstr ""
+
+msgid "Change target"
+msgstr ""
+
+msgid "Show current"
+msgstr ""
+
+msgid "Before"
+msgstr ""
+
+msgid "Adjust again"
+msgstr ""
+
+msgid "Clear previous targets"
+msgstr ""
+
+msgid "Mark"
+msgstr "標記"
+
+msgid "Keep"
+msgstr ""
+
+msgid "Outline"
+msgstr ""
+
+msgid "Comments ({count})"
+msgstr ""
+
+msgid "Comments"
+msgstr ""
+
+msgid "Send all"
+msgstr ""
+
+msgid "Whole view"
+msgstr ""
+
+msgid "Add a comment"
+msgstr ""
+
+msgid "Type a comment…"
+msgstr ""
+
+msgid "Comment {number}"
+msgstr ""
+
+msgid "Esc to cancel"
+msgstr ""
+
+msgid "Enter to save · Esc to cancel"
+msgstr ""
+
+msgid "Press Esc again to discard all feedback"
+msgstr ""
+
+msgid "Before · Select Show current to continue"
+msgstr ""
+
+msgid "Write in the box · Enter to convert · Esc to cancel"
+msgstr ""
+
+msgid "Point to the new target · Esc to cancel"
+msgstr ""
+
+msgid "Scene changed · Sending the picture without live targets"
+msgstr ""
+
+msgid "Preparing feedback · Esc to cancel"
+msgstr ""
+
+msgid "Tap or circle to add a comment"
+msgstr ""
+
+msgid "Drag from the object to its destination"
+msgstr ""
+
+msgid "Draw the new silhouette"
+msgstr ""
+
+msgid "Mark what should stay unchanged"
+msgstr ""
+
+msgid "Type for the whole view · Click or circle to start a comment"
+msgstr ""
+
+msgid "Type a comment or click elsewhere to move the pin"
+msgstr ""
+
+msgid "Saved · Orbit or zoom to mark another angle"
+msgstr ""
+
+msgid "Saved · Mark an area or send the whole view"
+msgstr ""
+
+msgid "Using previous targets"
+msgstr ""
+
+msgid "⌘ Enter to send"
+msgstr ""
+
+msgid "Ctrl Enter to send"
+msgstr ""
+
+msgid "Could not capture this angle. Try again."
+msgstr ""
+
+msgid "Position in scene"
+msgstr ""
+
+msgid "Viewport feedback"
+msgstr ""
+
+msgid "View {number}"
+msgstr ""
 
 msgid "{status} · release {key}: finish · Esc: cancel"
 msgstr "{status} · 放開 {key}：完成 · Esc：取消"
@@ -20052,6 +20199,9 @@ msgstr "已捨棄最短的草圖筆畫以符合情境預算"
 msgid "sketch detail shed; still over budget"
 msgstr "已精簡草圖細節；仍超出預算"
 
+msgid "Could not attach viewport feedback."
+msgstr ""
+
 msgid "Remove a reference to make room for the sketch preview."
 msgstr "請移除一個參考，以騰出空間給草圖預覽。"
 
@@ -20082,83 +20232,56 @@ msgstr "沒有開啟的 3D 視圖區"
 msgid "the viewport could not be frozen"
 msgstr "無法凍結視圖區"
 
-msgid "Cannot sketch: {reason}"
-msgstr "無法繪製草圖：{reason}"
+msgid "Cannot open feedback: {reason}"
+msgstr ""
 
 msgid "Open a 3D viewport, then try again."
 msgstr ""
 
-msgid "Sketch Viewport"
-msgstr "視圖區草圖"
-
-msgid "Draw what to build or circle what to change on the 3D view. The Agent minimizes and shows your typed instructions. Enter sends; Escape or Done opens the drawing preview"
-msgstr "在 3D 視圖上畫出要建構的內容，或圈出要修改的地方。智慧代理會最小化並顯示你輸入的指示。按 Enter 送出；按 Escape 或「完成」會開啟繪圖預覽"
-
-msgid "Finish Sketch"
+msgid "Send this view to Mixie. Tap or circle a part to add a note"
 msgstr ""
 
-msgid "Finish sketching and show the drawing preview, keeping your instructions"
+msgid "Finish the current feedback or recording first"
 msgstr ""
 
-msgid "Undo Last Mark"
-msgstr "復原上一個標記"
+msgid "Send or remove the current feedback preview first"
+msgstr ""
 
-msgid "Remove the most recent mark"
-msgstr "移除最近的標記"
+msgid "Remove an attachment to make room for feedback"
+msgstr ""
 
-msgid "Discard Sketch"
-msgstr "捨棄草圖"
+msgid "Choose a single 3D viewport in this scene"
+msgstr ""
 
-msgid "Remove the unsent drawing and its preview from this message"
-msgstr "從此訊息中移除尚未送出的繪圖及其預覽"
+msgid "Could not capture feedback: {error}"
+msgstr ""
 
-msgid "Cleared {count} mark(s)"
-msgstr "已清除 {count} 個標記"
+msgid "Feedback stopped: {error}"
+msgstr ""
 
-msgid "Mark the Viewport"
-msgstr "標記視圖區"
+msgid "Could not prepare feedback preview"
+msgstr ""
 
-msgid "Freeze the viewport and draw marks on it for the agent"
-msgstr "凍結視圖區，並在上面繪製標記給智慧代理"
+msgid "Unlock the camera to navigate during feedback"
+msgstr ""
 
-msgid "No 3D viewport to mark"
-msgstr "沒有可標記的 3D 視圖區"
+msgid "Finishing handwriting"
+msgstr ""
 
-msgid "Could not freeze the viewport"
-msgstr "無法凍結視圖區"
+msgid "Send these notes before adding more"
+msgstr ""
 
-msgid "Could not start the mark overlay"
-msgstr "無法啟動標記疊層"
+msgid "Edit viewport feedback"
+msgstr ""
 
-msgid "Mark removed"
-msgstr "已移除標記"
+msgid "Finish speaking or writing first"
+msgstr ""
 
-msgid "Point to edit: your drawing shows where to make changes"
-msgstr "指點編輯：你的繪圖會標示要修改的位置"
+msgid "Point again to confirm the changed target"
+msgstr ""
 
-msgid "Draw to build: the agent will build what you drew"
-msgstr "繪製建構：智慧代理會建構你畫出的內容"
-
-msgid "Only {count} marks per message"
-msgstr "每則訊息最多 {count} 個標記"
-
-msgid "Viewport resized — could not re-freeze"
-msgstr "視圖區大小已變更，無法重新凍結"
-
-msgid "Viewport resized — frame re-captured"
-msgstr "視圖區大小已變更，已重新擷取畫面"
-
-msgid "Auto detect"
-msgstr "自動偵測"
-
-msgid "Automatically detect from your drawing whether to build a shape or edit the places you marked"
-msgstr "根據你的繪圖自動判斷要建構形狀，還是編輯你標記的位置"
-
-msgid "Build the shape you draw — for example, sketch a chair to create a chair"
-msgstr "建構你畫出的形狀，例如畫一張椅子即可建立椅子"
-
-msgid "Circle an object or draw an arrow to show where to make a change. Describe the change in chat"
-msgstr "圈出物體或畫出箭頭來標示要修改的位置，並在聊天中描述修改內容"
+msgid "Cancel feedback"
+msgstr ""
 
 msgid "Serial"
 msgstr "序號"
@@ -20181,9 +20304,6 @@ msgstr "攝影機視圖"
 msgid "Camera baked at the moment this mark's frame was frozen"
 msgstr "在此標記的畫面凍結當下烘培的相機"
 
-msgid "Mark"
-msgstr "標記"
-
 msgid "The serialized mark — region, gesture and resolved objects"
 msgstr "序列化的標記：區域、手勢與已解析的物體"
 
@@ -20201,24 +20321,6 @@ msgstr "凍結畫面"
 
 msgid "bpy.data.images name of the still the marks were drawn on"
 msgstr "繪製標記所在靜態影像的 bpy.data.images 名稱"
-
-msgid "Stylus Marking"
-msgstr "觸控筆標記"
-
-msgid "Freeze the viewport and draw marks on it. The frozen frame is sent with your message, and each mark is resolved against the scene so the agent knows exactly what you pointed at"
-msgstr "凍結視圖區並在上面繪製標記。凍結的畫面會隨訊息一併送出，每個標記都會對照場景進行解析，讓智慧代理確切知道你指的是什麼"
-
-msgid "Resolving Mark"
-msgstr "正在解析標記"
-
-msgid "True while a mark is being raycast against the scene"
-msgstr "對場景進行標記光線投射時為真"
-
-msgid "Use Drawing To"
-msgstr "繪圖用途"
-
-msgid "Draw to build creates the shape you sketch. Point to edit uses circles and arrows to show where your instructions apply"
-msgstr "「繪製建構」會建立你畫出的形狀。「指點編輯」則用圓圈與箭頭標示指示要套用的位置"
 
 msgid "SyncImageJob"
 msgstr ""
@@ -21685,11 +21787,17 @@ msgstr "傳送快捷文字，同時保留主要撰寫區的草稿"
 msgid "Leave draft text, media, and viewport marks in the composer"
 msgstr ""
 
+msgid "Switch to Agent to send viewport feedback"
+msgstr ""
+
 msgid "Converting handwriting…"
 msgstr "正在轉換手寫內容…"
 
 msgid "Cannot send empty message"
 msgstr "無法傳送空白訊息"
+
+msgid "Could not prepare viewport feedback"
+msgstr ""
 
 msgid "Message too long: {count} chars (max {max})"
 msgstr "訊息過長：{count} 個字元（上限 {max}）"
@@ -21699,6 +21807,9 @@ msgstr "未連線至伺服器"
 
 msgid "WebSocket not ready — no connection ID"
 msgstr "WebSocket 尚未就緒，沒有連線 ID"
+
+msgid "Feedback queued with its screenshot"
+msgstr ""
 
 msgid "Add a message to send while Mixie works"
 msgstr ""
@@ -26493,9 +26604,6 @@ msgstr "請在「層」面板中加入繪製層以開始繪製"
 msgid "Missing%s%s%s detected!"
 msgstr "偵測到缺少%s%s%s！"
 
-msgid "Start or stop dictating into the sketch draft"
-msgstr "開始或停止聽寫至草圖草稿"
-
 msgid "Stop the running turn"
 msgstr "停止執行中的回合"
 
@@ -26658,8 +26766,8 @@ msgstr "開啟佇列"
 msgid "Select an item"
 msgstr ""
 
-msgid "Finish sketching or dictating before switching tabs"
-msgstr "切換分頁前請先完成草圖或聽寫"
+msgid "Finish feedback or dictation before switching tabs"
+msgstr ""
 
 msgid "Show the generation queue"
 msgstr "顯示生成佇列"
@@ -26760,15 +26868,6 @@ msgstr "生成中（%d）"
 msgid "Queued (%d)"
 msgstr "佇列中（%d）"
 
-msgid "Type instructions..."
-msgstr "輸入指示..."
-
-msgid "{} · Enter to send"
-msgstr "{} · 按 Enter 傳送"
-
-msgid "Sketch · Enter to send"
-msgstr "草圖 · 按 Enter 傳送"
-
 msgid "Who answers the agent and which model. Click to change"
 msgstr ""
 
@@ -26841,12 +26940,6 @@ msgstr "在此描述你的場景..."
 msgid "Mixie is working. Type here to steer it..."
 msgstr ""
 
-msgid "Draw or type instructions. Enter to send."
-msgstr "繪製或輸入指示。按 Enter 傳送。"
-
-msgid "Sketch ready. Add instructions, then Send."
-msgstr "草圖已就緒。加入指示後即可傳送。"
-
 msgid "AI model"
 msgstr "AI 模型"
 
@@ -26916,8 +27009,8 @@ msgstr "高斯潑濺世界生成"
 msgid "Generation queue"
 msgstr "生成佇列"
 
-msgid "Finish sketching before switching tabs"
-msgstr "切換分頁前請先完成草圖"
+msgid "Finish feedback before switching tabs"
+msgstr ""
 
 msgid "Finish dictating before switching tabs"
 msgstr "切換分頁前請先完成聽寫"
@@ -26946,17 +27039,8 @@ msgstr ""
 msgid "Attach files or a folder the agent can use as context"
 msgstr ""
 
-msgid "Finish drawing and show the sketch preview in chat (Esc). Add instructions, then Send"
-msgstr "完成繪製並在聊天中顯示草圖預覽（Esc）。加入指示後再傳送"
-
-msgid "Draw what to build or circle what to change. Click Done to preview, then Send"
-msgstr "畫出要建立的內容，或圈出要變更的地方。點擊「完成」預覽後再傳送"
-
-msgid "Draw to build creates the shape you sketch. Point to edit shows where to apply your chat instructions. Tab switches while drawing"
-msgstr "「繪製以建立」會建立你所畫的形狀。「指向以編輯」會標示要套用聊天指示的位置。繪製時按 Tab 切換"
-
-msgid "Discard the unsent drawing and its preview"
-msgstr "捨棄未傳送的繪圖及其預覽"
+msgid "Send the current view or mark areas and send comments together"
+msgstr ""
 
 msgid "Stop dictating and insert the words (or release Option/Alt). Shift-click cancels"
 msgstr "停止聽寫並插入文字（或放開 Option/Alt）。Shift 點擊可取消"
@@ -27071,9 +27155,6 @@ msgstr "擴展"
 
 msgid "Tab Locked"
 msgstr "分頁已鎖定"
-
-msgid "Tabs stay on this one while sketching or dictating"
-msgstr "繪製草圖或聽寫時，分頁會停留在此"
 
 msgid "Set Agent Bubble Background Colour"
 msgstr "設定智慧代理氣泡背景色彩"

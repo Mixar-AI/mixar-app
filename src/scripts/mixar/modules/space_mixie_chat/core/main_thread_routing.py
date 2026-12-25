@@ -266,6 +266,8 @@ def archive_history(
                                session_id=hist_sid, instance_id=iid, request_id=request_id),
             script_text=script,
         )
+        from mixar.modules.scribble_mark.core import feedback_context
+        feedback_context.remember(hist_scene, result_dict)
     except Exception as exc:  # never break execution/response on history failure
         logger.debug("operation_history: failed to record agent op: %s", exc)
 

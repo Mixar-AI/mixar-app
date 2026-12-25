@@ -317,6 +317,9 @@ msgstr "Pracuje"
 msgid "Idle"
 msgstr "Nečinný"
 
+msgid "Feedback"
+msgstr ""
+
 msgid "Handwriting"
 msgstr "Rukopis"
 
@@ -19995,32 +19998,176 @@ msgstr "Render selhal"
 msgid "Render Scene to Moodboard"
 msgstr "Renderovat scénu do Moodboardu"
 
-msgid "Draw a shape or circle what to change"
-msgstr "Nakreslete tvar nebo zakroužkujte, co změnit"
+msgid "Marked area"
+msgstr ""
 
-msgid "Type instructions"
-msgstr "Napište pokyny"
+msgid "Move here"
+msgstr ""
 
-msgid "Enter: send"
-msgstr "Enter: odeslat"
+msgid "New outline"
+msgstr ""
 
-msgid "Done / Esc: preview"
-msgstr "Hotovo / Esc: náhled"
+msgid "Keep unchanged"
+msgstr ""
 
-msgid "Point to edit"
-msgstr "Ukázat k úpravě"
+msgid "{number}. {comment}"
+msgstr ""
 
-msgid "Tab: Draw to build"
-msgstr "Tab: Nakreslit k vytvoření"
+msgid "Finish or discard viewport feedback in the original chat first."
+msgstr ""
 
-msgid "Ctrl/Cmd+Z: undo"
-msgstr "Ctrl/Cmd+Z: zpět"
+msgid "Finish writing the note first."
+msgstr ""
 
-msgid "Draw to build"
-msgstr "Nakreslit k vytvoření"
+msgid "Feedback is waiting for the current task."
+msgstr ""
 
-msgid "Tab: Point to edit"
-msgstr "Tab: Ukázat k úpravě"
+msgid "Could not prepare feedback. Free an attachment slot or retry."
+msgstr ""
+
+msgid "Drag to move the toolbar"
+msgstr ""
+
+msgid "Discard feedback"
+msgstr ""
+
+msgid "Stop dictation"
+msgstr ""
+
+msgid "Dictate a comment"
+msgstr ""
+
+msgid "Undo the last stroke"
+msgstr ""
+
+msgid "Undo the last mark"
+msgstr ""
+
+msgid "Mark an area"
+msgstr ""
+
+msgid "Draw new outline"
+msgstr ""
+
+msgid "Convert writing"
+msgstr ""
+
+msgid "Handwrite"
+msgstr ""
+
+msgid "Change target"
+msgstr ""
+
+msgid "Show current"
+msgstr ""
+
+msgid "Before"
+msgstr ""
+
+msgid "Adjust again"
+msgstr ""
+
+msgid "Clear previous targets"
+msgstr ""
+
+msgid "Mark"
+msgstr "Označit"
+
+msgid "Keep"
+msgstr ""
+
+msgid "Outline"
+msgstr ""
+
+msgid "Comments ({count})"
+msgstr ""
+
+msgid "Comments"
+msgstr ""
+
+msgid "Send all"
+msgstr ""
+
+msgid "Whole view"
+msgstr ""
+
+msgid "Add a comment"
+msgstr ""
+
+msgid "Type a comment…"
+msgstr ""
+
+msgid "Comment {number}"
+msgstr ""
+
+msgid "Esc to cancel"
+msgstr ""
+
+msgid "Enter to save · Esc to cancel"
+msgstr ""
+
+msgid "Press Esc again to discard all feedback"
+msgstr ""
+
+msgid "Before · Select Show current to continue"
+msgstr ""
+
+msgid "Write in the box · Enter to convert · Esc to cancel"
+msgstr ""
+
+msgid "Point to the new target · Esc to cancel"
+msgstr ""
+
+msgid "Scene changed · Sending the picture without live targets"
+msgstr ""
+
+msgid "Preparing feedback · Esc to cancel"
+msgstr ""
+
+msgid "Tap or circle to add a comment"
+msgstr ""
+
+msgid "Drag from the object to its destination"
+msgstr ""
+
+msgid "Draw the new silhouette"
+msgstr ""
+
+msgid "Mark what should stay unchanged"
+msgstr ""
+
+msgid "Type for the whole view · Click or circle to start a comment"
+msgstr ""
+
+msgid "Type a comment or click elsewhere to move the pin"
+msgstr ""
+
+msgid "Saved · Orbit or zoom to mark another angle"
+msgstr ""
+
+msgid "Saved · Mark an area or send the whole view"
+msgstr ""
+
+msgid "Using previous targets"
+msgstr ""
+
+msgid "⌘ Enter to send"
+msgstr ""
+
+msgid "Ctrl Enter to send"
+msgstr ""
+
+msgid "Could not capture this angle. Try again."
+msgstr ""
+
+msgid "Position in scene"
+msgstr ""
+
+msgid "Viewport feedback"
+msgstr ""
+
+msgid "View {number}"
+msgstr ""
 
 msgid "{status} · release {key}: finish · Esc: cancel"
 msgstr "{status} · uvolněte {key}: dokončit · Esc: zrušit"
@@ -20052,6 +20199,9 @@ msgstr "nejkratší tahy skici vypuštěny, aby se vešly do rozpočtu kontextu"
 msgid "sketch detail shed; still over budget"
 msgstr "detaily skici zredukovány; rozpočet stále překročen"
 
+msgid "Could not attach viewport feedback."
+msgstr ""
+
 msgid "Remove a reference to make room for the sketch preview."
 msgstr "Odeberte referenci, abyste uvolnili místo pro náhled skici."
 
@@ -20082,83 +20232,56 @@ msgstr "není otevřené žádné 3D zobrazení"
 msgid "the viewport could not be frozen"
 msgstr "zobrazení se nepodařilo zmrazit"
 
-msgid "Cannot sketch: {reason}"
-msgstr "Nelze kreslit skicu: {reason}"
+msgid "Cannot open feedback: {reason}"
+msgstr ""
 
 msgid "Open a 3D viewport, then try again."
 msgstr ""
 
-msgid "Sketch Viewport"
-msgstr "Skicovat do zobrazení"
-
-msgid "Draw what to build or circle what to change on the 3D view. The Agent minimizes and shows your typed instructions. Enter sends; Escape or Done opens the drawing preview"
-msgstr "Nakreslete, co vytvořit, nebo zakroužkujte, co změnit ve 3D zobrazení. Agent se minimalizuje a zobrazí vaše napsané pokyny. Enter odešle; Esc nebo Hotovo otevře náhled kresby"
-
-msgid "Finish Sketch"
+msgid "Send this view to Mixie. Tap or circle a part to add a note"
 msgstr ""
 
-msgid "Finish sketching and show the drawing preview, keeping your instructions"
+msgid "Finish the current feedback or recording first"
 msgstr ""
 
-msgid "Undo Last Mark"
-msgstr "Vrátit poslední značku"
+msgid "Send or remove the current feedback preview first"
+msgstr ""
 
-msgid "Remove the most recent mark"
-msgstr "Odstraní nejnovější značku"
+msgid "Remove an attachment to make room for feedback"
+msgstr ""
 
-msgid "Discard Sketch"
-msgstr "Zahodit skicu"
+msgid "Choose a single 3D viewport in this scene"
+msgstr ""
 
-msgid "Remove the unsent drawing and its preview from this message"
-msgstr "Odstraní neodeslanou kresbu a její náhled z této zprávy"
+msgid "Could not capture feedback: {error}"
+msgstr ""
 
-msgid "Cleared {count} mark(s)"
-msgstr "Vymazáno značek: {count}"
+msgid "Feedback stopped: {error}"
+msgstr ""
 
-msgid "Mark the Viewport"
-msgstr "Označit zobrazení"
+msgid "Could not prepare feedback preview"
+msgstr ""
 
-msgid "Freeze the viewport and draw marks on it for the agent"
-msgstr "Zmrazí zobrazení a umožní do něj kreslit značky pro agenta"
+msgid "Unlock the camera to navigate during feedback"
+msgstr ""
 
-msgid "No 3D viewport to mark"
-msgstr "Žádné 3D zobrazení k označení"
+msgid "Finishing handwriting"
+msgstr ""
 
-msgid "Could not freeze the viewport"
-msgstr "Zobrazení se nepodařilo zmrazit"
+msgid "Send these notes before adding more"
+msgstr ""
 
-msgid "Could not start the mark overlay"
-msgstr "Překryv značek se nepodařilo spustit"
+msgid "Edit viewport feedback"
+msgstr ""
 
-msgid "Mark removed"
-msgstr "Značka odstraněna"
+msgid "Finish speaking or writing first"
+msgstr ""
 
-msgid "Point to edit: your drawing shows where to make changes"
-msgstr "Ukázat k úpravě: vaše kresba ukazuje, kde provést změny"
+msgid "Point again to confirm the changed target"
+msgstr ""
 
-msgid "Draw to build: the agent will build what you drew"
-msgstr "Nakreslit k vytvoření: agent vytvoří, co jste nakreslili"
-
-msgid "Only {count} marks per message"
-msgstr "Maximální počet značek na zprávu: {count}"
-
-msgid "Viewport resized — could not re-freeze"
-msgstr "Velikost zobrazení změněna — nelze znovu zmrazit"
-
-msgid "Viewport resized — frame re-captured"
-msgstr "Velikost zobrazení změněna — snímek znovu zachycen"
-
-msgid "Auto detect"
-msgstr "Automatická detekce"
-
-msgid "Automatically detect from your drawing whether to build a shape or edit the places you marked"
-msgstr "Z kresby automaticky rozpozná, zda vytvořit tvar, nebo upravit označená místa"
-
-msgid "Build the shape you draw — for example, sketch a chair to create a chair"
-msgstr "Vytvoří nakreslený tvar — například nakreslením židle vytvoříte židli"
-
-msgid "Circle an object or draw an arrow to show where to make a change. Describe the change in chat"
-msgstr "Zakroužkujte objekt nebo nakreslete šipku, abyste ukázali, kde provést změnu. Změnu popište v chatu"
+msgid "Cancel feedback"
+msgstr ""
 
 msgid "Serial"
 msgstr "Pořadové číslo"
@@ -20181,9 +20304,6 @@ msgstr "Zobrazit Kameru"
 msgid "Camera baked at the moment this mark's frame was frozen"
 msgstr "Kamera zachycená v okamžiku zmrazení snímku této značky"
 
-msgid "Mark"
-msgstr "Označit"
-
 msgid "The serialized mark — region, gesture and resolved objects"
 msgstr "Serializovaná značka — oblast, gesto a rozpoznané objekty"
 
@@ -20201,24 +20321,6 @@ msgstr "Zmrazený snímek"
 
 msgid "bpy.data.images name of the still the marks were drawn on"
 msgstr "Název statického snímku v bpy.data.images, na který byly značky nakresleny"
-
-msgid "Stylus Marking"
-msgstr "Označování stylusem"
-
-msgid "Freeze the viewport and draw marks on it. The frozen frame is sent with your message, and each mark is resolved against the scene so the agent knows exactly what you pointed at"
-msgstr "Zmrazí zobrazení a umožní do něj kreslit značky. Zmrazený snímek se odešle s vaší zprávou a každá značka se vyhodnotí vůči scéně, takže agent přesně ví, na co jste ukázali"
-
-msgid "Resolving Mark"
-msgstr "Vyhodnocování značky"
-
-msgid "True while a mark is being raycast against the scene"
-msgstr "Platí, dokud probíhá raycast značky proti scéně"
-
-msgid "Use Drawing To"
-msgstr "Použít kresbu k"
-
-msgid "Draw to build creates the shape you sketch. Point to edit uses circles and arrows to show where your instructions apply"
-msgstr "Nakreslit k vytvoření vytvoří tvar, který nakreslíte. Ukázat k úpravě pomocí kruhů a šipek ukazuje, kde se mají vaše pokyny uplatnit"
 
 msgid "SyncImageJob"
 msgstr ""
@@ -21685,11 +21787,17 @@ msgstr "Odešle text zkratky a zachová koncept v hlavním editoru zprávy"
 msgid "Leave draft text, media, and viewport marks in the composer"
 msgstr ""
 
+msgid "Switch to Agent to send viewport feedback"
+msgstr ""
+
 msgid "Converting handwriting…"
 msgstr "Převádění rukopisu…"
 
 msgid "Cannot send empty message"
 msgstr "Nelze odeslat prázdnou zprávu"
+
+msgid "Could not prepare viewport feedback"
+msgstr ""
 
 msgid "Message too long: {count} chars (max {max})"
 msgstr "Zpráva je příliš dlouhá: {count} znaků (max. {max})"
@@ -21699,6 +21807,9 @@ msgstr "Nepřipojeno k serveru"
 
 msgid "WebSocket not ready — no connection ID"
 msgstr "WebSocket není připraven — chybí ID připojení"
+
+msgid "Feedback queued with its screenshot"
+msgstr ""
 
 msgid "Add a message to send while Mixie works"
 msgstr ""
@@ -26493,9 +26604,6 @@ msgstr "Chcete-li začít malovat, přidejte v panelu Vrstvy vrstvu malby"
 msgid "Missing%s%s%s detected!"
 msgstr "Chybí:%s%s%s!"
 
-msgid "Start or stop dictating into the sketch draft"
-msgstr "Spustí nebo zastaví diktování do konceptu skici"
-
 msgid "Stop the running turn"
 msgstr "Zastaví probíhající tah"
 
@@ -26658,8 +26766,8 @@ msgstr "Otevřít frontu"
 msgid "Select an item"
 msgstr ""
 
-msgid "Finish sketching or dictating before switching tabs"
-msgstr "Před přepnutím karet dokončete skicování nebo diktování"
+msgid "Finish feedback or dictation before switching tabs"
+msgstr ""
 
 msgid "Show the generation queue"
 msgstr "Zobrazí frontu generování"
@@ -26760,15 +26868,6 @@ msgstr "Generuje se (%d)"
 msgid "Queued (%d)"
 msgstr "Ve frontě (%d)"
 
-msgid "Type instructions..."
-msgstr "Napište pokyny..."
-
-msgid "{} · Enter to send"
-msgstr "{} · Enter pro odeslání"
-
-msgid "Sketch · Enter to send"
-msgstr "Skica · Enter pro odeslání"
-
 msgid "Who answers the agent and which model. Click to change"
 msgstr ""
 
@@ -26841,12 +26940,6 @@ msgstr "Sem popište svou scénu..."
 msgid "Mixie is working. Type here to steer it..."
 msgstr ""
 
-msgid "Draw or type instructions. Enter to send."
-msgstr "Nakreslete nebo napište pokyny. Enter odešle."
-
-msgid "Sketch ready. Add instructions, then Send."
-msgstr "Skica je připravena. Přidejte pokyny a pak zvolte Odeslat."
-
 msgid "AI model"
 msgstr "AI model"
 
@@ -26916,8 +27009,8 @@ msgstr "Generování světa z gaussovských splatů"
 msgid "Generation queue"
 msgstr "Fronta generování"
 
-msgid "Finish sketching before switching tabs"
-msgstr "Před přepnutím karet dokončete skicování"
+msgid "Finish feedback before switching tabs"
+msgstr ""
 
 msgid "Finish dictating before switching tabs"
 msgstr "Před přepnutím karet dokončete diktování"
@@ -26946,17 +27039,8 @@ msgstr ""
 msgid "Attach files or a folder the agent can use as context"
 msgstr ""
 
-msgid "Finish drawing and show the sketch preview in chat (Esc). Add instructions, then Send"
-msgstr "Dokončí kreslení a zobrazí náhled skici v chatu (Esc). Přidejte pokyny a pak zvolte Odeslat"
-
-msgid "Draw what to build or circle what to change. Click Done to preview, then Send"
-msgstr "Nakreslete, co se má vytvořit, nebo zakroužkujte, co se má změnit. Klikněte na Hotovo pro náhled a pak na Odeslat"
-
-msgid "Draw to build creates the shape you sketch. Point to edit shows where to apply your chat instructions. Tab switches while drawing"
-msgstr "Nakreslit k vytvoření vytvoří tvar, který nakreslíte. Ukázat k úpravě ukáže, kde se mají uplatnit vaše pokyny z chatu. Tab během kreslení přepíná"
-
-msgid "Discard the unsent drawing and its preview"
-msgstr "Zahodí neodeslanou kresbu a její náhled"
+msgid "Send the current view or mark areas and send comments together"
+msgstr ""
 
 msgid "Stop dictating and insert the words (or release Option/Alt). Shift-click cancels"
 msgstr "Zastaví diktování a vloží slova (nebo uvolněte Option/Alt). Shift+kliknutí zruší"
@@ -27071,9 +27155,6 @@ msgstr "Rozšířit"
 
 msgid "Tab Locked"
 msgstr "Karta uzamčena"
-
-msgid "Tabs stay on this one while sketching or dictating"
-msgstr "Během skicování nebo diktování zůstávají karty na této"
 
 msgid "Set Agent Bubble Background Colour"
 msgstr "Nastavit barvu pozadí bubliny agenta"

@@ -6,19 +6,17 @@ from unittest.mock import Mock
 
 import pytest
 
-from mixar.modules.scribble_mark.core import island, marks, scribble_mode
+from mixar.modules.scribble_mark.core import island, marks
 from mixar.modules.space_mixie_chat.core import scribble
 
 
-@pytest.mark.parametrize('success', [True, False])
-def test_only_a_successful_freeze_minimizes_the_island(monkeypatch, success):
-    monkeypatch.setattr(scribble_mode.bpy.ops.mixar, 'scribble_mark_draw',
-                        Mock(return_value={'RUNNING_MODAL' if success else 'CANCELLED'}))
-    monkeypatch.setattr(scribble_mode, '_warn_marking_unavailable', Mock())
-    minimize = Mock()
-    monkeypatch.setattr(island, 'minimize', minimize)
-    assert scribble_mode.arm(NS()) is success
-    assert minimize.call_count == int(success)
+def test_only_a_successful_freeze_minimizes_the_island():
+    from pathlib import Path
+    path = Path(__file__).parents[2] / 'src/scripts/mixar/modules/scribble_mark/ui/operators/feedback_ops.py'
+    src = path.read_text()
+    invoke = src[src.index("    def invoke"):src.index("    def _finish")]
+    assert invoke.count('island.minimize()') == 1
+    assert invoke.index('wm.modal_handler_add(self)') < invoke.rindex("return {'CANCELLED'}") < invoke.index('island.minimize()')
 
 
 def test_minimizing_commits_the_existing_composer_edit_first(monkeypatch):

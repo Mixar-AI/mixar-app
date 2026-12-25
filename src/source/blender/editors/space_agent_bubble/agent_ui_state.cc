@@ -361,19 +361,13 @@ void agent_ui_state_gather(const bContext *C, AgentIslandState *r_state, const b
   r_state->queue_count = read_queue_count(wm, pill);
   cat.generating = r_state->queue_count > 0;
 
-  /* Scribble — read-only off the Python-registered properties, exactly what
-   * the chat/bubble headers read (space_mixie_chat/ui/header.py). The chip is
-   * not drawn at all until the toggle operator exists: a chip over a missing
-   * operator would be inert for the deferred UI pass and read as broken. */
-  r_state->scribble_available = WM_operatortype_find("MIXAR_OT_scribble_toggle", true) !=
+  r_state->scribble_available = WM_operatortype_find("MIXAR_OT_viewport_feedback", true) !=
                                 nullptr;
   r_state->handwriting_available = WM_operatortype_find("MIXIE_CHAT_OT_ink_toggle", true) != nullptr;
   if (wm) {
     PointerRNA wm_ptr = RNA_id_pointer_create(&wm->id);
     r_state->ink_visible = read_bool_prop(&wm_ptr, "mixie_chat_ink_visible");
-    r_state->scribble_armed = read_bool_prop(&wm_ptr, "mixar_mark_armed");
-    read_enum_name(&wm_ptr, "mixar_mark_intent", r_state->mark_intent,
-                   sizeof(r_state->mark_intent));
+    r_state->scribble_armed = read_bool_prop(&wm_ptr, "mixar_feedback_armed");
   }
 
   /* Voice — the toggle registers only where the platform has a recogniser. */
@@ -443,37 +437,6 @@ void agent_ui_state_gather(const bContext *C, AgentIslandState *r_state, const b
   cat.busy |= r_state->status_active;
   cat.working |= r_state->status_active;
   r_state->cat_activity = mixie_cat_activity(cat);
-  if (scene && !pill) {
-    /* DRAFT marks only: SENT marks stay in the scene for follow-up turns but
-     * no longer ride with the next message, so they are not counted. */
-    PointerRNA scene_ptr = RNA_id_pointer_create(&scene->id);
-    PropertyRNA *marks = mixie_rna::property(&scene_ptr, "mixar_marks", PROP_COLLECTION);
-    if (marks) {
-      CollectionPropertyIterator iter;
-      RNA_property_collection_begin(&scene_ptr, marks, &iter);
-      for (; iter.valid; RNA_property_collection_next(&iter)) {
-        PointerRNA item = iter.ptr;
-        char mark_state[16];
-        read_string_prop(&item, "state", mark_state, sizeof(mark_state));
-        if (STREQ(mark_state, "DRAFT")) {
-          r_state->mark_count++;
-        }
-      }
-      RNA_property_collection_end(&iter);
-    }
-  }
-
-  if (r_state->scribble_armed) {
-    r_state->placeholder = IFACE_("Draw or type instructions. Enter to send.");
-    if (scene) {
-      PointerRNA scene_ptr = RNA_id_pointer_create(&scene->id);
-      read_string_prop(&scene_ptr, "mixie_chat_input", r_state->sketch_prompt,
-                       sizeof(r_state->sketch_prompt), true);
-    }
-  }
-  else if (r_state->mark_count > 0) {
-    r_state->placeholder = IFACE_("Sketch ready. Add instructions, then Send.");
-  }
 }
 
 }  // namespace blender

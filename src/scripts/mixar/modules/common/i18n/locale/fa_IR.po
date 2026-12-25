@@ -317,6 +317,9 @@ msgstr "ﺭﺎﮐ ﻝﺎﺣ ﺭﺩ"
 msgid "Idle"
 msgstr "ﺭﺎﮑﯿﺑ"
 
+msgid "Feedback"
+msgstr ""
+
 msgid "Handwriting"
 msgstr "ﻂﺧ‌ﺖﺳﺩ"
 
@@ -19995,32 +19998,176 @@ msgstr "ﺩﻮﺑ ﻖﻓﻮﻣﺎﻧ ﺭﺪﻧﺭ"
 msgid "Render Scene to Moodboard"
 msgstr "ﺩﺭﻮﺑﺩﻮﻣ ﻪﺑ ﻪﻨﺤﺻ ﺭﺪﻧﺭ"
 
-msgid "Draw a shape or circle what to change"
-msgstr "ﺪﯿﻨﮐ ﻩﺮﯾﺍﺩ ﺪﻨﮐ ﺮﯿﯿﻐﺗ ﺪﯾﺎﺑ ﺍﺭ ﻪﭽﻧﺁ ﺎﯾ ﺪﯿﺸﮑﺑ ﯽﻠﮑﺷ"
+msgid "Marked area"
+msgstr ""
 
-msgid "Type instructions"
-msgstr "ﺪﯿﺴﯾﻮﻨﺑ ﺍﺭ ﺭﻮﺘﺳﺩ"
+msgid "Move here"
+msgstr ""
 
-msgid "Enter: send"
-msgstr "Enter: ﻥﺩﺎﺘﺳﺮﻓ"
+msgid "New outline"
+msgstr ""
 
-msgid "Done / Esc: preview"
-msgstr "ﺶﯾﺎﻤﻨﺸﯿﭘ :Esc / ﺪﺷ ﻡﺎﺠﻧﺍ"
+msgid "Keep unchanged"
+msgstr ""
 
-msgid "Point to edit"
-msgstr "ﺶﯾﺍﺮﯾﻭ ﯼﺍﺮﺑ ﻩﺭﺎﺷﺍ"
+msgid "{number}. {comment}"
+msgstr ""
 
-msgid "Tab: Draw to build"
-msgstr "Tab: ﺖﺧﺎﺳ ﯼﺍﺮﺑ ﻥﺪﯿﺸﮐ"
+msgid "Finish or discard viewport feedback in the original chat first."
+msgstr ""
 
-msgid "Ctrl/Cmd+Z: undo"
-msgstr "Ctrl/Cmd+Z: ﺩﺮﮔﺍﻭ"
+msgid "Finish writing the note first."
+msgstr ""
 
-msgid "Draw to build"
-msgstr "ﺖﺧﺎﺳ ﯼﺍﺮﺑ ﻥﺪﯿﺸﮐ"
+msgid "Feedback is waiting for the current task."
+msgstr ""
 
-msgid "Tab: Point to edit"
-msgstr "Tab: ﺶﯾﺍﺮﯾﻭ ﯼﺍﺮﺑ ﻩﺭﺎﺷﺍ"
+msgid "Could not prepare feedback. Free an attachment slot or retry."
+msgstr ""
+
+msgid "Drag to move the toolbar"
+msgstr ""
+
+msgid "Discard feedback"
+msgstr ""
+
+msgid "Stop dictation"
+msgstr ""
+
+msgid "Dictate a comment"
+msgstr ""
+
+msgid "Undo the last stroke"
+msgstr ""
+
+msgid "Undo the last mark"
+msgstr ""
+
+msgid "Mark an area"
+msgstr ""
+
+msgid "Draw new outline"
+msgstr ""
+
+msgid "Convert writing"
+msgstr ""
+
+msgid "Handwrite"
+msgstr ""
+
+msgid "Change target"
+msgstr ""
+
+msgid "Show current"
+msgstr ""
+
+msgid "Before"
+msgstr ""
+
+msgid "Adjust again"
+msgstr ""
+
+msgid "Clear previous targets"
+msgstr ""
+
+msgid "Mark"
+msgstr "ﻥﺎﺸﻧ"
+
+msgid "Keep"
+msgstr ""
+
+msgid "Outline"
+msgstr ""
+
+msgid "Comments ({count})"
+msgstr ""
+
+msgid "Comments"
+msgstr ""
+
+msgid "Send all"
+msgstr ""
+
+msgid "Whole view"
+msgstr ""
+
+msgid "Add a comment"
+msgstr ""
+
+msgid "Type a comment…"
+msgstr ""
+
+msgid "Comment {number}"
+msgstr ""
+
+msgid "Esc to cancel"
+msgstr ""
+
+msgid "Enter to save · Esc to cancel"
+msgstr ""
+
+msgid "Press Esc again to discard all feedback"
+msgstr ""
+
+msgid "Before · Select Show current to continue"
+msgstr ""
+
+msgid "Write in the box · Enter to convert · Esc to cancel"
+msgstr ""
+
+msgid "Point to the new target · Esc to cancel"
+msgstr ""
+
+msgid "Scene changed · Sending the picture without live targets"
+msgstr ""
+
+msgid "Preparing feedback · Esc to cancel"
+msgstr ""
+
+msgid "Tap or circle to add a comment"
+msgstr ""
+
+msgid "Drag from the object to its destination"
+msgstr ""
+
+msgid "Draw the new silhouette"
+msgstr ""
+
+msgid "Mark what should stay unchanged"
+msgstr ""
+
+msgid "Type for the whole view · Click or circle to start a comment"
+msgstr ""
+
+msgid "Type a comment or click elsewhere to move the pin"
+msgstr ""
+
+msgid "Saved · Orbit or zoom to mark another angle"
+msgstr ""
+
+msgid "Saved · Mark an area or send the whole view"
+msgstr ""
+
+msgid "Using previous targets"
+msgstr ""
+
+msgid "⌘ Enter to send"
+msgstr ""
+
+msgid "Ctrl Enter to send"
+msgstr ""
+
+msgid "Could not capture this angle. Try again."
+msgstr ""
+
+msgid "Position in scene"
+msgstr ""
+
+msgid "Viewport feedback"
+msgstr ""
+
+msgid "View {number}"
+msgstr ""
 
 msgid "{status} · release {key}: finish · Esc: cancel"
 msgstr "{status} · ﻥﺩﺮﮐ ﺎﻫﺭ {key}: ﻥﺎﯾﺎﭘ · Esc: ﻑﺍﺮﺼﻧﺍ"
@@ -20052,6 +20199,9 @@ msgstr "ﺪﺷ ﻑﺬﺣ ﻪﻨﯿﻣﺯ ﻪﺟﺩﻮﺑ ﺭﺩ ﻥﺪﺷ ﺎﺟ
 msgid "sketch detail shed; still over budget"
 msgstr "ﺖﺳﺍ ﻪﺟﺩﻮﺑ ﺯﺍ ﺶﯿﺑ ﺯﻮﻨﻫ ؛ﺪﺷ ﻪﺘﺳﺎﮐ ﭻﮑﺳﺍ ﺕﺎﯿﺋﺰﺟ"
 
+msgid "Could not attach viewport feedback."
+msgstr ""
+
 msgid "Remove a reference to make room for the sketch preview."
 msgstr ".ﺪﯾﺭﺍﺩﺮﺑ ﺍﺭ ﻊﺟﺮﻣ ﮏﯾ ﭻﮑﺳﺍ ﺶﯾﺎﻤﻨﺸﯿﭘ ﻥﺩﺍﺩ ﺎﺟ ﯼﺍﺮﺑ"
 
@@ -20082,83 +20232,56 @@ msgstr "ﺖﺴﯿﻧ ﺯﺎﺑ ﯼﺪﻌﺑ ﻪﺳ ﯼﺎﻤﻧ ﭻﯿﻫ"
 msgid "the viewport could not be frozen"
 msgstr "ﺪﺸﻧ ﺖﺑﺎﺛ ﯼﺪﻌﺑ ﻪﺳ ﯼﺎﻤﻧ"
 
-msgid "Cannot sketch: {reason}"
-msgstr "{reason} :ﺖﺴﯿﻧ ﻦﮑﻤﻣ ﭻﮑﺳﺍ"
+msgid "Cannot open feedback: {reason}"
+msgstr ""
 
 msgid "Open a 3D viewport, then try again."
 msgstr ""
 
-msgid "Sketch Viewport"
-msgstr "ﭻﮑﺳﺍ ﯼﺪﻌﺑ ﻪﺳ ﯼﺎﻤﻧ"
-
-msgid "Draw what to build or circle what to change on the 3D view. The Agent minimizes and shows your typed instructions. Enter sends; Escape or Done opens the drawing preview"
-msgstr "ﺪﻨﮐ‌ﯽﻣ ﺯﺎﺑ ﺍﺭ ﯽﺷﺎﻘﻧ ﺶﯾﺎﻤﻨﺸﯿﭘ ﺪﺷ ﻡﺎﺠﻧﺍ ﺎﯾ Escape ؛ﺪﺘﺳﺮﻓ‌ﯽﻣ Enter .ﺪﻫﺩ‌ﯽﻣ ﻥﺎﺸﻧ ﺍﺭ ﺎﻤﺷ ﻩﺪﺷ‌ﭗﯾﺎﺗ ﺭﻮﺘﺳﺩ ﻭ ﺩﻮﺷ‌ﯽﻣ ﮏﭼﻮﮐ ﻞﻣﺎﻋ .ﺪﯿﻨﮐ ﻩﺮﯾﺍﺩ ﺪﻨﮐ ﺮﯿﯿﻐﺗ ﯼﺪﻌﺑ‌ﻪﺳ ﯼﺎﻤﻧ ﺭﺩ ﺪﯾﺎﺑ ﺍﺭ ﻪﭽﻧﺁ ﺎﯾ ﺪﯿﺸﮑﺑ ﺩﻮﺷ ﻪﺘﺧﺎﺳ ﺪﯾﺎﺑ ﺍﺭ ﻪﭽﻧﺁ"
-
-msgid "Finish Sketch"
+msgid "Send this view to Mixie. Tap or circle a part to add a note"
 msgstr ""
 
-msgid "Finish sketching and show the drawing preview, keeping your instructions"
+msgid "Finish the current feedback or recording first"
 msgstr ""
 
-msgid "Undo Last Mark"
-msgstr "ﻥﺎﺸﻧ ﻦﯾﺮﺧﺁ ﺩﺮﮔﺍﻭ"
+msgid "Send or remove the current feedback preview first"
+msgstr ""
 
-msgid "Remove the most recent mark"
-msgstr "ﺩﺭﺍﺩ‌ﯽﻣﺮﺑ ﺍﺭ ﻥﺎﺸﻧ ﻦﯾﺮﺗﺪﯾﺪﺟ"
+msgid "Remove an attachment to make room for feedback"
+msgstr ""
 
-msgid "Discard Sketch"
-msgstr "ﭻﮑﺳﺍ ﻦﺘﺧﺍﺪﻧﺍ ﺭﻭﺩ"
+msgid "Choose a single 3D viewport in this scene"
+msgstr ""
 
-msgid "Remove the unsent drawing and its preview from this message"
-msgstr "ﺩﺭﺍﺩ‌ﯽﻣﺮﺑ ﻡﺎﯿﭘ ﻦﯾﺍ ﺯﺍ ﺍﺭ ﺶﺸﯾﺎﻤﻨﺸﯿﭘ ﻭ ﻩﺪﺷ‌ﻩﺩﺎﺘﺳﺮﻔﻧ ﯽﺷﺎﻘﻧ"
+msgid "Could not capture feedback: {error}"
+msgstr ""
 
-msgid "Cleared {count} mark(s)"
-msgstr "{count} ﺪﺷ ﮎﺎﭘ ﻥﺎﺸﻧ"
+msgid "Feedback stopped: {error}"
+msgstr ""
 
-msgid "Mark the Viewport"
-msgstr "ﯼﺪﻌﺑ ﻪﺳ ﯼﺎﻤﻧ ﯼﺭﺍﺬﮔ‌ﻥﺎﺸﻧ"
+msgid "Could not prepare feedback preview"
+msgstr ""
 
-msgid "Freeze the viewport and draw marks on it for the agent"
-msgstr "ﺪﺸﮐ‌ﯽﻣ ﻥﺎﺸﻧ ﻥﺁ ﯼﻭﺭ ﻞﻣﺎﻋ ﯼﺍﺮﺑ ﻭ ﺪﻨﮐ‌ﯽﻣ ﺖﺑﺎﺛ ﺍﺭ ﯼﺪﻌﺑ ﻪﺳ ﯼﺎﻤﻧ"
+msgid "Unlock the camera to navigate during feedback"
+msgstr ""
 
-msgid "No 3D viewport to mark"
-msgstr "ﺖﺴﯿﻧ ﯼﺭﺍﺬﮔ‌ﻥﺎﺸﻧ ﯼﺍﺮﺑ ﯼﺪﻌﺑ ﻪﺳ ﯼﺎﻤﻧ"
+msgid "Finishing handwriting"
+msgstr ""
 
-msgid "Could not freeze the viewport"
-msgstr "ﺪﺸﻧ ﻦﮑﻤﻣ ﯼﺪﻌﺑ ﻪﺳ ﯼﺎﻤﻧ ﻥﺩﺮﮐ ﺖﺑﺎﺛ"
+msgid "Send these notes before adding more"
+msgstr ""
 
-msgid "Could not start the mark overlay"
-msgstr "ﺪﺸﻧ ﻦﮑﻤﻣ ﻥﺎﺸﻧ ﻢﻬﯾﻭﺭ ﻉﻭﺮﺷ"
+msgid "Edit viewport feedback"
+msgstr ""
 
-msgid "Mark removed"
-msgstr "ﺪﺷ ﻑﺬﺣ ﻥﺎﺸﻧ"
+msgid "Finish speaking or writing first"
+msgstr ""
 
-msgid "Point to edit: your drawing shows where to make changes"
-msgstr "ﺪﻫﺩ‌ﯽﻣ ﻥﺎﺸﻧ ﺍﺭ ﺮﯿﯿﻐﺗ ﻞﺤﻣ ﺎﻤﺷ ﯽﺷﺎﻘﻧ :ﺶﯾﺍﺮﯾﻭ ﯼﺍﺮﺑ ﻩﺭﺎﺷﺍ"
+msgid "Point again to confirm the changed target"
+msgstr ""
 
-msgid "Draw to build: the agent will build what you drew"
-msgstr "ﺩﺯﺎﺳ‌ﯽﻣ ﺪﯾﺪﯿﺸﮐ ﺍﺭ ﻪﭽﻧﺁ ﻞﻣﺎﻋ :ﺖﺧﺎﺳ ﯼﺍﺮﺑ ﻥﺪﯿﺸﮐ"
-
-msgid "Only {count} marks per message"
-msgstr "ﻡﺎﯿﭘ ﺮﻫ ﺭﺩ ﻥﺎﺸﻧ {count} ﻂﻘﻓ"
-
-msgid "Viewport resized — could not re-freeze"
-msgstr "ﺪﺸﻧ ﻦﮑﻤﻣ ﻩﺭﺎﺑﻭﺩ ﻥﺩﺮﮐ ﺖﺑﺎﺛ — ﺪﺷ ﺽﻮﻋ ﯼﺪﻌﺑ ﻪﺳ ﯼﺎﻤﻧ ﻩﺯﺍﺪﻧﺍ"
-
-msgid "Viewport resized — frame re-captured"
-msgstr "ﺪﺷ ﻪﺘﻓﺮﮔ ﻩﺭﺎﺑﻭﺩ ﺏﺎﻗ — ﺪﺷ ﺽﻮﻋ ﯼﺪﻌﺑ ﻪﺳ ﯼﺎﻤﻧ ﻩﺯﺍﺪﻧﺍ"
-
-msgid "Auto detect"
-msgstr "ﺭﺎﮐﺩﻮﺧ ﯽﯾﺎﺳﺎﻨﺷ"
-
-msgid "Automatically detect from your drawing whether to build a shape or edit the places you marked"
-msgstr "ﺪﻧﻮﺷ ﺶﯾﺍﺮﯾﻭ ﻩﺪﺷ‌ﻥﺎﺸﻧ ﯼﺎﻫﺎﺟ ﺎﯾ ﺩﻮﺷ ﻪﺘﺧﺎﺳ ﯽﻠﮑﺷ ﻪﮐ ﺪﻫﺩ‌ﯽﻣ ﺺﯿﺨﺸﺗ ﺭﺎﮐﺩﻮﺧ ﺎﻤﺷ ﯽﺷﺎﻘﻧ ﺯﺍ"
-
-msgid "Build the shape you draw — for example, sketch a chair to create a chair"
-msgstr "ﺪﯿﻨﮐ ﭻﮑﺳﺍ ﯽﻟﺪﻨﺻ ﮏﯾ ﯽﻟﺪﻨﺻ ﺖﺧﺎﺳ ﯼﺍﺮﺑ ﻼً﻿ﺜﻣ — ﺩﺯﺎﺳ‌ﯽﻣ ﺪﯿﺸﮐ‌ﯽﻣ ﻪﮐ ﺍﺭ ﯽﻠﮑﺷ"
-
-msgid "Circle an object or draw an arrow to show where to make a change. Describe the change in chat"
-msgstr "ﺪﯿﻨﮐ ﻒﯿﺻﻮﺗ ﻮﮕﺘﻔﮔ ﺭﺩ ﺍﺭ ﺮﯿﯿﻐﺗ .ﺩﻮﺷ ﺺﺨﺸﻣ ﺮﯿﯿﻐﺗ ﻞﺤﻣ ﺎﺗ ﺪﯿﺸﮑﺑ ﯽﺸﻠﻓ ﺎﯾ ﺪﯿﻨﮐ ﻩﺮﯾﺍﺩ ﺍﺭ ﺊﺷ ﮏﯾ"
+msgid "Cancel feedback"
+msgstr ""
 
 msgid "Serial"
 msgstr "ﻝﺎﯾﺮﺳ"
@@ -20181,9 +20304,6 @@ msgstr "ﺎﻤﻧ ﻦﯿﺑﺭﻭﺩ"
 msgid "Camera baked at the moment this mark's frame was frozen"
 msgstr "ﺪﺷ ﻪﺘﺨﭘ ﻥﺎﺸﻧ ﻦﯾﺍ ﺏﺎﻗ ﻥﺪﺷ ﺖﺑﺎﺛ ﻪﻈﺤﻟ ﺭﺩ ﻪﮐ ﯽﻨﯿﺑﺭﻭﺩ"
 
-msgid "Mark"
-msgstr "ﻥﺎﺸﻧ"
-
 msgid "The serialized mark — region, gesture and resolved objects"
 msgstr "ﻩﺪﺷ‌ﻩﺩﺍﺩ‌ﺺﯿﺨﺸﺗ ﯼﺎﯿﺷﺍ ﻭ ﺖﮐﺮﺣ ،ﻪﯿﺣﺎﻧ — ﻩﺪﺷ‌ﻝﺎﯾﺮﺳ ﻥﺎﺸﻧ"
 
@@ -20201,24 +20321,6 @@ msgstr "ﻩﺪﺷ‌ﺖﺑﺎﺛ ﺏﺎﻗ"
 
 msgid "bpy.data.images name of the still the marks were drawn on"
 msgstr "ﺪﺷ ﻩﺪﯿﺸﮐ ﻥﺁ ﯼﻭﺭ ﺎﻫ‌ﻥﺎﺸﻧ ﻪﮐ ﯽﺘﺑﺎﺛ ﺮﯾﻮﺼﺗ ﯼﺍﺮﺑ bpy.data.images ﻡﺎﻧ"
-
-msgid "Stylus Marking"
-msgstr "ﻢﻠﻗ ﺎﺑ ﯼﺭﺍﺬﮔ‌ﻥﺎﺸﻧ"
-
-msgid "Freeze the viewport and draw marks on it. The frozen frame is sent with your message, and each mark is resolved against the scene so the agent knows exactly what you pointed at"
-msgstr "ﺪﯾﺩﺮﮐ ﻩﺭﺎﺷﺍ ﯼﺰﯿﭼ ﻪﭼ ﻪﺑ ﺪﻧﺍﺪﺑ ﺎًﻘﯿﻗﺩ ﻞﻣﺎﻋ ﺎﺗ ﺩﻮﺷ‌ﯽﻣ ﻩﺩﺍﺩ ﺺﯿﺨﺸﺗ ﻪﻨﺤﺻ ﻪﺑ ﺖﺒﺴﻧ ﻥﺎﺸﻧ ﺮﻫ ﻭ ﺩﻮﺷ‌ﯽﻣ ﻩﺩﺎﺘﺳﺮﻓ ﺎﻤﺷ ﻡﺎﯿﭘ ﺎﺑ ﻩﺪﺷ‌ﺖﺑﺎﺛ ﺏﺎﻗ .ﺪﺸﮐ‌ﯽﻣ ﻥﺎﺸﻧ ﻥﺁ ﯼﻭﺭ ﻭ ﺪﻨﮐ‌ﯽﻣ ﺖﺑﺎﺛ ﺍﺭ ﯼﺪﻌﺑ ﻪﺳ ﯼﺎﻤﻧ"
-
-msgid "Resolving Mark"
-msgstr "ﻥﺎﺸﻧ ﺺﯿﺨﺸﺗ ﻝﺎﺣ ﺭﺩ"
-
-msgid "True while a mark is being raycast against the scene"
-msgstr "ﺩﻮﺷ‌ﯽﻣ ﻮﺗﺮﭘ ﺏﺎﺗﺮﭘ ﻪﻨﺤﺻ ﯼﻭﺭ ﻥﺎﺸﻧ ﯽﺘﻗﻭ ﺎﺗ ﺖﺳﺍ ﺖﺳﺭﺩ"
-
-msgid "Use Drawing To"
-msgstr "ﯼﺍﺮﺑ ﯽﺷﺎﻘﻧ ﺯﺍ ﻩﺩﺎﻔﺘﺳﺍ"
-
-msgid "Draw to build creates the shape you sketch. Point to edit uses circles and arrows to show where your instructions apply"
-msgstr "ﺪﻫﺩ‌ﯽﻣ ﻥﺎﺸﻧ ﺍﺭ ﺭﻮﺘﺳﺩ ﻝﺎﻤﻋﺍ ﻞﺤﻣ ﺶﻠﻓ ﻭ ﻩﺮﯾﺍﺩ ﺎﺑ ﺶﯾﺍﺮﯾﻭ ﯼﺍﺮﺑ ﻩﺭﺎﺷﺍ .ﺩﺯﺎﺳ‌ﯽﻣ ﺪﯿﻨﮐ‌ﯽﻣ ﭻﮑﺳﺍ ﻪﮐ ﺍﺭ ﯽﻠﮑﺷ ﺖﺧﺎﺳ ﯼﺍﺮﺑ ﻥﺪﯿﺸﮐ"
 
 msgid "SyncImageJob"
 msgstr ""
@@ -21685,11 +21787,17 @@ msgstr "ﺪﻨﮐ‌ﯽﻣ ﻆﻔﺣ ﺍﺭ ﯽﻠﺻﺍ ﺭﺎﺘﺷﻮﻧ ﻪ�
 msgid "Leave draft text, media, and viewport marks in the composer"
 msgstr ""
 
+msgid "Switch to Agent to send viewport feedback"
+msgstr ""
+
 msgid "Converting handwriting…"
 msgstr "…ﻂﺧ‌ﺖﺳﺩ ﻞﯾﺪﺒﺗ ﻝﺎﺣ ﺭﺩ"
 
 msgid "Cannot send empty message"
 msgstr "ﺖﺴﯿﻧ ﻦﮑﻤﻣ ﯽﻟﺎﺧ ﻡﺎﯿﭘ ﻥﺩﺎﺘﺳﺮﻓ"
+
+msgid "Could not prepare viewport feedback"
+msgstr ""
 
 msgid "Message too long: {count} chars (max {max})"
 msgstr "({max} ﻪﻨﯿﺸﯿﺑ) ﻪﺴﯾﻮﻧ {count} :ﺖﺳﺍ ﺪﻨﻠﺑ ﺪﺣ ﺯﺍ ﺶﯿﺑ ﻡﺎﯿﭘ"
@@ -21699,6 +21807,9 @@ msgstr "ﺖﺴﯿﻧ ﻞﺼﺘﻣ ﺯﺎﺳﺭﺎﮐ ﻪﺑ"
 
 msgid "WebSocket not ready — no connection ID"
 msgstr "WebSocket ﺖﺴﯿﻧ ﻝﺎﺼﺗﺍ ﻪﺳﺎﻨﺷ — ﺖﺴﯿﻧ ﻩﺩﺎﻣﺁ"
+
+msgid "Feedback queued with its screenshot"
+msgstr ""
 
 msgid "Add a message to send while Mixie works"
 msgstr ""
@@ -26493,9 +26604,6 @@ msgstr "ﺪﯿﻨﮐ ﻪﻓﺎﺿﺍ ﺎﻫ‌ﻪﯾﻻ﻿ ﻞﻨﭘ ﺭﺩ ﯽ�
 msgid "Missing%s%s%s detected!"
 msgstr "%s%s%s ﺪﺷ ﯽﯾﺎﺳﺎﻨﺷ ﻩﺪﺷ‌ﻢﮔ!"
 
-msgid "Start or stop dictating into the sketch draft"
-msgstr "ﺪﻨﮐ‌ﯽﻣ ﻒﻗﻮﺘﻣ ﺎﯾ ﻉﻭﺮﺷ ﺍﺭ ﭻﮑﺳﺍ ﺲﯾﻮﻧ‌ﺶﯿﭘ ﺭﺩ ﻪﺘﮑﯾﺩ"
-
 msgid "Stop the running turn"
 msgstr "ﺪﻨﮐ‌ﯽﻣ ﻒﻗﻮﺘﻣ ﺍﺭ ﺍﺮﺟﺍ ﻝﺎﺣ ﺭﺩ ﺖﺑﻮﻧ"
 
@@ -26658,8 +26766,8 @@ msgstr "ﻒﺻ ﻥﺩﺮﮐ ﺯﺎﺑ"
 msgid "Select an item"
 msgstr ""
 
-msgid "Finish sketching or dictating before switching tabs"
-msgstr "ﺪﯿﻨﮐ ﻡﺎﻤﺗ ﺍﺭ ﻪﺘﮑﯾﺩ ﺎﯾ ﭻﮑﺳﺍ ﺎﻫ‌ﻪﻧﺎﺑﺯ ﻥﺩﺮﮐ ﺽﻮﻋ ﺯﺍ ﺶﯿﭘ"
+msgid "Finish feedback or dictation before switching tabs"
+msgstr ""
 
 msgid "Show the generation queue"
 msgstr "ﺪﻫﺩ‌ﯽﻣ ﻥﺎﺸﻧ ﺍﺭ ﺪﯿﻟﻮﺗ ﻒﺻ"
@@ -26760,15 +26868,6 @@ msgstr "(%d) ﺪﯿﻟﻮﺗ ﻝﺎﺣ ﺭﺩ"
 msgid "Queued (%d)"
 msgstr "(%d) ﻒﺻ ﺭﺩ"
 
-msgid "Type instructions..."
-msgstr "...ﺪﯿﺴﯾﻮﻨﺑ ﺍﺭ ﺎﻫﺭﻮﺘﺳﺩ"
-
-msgid "{} · Enter to send"
-msgstr "{} · Enter ﻝﺎﺳﺭﺍ ﯼﺍﺮﺑ"
-
-msgid "Sketch · Enter to send"
-msgstr "ﻝﺎﺳﺭﺍ ﯼﺍﺮﺑ Enter · ﭻﮑﺳﺍ"
-
 msgid "Who answers the agent and which model. Click to change"
 msgstr ""
 
@@ -26841,12 +26940,6 @@ msgstr "...ﺪﯿﻨﮐ ﻒﯿﺻﻮﺗ ﺎﺠﻨﯾﺍ ﺍﺭ ﺩﻮﺧ ﻪﻨ�
 msgid "Mixie is working. Type here to steer it..."
 msgstr ""
 
-msgid "Draw or type instructions. Enter to send."
-msgstr ".ﻝﺎﺳﺭﺍ ﯼﺍﺮﺑ Enter .ﺪﯿﺴﯾﻮﻨﺑ ﺭﻮﺘﺳﺩ ﺎﯾ ﺪﯿﺸﮑﺑ"
-
-msgid "Sketch ready. Add instructions, then Send."
-msgstr ".ﺪﯿﻨﮐ ﻝﺎﺳﺭﺍ ﺲﭙﺳ ،ﺪﯿﻨﮐ ﻪﻓﺎﺿﺍ ﺭﻮﺘﺳﺩ .ﺖﺳﺍ ﻩﺩﺎﻣﺁ ﭻﮑﺳﺍ"
-
 msgid "AI model"
 msgstr "ﯽﻋﻮﻨﺼﻣ ﺵﻮﻫ ﻝﺪﻣ"
 
@@ -26916,8 +27009,8 @@ msgstr "ﯽﺳﻭﺎﮔ ﺖﻠﭙﺳﺍ ﻥﺎﻬﺟ ﺪﯿﻟﻮﺗ"
 msgid "Generation queue"
 msgstr "ﺪﯿﻟﻮﺗ ﻒﺻ"
 
-msgid "Finish sketching before switching tabs"
-msgstr "ﺪﯿﻨﮐ ﻡﺎﻤﺗ ﺍﺭ ﭻﮑﺳﺍ ﺎﻫ‌ﻪﻧﺎﺑﺯ ﻥﺩﺮﮐ ﺽﻮﻋ ﺯﺍ ﺶﯿﭘ"
+msgid "Finish feedback before switching tabs"
+msgstr ""
 
 msgid "Finish dictating before switching tabs"
 msgstr "ﺪﯿﻨﮐ ﻡﺎﻤﺗ ﺍﺭ ﻪﺘﮑﯾﺩ ﺎﻫ‌ﻪﻧﺎﺑﺯ ﻥﺩﺮﮐ ﺽﻮﻋ ﺯﺍ ﺶﯿﭘ"
@@ -26946,17 +27039,8 @@ msgstr ""
 msgid "Attach files or a folder the agent can use as context"
 msgstr ""
 
-msgid "Finish drawing and show the sketch preview in chat (Esc). Add instructions, then Send"
-msgstr "ﺪﯿﻨﮐ ﻝﺎﺳﺭﺍ ﺲﭙﺳ ،ﺪﯿﻨﮐ ﻪﻓﺎﺿﺍ ﺭﻮﺘﺳﺩ .(Esc) ﺪﻫﺩ‌ﯽﻣ ﻥﺎﺸﻧ ﻮﮕﺘﻔﮔ ﺭﺩ ﺍﺭ ﭻﮑﺳﺍ ﺶﯾﺎﻤﻧ‌ﺶﯿﭘ ﻭ ﺪﻨﮐ‌ﯽﻣ ﻡﺎﻤﺗ ﺍﺭ ﻥﺪﯿﺸﮐ"
-
-msgid "Draw what to build or circle what to change. Click Done to preview, then Send"
-msgstr "ﺪﯿﻨﮐ ﻝﺎﺳﺭﺍ ﺲﭙﺳ ،ﺪﯿﻨﮐ ﮏﯿﻠﮐ ﺪﺷ ﻡﺎﺠﻧﺍ ﯼﻭﺭ ﺶﯾﺎﻤﻧ‌ﺶﯿﭘ ﯼﺍﺮﺑ .ﺪﯿﺸﮑﺑ ﻩﺮﯾﺍﺩ ﺩﻮﺷ ﺽﻮﻋ ﺪﯾﺎﺑ ﺍﺭ ﻪﭽﻧﺁ ﺎﯾ ﺪﯿﺸﮑﺑ ﺩﻮﺷ ﻪﺘﺧﺎﺳ ﺪﯾﺎﺑ ﺍﺭ ﻪﭽﻧﺁ"
-
-msgid "Draw to build creates the shape you sketch. Point to edit shows where to apply your chat instructions. Tab switches while drawing"
-msgstr "ﺪﻨﮐ‌ﯽﻣ ﺽﻮﻋ ﻥﺪﯿﺸﮐ ﻡﺎﮕﻨﻫ Tab .ﺪﻧﻮﺷ ﻝﺎﻤﻋﺍ ﺎﺠﮐ ﻮﮕﺘﻔﮔ ﯼﺎﻫﺭﻮﺘﺳﺩ ﺪﻫﺩ‌ﯽﻣ ﻥﺎﺸﻧ ﺶﯾﺍﺮﯾﻭ ﯼﺍﺮﺑ ﻩﺭﺎﺷﺍ .ﺩﺯﺎﺳ‌ﯽﻣ ﺪﯿﻨﮐ‌ﯽﻣ ﭻﮑﺳﺍ ﻪﮐ ﺍﺭ ﯽﻠﮑﺷ ،ﺖﺧﺎﺳ ﯼﺍﺮﺑ ﻥﺪﯿﺸﮐ"
-
-msgid "Discard the unsent drawing and its preview"
-msgstr "ﺩﺭﺍﺬﮔ‌ﯽﻣ ﺭﺎﻨﮐ ﺍﺭ ﺶﺸﯾﺎﻤﻧ‌ﺶﯿﭘ ﻭ ﻩﺪﺸﻧ‌ﻝﺎﺳﺭﺍ ﯽﺷﺎﻘﻧ"
+msgid "Send the current view or mark areas and send comments together"
+msgstr ""
 
 msgid "Stop dictating and insert the words (or release Option/Alt). Shift-click cancels"
 msgstr "ﺪﻨﮐ‌ﯽﻣ ﻮﻐﻟ Shift ﺎﺑ ﮏﯿﻠﮐ .(ﺪﯿﻨﮐ ﺎﻫﺭ ﺍﺭ Option/Alt ﺎﯾ) ﺪﻨﮐ‌ﯽﻣ ﺝﺭﺩ ﺍﺭ ﺎﻫ‌ﻩﮊﺍﻭ ﻭ ﺪﻨﮐ‌ﯽﻣ ﻒﻗﻮﺘﻣ ﺍﺭ ﻪﺘﮑﯾﺩ"
@@ -27071,9 +27155,6 @@ msgstr "ﺵﺮﺘﺴﮔ"
 
 msgid "Tab Locked"
 msgstr "ﺖﺳﺍ ﻞﻔﻗ ﻪﻧﺎﺑﺯ"
-
-msgid "Tabs stay on this one while sketching or dictating"
-msgstr "ﺪﻨﻧﺎﻣ‌ﯽﻣ ﯽﮑﯾ ﻦﯿﻤﻫ ﯼﻭﺭ ﺎﻫ‌ﻪﻧﺎﺑﺯ ﻪﺘﮑﯾﺩ ﺎﯾ ﭻﮑﺳﺍ ﻡﺎﮕﻨﻫ"
 
 msgid "Set Agent Bubble Background Colour"
 msgstr "ﻞﻣﺎﻋ ﺏﺎﺒﺣ ﻪﻨﯿﻣﺯ‌ﺲﭘ ﮓﻧﺭ ﻢﯿﻈﻨﺗ"

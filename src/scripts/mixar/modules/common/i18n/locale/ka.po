@@ -317,6 +317,9 @@ msgstr "მუშავდება"
 msgid "Idle"
 msgstr "უმოქმედო"
 
+msgid "Feedback"
+msgstr ""
+
 msgid "Handwriting"
 msgstr "ხელნაწერი"
 
@@ -19995,32 +19998,176 @@ msgstr "რენდერი ვერ მოხერხდა"
 msgid "Render Scene to Moodboard"
 msgstr "სცენის რენდერი მუდბორდზე"
 
-msgid "Draw a shape or circle what to change"
-msgstr "დახატეთ ფორმა ან შემოხაზეთ, რა უნდა შეიცვალოს"
+msgid "Marked area"
+msgstr ""
 
-msgid "Type instructions"
-msgstr "შეიყვანეთ მითითებები"
+msgid "Move here"
+msgstr ""
 
-msgid "Enter: send"
-msgstr "Enter: გაგზავნა"
+msgid "New outline"
+msgstr ""
 
-msgid "Done / Esc: preview"
-msgstr "მზადაა / Esc: გადახედვა"
+msgid "Keep unchanged"
+msgstr ""
 
-msgid "Point to edit"
-msgstr "რედაქტირებაზე მითითება"
+msgid "{number}. {comment}"
+msgstr ""
 
-msgid "Tab: Draw to build"
-msgstr "Tab: დახატვა ასაწყობად"
+msgid "Finish or discard viewport feedback in the original chat first."
+msgstr ""
 
-msgid "Ctrl/Cmd+Z: undo"
-msgstr "Ctrl/Cmd+Z: ქმედების გაუქმება"
+msgid "Finish writing the note first."
+msgstr ""
 
-msgid "Draw to build"
-msgstr "დახატვა ასაწყობად"
+msgid "Feedback is waiting for the current task."
+msgstr ""
 
-msgid "Tab: Point to edit"
-msgstr "Tab: რედაქტირებაზე მითითება"
+msgid "Could not prepare feedback. Free an attachment slot or retry."
+msgstr ""
+
+msgid "Drag to move the toolbar"
+msgstr ""
+
+msgid "Discard feedback"
+msgstr ""
+
+msgid "Stop dictation"
+msgstr ""
+
+msgid "Dictate a comment"
+msgstr ""
+
+msgid "Undo the last stroke"
+msgstr ""
+
+msgid "Undo the last mark"
+msgstr ""
+
+msgid "Mark an area"
+msgstr ""
+
+msgid "Draw new outline"
+msgstr ""
+
+msgid "Convert writing"
+msgstr ""
+
+msgid "Handwrite"
+msgstr ""
+
+msgid "Change target"
+msgstr ""
+
+msgid "Show current"
+msgstr ""
+
+msgid "Before"
+msgstr ""
+
+msgid "Adjust again"
+msgstr ""
+
+msgid "Clear previous targets"
+msgstr ""
+
+msgid "Mark"
+msgstr "აღნიშვნა"
+
+msgid "Keep"
+msgstr ""
+
+msgid "Outline"
+msgstr ""
+
+msgid "Comments ({count})"
+msgstr ""
+
+msgid "Comments"
+msgstr ""
+
+msgid "Send all"
+msgstr ""
+
+msgid "Whole view"
+msgstr ""
+
+msgid "Add a comment"
+msgstr ""
+
+msgid "Type a comment…"
+msgstr ""
+
+msgid "Comment {number}"
+msgstr ""
+
+msgid "Esc to cancel"
+msgstr ""
+
+msgid "Enter to save · Esc to cancel"
+msgstr ""
+
+msgid "Press Esc again to discard all feedback"
+msgstr ""
+
+msgid "Before · Select Show current to continue"
+msgstr ""
+
+msgid "Write in the box · Enter to convert · Esc to cancel"
+msgstr ""
+
+msgid "Point to the new target · Esc to cancel"
+msgstr ""
+
+msgid "Scene changed · Sending the picture without live targets"
+msgstr ""
+
+msgid "Preparing feedback · Esc to cancel"
+msgstr ""
+
+msgid "Tap or circle to add a comment"
+msgstr ""
+
+msgid "Drag from the object to its destination"
+msgstr ""
+
+msgid "Draw the new silhouette"
+msgstr ""
+
+msgid "Mark what should stay unchanged"
+msgstr ""
+
+msgid "Type for the whole view · Click or circle to start a comment"
+msgstr ""
+
+msgid "Type a comment or click elsewhere to move the pin"
+msgstr ""
+
+msgid "Saved · Orbit or zoom to mark another angle"
+msgstr ""
+
+msgid "Saved · Mark an area or send the whole view"
+msgstr ""
+
+msgid "Using previous targets"
+msgstr ""
+
+msgid "⌘ Enter to send"
+msgstr ""
+
+msgid "Ctrl Enter to send"
+msgstr ""
+
+msgid "Could not capture this angle. Try again."
+msgstr ""
+
+msgid "Position in scene"
+msgstr ""
+
+msgid "Viewport feedback"
+msgstr ""
+
+msgid "View {number}"
+msgstr ""
 
 msgid "{status} · release {key}: finish · Esc: cancel"
 msgstr "{status} · გაუშვით {key}: დასრულება · Esc: გაუქმება"
@@ -20052,6 +20199,9 @@ msgstr "კონტექსტის ბიუჯეტში მოსათ�
 msgid "sketch detail shed; still over budget"
 msgstr "ესკიზის დეტალი შემცირდა; კვლავ ბიუჯეტს აჭარბებს"
 
+msgid "Could not attach viewport feedback."
+msgstr ""
+
 msgid "Remove a reference to make room for the sketch preview."
 msgstr "ესკიზის გადახედვისთვის ადგილის გასათავისუფლებლად მოაცილეთ რეფერენსი."
 
@@ -20082,83 +20232,56 @@ msgstr "3D სარკმელი გახსნილი არ არის
 msgid "the viewport could not be frozen"
 msgstr "სარკმლის გაყინვა ვერ მოხერხდა"
 
-msgid "Cannot sketch: {reason}"
-msgstr "ესკიზი შეუძლებელია: {reason}"
+msgid "Cannot open feedback: {reason}"
+msgstr ""
 
 msgid "Open a 3D viewport, then try again."
 msgstr ""
 
-msgid "Sketch Viewport"
-msgstr "ესკიზის სარკმელი"
-
-msgid "Draw what to build or circle what to change on the 3D view. The Agent minimizes and shows your typed instructions. Enter sends; Escape or Done opens the drawing preview"
-msgstr "დახატეთ, რა უნდა აეწყოს, ან შემოხაზეთ, რა უნდა შეიცვალოს 3D ხედზე. აგენტი იკეცება და აჩვენებს აკრეფილ მითითებებს. Enter აგზავნის; Escape ან მზადაა ხატვის გადახედვას ხსნის"
-
-msgid "Finish Sketch"
+msgid "Send this view to Mixie. Tap or circle a part to add a note"
 msgstr ""
 
-msgid "Finish sketching and show the drawing preview, keeping your instructions"
+msgid "Finish the current feedback or recording first"
 msgstr ""
 
-msgid "Undo Last Mark"
-msgstr "უკანასკნელი აღნიშვნის ქმედების გაუქმება"
+msgid "Send or remove the current feedback preview first"
+msgstr ""
 
-msgid "Remove the most recent mark"
-msgstr "ყველაზე ბოლო აღნიშვნის მოცილება"
+msgid "Remove an attachment to make room for feedback"
+msgstr ""
 
-msgid "Discard Sketch"
-msgstr "ესკიზის გაუქმება"
+msgid "Choose a single 3D viewport in this scene"
+msgstr ""
 
-msgid "Remove the unsent drawing and its preview from this message"
-msgstr "გაუგზავნელი ნახატისა და მისი გადახედვის მოცილება ამ შეტყობინებიდან"
+msgid "Could not capture feedback: {error}"
+msgstr ""
 
-msgid "Cleared {count} mark(s)"
-msgstr "გასუფთავებული აღნიშვნები: {count}"
+msgid "Feedback stopped: {error}"
+msgstr ""
 
-msgid "Mark the Viewport"
-msgstr "სარკმლის აღნიშვნა"
+msgid "Could not prepare feedback preview"
+msgstr ""
 
-msgid "Freeze the viewport and draw marks on it for the agent"
-msgstr "სარკმლის გაყინვა და აგენტისთვის აღნიშვნების დახატვა"
+msgid "Unlock the camera to navigate during feedback"
+msgstr ""
 
-msgid "No 3D viewport to mark"
-msgstr "აღსანიშნი 3D სარკმელი არ არის"
+msgid "Finishing handwriting"
+msgstr ""
 
-msgid "Could not freeze the viewport"
-msgstr "სარკმლის გაყინვა ვერ მოხერხდა"
+msgid "Send these notes before adding more"
+msgstr ""
 
-msgid "Could not start the mark overlay"
-msgstr "აღნიშვნის გადაფარვის დაწყება ვერ მოხერხდა"
+msgid "Edit viewport feedback"
+msgstr ""
 
-msgid "Mark removed"
-msgstr "აღნიშვნა მოიცილა"
+msgid "Finish speaking or writing first"
+msgstr ""
 
-msgid "Point to edit: your drawing shows where to make changes"
-msgstr "რედაქტირებაზე მითითება: ნახატი აჩვენებს, სად უნდა მოხდეს ცვლილებები"
+msgid "Point again to confirm the changed target"
+msgstr ""
 
-msgid "Draw to build: the agent will build what you drew"
-msgstr "დახატვა ასაწყობად: აგენტი ააწყობს იმას, რაც დახატეთ"
-
-msgid "Only {count} marks per message"
-msgstr "თითო შეტყობინებაზე მხოლოდ {count} აღნიშვნა"
-
-msgid "Viewport resized — could not re-freeze"
-msgstr "სარკმლის ზომა შეიცვალა — ხელახლა გაყინვა ვერ მოხერხდა"
-
-msgid "Viewport resized — frame re-captured"
-msgstr "სარკმლის ზომა შეიცვალა — კადრი ხელახლა დაიჭირა"
-
-msgid "Auto detect"
-msgstr "ავტომატური ამოცნობა"
-
-msgid "Automatically detect from your drawing whether to build a shape or edit the places you marked"
-msgstr "ნახატიდან ავტომატურად დგინდება, ფორმა უნდა აეწყოს თუ მონიშნული ადგილები უნდა დარედაქტირდეს"
-
-msgid "Build the shape you draw — for example, sketch a chair to create a chair"
-msgstr "იწყობა დახატული ფორმა — მაგალითად, სკამის ესკიზი სკამს ქმნის"
-
-msgid "Circle an object or draw an arrow to show where to make a change. Describe the change in chat"
-msgstr "შემოხაზეთ ობიექტი ან დახატეთ ისარი, სად უნდა მოხდეს ცვლილება. ცვლილება აღწერეთ ჩატში"
+msgid "Cancel feedback"
+msgstr ""
 
 msgid "Serial"
 msgstr "სერიული"
@@ -20181,9 +20304,6 @@ msgstr "ხედი კამერიდან"
 msgid "Camera baked at the moment this mark's frame was frozen"
 msgstr "კამერა გამოცხობილია იმ მომენტში, როცა ამ აღნიშვნის კადრი გაიყინა"
 
-msgid "Mark"
-msgstr "აღნიშვნა"
-
 msgid "The serialized mark — region, gesture and resolved objects"
 msgstr "სერიალიზებული აღნიშვნა — არე, ჟესტი და ამოცნობილი ობიექტები"
 
@@ -20201,24 +20321,6 @@ msgstr "გაყინული კადრი"
 
 msgid "bpy.data.images name of the still the marks were drawn on"
 msgstr "bpy.data.images სახელი იმ ფოტოსი, რომელზეც აღნიშვნები დაიხატა"
-
-msgid "Stylus Marking"
-msgstr "სტილუსით აღნიშვნა"
-
-msgid "Freeze the viewport and draw marks on it. The frozen frame is sent with your message, and each mark is resolved against the scene so the agent knows exactly what you pointed at"
-msgstr "სარკმლის გაყინვა და მასზე აღნიშვნების დახატვა. გაყინული კადრი იგზავნება შეტყობინებასთან ერთად და თითოეული აღნიშვნა სცენასთან იხსნება, რომ აგენტმა ზუსტად იცოდეს, რაზე მიუთითეთ"
-
-msgid "Resolving Mark"
-msgstr "აღნიშვნის ამოცნობა"
-
-msgid "True while a mark is being raycast against the scene"
-msgstr "ჭეშმარიტია, სანამ აღნიშვნა სცენაზე სხივით მოწმდება"
-
-msgid "Use Drawing To"
-msgstr "ნახატის გამოყენება ამისთვის"
-
-msgid "Draw to build creates the shape you sketch. Point to edit uses circles and arrows to show where your instructions apply"
-msgstr "დახატვა ასაწყობად ქმნის დახატულ ფორმას. რედაქტირებაზე მითითება წრეებითა და ისრებით აჩვენებს, სად ვრცელდება მითითებები"
 
 msgid "SyncImageJob"
 msgstr ""
@@ -21685,11 +21787,17 @@ msgstr "მალსახმობის ტექსტის გაგზა�
 msgid "Leave draft text, media, and viewport marks in the composer"
 msgstr ""
 
+msgid "Switch to Agent to send viewport feedback"
+msgstr ""
+
 msgid "Converting handwriting…"
 msgstr "ხელნაწერი კონვერტირდება…"
 
 msgid "Cannot send empty message"
 msgstr "ცარიელი შეტყობინების გაგზავნა შეუძლებელია"
+
+msgid "Could not prepare viewport feedback"
+msgstr ""
 
 msgid "Message too long: {count} chars (max {max})"
 msgstr "შეტყობინება ზედმეტად გრძელია: {count} სიმბოლო (მაქს. {max})"
@@ -21699,6 +21807,9 @@ msgstr "სერვერთან დაკავშირებული ა�
 
 msgid "WebSocket not ready — no connection ID"
 msgstr "WebSocket მზად არ არის — კავშირის ID არ არის"
+
+msgid "Feedback queued with its screenshot"
+msgstr ""
 
 msgid "Add a message to send while Mixie works"
 msgstr ""
@@ -26493,9 +26604,6 @@ msgstr "ხატვის დასაწყებად შრეების 
 msgid "Missing%s%s%s detected!"
 msgstr "აკლია%s%s%s!"
 
-msgid "Start or stop dictating into the sketch draft"
-msgstr "კარნახის დაწყება ან გაჩერება ესკიზის მონახაზში"
-
 msgid "Stop the running turn"
 msgstr "მიმდინარე სვლის გაჩერება"
 
@@ -26658,8 +26766,8 @@ msgstr "რიგის გახსნა"
 msgid "Select an item"
 msgstr ""
 
-msgid "Finish sketching or dictating before switching tabs"
-msgstr "ჩანართების გადართვამდე დაასრულეთ ესკიზი ან კარნახი"
+msgid "Finish feedback or dictation before switching tabs"
+msgstr ""
 
 msgid "Show the generation queue"
 msgstr "წარმოქმნის რიგის ჩვენება"
@@ -26760,15 +26868,6 @@ msgstr "წარმოქმნა (%d)"
 msgid "Queued (%d)"
 msgstr "რიგშია (%d)"
 
-msgid "Type instructions..."
-msgstr "აკრიფეთ მითითებები..."
-
-msgid "{} · Enter to send"
-msgstr "{} · Enter გაგზავნისთვის"
-
-msgid "Sketch · Enter to send"
-msgstr "ესკიზი · Enter გაგზავნისთვის"
-
 msgid "Who answers the agent and which model. Click to change"
 msgstr ""
 
@@ -26841,12 +26940,6 @@ msgstr "აღწერეთ სცენა აქ..."
 msgid "Mixie is working. Type here to steer it..."
 msgstr ""
 
-msgid "Draw or type instructions. Enter to send."
-msgstr "დახატეთ ან აკრიფეთ მითითებები. Enter გაგზავნისთვის."
-
-msgid "Sketch ready. Add instructions, then Send."
-msgstr "ესკიზი მზადაა. დაამატეთ მითითებები, შემდეგ გაგზავნეთ."
-
 msgid "AI model"
 msgstr "AI მოდელი"
 
@@ -26916,8 +27009,8 @@ msgstr "გაუსის სპლატის სამყაროს წა
 msgid "Generation queue"
 msgstr "წარმოქმნის რიგი"
 
-msgid "Finish sketching before switching tabs"
-msgstr "ჩანართების გადართვამდე დაასრულეთ ესკიზი"
+msgid "Finish feedback before switching tabs"
+msgstr ""
 
 msgid "Finish dictating before switching tabs"
 msgstr "ჩანართების გადართვამდე დაასრულეთ კარნახი"
@@ -26946,17 +27039,8 @@ msgstr ""
 msgid "Attach files or a folder the agent can use as context"
 msgstr ""
 
-msgid "Finish drawing and show the sketch preview in chat (Esc). Add instructions, then Send"
-msgstr "დაასრულეთ ხატვა და აჩვენეთ ესკიზის გადახედვა ჩატში (Esc). დაამატეთ მითითებები, შემდეგ გაგზავნეთ"
-
-msgid "Draw what to build or circle what to change. Click Done to preview, then Send"
-msgstr "დახატეთ, რა უნდა აეწყოს, ან შემოხაზეთ, რა უნდა შეიცვალოს. გადახედვისთვის დააჭირეთ მზადაა, შემდეგ გაგზავნეთ"
-
-msgid "Draw to build creates the shape you sketch. Point to edit shows where to apply your chat instructions. Tab switches while drawing"
-msgstr "დახატვა ასაწყობად ქმნის დახატულ ფორმას. რედაქტირებაზე მითითება აჩვენებს, სად გამოიყენოს ჩატის მითითებები. Tab გადართავს ხატვისას"
-
-msgid "Discard the unsent drawing and its preview"
-msgstr "გაუგზავნელი ნახატისა და მისი გადახედვის გაუქმება"
+msgid "Send the current view or mark areas and send comments together"
+msgstr ""
 
 msgid "Stop dictating and insert the words (or release Option/Alt). Shift-click cancels"
 msgstr "შეაჩერეთ კარნახი და ჩასვით სიტყვები (ან გაუშვით Option/Alt). Shift-დაწკაპუნება აუქმებს"
@@ -27071,9 +27155,6 @@ msgstr "გაფართოება"
 
 msgid "Tab Locked"
 msgstr "ჩანართი ჩაკეტილია"
-
-msgid "Tabs stay on this one while sketching or dictating"
-msgstr "ჩანართები ამაზე რჩება ესკიზის ან კარნახის დროს"
 
 msgid "Set Agent Bubble Background Colour"
 msgstr "აგენტის ბუშტის ფონის ფერის დაყენება"

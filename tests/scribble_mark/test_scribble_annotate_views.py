@@ -140,26 +140,22 @@ def test_failed_annotation_never_presents_a_clean_frame_as_the_sketch(rig, monke
     assert len(rig.drafts) == 1
 
 
-def test_removing_a_preview_discards_only_its_view_and_resets_intent_when_empty(rig, monkeypatch):
-    from mixar.modules.scribble_mark.ui.operators import mark_draw_ops
-    wm = SimpleNamespace(mixar_mark_intent='POINT')
+def test_removing_a_preview_discards_only_its_view(rig, monkeypatch):
+    wm = SimpleNamespace()
     rig.drafts.extend([mark(3, VIEW_OLDER), mark(7, VIEW_CURRENT)])
     preview.sync(rig.scene)
 
-    def clear(scene, *, drafts_only, view, keep_view):
+    def clear(scene, *, drafts_only, view, keep_view=""):
         assert drafts_only and keep_view == ''
         rig.drafts[:] = [m for m in rig.drafts if m['view'] != view]
 
-    monkeypatch.setattr(mark_draw_ops, 'live_view_name', lambda: '')
     monkeypatch.setattr(preview.mark_store, 'clear', clear)
     monkeypatch.setattr(preview.mark_store, 'view_referenced',
                         lambda scene, view: any(m['view'] == view for m in rig.drafts))
     monkeypatch.setattr(preview.mark_store, 'has_drafts', lambda scene: bool(rig.drafts))
-    monkeypatch.setattr(preview.mark_store, 'refresh_reading', lambda *args: None)
     monkeypatch.setattr(preview.mark_store.overlay, 'tag_redraw', lambda: None)
     preview.discard_view(rig.scene, wm, VIEW_CURRENT)
     assert [a.scribble_view for a in rig.pending] == [VIEW_OLDER]
     assert FRAME_CURRENT not in rig.images and FRAME_OLDER in rig.images
-    assert wm.mixar_mark_intent == 'POINT'
     preview.discard_view(rig.scene, wm, VIEW_OLDER)
-    assert not rig.pending and not rig.drafts and wm.mixar_mark_intent == 'AUTO'
+    assert not rig.pending and not rig.drafts

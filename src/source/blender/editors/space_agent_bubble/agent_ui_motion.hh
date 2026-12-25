@@ -29,8 +29,6 @@ enum class AgentIslandControl {
   Handwriting,
   Upload,
   Scribble,
-  Reading,
-  Clear,
   Voice,
   Auto,
   Model,  /* The model chip (opens the model popup). */

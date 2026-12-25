@@ -317,6 +317,9 @@ msgstr "Đang Làm Việc"
 msgid "Idle"
 msgstr "Nhàn Rỗi"
 
+msgid "Feedback"
+msgstr ""
+
 msgid "Handwriting"
 msgstr "Chữ Viết Tay"
 
@@ -19995,32 +19998,176 @@ msgstr "Kết xuất thất bại"
 msgid "Render Scene to Moodboard"
 msgstr "Kết Xuất Cảnh vào Bảng Cảm Hứng"
 
-msgid "Draw a shape or circle what to change"
-msgstr "Vẽ hình hoặc khoanh tròn chỗ cần thay đổi"
+msgid "Marked area"
+msgstr ""
 
-msgid "Type instructions"
-msgstr "Nhập hướng dẫn"
+msgid "Move here"
+msgstr ""
 
-msgid "Enter: send"
-msgstr "Enter: gửi"
+msgid "New outline"
+msgstr ""
 
-msgid "Done / Esc: preview"
-msgstr "Xong / Esc: xem trước"
+msgid "Keep unchanged"
+msgstr ""
 
-msgid "Point to edit"
-msgstr "Chỉ chỗ cần sửa"
+msgid "{number}. {comment}"
+msgstr ""
 
-msgid "Tab: Draw to build"
-msgstr "Tab: Vẽ để dựng"
+msgid "Finish or discard viewport feedback in the original chat first."
+msgstr ""
 
-msgid "Ctrl/Cmd+Z: undo"
-msgstr "Ctrl/Cmd+Z: hoàn tác"
+msgid "Finish writing the note first."
+msgstr ""
 
-msgid "Draw to build"
-msgstr "Vẽ để dựng"
+msgid "Feedback is waiting for the current task."
+msgstr ""
 
-msgid "Tab: Point to edit"
-msgstr "Tab: Chỉ chỗ cần sửa"
+msgid "Could not prepare feedback. Free an attachment slot or retry."
+msgstr ""
+
+msgid "Drag to move the toolbar"
+msgstr ""
+
+msgid "Discard feedback"
+msgstr ""
+
+msgid "Stop dictation"
+msgstr ""
+
+msgid "Dictate a comment"
+msgstr ""
+
+msgid "Undo the last stroke"
+msgstr ""
+
+msgid "Undo the last mark"
+msgstr ""
+
+msgid "Mark an area"
+msgstr ""
+
+msgid "Draw new outline"
+msgstr ""
+
+msgid "Convert writing"
+msgstr ""
+
+msgid "Handwrite"
+msgstr ""
+
+msgid "Change target"
+msgstr ""
+
+msgid "Show current"
+msgstr ""
+
+msgid "Before"
+msgstr ""
+
+msgid "Adjust again"
+msgstr ""
+
+msgid "Clear previous targets"
+msgstr ""
+
+msgid "Mark"
+msgstr "Đánh Dấu"
+
+msgid "Keep"
+msgstr ""
+
+msgid "Outline"
+msgstr ""
+
+msgid "Comments ({count})"
+msgstr ""
+
+msgid "Comments"
+msgstr ""
+
+msgid "Send all"
+msgstr ""
+
+msgid "Whole view"
+msgstr ""
+
+msgid "Add a comment"
+msgstr ""
+
+msgid "Type a comment…"
+msgstr ""
+
+msgid "Comment {number}"
+msgstr ""
+
+msgid "Esc to cancel"
+msgstr ""
+
+msgid "Enter to save · Esc to cancel"
+msgstr ""
+
+msgid "Press Esc again to discard all feedback"
+msgstr ""
+
+msgid "Before · Select Show current to continue"
+msgstr ""
+
+msgid "Write in the box · Enter to convert · Esc to cancel"
+msgstr ""
+
+msgid "Point to the new target · Esc to cancel"
+msgstr ""
+
+msgid "Scene changed · Sending the picture without live targets"
+msgstr ""
+
+msgid "Preparing feedback · Esc to cancel"
+msgstr ""
+
+msgid "Tap or circle to add a comment"
+msgstr ""
+
+msgid "Drag from the object to its destination"
+msgstr ""
+
+msgid "Draw the new silhouette"
+msgstr ""
+
+msgid "Mark what should stay unchanged"
+msgstr ""
+
+msgid "Type for the whole view · Click or circle to start a comment"
+msgstr ""
+
+msgid "Type a comment or click elsewhere to move the pin"
+msgstr ""
+
+msgid "Saved · Orbit or zoom to mark another angle"
+msgstr ""
+
+msgid "Saved · Mark an area or send the whole view"
+msgstr ""
+
+msgid "Using previous targets"
+msgstr ""
+
+msgid "⌘ Enter to send"
+msgstr ""
+
+msgid "Ctrl Enter to send"
+msgstr ""
+
+msgid "Could not capture this angle. Try again."
+msgstr ""
+
+msgid "Position in scene"
+msgstr ""
+
+msgid "Viewport feedback"
+msgstr ""
+
+msgid "View {number}"
+msgstr ""
 
 msgid "{status} · release {key}: finish · Esc: cancel"
 msgstr "{status} · nhả {key}: hoàn tất · Esc: hủy"
@@ -20052,6 +20199,9 @@ msgstr "đã bỏ các nét phác thảo ngắn nhất cho vừa ngân sách ng�
 msgid "sketch detail shed; still over budget"
 msgstr "đã cắt giảm chi tiết phác thảo; vẫn vượt ngân sách"
 
+msgid "Could not attach viewport feedback."
+msgstr ""
+
 msgid "Remove a reference to make room for the sketch preview."
 msgstr "Hãy xóa một tham chiếu để có chỗ cho bản xem trước phác thảo."
 
@@ -20082,83 +20232,56 @@ msgstr "không có cổng nhìn 3D nào đang mở"
 msgid "the viewport could not be frozen"
 msgstr "không thể đóng băng cổng nhìn"
 
-msgid "Cannot sketch: {reason}"
-msgstr "Không thể phác thảo: {reason}"
+msgid "Cannot open feedback: {reason}"
+msgstr ""
 
 msgid "Open a 3D viewport, then try again."
 msgstr ""
 
-msgid "Sketch Viewport"
-msgstr "Phác Thảo trên Cổng Nhìn"
-
-msgid "Draw what to build or circle what to change on the 3D view. The Agent minimizes and shows your typed instructions. Enter sends; Escape or Done opens the drawing preview"
-msgstr "Vẽ thứ cần dựng hoặc khoanh tròn chỗ cần thay đổi trên góc nhìn 3D. Tác Nhân thu nhỏ lại và hiển thị hướng dẫn đã nhập. Enter để gửi; Escape hoặc Xong để mở bản xem trước hình vẽ"
-
-msgid "Finish Sketch"
+msgid "Send this view to Mixie. Tap or circle a part to add a note"
 msgstr ""
 
-msgid "Finish sketching and show the drawing preview, keeping your instructions"
+msgid "Finish the current feedback or recording first"
 msgstr ""
 
-msgid "Undo Last Mark"
-msgstr "Hoàn Tác Dấu Cuối"
+msgid "Send or remove the current feedback preview first"
+msgstr ""
 
-msgid "Remove the most recent mark"
-msgstr "Xóa dấu gần đây nhất"
+msgid "Remove an attachment to make room for feedback"
+msgstr ""
 
-msgid "Discard Sketch"
-msgstr "Hủy Bỏ Phác Thảo"
+msgid "Choose a single 3D viewport in this scene"
+msgstr ""
 
-msgid "Remove the unsent drawing and its preview from this message"
-msgstr "Xóa hình vẽ chưa gửi và bản xem trước của nó khỏi tin nhắn này"
+msgid "Could not capture feedback: {error}"
+msgstr ""
 
-msgid "Cleared {count} mark(s)"
-msgstr "Đã xóa {count} dấu"
+msgid "Feedback stopped: {error}"
+msgstr ""
 
-msgid "Mark the Viewport"
-msgstr "Đánh Dấu Cổng Nhìn"
+msgid "Could not prepare feedback preview"
+msgstr ""
 
-msgid "Freeze the viewport and draw marks on it for the agent"
-msgstr "Đóng băng cổng nhìn và vẽ dấu lên đó cho tác nhân"
+msgid "Unlock the camera to navigate during feedback"
+msgstr ""
 
-msgid "No 3D viewport to mark"
-msgstr "Không có cổng nhìn 3D để đánh dấu"
+msgid "Finishing handwriting"
+msgstr ""
 
-msgid "Could not freeze the viewport"
-msgstr "Không thể đóng băng cổng nhìn"
+msgid "Send these notes before adding more"
+msgstr ""
 
-msgid "Could not start the mark overlay"
-msgstr "Không thể khởi động lớp vẽ lồng đánh dấu"
+msgid "Edit viewport feedback"
+msgstr ""
 
-msgid "Mark removed"
-msgstr "Đã xóa dấu"
+msgid "Finish speaking or writing first"
+msgstr ""
 
-msgid "Point to edit: your drawing shows where to make changes"
-msgstr "Chỉ chỗ cần sửa: hình vẽ cho biết nơi cần thay đổi"
+msgid "Point again to confirm the changed target"
+msgstr ""
 
-msgid "Draw to build: the agent will build what you drew"
-msgstr "Vẽ để dựng: tác nhân sẽ dựng những gì bạn đã vẽ"
-
-msgid "Only {count} marks per message"
-msgstr "Chỉ được {count} dấu mỗi tin nhắn"
-
-msgid "Viewport resized — could not re-freeze"
-msgstr "Cổng nhìn đã đổi kích thước — không thể đóng băng lại"
-
-msgid "Viewport resized — frame re-captured"
-msgstr "Cổng nhìn đã đổi kích thước — đã chụp lại khung hình"
-
-msgid "Auto detect"
-msgstr "Tự động phát hiện"
-
-msgid "Automatically detect from your drawing whether to build a shape or edit the places you marked"
-msgstr "Tự động xác định từ hình vẽ nên dựng một hình hay sửa những chỗ đã đánh dấu"
-
-msgid "Build the shape you draw — for example, sketch a chair to create a chair"
-msgstr "Dựng hình được vẽ — ví dụ, phác thảo một chiếc ghế để tạo chiếc ghế"
-
-msgid "Circle an object or draw an arrow to show where to make a change. Describe the change in chat"
-msgstr "Khoanh tròn một đối tượng hoặc vẽ mũi tên để chỉ nơi cần thay đổi. Mô tả thay đổi trong khung trò chuyện"
+msgid "Cancel feedback"
+msgstr ""
 
 msgid "Serial"
 msgstr "Số Thứ Tự"
@@ -20181,9 +20304,6 @@ msgstr "Nhìn qua Máy Quay Phim"
 msgid "Camera baked at the moment this mark's frame was frozen"
 msgstr "Máy quay phim được ghi lại tại thời điểm khung hình của dấu này bị đóng băng"
 
-msgid "Mark"
-msgstr "Đánh Dấu"
-
 msgid "The serialized mark — region, gesture and resolved objects"
 msgstr "Dấu đã tuần tự hóa — vùng, cử chỉ và các đối tượng đã xác định"
 
@@ -20201,24 +20321,6 @@ msgstr "Khung Hình Đóng Băng"
 
 msgid "bpy.data.images name of the still the marks were drawn on"
 msgstr "Tên trong bpy.data.images của ảnh tĩnh mà các dấu được vẽ lên"
-
-msgid "Stylus Marking"
-msgstr "Đánh Dấu bằng Bút Cảm Ứng"
-
-msgid "Freeze the viewport and draw marks on it. The frozen frame is sent with your message, and each mark is resolved against the scene so the agent knows exactly what you pointed at"
-msgstr "Đóng băng cổng nhìn và vẽ dấu lên đó. Khung hình đóng băng được gửi kèm tin nhắn, và mỗi dấu được đối chiếu với cảnh để tác nhân biết chính xác bạn đã chỉ vào đâu"
-
-msgid "Resolving Mark"
-msgstr "Đang Xác Định Dấu"
-
-msgid "True while a mark is being raycast against the scene"
-msgstr "Đúng trong lúc đang dò tia một dấu vào cảnh"
-
-msgid "Use Drawing To"
-msgstr "Dùng Hình Vẽ Để"
-
-msgid "Draw to build creates the shape you sketch. Point to edit uses circles and arrows to show where your instructions apply"
-msgstr "Vẽ để dựng sẽ tạo hình được phác thảo. Chỉ chỗ cần sửa dùng vòng tròn và mũi tên để cho biết hướng dẫn áp dụng ở đâu"
 
 msgid "SyncImageJob"
 msgstr ""
@@ -21685,11 +21787,17 @@ msgstr "Gửi văn bản lối tắt trong khi vẫn giữ bản nháp trong ô 
 msgid "Leave draft text, media, and viewport marks in the composer"
 msgstr ""
 
+msgid "Switch to Agent to send viewport feedback"
+msgstr ""
+
 msgid "Converting handwriting…"
 msgstr "Đang chuyển đổi chữ viết tay…"
 
 msgid "Cannot send empty message"
 msgstr "Không thể gửi tin nhắn trống"
+
+msgid "Could not prepare viewport feedback"
+msgstr ""
 
 msgid "Message too long: {count} chars (max {max})"
 msgstr "Tin nhắn quá dài: {count} ký tự (tối đa {max})"
@@ -21699,6 +21807,9 @@ msgstr "Chưa kết nối tới máy chủ"
 
 msgid "WebSocket not ready — no connection ID"
 msgstr "WebSocket chưa sẵn sàng — không có ID kết nối"
+
+msgid "Feedback queued with its screenshot"
+msgstr ""
 
 msgid "Add a message to send while Mixie works"
 msgstr ""
@@ -26493,9 +26604,6 @@ msgstr "Thêm một Tầng Lớp Sơn trong bảng Tầng Lớp để bắt đ�
 msgid "Missing%s%s%s detected!"
 msgstr "Phát hiện thiếu%s%s%s!"
 
-msgid "Start or stop dictating into the sketch draft"
-msgstr "Bắt đầu hoặc dừng đọc chính tả vào bản nháp phác thảo"
-
 msgid "Stop the running turn"
 msgstr "Dừng lượt đang chạy"
 
@@ -26658,8 +26766,8 @@ msgstr "Mở Hàng Đợi"
 msgid "Select an item"
 msgstr ""
 
-msgid "Finish sketching or dictating before switching tabs"
-msgstr "Hãy hoàn tất phác thảo hoặc đọc chính tả trước khi chuyển thẻ"
+msgid "Finish feedback or dictation before switching tabs"
+msgstr ""
 
 msgid "Show the generation queue"
 msgstr "Hiển thị hàng đợi sinh tạo"
@@ -26760,15 +26868,6 @@ msgstr "Đang Sinh Tạo (%d)"
 msgid "Queued (%d)"
 msgstr "Đang Chờ (%d)"
 
-msgid "Type instructions..."
-msgstr "Nhập hướng dẫn..."
-
-msgid "{} · Enter to send"
-msgstr "{} · Enter để gửi"
-
-msgid "Sketch · Enter to send"
-msgstr "Phác Thảo · Enter để gửi"
-
 msgid "Who answers the agent and which model. Click to change"
 msgstr ""
 
@@ -26841,12 +26940,6 @@ msgstr "Mô tả cảnh của bạn tại đây..."
 msgid "Mixie is working. Type here to steer it..."
 msgstr ""
 
-msgid "Draw or type instructions. Enter to send."
-msgstr "Vẽ hoặc nhập hướng dẫn. Enter để gửi."
-
-msgid "Sketch ready. Add instructions, then Send."
-msgstr "Phác thảo đã sẵn sàng. Thêm hướng dẫn, rồi Gửi."
-
 msgid "AI model"
 msgstr "Mô hình AI"
 
@@ -26916,8 +27009,8 @@ msgstr "Sinh tạo thế giới Splat Gauss"
 msgid "Generation queue"
 msgstr "Hàng đợi sinh tạo"
 
-msgid "Finish sketching before switching tabs"
-msgstr "Hãy hoàn tất phác thảo trước khi chuyển thẻ"
+msgid "Finish feedback before switching tabs"
+msgstr ""
 
 msgid "Finish dictating before switching tabs"
 msgstr "Hãy hoàn tất đọc chính tả trước khi chuyển thẻ"
@@ -26946,17 +27039,8 @@ msgstr ""
 msgid "Attach files or a folder the agent can use as context"
 msgstr ""
 
-msgid "Finish drawing and show the sketch preview in chat (Esc). Add instructions, then Send"
-msgstr "Hoàn tất vẽ và hiển thị bản xem trước phác thảo trong cuộc trò chuyện (Esc). Thêm hướng dẫn, rồi Gửi"
-
-msgid "Draw what to build or circle what to change. Click Done to preview, then Send"
-msgstr "Vẽ thứ cần dựng hoặc khoanh tròn thứ cần thay đổi. Bấm Xong để xem trước, rồi Gửi"
-
-msgid "Draw to build creates the shape you sketch. Point to edit shows where to apply your chat instructions. Tab switches while drawing"
-msgstr "Vẽ để dựng sẽ tạo ra hình dạng bạn phác thảo. Chỉ để sửa cho biết nơi áp dụng hướng dẫn trong cuộc trò chuyện. Tab để chuyển đổi khi đang vẽ"
-
-msgid "Discard the unsent drawing and its preview"
-msgstr "Hủy bỏ bản vẽ chưa gửi và bản xem trước của nó"
+msgid "Send the current view or mark areas and send comments together"
+msgstr ""
 
 msgid "Stop dictating and insert the words (or release Option/Alt). Shift-click cancels"
 msgstr "Dừng đọc chính tả và chèn các từ (hoặc thả Option/Alt). Shift-bấm để hủy"
@@ -27071,9 +27155,6 @@ msgstr "Mở Rộng"
 
 msgid "Tab Locked"
 msgstr "Thẻ Bị Khóa"
-
-msgid "Tabs stay on this one while sketching or dictating"
-msgstr "Thẻ được giữ nguyên tại đây khi đang phác thảo hoặc đọc chính tả"
 
 msgid "Set Agent Bubble Background Colour"
 msgstr "Đặt Màu Nền Bong Bóng Tác Nhân"

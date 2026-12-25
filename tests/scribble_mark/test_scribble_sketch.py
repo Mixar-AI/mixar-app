@@ -400,65 +400,21 @@ class TestResolverStrokes:
         assert body.count("_with_strokes(") == 3
 
 
-class TestVisibleReading:
-    """The reading is a mode, and a mode the user cannot see or flip is the
-    failure ink tools hit first (arXiv:2607.21468)."""
+class TestFeedbackTools:
+    def test_tab_cycles_comments_and_never_flips_the_reading(self):
+        text = source(f"{MODULE}/ui/operators/feedback_ops.py")
+        assert "event.type == 'TAB'" in text
+        assert "(draft.active + 1) % len(draft.text)" in text
+        assert "mixar_mark_intent" not in text
 
-    def test_the_hint_names_both_readings_and_the_flip(self):
-        assert "Tab" in C.MARK_HINT_MARKED and "Draw to build" in C.MARK_HINT_MARKED
-        assert "Tab" in C.MARK_HINT_SKETCH and "Point to edit" in C.MARK_HINT_SKETCH
-        assert "Esc" in C.MARK_HINT_SKETCH and "Ctrl/Cmd+Z" in C.MARK_HINT_SKETCH
+    def test_legacy_reading_and_operators_are_retired(self):
+        assert 'mixar_mark_intent' not in source(f"{MODULE}/ui/properties/mark_props.py")
+        assert 'mixar.scribble_toggle' not in source(f"{MODULE}/ui/operators/mark_arm_ops.py")
+        assert 'mixar_mark_intent' not in source(f"{MODULE}/core/chat_bridge.py")
+        assert 'Draw to build' not in source(f"{MODULE}/core/feedback_controls.py")
 
-    def test_the_pill_reads_the_cached_reading_not_the_records(self):
-        text = source(f"{MODULE}/core/overlay.py")
-        body = text[text.index("def _hint_text"):text.index("def _draw_hint")]
-        assert "_reading" in body
-        assert "json" not in body and "mark_json" not in body
-
-    def test_tab_flips_the_reading_inside_the_freeze(self):
-        text = source(f"{MODULE}/ui/operators/mark_draw_ops.py")
-        assert '"TAB"' in text
-        assert "_flip_reading" in text
-
-    def test_the_reading_is_refreshed_wherever_the_drafts_change(self):
-        modal = source(f"{MODULE}/ui/operators/mark_draw_ops.py")
-        commit = modal[modal.index("def _commit("):modal.index("def _refreeze_if_resized")]
-        assert "refresh_reading" in commit
-        undo = modal[modal.index("def _undo_last"):modal.index("def _flip_reading")]
-        assert "refresh_reading" in undo
-        arm = source(f"{MODULE}/ui/operators/mark_arm_ops.py")
-        assert "refresh_reading" in arm
-
-    def test_the_override_is_drawn_beside_the_count_on_both_headers(self):
-        for rel in ("src/scripts/mixar/modules/agent_bubble/ui/header.py",):
-            assert '"mixar_mark_intent"' in source(rel), rel
-
-    def test_the_override_is_session_only_and_reset_when_the_ink_goes(self):
-        props = source(f"{MODULE}/ui/properties/mark_props.py")
-        block = props[props.index("mixar_mark_intent = EnumProperty"):]
-        assert "SKIP_SAVE" in block[:block.index("update=")]
-        assert 'wm.mixar_mark_intent = "AUTO"' in source(f"{MODULE}/core/chat_bridge.py")
-        assert 'wm.mixar_mark_intent = "AUTO"' in source(f"{MODULE}/ui/operators/mark_arm_ops.py")
-        assert 'wm.mixar_mark_intent = "AUTO"' in source(f"{MODULE}/ui/mark_lifecycle.py")
-
-    def test_the_send_honours_the_override_and_the_budget(self):
+    def test_the_send_separates_feedback_from_historical_payloads(self):
         text = source(f"{MODULE}/core/chat_bridge.py")
         body = text[text.index("def prepare_for_send"):text.index("def finish_send")]
-        assert "intent_override=mark_store.intent_override(wm)" in body
-        assert "payload_mod.serialize(context)" in body
-
-
-class TestCaps:
-    def test_a_drawing_fits_under_the_mark_cap(self):
-        """Eight was the cap that refused the second half of the sketch."""
-        assert C.MAX_MARKS_PER_TURN >= 24
-
-    def test_a_full_stroke_group_commits_instead_of_dropping_ink(self):
-        text = source(f"{MODULE}/ui/operators/mark_draw_ops.py")
-        body = text[text.index("def _begin_stroke"):text.index("def _extend_stroke")]
-        # Full group: commit what is there and keep drawing. An early return
-        # here is the bug — the later strokes of an unpaused sketch vanish.
-        assert "self._ink.full" in body
-        assert "self._commit(context, region)" in body
-        assert "self._ink.begin(point)" in body
-        assert "return" not in body.split("self._ink.full")[1].split("self._ink.begin")[0]
+        assert body.index("feedback_context.packet") < body.index("payload_mod.serialize")
+        assert "intent_override" not in body

@@ -269,5 +269,7 @@ def _record_history(bpy, params: dict, receipt: dict, scene=None) -> None:
                 request_id=str(params.get("operation_id") or ""),
             )
         )
+        from mixar.modules.scribble_mark.core import feedback_context
+        feedback_context.remember(scene, {"success": True, "created_objects": receipt["created_object_names"]})
     except Exception:
         logger.debug("agent_commit history record skipped", exc_info=True)

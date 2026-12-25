@@ -2,7 +2,7 @@
 #
 # SPDX-License-Identifier: GPL-3.0-or-later
 
-"""Sketch and Voice keep the island on its current tab.
+"""Feedback and Voice keep the island on its current tab.
 
 A disabled pill does not eat the click, and the strip lives in the HEADER,
 so a press with no button falls through to the window drag. The lock is a
@@ -72,5 +72,5 @@ def test_open_queue_respects_the_same_lock():
     assert "tabs_locked(C)" in block
     assert '"mixar.bubble_tab_locked"' in block
     assert '"wm.context_set_enum"' in block
-    assert '"mixar_mark_armed"' in DETAIL_CC
+    assert '"mixar_feedback_armed"' in DETAIL_CC
     assert '"mixie_chat_voice_listening"' in DETAIL_CC

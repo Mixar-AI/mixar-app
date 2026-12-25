@@ -317,6 +317,9 @@ msgstr "Työskentelee"
 msgid "Idle"
 msgstr "Jouten"
 
+msgid "Feedback"
+msgstr ""
+
 msgid "Handwriting"
 msgstr "Käsinkirjoitus"
 
@@ -19995,32 +19998,176 @@ msgstr "Renderöinti epäonnistui"
 msgid "Render Scene to Moodboard"
 msgstr "Renderöi kohtaus tunnelmatauluun"
 
-msgid "Draw a shape or circle what to change"
-msgstr "Piirrä muoto tai ympyröi muutettava kohta"
+msgid "Marked area"
+msgstr ""
 
-msgid "Type instructions"
-msgstr "Kirjoita ohjeet"
+msgid "Move here"
+msgstr ""
 
-msgid "Enter: send"
-msgstr "Enter: lähetä"
+msgid "New outline"
+msgstr ""
 
-msgid "Done / Esc: preview"
-msgstr "Valmis / Esc: esikatselu"
+msgid "Keep unchanged"
+msgstr ""
 
-msgid "Point to edit"
-msgstr "Osoita muokataksesi"
+msgid "{number}. {comment}"
+msgstr ""
 
-msgid "Tab: Draw to build"
-msgstr "Tab: piirrä rakentaaksesi"
+msgid "Finish or discard viewport feedback in the original chat first."
+msgstr ""
 
-msgid "Ctrl/Cmd+Z: undo"
-msgstr "Ctrl/Cmd+Z: kumoa"
+msgid "Finish writing the note first."
+msgstr ""
 
-msgid "Draw to build"
-msgstr "Piirrä rakentaaksesi"
+msgid "Feedback is waiting for the current task."
+msgstr ""
 
-msgid "Tab: Point to edit"
-msgstr "Tab: osoita muokataksesi"
+msgid "Could not prepare feedback. Free an attachment slot or retry."
+msgstr ""
+
+msgid "Drag to move the toolbar"
+msgstr ""
+
+msgid "Discard feedback"
+msgstr ""
+
+msgid "Stop dictation"
+msgstr ""
+
+msgid "Dictate a comment"
+msgstr ""
+
+msgid "Undo the last stroke"
+msgstr ""
+
+msgid "Undo the last mark"
+msgstr ""
+
+msgid "Mark an area"
+msgstr ""
+
+msgid "Draw new outline"
+msgstr ""
+
+msgid "Convert writing"
+msgstr ""
+
+msgid "Handwrite"
+msgstr ""
+
+msgid "Change target"
+msgstr ""
+
+msgid "Show current"
+msgstr ""
+
+msgid "Before"
+msgstr ""
+
+msgid "Adjust again"
+msgstr ""
+
+msgid "Clear previous targets"
+msgstr ""
+
+msgid "Mark"
+msgstr "Merkki"
+
+msgid "Keep"
+msgstr ""
+
+msgid "Outline"
+msgstr ""
+
+msgid "Comments ({count})"
+msgstr ""
+
+msgid "Comments"
+msgstr ""
+
+msgid "Send all"
+msgstr ""
+
+msgid "Whole view"
+msgstr ""
+
+msgid "Add a comment"
+msgstr ""
+
+msgid "Type a comment…"
+msgstr ""
+
+msgid "Comment {number}"
+msgstr ""
+
+msgid "Esc to cancel"
+msgstr ""
+
+msgid "Enter to save · Esc to cancel"
+msgstr ""
+
+msgid "Press Esc again to discard all feedback"
+msgstr ""
+
+msgid "Before · Select Show current to continue"
+msgstr ""
+
+msgid "Write in the box · Enter to convert · Esc to cancel"
+msgstr ""
+
+msgid "Point to the new target · Esc to cancel"
+msgstr ""
+
+msgid "Scene changed · Sending the picture without live targets"
+msgstr ""
+
+msgid "Preparing feedback · Esc to cancel"
+msgstr ""
+
+msgid "Tap or circle to add a comment"
+msgstr ""
+
+msgid "Drag from the object to its destination"
+msgstr ""
+
+msgid "Draw the new silhouette"
+msgstr ""
+
+msgid "Mark what should stay unchanged"
+msgstr ""
+
+msgid "Type for the whole view · Click or circle to start a comment"
+msgstr ""
+
+msgid "Type a comment or click elsewhere to move the pin"
+msgstr ""
+
+msgid "Saved · Orbit or zoom to mark another angle"
+msgstr ""
+
+msgid "Saved · Mark an area or send the whole view"
+msgstr ""
+
+msgid "Using previous targets"
+msgstr ""
+
+msgid "⌘ Enter to send"
+msgstr ""
+
+msgid "Ctrl Enter to send"
+msgstr ""
+
+msgid "Could not capture this angle. Try again."
+msgstr ""
+
+msgid "Position in scene"
+msgstr ""
+
+msgid "Viewport feedback"
+msgstr ""
+
+msgid "View {number}"
+msgstr ""
 
 msgid "{status} · release {key}: finish · Esc: cancel"
 msgstr "{status} · vapauta {key}: viimeistele · Esc: peru"
@@ -20052,6 +20199,9 @@ msgstr "lyhimmät luonnosvedot jätettiin pois, jotta ne mahtuvat kontekstin bud
 msgid "sketch detail shed; still over budget"
 msgstr "luonnoksen yksityiskohtia karsittiin; yhä yli budjetin"
 
+msgid "Could not attach viewport feedback."
+msgstr ""
+
 msgid "Remove a reference to make room for the sketch preview."
 msgstr "Poista referenssi, jotta luonnoksen esikatselulle jää tilaa."
 
@@ -20082,83 +20232,56 @@ msgstr "3D-näkymää ei ole auki"
 msgid "the viewport could not be frozen"
 msgstr "näkymää ei voitu jäädyttää"
 
-msgid "Cannot sketch: {reason}"
-msgstr "Luonnosta ei voi tehdä: {reason}"
+msgid "Cannot open feedback: {reason}"
+msgstr ""
 
 msgid "Open a 3D viewport, then try again."
 msgstr ""
 
-msgid "Sketch Viewport"
-msgstr "Luonnosnäkymä"
-
-msgid "Draw what to build or circle what to change on the 3D view. The Agent minimizes and shows your typed instructions. Enter sends; Escape or Done opens the drawing preview"
-msgstr "Piirrä rakennettava tai ympyröi muutettava 3D-näkymässä. Agentti pienenee ja näyttää kirjoittamasi ohjeet. Enter lähettää; Escape tai Valmis avaa piirroksen esikatselun"
-
-msgid "Finish Sketch"
+msgid "Send this view to Mixie. Tap or circle a part to add a note"
 msgstr ""
 
-msgid "Finish sketching and show the drawing preview, keeping your instructions"
+msgid "Finish the current feedback or recording first"
 msgstr ""
 
-msgid "Undo Last Mark"
-msgstr "Kumoa viimeisin merkki"
+msgid "Send or remove the current feedback preview first"
+msgstr ""
 
-msgid "Remove the most recent mark"
-msgstr "Poistaa viimeisimmän merkin"
+msgid "Remove an attachment to make room for feedback"
+msgstr ""
 
-msgid "Discard Sketch"
-msgstr "Hylkää luonnos"
+msgid "Choose a single 3D viewport in this scene"
+msgstr ""
 
-msgid "Remove the unsent drawing and its preview from this message"
-msgstr "Poistaa lähettämättömän piirroksen ja sen esikatselun tästä viestistä"
+msgid "Could not capture feedback: {error}"
+msgstr ""
 
-msgid "Cleared {count} mark(s)"
-msgstr "Tyhjennettiin {count} merkkiä"
+msgid "Feedback stopped: {error}"
+msgstr ""
 
-msgid "Mark the Viewport"
-msgstr "Merkitse näkymä"
+msgid "Could not prepare feedback preview"
+msgstr ""
 
-msgid "Freeze the viewport and draw marks on it for the agent"
-msgstr "Jäädyttää näkymän ja piirtää siihen merkkejä agenttia varten"
+msgid "Unlock the camera to navigate during feedback"
+msgstr ""
 
-msgid "No 3D viewport to mark"
-msgstr "Ei 3D-näkymää merkittäväksi"
+msgid "Finishing handwriting"
+msgstr ""
 
-msgid "Could not freeze the viewport"
-msgstr "Näkymää ei voitu jäädyttää"
+msgid "Send these notes before adding more"
+msgstr ""
 
-msgid "Could not start the mark overlay"
-msgstr "Merkkien peitettä ei voitu käynnistää"
+msgid "Edit viewport feedback"
+msgstr ""
 
-msgid "Mark removed"
-msgstr "Merkki poistettiin"
+msgid "Finish speaking or writing first"
+msgstr ""
 
-msgid "Point to edit: your drawing shows where to make changes"
-msgstr "Osoita muokataksesi: piirros näyttää, missä muutokset tehdään"
+msgid "Point again to confirm the changed target"
+msgstr ""
 
-msgid "Draw to build: the agent will build what you drew"
-msgstr "Piirrä rakentaaksesi: agentti rakentaa sen, mitä piirsit"
-
-msgid "Only {count} marks per message"
-msgstr "Vain {count} merkkiä viestiä kohden"
-
-msgid "Viewport resized — could not re-freeze"
-msgstr "Näkymän kokoa muutettiin — jäädytystä ei voitu uusia"
-
-msgid "Viewport resized — frame re-captured"
-msgstr "Näkymän kokoa muutettiin — kehys kaapattiin uudelleen"
-
-msgid "Auto detect"
-msgstr "Tunnista automaattisesti"
-
-msgid "Automatically detect from your drawing whether to build a shape or edit the places you marked"
-msgstr "Tunnistaa piirroksesta automaattisesti, rakennetaanko muoto vai muokataanko merkittyjä kohtia"
-
-msgid "Build the shape you draw — for example, sketch a chair to create a chair"
-msgstr "Rakentaa piirtämäsi muodon — luonnostele esimerkiksi tuoli luodaksesi tuolin"
-
-msgid "Circle an object or draw an arrow to show where to make a change. Describe the change in chat"
-msgstr "Ympyröi objekti tai piirrä nuoli näyttääksesi, missä muutos tehdään. Kuvaa muutos keskustelussa"
+msgid "Cancel feedback"
+msgstr ""
 
 msgid "Serial"
 msgstr "Sarja"
@@ -20181,9 +20304,6 @@ msgstr "Näytä kamera"
 msgid "Camera baked at the moment this mark's frame was frozen"
 msgstr "Kamera, joka paistettiin sillä hetkellä, kun tämän merkin kehys jäädytettiin"
 
-msgid "Mark"
-msgstr "Merkki"
-
 msgid "The serialized mark — region, gesture and resolved objects"
 msgstr "Sarjoitettu merkki — alue, ele ja ratkaistut objektit"
 
@@ -20201,24 +20321,6 @@ msgstr "Jäädytetty kehys"
 
 msgid "bpy.data.images name of the still the marks were drawn on"
 msgstr "bpy.data.images-nimi still-kuvalle, jolle merkit piirrettiin"
-
-msgid "Stylus Marking"
-msgstr "Kynällä merkitseminen"
-
-msgid "Freeze the viewport and draw marks on it. The frozen frame is sent with your message, and each mark is resolved against the scene so the agent knows exactly what you pointed at"
-msgstr "Jäädyttää näkymän ja piirtää siihen merkkejä. Jäädytetty kehys lähetetään viestin mukana, ja jokainen merkki ratkaistaan kohtausta vasten, jotta agentti tietää tarkalleen, mihin osoitit"
-
-msgid "Resolving Mark"
-msgstr "Ratkaistaan merkkiä"
-
-msgid "True while a mark is being raycast against the scene"
-msgstr "Tosi, kun merkkiä säteilytetään kohtausta vasten"
-
-msgid "Use Drawing To"
-msgstr "Piirroksen käyttö"
-
-msgid "Draw to build creates the shape you sketch. Point to edit uses circles and arrows to show where your instructions apply"
-msgstr "Piirrä rakentaaksesi luo luonnostelemasi muodon. Osoita muokataksesi käyttää ympyröitä ja nuolia näyttämään, mihin ohjeet kohdistuvat"
 
 msgid "SyncImageJob"
 msgstr ""
@@ -21685,11 +21787,17 @@ msgstr "Lähettää pikatekstin ja säilyttää pääkirjoittimen luonnoksen"
 msgid "Leave draft text, media, and viewport marks in the composer"
 msgstr ""
 
+msgid "Switch to Agent to send viewport feedback"
+msgstr ""
+
 msgid "Converting handwriting…"
 msgstr "Muunnetaan käsinkirjoitusta…"
 
 msgid "Cannot send empty message"
 msgstr "Tyhjää viestiä ei voi lähettää"
+
+msgid "Could not prepare viewport feedback"
+msgstr ""
 
 msgid "Message too long: {count} chars (max {max})"
 msgstr "Viesti on liian pitkä: {count} merkkiä (enintään {max})"
@@ -21699,6 +21807,9 @@ msgstr "Ei yhteyttä palvelimeen"
 
 msgid "WebSocket not ready — no connection ID"
 msgstr "WebSocket ei ole valmis — ei yhteystunnusta"
+
+msgid "Feedback queued with its screenshot"
+msgstr ""
 
 msgid "Add a message to send while Mixie works"
 msgstr ""
@@ -26493,9 +26604,6 @@ msgstr "Lisää maalaustaso Tasot-paneelissa aloittaaksesi maalaamisen"
 msgid "Missing%s%s%s detected!"
 msgstr "Puuttuva%s%s%s havaittu!"
 
-msgid "Start or stop dictating into the sketch draft"
-msgstr "Aloita tai lopeta sanelu luonnokseen"
-
 msgid "Stop the running turn"
 msgstr "Pysäytä käynnissä oleva vuoro"
 
@@ -26658,8 +26766,8 @@ msgstr "Avaa jono"
 msgid "Select an item"
 msgstr ""
 
-msgid "Finish sketching or dictating before switching tabs"
-msgstr "Viimeistele luonnos tai sanelu ennen välilehden vaihtoa"
+msgid "Finish feedback or dictation before switching tabs"
+msgstr ""
 
 msgid "Show the generation queue"
 msgstr "Näytä luontijono"
@@ -26760,15 +26868,6 @@ msgstr "Luodaan (%d)"
 msgid "Queued (%d)"
 msgstr "Jonossa (%d)"
 
-msgid "Type instructions..."
-msgstr "Kirjoita ohjeet..."
-
-msgid "{} · Enter to send"
-msgstr "{} · Enter lähettää"
-
-msgid "Sketch · Enter to send"
-msgstr "Luonnos · Enter lähettää"
-
 msgid "Who answers the agent and which model. Click to change"
 msgstr ""
 
@@ -26841,12 +26940,6 @@ msgstr "Kuvaile kohtauksesi tähän..."
 msgid "Mixie is working. Type here to steer it..."
 msgstr ""
 
-msgid "Draw or type instructions. Enter to send."
-msgstr "Piirrä tai kirjoita ohjeet. Enter lähettää."
-
-msgid "Sketch ready. Add instructions, then Send."
-msgstr "Luonnos on valmis. Lisää ohjeet ja paina Lähetä."
-
 msgid "AI model"
 msgstr "Tekoälymalli"
 
@@ -26916,8 +27009,8 @@ msgstr "Gauss-splat-maailman luonti"
 msgid "Generation queue"
 msgstr "Luontijono"
 
-msgid "Finish sketching before switching tabs"
-msgstr "Viimeistele luonnos ennen välilehden vaihtoa"
+msgid "Finish feedback before switching tabs"
+msgstr ""
 
 msgid "Finish dictating before switching tabs"
 msgstr "Viimeistele sanelu ennen välilehden vaihtoa"
@@ -26946,17 +27039,8 @@ msgstr ""
 msgid "Attach files or a folder the agent can use as context"
 msgstr ""
 
-msgid "Finish drawing and show the sketch preview in chat (Esc). Add instructions, then Send"
-msgstr "Viimeistele piirros ja näytä luonnoksen esikatselu chatissa (Esc). Lisää ohjeet ja paina Lähetä"
-
-msgid "Draw what to build or circle what to change. Click Done to preview, then Send"
-msgstr "Piirrä, mitä rakennetaan, tai ympyröi, mitä muutetaan. Napsauta Valmis esikatsellaksesi ja paina Lähetä"
-
-msgid "Draw to build creates the shape you sketch. Point to edit shows where to apply your chat instructions. Tab switches while drawing"
-msgstr "Piirrä rakentaaksesi luo hahmottelemasi muodon. Osoita muokataksesi näyttää, mihin chat-ohjeet kohdistuvat. Tab vaihtaa piirtäessä"
-
-msgid "Discard the unsent drawing and its preview"
-msgstr "Hylkää lähettämätön piirros ja sen esikatselu"
+msgid "Send the current view or mark areas and send comments together"
+msgstr ""
 
 msgid "Stop dictating and insert the words (or release Option/Alt). Shift-click cancels"
 msgstr "Lopeta sanelu ja lisää sanat (tai vapauta Option/Alt). Shift-napsautus peruu"
@@ -27071,9 +27155,6 @@ msgstr "Laajenna"
 
 msgid "Tab Locked"
 msgstr "Välilehti lukittu"
-
-msgid "Tabs stay on this one while sketching or dictating"
-msgstr "Välilehdet pysyvät tässä luonnosteltaessa tai saneltaessa"
 
 msgid "Set Agent Bubble Background Colour"
 msgstr "Aseta Agenttikuplan taustaväri"

@@ -45,9 +45,9 @@ _keymap_items: list = []
 
 
 def _tabs_locked(wm) -> bool:
-    """Sketch and Voice own the tab strip while they run (the island paints
+    """Feedback and Voice own the tab strip while they run (the island paints
     its other tabs as ``mixar.bubble_tab_locked``)."""
-    return bool(getattr(wm, "mixar_mark_armed", False)
+    return bool(getattr(wm, "mixar_feedback_armed", False)
                 or getattr(wm, "mixie_chat_voice_listening", False))
 
 
