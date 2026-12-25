@@ -16,6 +16,7 @@
 
 #include "BLI_listbase.hh"
 #include "BLI_utildefines.hh"
+#include "BLI_vector.hh"
 
 #include "BLI_ghash.hh"
 
@@ -32,11 +33,46 @@ namespace blender {
 
 static wmMsgTypeInfo wm_msg_types[WM_MSG_TYPE_NUM] = {{{nullptr}}};
 
-/* Mixar (mixar-backend#2132): how many subscribers were freed and how many buses were destroyed
- * so far. #WM_msgbus_handle compares them around every notify callback to learn that the callback
- * freed what the loop is standing on. Main thread only, like the bus itself. */
-static uint64_t g_subscriber_removals = 0;
+/**
+ * Mixar (mixar-backend#2132): what a running #WM_msgbus_handle works on. Its callbacks may free
+ * any subscriber, and the allocator may give the block to the next one that subscribes, so an
+ * address alone does not tell the two apart. Whatever frees a subscriber clears it here first: an
+ * entry that is still set is the subscriber that was recorded. Main thread only, like the bus.
+ */
+struct MsgBusDispatch {
+  struct Subscriber {
+    /** Lives as long as `msg_lnk` does. */
+    wmMsgSubscribeKey *key;
+    wmMsgSubscribeValueLink *msg_lnk;
+  };
+  /** Everyone who was subscribed when the call started, in the order they are notified. */
+  Vector<Subscriber> subscribers;
+  /** Who was subscribed by the callback that is running. */
+  Vector<wmMsgSubscribeValueLink *> added;
+  /** The call this one runs in: resizing a window from a callback dispatches again. */
+  MsgBusDispatch *outer = nullptr;
+};
+static MsgBusDispatch *g_dispatch = nullptr;
+
+/* Mixar: how many buses were destroyed so far, to learn that a callback destroyed this one. */
 static uint64_t g_msgbus_destroys = 0;
+
+/** Mixar: call before freeing a subscriber. */
+static void wm_msgbus_dispatch_forget(const wmMsgSubscribeValueLink *msg_lnk)
+{
+  for (MsgBusDispatch *dispatch = g_dispatch; dispatch; dispatch = dispatch->outer) {
+    for (MsgBusDispatch::Subscriber &subscriber : dispatch->subscribers) {
+      if (subscriber.msg_lnk == msg_lnk) {
+        subscriber.msg_lnk = nullptr;
+      }
+    }
+    for (wmMsgSubscribeValueLink *&added : dispatch->added) {
+      if (added == msg_lnk) {
+        added = nullptr;
+      }
+    }
+  }
+}
 
 using wmMsgTypeInitFn = void (*)(wmMsgTypeInfo *);
 
@@ -87,15 +123,12 @@ void WM_msgbus_clear_by_owner(wmMsgBus *mbus, void *owner)
     {
       msg_lnk_next = msg_lnk->next;
       if (msg_lnk->params.owner == owner) {
-        if (msg_lnk->params.tag) {
-          mbus->messages_tag_count -= 1;
-        }
         if (msg_lnk->params.free_data) {
           msg_lnk->params.free_data(msg_key, &msg_lnk->params);
         }
         BLI_remlink(&msg_key->values, msg_lnk);
+        wm_msgbus_dispatch_forget(msg_lnk);
         MEM_delete(msg_lnk);
-        g_subscriber_removals++;
       }
     }
 
@@ -121,22 +154,6 @@ void WM_msg_dump(wmMsgBus *mbus, const char *info_str)
   printf("<<<< %s\n", info_str);
 }
 
-/**
- * Mixar: whether \a msg_lnk_test is still a subscriber of \a mbus. Compares addresses only, the
- * link itself may be freed memory.
- */
-static bool wm_msgbus_has_value(const wmMsgBus *mbus, const wmMsgSubscribeValueLink *msg_lnk_test)
-{
-  for (const wmMsgSubscribeKey &key : mbus->messages) {
-    for (const wmMsgSubscribeValueLink &msg_lnk : key.values) {
-      if (&msg_lnk == msg_lnk_test) {
-        return true;
-      }
-    }
-  }
-  return false;
-}
-
 void WM_msgbus_handle(wmMsgBus *mbus, bContext *C)
 {
   if (mbus->messages_tag_count == 0) {
@@ -151,43 +168,45 @@ void WM_msgbus_handle(wmMsgBus *mbus, bContext *C)
   /* Mixar (mixar-backend#2132): a notify callback may remove subscribers, its own included
    * (`bpy.msgbus.clear_by_owner` from a Python callback, an ID or a region freed by it), or load
    * a file, which destroys the whole bus. Upstream then kept using the freed link: it cleared its
-   * tag and read its `next`, which the allocator had already overwritten on macOS. Nothing the
-   * loop holds is trusted after a callback that removed something: the scan starts again from
-   * the first key, where the links already notified are no longer tagged. */
+   * tag and read its `next`, which the allocator had already overwritten on macOS.
+   *
+   * So go once through those who are subscribed now, and skip the ones removed on the way. Who
+   * subscribes during the call is not among them, or a callback that subscribes again and then
+   * writes the property it watches would be notified for ever. */
   const uint64_t destroys = g_msgbus_destroys;
-  wmMsgSubscribeKey *key = mbus->messages.first();
-  while (key) {
-    bool restart = false;
-    for (wmMsgSubscribeValueLink *msg_lnk = key->values.first(); msg_lnk; msg_lnk = msg_lnk->next)
-    {
-      if (!msg_lnk->params.tag) {
-        continue;
-      }
-      const uint64_t removals = g_subscriber_removals;
-      msg_lnk->params.notify(C, key, &msg_lnk->params);
-
-      if (destroys != g_msgbus_destroys) {
-        /* The bus is gone with all its subscribers (`mbus` is freed), nothing is left to do. */
-        return;
-      }
-      if (removals == g_subscriber_removals) {
-        msg_lnk->params.tag = false;
-        mbus->messages_tag_count -= 1;
-        continue;
-      }
-
-      /* `msg_lnk` and `key` may be freed. A subscriber that is still there has been notified:
-       * drop its tag as above, so a callback that removes others every time is not run again. */
-      if (wm_msgbus_has_value(mbus, msg_lnk) && msg_lnk->params.tag) {
-        msg_lnk->params.tag = false;
-        mbus->messages_tag_count -= 1;
-      }
-      restart = true;
-      break;
+  MsgBusDispatch dispatch;
+  for (wmMsgSubscribeKey &key : mbus->messages) {
+    for (wmMsgSubscribeValueLink &msg_lnk : key.values) {
+      dispatch.subscribers.append({&key, &msg_lnk});
     }
-    key = restart ? mbus->messages.first() : key->next;
   }
-  BLI_assert(mbus->messages_tag_count == 0);
+  dispatch.outer = g_dispatch;
+  g_dispatch = &dispatch;
+
+  for (MsgBusDispatch::Subscriber &subscriber : dispatch.subscribers) {
+    if (subscriber.msg_lnk == nullptr || !subscriber.msg_lnk->params.tag) {
+      continue;
+    }
+    subscriber.msg_lnk->params.notify(C, subscriber.key, &subscriber.msg_lnk->params);
+
+    if (destroys != g_msgbus_destroys) {
+      /* The bus is gone with all its subscribers (`mbus` is freed), nothing is left to do. */
+      g_dispatch = dispatch.outer;
+      return;
+    }
+    /* What a callback writes itself does not come back to it: upstream clears the tag after the
+     * callback, not before. Same for who it subscribed, which may be itself again. */
+    dispatch.added.append(subscriber.msg_lnk);
+    for (wmMsgSubscribeValueLink *msg_lnk : dispatch.added) {
+      if (msg_lnk) {
+        msg_lnk->params.tag = false;
+      }
+    }
+    dispatch.added.clear();
+  }
+  g_dispatch = dispatch.outer;
+  /* Who was notified before a later callback wrote is still tagged and hears of that write with
+   * the next call that has something to do, as in upstream. */
   mbus->messages_tag_count = 0;
 }
 
@@ -222,6 +241,9 @@ wmMsgSubscribeKey *WM_msg_subscribe_with_key(wmMsgBus *mbus,
   wmMsgSubscribeValueLink *msg_lnk = MEM_new_uninitialized<wmMsgSubscribeValueLink>(__func__);
   msg_lnk->params = *msg_val_params;
   BLI_addtail(&key->values, msg_lnk);
+  if (g_dispatch) { /* Mixar. */
+    g_dispatch->added.append(msg_lnk);
+  }
   return key;
 }
 
@@ -237,10 +259,11 @@ void WM_msg_publish_with_key(wmMsgBus *mbus, wmMsgSubscribeKey *msg_key)
       msg_lnk.params.notify(nullptr, msg_key, &msg_lnk.params);
     }
     else {
-      if (msg_lnk.params.tag == false) {
-        msg_lnk.params.tag = true;
-        mbus->messages_tag_count += 1;
-      }
+      /* Mixar: count who is tagged already too (see the end of #WM_msgbus_handle). Upstream does
+       * not, so with nobody else to notify the dispatch was skipped and they never heard of it. The
+       * count only says that something was published, it is not lowered with the tags. */
+      msg_lnk.params.tag = true;
+      mbus->messages_tag_count += 1;
     }
   }
 }
@@ -279,8 +302,8 @@ void wm_msg_subscribe_value_free(wmMsgSubscribeKey *msg_key, wmMsgSubscribeValue
     msg_lnk->params.free_data(msg_key, &msg_lnk->params);
   }
   BLI_remlink(&msg_key->values, msg_lnk);
+  wm_msgbus_dispatch_forget(msg_lnk);
   MEM_delete(msg_lnk);
-  g_subscriber_removals++;
 }
 
 /** \} */
