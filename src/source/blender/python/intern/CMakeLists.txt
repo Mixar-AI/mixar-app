@@ -34,6 +34,7 @@ set(SRC
   bpy_audaspace.cc
   bpy_mixar_capture.cc
   bpy_mixar_snapshot.cc
+  bpy_mixar_inspection.cc
   bpy_mixar_stall_watchdog.cc
   bpy_rna_node_liveness.cc
   bpy_capi_utils.cc

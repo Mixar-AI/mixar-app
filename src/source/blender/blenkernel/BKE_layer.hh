@@ -35,6 +35,30 @@ struct Scene;
 struct View3D;
 struct ViewLayer;
 
+/* The modal inspection worker consumes layers synchronized before dispatch.
+ * Never suppress sync on the UI thread or in a different Main. */
+class ScopedInspectionRender {
+  inline static thread_local const Main *owner_ = nullptr;
+  const Main *previous_;
+
+ public:
+  explicit ScopedInspectionRender(const Main *owner) : previous_(owner_)
+  {
+    owner_ = owner;
+  }
+  ~ScopedInspectionRender()
+  {
+    owner_ = previous_;
+  }
+  ScopedInspectionRender(const ScopedInspectionRender &) = delete;
+  ScopedInspectionRender &operator=(const ScopedInspectionRender &) = delete;
+
+  static bool owns(const Main *main)
+  {
+    return owner_ && owner_ == main;
+  }
+};
+
 enum eObject_Flag : short;
 enum ObjectType : short;
 
@@ -45,6 +69,8 @@ enum eViewLayerCopyMethod {
 };
 
 struct ViewLayerRuntime {
+  /* A dispatched inspection and its evaluated copies retain the captured bases. */
+  bool inspection_frozen = false;
   Vector<Base *> object_bases_array;
   /* MIXAR sparse evaluation begin. Track resync even if another consumer already
    * repopulated the array. The owning view-layer runtime has the same lifetime. */

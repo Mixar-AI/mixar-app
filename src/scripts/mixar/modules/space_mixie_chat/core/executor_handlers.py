@@ -22,6 +22,7 @@ class HandlerCleanupMixin:
     _HANDLER_NAMES = (
         "depsgraph_update_post",
         "depsgraph_update_pre",
+        "exit_pre",
         "frame_change_post",
         "frame_change_pre",
         "load_factory_preferences_post",
@@ -84,6 +85,7 @@ class HandlerCleanupMixin:
             # a sandboxed script, so a missing entry here strips them for the
             # rest of the session.
             "space_mixie_chat.core.preview_render": {
+                "exit_pre": "_before_exit",
                 "render_complete": "_complete", "render_cancel": "_cancelled",
                 "depsgraph_update_post": "_changed", "load_pre": "_before_load",
                 "undo_pre": "_before_undo", "redo_pre": "_before_undo",

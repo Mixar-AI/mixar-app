@@ -107,23 +107,29 @@ def test_unreported_object_and_mixed_waves_are_broad():
         assert live.note(scene, wave) and live.broad
 
 
-@pytest.mark.parametrize("kind", ["OBJECT", "SCENE"])
-def test_preview_revision_avoids_native_iterator_on_click_and_move(kind, monkeypatch):
-    from mixar.modules.space_mixie_chat.core import preview_render
+@pytest.mark.parametrize("changed", [True, False])
+def test_preview_revision_avoids_native_iterator_on_click_and_move(changed, monkeypatch):
+    from mixar.modules.space_mixie_chat.core import inspection_capture, preview_render
 
     class Graph:
         mode = "VIEWPORT"
-
-        def id_type_updated(self, tag):
-            return tag == kind
 
         @property
         def updates(self):
             pytest.fail("Even bool(updates) searches up to every ID in the graph")
 
+    asked = []
+
+    def native(what, _arg, graph):
+        asked.append((what, graph))
+        return changed
+
+    graph = Graph()
+    monkeypatch.setattr(inspection_capture, "_native", lambda: native)
     monkeypatch.setattr(preview_render, "_revision", 0)
-    preview_render._changed(None, Graph())
-    assert preview_render._revision == 1
+    preview_render._changed(None, graph)
+    assert asked == [("changed", graph)]
+    assert preview_render._revision == int(changed)
 
 
 def test_selection_does_not_hide_a_frame_change():

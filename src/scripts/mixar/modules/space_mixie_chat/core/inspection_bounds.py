@@ -1,230 +1,284 @@
 # SPDX-FileCopyrightText: 2026 Adeveda Enterprises Private Limited
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Geometry-only inspection framing and focus helpers (no render jobs)."""
-import bpy
-from mathutils import Vector
+"""Detached geometry for one inspection. No Blender state may cross into this module."""
+
+import numpy as np
+
+MESH, GEOMETRY, HELPER, HIDDEN = 1, 2, 4, 8
 
 
-def _corners(obj, instances=None):
-    if instances and obj in instances:
-        return instances[obj]
-    return [obj.matrix_world @ Vector(c) for c in obj.bound_box]
+def transform(matrix, points):
+    """Match Matrix @ Vector including the rounding of each product."""
+    result = (matrix[..., 0, None, :3] * points[..., :1]).astype(np.float64)
+    for axis in (1, 2):
+        result += matrix[..., axis, None, :3] * points[..., axis:axis+1]
+    return (result + matrix[..., 3, None, :3]).astype(np.float32)
 
 
-def _instance_corners(context, scene):
-    """One evaluated pass; keep only eight world-space corners per instancer."""
-    owners = {o for o in scene.objects if o.instance_type == 'COLLECTION' and o.visible_get()}
-    if not owners:
-        return {}
-    boxes = {}
-    for item in context.evaluated_depsgraph_get().object_instances:
-        if not item.is_instance or item.parent is None or not item.show_self:
-            continue
-        owner = item.parent.original
-        if owner not in owners or item.object.type in {'EMPTY', 'CAMERA', 'LIGHT'}:
-            continue
-        points = [item.matrix_world @ Vector(c) for c in item.object.bound_box]
-        lo, hi = boxes.setdefault(owner, (points[0].copy(), points[0].copy()))
-        for p in points:
-            for axis in range(3):
-                lo[axis] = min(lo[axis], p[axis])
-                hi[axis] = max(hi[axis], p[axis])
-    return {o: [Vector((x, y, z)) for x in (lo.x, hi.x) for y in (lo.y, hi.y)
-                for z in (lo.z, hi.z)] for o, (lo, hi) in boxes.items()}
+def _overlap(lo, hi, qlo, qhi, eps=0., *, counts=False):
+    """Query a median-split hierarchy in batches. Count entire contained
+    subtrees for shells, stop on the first contact for focus. Preserve the
+    original subtraction order at tolerance boundaries."""
+    result = np.zeros(len(qlo), dtype=np.int64 if counts else bool)
+
+    def visit(ids, queries):
+        if not len(queries):
+            return
+        low, high = lo[ids].min(0), hi[ids].max(0)
+        lower, upper = qlo[queries], qhi[queries]
+        hit = ((lower - eps <= high) & (low - eps <= upper)).all(1)
+        if counts:
+            inside = ((lower <= low) & (high <= upper)).all(1)
+            result[queries[inside]] += len(ids)
+            hit &= ~inside
+        queries = queries[hit]
+        if not len(queries):
+            return
+        if len(ids) <= 16:
+            for start in range(0, len(queries), 4096):
+                batch = queries[start:start+4096]
+                hits = ((qlo[batch, None] - eps <= hi[ids]) &
+                        (lo[ids] - eps <= qhi[batch, None])).all(2)
+                result[batch] += hits.sum(1) if counts else hits.any(1)
+            return
+        axis = (high - low).argmax()
+        middle = len(ids) // 2
+        ids = ids[np.argpartition(lo[ids, axis] + hi[ids, axis], middle)]
+        visit(ids[:middle], queries)
+        visit(ids[middle:], queries if counts else queries[~result[queries]])
+
+    if len(lo):
+        visit(np.arange(len(lo)), np.arange(len(qlo)))
+    return result
 
 
-def _world_aabb(objs, instances=None):
-    """(min corner, max corner) of the objects' world-space bounding boxes."""
-    pts = [p for o in objs for p in _corners(o, instances)]
-    if not pts:
+def _union(lo, hi, ids):
+    if not len(ids):
         return None
-    return (
-        Vector((min(p.x for p in pts), min(p.y for p in pts), min(p.z for p in pts))),
-        Vector((max(p.x for p in pts), max(p.y for p in pts), max(p.z for p in pts))),
-    )
-
-
-def _boxes_touch(a, b, eps):
-    """True when two world AABBs intersect or come within `eps` on every axis."""
-    (a_lo, a_hi), (b_lo, b_hi) = a, b
-    for i in range(3):
-        if a_lo[i] - eps > b_hi[i] or b_lo[i] - eps > a_hi[i]:
-            return False
-    return True
-
-
-def _resolve_focus(content, names, include_touching, eps, instances=None):
-    """(focus objects, touching objects, missing names) for a focused capture.
-
-    A named object contributes itself and its whole child hierarchy, so naming a
-    group's root frames the group. `touching` is ONE hop out from the focus set:
-    every other renderable object whose world AABB intersects or comes within
-    `eps` of any focus object's. That hop is what puts the ground a build stands
-    on (or should stand on) in the picture next to it."""
-    visible = set(content)
-    focus, missing = [], []
-    for name in names:
-        obj = bpy.data.objects.get(name)
-        if obj is None:
-            missing.append(name)
-            continue
-        members = [m for m in [obj] + list(obj.children_recursive) if m in visible]
-        if not members:
-            missing.append(name)
-            continue
-        for member in members:
-            if member not in focus:
-                focus.append(member)
-    if not focus or not include_touching:
-        return focus, [], missing
-    focus_boxes = [b for b in (_world_aabb([o], instances) for o in focus) if b is not None]
-    chosen = set(focus)
-    touching = []
-    for obj in content:
-        if obj in chosen:
-            continue
-        box = _world_aabb([obj], instances)
-        if box is None:
-            continue
-        for other in focus_boxes:
-            if _boxes_touch(box, other, eps):
-                touching.append(obj)
-                break
-    return focus, touching, missing
-
-
-def _z_ranges(objs, instances=None):
-    """[{name, min_z, max_z}] per object — the numeric read of a support gap."""
-    out = []
-    for obj in objs:
-        box = _world_aabb([obj], instances)
-        if box is not None:
-            out.append({"name": obj.name, "min_z": round(box[0].z, 4), "max_z": round(box[1].z, 4)})
-    return out
+    return lo[ids].min(0).tolist(), hi[ids].max(0).tolist()
 
 
 def _bounds_dict(box):
-    if box is None:
-        return None
-    lo, hi = box
-    return {"min": [round(v, 4) for v in lo], "max": [round(v, 4) for v in hi]}
+    return {key: [round(v, 4) for v in point]
+            for key, point in zip(('min', 'max'), box)} if box else None
 
 
-def _find_enclosing_shells(meshes):
-    """Root groups that ENCLOSE the scene (a room shell): hiding them for the
-    capture is what lets the verifier see an interior at all — from outside, the
-    walls occlude every piece of furniture and the VLM honestly reports an empty
-    grey box (ISSUE-006).
+def _pixels(points, camera, width, height):
+    matrix, frame, ortho = camera
+    local = transform(matrix, points)
+    z = -local[..., 2]
+    valid = z > 0
+    if ortho:
+        gate = frame[:, :2]
+    else:
+        # Vector division multiplies by the float reciprocal. The final NDC
+        # is rounded to float before Python scales and truncates to a pixel.
+        divisor = (frame[:, 2].astype(float) /
+                   np.where(valid, z, 1.)[..., None]).astype('f')
+        gate = -frame[:, :2] * (np.float32(1) / divisor[..., None])
+    a = gate[..., 2, 0].astype(float)
+    b = gate[..., 1, 1].astype(float)
+    x = ((local[..., 0] - a) / (gate[..., 1, 0] - a)).astype('f').astype(float)
+    y = ((local[..., 1] - b) / (gate[..., 0, 1] - b)).astype('f').astype(float)
+    return np.stack((np.trunc(x * width), np.trunc((1-y) * height)), axis=-1), valid
 
-    A root group is a shell iff:
-      1. its AABB contains most (>=60%, >=2) of the OTHER roots' centers;
-      2. it is tall (dz >= 50% of scene dz) — keeps flat ground planes visible;
-      3. it is HOLLOW: >=70% of its sampled verts lie near its own AABB boundary
-         (walls/floor/ceiling live ON the box faces; a terrain heightfield or a
-         solid prop fills the middle and fails this).
-    Returns the mesh objects to hide (all meshes of each shell group)."""
-    roots = {}
-    for o in meshes:
-        r = o
-        while r.parent is not None:
-            r = r.parent
-        roots.setdefault(r.name, []).append(o)
-    if len(roots) < 3:
-        return []
 
-    boxes = {n: _world_aabb(objs) for n, objs in roots.items()}
-    roots = {n: objs for n, objs in roots.items() if boxes.get(n) is not None}
-    boxes = {n: boxes[n] for n in roots}
-    if not boxes:
-        return []
-    scene_dz = max(b[1].z for b in boxes.values()) - min(b[0].z for b in boxes.values())
-    shells = []
-    for name, objs in roots.items():
-        lo, hi = boxes[name]
-        if scene_dz > 0 and (hi.z - lo.z) < 0.5 * scene_dz:
-            continue
-        others = [(boxes[n][0] + boxes[n][1]) / 2 for n in roots if n != name]
-        margin = 0.02 * max(hi.x - lo.x, hi.y - lo.y, 1e-6)
-        inside = [
-            c for c in others
-            if lo.x - margin <= c.x <= hi.x + margin
-            and lo.y - margin <= c.y <= hi.y + margin
-            and lo.z - margin <= c.z <= hi.z + margin
-        ]
-        if len(inside) < 2 or len(inside) < 0.6 * len(others):
-            continue
-        eps = 0.03 * max(hi.x - lo.x, hi.y - lo.y, hi.z - lo.z, 1e-6)
-        near = 0
-        total = 0
-        for o in objs:
-            vs = o.data.vertices
-            if not vs:
+class Geometry:
+    """File order for descendants, scene order for labels and touching,
+    evaluated instance order for the extra content appended after geometry."""
+
+    def __init__(self, snapshot):
+        rows, names, points, order, instances = snapshot
+        self.names = names.decode('utf8', 'surrogateescape').split('\0')
+        rows = np.frombuffer(rows, '=u4').reshape(-1, 3)
+        self.uid, parents, self.flags = rows.T
+        index = {uid: i for i, uid in enumerate(self.uid.tolist())}
+        self.children = {}
+        self.parent = {}
+        for child in np.flatnonzero(parents).tolist():
+            parent = index[int(parents[child])]
+            self.parent[child] = parent
+            self.children.setdefault(parent, []).append(child)
+        self.roots = np.arange(len(rows))
+        for child, parent in self.parent.items():
+            self.roots[child] = parent
+        # Pointer jumping works for arbitrarily deep hierarchies.
+        for _ in range(len(rows).bit_length() + 1):
+            roots = self.roots[self.roots]
+            if np.array_equal(roots, self.roots):
+                break
+            self.roots = roots
+
+        scene_ids, visible = np.frombuffer(order, '=u4').reshape(-1, 2).T
+        self.scene = np.array([index[i] for i in scene_ids.tolist()], dtype=int)
+        geo = (self.flags & GEOMETRY) != 0
+        self.points = np.zeros((len(rows), 8, 3), 'f')
+        self.points[geo] = np.frombuffer(points, 'f').reshape(-1, 8, 3)
+        self.content = self.scene[geo[self.scene] & visible.astype(bool)]
+        self.label = (self.flags & MESH) != 0
+        if instances:
+            records = np.frombuffer(instances, [('uid', '=u4'), ('p', 'f', (8, 3))])
+            owners, first, inverse = np.unique(records['uid'], return_index=True, return_inverse=True)
+            ids = np.array([index[i] for i in owners.tolist()])
+            low, high = np.full((len(ids), 3), np.inf), np.full((len(ids), 3), -np.inf)
+            np.minimum.at(low, inverse, records['p'].min(1))
+            np.maximum.at(high, inverse, records['p'].max(1))
+            self.instance_meshes = {i: self.points[i].copy() for i in ids if self.label[i]}
+            for j in range(8):
+                self.points[ids, j] = np.where([j & 4, j & 2, j & 1], high, low)
+            self.label[ids] = True
+            extra = ids[first.argsort()]
+            self.content = np.concatenate((self.content, extra[~geo[extra]]))
+        self.lo, self.hi = self.points.min(1).astype(float), self.points.max(1).astype(float)
+        self.label &= (self.flags & HIDDEN) == 0
+        self.shells = np.empty(0, int)
+
+    def candidates(self):
+        meshes = self.content[(self.flags[self.content] & MESH) != 0]
+        names = {}
+        groups = np.array([names.setdefault(self.names[i], len(names))
+                           for i in self.roots[meshes]], dtype=int)
+        if len(names) < 3:
+            return b''
+        lo, hi = np.full((len(names), 3), np.inf), np.full((len(names), 3), -np.inf)
+        lower, upper = self.lo[meshes], self.hi[meshes]
+        if getattr(self, 'instance_meshes', None):
+            for j, i in enumerate(meshes):
+                raw = self.instance_meshes.get(i)
+                if raw is not None:
+                    lower[j], upper[j] = raw.min(0), raw.max(0)
+        np.minimum.at(lo, groups, lower)
+        np.maximum.at(hi, groups, upper)
+        centers = ((lo.astype('f') + hi.astype('f')) * .5).astype(float)
+        extent = hi - lo
+        margin = .02 * np.maximum(extent[:, :2].max(1), 1e-6)[:, None]
+        lower, upper = lo - margin, hi + margin
+        # A box containing a majority including itself must span each median.
+        median = np.median(centers, axis=0)
+        tall = extent[:, 2] >= .5 * (hi[:, 2].max() - lo[:, 2].min())
+        ids = np.flatnonzero(tall & ((lower <= median) & (upper >= median)).all(1))
+        inside = _overlap(centers, centers, lower[ids], upper[ids], counts=True) - 1
+        candidate = np.zeros(len(names), bool)
+        candidate[ids[inside >= max(2, .6 * (len(names) - 1))]] = True
+        if not candidate.any():
+            return b''
+        self.shell_data = meshes, groups, lo, hi, candidate
+        return self.uid[meshes[candidate[groups]]].tobytes()
+
+    def hollow(self, samples):
+        meshes, groups, lo, hi, candidate = self.shell_data
+        records = np.frombuffer(samples, [('uid', '=u4'), ('p', 'f', 3)])
+        lookup = dict(zip(self.uid[meshes].tolist(), groups.tolist()))
+        group = np.array([lookup[i] for i in records['uid'].tolist()], dtype=int)
+        eps = .03 * np.maximum((hi-lo).max(1), 1e-6)
+        near = np.minimum(records['p'] - lo[group], hi[group] - records['p']).min(1) <= eps[group]
+        total = np.bincount(group, minlength=len(lo))
+        hits = np.bincount(group[near], minlength=len(lo))
+        valid = candidate & (total > 0) & (hits / np.maximum(1, total) >= .7)
+        self.shells = meshes[valid[groups]]
+        del self.shell_data
+
+    def focus(self, content, requested, touching):
+        by_name = {}
+        for i, name in enumerate(self.names[:-1]):
+            by_name.setdefault(name, i)
+        active = set(content.tolist())
+        ancestors = active.copy()
+        for node in active:
+            while node in self.parent:
+                node = self.parent[node]
+                if node in ancestors:
+                    break
+                ancestors.add(node)
+        focus, missing, seen = [], [], set()
+        for name in requested:
+            root = by_name.get(name)
+            if root not in ancestors:
+                missing.append(name)
                 continue
-            step = max(1, len(vs) // 80)
-            mw = o.matrix_world
-            for i in range(0, len(vs), step):
-                w = mw @ vs[i].co
-                total += 1
-                if (
-                    min(w.x - lo.x, hi.x - w.x) <= eps
-                    or min(w.y - lo.y, hi.y - w.y) <= eps
-                    or min(w.z - lo.z, hi.z - w.z) <= eps
-                ):
-                    near += 1
-        if total and near / total >= 0.7:
-            shells.extend(objs)
-    return shells
-
-
-from bpy_extras.object_utils import world_to_camera_view as _world_to_camera_view
-
-
-def _project_labels(scene, canvas_w, canvas_h, instances=None):
-    """One numbered marker per TOP-LEVEL object, at the screen centroid of its
-    combined mesh bounds.
-
-    Multi-part objects are built as mesh children parented under a single EMPTY
-    root (sofa/lamp/console/...). The old logic labelled only top-level *meshes*
-    and skipped EMPTYs + parented meshes, so it returned NOTHING for every
-    assembly — handing the VLM judge an empty object
-    inventory, which made them hallucinate "objects missing". So we now label the
-    ROOT (whatever its type) using the union of its descendant meshes' bounds."""
-    MIN_LABEL_AREA_PX = 1500
-    out = []
-    for obj in scene.objects:
-        # One label per top-level object; skip pure helpers and this script's
-        # throwaway camera/sun (named _rv_*).
-        if obj.parent is not None or obj.type in {"LIGHT", "CAMERA"}:
-            continue
-        if obj.name.startswith("_rv_"):
-            continue
-        # Bounds across this object + all its mesh descendants (an EMPTY root has
-        # none of its own, so we must walk children).
-        instances = instances or {}
-        meshes = ([obj] if obj.type == "MESH" or obj in instances else []) + [
-            c for c in obj.children_recursive if c.type == "MESH" or c in instances
-        ]
-        corners = []
-        for m in meshes:
-            if m.hide_render or not m.bound_box:
-                continue
-            for c in _corners(m, instances):
-                ndc = _world_to_camera_view(scene, scene.camera, c)
-                if ndc.z <= 0:
+            stack = [root]
+            while stack:
+                node = stack.pop()
+                if node in seen:
                     continue
-                corners.append((int(ndc.x * canvas_w), int((1 - ndc.y) * canvas_h)))
-        if len(corners) < 2:
-            continue
-        x_min = min(c[0] for c in corners); x_max = max(c[0] for c in corners)
-        y_min = min(c[1] for c in corners); y_max = max(c[1] for c in corners)
-        vis_w = max(0, min(canvas_w, x_max) - max(0, x_min))
-        vis_h = max(0, min(canvas_h, y_max) - max(0, y_min))
-        if vis_w * vis_h < MIN_LABEL_AREA_PX:
-            continue
-        cx = max(0, min((x_min + x_max) // 2, canvas_w - 1))
-        cy = max(0, min((y_min + y_max) // 2, canvas_h - 1))
-        out.append({"name": obj.name, "x": cx, "y": cy, "w": x_max - x_min, "h": y_max - y_min})
-    out.sort(key=lambda o: -(o["w"] * o["h"]))
-    for i, info in enumerate(out, start=1):
-        info["n"] = i
-    return out
+                seen.add(node)
+                if node in active:
+                    focus.append(node)
+                stack.extend(reversed(self.children.get(node, ())))
+        if not focus:
+            raise ValueError('inspection_focus_not_found')
+        others = content[~np.isin(content, focus)]
+        contacts = []
+        if touching and len(others):
+            contacts = others[_overlap(self.lo[focus], self.hi[focus],
+                                      self.lo[others], self.hi[others], .01)].tolist()
+
+        def ranges(ids):
+            return [dict(name=self.names[i], min_z=round(float(self.lo[i, 2]), 4),
+                         max_z=round(float(self.hi[i, 2]), 4)) for i in ids]
+
+        box = _union(self.lo, self.hi, focus)
+        hidden = others[~np.isin(others, contacts)] if contacts else others
+        report = dict(objects=ranges(focus), touching=ranges(contacts), bounds=_bounds_dict(box),
+                      touching_bounds=_bounds_dict(_union(self.lo, self.hi, contacts)),
+                      missing=missing, hidden=len(hidden), include_touching=touching, tolerance_m=.01)
+        return hidden, report, box
+
+    def plan(self, params, samples=None):
+        if samples is not None:
+            self.hollow(samples)
+        content = self.content
+        if len(self.shells):
+            content = content[~np.isin(content, self.shells)]
+        hidden, report = self.shells, None
+        if params.get('focus_objects'):
+            omitted, report, box = self.focus(content, params['focus_objects'],
+                                              bool(params.get('include_touching', True)))
+            hidden = np.concatenate((hidden, omitted))
+        else:
+            box = _union(self.lo, self.hi, content)
+        self.label[hidden] = False
+        roots = self.scene[self.roots[self.scene] == self.scene]
+        roots = roots[(self.flags[roots] & HELPER) == 0]
+        label_roots = np.zeros(len(self.uid), bool)
+        label_roots[roots] = True
+        self.label &= label_roots[self.roots]
+        self.label_roots = roots
+        return (self.uid[hidden].tobytes(), sorted(self.names[i] for i in self.shells),
+                report, box)
+
+    def project(self, camera, width, height):
+        ids = np.flatnonzero(self.label)
+        if not len(ids):
+            return []
+        # Compact the accumulator to the participating roots, in scene order.
+        included = np.zeros(len(self.uid), bool)
+        included[self.roots[ids]] = True
+        rows = self.label_roots[included[self.label_roots]]
+        slots = np.empty(len(self.uid), dtype=int)
+        slots[rows] = np.arange(len(rows))
+        low = np.full((len(rows), 2), np.inf)
+        high = -low
+        count = np.zeros(len(low), dtype=int)
+        for start in range(0, len(ids), 8192):
+            chunk = ids[start:start+8192]
+            pixels, valid = _pixels(self.points[chunk], camera, width, height)
+            roots = slots[self.roots[chunk]]
+            np.add.at(count, roots, valid.sum(1))
+            np.minimum.at(low, roots, np.where(valid[..., None], pixels, np.inf).min(1))
+            np.maximum.at(high, roots, np.where(valid[..., None], pixels, -np.inf).max(1))
+        visible = np.maximum(0, np.minimum(high, (width, height)) - np.maximum(low, 0))
+        eligible = (count >= 2) & (visible[:, 0] * visible[:, 1] >= 1500)
+        out = []
+        for j in np.flatnonzero(eligible):
+            i = rows[j]
+            if self.names[i].startswith('_rv_'):
+                continue
+            x, y = map(int, low[j])
+            right, bottom = map(int, high[j])
+            out.append(dict(name=self.names[i], x=max(0, min((x+right)//2, width-1)),
+                            y=max(0, min((y+bottom)//2, height-1)), w=right-x, h=bottom-y))
+        out.sort(key=lambda o: -(o['w'] * o['h']))
+        for number, obj in enumerate(out, 1):
+            obj['n'] = number
+        return out

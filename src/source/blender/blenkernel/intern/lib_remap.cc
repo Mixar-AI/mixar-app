@@ -76,6 +76,7 @@ struct IDRemap {
   /** The ID in which we are replacing old_id by new_id usages. */
   ID *id_owner;
   int flag;
+  bool matched = false;
   bool verify_tokens = false;
   unsigned collisions = 0;
 };
@@ -277,6 +278,7 @@ static int foreach_libblock_remap_callback(LibraryIDLinkCallbackData *cb_data)
     return IDWALK_RET_NOP;
   }
 
+  id_remap_data->matched = true;
   const bool is_reference = (cb_flag & IDWALK_CB_OVERRIDE_LIBRARY_REFERENCE) != 0;
   const bool is_indirect = (cb_flag & IDWALK_CB_INDIRECT_USAGE) != 0;
   const bool skip_indirect = (id_remap_data->flag & ID_REMAP_SKIP_INDIRECT_USAGE) != 0;
@@ -534,7 +536,7 @@ static void libblock_remap_reset_remapping_status_fn(ID *old_id, ID *new_id)
  * \param id_remapper: the `old_id` -> `new_id` mappings to apply.
  * \param remap_flags: combination of #ID_REMAP_* flags.
  */
-static void libblock_remap_data(
+static bool libblock_remap_data(
     Main *bmain, ID *id, eIDRemapType remap_type, IDRemapper &id_remapper, const int remap_flags)
 {
   IDRemap id_remap_data = {
@@ -603,6 +605,7 @@ static void libblock_remap_data(
   id_remapper.iter([&](ID *old_id, ID *new_id) {
     libblock_remap_data_update_tags(old_id, new_id, &id_remap_data);
   });
+  return id_remap_data.matched;
 }
 
 static void libblock_remap_foreach_idpair(ID *old_id,
@@ -707,14 +710,32 @@ static void libblock_remap_foreach_idpair(ID *old_id,
   BKE_libblock_runtime_reset_remapping_status(old_id);
 }
 
+bool mixar_remap_locked(Main *bmain, IDRemapper &mappings, int remap_flags, bool inspection);
+
 void BKE_libblock_remap_multiple_locked(Main *bmain, IDRemapper &mappings, const int remap_flags)
 {
+  mixar_remap_locked(bmain, mappings, remap_flags, false);
+}
+
+bool mixar_remap_locked(Main *bmain, IDRemapper &mappings, const int remap_flags, bool inspection)
+{
   if (mappings.is_empty()) {
-    /* Early exit nothing to do. */
-    return;
+    return false;
   }
 
-  libblock_remap_data(bmain, nullptr, ID_REMAP_TYPE_REMAP, mappings, remap_flags);
+  const bool matched = libblock_remap_data(
+      bmain, nullptr, ID_REMAP_TYPE_REMAP, mappings, remap_flags);
+  /* Even an uncounted external pointer needs the regular remap. An isolated
+   * rig only needs notifier and editor cleanup, with no relations rebuild. */
+  if (inspection && !matched) {
+    mappings.iter([&](ID *old_id, ID *new_id) {
+      libblock_remap_foreach_idpair(old_id, new_id, bmain, remap_flags, true);
+    });
+    if (remap_editor_id_reference_cb) {
+      remap_editor_id_reference_cb(mappings);
+    }
+    return true;
+  }
 
   /* All pointers have already been replaced. Repair collection hashes once.
    * Preserve the first matching metaball basis per name, even when a removed
@@ -755,6 +776,7 @@ void BKE_libblock_remap_multiple_locked(Main *bmain, IDRemapper &mappings, const
 
   /* Full rebuild of DEG! */
   DEG_relations_tag_update(bmain);
+  return false;
 }
 
 void BKE_libblock_remap_multiple_raw(Main *bmain, IDRemapper &mappings, const int remap_flags)

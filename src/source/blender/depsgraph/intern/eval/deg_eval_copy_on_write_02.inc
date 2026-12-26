@@ -16,6 +16,12 @@ void update_id_after_copy(const Depsgraph *depsgraph,
       Object *object_cow = id_cast<Object *>(id_cow);
       const Object *object_orig = id_cast<const Object *>(id_orig);
       object_cow->mode = object_orig->mode;
+      /* Dependencies and collection members can enter the graph without a base. */
+      if (depsgraph->mode == DAG_EVAL_RENDER && depsgraph->scene->runtime->inspection_hidden &&
+          depsgraph->scene->runtime->inspection_hidden->contains(id_orig->session_uid))
+      {
+        object_cow->visibility_flag |= OB_HIDE_RENDER;
+      }
       object_cow->runtime->sculpt_session = object_orig->runtime->sculpt_session;
       object_cow->runtime->data_orig = object_cow->data;
       if (object_cow->type == OB_ARMATURE) {

@@ -31,6 +31,7 @@
 #include "BKE_global.hh"
 #include "BKE_layer.hh"
 #include "BKE_lib_id.hh"
+#include "BKE_scene_runtime.hh"
 #include "BKE_scene.hh"
 
 #include "DEG_depsgraph.hh"

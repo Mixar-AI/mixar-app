@@ -268,6 +268,9 @@ void flush_editors_id_update(Depsgraph *graph,
       BLI_assert(factory != nullptr);
       id_cow->recalc |= factory->id_recalc_tag();
     }
+    if (!(id_orig->tag & ID_TAG_RUNTIME) && (id_cow->recalc & ID_RECALC_ALL)) {
+      graph->document_updated = true;
+    }
     DEG_DEBUG_PRINTF((blender::Depsgraph *)graph,
                      EVAL,
                      "Accumulated recalc bits for %s: %u\n",

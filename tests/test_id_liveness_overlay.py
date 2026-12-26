@@ -70,7 +70,7 @@ RNA = _read(SRC / "python/intern/bpy_rna.cc")
 REGISTRY = _read(SRC / "python/intern/bpy_rna_node_liveness.cc")
 
 
-def test_lib_id_delete_overlay_preserves_liveness_and_only_skips_redundant_pass():
+def test_lib_id_delete_overlay_preserves_liveness_and_isolates_inspection_cleanup():
     rel = "blenkernel/intern/lib_id_delete.cc"
     upstream = _upstream(rel)
     if upstream is None:
@@ -82,8 +82,43 @@ def test_lib_id_delete_overlay_preserves_liveness_and_only_skips_redundant_pass(
            * Shape keys were detached above, and never-null users below
            * explicitly request another pass. */
           keep_looping |= id_iter->id_type() == ID_LI;"""
-    assert overlay.count(repeat) == 1
-    original = overlay.replace(repeat, "          keep_looping = true;")
+    # Pin each exception exactly, including the full remap and sync for ordinary deletes.
+    edits = [
+        (repeat, "          keep_looping = true;"),
+        ('''#include "DNA_scene_types.h"
+#include "DNA_object_types.h"
+#include "DNA_collection_types.h"
+#include "BKE_collection.hh"
+#include "BKE_scene_runtime.hh"
+''', ""),
+        ('#include "DEG_document_update.hh"\n', ""),
+        ("    DEG_document_id_removed(bmain, *id);\n", ""),
+        ('#include "inspection_delete.hh"\n\n', ""),
+        ("  Scene *inspection = inspection_batch(ids_to_delete);\n", ""),
+        ("""    if (!mixar_remap_locked(bmain, id_remapper, remapping_flags, inspection != nullptr)) {
+      inspection = nullptr;
+    }""", "    BKE_libblock_remap_multiple_locked(bmain, id_remapper, remapping_flags);"),
+        ("""  const bool isolated = inspection != nullptr;
+  if (isolated) {
+    inspection_detach_parents(*inspection);
+  }
+  BKE_libblock_relink_multiple(
+      isolated ? nullptr : bmain,""", "  BKE_libblock_relink_multiple(\n      bmain,"),
+        ("""    /* A type broadcast alone runs viewport callbacks and editor updates.
+     * Only omit it for runtime IDs with no surviving users. */
+    const bool private_id = isolated && (id->tag & ID_TAG_RUNTIME);
+    id_free(bmain, id, private_id ? free_flag | LIB_ID_FREE_NO_DEG_TAG : free_flag, false);""",
+         "    id_free(bmain, id, free_flag, false);"),
+        ("""  if (!isolated) {
+    BKE_main_collection_sync_remap(bmain);
+  }
+  if (!isolated && !options.prevent_invariants_update) {""",
+         "  BKE_main_collection_sync_remap(bmain);\n  if (!options.prevent_invariants_update) {"),
+    ]
+    original = overlay
+    for changed, before in edits:
+        assert original.count(changed) == 1
+        original = original.replace(changed, before)
     assert MARKED.sub("", original.replace(MIXAR_SPDX, "", 1)) == upstream
 
 

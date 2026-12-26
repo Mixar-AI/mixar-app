@@ -137,6 +137,12 @@ struct Depsgraph {
   bool need_tag_id_on_graph_visibility_update;
   bool need_tag_id_on_graph_visibility_time_update;
 
+  /* Private render graphs are absent from the Main broadcast registry. */
+  bool inspection_render = false;
+  /* Actual document recalc, independent of type-only allocation notifications. */
+  bool document_updated = false;
+  bool document_updated_backup = false;
+
   /* Indicates which ID types were updated. */
   char id_type_updated[INDEX_ID_MAX];
   /* Accumulate id type updates from multiple update passes. */

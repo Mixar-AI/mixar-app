@@ -2,17 +2,7 @@
 #
 # SPDX-License-Identifier: GPL-3.0-or-later
 
-"""Asynchronous agent previews. See docs/render-job-contract.md.
-
-The worker renders a snapshot. Native fallback invokes the interactive job on
-a private copy so a rendered viewport never follows our temporary engine.
-Render callbacks run on the job thread and only schedule completion. The main
-thread waits for teardown before reading pixels or restoring settings, and
-settles the job before undo can free the scene. Keep any user changes.
-Polling must not force evaluation. Viewport tags and shader writes advance
-the revision. Render settings honor the user's device preference without
-writing preferences or Lock Interface.
-"""
+"""Asynchronous agent previews. See docs/render-job-contract.md."""
 
 import base64
 import re
@@ -22,12 +12,12 @@ import time
 import bpy
 from bpy.app.handlers import persistent
 
-from . import render_device, render_scene
 from mixar.modules.common.render_coordinator import core as render_slot
 
-from . import preview_settings, preview_worker
+from . import inspection_job, preview_settings, preview_worker, render_device, render_scene
+from .inspection_job import _release_route_pin
 from .preview_settings import (
-    MAX_EDGE_PX, FINAL_MAX_EDGE_PX, CYCLES_FINAL_SAMPLE_CAP, _apply_resolution,
+    MAX_EDGE_PX, FINAL_MAX_EDGE_PX, CYCLES_FINAL_SAMPLE_CAP, PNG_COMPRESSION, _apply_resolution,
     _render_info,
 )
 from .preview_worker import _jobs_dir, _drop_worker_job, _forget_worker_snapshots
@@ -36,10 +26,6 @@ RESULTS_NS = "mixie_agent_preview"
 # Bound encoded results independently of dimensions: noisy frames can be much
 # larger than typical previews. Base64 still fits under the 16 MiB WS limit.
 MAX_PNG_BYTES = 8_000_000
-# save_render runs on the UI thread after the native render job finishes.
-# Use Blender's fast default: maximum compression can stall a large preview
-# for seconds. Compression changes file size, never the decoded pixels.
-PNG_COMPRESSION = 15
 MAX_RESULTS = 4
 LOST_AFTER_S = 2.0
 _job = None        # the ONE in-flight job dict, main thread only
@@ -57,13 +43,16 @@ def _scene_session(scene) -> str:
 @persistent
 def _changed(_scene, depsgraph):
     global _revision
-    # The render evaluates its own graph; only viewport changes invalidate it.
     if depsgraph.mode != "VIEWPORT":
         return
-    # Even a truth test on updates searches the ID list for the first match.
-    # An object/scene tag invalidates conservatively, including deleted IDs.
-    tagged = getattr(depsgraph, "id_type_updated", None)
-    if (tagged and (tagged("OBJECT") or tagged("SCENE"))) or depsgraph.updates:
+    # ID-type notifications include private allocations absent from this graph.
+    native = inspection_job.inspection_capture._native()
+    if native:
+        changed = native("changed", 0, depsgraph)
+    else:
+        changed = any(not getattr(getattr(getattr(update, "id", None), "original", None),
+                                  "is_runtime_data", False) for update in depsgraph.updates)
+    if changed:
         _revision += 1
 
 
@@ -75,13 +64,15 @@ def note_shader_write():
 
 def _publish(key, value):
     _records[key] = value
-    # Only a few bounded PNGs may remain in client memory.
     while len(_records) > MAX_RESULTS:
         del _records[next(iter(_records))]
     bpy.app.driver_namespace[RESULTS_NS] = _records
 
 
 def _restore(job):
+    if job.get("render_scene") is not None and job.get("inspection") is not None:
+        render_scene.remove_inspection(job["render_scene"], job["inspection"])
+        return
     entries = list(reversed(job["settings"]))
     # Blender filters file_format by media_type: a video scene's FFMPEG is only
     # accepted once media_type is back to VIDEO, so that entry goes first.
@@ -96,12 +87,7 @@ def _restore(job):
     if job.get('inspection') is not None:
         job['inspection'].cleanup()
     render_scene.remove(job.get('render_scene'))
-    # Flush our own writes so they are counted in the revision NOW, before the
-    # baseline is taken — otherwise the restore itself reads as a scene change.
-    try:
-        bpy.context.view_layer.update()
-    except Exception:
-        pass
+    _flush_view_layer()
 
 
 def _remove_render_handlers():
@@ -113,11 +99,8 @@ def _remove_render_handlers():
 
 def _read_png(scene) -> bytes:
     image = bpy.data.images.get("Render Result")
-    # has_data is not a pixel check for the Render Result: it reports only an
-    # acquired image buffer. A --background worker never acquires one, and since
-    # Blender 5.3 neither does the UI process once the render job has ended
-    # (has_data False, size [0, 0]) although the render holds its pixels.
-    # save_render reads them; it failing or writing nothing is "no pixels".
+    # Blender can release the image buffer while the render still owns its
+    # pixels. save_render is the availability check in both GUI and background.
     if image is None:
         raise RuntimeError("missing_pixels")
     with tempfile.TemporaryDirectory(prefix="mixar_preview_") as folder:
@@ -125,16 +108,20 @@ def _read_png(scene) -> bytes:
         settings = scene.render.image_settings
         fmt, compression = settings.file_format, settings.compression
         try:
-            settings.file_format = "PNG"
-            settings.compression = PNG_COMPRESSION
+            if fmt != "PNG":
+                settings.file_format = "PNG"
+            if compression != PNG_COMPRESSION:
+                settings.compression = PNG_COMPRESSION
             try:
                 image.save_render(path, scene=scene)
             except Exception as exc:
                 # Blender's message names the image and the path; keep the code.
                 raise RuntimeError("missing_pixels") from exc
         finally:
-            settings.file_format = fmt
-            settings.compression = compression
+            if fmt != "PNG":
+                settings.file_format = fmt
+            if compression != PNG_COMPRESSION:
+                settings.compression = compression
         try:
             with open(path, "rb") as handle:
                 pixels = handle.read(MAX_PNG_BYTES + 1)
@@ -156,12 +143,22 @@ def _finish(key, completed, lost=False):
     if not lost and bpy.app.is_job_running("RENDER"):
         return 0.1
     job = _job
+    projection_failed = False
+    if completed and (rig := job.get("inspection")) is not None:
+        try:
+            getattr(rig, "project", lambda: None)()
+            if getattr(rig, "pending", lambda: False)():
+                return 0.02
+        except Exception:
+            projection_failed = True
     render_slot.phase(job["reservation"], "finalizing")
     scene = job["scene"]
     result = {"job_id": key, "status": "lost" if lost else "cancelled",
               "render_revision": job["revision"], "scene_session": job["scene_session"]}
     try:
-        if completed:
+        if projection_failed:
+            result.update(status="failed", error="scene_unavailable")
+        elif completed:
             pixels = _read_png(scene)
             result.update(status="done", scene_advanced=_revision != job["revision"],
                           image_url="data:image/png;base64,"
@@ -186,8 +183,8 @@ def _finish(key, completed, lost=False):
             _job = None
             _remove_render_handlers()
             result["scene_revision"] = _revision
-            result["render"] = dict(job["render"],
-                                    elapsed_seconds=round(time.monotonic() - job["started_at"], 3))
+            elapsed = time.monotonic() - job.get("prepared_at", job["started_at"])
+            result["render"] = dict(job["render"], elapsed_seconds=round(elapsed, 3))
             _publish(key, result)
         finally:
             render_slot.release(job["reservation"])
@@ -216,25 +213,42 @@ def _cancelled(_scene, _depsgraph=None):
     _schedule(False)
 
 
+def _detach_job():
+    global _job
+    job, _job = _job, None
+    _remove_render_handlers()
+    if job is None:
+        return
+    if job.get("preparing"):
+        inspection_job.abandon(job)
+    elif job.get("worker"):
+        _drop_worker_job(job)
+    else:
+        render_slot.release(job["reservation"])
+
+
+@persistent
+def _before_exit(_user_exit):
+    # WM owns live render data through the native join. No RNA cleanup here.
+    try:
+        if _job and (_job.get("preparing") or _job.get("inspection") is not None):
+            _detach_job()
+    finally:
+        inspection_job.inspection_capture.shutdown()
+
+
 @persistent
 def _before_load(_unused, _extra=None):
-    global _job, _revision
-    if _job is not None:
-        if _job.get("worker"):
-            _drop_worker_job(_job)
-        else:
-            render_slot.release(_job["reservation"])
-    _job = None
+    global _revision
+    _detach_job()
     _forget_worker_snapshots()
     _revision += 1
     _records.clear()
-    _remove_render_handlers()
 
 
 @persistent
 def _sweep_render_scenes(*_args):
-    """Undo, a checkpoint restore or a file saved mid-render can bring back a
-    private render scene after its job ended: remove all but the live one."""
+    """Remove restored private scenes and their rigs, except the live job."""
     try:
         render_scene.sweep(keep=_job.get('render_scene') if _job is not None else None)
     except Exception:
@@ -243,16 +257,21 @@ def _sweep_render_scenes(*_args):
 
 @persistent
 def _before_undo(*_args):
-    """Undo has already killed the job (``WM_jobs_kill_all``) and frees the data
-    only after this handler: settle now, while the copy and rig are still valid.
-    A later ``_finish`` would write through dangling references and crash."""
+    """Settle after WM_jobs_kill_all, before undo invalidates the rig IDs."""
+    global _job
+    if _job is not None and _job.get("preparing"):
+        inspection_job.abandon(_job)
+        _publish(_job["key"], inspection_job.cancelled(_job))
+        _job = None
     if _job is not None and not _job.get("worker"):
         # A worker job renders its own snapshot: undo changes nothing it uses.
-        _finish(_job["key"], _job.get("completed", False))
+        pending = getattr(_job.get("inspection"), "pending", lambda: False)()
+        _finish(_job["key"], _job.get("completed", False) and not pending)
 
 
 def _install():
     for handlers, callback in ((bpy.app.handlers.depsgraph_update_post, _changed),
+                               (bpy.app.handlers.exit_pre, _before_exit),
                                (bpy.app.handlers.load_pre, _before_load),
                                (bpy.app.handlers.load_post, _sweep_render_scenes),
                                (bpy.app.handlers.undo_pre, _before_undo),
@@ -263,28 +282,6 @@ def _install():
             handlers.append(callback)
 
 
-def _release_route_pin(source, scene) -> bool:
-    """Put a routed script's window back on the user's tab before the invoke.
-
-    Left to the executor's restore after the script, that scene switch freed the
-    job's RenderEngine mid-start (``main_thread_routing.release_pin``). Only for a
-    job on the private copy, which the operator names itself, and only when the
-    tab it returns to is on the source's frame: the render operator copies the
-    CONTEXT scene's frame onto the scene it renders. Every other job keeps the
-    old order and relies on the ``engine.cc`` overlay. True when released.
-    """
-    if scene is source:
-        return False
-    try:
-        from . import main_thread_routing as routing
-    except ImportError:
-        return False
-    target = routing.pin_restore_target()
-    if target is None or target.frame_current != source.frame_current:
-        return False
-    return routing.release_pin("native_render")
-
-
 def poll(key):
     """Read-only state delivery, including changes since render completion."""
     if _job is not None and _job["key"] == key and _job.get("worker"):
@@ -292,7 +289,8 @@ def poll(key):
         if running is not None:
             return running
     elif _job is not None and _job["key"] == key:
-        if (not _job["finishing"] and time.monotonic() - _job["started_at"] > LOST_AFTER_S
+        if (not _job.get("preparing") and not _job["finishing"]
+                and time.monotonic() - _job["started_at"] > LOST_AFTER_S
                 and not bpy.app.is_job_running("RENDER")):
             _finish(key, False, lost=True)  # completion was lost: self-heal
         else:
@@ -313,16 +311,7 @@ def _configure(*args, **kwargs):
 
 
 def start(context, key, width=0, height=0, engine="", max_faces=0, inspection=None):
-    """Start the preview job for ``key``; idempotent for a key already seen.
-
-    ``width``/``height``/``engine`` are the backend's request (see
-    ``_apply_settings``); a call that omits them keeps the old behaviour — the
-    scene's own engine at the 768 px preview cap.
-
-    ``max_faces`` is the backend's machine-derived geometry budget; a render
-    whose CHOSEN engine is Cycles on a scene above it is downgraded to EEVEE and
-    says so in ``render["engine_downgraded"]``.
-    """
+    """Start once per key. Large inspections skip whole-document worker saves."""
     global _job
     if not isinstance(key, str) or not re.fullmatch(r"[a-f0-9]{32}", key):
         return {"job_id": str(key)[:64], "status": "failed", "error": "invalid_job_id"}
@@ -343,79 +332,102 @@ def start(context, key, width=0, height=0, engine="", max_faces=0, inspection=No
                 "scene_session": session, "render": _render_info(source)}
     args = {"width": width, "height": height, "engine": engine, "max_faces": max_faces,
             "inspection": inspection}
+    if inspection_job.large(bpy, inspection):
+        try:
+            _job = inspection_job.begin(context, key, source, session, args, _revision, _advance)
+        except Exception as exc:
+            value = inspection_job.failure(key, session, exc)
+            _publish(key, value)
+            return value
+        if _job:
+            _job["revision"] = _revision  # Include the capture's dirty graph flush.
+            return poll(key)
+        return dict(job_id=key, status="busy", error="another_render_running")
     value = _start_worker(context, key, source, session, args)
     if value is not None:
         return value
     return _start_native(context, key, source, session, win, **args)
 
 
-def _start_native(context, key, source, session, win, width=0, height=0, engine="", max_faces=0,
-                  inspection=None, release_window=None):
-    """The in-process path: Blender's interactive render job on a private copy.
-
-    ``release_window(source, scene)`` puts a pinned window back on the user's
-    tab before the invoke (default: the routed script's pin,
-    ``_release_route_pin``); True when it did."""
+def _advance(job):
     global _job
-    reservation = render_slot.acquire("agent-preview:" + key)
+    if _job is not job:
+        return None
+    value = inspection_job.advance(job, _document_window, _start_native)
+    if value is None:
+        return .1 if job["future"].done() else .01
+    if _job is job:
+        inspection_job.abandon(job)
+        _job = None
+        _publish(job["key"], value)
+    return None
+
+
+def _start_native(context, key, source, session, win, width=0, height=0, engine="", max_faces=0,
+                  inspection=None, release_window=None, plan=None, prepared=None):
+    """Invoke the interactive job on the private copy."""
+    global _job
+    reservation = prepared["reservation"] if prepared else render_slot.acquire("agent-preview:" + key)
     if reservation is None:
         return {"job_id": key, "status": "busy", "error": "another_render_running"}
     settings = []
 
     def set_value(owner, name, value):
-        settings.append((owner, name, getattr(owner, name), value))
+        if inspection is None or scene is source:
+            settings.append((owner, name, getattr(owner, name), value))
+        elif name in {"device", "use_denoising"}:
+            layer = prepared["view_layer"] if prepared else context.view_layer.name
+            return inspection_job.set_render_pass(context, scene, layer, owner, name, value)
         setattr(owner, name, value)
 
     job = {"key": key, "scene": source, "settings": settings, "started_at": time.monotonic(),
            "revision": _revision, "finishing": False, "scene_session": session, "render": {},
            "reservation": reservation, "render_scene": None}
+    if prepared:
+        job.update(prepared_at=prepared["started_at"], plan=plan,
+                   downgrade=prepared["downgrade"])
     _job = job
     scene = source
     try:
         if inspection is not None or render_scene.isolate_final(source):
             scene = render_scene.create(source, inspection=inspection is not None)
-            job["scene"] = job["render_scene"] = scene
+            if scene is not source:
+                job["scene"] = job["render_scene"] = scene
+                if prepared:
+                    inspection_job.restore_frame(scene, prepared)
         job["render"] = _configure(context, source, scene, set_value, job, width, height,
                                    engine, max_faces, inspection)
         bpy.app.handlers.render_complete.append(_complete)
         bpy.app.handlers.render_cancel.append(_cancelled)
-        kwargs = {}
-        if scene is not source:
-            # Name the copy through the operator, never the context: bpy.ops
-            # first evaluates the context scene's viewport depsgraph, which for
-            # the copy is a second full evaluation of the user's objects (and
-            # crashed in base-flag evaluation). The context stays on the user's
-            # scene, already evaluated. A single-layer render must name the
-            # copy's own layer, or it takes the window's layer of the user's scene.
-            kwargs["scene"] = scene.name
-            if scene.render.use_single_layer:
-                layer = scene.view_layers.get(getattr(win.view_layer, "name", ""))
-                kwargs["layer"] = (layer or scene.view_layers[0]).name
-        # Flush our own setting writes before taking the revision baseline, and
-        # before the job thread exists: an evaluation after the invoke would run
-        # beside the job's own depsgraph build over the same objects.
-        bpy.context.view_layer.update()
-        override = {"window": win, "scene": source}
-        release = release_window if release_window is not None else _release_route_pin
-        if release(source, scene):
-            # The window now shows the user's tab, which the switch just
-            # evaluated; it is the context, as for an unrouted script. bpy.ops
-            # evaluates the context scene first, and the routed scene, shown by
-            # no window any more, crashed that evaluation (deg copy-on-eval).
-            override = {"window": win}
-        # The pixels go to the agent; never open an image-editor window.
+        if inspection is None:
+            bpy.context.view_layer.update()
+        kwargs, override = {}, {"window": win, "scene": source}
+        if not prepared:
+            if scene is not source:
+                kwargs["scene"] = scene.name
+                if scene.render.use_single_layer:
+                    layer = scene.view_layers.get(getattr(win.view_layer, "name", ""))
+                    kwargs["layer"] = (layer or scene.view_layers[0]).name
+            release = release_window if release_window is not None else _release_route_pin
+            if release(source, scene):
+                override = {"window": win}
         view = context.preferences.view
         display = view.render_display_type
         try:
             view.render_display_type = "NONE"
-            with bpy.context.temp_override(**override):
-                ret = bpy.ops.render.render("INVOKE_DEFAULT", write_still=False, **kwargs)
+            # WM_jobs_has_running includes suspended jobs. Start the grace period at invoke.
+            job["started_at"] = time.monotonic()
+            if prepared:
+                ret = inspection_job.invoke(bpy, win, scene, prepared["view_layer"])
+            else:
+                with bpy.context.temp_override(**override):
+                    ret = bpy.ops.render.render("INVOKE_DEFAULT", write_still=False, **kwargs)
         finally:
             view.render_display_type = display
         if "RUNNING_MODAL" not in ret:
             raise RuntimeError("async_render_not_started")
         render_slot.phase(reservation, "rendering")
-        job["revision"] = _revision
+        job["revision"] = prepared["revision"] if prepared else _revision
         return {"job_id": key, "status": "running", "render_revision": _revision,
                 "scene_session": session, "render": dict(job["render"])}
     except Exception as exc:
@@ -431,11 +443,9 @@ def _start_native(context, key, source, session, win, width=0, height=0, engine=
         finally:
             _job = None
             render_slot.release(reservation)
-        code = str(exc) if str(exc) in {
-            'inspection_mode_unsupported', 'inspection_view_unsupported',
-            'inspection_focus_not_found', 'inspection_mark_unavailable'} else 'async_render_unavailable'
-        value = {"job_id": key, "status": "failed", "error": code,
-                 "scene_session": session, "render": job["render"] or _render_info(source)}
+        value = (inspection_job.failure(key, session, exc) if inspection is not None else
+                 dict(job_id=key, status="failed", error="async_render_unavailable", scene_session=session))
+        value["render"] = job["render"] or _render_info(source)
         _publish(key, value)
         return value
 
@@ -475,8 +485,7 @@ def _poll_worker(job):
 
 
 def _flush_view_layer():
-    """Evaluate the tags the snapshot save left (its save handlers write scene
-    properties), so the revision baseline taken next is not advanced by them."""
+    """Include restore or snapshot writes in the next revision baseline."""
     try:
         bpy.context.view_layer.update()
     except Exception:

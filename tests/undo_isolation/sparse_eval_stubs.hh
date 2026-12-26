@@ -38,6 +38,7 @@ template<typename T> struct EnumerableThreadSpecific : std::array<T, 2> {
 struct ID {
   int name = 3, recalc = 0;
   struct bNodeTree *tree = nullptr;
+  int tag = 0;
 };
 struct bNodeTree {
   ID id;
@@ -296,6 +297,7 @@ struct Depsgraph {
   TimeSourceNode time;
   TimeSourceNode *time_source = &time;
   bool use_visibility_optimization = false, is_evaluating = false;
+  bool document_updated = false, document_updated_backup = false;
   char id_type_updated[4]{}, id_type_updated_backup[4]{};
   bool need_update_nodes_visibility = false, is_active = true;
   Main *bmain = nullptr;
@@ -433,6 +435,8 @@ namespace blender {
 #include "sparse_edges.hh"
 #include "layer.inc"
 namespace blender {
+enum { INDEX_ID_MAX = 4, ID_RECALC_ALL = 255, ID_RECALC_NTREE_OUTPUT = 2, ID_NT = 1,
+       ID_TAG_RUNTIME = 16 };
 namespace deg {
 #include "evaluation.inc"
 
@@ -444,7 +448,6 @@ bNodeTree *node_tree_from_id(ID *p)
   return p->tree;
 }
 }  // namespace bke
-enum { INDEX_ID_MAX = 4, ID_RECALC_ALL = 255, ID_RECALC_NTREE_OUTPUT = 2, ID_NT = 1 };
 auto IndexRange(int n)
 {
   return std::views::iota(0, n);

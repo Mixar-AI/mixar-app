@@ -3,7 +3,7 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 
 """Pins `src/source/blender/depsgraph/intern/depsgraph_query_iter.cc`: upstream's file
-plus one block fenced by `/* MIXAR-2307 begin */ ... /* MIXAR-2307 end */`.
+plus the MIXAR-2307 fix and the separate sparse ID iterator.
 
 `inst.object` of an instance is a temporary object: a shallow copy of the instanced
 object that is refilled for every step of `depsgraph.object_instances`. The copy also
@@ -16,6 +16,7 @@ preview's bounds pass). The overlay starts the copy without a wrapper.
 
 Delete the overlay once upstream resets the field there."""
 
+import os
 import re
 from pathlib import Path
 
@@ -24,7 +25,8 @@ import pytest
 ROOT = Path(__file__).resolve().parents[1]
 REL = "source/blender/depsgraph/intern/depsgraph_query_iter.cc"
 OVERLAY = ROOT / "src" / REL
-UPSTREAM_CANDIDATES = (ROOT / "upstream" / REL, ROOT.parents[1] / "upstream" / REL)
+UPSTREAM_CANDIDATES = (Path(os.environ.get("MIXAR_UPSTREAM_DIR", ROOT / "upstream")) / REL,
+                       ROOT.parents[1] / "upstream" / REL)
 MIXAR_SPDX = " * SPDX-FileCopyrightText: 2026 Adeveda Enterprises Private Limited\n"
 MARKED = re.compile(r"[ \t]*/\* MIXAR-2307 begin \*/\n.*?[ \t]*/\* MIXAR-2307 end \*/\n", re.S)
 COPY = "*r_temp_object = dna::shallow_copy(*dupli->ob);"
@@ -67,4 +69,14 @@ def test_the_overlay_is_upstream_plus_the_marked_block():
     ov = _read(OVERLAY)
     assert MIXAR_SPDX in ov
     assert len(MARKED.findall(ov)) == 1
+    # Reassemble and check the ID iterator, including its original linear step.
+    sparse = re.compile(r"^[ \t]*/\* MIXAR sparse evaluation begin.*?"
+                        r"/\* MIXAR sparse evaluation end \*/\n", re.S | re.M)
+    ids = _read(OVERLAY.with_name("depsgraph_query_ids.inc")).split("*/\n\n", 1)[1]
+    assert len(sparse.findall(ids)) == len(sparse.findall(ov)) == 2
+    assert '#include "depsgraph_query_ids.inc"' in ov
+    ids = sparse.sub("", ids, count=1)
+    ids = sparse.sub("    ++data->id_node_index;\n", ids)
+    ov = sparse.sub("", ov, count=1)
+    ov = sparse.sub(lambda _: ids, ov)
     assert MARKED.sub("", ov.replace(MIXAR_SPDX, "", 1)) == up

@@ -272,6 +272,9 @@ void graph_id_tag_update(
     }
     /* MIXAR sparse evaluation end */
     id_node->id_cow->recalc |= flags;
+    if (!(id->tag & ID_TAG_RUNTIME) && (id_node->id_cow->recalc & ID_RECALC_ALL)) {
+      graph->document_updated = true;
+    }
   }
   /* When ID is tagged for update based on an user edits store the recalc flags in the original ID.
    * This way IDs in the undo steps will have this flag preserved, making it possible to restore

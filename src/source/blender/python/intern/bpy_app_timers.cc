@@ -229,6 +229,7 @@ static PyObject *bpy_app_timers_is_registered(PyObject * /*self*/, PyObject *fun
 #  endif
 #endif
 
+PyObject *bpy_mixar_inspection(PyObject *self, PyObject *args);
 PyObject *bpy_mixar_snapshot(PyObject *self, PyObject *args);
 
 #ifdef __linux__
@@ -239,6 +240,7 @@ static PyObject *worker_limit(PyObject *, PyObject *)
 #endif
 
 static PyMethodDef M_AppTimers_methods[] = {
+    {"_mixar_inspection", bpy_mixar_inspection, METH_VARARGS, nullptr},
 #ifdef __linux__
     {"_mixar_worker_limit", worker_limit, METH_NOARGS, nullptr},
 #endif

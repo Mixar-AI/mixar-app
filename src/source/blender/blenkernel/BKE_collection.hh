@@ -66,6 +66,8 @@ struct CollectionParent {
 namespace bke {
 
 struct CollectionRuntime {
+  /* Only set on the embedded master of a dispatched inspection. */
+  bool inspection_frozen = false;
   /**
    * Cache of objects in this collection and all its children.
    * This is created on demand when e.g. some physics simulation needs it,

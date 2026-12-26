@@ -73,7 +73,9 @@ def refusal(tool_name: str) -> Optional[dict]:
         return None
     kind = render_slot.native_render_kind()
     if kind is None:
-        return None
+        if not render_slot.preparing_preview():
+            return None
+        kind = "preview"
     return {
         "success": False,
         "error": (f"Blender is running {_RENDERS[kind]}; scene scripts are refused "

@@ -65,9 +65,6 @@ namespace blender {
 #include "depsgraph_base_tags.inc"
 /* MIXAR sparse evaluation end */
 
-/* *********************** */
-/* Update Tagging/Flushing */
-
 namespace deg {
 
 namespace {
@@ -405,8 +402,7 @@ static void deg_graph_clear_id_recalc_flags(ID *id)
 void DEG_ids_clear_recalc(Depsgraph *depsgraph, const bool backup)
 {
   deg::Depsgraph *deg_graph = reinterpret_cast<deg::Depsgraph *>(depsgraph);
-  /* TODO(sergey): Re-implement POST_UPDATE_HANDLER_WORKAROUND using entry_tags
-   * and id_tags storage from the new dependency graph. */
+  /* TODO: Use entry_tags and id_tags for the post-update handler workaround. */
   if (!DEG_id_type_any_updated(depsgraph)) {
     return;
   }
@@ -467,6 +463,8 @@ void DEG_ids_clear_recalc(Depsgraph *depsgraph, const bool backup)
   work.clear_all = backup || !deg_graph->is_active;
   /* MIXAR sparse evaluation end */
 
+  deg_graph->document_updated_backup |= backup && deg_graph->document_updated;
+  deg_graph->document_updated = false;
   if (backup) {
     for (const int64_t i : IndexRange(INDEX_ID_MAX)) {
       if (deg_graph->id_type_updated[i] != 0) {
@@ -482,6 +480,8 @@ void DEG_ids_restore_recalc(Depsgraph *depsgraph)
   deg::Depsgraph *deg_graph = reinterpret_cast<deg::Depsgraph *>(depsgraph);
 
   /* MIXAR sparse evaluation begin */
+  deg_graph->document_updated |= deg_graph->document_updated_backup;
+  deg_graph->document_updated_backup = false;
   deg_graph->time_source->work.clear_all = true;
   /* MIXAR sparse evaluation end */
   for (deg::IDNode *id_node : deg_graph->id_nodes) {

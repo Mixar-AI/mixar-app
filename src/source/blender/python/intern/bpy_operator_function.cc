@@ -42,6 +42,14 @@
 #include "BKE_main.hh"
 #include "BKE_report.hh"
 #include "BKE_scene.hh"
+/* MIXAR inspection includes begin */
+#include "BKE_collection.hh"
+#include "DNA_collection_types.h"
+#include "DNA_layer_types.h"
+#include "BKE_scene_runtime.hh"
+#include "BLI_threads.hh"
+#include "WM_stall_monitor.hh"
+/* MIXAR inspection includes end */
 
 #include "DNA_scene_types.h"
 
@@ -430,7 +438,40 @@ static PyObject *bpy_op_fn_call(BPyOpFunction *self, PyObject *args, PyObject *k
    * NOTE: We only update active view-layer, since that's what
    * operators are supposed to operate on. There might be some
    * corner cases when operator need a full scene update though. */
-  bpy_op_view_layer_update(C);
+  /* MIXAR inspection begin */
+  const Scene *render_scene = STREQ(self->idname, "RENDER_OT_render") ? CTX_data_scene(C) : nullptr;
+  const bool inspection = render_scene && render_scene->runtime &&
+                          render_scene->runtime->inspection_hidden;
+  if (inspection) {
+    if (!BLI_thread_is_main() || (wm && CTX_wm_interface_locked(C))) {
+      return PyErr_Format(PyExc_RuntimeError, "Inspection requires an unlocked main thread");
+    }
+    Mixar_StallScope scope("inspection", "render_sync");
+    /* Keep the sync part of bpy_op_view_layer_update. The pipeline copies all layers
+     * without Main and strips their bases. A dirty copy would recreate bases after
+     * base_orig assignment. The engine can also pull in other scenes on frame change. */
+    if (!render_scene->master_collection || !BKE_main_view_layers_synced_ensure(CTX_data_main(C))) {
+      return PyErr_Format(PyExc_RuntimeError, "Cannot synchronize inspection view layers");
+    }
+    /* Rig links invalidate both membership caches and each layer's base array.
+     * Build them once, after the final link, without evaluating a viewport graph
+     * that would write back to shared objects before the render mask applies. */
+    for (const ViewLayer &layer : render_scene->view_layers) {
+      layer.object_bases_array();
+    }
+    BKE_collection_object_cache_get(render_scene->master_collection);
+    BKE_collection_object_cache_instanced_get(render_scene->master_collection);
+    /* Publish only after the final rig sync. The private copy is single-use,
+     * including on cancellation or failed dispatch. Its runtime dies with it. */
+    render_scene->master_collection->runtime->inspection_frozen = true;
+    for (const ViewLayer &layer : render_scene->view_layers) {
+      layer.runtime->inspection_frozen = true;
+    }
+  }
+  else {
+    bpy_op_view_layer_update(C);
+  }
+  /* MIXAR inspection end */
 
   std::optional<wmOperatorStatus> result = bpy_op_fn_call_impl(
       self->idname, kwargs, context_str, is_undo);
@@ -440,7 +481,8 @@ static PyObject *bpy_op_fn_call(BPyOpFunction *self, PyObject *args, PyObject *k
   }
 
   /* Post-call: if operator finished and window manager unchanged, update view-layer again. */
-  if ((*result & OPERATOR_FINISHED) && CTX_wm_manager(C) == wm) {
+  /* MIXAR inspection: synchronous renders also have no private viewport to update. */
+  if (!inspection && (*result & OPERATOR_FINISHED) && CTX_wm_manager(C) == wm) {
     bpy_op_view_layer_update(C);
   }
 

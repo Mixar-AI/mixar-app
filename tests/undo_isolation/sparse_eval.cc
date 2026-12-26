@@ -94,6 +94,28 @@ struct Graph {
   }
 };
 
+void document_revision()
+{
+  Graph x(3);
+  auto &g = x.g;
+  auto *dg = reinterpret_cast<blender::Depsgraph *>(&g);
+  g.id_type_updated[0] = 1;
+  assert(!g.document_updated);
+  x.ids[0].id_orig->tag = blender::ID_TAG_RUNTIME;
+  x.tag(0);
+  deg_graph_flush_updates(&g);
+  assert(!g.document_updated);
+  x.tag(1);
+  deg_graph_flush_updates(&g);
+  assert(g.document_updated);
+  blender::DEG_ids_clear_recalc(dg, true);
+  assert(!g.document_updated);
+  blender::DEG_ids_restore_recalc(dg);
+  assert(g.document_updated);
+  blender::DEG_ids_clear_recalc(dg, false);
+  assert(!g.document_updated);
+}
+
 void empty_patch(bool reseed)
 {
   Graph x(3);
@@ -457,6 +479,7 @@ void benchmark()
 
 int main()
 {
+  document_revision();
   trace_owners();
   empty_patch(false);
   empty_patch(true);

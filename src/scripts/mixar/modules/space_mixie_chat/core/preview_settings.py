@@ -13,6 +13,8 @@ CYCLES_SAMPLE_CAP = 32
 # slow; it still may not run away, so the scene's own samples are capped here.
 CYCLES_FINAL_SAMPLE_CAP = 128
 EEVEE_SAMPLE_CAP = 16
+# Maximum compression can stall save_render on the UI thread for seconds.
+PNG_COMPRESSION = 15
 _EEVEE_ENGINES = ("BLENDER_EEVEE", "BLENDER_EEVEE_NEXT")
 _ENGINE_REQUESTS = {"auto": ("CYCLES",), "eevee": _EEVEE_ENGINES, "cycles": ("CYCLES",)}
 
@@ -58,20 +60,23 @@ def _engine_id(scene, requested):
     return None
 
 
-def _apply_resolution(render, set_value, width, height):
-    """The requested size (capped for a final), or the scene's own scaled to
-    the preview cap when the call named no size."""
+def resolution(render, width, height):
     if width > 0 and height > 0:
-        scale = min(1.0, FINAL_MAX_EDGE_PX / max(width, height, 1))
-        set_value(render, "resolution_x", max(1, round(width * scale)))
-        set_value(render, "resolution_y", max(1, round(height * scale)))
-        return
-    scale = min(1.0, MAX_EDGE_PX / max(render.resolution_x, render.resolution_y, 1))
-    set_value(render, "resolution_x", max(1, round(render.resolution_x * scale)))
-    set_value(render, "resolution_y", max(1, round(render.resolution_y * scale)))
+        cap = FINAL_MAX_EDGE_PX
+    else:
+        cap = MAX_EDGE_PX
+        width, height = render.resolution_x, render.resolution_y
+    scale = min(1.0, cap / max(width, height, 1))
+    return max(1, round(width * scale)), max(1, round(height * scale))
 
 
-def _downgrade_over_budget(scene, set_value, max_faces, fallback=None):
+def _apply_resolution(render, set_value, width, height):
+    width, height = resolution(render, width, height)
+    set_value(render, "resolution_x", width)
+    set_value(render, "resolution_y", height)
+
+
+def _downgrade_over_budget(scene, set_value, max_faces):
     """Swap Cycles for EEVEE when the scene is too big for this machine.
 
     Per-object material links can defeat instancing. Replicated meshes and
@@ -87,10 +92,10 @@ def _downgrade_over_budget(scene, set_value, max_faces, fallback=None):
     """
     from mixar.modules.common.render_coordinator.core.geometry_budget import downgrade_over_budget
     return downgrade_over_budget(scene, set_value, max_faces,
-                                 fallback or _engine_id(scene, "eevee") or _EEVEE_ENGINES[0])
+                                 _engine_id(scene, "eevee") or _EEVEE_ENGINES[0])
 
 
-def _apply_settings(render_device, scene, set_value, width=0, height=0, engine="", max_faces=0, budget_engine=None,
+def _apply_settings(render_device, scene, set_value, width=0, height=0, engine="", max_faces=0, inspection=None,
                     use_gpu=None):
     render = scene.render
     wanted = _engine_id(scene, engine)
@@ -99,14 +104,25 @@ def _apply_settings(render_device, scene, set_value, width=0, height=0, engine="
     # AFTER the call's own engine: the budget judges what this job will really
     # render with, so a scene the CALL turned into a Cycles render is downgraded
     # too — and the caps below then read the downgraded engine.
-    downgraded = _downgrade_over_budget(scene, set_value, max_faces, budget_engine)
-    _apply_resolution(render, set_value, int(width or 0), int(height or 0))
-    set_value(render, "resolution_percentage", 100)
+    downgraded = None
+    if inspection is None:
+        downgraded = _downgrade_over_budget(scene, set_value, max_faces)
+        _apply_resolution(render, set_value, int(width or 0), int(height or 0))
+        set_value(render, "resolution_percentage", 100)
+    elif max_faces > 0 and render.engine == 'CYCLES':
+        faces = inspection.faces()
+        if faces > max_faces:
+            set_value(render, "engine", 'BLENDER_WORKBENCH')
+            downgraded = {'from': 'CYCLES', 'to': 'BLENDER_WORKBENCH',
+                          'reason': f'{faces} unique faces over the {max_faces}-face budget for this machine'}
     # media_type BEFORE file_format: on Blender 5 a scene whose output is video
     # (FFMPEG) rejects PNG outright.
     if getattr(render.image_settings, "media_type", "IMAGE") != "IMAGE":
         set_value(render.image_settings, "media_type", "IMAGE")
-    set_value(render.image_settings, "file_format", "PNG")
+    if render.image_settings.file_format != "PNG":
+        set_value(render.image_settings, "file_format", "PNG")
+    if inspection is not None and render.image_settings.compression != PNG_COMPRESSION:
+        set_value(render.image_settings, "compression", PNG_COMPRESSION)
     engine_id = str(render.engine)
     if engine_id == "CYCLES":
         cap = (CYCLES_FINAL_SAMPLE_CAP if str(engine).strip().lower() == "cycles"
@@ -145,19 +161,25 @@ def _configure(render_device, context, source, scene, set_value, job, width=0, h
     still cleans up what it created."""
     if inspection is not None:
         from .inspection_preview import Inspection
+        if 'plan' in job:
+            max_faces = 0  # Already checked on the source before creating the copy.
+            if job.get('downgrade'):
+                inspection = dict(inspection, shading='solid', engine='')
         job['inspection'] = Inspection(source, scene, inspection, set_value)
+        if 'plan' in job:
+            job['inspection'].plan = job.pop('plan')
         job['inspection'].prepare(context)
-        width, height = int(inspection.get('width', 1024)), int(inspection.get('height', 768))
         engine = ''  # The inspection rig already chose its shading engine.
     downgraded = _apply_settings(render_device, scene, set_value, width, height, engine, max_faces,
-                                'BLENDER_WORKBENCH' if inspection is not None else None,
-                                use_gpu=use_gpu)
+                                job.get('inspection'), use_gpu=use_gpu)
     if inspection is not None and downgraded:
         set_value(scene.display.shading, 'color_type', 'MATERIAL')
+    downgraded = job.get('downgrade') or downgraded
+    if inspection is not None and downgraded:
         job['inspection'].metadata['warning'] = (
-            'Geometry exceeds the material-preview memory budget. This is a solid '
-            'structural preview; material nodes were not evaluated. Repair instancing '
-            'or reduce unique geometry before judging materials.')
+            'The capture exceeds the material-preview memory budget. This is a solid '
+            'structural preview. Material nodes were not evaluated. Reduce the resolution '
+            'or unique geometry before judging materials.')
     info = _render_info(scene)
     if downgraded:
         # Rides the render info the backend already forwards, so the model

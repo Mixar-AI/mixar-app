@@ -19,8 +19,11 @@
 #include "BKE_global.hh"
 #include "BKE_idtype.hh"
 #include "BKE_scene.hh"
+#include "BKE_scene_runtime.hh"
+#include "DNA_scene_types.h"
 
 #include "DEG_depsgraph.hh"
+#include "DEG_document_update.hh"
 #include "DEG_depsgraph_debug.hh"
 
 #include "intern/depsgraph_physics.hh"
@@ -306,7 +309,15 @@ ID *Depsgraph::get_cow_id(const ID *id_orig) const
 Depsgraph *DEG_graph_new(Main *bmain, Scene *scene, ViewLayer *view_layer, eEvaluationMode mode)
 {
   deg::Depsgraph *deg_depsgraph = new deg::Depsgraph(bmain, scene, view_layer, mode);
-  deg::register_graph(deg_depsgraph);
+  /* A one-shot inspection builds fresh pipeline and engine graphs. Main's
+   * broadcasts must not visit their ID hashes while the job builds them,
+   * nor can the job resize the registry span under a broadcaster. Explicit
+   * per-graph tags and frame evaluation still run normally. */
+  deg_depsgraph->inspection_render = mode == DAG_EVAL_RENDER && scene->runtime &&
+                                    scene->runtime->inspection_hidden;
+  if (!deg_depsgraph->inspection_render) {
+    deg::register_graph(deg_depsgraph);
+  }
   return reinterpret_cast<Depsgraph *>(deg_depsgraph);
 }
 
@@ -318,7 +329,8 @@ void DEG_graph_replace_owners(Depsgraph *depsgraph,
   deg::Depsgraph *deg_graph = reinterpret_cast<deg::Depsgraph *>(depsgraph);
 
   ++draw_retain::relations;
-  const bool do_update_register = deg_graph->bmain != bmain;
+  /* Reuse within an inspection only switches view layers. */
+  const bool do_update_register = deg_graph->bmain != bmain && !deg_graph->inspection_render;
   if (do_update_register && deg_graph->bmain != nullptr) {
     deg::unregister_graph(deg_graph);
   }
@@ -340,8 +352,26 @@ void DEG_graph_free(Depsgraph *graph)
   ++draw_retain::relations;
   using deg::Depsgraph;
   deg::Depsgraph *deg_depsgraph = reinterpret_cast<deg::Depsgraph *>(graph);
-  deg::unregister_graph(deg_depsgraph);
+  if (!deg_depsgraph->inspection_render) {
+    deg::unregister_graph(deg_depsgraph);
+  }
   delete deg_depsgraph;
+}
+
+bool DEG_document_updated(const Depsgraph *graph)
+{
+  return reinterpret_cast<const deg::Depsgraph *>(graph)->document_updated;
+}
+
+void DEG_document_id_removed(Main *bmain, const ID &id)
+{
+  /* A deleted object or scene no longer has an evaluated ID to report. Keep
+   * the conservative invalidation for those types, excluding runtime rigs. */
+  if (!(id.tag & ID_TAG_RUNTIME) && ELEM(id.id_type(), ID_OB, ID_SCE)) {
+    for (deg::Depsgraph *graph : deg::get_all_registered_graphs(bmain)) {
+      graph->document_updated = true;
+    }
+  }
 }
 
 bool DEG_is_evaluating(const Depsgraph *depsgraph)

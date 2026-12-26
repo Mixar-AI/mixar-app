@@ -988,6 +988,12 @@ static void collection_object_cache_free(const Main *bmain,
                                          const int id_create_flag,
                                          const uint id_recalc_flag)
 {
+  /* Both global invalidation and the reverse walk from a shared child end here.
+   * Cache readers retain the lists after unlocking, so a lock alone cannot
+   * protect them. Only collection_free_data (zero recalc) may release them. */
+  if (id_recalc_flag && collection->runtime->inspection_frozen) {
+    return;
+  }
   collection->flag &= ~(COLLECTION_HAS_OBJECT_CACHE | COLLECTION_HAS_OBJECT_CACHE_INSTANCED);
   collection->runtime->cache_ready.store(false, std::memory_order_relaxed);
   collection->runtime->instanced_cache_ready.store(false, std::memory_order_relaxed);

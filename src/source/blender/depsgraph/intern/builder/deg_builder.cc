@@ -18,12 +18,14 @@
 #include "DNA_layer_types.h"
 #include "DNA_modifier_types.h"
 #include "DNA_object_types.h"
+#include "DNA_scene_types.h"
 
 #include "BLI_string.hh"
 
 #include "BKE_action.hh"
 #include "BKE_collection.hh"
 #include "BKE_lib_id.hh"
+#include "BKE_scene_runtime.hh"
 
 #include "RNA_prototypes.hh"
 
@@ -69,6 +71,14 @@ DepsgraphBuilder::DepsgraphBuilder(Main *bmain, Depsgraph *graph, DepsgraphBuild
 
 bool DepsgraphBuilder::need_pull_base_into_graph(const Base *base)
 {
+  /* Match render restriction without changing the original object or its viewport base.
+   * Animated visibility still has to be evaluated, just as for a disabled base. */
+  if (graph_->mode == DAG_EVAL_RENDER && graph_->scene->runtime->inspection_hidden &&
+      graph_->scene->runtime->inspection_hidden->contains(base->object->id.session_uid))
+  {
+    return !graph_->use_visibility_optimization || is_object_visibility_animated(base->object);
+  }
+
   /* Simple check: enabled bases are always part of dependency graph. */
   const int base_flag = (graph_->mode == DAG_EVAL_VIEWPORT) ? BASE_ENABLED_VIEWPORT :
                                                               BASE_ENABLED_RENDER;
