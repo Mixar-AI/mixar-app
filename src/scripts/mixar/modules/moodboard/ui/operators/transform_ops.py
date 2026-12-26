@@ -306,8 +306,10 @@ class MIXIE_OT_moodboard_duplicate(Operator):
         for i in image_indices:
             if i >= len(scene.mixie_moodboard_images):
                 continue
-            orig_img = scene.mixie_moodboard_images[i]
+            # add() can move the whole list, so take the original only after it:
+            # a reference from before points into freed memory.
             new_img = scene.mixie_moodboard_images.add()
+            orig_img = scene.mixie_moodboard_images[i]
             new_img.image = orig_img.image
             new_img.position_x = orig_img.position_x
             new_img.position_y = orig_img.position_y
@@ -347,8 +349,8 @@ class MIXIE_OT_moodboard_duplicate(Operator):
         for i in textbox_indices:
             if i >= len(scene.mixie_moodboard_textboxes):
                 continue
-            orig_tb = scene.mixie_moodboard_textboxes[i]
             new_tb = scene.mixie_moodboard_textboxes.add()
+            orig_tb = scene.mixie_moodboard_textboxes[i]
             new_tb.text = orig_tb.text
             new_tb.position_x = orig_tb.position_x
             new_tb.position_y = orig_tb.position_y
