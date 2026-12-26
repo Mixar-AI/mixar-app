@@ -59,6 +59,7 @@ inline UndoOwnerMap *undo_tabs_owner_retain(UndoOwnerMap *map)
 }
 
 Span<ID *> undo_tabs_user_inventory();
+bool undo_tabs_verified_libraries();
 void undo_tabs_topology_clear();
 void undo_tabs_forget_reader_output();
 bool undo_tabs_live_matches(const UndoOwnerMap *map);

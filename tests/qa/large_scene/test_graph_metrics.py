@@ -37,3 +37,10 @@ def test_missing_trace_is_not_zero_work(missing):
     log = sample("undo", 0, 1) + sample("redo", 1, 1)
     with pytest.raises(AssertionError):
         steps("\n".join(line for line in log.splitlines() if missing not in line), 1)
+
+
+def test_viewport_ignores_other_graphs():
+    log = sample("undo", 0, 1) + sample("redo", 1, 1)
+    foreign = "".join(f"MIXAR_DEG result=full reason={why} total_ms=1\n"
+                      for why in ("render", "inactive", "worker", "foreign"))
+    assert steps(log.replace("GRAPH_STEP", foreign + "GRAPH_STEP"), 1) == steps(log, 1)

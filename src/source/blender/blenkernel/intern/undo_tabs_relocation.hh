@@ -234,6 +234,32 @@ struct RunComparison {
   template<typename Prepare, typename Finish> bool compare(Prepare prepare, Finish finish)
   {
     const SDNA &dna = *DNA_sdna_current_get();
+    /* Bases have no arrays, embedded tags or other planning side effects
+     * when their bytes match. A relocated allocation elsewhere can still
+     * change the meaning of an identical pointer. load() marks both ranges
+     * of every moved DATA block, including one-byte allocations. */
+    const int base = dna::sdna_struct_id_get<Base>();
+    const auto &links = pointer_offsets(base, true);
+    const bool bases = blocks[0].code == ID_SCE && ids.keys.is_empty();
+    const char *policy = bases ? std::getenv("MIXAR_UNDO_SPARSE_PLAN") : nullptr;
+    const char *verify = bases ? std::getenv("MIXAR_UNDO_VERIFY") : nullptr;
+    const bool skip = bases && !(policy && STREQ(policy, "0"));
+    const bool audit = verify && STREQ(verify, "1");
+    Vector<const WrittenBlock *> skipped;
+    auto walk = [&](const WrittenBlock &p, int64_t at, int stride) {
+      handled.clear();
+      if (!prepare(p, at)) {
+        return false;
+      }
+      for (int offset : pointer_offsets(p.sdna)) {
+        if (offset < 0 || offset > stride - 8 ||
+            (!handled_slot(offset) && !pointer(at + offset, data)))
+        {
+          return false;
+        }
+      }
+      return true;
+    };
     for (const WrittenBlock &p : blocks) {
       if (!p.sdna) {
         continue;
@@ -246,19 +272,40 @@ struct RunComparison {
         return false;
       }
       const auto &offsets = pointer_offsets(p.sdna);
-      for (int64_t at = p.data_at; at < p.data_at + p.len; at += stride) {
-        handled.clear();
-        if (!prepare(p, at)) {
-          return false;
-        }
-        for (int offset : offsets) {
-          if (offset < 0 || offset > stride - 8 ||
-              (!handled_slot(offset) && !pointer(at + offset, data)))
-          {
-            return false;
+      if (skip && p.sdna == base && p.nr == 1 && stride == sizeof(Base)) {
+        const char *body = x.data() + p.data_at;
+        auto stable = [&](int offset) {
+          return offset >= 0 && offset <= stride - 8 &&
+                 !data.rebound(read_value<uint64_t>(body + offset));
+        };
+        if (!memcmp(body, y.data() + p.data_at, sizeof(Base)) &&
+            std::all_of(offsets.begin(), offsets.end(), stable) &&
+            std::all_of(links.begin(), links.end(), stable))
+        {
+          if (audit) {
+            skipped.append(&p);
           }
+          continue;
         }
       }
+      for (int64_t at = p.data_at; at < p.data_at + p.len; at += stride) {
+        if (!walk(p, at, stride)) {
+          return false;
+        }
+      }
+    }
+    /* Replay only the omitted elements. The shortcut predicts success and
+     * no writes. An identical Base has no planning side effects. */
+    for (const WrittenBlock *p : skipped) {
+      if (!walk(*p, p->data_at, sizeof(Base)) ||
+          memcmp(x.data() + p->data_at, y.data() + p->data_at, sizeof(Base)))
+      {
+        std::fprintf(stderr, "UNDO_BASES result=mismatch\n");
+        return false;
+      }
+    }
+    if (!skipped.is_empty()) {
+      std::fprintf(stderr, "UNDO_BASES result=ok count=%d\n", int(skipped.size()));
     }
     return finish() && x == y;
   }

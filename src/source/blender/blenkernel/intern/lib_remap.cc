@@ -8,6 +8,8 @@
  * Contains management of ID's for remapping.
  */
 
+#include <cstdio>
+#include <cstdlib>
 #include <string>
 
 #include "CLG_log.h"
@@ -36,6 +38,8 @@
 #include "BKE_node.hh"
 #include "BKE_node_tree_update.hh"
 #include "BKE_object.hh"
+
+#include "BLO_readfile.hh"
 
 #include "DEG_depsgraph.hh"
 #include "DEG_depsgraph_build.hh"
@@ -72,6 +76,8 @@ struct IDRemap {
   /** The ID in which we are replacing old_id by new_id usages. */
   ID *id_owner;
   int flag;
+  bool verify_tokens = false;
+  unsigned collisions = 0;
 };
 
 /* IDRemap->flag enums defined in BKE_lib.h */
@@ -177,6 +183,18 @@ static void foreach_libblock_remap_callback_apply(ID *id_owner,
   }
 }
 
+/* The incoming half of an undo swap still contains file address tokens.
+ * A temporary ID or its embedded data can occupy the former address of
+ * a deleted object. Only lib-link may translate those tokens. Already
+ * linked runtime pointers still need the normal self remap. */
+static bool pending_library_link(const ID &owner, int remap_flags, int link_flags)
+{
+  return (remap_flags & ID_REMAP_NO_ORIG_POINTERS_ACCESS) &&
+         !(link_flags & (IDWALK_CB_EMBEDDED | IDWALK_CB_EMBEDDED_NOT_OWNING |
+                         IDWALK_CB_READFILE_IGNORE)) &&
+         BLO_readfile_id_runtime_tags(owner).needs_linking;
+}
+
 static int foreach_libblock_remap_callback(LibraryIDLinkCallbackData *cb_data)
 {
   const LibraryForeachIDCallbackFlag cb_flag = cb_data->cb_flag;
@@ -202,6 +220,21 @@ static int foreach_libblock_remap_callback(LibraryIDLinkCallbackData *cb_data)
 
   /* Early exit when id pointer isn't set. */
   if (*id_p == nullptr) {
+    return IDWALK_RET_NOP;
+  }
+  if (pending_library_link(*id_owner, id_remap_data->flag, cb_flag)) {
+    /* File tokens may be stale. Query the map without dereferencing them. */
+    if (id_remap_data->verify_tokens &&
+        id_remap_data->id_remapper.get_mapping_result(*id_p, ID_REMAP_APPLY_DEFAULT, id_self) !=
+            ID_REMAP_RESULT_SOURCE_UNAVAILABLE)
+    {
+      std::fprintf(stderr,
+                   "UNDO_COLLISION owner=%s uid=%u token=%p count=%u\n",
+                   id_owner->name,
+                   id_owner->session_uid,
+                   static_cast<void *>(*id_p),
+                   ++id_remap_data->collisions);
+    }
     return IDWALK_RET_NOP;
   }
 
@@ -512,6 +545,10 @@ static void libblock_remap_data(
       /*flag*/ remap_flags,
   };
 
+  if (remap_flags & ID_REMAP_NO_ORIG_POINTERS_ACCESS) {
+    const char *verify = std::getenv("MIXAR_UNDO_VERIFY");
+    id_remap_data.verify_tokens = verify && STREQ(verify, "1");
+  }
   const bool include_ui = (remap_flags & ID_REMAP_FORCE_UI_POINTERS) != 0;
   const LibraryForeachIDFlag foreach_id_flags =
       (((remap_flags & ID_REMAP_FORCE_INTERNAL_RUNTIME_POINTERS) != 0 ?

@@ -140,7 +140,8 @@ static void undo_tabs_record_counts(UndoStep &step)
 
 Span<ID *> BKE_undo_tabs_batch_ids(Span<ID *> &dense)
 {
-  if (!g_partial.reuse.ready || !g_partial.live_owners || !g_partial.step_owners ||
+  if (g_partial.reuse.mode_blocked || !g_partial.reuse.ready || !g_partial.live_owners ||
+      !g_partial.step_owners ||
       g_partial.live_owners->single_scene != g_partial.tab ||
       g_partial.step_owners->single_scene != g_partial.tab || !g_partial.restore.is_empty() ||
       !g_partial.keep.is_empty())
@@ -162,6 +163,9 @@ bool BKE_undo_tabs_batch_absent(const uint32_t uid)
 
 void BKE_undo_tabs_batch_cancel()
 {
+  if (!g_partial.reuse.mode_reload.is_empty()) {
+    g_partial.reuse.mode_blocked = true;
+  }
   g_partial.reuse.reused = 0;
   undo_tabs::bindings.pending = {};
 }

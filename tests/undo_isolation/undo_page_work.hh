@@ -42,7 +42,7 @@ static void exercise_pages()
     live_probe = nullptr;
     ordered.finish();
     assert(UndoHeaderPages::paired(second, fresh));
-    assert(fresh.pages->runs.size() == n / PageCheck::count - int(changed));
+    assert(fresh.pages->runs.size() == size_t(n / PageCheck::count - int(changed)));
     assert(test.used == n / PageCheck::count + (changed ? PageCheck::count - 2 : 0));
     assert(!second.chunks.first()->is_identical_future);
     if (changed) {

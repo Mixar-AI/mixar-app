@@ -61,6 +61,7 @@ struct Snapshot {
 };
 struct Plan {
   int replacements = 0;
+  int mode_changes = 0;
   const Row *culprit = nullptr;
   Vector<const Row *> removed, membership_changes;
   Vector<Row *> added;
@@ -108,6 +109,23 @@ static void test_memberships()
 int main()
 {
   test_memberships();
+  for (Kind kind : {Kind::Object, Kind::Opaque}) {
+    for (uint32_t mode : {0u, 1u, 2u}) {
+      Snapshot old, next;
+      auto &before = old.add(1, kind, true);
+      auto &after = next.add(1, kind);
+      before.shape.mode = 1;
+      after.shape.mode = mode;
+      before.shape.locked = after.shape.locked = true;
+      Plan plan;
+      assert(!difference(old, next, plan));
+      assert(plan.mode_changes == int(mode != 1));
+      assert(plan.added.empty() && plan.removed.empty());
+      assert(after.shape.mode == mode && after.node == before.node);
+      after.shape.parent = &old;
+      rejection(old, next, "dependency");
+    }
+  }
   const PropertyPath platform{nullptr, "dt_platform", 1, -1};
   const PropertyPath part{&platform, "parts", 2, 4}, other{&platform, "parts", 2, 5};
   const PropertyPath link{&part, "collection", 3, -1}, renamed{&part, "peer", 3, -1};
@@ -127,6 +145,8 @@ int main()
   const char *policy = nullptr;
   assert(window.allowance(1000, false, false, policy) == 200);
   assert(window.allowance(20, false, false, policy) == 10);
+  assert(window.allowance(.1, true, false, policy) == 2);
+  assert(window.allowance(.1, true, true, policy) == 0);
   assert(window.allowance(1000, true, false, policy) == 1000);
   for (int i = 0; i < 50; ++i) {
     double spent = window.allowance(1000, false, false, policy) / 1000;

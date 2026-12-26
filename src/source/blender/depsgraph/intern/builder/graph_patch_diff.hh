@@ -52,6 +52,12 @@ struct Window {
       policy = "verify";
       return 0;
     }
+    /* A tiny graph's cold capture and clock jitter can both exceed its
+     * measured build time. Bound the retry instead of losing the baseline. */
+    if (successful && full < 2.0) {
+      policy = "floor";
+      return 2.0;
+    }
     double used = 0;
     int failures = 0;
     for (double fraction : fractions) {
@@ -136,6 +142,7 @@ struct Shape {
 
   bool locked = false;
   int attributes = 0;
+  uint32_t mode = 0;
   const void *deep = nullptr;
   bool expanded = false, visible = true, mesh_user = false;
 
@@ -353,6 +360,14 @@ template<class State, class Plan> const char *difference(const State &old, State
       after->node = {};
       plan.removed.append(&before);
       continue;
+    }
+    /* Mode is a row value, not a builder input. Stock callbacks bind the
+     * evaluated object and read its mode when executed. Publish the new
+     * mode with the fresh row only after checking every structural field.
+     * Opaque objects additionally require the stock probe certificate.
+     * Retiring the node here would also retire its unrelated consumers. */
+    if (before.shape.mode != after->shape.mode) {
+      ++plan.mode_changes;
     }
     if (before.shape.collection != after->shape.collection ||
         before.shape.deep != after->shape.deep)

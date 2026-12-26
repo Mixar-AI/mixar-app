@@ -19,6 +19,8 @@ class ViewportWalk:
         ctx = bpy.context
         self.graph = ctx.evaluated_depsgraph_get()
         self.pointer = self.graph.as_pointer()
+        if hasattr(ctx.window_manager, "mixar_graph_watch"):
+            ctx.window_manager.mixar_graph_watch()
         assert self.pointer and self.graph.mode == 'VIEWPORT'
         assert ctx.view_layer.depsgraph.as_pointer() == self.pointer
         self.posts = []

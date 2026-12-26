@@ -12,8 +12,8 @@ static bool undo_tabs_parallel_users(Main *main)
 {
   const Span<ID *> ids = undo_tabs_user_inventory();
   const char *policy = std::getenv("MIXAR_UNDO_WALK");
-  if (ids.size() < 8192 || !main->libraries.is_empty() || main->relations ||
-      (policy && STREQ(policy, "0")) || BLI_task_scheduler_num_threads() < 2)
+  if (ids.size() < 8192 || (!main->libraries.is_empty() && !undo_tabs_verified_libraries()) ||
+      main->relations || (policy && STREQ(policy, "0")) || BLI_task_scheduler_num_threads() < 2)
   {
     return false;
   }

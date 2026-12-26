@@ -248,7 +248,7 @@ bool BKE_undo_tabs_reference_reader()
 #include "undo_tabs_deferred.hh"
 #include "undo_tabs_equal.hh"
 
-void BKE_undo_tabs_verify_live(Main *main)
+static void undo_tabs_capture_live(Main *main)
 {
   auto &reuse = g_partial.reuse;
   if (!reuse.dictionary) {
@@ -257,13 +257,6 @@ void BKE_undo_tabs_verify_live(Main *main)
   if (BKE_undo_tabs_reference_reader()) {
     reuse.adjacent = false;
     reuse.declined = "reference reader";
-    return;
-  }
-  /* Object mode and linked placeholders are lossy writer projections.
-   * Do not enter the encoder on a pending edit mesh in ANY tab. */
-  if (reuse.walk.mode) {
-    reuse.mode_blocked = true;
-    reuse.declined = "mode step";
     return;
   }
   bool reader_only = false;

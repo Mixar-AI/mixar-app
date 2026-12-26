@@ -187,6 +187,7 @@ struct Plan {
   Vector<CollectionLink> links;
   Vector<ID *> retained_inputs;
   int replacements = 0;
+  int mode_changes = 0;
   bool empty() const
   {
     return added.is_empty() && removed.is_empty() && links.is_empty() && extra_edges.is_empty();

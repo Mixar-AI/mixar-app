@@ -284,3 +284,105 @@ int main(){
 def test_splice_future_flags(tmp_path, case):
     cases = Path(__file__).with_name("undo_splice_flags.cc").read_text()
     native(tmp_path, splice_source() + cases + f"\nint main() {{ {case}(); }}\n")
+
+
+def test_swap_address_collision(tmp_path):
+    """A deleted object's saved address can be reassigned to the temporary scene."""
+    source = (B / "blenkernel/intern/lib_remap.cc").read_text()
+    native(tmp_path, r"""
+#include <cassert>
+#include <map>
+constexpr int ID_REMAP_NO_ORIG_POINTERS_ACCESS = 1;
+constexpr int IDWALK_CB_EMBEDDED = 2, IDWALK_CB_EMBEDDED_NOT_OWNING = 4;
+constexpr int IDWALK_CB_READFILE_IGNORE = 8;
+struct ID { bool needs_linking; };
+const ID &BLO_readfile_id_runtime_tags(const ID &owner) {return owner;}
+""" + helpers["function"](source, "static bool pending_library_link(") + r"""
+int main() {
+  ID temporary{}, scene{true}, restored{};
+  std::map<ID *, ID *> library{{&temporary, &restored}};
+  auto swap = [&](int flags, int slot) {
+    ID *token = &temporary;
+    if (!pending_library_link(scene, flags, slot)) token = &scene;
+    return token;
+  };
+  assert(library.at(swap(1, 0)) == &restored);
+  assert(swap(1, IDWALK_CB_READFILE_IGNORE) == &scene);
+  assert(swap(1, IDWALK_CB_EMBEDDED_NOT_OWNING) == &scene);
+  assert(swap(0, 0) == &scene);
+  scene.needs_linking = false;
+  assert(swap(1, 0) == &scene);
+}
+""")
+
+
+def test_mesh_flush_survives_foreign_encode(tmp_path):
+    modes = (B / "blenkernel/intern/undo_tabs_modes.hh").read_text()
+    sessions = (B / "editors/undo/memfile_undo_sessions.hh").read_text()
+    native(tmp_path, r"""
+#include <cassert>
+#include <cstdint>
+#include <cstdio>
+#include <initializer_list>
+struct ID { unsigned recalc_after_undo_push = 0, session_uid = 1; };
+struct Key { ID id; };
+struct Mesh { ID id; Key *key; char dirty = 0; };
+struct SculptSession {
+  bool needs_flush_to_id = false, cache = false, bm = false, multires_modifier = false;
+};
+struct Runtime { SculptSession *sculpt_session; };
+struct Object { ID id; int type, mode; Mesh *data; Runtime *runtime; };
+struct Main { Object objects[1]; bool is_memfile_undo_flush_needed = false; };
+struct UndoOwnerMap {};
+struct UndoProfile { static bool enabled() { return false; } };
+template<class T> T id_cast(Mesh *mesh) { return mesh; }
+char *BKE_object_data_editmode_flush_ptr_get(Mesh *mesh) { return &mesh->dirty; }
+uint32_t BKE_undo_owner_map_lookup(const UndoOwnerMap *, unsigned) { return 1; }
+constexpr int OB_MODE_EDIT=1, OB_MODE_SCULPT=2, OB_MESH=1;
+constexpr uint32_t UNDO_TAB_DOCUMENT=0, UNDO_TAB_SHARED=UINT32_MAX;
+#define ELEM(x,a,b,c) ((x)==(a) || (x)==(b) || (x)==(c))
+""" + helpers["function"](modes, "bool BKE_undo_tabs_mesh_pending(") + "\n" +
+        helpers["function"](sessions, "static void memfile_prepare_flush(") + r"""
+int main() {
+  for (int mode : {OB_MODE_EDIT, OB_MODE_SCULPT}) {
+    Key key{};
+    Mesh mesh{{}, &key};
+    SculptSession sculpt;
+    Runtime runtime{&sculpt};
+    Main main{{Object{{}, OB_MESH, mode, &mesh, &runtime}}};
+    auto pending = [&] { return mode == OB_MODE_EDIT ? mesh.dirty != 0 : sculpt.needs_flush_to_id; };
+    memfile_prepare_flush(main, true, nullptr, 1);
+    assert(!pending() && !main.is_memfile_undo_flush_needed);
+    for (ID *id : {&main.objects[0].id, &mesh.id, &key.id}) {
+      id->recalc_after_undo_push = 1u << 27;
+      memfile_prepare_flush(main, false, nullptr, 2);
+      assert(pending() && !main.is_memfile_undo_flush_needed);
+      id->recalc_after_undo_push = 0;
+      memfile_prepare_flush(main, true, nullptr, 1);
+      assert(pending() && main.is_memfile_undo_flush_needed);
+      mesh.dirty = 0;
+      sculpt.needs_flush_to_id = main.is_memfile_undo_flush_needed = false;
+    }
+    if (mode == OB_MODE_SCULPT) {
+      main.objects[0].id.recalc_after_undo_push = 1;
+      memfile_prepare_flush(main, false, nullptr, 1);
+      assert(!pending() && !main.is_memfile_undo_flush_needed);
+      for (bool *store : {&sculpt.cache, &sculpt.bm, &sculpt.multires_modifier}) {
+        sculpt.needs_flush_to_id = main.is_memfile_undo_flush_needed = false;
+        *store = true;
+        memfile_prepare_flush(main, false, nullptr, 1);
+        assert(pending() && main.is_memfile_undo_flush_needed);
+        *store = false;
+      }
+      sculpt.needs_flush_to_id = main.is_memfile_undo_flush_needed = false;
+      memfile_prepare_flush(main, true, nullptr, 1);
+      assert(pending() && main.is_memfile_undo_flush_needed);
+      sculpt.needs_flush_to_id = false;
+      main.objects[0].id.recalc_after_undo_push = 0;
+    }
+    main.is_memfile_undo_flush_needed = true;
+    memfile_prepare_flush(main, true, nullptr, 1);
+    assert(pending());
+  }
+}
+""")

@@ -99,6 +99,9 @@ struct Batch {
       {
         return decline("unsupported removal", id->session_uid);
       }
+      if (BKE_undo_tabs_mode_dependency(*id)) {
+        return decline("mode removal", id->session_uid);
+      }
       removed.append(id);
     }
     const size_t dense = UndoRunReader::get(fd->file)->batch_size;
@@ -199,6 +202,9 @@ struct Batch {
           }
         }
         else {
+          if (id && BKE_undo_tabs_mode_dependency(*id)) {
+            return decline("mode replacement", uid);
+          }
           if (!supported(stored) || (id && !supported(*id))) {
             return decline("unsupported changed owner", uid);
           }

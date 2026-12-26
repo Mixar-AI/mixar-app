@@ -397,6 +397,7 @@ def main():
                         help='Log the first differing member of each changed ID to stderr')
     parser.add_argument('--sequences', action='store_true',
                         help='Replay branching and shuffled structural edits against the reader')
+    parser.add_argument('--modes', action='store_true', help='Compare mode bystanders to the reader')
     parser.add_argument('--inventory', action='store_true',
                         help='Check reader round trips for every RNA ID collection and modifier')
     parser.add_argument('--review', action='store_true',
@@ -419,6 +420,13 @@ def main():
     with tempfile.TemporaryDirectory() as tmp:
         path = Path(tmp) / "coverage.mixar"
         build(path, args.objects)
+        if args.modes:
+            import runpy
+            from types import SimpleNamespace
+            env = runpy.run_path(str(Path(__file__).with_name("undo_reader_differential.py")))["environment"]
+            module = runpy.run_path(str(Path(__file__).with_name("undo_mode_cases.py")))
+            module["run"](SimpleNamespace(**globals(), env=env), path)
+            return
         if args.review:
             import runpy
             from types import SimpleNamespace

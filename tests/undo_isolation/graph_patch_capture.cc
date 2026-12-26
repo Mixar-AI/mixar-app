@@ -46,6 +46,7 @@ struct Row {
   CopyState copy = CopyState::Expanded;
 };
 struct Plan {
+  int mode_changes = 0;
   const Row *culprit = nullptr;
   Vector<const Row *> removed, membership_changes;
   Vector<Row *> added;

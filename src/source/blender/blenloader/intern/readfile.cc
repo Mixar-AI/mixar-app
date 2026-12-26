@@ -14,6 +14,7 @@
 #include <climits>
 #include <cstdarg> /* for va_start/end. */
 #include <cstddef> /* for offsetof. */
+#include <cstdio>
 #include <cstdlib> /* for atoi. */
 #include <cstring>
 #include <ctime> /* for gmtime. */
@@ -4041,6 +4042,20 @@ static void read_libblock_undo_restore_at_old_address(FileData *fd, Main *main, 
    * Passing a null #Main means that not all potential runtime data (like collections' parent
    * pointers etc.) will be up-to-date. However, this should not be a problem here, since these
    * data are re-generated later in file-read process anyway. */
+  /* Exercise the real self-remapper with a token equal to its temporary
+   * object. Put back the original token before lib-link sees this slot. */
+  static const bool inject = [] {
+    const char *value = std::getenv("MIXAR_UNDO_TEST_COLLISION");
+    return value && STREQ(value, "1");
+  }();
+  const char *verify = inject ? std::getenv("MIXAR_UNDO_VERIFY") : nullptr;
+  const bool probe = idcode == ID_OB && verify && STREQ(verify, "1");
+  Object *parent = nullptr;
+  if (probe) {
+    Object *incoming = id_cast<Object *>(id);
+    parent = incoming->parent;
+    incoming->parent = incoming;
+  }
   BKE_lib_id_swap_full(nullptr,
                        id,
                        id_old,
@@ -4048,6 +4063,15 @@ static void read_libblock_undo_restore_at_old_address(FileData *fd, Main *main, 
                        (ID_REMAP_NO_ORIG_POINTERS_ACCESS | ID_REMAP_SKIP_NEVER_NULL_USAGE |
                         ID_REMAP_SKIP_UPDATE_TAGGING | ID_REMAP_SKIP_USER_REFCOUNT |
                         ID_REMAP_SKIP_USER_CLEAR));
+
+  if (probe) {
+    Object *restored = id_cast<Object *>(id_old);
+    if (restored->parent != reinterpret_cast<Object *>(id)) {
+      std::fprintf(stderr, "UNDO_COLLISION result=mismatch owner=%s\n", id_old->name);
+      std::abort();
+    }
+    restored->parent = parent;
+  }
 
   /* Special temporary usage of this pointer, necessary for the `undo_preserve` call after
    * lib-linking to restore some data that should never be affected by undo, e.g. the 3D cursor of

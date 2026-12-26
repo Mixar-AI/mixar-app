@@ -106,7 +106,9 @@ def test_undo_rpc_invokes_real_entrypoint_and_restores_argv(mode, tmp_path, monk
     bpy.ops.wm.quit_blender.assert_called_once()
 
 
-@pytest.mark.parametrize("bad", ["", "UNDO_USERS errors=11\nUNDO_USERS errors=0",
+@pytest.mark.parametrize("bad", ["", "UNDO_USERS errors=0",
+                                 "UNDO_USERS errors=0\nUNDO_LINKS result=missing",
+                                 "UNDO_USERS errors=11\nUNDO_USERS errors=0",
                                  "UNDO_USERS errors=0 MIXAR_UNDO_ENCODE result=detached"])
 def test_log_requires_native_evidence(tmp_path, bad):
     path = tmp_path / "app.log"
@@ -114,7 +116,7 @@ def test_log_requires_native_evidence(tmp_path, bad):
     path.write_text(prefix + bad, encoding="utf-8")
     with pytest.raises(RuntimeError):
         undo.validate(path)
-    path.write_text(prefix + "UNDO_USERS errors=0\n", encoding="utf-8")
+    path.write_text(prefix + "UNDO_USERS errors=0\nUNDO_LINKS result=ok owners=1\n", encoding="utf-8")
     undo.validate(path)
 
 

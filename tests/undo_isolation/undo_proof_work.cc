@@ -223,10 +223,12 @@ int main()
     auto &reuse = g_partial.reuse;
     auto check = [&]() {
       reuse = {};
-      reuse.walk.mode = rig.mode != OB_MODE_OBJECT;
+      if (rig.mode != OB_MODE_OBJECT) {
+        reuse.walk.sessions.append(&rig.id);
+      }
       reuse.prepare(stack, &stack.steps[1], &map, 7, [](const UndoStep *s) { return s->file; });
       assert(!reuse.ready && !reuse.try_reuse(mat, &map, 7));
-      BKE_undo_tabs_verify_live(&main);
+      undo_tabs_capture_live(&main);
     };
     calls = 0;
     success = false;
@@ -369,7 +371,7 @@ int main()
     rig.mode = 1;
     main.objects = {&rig, &rig + 1};
     check();
-    assert(!reuse.ready && calls == 7);
+    assert(reuse.ready && calls == 8);
     /* The verifier creates the live lookup from actual Main pointers
      * while finding mismatches. Keep UI, removals and sparse IDs separate. */
     reuse = {};
@@ -385,7 +387,7 @@ int main()
     }
     reuse.prepare(stack, &stack.steps[1], &map, 7, [](const UndoStep *s) { return s->file; });
     reuse.aligned = false;
-    BKE_undo_tabs_verify_live(&main);
+    undo_tabs_capture_live(&main);
     assert(reuse.ready && reuse.membership && reuse.batch_dense[33] == &rig.id);
     assert(reuse.batch_dense[34] == &mat && !reuse.batch_dense[32]);
     assert(reuse.batch.size() == 23 && reuse.batch[0] == &ui &&

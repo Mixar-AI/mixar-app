@@ -29,3 +29,9 @@ file.chunks.back().size = sizeof(ID);
 assert(!attempt() && !reads && main.list == initial);
 file.chunks.back().size = sizeof(Mesh);
 assert(!archive.id.recalc);
+
+for (uint uid : {3u, uint(edited)}) {
+  protected_uid = uid;
+  assert(!attempt() && !reads && !setups && !swaps && main.list == initial);
+}
+protected_uid = 0;

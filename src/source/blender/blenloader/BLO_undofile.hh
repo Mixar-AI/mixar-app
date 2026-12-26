@@ -126,6 +126,8 @@ struct MemFile {
   struct UndoHeaderPages *pages;
 };
 
+/** Resolve the requested first chunks without expanding identical header pages. */
+void BLO_memfile_find_runs(const MemFile &file, Map<uint, const MemFileChunk *> &runs);
 void BLO_memfile_expand(MemFile *file);
 void BLO_memfile_begin_probe(MemFile *file);
 void BLO_memfile_profile_step(const MemFile &file);

@@ -26,6 +26,7 @@
 /* MIXAR sparse evaluation begin */
 #include "BLI_time.hh"
 #include "BLI_mixar_graph_stats.hh"
+#include "WM_stall_monitor.hh"
 #include "intern/node/deg_node_time.hh"
 /* MIXAR sparse evaluation end */
 #include "intern/node/deg_node_operation.hh"
@@ -68,15 +69,23 @@ static void deg_flush_updates_and_refresh(deg::Depsgraph *deg_graph,
   const bool trace = deg::sparse::enabled("MIXAR_DEG_EVAL_TRACE");
   const double start = trace ? BLI_time_now_seconds() : 0;
   /* MIXAR sparse evaluation end */
-  deg::graph_tag_ids_for_visible_update(deg_graph);
-  deg::deg_graph_flush_updates(deg_graph);
+  {
+    Mixar_StallScope scope("depsgraph", "flush updates");
+    deg::graph_tag_ids_for_visible_update(deg_graph);
+    deg::deg_graph_flush_updates(deg_graph);
+  }
   BLI_assert(deg_graph->sync_writeback_callbacks.is_empty());
   deg_graph->sync_writeback = sync_writeback;
   /* MIXAR sparse evaluation begin */
   const bool evaluating = !deg_graph->entry_tags.is_empty();
-  graph_stats::evaluations += evaluating;
+  if (deg_graph->mode == DAG_EVAL_VIEWPORT && graph_stats::watches(*deg_graph)) {
+    graph_stats::evaluations += evaluating;
+  }
   const double flushed = trace ? BLI_time_now_seconds() : 0;
-  deg::deg_evaluate_on_refresh(deg_graph);
+  {
+    Mixar_StallScope scope("depsgraph", "evaluate refresh");
+    deg::deg_evaluate_on_refresh(deg_graph);
+  }
   if (trace && evaluating) {
     fprintf(stderr,
             "MIXAR_DEG_EVAL path=%s flush_ms=%.4f eval_ms=%.4f\n",

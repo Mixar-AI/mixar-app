@@ -147,7 +147,7 @@ static void library_checks(int h, auto block)
     reuse.walk.linked_ids = links;
     reuse.prepare(stack, &stack.steps[1], &map, 7, [](const UndoStep *s) { return s->file; });
     reuse.aligned = !indexed;
-    BKE_undo_tabs_verify_live(&main);
+    undo_tabs_capture_live(&main);
     assert(reuse.ready == pass);
     assert(!reuse.try_reuse(lib.id, &map, 7) && !reuse.try_reuse(link, &map, 7));
     assert(reuse.try_reuse(local.id, &map, 7) == pass);

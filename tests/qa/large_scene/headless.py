@@ -54,7 +54,7 @@ def outliner_costs(log, mode):
             print(case, kind, "check median ms", median(checks), "max", max(checks), "n", count)
 
 
-def measure(binary, scene, mode, folder, burst=False, reader=False):
+def measure(binary, scene, mode, folder, burst=False, reader=False, bystander=None):
     folder.mkdir()
     env = run.profile(folder, "mixar")
     flag = "0" if mode == "old" else "1"
@@ -69,8 +69,12 @@ def measure(binary, scene, mode, folder, burst=False, reader=False):
     env.update(MIXAR_DEG_TRACE="1", MIXAR_DEG_EVAL_TRACE="1")
     if burst:
         command = [binary, "-b", *run.flags(), str(scene), "-P", str(HERE / "burst.py")]
+        if reader or bystander:
+            command.append("--")
         if reader:
-            command.extend(["--", "--reader"])
+            command.append("--reader")
+        if bystander:
+            command.extend(["--bystander", bystander])
     proc = subprocess.run(command, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                           text=True, timeout=600)
     log = proc.stdout
@@ -81,6 +85,19 @@ def measure(binary, scene, mode, folder, burst=False, reader=False):
     count = 20 if burst else 10
     rows = graph_metrics.steps(log, count)
     graph_metrics.report(folder, rows, data)
+    if bystander and mode in {"new", "verify"}:
+        if bystander != 'OBJECT':
+            _, start, guarded = log.partition("MODE_GUARD_BEGIN")
+            guarded, end, _ = guarded.partition("MODE_GUARD_END")
+            assert start and end
+            passes = [line for line in guarded.splitlines() if graph_metrics.viewport_relation(line)]
+            assert len(passes) >= 2
+            for line in passes:
+                assert "result=patch reason=ok " in line, line
+        for key, row in rows.items():
+            assert row["builds"] == 0 and row["relations"] == int(reader), (key, row)
+        if mode == "verify":
+            assert log.count("UNDO_SESSIONS result=ok") >= 2 * count
     if mode in {"new", "verify"}:
         control = folder.with_name(folder.name.split("-")[0] + "-old") / "profile.log"
         graph_metrics.compare(graph_metrics.steps(control.read_text(), count), rows)
@@ -171,8 +188,8 @@ def compare_paths(args, root, reader):
         writer.writerow(columns)
         for i, scene in enumerate(args.scenes):
             if args.burst:
-                previous = measure(args.binary, scene.resolve(), "previous", root / f"{i}-previous", True, reader)
-            a, b = (measure(args.binary, scene.resolve(), mode, root / f"{i}-{mode}", args.burst, reader)
+                previous = measure(args.binary, scene.resolve(), "previous", root / f"{i}-previous", True, reader, args.bystander)
+            a, b = (measure(args.binary, scene.resolve(), mode, root / f"{i}-{mode}", args.burst, reader, args.bystander)
                     for mode in ("old", "new"))
             for key in a:
                 names = a[key].keys() | b[key].keys()
@@ -185,7 +202,7 @@ def compare_paths(args, root, reader):
                     writer.writerow(row)
             csv_file.flush()
             if args.verify:
-                measure(args.binary, scene.resolve(), "verify", root / f"{i}-verify", args.burst, reader)
+                measure(args.binary, scene.resolve(), "verify", root / f"{i}-verify", args.burst, reader, args.bystander)
 
 
 if __name__ == "__main__":
@@ -196,7 +213,10 @@ if __name__ == "__main__":
     parser.add_argument("--verify", action="store_true")
     parser.add_argument("--burst", action="store_true", help="compare move and forced-reader walks")
     parser.add_argument("--reader", action="store_true", help="only run the forced-reader burst")
+    parser.add_argument("--bystander", help="keep this mode active during both burst workloads")
     args = parser.parse_args()
+    if args.bystander:
+        args.burst = True
     if args.reader and not args.burst:
         parser.error("--reader requires --burst")
     root = args.out or Path(tempfile.mkdtemp())

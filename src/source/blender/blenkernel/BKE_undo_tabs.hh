@@ -222,7 +222,7 @@ void BKE_undo_tabs_whole_document_begin();
 void BKE_undo_tabs_walk_restored_note(const UndoStep *source);
 /** At a memfile push: hand the walks' re-reads since the previous push to ``us``,
  * with the data of the objects in Edit Mode now. */
-void BKE_undo_tabs_walk_restored_take(UndoStep *us, Set<uint32_t> &&in_edit);
+void BKE_undo_tabs_walk_restored_take(Main *main, UndoStep *us, Set<uint32_t> &&in_edit);
 void BKE_undo_tabs_walk_restored_free(UndoStep *us);
 /** A step was freed: drop the per-step change-check caches (a pointer may be reused). */
 void BKE_undo_tabs_step_caches_forget(const UndoStep *step);
@@ -257,10 +257,14 @@ bool BKE_undo_tabs_partial_try_reuse(ID &id, const ID &stored, bool &metadata_on
                                      const char **batch_selection = nullptr);
 /** Mark the current decode as complete before allowing a subsequent reuse. */
 void BKE_undo_tabs_partial_decoded(UndoStep *step, bool success);
-void BKE_undo_tabs_partial_disable_reuse();
+struct Object;
+bool BKE_undo_tabs_mesh_pending(const Object &ob);
+bool BKE_undo_tabs_step_edit(const UndoStep *step, uint32_t uid);
+bool BKE_undo_tabs_mode_preserved(const ID &id);
+bool BKE_undo_tabs_mode_dependency(const ID &id);
 bool BKE_undo_tabs_partial_source_valid();
 /** Validate before modifying any transform. False leaves the reader path intact. */
-void BKE_undo_tabs_verify_live(Main *bmain);
+void BKE_undo_tabs_verify_live(Main *bmain, const UndoStep *target);
 bool BKE_undo_tabs_try_translation(Main *bmain, UndoStep *target, bool is_undo,
                                    bool *r_stable_rows);
 /** The reader's per-ID question. ``has_live`` = a datablock with that

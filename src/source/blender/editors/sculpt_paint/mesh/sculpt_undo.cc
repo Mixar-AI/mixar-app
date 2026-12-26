@@ -34,6 +34,7 @@
 #include "BLI_bit_group_vector.hh"
 #include "BLI_compression.hh"
 #include "BLI_enumerable_thread_specific.hh"
+#include "BLI_function_ref.hh"
 #include "BLI_listbase.hh"
 #include "BLI_map.hh"
 #include "BLI_memory_counter.hh"
@@ -55,6 +56,7 @@
 #include "BKE_global.hh"
 #include "BKE_key.hh"
 #include "BKE_layer.hh"
+#include "DNA_layer_types.h"
 #include "BKE_main.hh"
 #include "BKE_mesh.hh"
 #include "BKE_multires.hh"
@@ -209,6 +211,7 @@ struct StepData {
 
   /** Name of the object associated with this undo data (`object.id.name`). */
   std::string object_name;
+  uint32_t object_uid = 0, data_uid = 0;
 
   /** Name of the object's active shape key when the undo step was created. */
   std::string active_shape_key_name;
@@ -1068,7 +1071,7 @@ static void refine_subdiv(Depsgraph *depsgraph,
   bke::subdiv::eval_refine_from_mesh(subdiv, id_cast<const Mesh *>(object.data), deformed_verts);
 }
 
-static void restore_list(bContext *C, Depsgraph *depsgraph, StepData &step_data)
+static bool restore_list(bContext *C, Depsgraph *depsgraph, StepData &step_data)
 {
   PRF_scope(ProfileCategory::Editor);
   const Main *bmain = CTX_data_main(C);
@@ -1077,8 +1080,8 @@ static void restore_list(bContext *C, Depsgraph *depsgraph, StepData &step_data)
   RegionView3D *rv3d = CTX_wm_region_view3d(C);
   BKE_view_layer_synced_ensure(*bmain, scene, view_layer);
   Object &object = *BKE_view_layer_active_object_get(view_layer);
-  if (step_data.object_name != object.id.name) {
-    return;
+  if (!step_data.object_uid && step_data.object_name != object.id.name) {
+    return false;
   }
   SculptSession &ss = *object.runtime->sculpt_session;
   bke::pbvh::Tree &pbvh = bke::object::pbvh_ensure(*depsgraph, object);
@@ -1088,14 +1091,14 @@ static void restore_list(bContext *C, Depsgraph *depsgraph, StepData &step_data)
   ss.pivot_rot = step_data.pivot_rot;
 
   if (bmesh_restore(C, *depsgraph, step_data, object)) {
-    return;
+    return true;
   }
 
   /* Switching to sculpt mode does not push a particular type.
    * See #124484. */
   /* TODO: Add explicit type for switching into Sculpt Mode. */
   if (step_data.type == Type::None && step_data.nodes.is_empty()) {
-    return;
+    return true;
   }
 
   /* Adding multires via the `subdivision_set` operator results in the subsequent undo step
@@ -1107,7 +1110,7 @@ static void restore_list(bContext *C, Depsgraph *depsgraph, StepData &step_data)
   {
     CLOG_WARN(&LOG,
               "Undo step type and sculpt geometry type do not match: skipping undo state restore");
-    return;
+    return false;
   }
 
   const bool tag_update = ID_REAL_USERS(object.data) > 1 ||
@@ -1125,7 +1128,7 @@ static void restore_list(bContext *C, Depsgraph *depsgraph, StepData &step_data)
 
       BKE_sculptsession_update_for_edit(depsgraph, &object, false);
       if (!topology_matches(step_data, object)) {
-        return;
+        return false;
       }
 
       if (use_multires_undo(step_data, ss)) {
@@ -1148,7 +1151,7 @@ static void restore_list(bContext *C, Depsgraph *depsgraph, StepData &step_data)
       else {
         MutableSpan<bke::pbvh::MeshNode> nodes = pbvh.nodes<bke::pbvh::MeshNode>();
         if (!restore_active_shape_key(*C, *depsgraph, step_data, object)) {
-          return;
+          return false;
         }
         const Mesh &mesh = *id_cast<const Mesh *>(object.data);
         Array<bool> modified_verts(mesh.verts_num, false);
@@ -1186,7 +1189,7 @@ static void restore_list(bContext *C, Depsgraph *depsgraph, StepData &step_data)
 
       BKE_sculptsession_update_for_edit(depsgraph, &object, false);
       if (!topology_matches(step_data, object)) {
-        return;
+        return false;
       }
 
       if (use_multires_undo(step_data, ss)) {
@@ -1233,7 +1236,7 @@ static void restore_list(bContext *C, Depsgraph *depsgraph, StepData &step_data)
 
       BKE_sculptsession_update_for_edit(depsgraph, &object, false);
       if (!topology_matches(step_data, object)) {
-        return;
+        return false;
       }
 
       const Mesh &mesh = *id_cast<const Mesh *>(object.data);
@@ -1277,7 +1280,7 @@ static void restore_list(bContext *C, Depsgraph *depsgraph, StepData &step_data)
 
       BKE_sculptsession_update_for_edit(depsgraph, &object, false);
       if (!topology_matches(step_data, object)) {
-        return;
+        return false;
       }
 
       if (use_multires_undo(step_data, ss)) {
@@ -1319,7 +1322,7 @@ static void restore_list(bContext *C, Depsgraph *depsgraph, StepData &step_data)
 
       BKE_sculptsession_update_for_edit(depsgraph, &object, false);
       if (!topology_matches(step_data, object)) {
-        return;
+        return false;
       }
 
       const Mesh &mesh = *id_cast<const Mesh *>(object.data);
@@ -1359,7 +1362,7 @@ static void restore_list(bContext *C, Depsgraph *depsgraph, StepData &step_data)
 
       BKE_sculptsession_update_for_edit(depsgraph, &object, false);
       if (!topology_matches(step_data, object)) {
-        return;
+        return false;
       }
 
       const Span<bke::pbvh::MeshNode> nodes = pbvh.nodes<bke::pbvh::MeshNode>();
@@ -1396,6 +1399,7 @@ static void restore_list(bContext *C, Depsgraph *depsgraph, StepData &step_data)
   if (tag_update) {
     DEG_id_tag_update(&object.id, ID_RECALC_GEOMETRY);
   }
+  return true;
 }
 
 static void free_step_data(StepData &step_data)
@@ -1971,6 +1975,8 @@ static void save_active_attribute(Object &object, SculptAttrRef *attr)
 static void save_common_data(Object &ob, SculptUndoStep *us)
 {
   us->data.object_name = ob.id.name;
+  us->data.object_uid = ob.id.session_uid;
+  us->data.data_uid = ob.data->session_uid;
 
   if (!us->active_color_start.was_set) {
     save_active_attribute(ob, &us->active_color_start);
@@ -2217,21 +2223,79 @@ static bool step_encode(bContext * /*C*/, Main *bmain, UndoStep *us_p)
   return true;
 }
 
-static void step_decode_undo_impl(bContext *C, Depsgraph *depsgraph, SculptUndoStep *us)
-{
-  BLI_assert(us->step.is_applied == true);
+/* A run can span several owners. Borrow the active base only while
+ * applying that owner's delta. Keep temporary sessions for the whole run. */
+struct StrokeOwners {
+  bContext *C;
+  Depsgraph *depsgraph;
+  Vector<Object *> temporary;
 
-  restore_list(C, depsgraph, us->data);
-  us->step.is_applied = false;
-}
+  StrokeOwners(bContext *C, Depsgraph *depsgraph) : C(C), depsgraph(depsgraph) {}
 
-static void step_decode_redo_impl(bContext *C, Depsgraph *depsgraph, SculptUndoStep *us)
-{
-  BLI_assert(us->step.is_applied == false);
+  ~StrokeOwners()
+  {
+    for (Object *ob : temporary) {
+      /* An enabled topology log belongs to the next delta. Exiting here
+       * would push another undo step from inside the decoder. */
+      if (!(id_cast<Mesh *>(ob->data)->flag & ME_SCULPT_DYNAMIC_TOPOLOGY)) {
+        object_sculpt_mode_exit(*CTX_data_main(C), *depsgraph, *CTX_data_scene(C), *ob);
+      }
+    }
+  }
 
-  restore_list(C, depsgraph, us->data);
-  us->step.is_applied = true;
-}
+  bool apply(const StepData &data, FunctionRef<bool()> swap)
+  {
+    Main *bmain = CTX_data_main(C);
+    Scene *scene = CTX_data_scene(C);
+    ViewLayer *layer = CTX_data_view_layer(C);
+    BKE_view_layer_synced_ensure(*bmain, scene, layer);
+    Base *previous = layer->basact;
+    auto matches = [&](const Object &ob) {
+      return data.object_uid ? ob.id.session_uid == data.object_uid :
+                               data.object_name == ob.id.name;
+    };
+    Base *owner = previous;
+    if (!owner || !matches(*owner->object)) {
+      owner = nullptr;
+      for (Object &ob : bmain->objects) {
+        if (matches(ob)) {
+          owner = BKE_view_layer_base_find(layer, &ob);
+          if (!owner) {
+            return false;
+          }
+          break;
+        }
+      }
+      if (!owner) {
+        return true; /* Deleted owner, no delta left to apply. */
+      }
+    }
+    Object &ob = *owner->object;
+    if (ob.type != OB_MESH || !ob.data || (data.data_uid && ob.data->session_uid != data.data_uid) ||
+        (owner != previous && ob.mode != OB_MODE_OBJECT && !(ob.mode & OB_MODE_SCULPT)))
+    {
+      return false;
+    }
+    layer->basact = owner;
+    if (!(ob.mode & OB_MODE_SCULPT)) {
+      object::mode_generic_exit(bmain, depsgraph, scene, &ob);
+      BKE_scene_graph_evaluated_ensure(depsgraph, bmain);
+      id_cast<Mesh *>(ob.data)->flag &= ~ME_SCULPT_DYNAMIC_TOPOLOGY;
+      object_sculpt_mode_enter(*bmain, *depsgraph, *scene, ob, true, nullptr);
+      if (owner != previous && ob.runtime->sculpt_session) {
+        temporary.append(&ob);
+      }
+    }
+    bool applied = false;
+    if (ob.runtime->sculpt_session) {
+      ob.runtime->sculpt_session->needs_flush_to_id = true;
+      bmain->is_memfile_undo_flush_needed = true;
+      applied = swap();
+    }
+    layer->basact = previous;
+    return applied;
+  }
+};
 
 static void step_decode_undo(bContext *C,
                              Depsgraph *depsgraph,
@@ -2240,6 +2304,7 @@ static void step_decode_undo(bContext *C,
 {
   /* Walk forward over any applied steps of same type,
    * then walk back in the next loop, un-applying them. */
+  StrokeOwners owners(C, depsgraph);
   SculptUndoStep *us_iter = us;
   while (us_iter->step.next && (us_iter->step.next->type == us_iter->step.type)) {
     if (us_iter->step.next->mixar_break_before || us_iter->step.next->mixar_abandoned ||
@@ -2249,29 +2314,44 @@ static void step_decode_undo(bContext *C,
     us_iter = reinterpret_cast<SculptUndoStep *>(us_iter->step.next);
   }
 
-  while ((us_iter != us) || (!is_final && us_iter == us)) {
+  /* A refusal keeps its applied state but must not block earlier strokes.
+   * An inaccessible owner can leave a redo unapplied even though the
+   * cursor advanced. Do not swap its delta in the opposite direction. */
+  while (us_iter->step.is_applied && (us_iter != us || !is_final)) {
     BLI_assert(us_iter->step.type == us->step.type); /* Previous loop ensures this. */
 
-    set_active_layer(C, &us_iter->active_color_start);
-    step_decode_undo_impl(C, depsgraph, us_iter);
+    if (owners.apply(us_iter->data, [&] {
+          set_active_layer(C, &us_iter->active_color_start);
+          return restore_list(C, depsgraph, us_iter->data);
+        }))
+    {
+      us_iter->step.is_applied = false;
+    }
 
     if (us_iter == us) {
       if (us_iter->step.prev && !us_iter->step.mixar_break_before &&
           !us_iter->step.prev->mixar_abandoned &&
           us_iter->step.prev->type == BKE_UNDOSYS_TYPE_SCULPT)
       {
-        set_active_layer(
-            C, &reinterpret_cast<SculptUndoStep *>(us_iter->step.prev)->active_color_end);
+        auto *prior = reinterpret_cast<SculptUndoStep *>(us_iter->step.prev);
+        owners.apply(prior->data, [&] {
+          set_active_layer(C, &prior->active_color_end);
+          return true;
+        });
       }
       break;
     }
 
     us_iter = reinterpret_cast<SculptUndoStep *>(us_iter->step.prev);
   }
+  if (is_final) {
+    owners.apply(us->data, [] { return true; });
+  }
 }
 
 static void step_decode_redo(bContext *C, Depsgraph *depsgraph, SculptUndoStep *us)
 {
+  StrokeOwners owners(C, depsgraph);
   SculptUndoStep *us_iter = us;
   while (us_iter->step.prev && (us_iter->step.prev->type == us_iter->step.type)) {
     if (us_iter->step.mixar_break_before || us_iter->step.prev->mixar_abandoned ||
@@ -2281,11 +2361,20 @@ static void step_decode_redo(bContext *C, Depsgraph *depsgraph, SculptUndoStep *
     us_iter = reinterpret_cast<SculptUndoStep *>(us_iter->step.prev);
   }
   while (us_iter && (us_iter->step.is_applied == false)) {
-    set_active_layer(C, &us_iter->active_color_end);
-    step_decode_redo_impl(C, depsgraph, us_iter);
-
+    if (owners.apply(us_iter->data, [&] {
+          set_active_layer(C, &us_iter->active_color_end);
+          if (!restore_list(C, depsgraph, us_iter->data)) {
+            return false;
+          }
+          if (us_iter == us) {
+            set_active_layer(C, &us_iter->active_color_start);
+          }
+          return true;
+        }))
+    {
+      us_iter->step.is_applied = true;
+    }
     if (us_iter == us) {
-      set_active_layer(C, &us_iter->active_color_start);
       break;
     }
     us_iter = reinterpret_cast<SculptUndoStep *>(us_iter->step.next);
@@ -2293,48 +2382,12 @@ static void step_decode_redo(bContext *C, Depsgraph *depsgraph, SculptUndoStep *
 }
 
 static void step_decode(
-    bContext *C, Main *bmain, UndoStep *us_p, const eUndoStepDir dir, const bool is_final)
+    bContext *C, Main * /*bmain*/, UndoStep *us_p, const eUndoStepDir dir, const bool is_final)
 {
   /* NOTE: behavior for undo/redo closely matches image undo. */
   BLI_assert(dir != STEP_INVALID);
 
   Depsgraph *depsgraph = CTX_data_ensure_evaluated_depsgraph(C);
-
-  /* Ensure sculpt mode. */
-  {
-    Scene *scene = CTX_data_scene(C);
-    ViewLayer *view_layer = CTX_data_view_layer(C);
-    BKE_view_layer_synced_ensure(*bmain, scene, view_layer);
-    Object *ob = BKE_view_layer_active_object_get(view_layer);
-    if (ob && (ob->type == OB_MESH)) {
-      if (ob->mode & (OB_MODE_SCULPT)) {
-        /* Pass. */
-      }
-      else {
-        object::mode_generic_exit(bmain, depsgraph, scene, ob);
-
-        /* Sculpt needs evaluated state.
-         * NOTE: needs to be done here, as #object::mode_generic_exit will usually invalidate
-         * (some) evaluated data. */
-        BKE_scene_graph_evaluated_ensure(depsgraph, bmain);
-
-        Mesh *mesh = id_cast<Mesh *>(ob->data);
-        /* Don't add sculpt topology undo steps when reading back undo state.
-         * The undo steps must enter/exit for us. */
-        mesh->flag &= ~ME_SCULPT_DYNAMIC_TOPOLOGY;
-        object_sculpt_mode_enter(*bmain, *depsgraph, *scene, *ob, true, nullptr);
-      }
-
-      if (ob->runtime->sculpt_session) {
-        ob->runtime->sculpt_session->needs_flush_to_id = true;
-      }
-      bmain->is_memfile_undo_flush_needed = true;
-    }
-    else {
-      BLI_assert(0);
-      return;
-    }
-  }
 
   SculptUndoStep *us = reinterpret_cast<SculptUndoStep *>(us_p);
   if (dir == STEP_UNDO) {

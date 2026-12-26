@@ -68,7 +68,7 @@ static void library_transform_checks()
     }
     reuse.walk.linked_ids.append(&link);
     link.recalc_after_undo_push = 1;
-    BKE_undo_tabs_verify_live(&main);
+    undo_tabs_capture_live(&main);
     assert(reuse.ready && !reuse.membership);
     bool metadata = false;
     assert(!BKE_undo_tabs_partial_try_reuse(link, link, metadata));

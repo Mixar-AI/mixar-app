@@ -25,6 +25,7 @@ void ED_OT_undo_whole_document(wmOperatorType *ot);
  * edit mode; the step would then be an edit-mesh step of THAT tab's mesh
  * tagged with this tab (review 2026-09-30, finding 6). Returns true when a
  * step was added. */
+inline thread_local bool undo_forced_checkpoint = false;
 bool ED_undo_push_memfile(bContext *C, const char *str);
 
 }  // namespace blender

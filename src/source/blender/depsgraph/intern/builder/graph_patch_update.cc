@@ -12,6 +12,7 @@
 
 #include "BKE_global.hh"
 #include "BLI_threads.hh"
+#include "BLI_mixar_graph_stats.hh"
 
 #include "BKE_layer.hh"
 #include "BKE_main.hh"
@@ -136,6 +137,9 @@ bool update(Depsgraph &g)
            reinterpret_cast<blender::Depsgraph *>(&g))
     context = "foreign";
   if (context) {
+    if (g.mode == DAG_EVAL_VIEWPORT && graph_stats::watches(g)) {
+      graph_stats::full(context);
+    }
     if (!trace)
       return false;
     const std::string owner = BLI_thread_is_main() ? field(g.scene->id.name) : "-";
@@ -328,6 +332,8 @@ bool update(Depsgraph &g)
       keep = true;
     }
   }
+  if (reason && graph_stats::watches(g))
+    graph_stats::full(reason);
   const double release = BLI_time_now_seconds();
   next->probe.reset();
   const double end = BLI_time_now_seconds();
@@ -345,7 +351,7 @@ bool update(Depsgraph &g)
 
     fprintf(stderr,
             "MIXAR_DEG result=%s reason=%s id=%s detail=%s added=%lld removed=%lld "
-            "replaced=%d noop=%d cow_ms=%.3f build_ms=%.3f seed_reason=%s "
+            "replaced=%d noop=%d modes=%d cow_ms=%.3f build_ms=%.3f seed_reason=%s "
             "retire_ms=%.3f restore_ms=%.3f finalize_ms=%.3f residual_ms=%.3f "
             "release_ms=%.3f operations=%lld seeded=%d limit=%s opening_ms=%.3f "
             "opening_capture_ms=%.3f captured_ids=%lld "
@@ -360,6 +366,7 @@ bool update(Depsgraph &g)
             static_cast<long long>(plan.removed.size()),
             plan.replacements,
             int(!reason && plan.empty()),
+            plan.mode_changes,
             next->cow_ms,
             next->build_ms,
             seed_reason ? seed_reason : "-",

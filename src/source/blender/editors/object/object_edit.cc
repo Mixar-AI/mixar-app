@@ -17,6 +17,7 @@
 #include "MEM_guardedalloc.h"
 
 #include "BLI_listbase.hh"
+#include "BLI_ghash.hh"
 #include "BLI_math_rotation_c.hh"
 #include "BLI_string.hh"
 #include "BLI_string_utf8.hh"
@@ -90,6 +91,7 @@
 #include "ED_outliner.hh"
 #include "ED_screen.hh"
 #include "ED_undo.hh"
+#include "ED_mixar_undo.hh"
 
 #include "RNA_access.hh"
 #include "RNA_define.hh"
@@ -630,6 +632,30 @@ static bool mesh_needs_keyindex(Main *bmain, const Mesh *mesh)
   return false;
 }
 
+/* A checkpoint still converts every edit bone. Rebuilding pose channels
+ * needs a relations tag only if their binding or dependencies can change. */
+static bool checkpoint_same_bones(bArmature &arm)
+{
+  if (!arm.bonehash || BLI_ghash_len(arm.bonehash) != uint(BLI_listbase_count(arm.edbo))) {
+    return false;
+  }
+  auto same = [](const Bone *a, const EditBone *b) {
+    return a && b ? STREQ(a->name, b->name) : !a && !b;
+  };
+  for (const EditBone &edit : *arm.edbo) {
+    const Bone *bone = BKE_armature_find_bone_name(&arm, edit.name);
+    if (!bone || !same(bone->parent, edit.parent) || !same(bone->bbone_prev, edit.bbone_prev) ||
+        !same(bone->bbone_next, edit.bbone_next) || bone->segments != edit.segments ||
+        bone->bbone_prev_type != edit.bbone_prev_type ||
+        bone->bbone_next_type != edit.bbone_next_type ||
+        ((bone->flag ^ edit.flag) & (BONE_CONNECTED | BONE_NO_DEFORM)))
+    {
+      return false;
+    }
+  }
+  return true;
+}
+
 /**
  * Load edit-mode data back into the object.
  *
@@ -676,13 +702,19 @@ static bool editmode_load_free_ex(Main *bmain,
     }
   }
   else if (obedit->type == OB_ARMATURE) {
-    const bArmature *arm = id_cast<const bArmature *>(obedit->data);
+    bArmature *arm = id_cast<bArmature *>(obedit->data);
     if (arm->edbo == nullptr) {
       return false;
     }
 
+    const bool same_bones = undo_forced_checkpoint && load_data && !free_data &&
+                            checkpoint_same_bones(*arm);
     if (load_data) {
-      if (users) {
+      if (same_bones) {
+        MeshEditUsers bindings;
+        ED_armature_from_edit_with_users(nullptr, arm, bindings.get(*bmain, obedit->data));
+      }
+      else if (users) {
         ED_armature_from_edit_with_users(
             bmain, id_cast<bArmature *>(obedit->data), users->get(*bmain, obedit->data));
       }
@@ -709,7 +741,9 @@ static bool editmode_load_free_ex(Main *bmain,
      * to inform dependency graph about this. But is it really the
      * best place to do this?
      */
-    DEG_relations_tag_update(bmain);
+    if (!same_bones) {
+      DEG_relations_tag_update(bmain);
+    }
   }
   else if (ELEM(obedit->type, OB_CURVES_LEGACY, OB_SURF)) {
     const Curve *cu = id_cast<const Curve *>(obedit->data);

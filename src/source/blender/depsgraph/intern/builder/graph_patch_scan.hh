@@ -201,12 +201,8 @@ class Scan final : public DepsgraphNodeBuilder, public PropertyWalk {
         collection(*ob.instance_collection, false, visible);
       return index;
     }
-    /* Every direct row passed the mode check on its first visit this capture. */
-    if (ob.mode != OB_MODE_OBJECT) {
-      error = "object_mode";
-      s.blame(&ob.id);
-      return -1;
-    }
+    /* The stock builders read the mode from the evaluated object at
+     * execution time. Keep the same grammar across a mode switch. */
     if (row || depth > 128 ||
         (ob.parent &&
          (!ELEM(ob.parent->type, OB_MESH, OB_EMPTY, OB_ARMATURE) ||
@@ -227,6 +223,7 @@ class Scan final : public DepsgraphNodeBuilder, public PropertyWalk {
       return s.index.find(&ob.id);
     }
     const int index = push(ob.id, Kind::Object, ob.data, &ob);
+    s.rows[index].shape.mode = uint32_t(ob.mode);
     s.rows[index].shape.visible = visible;
     s.rows[index].instances_collection = ob.instance_collection != nullptr;
     s.rows[index].no_adt = !ob.adt;

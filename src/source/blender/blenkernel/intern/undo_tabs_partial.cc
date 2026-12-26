@@ -88,6 +88,8 @@
 #include "BKE_node_tree_update.hh"
 #include "BKE_node.hh"
 #include "BKE_object.hh"
+#include "BKE_object_types.hh"
+#include "BKE_paint.hh"
 #include "BKE_scene.hh"
 #include "BKE_undo_system.hh"
 #include "DEG_depsgraph_selection.hh"
@@ -178,6 +180,7 @@ struct PartialState {
   Map<short, int> counts;
   Vector<ID *> published;
   Set<short> kept_types;
+  const UndoStep *source = nullptr;
 };
 
 static PartialState g_partial;
@@ -207,18 +210,6 @@ void BKE_undo_tabs_walk_restored_free(UndoStep *us)
     MEM_delete(info);
     us->mixar_walk_restored = nullptr;
   }
-}
-
-void BKE_undo_tabs_walk_restored_take(UndoStep *us, Set<uint32_t> &&in_edit)
-{
-  BKE_undo_tabs_walk_restored_free(us);
-  g_walk_restored.in_edit = std::move(in_edit);
-  if (g_walk_restored.all.serial != 0 || !g_walk_restored.ids.is_empty() ||
-      !g_walk_restored.in_edit.is_empty())
-  {
-    us->mixar_walk_restored = MEM_new<WalkRestored>(__func__, std::move(g_walk_restored));
-  }
-  g_walk_restored = WalkRestored{};
 }
 
 void BKE_undo_tabs_walk_restored_forget()
@@ -294,7 +285,8 @@ bool BKE_undo_tabs_partial_begin(Main *bmain,
   g_partial.tab = tab_uid;
   g_partial.step_owners = partition;
   g_partial.live_owners = live;
-  if (allow_reuse && !bmain->is_memfile_undo_flush_needed && !bmain->use_memfile_full_barrier) {
+  if (allow_reuse && (!bmain->is_memfile_undo_flush_needed || !walk.sessions.is_empty()) &&
+      !bmain->use_memfile_full_barrier) {
     g_partial.reuse.declined = ustack->mixar_reuse_source ? "live topology" : "no source";
     const UndoStep *source = ustack->mixar_reuse_source;
     if (source && (source->mixar_owners == live || undo_tabs_live_matches(live) ||
@@ -303,6 +295,7 @@ bool BKE_undo_tabs_partial_begin(Main *bmain,
       g_partial.reuse.walk = std::move(walk);
       auto get = probe_getter(source, target, partition, live, tab_uid, bmain);
       g_partial.reuse.prepare(*ustack, target, live, tab_uid, get, partition);
+      g_partial.source = source;
     }
   }
   else {
@@ -466,12 +459,7 @@ bool BKE_undo_tabs_partial_has_kept(const short type)
 #include "undo_tabs_reader.hh"
 #include "undo_tabs_proof.hh"
 
-void BKE_undo_tabs_partial_disable_reuse()
-{
-  g_partial.reuse.dictionary = nullptr;
-  g_partial.reuse.ready = false;
-  g_partial.reuse.declined = "mode step";
-}
+#include "undo_tabs_modes.hh"
 
 void BKE_undo_tabs_partial_decoded(UndoStep *step, const bool success)
 {

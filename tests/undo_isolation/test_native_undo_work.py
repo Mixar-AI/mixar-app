@@ -29,6 +29,14 @@ def test_native_work(tmp_path, source):
                                 env=dict(os.environ, MIXAR_UNDO_DIFF="1"))
         assert result.stderr.count("AttributeArray.*data+0 old=0x") == 2
         assert result.stderr.count(" new=0x") == 2
+    elif source == "undo_proof_work.cc":
+        import os
+        for policy, verify in (("1", "0"), ("0", "0"), ("1", "1")):
+            result = subprocess.run([str(binary)], text=True, capture_output=True, check=True,
+                                    env=dict(os.environ, MIXAR_UNDO_SPARSE_PLAN=policy,
+                                             MIXAR_UNDO_VERIFY=verify))
+            assert ("UNDO_BASES result=ok" in result.stderr) == (verify == "1")
+            assert "result=mismatch" not in result.stderr
     elif source == "undo_transform_work.cc":
         result = subprocess.run([str(binary)], text=True, capture_output=True, check=True)
         for kind, name in (("MA", "Paint"), ("LA", "Lamp"), ("WO", "Sky")):
@@ -70,7 +78,6 @@ def test_lifetimes_and_mode_isolation():
     assert "undo_tabs_topology_clear();" in (BKE / "undo_tabs.cc").read_text()
     editor = (ROOT / "editors/undo/memfile_undo.cc").read_text()
     assert "id_cast<Object *>(id)->type == OB_ARMATURE" in editor
-    assert "BKE_undo_tabs_partial_disable_reuse()" in editor
     assert "tree_pending = tree && tree->id.recalc_after_undo_push" in parts
     assert "undo_tabs_same_tree" in parts
     for name in ("readfile.cc", "readfile_undo_batch.hh"):

@@ -65,10 +65,17 @@ def test_encode_report_once(tmp_path):
 struct bContext {};
 struct Main {bool is_memfile_undo_flush_needed=false, is_memfile_undo_written=true,
                   use_memfile_full_barrier=false;};
-struct UndoStep {int data_size; bool use_old_bmain_data;};
+struct UndoStep {int data_size; bool use_old_bmain_data; void *mixar_owners;};
 bool fail;
 struct Data {struct {struct {bool is_empty(){return fail;}} chunks;} memfile;int undo_size;} data;
-struct MemFileUndoStep {UndoStep step; Data *data;};
+bool undo_forced_checkpoint=true;
+struct UndoLinkCheck {explicit UndoLinkCheck(Main &){} static bool enabled(){return true;}};
+constexpr int UNDO_TAB_DOCUMENT=0;
+int BKE_undo_tabs_push_tab(bContext *) {return 1;}
+void memfile_prepare_flush(Main &,bool forced,void *,int) {assert(forced);}
+#define MEM_SAFE_DELETE(p) do { delete p; p=nullptr; } while (0)
+template<class T> T *MEM_new(const char *, Main &m) { return new T(m); }
+struct MemFileUndoStep {UndoStep step; Data *data; bool forced; UndoLinkCheck *links;};
 struct UndoStack {void *mixar_reuse_source=&data;} stack;
 struct Mixar_StallScope {Mixar_StallScope(const char *, const char *) {}};
 enum {BKE_UNDOSYS_TYPE_MEMFILE, RPT_WARNING, RPT_ERROR};
@@ -86,9 +93,11 @@ int main(){
  bContext C;
  MemFileUndoStep us{};
  assert(memfile_undosys_step_encode(&C,&main,&us.step) && !reports);
+ assert(us.step.data_size==data.undo_size && us.links);
+ MEM_SAFE_DELETE(us.links);
  fail=true;
  assert(!memfile_undosys_step_encode(&C,&main,&us.step));
- assert(reports==1 && !us.data && main.use_memfile_full_barrier);
+ assert(reports==1 && !us.data && !us.links && main.use_memfile_full_barrier);
  assert(!memfile_undosys_step_encode(nullptr,&main,&us.step) && reports==2);
 }
 """)
@@ -385,6 +394,7 @@ def test_stroke_runs_stop_at_retired_neighbors(tmp_path):
 
     native(tmp_path, r"""
 #include <cassert>
+#include <initializer_list>
 #define BLI_assert assert
 constexpr int BKE_UNDOSYS_TYPE_SCULPT=1;
 struct bContext {};
@@ -392,15 +402,31 @@ struct Depsgraph {};
 struct Step {
   Step *prev=nullptr, *next=nullptr;
   int type=1;
-  bool is_applied=false, mixar_abandoned=false, mixar_break_before=false;
+  bool is_applied=false, mixar_abandoned=false, mixar_break_before=false; };
+struct SculptUndoStep {Step step; int active_color_start=0, active_color_end=0, data=0;};
+int active_owner = 0;
+struct StrokeOwners {
+  StrokeOwners(bContext *, Depsgraph *) {}
+  template<typename Apply> bool apply(int owner, Apply swap) {
+    assert(!active_owner);
+    if (owner < 0) return owner == -1;
+    active_owner = owner;
+    bool result = swap();
+    active_owner = 0; return result;
+  }
 };
-struct SculptUndoStep {Step step; int active_color_start=0, active_color_end=0;};
+bool restore_list(bContext *, Depsgraph *, int owner) {
+  assert(owner == active_owner);
+  return owner != 3;
+}
 using ImageUndoStep=SculptUndoStep;
 void set_active_layer(bContext *, int *layer){assert(*layer==0);}
 void step_decode_undo_impl(bContext *,Depsgraph *,SculptUndoStep *s){
+  assert(active_owner == s->data);
   assert(s->step.is_applied);s->step.is_applied=false;
 }
 void step_decode_redo_impl(bContext *,Depsgraph *,SculptUndoStep *s){
+  assert(active_owner == s->data);
   assert(!s->step.is_applied);s->step.is_applied=true;
 }
 void image_undosys_step_decode_undo_impl(ImageUndoStep *s){step_decode_undo_impl(nullptr,nullptr,s);}
@@ -409,6 +435,10 @@ void image_undosys_step_decode_redo_impl(ImageUndoStep *s){step_decode_redo_impl
 int main(){
  for(int image=0;image<2;++image) {
   SculptUndoStep a,b,c;
+  if (!image) {
+    a.data = c.data = 1;
+    b.data = 2;
+  }
   a.step.next=&b.step; b.step.prev=&a.step; b.step.next=&c.step; c.step.prev=&b.step;
   auto redo=[&]{
     if(image) image_undosys_step_decode_redo(&c); else step_decode_redo(nullptr,nullptr,&c);
@@ -416,6 +446,20 @@ int main(){
   auto undo=[&](SculptUndoStep *s){
     if(image) image_undosys_step_decode_undo(s,false); else step_decode_undo(nullptr,nullptr,s,false);
   };
+  if (!image) {
+    for (int blocked : {-2, 3}) {
+      b.data = blocked;
+      redo();
+      assert(a.step.is_applied && !b.step.is_applied && c.step.is_applied);
+      undo(&c); undo(&a);
+    }
+    b.data = -1;
+    redo();
+    assert(a.step.is_applied && b.step.is_applied && c.step.is_applied);
+    undo(&a);
+    assert(!a.step.is_applied && !b.step.is_applied && !c.step.is_applied);
+    b.data = 2;
+  }
   redo();
   assert(a.step.is_applied && b.step.is_applied && c.step.is_applied);
   undo(&a);

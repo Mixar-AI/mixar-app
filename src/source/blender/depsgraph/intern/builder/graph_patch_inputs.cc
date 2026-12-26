@@ -28,8 +28,8 @@ bool Scan::simple(Object &ob)
     if (!ob.data || ob.data->id_type() != ID_CU_LEGACY)
       return false;
     Curve &cu = *id_cast<Curve *>(ob.data);
-    return !cu.key && !cu.bevobj && !cu.taperobj && !cu.textoncurve && !cu.editnurb &&
-           !cu.editfont && !animation(cu.adt) && plain(cu.id) && valid(cu.mat, cu.totcol) &&
+    return !cu.key && !cu.bevobj && !cu.taperobj && !cu.textoncurve &&
+           !animation(cu.adt) && plain(cu.id) && valid(cu.mat, cu.totcol) &&
            valid(ob.mat, ob.totcol) && ob.modifiers.is_empty() && local_stack(ob, s);
   }
   if (!ob.data || ob.data->id_type() != ID_ME || !valid(ob.mat, ob.totcol))
@@ -40,7 +40,7 @@ bool Scan::simple(Object &ob)
         (me.key &&
          (animation(me.key->adt) || !plain(me.key->id) || has_links(me.key->id.properties) ||
           has_links(me.key->id.system_properties))) ||
-        me.texcomesh || !plain(me.id) || BKE_object_data_is_in_editmode(nullptr, ob.data) ||
+        me.texcomesh || !plain(me.id) ||
         !valid(me.mat, me.totcol))
       return false;
   }
@@ -139,7 +139,7 @@ void Scan::target(ID &id)
     case ID_ME: {
       Mesh &me = *id_cast<Mesh *>(&id);
       if (!animation(me.adt) && !me.key && !me.texcomesh && plain(id) &&
-          !BKE_object_data_is_in_editmode(nullptr, &id) && valid(me.mat, me.totcol))
+          valid(me.mat, me.totcol))
       {
         mesh(me, false);
         return;

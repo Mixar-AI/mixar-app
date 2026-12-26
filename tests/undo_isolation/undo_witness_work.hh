@@ -62,7 +62,7 @@
     for (Mesh &mesh : restored.owners) {
       reuse.walk.entries.push_back({mesh.id.session_uid, &mesh.id});
     }
-    BKE_undo_tabs_verify_live(&main);
+    undo_tabs_capture_live(&main);
     assert(reuse.ready && reuse.membership && !reuse.membership->rebound);
   };
   walk();

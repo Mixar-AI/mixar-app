@@ -31,7 +31,14 @@ def _binary() -> pathlib.Path | None:
     candidates = []
     if os.environ.get("MIXAR_APP"):
         candidates.append(pathlib.Path(os.environ["MIXAR_APP"]))
-    candidates.append(REPO / "build" / "Dev" / "bin" / "Mixar.app")
+    root = REPO / "build" / "Dev" / "bin"
+    if sys.platform == "darwin":
+        candidates.append(root / "Mixar.app")
+    elif sys.platform == "win32":
+        candidates.extend(folder / "Mixar.exe" for folder in
+                          (root, root / "Release", root / "RelWithDebInfo", root / "Debug"))
+    else:
+        candidates.extend((root / "mixar", root / "Mixar"))
     for c in candidates:
         if c.is_dir() and c.suffix == ".app":
             c = c / "Contents" / "MacOS" / "Mixar"

@@ -59,10 +59,28 @@ static void relocation_checks(int h, auto block)
     SelectionPlan plan;
     assert(same_scene_data(scene, runs, h, plan, 2) == expected);
     assert(same_brush_input(reuse, scene.id, runs, h) == expected);
+    reuse.walk.delta = reuse.walk.entries;
     assert(relocated_move(reuse, 7) == (expected && !object_changed));
     assert(reuse.transforms.contains(10) == (expected && !object_changed));
+    reuse.walk.delta.clear();
+    assert(relocated_move(reuse, 7) == (expected && !object_changed));
   };
   check(true);
+  {
+    /* A relocated Scene plus a material cannot publish a transform. */
+    ID material(12, 0, false, ID_MA);
+    auto prior = block(ID_MA, material);
+    material.flag = 1;
+    auto modified = block(ID_MA, material);
+    Chunk before{nullptr, 12, prior.data(), prior.size()};
+    Chunk after{nullptr, 12, modified.data(), modified.size()};
+    UndoTabReuse reuse;
+    reuse.walk.delta = {{7, &scene.id}, {12, &material}};
+    reuse.changed.add(7, {&x, &y});
+    reuse.changed.add(12, {&after, &before});
+    reuse.live_map = reuse.source_map = &map;
+    assert(!relocated_move(reuse, 7) && reuse.transforms.is_empty());
+  }
   live.back() ^= 1;
   check(false);
   live.back() ^= 1;
@@ -104,6 +122,53 @@ static void relocation_checks(int h, auto block)
     return bytes;
   };
   auto current = with_bases(bases.data(), &bases[0]);
+  {
+    /* Only the second Base needs work. Verification must first skip the
+     * first Base, then visit it after the changed one for comparison. */
+    auto changed = current;
+    changed[changed.size() - sizeof(Base) + offsetof(Base, flag)] ^= 1;
+    Chunk l{nullptr, 7, current.data(), current.size()}, r{nullptr, 7, changed.data(), changed.size()};
+    DataPairs ids;
+    RunComparison probe(ids);
+    assert(probe.load({&l, &r}, h));
+    std::vector<uint64_t> visits;
+    assert(probe.compare([&](const WrittenBlock &p, int64_t at) {
+      if (p.sdna == dna::sdna_struct_id_get<Base>()) {
+        visits.push_back(p.old);
+        probe.x[at + offsetof(Base, flag)] = probe.y[at + offsetof(Base, flag)];
+      }
+      return true;
+    }, [] { return true; }));
+    const char *policy = std::getenv("MIXAR_UNDO_SPARSE_PLAN");
+    const char *verify = std::getenv("MIXAR_UNDO_VERIFY");
+    std::vector<uint64_t> expected{uint64_t(&bases[1])};
+    if (policy && STREQ(policy, "0")) {
+      expected.insert(expected.begin(), uint64_t(&bases[0]));
+    }
+    else if (verify && STREQ(verify, "1")) {
+      expected.push_back(uint64_t(&bases[0]));
+    }
+    assert(visits == expected);
+  }
+  {
+    /* Identical Base bytes cannot hide an allocation rebinding at the
+     * object slot. Force both directions of a colliding address pair. */
+    auto append_token = [&](uint64_t token) {
+      auto bytes = current;
+      auto extra = block(BLO_CODE_DATA, edits[0]);
+      memcpy(extra.data() + 8, &token, sizeof(token));
+      bytes.insert(bytes.end(), extra.begin(), extra.end());
+      return bytes;
+    };
+    auto clean = append_token(uint64_t(&edits[0]));
+    auto conflict = append_token(uint64_t(&camera));
+    Chunk left{nullptr, 7, clean.data(), clean.size()};
+    Chunk right{nullptr, 7, conflict.data(), conflict.size()};
+    SelectionPlan plan;
+    assert(same_scene_data(scene, {&left, &left}, h, plan, 2));
+    assert(!same_scene_data(scene, {&left, &right}, h, plan, 2));
+    assert(!same_scene_data(scene, {&right, &left}, h, plan, 2));
+  }
   auto select = [&](Base *active, bool ok) {
     auto bytes = with_bases(previous, active);
     layer.basact = &bases[0];
@@ -121,6 +186,17 @@ static void relocation_checks(int h, auto block)
   };
   select(&previous[1], true);
   select(reinterpret_cast<Base *>(&previous[1].next), false);
+  previous[1].flag = BASE_HIDDEN;
+  auto restricted = with_bases(previous, &previous[0]);
+  layer.basact = &bases[0];
+  Chunk before_hide{nullptr, 7, current.data(), current.size()};
+  Chunk after_hide{nullptr, 7, restricted.data(), restricted.size()};
+  SelectionPlan hide;
+  assert(same_scene_data(scene, {&before_hide, &after_hide}, h, hide, 2));
+  assert(hide.restrictions.size() == 1 && hide.restrictions[0].base == &bases[1]);
+  bases[1].flag = BASE_SELECTED;
+  assert(!same_scene_data(scene, {&before_hide, &after_hide}, h, hide, 2));
+  bases[1].flag = previous[1].flag = 0;
   previous[1].object = &camera;
   select(&previous[1], false);
 
@@ -306,10 +382,10 @@ static void brush_gate_checks(auto block)
   MemFile target{{&orphan}};
   reuse.to = &target;
   const int before = calls;
-  BKE_undo_tabs_verify_live(&main);
+  undo_tabs_capture_live(&main);
   assert(calls == before && !reuse.brush && STREQ(reuse.declined, "orphan placeholder"));
   orphan.size = 8;
-  BKE_undo_tabs_verify_live(&main);
+  undo_tabs_capture_live(&main);
   assert(calls == before && !reuse.brush && STREQ(reuse.declined, "missing ID header"));
   g_partial = {};
 }

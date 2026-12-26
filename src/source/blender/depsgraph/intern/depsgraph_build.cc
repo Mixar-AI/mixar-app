@@ -357,7 +357,9 @@ void DEG_graph_relations_update(Depsgraph *graph)
     return;
   }
   ++draw_retain::relations;
-  ++graph_stats::relation_passes;
+  if (deg_graph->mode == DAG_EVAL_VIEWPORT && graph_stats::watches(*deg_graph)) {
+    ++graph_stats::relation_passes;
+  }
   /* MIXAR graph patch begin */
   if (deg::patch::update(*deg_graph)) {
     return;

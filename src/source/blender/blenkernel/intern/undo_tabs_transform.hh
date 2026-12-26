@@ -17,8 +17,8 @@
 namespace blender::undo_tabs {
 static const char *plan_translation(Main &main, UndoTabReuse &reuse, TransformPlan &plan)
 {
-  if (!reuse.ready || (reuse.membership && !reuse.relocated)) {
-    return reuse.declined;
+  if (!reuse.ready || reuse.mode_blocked || (reuse.membership && !reuse.relocated)) {
+    return reuse.ready && reuse.mode_blocked ? "mode session" : reuse.declined;
   }
   if (!g_partial.restore.is_empty()) {
     return "shared restore";

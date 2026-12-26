@@ -30,7 +30,7 @@ struct UndoWalkIDs {
     unsigned int recalc, up_to;
   };
   Vector<Recalc> packed;
-  bool mode = false;
+  Vector<ID *> sessions;
 };
 
 }  // namespace blender

@@ -179,13 +179,14 @@ struct Main {
 namespace bke {
 void node_tree_update_all_new(Main &) {}
 }  // namespace bke
-Vector<ID *> ids;
-Vector<ID *> dense_ids;
+Vector<ID *> ids, dense_ids;
 Span<ID *> BKE_undo_tabs_batch_ids(Span<ID *> &dense)
 {
   dense = dense_ids;
   return ids;
 }
+uint protected_uid;
+bool BKE_undo_tabs_mode_dependency(const ID &id) { return id.session_uid == protected_uid; }
 bool BKE_undo_tabs_batch_absent(uint uid)
 {
   return uid == 3 || uid == 60001;
@@ -446,12 +447,10 @@ int main()
    * bubble screen, a closed screen and all other live-only types. */
   ID ui[] = {{ID_SCR, n + 2}, {ID_SCR, n + 3}, {ID_WS, n + 4}, {ID_WM, n + 5}, {ID_BR, n + 6}};
   ID live[] = {{ID_SCR, n + 2}, {ID_SCR, n + 1}, {ID_WS, n + 4}, {ID_WM, n + 5}, {ID_BR, n + 6}};
-  for (auto &id : ui) {
+  for (auto &id : ui)
     file.chunks.append({id.session_uid, reinterpret_cast<const char *>(&id), sizeof(ID)});
-  }
-  for (auto &id : live) {
+  for (auto &id : live)
     ids.append(&id);
-  }
   dense_ids.resize(n * 2);
   Object unselected;
   selected.id = unselected.id = {ID_OB, n + 7};
@@ -480,9 +479,8 @@ int main()
     assert(!attempt() && reads == stop && !setups && !records && !swaps && main.list == initial);
     assert(!registered_names && !removed_names && !invalidated && !tagged);
   }
-  assert(cancelled == 6 && !unselected.flag && !unselected.base_flag && !unselected.id.recalc);
+  assert(cancelled == 8 && !unselected.flag && !unselected.base_flag && !unselected.id.recalc);
   invalid = reads = 0;
-  assert(!invalidated);
   link_maps = ui_maps = uid_inserts = 0;
   assert(attempt());
   assert(unselected.flag && unselected.base_flag && (unselected.id.recalc & ID_RECALC_SELECT));

@@ -18,7 +18,7 @@ VERIFY = dict(MIXAR_PER_TAB_UNDO="1", MIXAR_UNDO_SERIAL="0", MIXAR_UNDO_VERIFY="
 
 
 def validate(log):
-    users = encodes = done = 0
+    users = encodes = links = done = 0
     with log.open(encoding="utf-8", errors="replace") as stream:
         for line in stream:
             for value in re.findall(r"UNDO_USERS errors=(\S+)", line):
@@ -29,9 +29,13 @@ def validate(log):
                 if value != "ok":
                     raise RuntimeError(f"MIXAR_UNDO_ENCODE result={value}")
                 encodes += 1
+            for value in re.findall(r"UNDO_LINKS result=(\S+)", line):
+                if value != "ok":
+                    raise RuntimeError(line.strip())
+                links += 1
             done += line.startswith("QA_UNDO_COMPLETE")
-    if not (users and encodes and done):
-        raise RuntimeError(f"Incomplete native output (UNDO_USERS={users}, encodes={encodes}, done={done})")
+    if not (users and encodes and links and done):
+        raise RuntimeError(f"Incomplete native output (UNDO_USERS={users}, encodes={encodes}, links={links}, done={done})")
 
 
 def wait_server(proc, port):

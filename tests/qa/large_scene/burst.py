@@ -31,8 +31,17 @@ def burst():
         from make_scene import verify_production
         verify_production(bpy)
     original = ctx.view_layer.objects.active.name
+    bystander = None
+    if "--bystander" in sys.argv:
+        from mode_walk import enter, graph_guard, switch
+        mode = sys.argv[sys.argv.index("--bystander") + 1]
+        baseline()
+        bystander = enter(mode, (original,))
+        check = graph_guard()
+        ctx.view_layer.objects.active = bpy.data.objects[original]
+        bpy.data.objects[original].select_set(True)
     targets = list(islice((o for o in ctx.view_layer.objects
-                           if o.name != original and o.type == 'MESH' and o.is_editable
+                           if o.name not in (original, bystander) and o.type == 'MESH' and o.is_editable
                            and o.visible_get() and not o.animation_data), 20))
     assert len(targets) == 20
     names = [original] + [ob.name for ob in targets]
@@ -68,12 +77,20 @@ def burst():
         assert viewport.posts and all(mode == 'VIEWPORT' and ptr == viewport.pointer
                                       for _, mode, ptr in viewport.posts)
         viewport.posts.clear()
+        if bystander:
+            check()
         print("BEGIN_WALKS", flush=True)
         for key, op, positions in (("undo", bpy.ops.ed.undo, range(19, -1, -1)),
                                    ("redo", bpy.ops.ed.redo, range(1, 21))):
             print("BEGIN_" + key.upper(), flush=True)
             for i in positions:
                 times[key].append(viewport.step(key, i, walk, op))
+                if bystander:
+                    check()
+                    ob = bpy.data.objects[bystander]
+                    assert ob.mode == ('SCULPT' if mode == 'DYNTOPO' else mode)
+                    if mode == 'DYNTOPO':
+                        assert ob.use_dynamic_topology_sculpting
                 assert pose() == poses[i], (key, i)
                 assert ctx.view_layer.objects.active.name == names[i]
                 if select:
@@ -118,6 +135,11 @@ def burst():
             last = bpy.data.objects[names[-1]].evaluated_get(graph)
             assert [list(row) for row in last.matrix_world] == evaluated[-1]
             print("INTERMEDIATE_READER_OK", flush=True)
+    if bystander:
+        ctx.view_layer.objects.active = bpy.data.objects[bystander]
+        switch('OBJECT')
+        check()
+        print("MODE_GUARD_END", file=sys.stderr, flush=True)
 
 
 if __name__ == "__main__":

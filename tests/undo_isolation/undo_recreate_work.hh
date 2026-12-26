@@ -234,7 +234,7 @@ static void recreate_checks(int n, bool duplicate = false)
                  probe[i].data(), probe[i].size()};
       reuse.walk.entries.push_back({mesh.id.session_uid, &mesh.id});
     }
-    BKE_undo_tabs_verify_live(&main);
+    undo_tabs_capture_live(&main);
     assert(reuse.ready && reuse.membership && reuse.membership->rebound == (n > 1));
     bool tags_only = false;
     int reads = !BKE_undo_tabs_partial_try_reuse(changed.id, changed.id, tags_only);

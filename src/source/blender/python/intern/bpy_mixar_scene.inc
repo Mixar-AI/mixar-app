@@ -8,6 +8,9 @@ static PyObject *ordered_history(Main &main, Scene &scene)
 {
   const char *policy = std::getenv("MIXAR_UNDO_WALK");
   if (policy && STREQ(policy, "0")) {
+    if (!main.libraries.is_empty()) {
+      return objects(main, &scene);
+    }
     return objects(main, &scene, true);
   }
   Vector<Collection *> collections;
@@ -38,6 +41,9 @@ static PyObject *ordered_history(Main &main, Scene &scene)
   seen.reserve(size);
   for (const Part &part : parts) {
     for (Object *ob : part.objects) {
+      if (ID_IS_LINKED(&ob->id)) {
+        return objects(main, &scene);
+      }
       if (seen.add(ob)) {
         owners.append(ob);
       }
@@ -62,6 +68,10 @@ static PyObject *ordered_history(Main &main, Scene &scene)
   }
   for (const int64_t i : owners.index_range()) {
     for (Material *mat : slots[i]) {
+      if (ID_IS_LINKED(&mat->id)) {
+        Py_DECREF(details);
+        return objects(main, &scene);
+      }
       /* Repeated occurrences of the same local ID have identical values. */
       if (!state->node_counts.contains(mat->id.session_uid)) {
         record_material(*state, mat);

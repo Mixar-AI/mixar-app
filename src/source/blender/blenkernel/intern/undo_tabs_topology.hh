@@ -183,7 +183,7 @@ class UndoTopology {
         walk->entries.push_back({uid, id});
       }
       if (walk && id->id_type() == ID_OB && reinterpret_cast<Object *>(id)->mode != OB_MODE_OBJECT) {
-        walk->mode = true;
+        walk->sessions.append(id);
       }
       if (!uid || (id->flag & ID_FLAG_EMBEDDED_DATA)) {
         valid = false;
@@ -257,7 +257,9 @@ class UndoTopology {
             walk->offsets[row.uid] = uint32_t(walk->entries.size());
           }
           walk->entries.push_back({row.uid, row.id});
-          walk->mode |= row.mode;
+          if (row.mode) {
+            walk->sessions.append(row.id);
+          }
         }
         put(row.uid);
         put(row.type);
@@ -311,7 +313,7 @@ class UndoTopology {
     Set<uint32_t> a, b;
     candidate.match(main, &a, &projected, nullptr, &rows);
     reference.match(main, &b, &original);
-    return candidate.words_ == reference.words_ && a == b && projected.mode == original.mode &&
+    return candidate.words_ == reference.words_ && a == b && projected.sessions == original.sessions &&
            projected.writer_ids == original.writer_ids && projected.linked_ids == original.linked_ids &&
            projected.never_undo == original.never_undo;
   }

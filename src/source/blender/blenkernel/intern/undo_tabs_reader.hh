@@ -371,6 +371,9 @@ bool BKE_undo_tabs_partial_try_reuse(ID &id,
   if (!reuse.ready && !(reuse.local_reader && reuse.dictionary)) {
     return refuse(reuse.declined ? reuse.declined : "no live proof");
   }
+  if (reuse.mode_blocked && reuse.mode_reload.contains(id.session_uid)) {
+    return refuse("mode session");
+  }
   if (reader_refusal) {
     return refuse(reader_refusal);
   }

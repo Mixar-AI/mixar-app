@@ -16,6 +16,7 @@ import sys
 import time
 
 
+SESSIONS = runpy.run_path(str(Path(__file__).with_name("undo_mode_cases.py")))
 EDITS = runpy.run_path(str(Path(__file__).with_name("graph_patch_edits.py")))
 OPERATORS = runpy.run_path(str(Path(__file__).with_name("graph_patch_operators.py")))
 WALK = runpy.run_path(str(Path(__file__).with_name("graph_patch_walk.py")))
@@ -27,6 +28,7 @@ ARRIVALS = runpy.run_path(str(Path(__file__).with_name("graph_patch_arrivals.py"
 def options(args):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--binary")
+    parser.add_argument("--bystanders", action="store_true")
     parser.add_argument("--operators", action="store_true", help="Random operator census and undo")
     parser.add_argument("--walk", action="store_true", help="Reader walks with linked stacks")
     parser.add_argument("--editor", action="store_true", help="Small factory and second scene editor stress")
@@ -73,6 +75,8 @@ def run(opt):
     command += ["--python-exit-code", "1", "--python", str(Path(__file__).resolve()), "--",
                 "--objects", str(opt.objects), "--steps", str(opt.steps), "--seed", str(opt.seed),
                 "--mode", opt.mode]
+    if opt.bystanders:
+        command.append("--bystanders")
     if opt.operators:
         command.append("--operators")
     if opt.walk:
@@ -97,6 +101,11 @@ def run(opt):
             records.append(line)
     assert result.returncode == 0, result.returncode
     assert any(line.startswith("PATCH_DONE") for line in records)
+    if opt.bystanders:
+        SESSIONS["validate"](records, opt)
+        if opt.mode == 'verify':
+            SESSIONS["verify_coverage"](opt.binary)
+        return
     if opt.operators:
         return OPERATORS["validate"](records, opt)
     if opt.walk:
@@ -112,6 +121,8 @@ def run(opt):
 
 def replay(bpy, opt):
     os.environ.update(environment(opt.mode))
+    if opt.bystanders:
+        return SESSIONS["graph_replay"](bpy, opt)
     if opt.operators:
         return OPERATORS["replay"](bpy, opt)
     if opt.walk:

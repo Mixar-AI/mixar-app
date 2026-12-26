@@ -129,7 +129,9 @@ struct RenderData {
 };
 constexpr int SDNA_TYPE_RAW_DATA = 13;
 struct AssetWeakReference {
-  int type = 1;
+  /* The byte proof includes DNA's initialized prefix before the pointers. */
+  char pad[6] = {};
+  int16_t type = 1;
   const char *asset_library_identifier = nullptr, *relative_asset_identifier = nullptr;
 };
 struct ToolSystemBrushBindings {

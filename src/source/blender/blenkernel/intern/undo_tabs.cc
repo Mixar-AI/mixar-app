@@ -463,7 +463,7 @@ void BKE_undo_step_tab_annotate(UndoStep *us, bContext *C, Main *bmain, const Un
     if (STREQ(us->type->identifier, "GLOBAL_UNDO")) {
       Set<uint32_t> in_edit;
       us->mixar_owners = BKE_undo_owner_map_build(bmain, &us->mixar_owner_ms, &in_edit);
-      BKE_undo_tabs_walk_restored_take(us, std::move(in_edit));
+      BKE_undo_tabs_walk_restored_take(bmain, us, std::move(in_edit));
       us->mixar_owner_hit = us->mixar_owners == g_live_owners;
       if (g_live_owners != nullptr) {
         const uint32_t reach = reach_changed_tab(g_live_owners, us->mixar_owners);

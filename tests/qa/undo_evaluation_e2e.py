@@ -100,7 +100,27 @@ def exercise(large, reader):
 
 if __name__ == "__main__":
     try:
-        exercise("--large" in sys.argv, "--reader" in sys.argv)
+        if {"--touch", "--sessions", "--fallback", "--forced", "--images"}.intersection(sys.argv):
+            import runpy
+            from pathlib import Path
+            cases = runpy.run_path(str(Path(__file__).with_name("undo_mode_cases.py")))
+            if "--images" in sys.argv:
+                images = runpy.run_path(str(Path(__file__).with_name("undo_image_strokes.py")))
+                images["run"](bpy, cases["fresh_window"], "--baseline" in sys.argv)
+            if "--forced" in sys.argv:
+                forced = runpy.run_path(str(Path(__file__).with_name("undo_forced_sessions.py")))
+                forced["run"](bpy, cases["fresh_window"])
+            if "--fallback" in sys.argv:
+                fallback = runpy.run_path(str(Path(__file__).with_name("undo_mode_fallback.py")))
+                fallback["run"](bpy, cases)
+            if "--touch" in sys.argv:
+                cases["touched"](bpy, cases["MODES"])
+            if "--sessions" in sys.argv:
+                for mode in ("SCULPT", "DYNTOPO", "EDIT"):
+                    for active in (True, False):
+                        cases["mode_history"](bpy, mode, active)
+        else:
+            exercise("--large" in sys.argv, "--reader" in sys.argv)
         print("EVALUATION_OK", flush=True)
     except BaseException:
         if bpy.app.background:

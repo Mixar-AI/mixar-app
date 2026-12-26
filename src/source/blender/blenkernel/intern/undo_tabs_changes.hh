@@ -33,6 +33,9 @@ struct WalkRestored {
   /** Taken at the push: the data of objects in Edit Mode then. Every push flushes
    * every edit mesh, so their difference is the editing tab's, whoever pushed. */
   Set<uint32_t> in_edit;
+  /* The undo writer strips edit mode. Keep the original sparse mode
+   * inventory independently of the shared ownership projection. */
+  Map<uint32_t, uint32_t> modes;
   /* Sparse results of the existing shared-ID comparison. If A changes a
    * shared ID, B snapshots it and A branches, the new difference at B is
    * still A's. No memfile or ID pointer survives the comparison. */

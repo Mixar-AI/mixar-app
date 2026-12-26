@@ -5,6 +5,13 @@ import csv
 from statistics import median
 
 
+def viewport_relation(line):
+    if not line.startswith("MIXAR_DEG result="):
+        return False
+    return not any(f"reason={reason}" in line.split()
+                   for reason in ("render", "worker", "inactive", "foreign"))
+
+
 def steps(log, per_direction):
     rows = {}
     current = None
@@ -16,7 +23,7 @@ def steps(log, per_direction):
             relations, evaluations, ids = [], [], []
         elif current is None:
             continue
-        elif line.startswith("MIXAR_DEG result="):
+        elif viewport_relation(line):
             row = dict(pair.split("=", 1) for pair in line.split()[1:])
             assert row["result"] in ("full", "patch"), row
             relations.append(row)

@@ -58,7 +58,7 @@ static PyObject *history_snapshot(Main &main, Scene *scene)
     const char *value = std::getenv("MIXAR_UNDO_PAGE_PROBE");
     return value && std::strcmp(value, "0") == 0;
   }();
-  if (!main.libraries.is_empty() || disable_probe) {
+  if (disable_probe) {
     return objects(main, scene);
   }
   UndoProfile timer;

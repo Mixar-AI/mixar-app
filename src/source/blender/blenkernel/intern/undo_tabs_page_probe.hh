@@ -25,7 +25,8 @@ static UndoTabsMemfileGetFn probe_getter(const UndoStep *source,
       (source->next == target || target->next == source) && step_is_memfile(source) &&
       step_is_memfile(target) && partition == live &&
       undo_tabs_same_partition(source->mixar_owners, live) &&
-      live->single_scene == tab_uid && !live->shared && bmain->libraries.is_empty() &&
+      live->single_scene == tab_uid && !live->shared &&
+      (bmain->libraries.is_empty() || !g_partial.reuse.walk.sessions.is_empty()) &&
       bindings.after.is_empty() && !std::getenv("MIXAR_UNDO_REREAD_ALL"))
   {
     const auto *a = compact_memfile(source), *b = compact_memfile(target);
@@ -34,6 +35,11 @@ static UndoTabsMemfileGetFn probe_getter(const UndoStep *source,
     }
   }
   return get;
+}
+
+bool undo_tabs_verified_libraries()
+{
+  return g_partial.reuse.libraries_verified;
 }
 
 Span<ID *> undo_tabs_user_inventory()

@@ -31,7 +31,7 @@ size_t BKE_undo_step_tab_memory(const UndoStep *us, Set<const UndoOwnerMap *> &c
   }
   if (const auto *walk = static_cast<const WalkRestored *>(us->mixar_walk_restored)) {
     bytes += sizeof(*walk) + undo_table_bytes(walk->ids) + undo_table_bytes(walk->in_edit) +
-             undo_table_bytes(walk->authors) + walk->name_bytes;
+             undo_table_bytes(walk->modes) + undo_table_bytes(walk->authors) + walk->name_bytes;
   }
   const UndoOwnerMap *map = us->mixar_owners;
   if (map && counted.add(map)) {
@@ -104,6 +104,7 @@ std::string BKE_undo_tabs_history_json(const wmWindowManager *wm)
       out += ",\"author_uid\":" + std::to_string(us->mixar_author_uid);
       out += ",\"skip\":" + std::string(us->skip ? "true" : "false");
       out += ",\"active\":" + std::string(us == ustack->step_active ? "true" : "false");
+      out += ",\"applied\":" + std::string(us->is_applied ? "true" : "false");
       out += ",\"cursor\":" + std::string(us == cursor ? "true" : "false");
       out += ",\"memfile\":" +
              std::string((us->type != nullptr && STREQ(us->type->identifier, "GLOBAL_UNDO")) ? "true" :

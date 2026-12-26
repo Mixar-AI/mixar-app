@@ -37,8 +37,13 @@ struct UndoTabReuse {
 
   void prepare_user_inventory(bool stable)
   {
-    if (stable && walk.linked_ids.is_empty()) {
+    if (stable && (libraries_verified ? !library_ids.is_empty() : walk.linked_ids.is_empty())) {
       user_inventory = std::move(walk.writer_ids);
+      if (libraries_verified) {
+        for (ID *id : library_ids) {
+          user_inventory.append(id);
+        }
+      }
     }
   }
 
@@ -82,6 +87,10 @@ struct UndoTabReuse {
   Vector<UndoWalkIDs::Recalc> embedded_tags;
   Set<uint32_t> transforms;
   bool aligned = false;
+  /* Only live addresses discovered after pre-handlers. A protected
+   * owner must survive even if a batch later falls back to the reader. */
+  Vector<ID *> session_ids;
+  Set<uint32_t> mode_reload;
   bool mode_blocked = false;
   const MemFile *dictionary = nullptr;
   bool libraries_verified = false;
@@ -95,11 +104,20 @@ struct UndoTabReuse {
   void narrow(uint32_t tab, int owned)
   {
     const char *policy = std::getenv("MIXAR_UNDO_SPARSE_PLAN");
-    if (!adjacent || !aligned || membership || move_only || !walk.linked_ids.is_empty() ||
+    if (!adjacent || !aligned || membership || move_only ||
+        (!walk.linked_ids.is_empty() && (!libraries_verified || library_ids.is_empty())) ||
         walk.offsets.empty() || changed.is_empty() || changed.size() > 128 ||
         live_map->single_scene != tab || live_map->shared || owned < int(changed.size()) ||
         (policy && !std::strcmp(policy, "0")))
     {
+      return;
+    }
+    /* The library comparison has already removed all placeholders.
+     * The sparse count covers the same local population as the dense walk. */
+    for (ID *id : library_ids) {
+      owned -= BKE_undo_owner_map_lookup(live_map, id->session_uid) == tab;
+    }
+    if (owned < int(changed.size())) {
       return;
     }
     std::vector<uint32_t> indices;
@@ -335,6 +353,19 @@ struct UndoTabReuse {
                  bool metadata_only = false,
                  bool references_proven = false)
   {
+    if (!can_reuse(id, owners, tab, metadata_only, references_proven)) {
+      return false;
+    }
+    reused++;
+    return true;
+  }
+
+  bool can_reuse(const ID &id,
+                 const UndoOwnerMap *owners,
+                 const uint32_t tab,
+                 bool metadata_only = false,
+                 bool references_proven = false) const
+  {
     if ((!ready && !local_reader) || (membership && membership->rebound && !references_proven) ||
         (!metadata_only && id.recalc_after_undo_push) || ID_IS_LINKED(&id) ||
         id.id_type() == ID_LI || id.id_type() == ID_SCE ||
@@ -351,7 +382,6 @@ struct UndoTabReuse {
     {
       return false;
     }
-    reused++;
     return true;
   }
 };

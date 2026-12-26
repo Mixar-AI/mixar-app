@@ -16,6 +16,7 @@
 #include "DNA_scene_types.h"
 
 #include "BLI_listbase.hh"
+#include "BLI_string.hh"
 #include "BLI_task_c.hh"
 #include "BLI_utildefines.hh"
 #include "BLI_vector.hh"
@@ -225,6 +226,13 @@ static eUndoPushReturn ed_undo_push_ex(bContext *C, const char *str, UndoEncodeH
     BKE_undosys_stack_limit_steps_and_memory(wm->runtime->undo_stack, steps - 1, 0);
   }
 
+  /* An accumulated script stroke must finish under its own undo type.
+   * Pair it with the requested visible memfile using the native post-step
+   * mechanism, so the stroke cannot consume the forced checkpoint. */
+  if (type == BKE_UNDOSYS_TYPE_MEMFILE && stack->step_init) {
+    stack->step_init->use_memfile_step = true;
+    STRNCPY(stack->step_init->name, str);
+  }
   /* A step a mode initialised (sculpt, paint) keeps its own type. */
   push_retval = (type != nullptr && wm->runtime->undo_stack->step_init == nullptr) ?
                     BKE_undosys_step_push_with_type(wm->runtime->undo_stack, C, str, hints, type) :
@@ -259,7 +267,11 @@ void ED_undo_push(bContext *C, const char *str, UndoEncodeHints hints)
 
 bool ED_undo_push_memfile(bContext *C, const char *str)
 {
-  return (ed_undo_push_ex(C, str, UndoEncodeHints::None, BKE_UNDOSYS_TYPE_MEMFILE) & UNDO_PUSH_RET_SUCCESS) != 0;
+  const bool previous = undo_forced_checkpoint;
+  undo_forced_checkpoint = true;
+  const auto result = ed_undo_push_ex(C, str, UndoEncodeHints::None, BKE_UNDOSYS_TYPE_MEMFILE);
+  undo_forced_checkpoint = previous;
+  return (result & UNDO_PUSH_RET_SUCCESS) != 0;
 }
 
 /**

@@ -8,6 +8,7 @@
 struct MoveComparison : RunComparison {
   bool transform = false, selection = false;
   Vector<Base *> *toggles = nullptr;
+  SelectionPlan *visibility = nullptr;
   Base *active_base = nullptr;
   Vector<UndoWalkIDs::Recalc> &tags;
   ID &owner;
@@ -35,50 +36,7 @@ struct MoveComparison : RunComparison {
     return count > 0 && key && arrays.add(key, {count, &pairs});
   }
 
-  /* A first brush visit can also switch the active object. Resolve the
-   * saved Base through its paired block and the synchronized live list. */
-  bool active(const WrittenBlock &block, char *a, const char *b)
-  {
-    constexpr size_t off = offsetof(ViewLayer, basact);
-    const auto before = read_value<uint64_t>(a + off), after = read_value<uint64_t>(b + off);
-    if (data.matches(before, after)) {
-      return true;
-    }
-    if (active_base || !after || owner.id_type() != ID_SCE || block.nr != 1) {
-      return false;
-    }
-    auto &layers = reinterpret_cast<Scene *>(&owner)->view_layers;
-    ViewLayer *layer = layers.first();
-    if (!layers.is_single() || uint64_t(layer) != block.old || !BKE_view_layer_is_synced(*layer) ||
-        before != uint64_t(layer->basact))
-    {
-      return false;
-    }
-    int64_t i = &block - blocks.data();
-    for (Base &base : BKE_view_layer_object_bases_get(layer)->items_mutable()) {
-      if (++i >= blocks.size()) {
-        return false;
-      }
-      const WrittenBlock &p = blocks[i];
-      if (p.sdna != dna::sdna_struct_id_get<Base>() || p.nr != 1 || p.len != sizeof(Base) ||
-          p.old != uint64_t(&base))
-      {
-        return false;
-      }
-      if (data.matches(p.old, after)) {
-        if (read_value<uint64_t>(x.data() + p.data_at + offsetof(Base, object)) !=
-            uint64_t(base.object))
-        {
-          return false;
-        }
-        active_base = &base;
-        memcpy(a + off, &p.old, 8);
-        return true;
-      }
-    }
-    return false;
-  }
-
+#include "undo_tabs_move_bases.hh"
 #include "undo_tabs_move_arrays.hh"
 
   bool prepare(const WrittenBlock &block, int64_t at)
@@ -167,36 +125,8 @@ struct MoveComparison : RunComparison {
     if (toggles && type == dna::sdna_struct_id_get<ViewLayer>() && !active(block, a, b)) {
       return false;
     }
-    if (toggles && type == dna::sdna_struct_id_get<Base>() &&
-        memcmp(a + offsetof(Base, flag), b + offsetof(Base, flag), 2))
-    {
-      if (owner.id_type() != ID_SCE || block.nr != 1 ||
-          !selection_delta(a, b, offsetof(Base, flag), BASE_SELECTED))
-      {
-        return false;
-      }
-      Base *found = nullptr;
-      auto &scene = *reinterpret_cast<Scene *>(&owner);
-      if (!scene.view_layers.is_single() || !BKE_view_layer_is_synced(*scene.view_layers.first()))
-      {
-        return false;
-      }
-      for (Base &base :
-           BKE_view_layer_object_bases_get(scene.view_layers.first())->items_mutable())
-      {
-        if (uint64_t(&base) == block.old &&
-            uint64_t(base.object) == read_value<uint64_t>(a + offsetof(Base, object)) &&
-            short(base.flag) == read_value<short>(a + offsetof(Base, flag)))
-        {
-          found = &base;
-          break;
-        }
-      }
-      if (!found || !toggles->is_empty()) {
-        return false;
-      }
-      toggles->append(found);
-      copy(offsetof(Base, flag), 2);
+    if (!base_flags(block, a, b)) {
+      return false;
     }
     if (owner.id_type() == ID_AC && !action_arrays(type, at)) {
       return false;
@@ -310,11 +240,22 @@ inline bool same_scene_data(Scene &scene,
   DataPairs ids;
   Vector<UndoWalkIDs::Recalc> tags;
   MoveComparison check(ids, tags, scene.id);
-  if (!check.matches(runs, h, scene_ids) || check.transform || check.selection || !tags.is_empty())
-  {
+  /* Refreshing a brush can relocate string DATA alongside a visibility
+   * edit. Require paired allocations and the same live Base proof. */
+  SelectionPlan pending;
+  check.visibility = &pending;
+  if (!check.matches(runs, h, scene_ids) || check.transform || check.selection) {
+    check.report_refusal();
     return false;
   }
-  plan = {};
+  if (!tags.is_empty()) {
+    if (tags.size() != 1 || !scene.master_collection || tags[0].id != &scene.master_collection->id) {
+      return false;
+    }
+    pending.tag_master = true;
+    pending.master = {tags[0].up_to, tags[0].recalc};
+  }
+  plan = std::move(pending);
   plan.read(runs.target->buf + h);
   return true;
 }
@@ -344,6 +285,16 @@ static bool same_brush_input(UndoTabReuse &reuse, ID &id, const UndoTabReuse::Ru
 
 static bool relocated_move(UndoTabReuse &reuse, uint32_t tab)
 {
+  /* Only an Object can supply a transform. With a complete sparse delta
+   * we can leave a relocated brush and its Scene to the value planner
+   * without first pairing every Base for an impossible move. */
+  const auto &delta = reuse.walk.delta;
+  if (!delta.empty() && std::none_of(delta.begin(), delta.end(), [](const auto &entry) {
+        return entry.id->id_type() == ID_OB;
+      }))
+  {
+    return false;
+  }
   if (reuse.changed.is_empty() ||
       (!reuse.membership && !reuse.move_only && reuse.changed.size() == 1) ||
       reuse.live_map->single_scene != tab || g_partial.step_owners->single_scene != tab ||

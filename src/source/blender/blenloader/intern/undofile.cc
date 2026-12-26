@@ -44,6 +44,33 @@ namespace blender {
 
 /* **************** support for memory-write, for undo buffers *************** */
 
+void BLO_memfile_find_runs(const MemFile &file, Map<uint, const MemFileChunk *> &runs)
+{
+  int64_t remaining = runs.size();
+  auto visit = [&](const MemFileChunk &chunk) {
+    if (auto **slot = runs.lookup_ptr(chunk.id_session_uid); slot && !*slot) {
+      *slot = &chunk;
+      --remaining;
+    }
+  };
+  for (const MemFileChunk &chunk : file.chunks) {
+    if (!remaining) {
+      return;
+    }
+    visit(chunk);
+  }
+  if (file.pages && remaining) {
+    for (const auto &entry : file.pages->runs.values()) {
+      for (const auto &chunk : entry.page->chunks) {
+        visit(chunk);
+      }
+      if (!remaining) {
+        break;
+      }
+    }
+  }
+}
+
 void BLO_memfile_expand(MemFile *file)
 {
   if (file) {

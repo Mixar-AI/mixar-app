@@ -208,7 +208,7 @@ int main()
   objects[4].mode = 1;
   assert(projection.match(&main, nullptr, &walk) == &map);
   assert(walk.writer_ids == main.ids);
-  assert(walk.mode && walk.entries.size() == main.ids.size());
+  assert(!walk.sessions.is_empty() && walk.entries.size() == main.ids.size());
   assert(walk.entries[5].id == &objects[4].id && walk.entries[5].uid == objects[4].id.session_uid);
   BKE_undo_owner_map_free(&map);
   {
@@ -224,7 +224,7 @@ int main()
     rows.back().uid--;
     assert(projection.match(&main, &projected_edit, &projected, nullptr, &rows) == &map);
     assert(projected_edit == editing && projected.writer_ids == walk.writer_ids);
-    assert(projected.mode && projected.offsets == walk.offsets);
+    assert(projected.sessions == walk.sessions && projected.offsets == walk.offsets);
     assert(projected.entries.size() == walk.entries.size());
     for (size_t i = 0; i < walk.entries.size(); ++i) {
       assert(projected.entries[i].id == walk.entries[i].id);
@@ -332,7 +332,7 @@ int main()
   objects[12].mode = 1;
   UndoWalkIDs collected;
   projection.match(&main, nullptr, &collected);
-  assert(collected.mode && collected.linked_ids.size() == 2);
+  assert(!collected.sessions.is_empty() && collected.linked_ids.size() == 2);
   assert(collected.linked_ids[0] == &objects[12].id && collected.linked_ids[1] == &brush);
   assert(collected.writer_ids.size() == main.ids.size() - 3);
   assert(collected.entries.size() == collected.writer_ids.size());

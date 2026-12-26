@@ -57,9 +57,9 @@ const char *describe(Depsgraph &probe, IDNode &node, Record record, Snapshot &s)
 
   if (node.id_type == ID_OB) {
     Object &ob = *id_cast<Object *>(id);
-    if (ob.mode != OB_MODE_OBJECT) {
-      return "object_mode";
-    }
+    /* Keep mode separately in the row. No stock callback captures this
+     * value. The certificate below checks the resulting graph and bindings. */
+    s.find(id)->shape.mode = uint32_t(ob.mode);
     record.value(ob.type);
     record.value(ob.partype);
     record.value(ob.transflag);

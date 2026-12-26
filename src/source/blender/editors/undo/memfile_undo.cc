@@ -55,6 +55,9 @@
 #include "../blenloader/BLO_undofile.hh"
 
 #include "undo_intern.hh"
+#include "memfile_undo_sessions.hh"
+#include "memfile_verify_links.hh"
+#include "ED_mixar_undo.hh"
 
 namespace blender {
 
@@ -66,6 +69,8 @@ struct MemFileUndoStep {
   UndoStep step;
   MemFileUndoData *data;
   bool spliced;
+  bool forced;
+  UndoLinkCheck *links;
 };
 
 static bool memfile_undosys_poll(bContext *C)
@@ -90,18 +95,27 @@ static bool memfile_undosys_step_encode(bContext *C, Main *bmain, UndoStep *us_p
 
   UndoStack *ustack = ED_undo_stack_get();
 
+  MemFileUndoStep *us_prev = reinterpret_cast<MemFileUndoStep *>(
+      BKE_undosys_step_find_by_type(ustack, BKE_UNDOSYS_TYPE_MEMFILE));
+  us->forced = undo_forced_checkpoint;
+  memfile_prepare_flush(*bmain,
+                         us->forced,
+                         us_prev ? us_prev->step.mixar_owners : nullptr,
+                         C ? BKE_undo_tabs_push_tab(C) : UNDO_TAB_DOCUMENT);
   if (bmain->is_memfile_undo_flush_needed) {
     Mixar_StallScope scope("undo", "Blender edit flush");
     ED_editors_flush_edits_ex(bmain, true);
   }
 
-  MemFileUndoStep *us_prev = reinterpret_cast<MemFileUndoStep *>(
-      BKE_undosys_step_find_by_type(ustack, BKE_UNDOSYS_TYPE_MEMFILE));
+  if (UndoLinkCheck::enabled()) {
+    us->links = MEM_new<UndoLinkCheck>(__func__, *bmain);
+  }
   {
     Mixar_StallScope scope("undo", "memfile encode");
     us->data = BKE_memfile_undo_encode(bmain, us_prev ? us_prev->data : nullptr);
   }
   if (us->data->memfile.chunks.is_empty()) {
+    MEM_SAFE_DELETE(us->links);
     BKE_memfile_undo_free(us->data);
     us->data = nullptr;
     bmain->is_memfile_undo_written = false;
@@ -120,44 +134,8 @@ static bool memfile_undosys_step_encode(bContext *C, Main *bmain, UndoStep *us_p
   return true;
 }
 
-static int memfile_undosys_step_id_reused_cb(LibraryIDLinkCallbackData *cb_data)
-{
-  ID *self_id = cb_data->self_id;
-  ID *owner_id = cb_data->owner_id;
-  ID **id_pointer = cb_data->id_pointer;
-  /* Embedded IDs share their owner's reuse status. */
-  BLI_assert((owner_id->tag & ID_TAG_UNDO_OLD_ID_REUSED_UNCHANGED) != 0);
-  UNUSED_VARS_NDEBUG(owner_id);
-
-  ID *id = *id_pointer;
-  if (id != nullptr && !ID_IS_LINKED(id) && (id->tag & ID_TAG_UNDO_OLD_ID_REUSED_UNCHANGED) == 0) {
-    bool do_stop_iter = true;
-    if (self_id->id_type() == ID_OB) {
-      Object *ob_self = id_cast<Object *>(self_id);
-      if (ob_self->type == OB_ARMATURE) {
-        if (ob_self->data == id) {
-          BLI_assert(id->id_type() == ID_AR);
-          if (ob_self->pose != nullptr) {
-            /* We have a changed/re-read armature used by an unchanged armature object: our beloved
-             * Bone pointers from the object's pose need their usual special treatment. */
-            ob_self->pose->flag |= POSE_RECALC;
-          }
-        }
-        else {
-          /* Cannot stop iteration until we checked ob_self->data pointer... */
-          do_stop_iter = false;
-        }
-      }
-    }
-
-    return do_stop_iter ? IDWALK_RET_STOP_ITER : IDWALK_RET_NOP;
-  }
-
-  return IDWALK_RET_NOP;
-}
-
 /**
- * Mixar per-tab undo (review 2026-10-02): a tab's partial restore frees the
+ * A partial restore frees the
  * edit-mode data of that tab's objects only. #ED_editors_exit frees every
  * object's, unsaved: an object another tab left in edit mode (the user modelled
  * in tab A, switched to tab B without leaving edit mode, pressed Ctrl-Z there)
@@ -178,8 +156,12 @@ static int memfile_undosys_editors_exit(Main *bmain)
   };
   int kept = 0;
   for (Object &ob : bmain->objects) {
-    if (ob.mode != OB_MODE_OBJECT) {
-      BKE_undo_tabs_partial_disable_reuse();
+    /* A shared edit mesh can also be reached through an object-mode user. */
+    if (BKE_undo_tabs_mode_preserved(ob.id) ||
+        (ob.data && BKE_undo_tabs_mode_preserved(*ob.data)))
+    {
+      kept += bool(ob.mode & (OB_MODE_EDIT | OB_MODE_SCULPT));
+      continue;
     }
     if (restored(&ob.id) || restored(static_cast<const ID *>(ob.data))) {
       if (ed::object::editmode_free_ex(bmain, &ob)) {
@@ -239,12 +221,15 @@ static void memfile_undosys_step_decode(
   us_p->mixar_live_batch = false;
   us_p->mixar_declined = use_old_bmain_data ? "document" : "full barrier";
   UndoProfile phases;
+  UndoSessionCheck sessions(C);
+  auto *links = reinterpret_cast<MemFileUndoStep *>(us_p)->links;
   const char *inject = std::getenv("MIXAR_UNDO_FAIL_DECODE");
   const bool failing = inject && STREQ(inject, "1");
   if (use_old_bmain_data && !failing && BKE_undo_tabs_partial_tab() != UNDO_TAB_DOCUMENT) {
     ED_preview_kill_jobs_for_undo(CTX_wm_manager(C), bmain);
     Mixar_StallScope scope("undo", "translation proof");
-    BKE_undo_tabs_verify_live(bmain);
+    BKE_undo_tabs_verify_live(bmain, us_p);
+    sessions.begin(*bmain);
     phases.mark("live_capture");
     bool stable_rows = false;
     if (BKE_undo_tabs_try_translation(bmain, us_p, undo_direction == STEP_UNDO, &stable_rows)) {
@@ -260,6 +245,9 @@ static void memfile_undosys_step_decode(
       phases.mark("in_place");
       BKE_undo_tabs_restore_users(bmain);
       phases.mark("users");
+      if (links) {
+        links->check(*bmain);
+      }
       memfile_mark_applied(us_p);
       WM_event_add_notifier(
           C, NC_SCENE | ND_LAYER_CONTENT | (stable_rows ? NS_LAYER_VALUES : 0), CTX_data_scene(C));
@@ -292,6 +280,13 @@ static void memfile_undosys_step_decode(
       /* Same visibility refresh as BKE_memfile_undo_decode, without time. */
       DEG_tag_on_visible_update(bmain, false);
     }
+    else {
+      /* All batch exits, including failures before staging, converge here.
+       * The full reader strips Edit on restored owners. Tear down the
+       * corresponding runtime data before it can reuse any ID. */
+      BKE_undo_tabs_batch_cancel();
+      sessions.cancel();
+    }
     const bool decoded = us_p->mixar_live_batch ||
                          (us->data && BLO_undo_decode_with_setup(&us->data->memfile, setup, [&]() {
                            return BKE_memfile_undo_decode(us->data, undo_direction, use_old_bmain_data, C);
@@ -312,11 +307,21 @@ static void memfile_undosys_step_decode(
   /* Only the full reader replaces Main. */
   bmain = CTX_data_main(C);
   if (kept_in_edit_mode > 0) {
-    /* Mixar per-tab undo (the invariant test, 2026-10-02): another tab's object kept
-     * its edit-mode data across this tab's restore, but the new Main starts with
-     * no "flush needed": the next memfile step skipped the flush and was written
-     * without that tab's edit-mode work, which an undo onto it then lost. */
+    /* A replacement Main starts clean. Preserve the obligation to flush
+     * retained sessions at the next encode, including those in other tabs. */
     bmain->is_memfile_undo_flush_needed = true;
+  }
+  /* Edit is stripped from object DNA. Use the existing tab mode map only
+   * for checkpoints whose edit data was committed before encoding. */
+  if (!us_p->mixar_live_batch && us->forced) {
+    for (Object &ob : bmain->objects) {
+      if (ob.data && !(ob.mode & OB_MODE_EDIT) &&
+          BKE_undo_tabs_step_edit(us_p, ob.id.session_uid) &&
+          BKE_undo_tabs_partial_decide(ob.id.session_uid, true) == UndoPartialDecision::Restore)
+      {
+        ed::object::editmode_enter_ex(bmain, CTX_data_scene(C), &ob, ed::object::EM_NO_CONTEXT);
+      }
+    }
   }
   ED_editors_init_for_undo(bmain);
 
@@ -418,6 +423,9 @@ static void memfile_undosys_step_decode(
     FOREACH_MAIN_ID_END;
   }
 
+  if (links) {
+    links->check(*bmain);
+  }
   phases.mark("tag_ids");
   WM_event_add_notifier(C, NC_SCENE | ND_LAYER_CONTENT, CTX_data_scene(C));
 }
@@ -437,7 +445,10 @@ void ED_memfile_undosys_type(UndoType *ut)
   ut->poll = memfile_undosys_poll;
   ut->step_encode = memfile_undosys_step_encode;
   ut->step_decode = memfile_undosys_step_decode;
-  ut->step_free = memfile_undosys_step_free;
+  ut->step_free = [](UndoStep *step) {
+    MEM_SAFE_DELETE(reinterpret_cast<MemFileUndoStep *>(step)->links);
+    memfile_undosys_step_free(step);
+  };
 
   ut->flags = 0;
 
