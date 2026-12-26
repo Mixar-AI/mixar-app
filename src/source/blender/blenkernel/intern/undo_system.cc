@@ -1595,6 +1595,28 @@ static Set<std::string> undosys_step_ref_names(const UndoStep *us)
   return names;
 }
 
+/**
+ * Did the tab write a memfile between the two mode steps of one walk? Then
+ * its object-level state differs although both name the same datablocks: an
+ * Edit Mode operator that adds or removes a datablock (Separate) gets a hidden
+ * memfile before its step, and only that memfile knows the new object. Without
+ * it, undo kept the separated object beside the restored faces, and a redo
+ * from Object Mode applied Separate with no object to hold them. Another
+ * tab's memfile is not this tab's state, and a retired one is dead.
+ */
+static bool undosys_tab_memfile_between(const UndoStep *from,
+                                        const UndoStep *target,
+                                        const eUndoStepDir dir)
+{
+  bool found = false;
+  const UndoStep *us = (dir == STEP_UNDO) ? from->prev : from->next;
+  for (; us != nullptr && us != target; us = (dir == STEP_UNDO) ? us->prev : us->next) {
+    found |= undosys_tab_step_is_global(us) && !us->mixar_abandoned &&
+             us->mixar_tab_uid == target->mixar_tab_uid;
+  }
+  return found && us == target;
+}
+
 static UndoStep *undosys_tab_preload_step(const UndoStep *from,
                                           UndoStep *target,
                                           const eUndoStepDir dir)
@@ -1625,14 +1647,18 @@ static UndoStep *undosys_tab_preload_step(const UndoStep *from,
     /* Between two mode steps the object-level state is the same only when the
      * step left edits nothing the target does not restore: an edit-mesh step on
      * one object, undone onto the tab's earlier edit-mesh step on another, kept
-     * the first object's edit (the invariant test, 2026-10-02). */
+     * the first object's edit (the invariant test, 2026-10-02). And only when
+     * the tab wrote no memfile between them. */
     const Set<std::string> from_refs = undosys_step_ref_names(from);
     const Set<std::string> target_refs = undosys_step_ref_names(target);
     bool covered = true;
     for (const std::string &name : from_refs) {
       covered &= target_refs.contains(name);
     }
-    if (covered) {
+    /* A walk that leaves a delta step (paint, text) keeps the earlier rule. */
+    if (covered && ((from->type->flags & UNDOTYPE_FLAG_DECODE_ACTIVE_STEP) ||
+                    !undosys_tab_memfile_between(from, target, dir)))
+    {
       return nullptr;
     }
   }

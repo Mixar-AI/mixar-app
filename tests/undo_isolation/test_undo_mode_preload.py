@@ -418,3 +418,69 @@ int main() {
   assert(g_eq_cache.released && g_eq_cache.empty() && !undo_tabs::bindings.serial && !undo_tabs::bindings.keys);
 }
 """)
+
+
+def test_own_memfile_between_two_mode_steps(tmp_path):
+    """Separate in Edit Mode: the hidden memfile between two edit steps is loaded."""
+    start = SYSTEM.index("static bool undosys_tab_step_is_global(")
+    end = SYSTEM.index("/* Resolve afresh after a preload.", start)
+    native(tmp_path, r"""
+#include <cassert>
+#include <cstring>
+#include <set>
+#include <string>
+#define STREQ(a,b) (!strcmp(a,b))
+constexpr int UNDOTYPE_FLAG_DECODE_ACTIVE_STEP = 1;
+enum eUndoStepDir {STEP_UNDO, STEP_REDO};
+template<class T> struct Set : std::set<T> {void add(T v) {this->insert(v);}};
+struct UndoRefID {const char *name;};
+struct UndoStep;
+struct Type {
+  const char *identifier;
+  void (*step_foreach_ID_ref)(UndoStep *, void (*)(void *, UndoRefID *), void *);
+  int flags = 0;
+};
+struct UndoStep {
+  Type *type;
+  unsigned mixar_tab_uid = 1;
+  bool skip = false, mixar_abandoned = false;
+  UndoStep *prev = nullptr, *next = nullptr;
+};
+UndoRefID ref{"OBCube"};
+""" + SYSTEM[start:end] + r"""
+int main() {
+  auto names = [](UndoStep *, auto cb, void *p) {cb(p, &ref);};
+  Type file{"GLOBAL_UNDO", nullptr}, mesh{"EDIT_MESH", names};
+  Type paint{"IMAGE", names, UNDOTYPE_FLAG_DECODE_ACTIVE_STEP}, sculpt{"SCULPT", nullptr};
+  UndoStep base{&file}, other{&file, 2}, select{&mesh}, foreign{&file, 2};
+  UndoStep pre{&file, 1, true}, separate{&mesh}, move{&mesh};
+  UndoStep *order[] = {&base, &other, &select, &foreign, &pre, &separate, &move};
+  for (int i = 1; i < 7; i++) {
+    order[i]->prev = order[i - 1];
+    order[i - 1]->next = order[i];
+  }
+  auto undo = [&] {return undosys_tab_preload_step(&separate, &select, STEP_UNDO);};
+  auto redo = [&] {return undosys_tab_preload_step(&select, &separate, STEP_REDO);};
+  /* Undo loads the state below the earlier step, redo the hidden memfile with
+   * the new object. A step with no memfile behind it loads nothing. */
+  assert(undo() == &other && redo() == &pre);
+  assert(!undosys_tab_preload_step(&move, &separate, STEP_UNDO));
+  assert(!undosys_tab_preload_step(&separate, &move, STEP_REDO));
+  /* Another tab's memfile between them, or a retired one, is not this tab's state. */
+  pre.mixar_tab_uid = 2;
+  assert(!undo() && !redo());
+  pre.mixar_tab_uid = 1;
+  pre.mixar_abandoned = true;
+  assert(!undo() && !redo());
+  pre.mixar_abandoned = false;
+  /* Steps the walk does not join are not "between". */
+  assert(!undosys_tab_preload_step(&separate, &select, STEP_REDO));
+  /* Delta and reference-free steps keep their earlier rules: no redo onto a
+   * delta step, no walk leaving one, no step that names no datablocks. */
+  separate.type = &paint;
+  assert(!redo() && !undo());
+  separate.type = &mesh;
+  select.type = &sculpt;
+  assert(!undo());
+}
+""")
