@@ -8,7 +8,8 @@ file on disk; packed or generated images (every Mixar paint bake) silently
 drop out of the ``.mtl``. ``staged_obj_textures`` writes every image the
 exported materials use into ``<stem>_textures/`` beside the OBJ — packed
 bytes verbatim with their real extension, on-disk files copied, only
-generated images rendered to PNG (``stage_image``) —,
+generated images and images with unsaved pixels rendered to PNG
+(``stage_image``) —,
 points the image nodes at those copies for the duration of the export
 (``path_mode='RELATIVE'`` then references ``<stem>_textures/<name>.png``),
 and restores the nodes and removes the copies in ``finally``. The user's
@@ -24,6 +25,7 @@ from contextlib import contextmanager
 
 import bpy
 
+from .export_package import _pixel_copy
 from .export_preflight import _walk_nodes, material_images
 
 
@@ -87,7 +89,10 @@ def stage_image(image, folder: str, stem: str) -> str:
     """Write ``image`` beside the OBJ WITHOUT re-encoding when its bytes
     already exist: a packed image's ``packed_file.data`` verbatim (Blender
     has no writer for DDS and friends), an unpacked image's file copied;
-    only a generated / filepath-less image is rendered to PNG."""
+    only a generated / filepath-less image is rendered to PNG, and one with
+    unsaved pixels, which neither its bytes nor ``Image.copy()`` hold."""
+    if getattr(image, "is_dirty", False):
+        return _save_png(_pixel_copy(image, image.name), folder, stem)
     packed = getattr(image, "packed_file", None)
     data = getattr(packed, "data", None) if packed is not None else None
     if data:
@@ -100,8 +105,12 @@ def stage_image(image, folder: str, stem: str) -> str:
         target = os.path.join(folder, stem + _extension_for(image, source))
         shutil.copyfile(source, target)
         return target
+    return _save_png(image.copy(), folder, stem)
+
+
+def _save_png(cp, folder: str, stem: str) -> str:
+    """Write the copy ``cp`` as ``<stem>.png`` and free it."""
     target = os.path.join(folder, stem + ".png")
-    cp = image.copy()
     cp.filepath_raw = target
     cp.file_format = "PNG"
     try:
