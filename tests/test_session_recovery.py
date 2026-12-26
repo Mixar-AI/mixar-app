@@ -120,6 +120,28 @@ def test_prune_keeps_live_and_recent_sessions(tmp_path):
     assert os.path.isdir(recent["dir"]) and os.path.isdir(live["dir"])
 
 
+def test_prune_counts_from_the_last_work_not_from_the_launch(tmp_path):
+    """Mixar left open for weeks still has its latest work offered after a crash."""
+    root = str(tmp_path / "recovery")
+    launched = NOW - journal.MAX_AGE_S - 24 * 3600
+    crashed = _session(tmp_path, "crashed", started=launched)
+    crashed["save_points"] = [_point(tmp_path, "crashed", 1, NOW - 120)]
+    journal.update_manifest(crashed["dir"], save_points=crashed["save_points"])
+    checkpointed = _session(tmp_path, "checkpointed", started=launched,
+                            snapshots=[{"file": "/cp.mixar", "at": NOW - 60}])
+    saved = _session(tmp_path, "saved", started=launched,
+                     project_saved={"path": "/p/scene.mixar", "at": NOW - 60})
+
+    assert journal.prune(root, NOW, alive=lambda d: False) == []
+    offer = decision.find_offer(journal.list_sessions(root, alive=lambda d: False), now=NOW)
+    assert offer["target"]["path"] == crashed["save_points"][0]["file"]
+
+    # Untouched since then, it still goes: the folder cannot grow for ever.
+    later = NOW + journal.MAX_AGE_S
+    removed = journal.prune(root, later, alive=lambda d: False)
+    assert sorted(removed) == sorted([crashed["dir"], checkpointed["dir"], saved["dir"]])
+
+
 # =============================================================================
 # Decision
 # =============================================================================
@@ -405,15 +427,15 @@ def test_only_submitted_unfinished_jobs_are_recorded():
 # Runtime helpers
 # =============================================================================
 
-def test_runtime_names_the_native_autosave_like_wm_files(monkeypatch):
+def test_runtime_names_the_native_autosave_like_wm_files(monkeypatch, tmp_path):
     from mixar.modules.session_recovery import runtime
 
-    monkeypatch.setattr(runtime.bpy.app, "tempdir", "/T/blender_abc/", raising=False)
-    monkeypatch.setattr(runtime.bpy.data, "filepath", "/p/cs-go-3.mixar", raising=False)
+    monkeypatch.setattr(runtime.bpy.app, "tempdir", str(tmp_path / "blender_abc") + os.sep, raising=False)
+    monkeypatch.setattr(runtime.bpy.data, "filepath", str(tmp_path / "cs-go-3.mixar"), raising=False)
     monkeypatch.setattr(runtime.os, "getpid", lambda: 4242)
-    assert runtime.native_autosave_path() == os.path.join("/T", "cs-go-3_4242_autosave.mixar")
+    assert runtime.native_autosave_path() == str(tmp_path / "cs-go-3_4242_autosave.mixar")
     monkeypatch.setattr(runtime.bpy.data, "filepath", "", raising=False)
-    assert runtime.native_autosave_path() == os.path.join("/T", "4242_autosave.mixar")
+    assert runtime.native_autosave_path() == str(tmp_path / "4242_autosave.mixar")
 
 
 @pytest.mark.parametrize("idname,expected", [

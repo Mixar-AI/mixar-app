@@ -24,7 +24,7 @@ def process_baked_images(
     fxaa,
     bake_device,
 ):
-    """Process baked images with dithering, denoising, AA, and FXAA.
+    """Process baked images with denoising, dithering, AA, and FXAA.
 
     Args:
         operator: The operator instance for calling image processing functions
@@ -57,6 +57,10 @@ def process_baked_images(
             if not baked_exists[i]:
                 ch.expand_baked_data = True
 
+            # Denoise first, or it would smooth the dithering away again
+            if denoise and ch.type != "NORMAL":
+                denoise_image(baked.image)
+
             # Dithering
             if (
                 ch.type == "RGB"
@@ -69,10 +73,6 @@ def process_baked_images(
                     dither_intensity=dither_intensity,
                     alpha_aware=ch.enable_alpha,
                 )
-
-            # Denoise
-            if denoise and ch.type != "NORMAL":
-                denoise_image(baked.image)
 
             # AA process
             if aa_level > 1:

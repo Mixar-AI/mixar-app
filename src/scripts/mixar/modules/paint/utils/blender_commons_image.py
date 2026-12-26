@@ -11,6 +11,7 @@ import re
 
 import bpy
 import bpy_extras.image_utils
+import numpy
 
 from ....config.logging_config import get_logger
 
@@ -25,6 +26,7 @@ from .blender_commons import (
     is_bl_newer_than,
     remove_datablock,
     remove_mesh_obj,
+    set_active_object,
 )
 
 def get_active_paint_slot_image():
@@ -437,7 +439,11 @@ def duplicate_image(image, ondisk_duplicate=True):
     # Copied image is not updated by default if it's dirty,
     # So copy the pixels
     if image.is_dirty and new_image.source != "TILED":
-        new_image.pixels = list(image.pixels)
+        # In bulk: a Python list of a 4K image is 67 million floats
+        pixels = numpy.empty(len(image.pixels), dtype=numpy.float32)
+        image.pixels.foreach_get(pixels)
+        new_image.pixels.foreach_set(pixels)
+        new_image.update()
 
     return new_image
 

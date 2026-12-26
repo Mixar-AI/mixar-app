@@ -32,7 +32,7 @@ VERSION = 1
 KEEP_SAVE_POINTS = 3
 KEEP_SNAPSHOTS = 3
 KEEP_LANDED_JOBS = 50
-MAX_AGE_S = 14 * 24 * 3600          # any dead session older than this is pruned
+MAX_AGE_S = 14 * 24 * 3600          # a dead session idle for longer is pruned
 DISMISSED_KEEP_S = 7 * 24 * 3600    # a resolved session's files stay this long
 
 
@@ -256,6 +256,15 @@ def list_sessions(root: str, alive=is_locked) -> list:
     return sessions
 
 
+def _last_activity(manifest: dict) -> float:
+    """When the session last recorded work; Mixar can stay open for weeks, so
+    its launch time says nothing about how old that work is."""
+    entries = [*(manifest.get("save_points") or []), *(manifest.get("snapshots") or []),
+               manifest.get("project_saved") or {}]
+    return max(float(manifest.get("started_at") or 0.0),
+               *(float(entry.get("at") or 0.0) for entry in entries))
+
+
 def prune(root: str, now: float, keep=(), alive=is_locked) -> list:
     """Delete dead session directories past their keep time; returns them."""
     removed = []
@@ -270,13 +279,13 @@ def prune(root: str, now: float, keep=(), alive=is_locked) -> list:
         manifest = read_manifest(directory)
         if manifest is None:
             continue  # Neither failed reads nor a missing manifest authorize pruning.
-        started = float(manifest.get("started_at") or 0.0)
-        if not started:
+        active_at = _last_activity(manifest)
+        if not active_at:
             try:
-                started = os.path.getmtime(directory)
+                active_at = os.path.getmtime(directory)
             except OSError:
                 continue
-        age = now - started
+        age = now - active_at
         resolved_at = float(manifest.get("resolved_at") or 0.0)
         if age > MAX_AGE_S or (manifest.get("resolved") and now - resolved_at > DISMISSED_KEEP_S):
             shutil.rmtree(directory, ignore_errors=True)

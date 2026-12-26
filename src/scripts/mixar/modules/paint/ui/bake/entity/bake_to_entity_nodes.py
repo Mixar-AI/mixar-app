@@ -14,10 +14,10 @@ import bpy
 from ....core.lib.lib import CAVITY, DUST, PAINT_BASE
 from ....core.node.get_nodes import get_active_mat_output_node
 from ....core.node.node_utils import get_node_tree_lib
-from ....utils.blender_commons import simple_remove_node
+from ....utils.blender_commons import remove_datablock, simple_remove_node
 from ....utils.constants import FLOW_VCOL
 
-from ..utils.bake_common import TEMP_VCOL, recover_bake_settings
+from ..utils.bake_common import TEMP_VCOL
 from mixar.modules.common.i18n import n_
 
 logger = get_logger(__name__)
@@ -59,6 +59,24 @@ def create_bake_nodes(mat, bprops, objs, bbox_min=None, bbox_max=None):
         tuple: (BakeNodes instance, error message if any)
     """
     nodes = BakeNodes()
+    try:
+        return nodes, _create_bake_nodes(mat, bprops, nodes, objs, bbox_min, bbox_max)
+    except Exception:
+        # The caller never sees the nodes made so far, so remove them here
+        cleanup_bake_nodes(mat, nodes)
+        raise
+
+
+def _create_bake_nodes(mat, bprops, nodes, objs, bbox_min, bbox_max):
+    """Fill *nodes* and wire them to the material output.
+
+    Returns:
+        str: Error message if any
+    """
+    # The bake temporarily replaces this link and must be able to restore it.
+    output = get_active_mat_output_node(mat.node_tree)
+    if not output or not output.inputs[0].links:
+        return n_("Connect a shader to the Surface input on the active Material Output node and try again.")
 
     # Create texture node
     nodes.tex = mat.node_tree.nodes.new("ShaderNodeTexImage")
@@ -77,15 +95,11 @@ def create_bake_nodes(mat, bprops, objs, bbox_min=None, bbox_max=None):
         nodes.bsdf = mat.node_tree.nodes.new("ShaderNodeEmission")
 
     # Get output node and remember original bsdf input
-    nodes.output = get_active_mat_output_node(mat.node_tree)
-    nodes.ori_bsdf = nodes.output.inputs[0].links[0].from_socket
+    nodes.output = output
+    nodes.ori_bsdf = output.inputs[0].links[0].from_socket
 
     # Create source node based on bake type
-    error = _create_source_node(mat, bprops, nodes, objs, bbox_min, bbox_max)
-    if error:
-        return nodes, error
-
-    return nodes, ""
+    return _create_source_node(mat, bprops, nodes, objs, bbox_min, bbox_max)
 
 
 def _create_source_node(mat, bprops, nodes, objs, bbox_min, bbox_max):
@@ -244,8 +258,10 @@ def cleanup_bake_nodes(mat, nodes):
         mat: Material containing the nodes
         nodes: BakeNodes instance
     """
-    simple_remove_node(mat.node_tree, nodes.tex)
-    simple_remove_node(mat.node_tree, nodes.bsdf)
+    if nodes.tex:
+        simple_remove_node(mat.node_tree, nodes.tex)
+    if nodes.bsdf:
+        simple_remove_node(mat.node_tree, nodes.bsdf)
     if nodes.src:
         simple_remove_node(mat.node_tree, nodes.src)
     if nodes.geometry:
@@ -273,21 +289,19 @@ def cleanup_bake_nodes(mat, nodes):
         mat.node_tree.links.new(nodes.ori_bsdf, nodes.output.inputs[0])
 
 
-def handle_node_creation_error(mat, nodes, book, mp):
-    """Handle error during node creation by cleaning up.
+def discard_unfinished_image(nodes, image):
+    """Remove the image of a failed bake and the alpha pass's temporary copy.
 
     Parameters:
-        mat: Material
         nodes: BakeNodes instance
-        book: Bake settings book
-        mp: Material properties
-
-    Returns:
-        dict: Error result dictionary
+        image: Image no layer, mask or preview uses yet
     """
-    simple_remove_node(mat.node_tree, nodes.tex)
-    simple_remove_node(mat.node_tree, nodes.bsdf)
-    if nodes.ori_bsdf and nodes.output:
-        mat.node_tree.links.new(nodes.ori_bsdf, nodes.output.inputs[0])
-    recover_bake_settings(book, mp, mat=mat)
-    return {}
+    unfinished = [image]
+    if nodes.tex.image and nodes.tex.image != image:
+        unfinished.append(nodes.tex.image)
+    nodes.tex.image = None
+    for img in unfinished:
+        try:
+            remove_datablock(bpy.data.images, img)
+        except ReferenceError:
+            pass  # Post-processing already replaced it

@@ -381,7 +381,11 @@ def _ensure_sync_watchdog() -> None:
         return _SYNC_WATCHDOG_INTERVAL
 
     _sync_watchdog_registered = True
-    bpy.app.timers.register(_tick, first_interval=_SYNC_WATCHDOG_INTERVAL)
+    # Persistent: a file load would otherwise drop the timer and leave the flag
+    # set, so no later job would be reconciled or timed out again.
+    bpy.app.timers.register(
+        _tick, first_interval=_SYNC_WATCHDOG_INTERVAL, persistent=True,
+    )
 
 
 # ---------------------------------------------------------------------------

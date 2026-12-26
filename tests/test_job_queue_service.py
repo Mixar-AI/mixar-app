@@ -211,7 +211,7 @@ def test_submit_timeout_stays_recoverable_until_late_success(monkeypatch):
     monkeypatch.setattr(
         QM.bpy.app.timers,
         "register",
-        lambda fn, first_interval=0.0: registered_timers.append((fn, first_interval)),
+        lambda fn, first_interval=0.0, **_kw: registered_timers.append((fn, first_interval)),
     )
 
     queue = QM.get_queue("test_submit_timeout_recovery")
@@ -378,7 +378,7 @@ def test_feature_queue_waits_for_ws_without_rest_poll_timer(monkeypatch):
     monkeypatch.setattr(
         QM.bpy.app.timers,
         "register",
-        lambda fn, first_interval=0.0: registered_timers.append(first_interval),
+        lambda fn, first_interval=0.0, **_kw: registered_timers.append(first_interval),
     )
 
     queue = QM.get_queue("test_ws_no_poll")

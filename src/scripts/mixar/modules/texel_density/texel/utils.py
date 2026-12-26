@@ -273,88 +273,49 @@ def value_to_color(values, range_min, range_max, tdcore):
 	return result
 
 
-# Get list of islands
+# UV corners of one vertex this close are the same point, as in Blender's Select Linked
+UV_CONNECT_LIMIT = 0.0001
+
+
+# Get list of islands: faces joined by the UV corners they share at a vertex.
+# Reads the mesh, so the active object must be in Object Mode
 def get_uv_islands():
-	obj = bpy.context.active_object
-	start_mode = obj.mode
-	bpy.ops.object.mode_set(mode='EDIT')
+	mesh = bpy.context.active_object.data
+	face_count = len(mesh.polygons)
+	loop_count = len(mesh.loops)
 
-	bm = bmesh.from_edit_mesh(obj.data)
-	bm.faces.ensure_lookup_table()
-	uv_layer = bm.loops.layers.uv.active
-	face_count = len(bm.faces)
+	uvs = np.empty(loop_count * 2, dtype=np.float32)
+	mesh.uv_layers.active.data.foreach_get("uv", uvs)
+	loop_vertex = np.empty(loop_count, dtype=np.int32)
+	mesh.loops.foreach_get("vertex_index", loop_vertex)
+	loop_total = np.empty(face_count, dtype=np.int32)
+	mesh.polygons.foreach_get("loop_total", loop_total)
+	loop_face = np.repeat(np.arange(face_count), loop_total)
 
-	version = bpy.app.version
+	parent = list(range(face_count))
 
-	start_selected_3d_faces = {f.index for f in bm.faces if f.select}
-	start_hidden_faces = {f.index for f in bm.faces if f.hide}
-	
-	if version < (5, 0, 0):
-		start_selected_uv_faces = {f.index for f in bm.faces if all(loop[uv_layer].select for loop in f.loops)}
-	else:
-		start_selected_uv_faces = {f.index for f in bm.faces if all(loop.uv_select_vert for loop in f.loops)}
+	def find(face):
+		while parent[face] != face:
+			parent[face] = parent[parent[face]]
+			face = parent[face]
+		return face
 
-	scene = bpy.context.scene
-	start_uv_sync = scene.tool_settings.use_uv_select_sync
-	scene.tool_settings.use_uv_select_sync = False
+	# Last corner first: near misses are measured from the same corner as in Blender
+	points = defaultdict(list)
+	corners = zip(loop_face[::-1].tolist(), loop_vertex[::-1].tolist(), uvs[::-2].tolist(), uvs[-2::-2].tolist())
+	for face, vertex, v, u in corners:
+		for point_u, point_v, point_face in points[vertex]:
+			if abs(u - point_u) <= UV_CONNECT_LIMIT and abs(v - point_v) <= UV_CONNECT_LIMIT:
+				parent[find(face)] = find(point_face)
+				break
+		else:
+			points[vertex].append((u, v, face))
 
-	bpy.ops.mesh.reveal()
-	bpy.ops.mesh.select_all(action='SELECT')
+	islands = defaultdict(list)
+	for face in range(face_count):
+		islands[find(face)].append(face)
 
-	remaining_faces = set(range(face_count))
-	uv_islands = []
-
-	while remaining_faces:
-		seed_face_idx = next(iter(remaining_faces))
-
-		bpy.ops.uv.select_all(action='DESELECT')
-		for loop in bm.faces[seed_face_idx].loops:
-			if version < (5, 0, 0):
-				loop[uv_layer].select = True
-			else:
-				loop.uv_select_vert = True
-
-		bpy.ops.uv.select_linked()
-
-		current_island = []
-		for face_idx in list(remaining_faces):
-			face = bm.faces[face_idx]
-			if version < (5, 0, 0):
-				if face.select and all(loop[uv_layer].select for loop in face.loops):
-					current_island.append(face_idx)
-			else:
-				if face.select and all(loop.uv_select_vert for loop in face.loops):
-					current_island.append(face_idx)
-
-		if not current_island:
-			print("Warning: Could not select UV island properly.")
-			break
-
-		uv_islands.append(current_island)
-
-		remaining_faces.difference_update(current_island)
-
-	bpy.ops.mesh.select_all(action='DESELECT')
-	scene.tool_settings.use_uv_select_sync = start_uv_sync
-	bpy.ops.uv.select_all(action='DESELECT')
-
-	for face_idx in start_selected_3d_faces:
-		bm.faces[face_idx].select = True
-
-	for face_idx in start_selected_uv_faces:
-		for loop in bm.faces[face_idx].loops:
-			if version < (5, 0, 0):
-				loop[uv_layer].select = True
-			else:
-				loop.uv_select_vert = True
-
-	for face_idx in start_hidden_faces:
-		bm.faces[face_idx].hide_set(True)
-
-	bmesh.update_edit_mesh(obj.data)
-	bpy.ops.object.mode_set(mode=start_mode)
-
-	return uv_islands
+	return list(islands.values())
 
 
 def saturate(val):

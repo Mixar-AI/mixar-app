@@ -11,12 +11,14 @@ Since Properties panels have read-only context during draw, we use:
 3. Timers to trigger UI updates outside of draw context
 """
 
+import re
 import threading
 
 import bpy
 from bpy.app.handlers import persistent
 
 from .ui_refresh import simple_update_mixar_tree_ui
+from ...core.lib.lib import STRAIGHT_OVER
 from .....config.logging_config import get_logger
 
 logger = get_logger(__name__)
@@ -172,12 +174,49 @@ def _tag_texture_sets_redraw():
         pass  # Ignore errors if context is invalid
 
 
+_ALPHA_COPY = re.compile(re.escape(STRAIGHT_OVER) + r"_Copy(?:\.\d+)?")
+
+
+def _repair_alpha_copy(tree):
+    """Recognize only the old, overwritten copy of lib.blend's colour group."""
+    mixes = [n for n in tree.nodes if n.type in {"MIX", "MIX_RGB"}]
+    if len(mixes) != 5:
+        return
+    by_label = {n.label: n for n in mixes}
+    if {label: n.blend_type for label, n in by_label.items()} != {
+        "* src1": "MULTIPLY", "t * src2": "MIX", "": "MIX",
+        "Divide (Clamped)": "MIX", "Clamp Switch": "MIX",
+    }:
+        return
+    by_label["t * src2"].blend_type = "MULTIPLY"
+    by_label[""].blend_type = "DIVIDE"
+    by_label["Divide (Clamped)"].blend_type = "DIVIDE"
+
+
+def _resume_paint_updates():
+    """Switch layer updates back on in the loaded file.
+
+    ``halt_update`` is saved with the file, so a project saved after an
+    operation failed half way would ignore every layer change for good.
+    """
+    for tree in bpy.data.node_groups:
+        if tree.library:
+            continue
+        if _ALPHA_COPY.fullmatch(tree.name):
+            _repair_alpha_copy(tree)
+        mp = getattr(tree, "mp", None)
+        if mp and mp.halt_update:
+            mp.halt_update = False
+            logger.info("Layer updates were off in %s, switched them on", tree.name)
+
+
 @persistent
 def on_load_post(dummy):
     """Handler for file load - refresh UI and restore preferences after loading"""
     global _prev_active_object_name, _prev_material_slots_count
     _prev_active_object_name = ""
     _prev_material_slots_count = 0
+    _resume_paint_updates()
     mark_ui_needs_update()
 
     # Restore persisted preferences into every scene of the loaded file so
@@ -213,6 +252,9 @@ def register():
     # Register file handlers (only if not already registered)
     if on_load_post not in bpy.app.handlers.load_post:
         bpy.app.handlers.load_post.append(on_load_post)
+        # Opening a project at launch can finish before the deferred UI batch
+        # reaches this module. Repair that file once, when we first subscribe.
+        _resume_paint_updates()
     if on_undo_post not in bpy.app.handlers.undo_post:
         bpy.app.handlers.undo_post.append(on_undo_post)
     if on_redo_post not in bpy.app.handlers.redo_post:

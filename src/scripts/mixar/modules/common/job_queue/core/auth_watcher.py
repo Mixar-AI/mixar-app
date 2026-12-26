@@ -22,11 +22,13 @@ _pending = None
 
 
 def ensure_auth_watcher() -> None:
-    """A file load can discard a nonpersistent timer and replace the queues."""
+    """Persistent: a queue stays paused when a file is opened, and nothing else
+    would start the watcher again."""
     global _pending
     if not bpy.app.timers.is_registered(_tick):
         _pending = None
-        bpy.app.timers.register(_tick, first_interval=AUTH_RETRY_INTERVAL_S)
+        bpy.app.timers.register(
+            _tick, first_interval=AUTH_RETRY_INTERVAL_S, persistent=True)
 
 
 def _check(read_token):

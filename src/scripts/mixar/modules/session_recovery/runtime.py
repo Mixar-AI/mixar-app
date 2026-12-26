@@ -965,13 +965,16 @@ def register() -> None:
     atexit.register(_on_exit)
     if _state["offer"]:
         startup = (_state["offer"], current_offer())
-        bpy.app.timers.register(lambda: telemetry.report_startup(*startup), first_interval=2.0)
+        # Persistent, like the prompt below: a project given at launch is read
+        # after this, and that read drops every other timer.
+        bpy.app.timers.register(lambda: telemetry.report_startup(*startup), first_interval=2.0,
+                                persistent=True)
     offer = current_offer()
     if offer is not None:
         logger.info(f"[RECOVERY] crashed session {offer.get('session')} offered: "
                     f"{offer['target']['kind']} at {offer['target']['at']:.0f} "
                     f"(loop={offer.get('loop')})")
-        bpy.app.timers.register(_prompt_tick, first_interval=1.0)
+        bpy.app.timers.register(_prompt_tick, first_interval=1.0, persistent=True)
     elif _state["offer"] and _state["offer"].get("debris"):
         _resolve_dirs(_state["offer"]["debris"], "nothing_to_restore")
 

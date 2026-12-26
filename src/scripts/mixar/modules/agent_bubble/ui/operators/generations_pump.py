@@ -13,7 +13,7 @@ Two things on that tab change without any event to notice them:
 * A "GENERATING" tile's age line ticks while its job runs.
 * Files appear in a connected folder. While My Libraries is showing, the
   tick also asks ``core/library_media.py`` to re-list them; that call is
-  throttled and costs one stat per folder when nothing changed.
+  throttled and reads the disk on a worker; a later tick shows the result.
 
 A redraw tagged from inside a draw callback does not wake Blender's idle
 loop, so the pane cannot drive its own frames — same constraint the chat's
