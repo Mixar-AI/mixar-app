@@ -23,9 +23,26 @@ static void memfile_mark_applied(UndoStep *us_p)
   }
 }
 
+/* These graphs live outside the scene graph map. They can refer to
+ * replaced data even when the Scene and Main addresses are unchanged. */
+static void memfile_release_auxiliary_graphs(Scene &scene)
+{
+  if (bke::compositor::is_enabled(scene, bke::compositor::ExecutionMode::Preview)) {
+    auto &preview = scene.runtime->compositor.preview_depsgraph;
+    DEG_graph_free(preview);
+    preview = nullptr;
+  }
+  if (auto &graph = scene.runtime->sequencer.depsgraph) {
+    DEG_graph_free(graph);
+    graph = nullptr;
+  }
+}
+
 /* A shared buffer can occur at several positions. Match by ID and piece within the ID. */
 static void memfile_future_flags_recompute(MemFile *prev, const MemFile *next)
 {
+  BLO_memfile_expand(prev);
+  BLO_memfile_expand(const_cast<MemFile *>(next));
   MemFileChunk *prior = prev->chunks.first();
   auto compare_run = [&](const MemFileChunk *future) {
     MemFileChunk *first = prior;
@@ -74,6 +91,7 @@ static void memfile_future_flags_recompute(MemFile *prev, const MemFile *next)
  * Leave all allocations and pin releases to the individual free callbacks. */
 static void memfile_splice_run(UndoStep *last, MemFile *next)
 {
+  BLO_memfile_expand(next);
   Map<const char *, MemFileChunk *> borrowers;
   if (next) {
     for (MemFileChunk &chunk : next->chunks) {
@@ -125,6 +143,7 @@ static void memfile_undosys_step_free(UndoStep *step)
       prev = nullptr;
     }
     else if (next) {
+      UndoSample merge_sample(UndoSample::Merge);
       BLO_memfile_merge(&us->data->memfile, next);
     }
     if (next) {
@@ -142,4 +161,10 @@ static void memfile_undosys_step_free(UndoStep *step)
     }
   }
   BKE_memfile_undo_free(us->data);
+}
+
+static const MemFile *memfile_compact(const UndoStep *step)
+{
+  const auto *us = reinterpret_cast<const MemFileUndoStep *>(step);
+  return us->data ? &us->data->memfile : nullptr;
 }

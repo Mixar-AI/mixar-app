@@ -35,6 +35,10 @@ static bool same_tail(const UndoTabReuse::Runs &runs)
   return (!a || a->id_session_uid != uid) && (!b || b->id_session_uid != uid);
 }
 
+/* BKE_base_eval_flags clears visibility and selectability for a hidden base. */
+constexpr short hidden_base_flags = BASE_HIDDEN | BASE_ENABLED_AND_MAYBE_VISIBLE_IN_VIEWPORT |
+                                    BASE_ENABLED_AND_VISIBLE_IN_DEFAULT_VIEWPORT | BASE_SELECTABLE;
+
 struct SelectionPlan : EvaluationTags {
   struct Active {
     ViewLayer *layer;
@@ -51,6 +55,16 @@ struct SelectionPlan : EvaluationTags {
     short flags;
   };
   Vector<Restriction> restrictions;
+
+  bool allows_hide(Object &object) const
+  {
+    for (const auto &item : restrictions) {
+      if (item.base->object == &object && ((item.base->flag ^ item.flags) & BASE_HIDDEN)) {
+        return true;
+      }
+    }
+    return false;
+  }
 
   bool changed() const
   {
@@ -74,6 +88,24 @@ struct SelectionPlan : EvaluationTags {
     }
   }
 };
+
+inline bool validate_restriction(const SelectionPlan::Restriction &change, Set<Object *> &visibility)
+{
+  Object *object = change.base->object;
+  const short delta = short(change.base->flag) ^ change.flags;
+  if (!(delta & BASE_HIDDEN)) {
+    return visibility.contains(object);
+  }
+  static const bool disable_probe = [] {
+    const char *value = std::getenv("MIXAR_UNDO_PAGE_PROBE");
+    return value && std::strcmp(value, "0") == 0;
+  }();
+  if (disable_probe || (delta & ~(hidden_base_flags | BASE_SELECTED))) {
+    return false;
+  }
+  visibility.add(object);
+  return true;
+}
 
 constexpr Field scene_caches[] = {
     {offsetof(Scene, runtime), sizeof(Scene::runtime)},
@@ -271,7 +303,7 @@ static const char *prove_selection(Scene &scene,
         uint64_t object;
         const int64_t pos = block.data_at + offsetof(Base, flag);
         if (!source.read(pos, &before, 2) || !target.read(pos, &after, 2) ||
-            ((before ^ after) & ~(BASE_SELECTED | restriction_flags)) != 0 ||
+            ((before ^ after) & ~(BASE_SELECTED | BASE_HIDDEN | restriction_flags)) != 0 ||
             before != short(base->flag) ||
             !source.read(block.data_at + offsetof(Base, object), &object, 8) ||
             object != uint64_t(base->object))

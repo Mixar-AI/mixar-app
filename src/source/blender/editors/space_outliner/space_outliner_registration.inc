@@ -2,6 +2,35 @@
  *
  * SPDX-License-Identifier: GPL-2.0-or-later */
 
+/* Headless QA uses the same builder and persistent store as the region draw. */
+static void OUTLINER_OT_mixar_benchmark(wmOperatorType *ot)
+{
+  ot->name = "Outliner Benchmark";
+  ot->idname = "OUTLINER_OT_mixar_benchmark";
+  ot->flag = OPTYPE_INTERNAL;
+  ot->exec = [](bContext *C, wmOperator *) -> wmOperatorStatus {
+    auto *space = CTX_wm_space_outliner(C);
+    auto *region = CTX_wm_region(C);
+    auto *workspace = CTX_wm_workspace(C);
+    auto *scene = CTX_data_scene(C);
+    auto *layer = CTX_data_view_layer(C);
+    auto *main = CTX_data_main(C);
+    if (!G.background || !space || !space->runtime || !region || !region->runtime ||
+        region->regiontype != RGN_TYPE_WINDOW || !workspace || !scene || !layer)
+    {
+      return OPERATOR_CANCELLED;
+    }
+    BKE_view_layer_synced_ensure(*main, scene, layer);
+    const auto flags = region->runtime->do_draw;
+    region->runtime->do_draw &= ~RGN_DRAW_NO_REBUILD;
+    const double start = BLI_time_now_seconds();
+    outliner_build_tree(main, workspace, scene, layer, space, region);
+    std::fprintf(stderr, "OUTLINER_BUILD ms=%.3f\n", (BLI_time_now_seconds() - start) * 1000);
+    region->runtime->do_draw = flags;
+    return space->runtime->tree.is_empty() ? OPERATOR_CANCELLED : OPERATOR_FINISHED;
+  };
+}
+
 static void outliner_id_remap(ScrArea *area, SpaceLink *slink, const bke::id::IDRemapper &mappings)
 {
   SpaceOutliner *space_outliner = reinterpret_cast<SpaceOutliner *>(slink);
@@ -14,11 +43,13 @@ static void outliner_id_remap(ScrArea *area, SpaceLink *slink, const bke::id::ID
   BLI_mempool_iter iter;
   bool changed = false;
   bool unassigned = false;
+  bool remapped = false;
 
   BLI_mempool_iternew(space_outliner->treestore, &iter);
   while ((tselem = static_cast<TreeStoreElem *>(BLI_mempool_iterstep(&iter)))) {
     switch (mappings.apply(&tselem->id, ID_REMAP_APPLY_DEFAULT)) {
       case ID_REMAP_RESULT_SOURCE_REMAPPED:
+        remapped = true;
         changed = true;
         break;
       case ID_REMAP_RESULT_SOURCE_UNASSIGNED:
@@ -34,7 +65,10 @@ static void outliner_id_remap(ScrArea *area, SpaceLink *slink, const bke::id::ID
   /* Note that the Outliner may not be the active editor of the area, and hence not initialized.
    * So runtime data might not have been created yet. */
   if (space_outliner->runtime && space_outliner->runtime->tree_hash && changed) {
-    space_outliner->runtime->index.reset();
+    space_outliner->runtime->rebind |= remapped;
+    if (unassigned) {
+      space_outliner->runtime->index.reset();
+    }
     /* rebuild hash table, because it depends on ids too */
     /* postpone a full rebuild because this can be called many times on-free */
     space_outliner->storeflag |= SO_TREESTORE_REBUILD;
@@ -58,9 +92,11 @@ static void outliner_foreach_id(SpaceLink *space_link, LibraryForeachIDData *dat
   const bool is_readonly = (data_flags & IDWALK_READONLY) != 0;
   const bool allow_pointer_access = (data_flags & IDWALK_NO_ORIG_POINTERS_ACCESS) == 0;
 
+  bool changed = false;
   BLI_mempool_iter iter;
   BLI_mempool_iternew(space_outliner->treestore, &iter);
   while (TreeStoreElem *tselem = static_cast<TreeStoreElem *>(BLI_mempool_iterstep(&iter))) {
+    ID *prior = tselem->id;
     /* Do not try to restore non-ID pointers (drivers/sequence/etc.). */
     if (TSE_IS_REAL_ID(tselem)) {
       /* NOTE: Outliner ID pointers are never `IDWALK_CB_DIRECT_WEAK_LINK`, they should never
@@ -76,10 +112,17 @@ static void outliner_foreach_id(SpaceLink *space_link, LibraryForeachIDData *dat
     else if (!is_readonly) {
       tselem->id = nullptr;
     }
+    changed |= prior != tselem->id;
   }
   if (!is_readonly) {
-    /* rebuild hash table, because it depends on ids too */
-    space_outliner->storeflag |= SO_TREESTORE_REBUILD;
+    if (space_outliner->runtime) {
+      space_outliner->runtime->rebind = true;
+    }
+    /* Only the persistent keys affect the hash. Body swaps still require
+     * a complete comparison and rebinding before a no-rebuild redraw. */
+    if (changed) {
+      space_outliner->storeflag |= SO_TREESTORE_REBUILD;
+    }
   }
 }
 
@@ -233,7 +276,12 @@ void ED_spacetype_outliner()
   st->free = outliner_free;
   st->init = outliner_init;
   st->duplicate = outliner_duplicate;
-  st->operatortypes = outliner_operatortypes;
+  st->operatortypes = []() {
+    outliner_operatortypes();
+    if (G.background) {
+      WM_operatortype_append(OUTLINER_OT_mixar_benchmark);
+    }
+  };
   st->keymap = outliner_keymap;
   st->dropboxes = outliner_dropboxes;
   st->id_remap = outliner_id_remap;

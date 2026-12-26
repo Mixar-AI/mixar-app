@@ -1,12 +1,16 @@
 /* SPDX-FileCopyrightText: 2026 Adeveda Enterprises Private Limited
  * SPDX-License-Identifier: GPL-2.0-or-later */
 
+#include "../../src/source/blender/blenkernel/BKE_undo_sample.hh"
 #include "undo_encode_stubs.hh"
 #include "undo_fixture_clock.hh"
 
 namespace blender {
 #define IndexRange(size) Range(size)
 #include "write_undo_capture.hh"
+namespace undo_encode {
+static bool reuse_object(const WriteData &, ID &, Result &, bool) { return false; }
+}
 #include "write_undo_parallel.hh"
 #undef IndexRange
 namespace undo_encode {
@@ -28,7 +32,10 @@ void callback(BlendWriter *writer, ID *copy, const void *original)
   if (copy->array) {
     auto *owner = copy->array;
     const uint64_t key = uint64_t(owner);
-    if (!undo_encode::Capture::record(wd, owner, owner, 8)) {
+    const UndoPin pin{key, owner, owner, 8};
+    if (!undo_encode::Capture::record(wd, owner, owner, 8) &&
+        !undo_encode::OrderedPins::accept(*wd.mem.written_memfile, &pin, 1))
+    {
       auto &store = wd.mem.written_memfile->shared_storage;
       if (!store) {
         store = new MemFileSharedStorage;
@@ -47,7 +54,8 @@ void callback(BlendWriter *writer, ID *copy, const void *original)
   if (corrupt && undo_encode::Capture::current) {
     ++value;
   }
-  int bytes[] = {value, copy->recalc_up_to_undo_push, copy->recalc_after_undo_push};
+  int bytes[] = {value, copy->recalc_up_to_undo_push, int(copy->session_uid), 0,
+                 copy->recalc_after_undo_push};
   if (undo_encode::Capture::compare(wd, bytes, sizeof(bytes))) {
     return;
   }
@@ -98,9 +106,71 @@ bool write_file_handle(
 }
 }  // namespace blender
 
+#include "undo_page_work.hh"
 int main()
 {
   using namespace blender;
+  {
+    ImplicitSharingInfo a, b;
+    const UndoPin pins[] = {{1, &a, &a, 16}, {2, &b, &b, 8}};
+    MemFile base{}, same{}, short_file{}, collision{};
+    base.shared_storage = new MemFileSharedStorage;
+    base.shared_storage->pooled = true;
+    base.shared_storage->charge = 12;
+    for (auto pin : pins) {
+      base.shared_storage->order.append(pin);
+      base.shared_storage->sharing_info_by_address_id.add_new(pin.address, {pin.owner, pin.data});
+      base.shared_storage->size_by_address_id.add_new(pin.address, pin.bytes);
+      pin.owner->add_user();
+    }
+    using undo_encode::OrderedPins;
+    for (int count : {1, 2}) {
+      MemFile failed{};
+      base.shared_storage->pooled = false;
+      {
+        OrderedPins attempt(failed, &base, true);
+        assert(attempt.accept(failed, pins, count));
+        assert(a.users == 3 && b.users == 2 + (count == 2));
+        /* Abandon a write without a finish call. */
+      }
+      assert(!failed.shared_storage && a.users == 2 && b.users == 2);
+      base.shared_storage->pooled = true;
+    }
+    {
+      OrderedPins order(same, &base);
+      assert(order.accept(same, pins, 2));
+      order.finish();
+      assert(same.shared_storage == base.shared_storage && same.size == 12 && a.users == 2 && b.users == 2);
+    }
+    {
+      OrderedPins order(short_file, &base);
+      assert(order.accept(short_file, pins, 1));
+      order.finish();
+      assert(short_file.shared_storage != base.shared_storage);
+      assert(short_file.shared_storage->sharing_info_by_address_id.size() == 1);
+    }
+    {
+      OrderedPins order(collision, &base);
+      assert(order.accept(collision, pins, 1));
+      assert(!order.accept(collision, pins, 1));
+      order.finish();
+      assert(collision.shared_storage->sharing_info_by_address_id.contains(1));
+    }
+    for (const UndoPin altered : {UndoPin{2, &a, &a, 16}, UndoPin{1, &b, &a, 16},
+                                  UndoPin{1, &a, &b, 16}, UndoPin{1, &a, &a, 8}}) {
+      MemFile changed{};
+      OrderedPins order(changed, &same);
+      assert(!order.accept(changed, &altered, 1));
+      order.finish();
+      assert(!changed.shared_storage);
+    }
+    BLO_memfile_free(&base);
+    assert(same.shared_storage->files == 1 && b.users == 2);
+    BLO_memfile_free(&same);
+    BLO_memfile_free(&short_file);
+    BLO_memfile_free(&collision);
+    assert(a.users == 1 && b.users == 1);
+  }
   Main scene;
   constexpr int n = 4096;
   std::vector<ID> ids(n);
@@ -268,6 +338,7 @@ int main()
   BLO_memfile_free(&checked);
   if (std::getenv("MIXAR_UNDO_PROFILE")) {
     corrupt = false;
+    exercise_pages();
     Main large;
     std::vector<ID> items(60000);
     std::vector<ImplicitSharingInfo> pins(30000);

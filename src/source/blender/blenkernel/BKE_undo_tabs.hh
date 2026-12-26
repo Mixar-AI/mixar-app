@@ -208,7 +208,7 @@ bool BKE_undo_tabs_partial_check(Main *bmain,
  * registered by the memfile undo type, read by the conflict check above. */
 using UndoTabsMemfileGetFn = const MemFile *(*)(const UndoStep *us);
 bool BKE_undo_tabs_can_open(const UndoStep *step, std::string *reason = nullptr);
-void BKE_undo_tabs_memfile_getter_set(UndoTabsMemfileGetFn fn);
+void BKE_undo_tabs_memfile_getter_set(UndoTabsMemfileGetFn fn, UndoTabsMemfileGetFn compact);
 void BKE_undo_tabs_partial_end();
 /** M4: arm a WHOLE-document restore (Edit > Undo Whole Document). After per-tab
  * walks the live document is no longer the state of the stack's active step, so
@@ -261,7 +261,8 @@ void BKE_undo_tabs_partial_disable_reuse();
 bool BKE_undo_tabs_partial_source_valid();
 /** Validate before modifying any transform. False leaves the reader path intact. */
 void BKE_undo_tabs_verify_live(Main *bmain);
-bool BKE_undo_tabs_try_translation(Main *bmain, UndoStep *target, bool is_undo);
+bool BKE_undo_tabs_try_translation(Main *bmain, UndoStep *target, bool is_undo,
+                                   bool *r_stable_rows);
 /** The reader's per-ID question. ``has_live`` = a datablock with that
  * session_uid exists in the old Main. */
 UndoPartialDecision BKE_undo_tabs_partial_decide(uint32_t session_uid, bool has_live);

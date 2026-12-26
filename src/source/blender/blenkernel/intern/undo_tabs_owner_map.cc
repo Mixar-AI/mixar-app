@@ -40,6 +40,8 @@
 #include "BKE_main.hh"
 #include "BKE_object.hh"
 #include "BKE_undo_system.hh"
+#include "BKE_undo_inventory.hh"
+#include "BKE_undo_profile.hh"
 #include "BKE_undo_tabs.hh"
 #include "BKE_wm_runtime.hh"
 
@@ -47,6 +49,7 @@
 #include "undo_tabs_intern.hh"
 #include "undo_tabs_topology.hh"
 #include "undo_tabs_users.hh"
+#include "undo_tabs_parallel_users.hh"
 
 namespace blender {
 
@@ -64,7 +67,7 @@ void BKE_undo_tabs_restore_users(Main *bmain, const bool batch)
       UndoUserFold users;
       BKE_undo_tabs_live_owners_note(bmain, &users);
     }
-    else {
+    else if (!undo_tabs_parallel_users(bmain)) {
       undo_tabs_fold_users(bmain);
     }
   };
@@ -349,7 +352,32 @@ UndoOwnerMap *BKE_undo_owner_map_build(Main *bmain, double *r_ms,
 {
   const double t0 = BLI_time_now_seconds();
   if (bmain != nullptr) {
-    if (UndoOwnerMap *hit = g_undo_topology.match(bmain, in_edit, walk, users)) {
+    const char *policy = std::getenv("MIXAR_UNDO_PAGES");
+    std::vector<UndoPlainTrace> rows;
+    Vector<ID *> ids;
+    const char *verify = std::getenv("MIXAR_UNDO_VERIFY");
+    const bool checking = verify && STREQ(verify, "1");
+    if (!users && !bmain->relations && g_undo_topology.large_single_scene() &&
+        !(policy && STREQ(policy, "0")) && undo_inventory(bmain, ids))
+    {
+      rows.resize(ids.size());
+      threading::isolate_task([&] {
+        threading::parallel_for(ids.index_range(), 256, [&](IndexRange range) {
+          for (const int64_t i : range) {
+            rows[i] = UndoPlainTrace::read<UndoTopology>(ids[i], checking || in_edit != nullptr);
+          }
+        });
+      });
+      if (checking) {
+        const bool ok = UndoTopology::verify_projection(bmain, rows);
+        std::fprintf(stderr, "UNDO_OWNER_TRACE result=%s\n", ok ? "ok" : "mismatch");
+        if (!ok) {
+          rows.clear();
+        }
+      }
+    }
+    if (UndoOwnerMap *hit = g_undo_topology.match(
+            bmain, in_edit, walk, users, rows.empty() ? nullptr : &rows)) {
       if (r_ms) {
         *r_ms = (BLI_time_now_seconds() - t0) * 1000.0;
       }

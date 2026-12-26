@@ -10,6 +10,7 @@
 
 #include "BLI_listbase.hh"
 #include "BLI_mixar_draw_retain.hh"
+#include "BLI_mixar_graph_stats.hh"
 #include "BLI_utildefines.hh"
 
 #include "DNA_cachefile_types.h"
@@ -356,6 +357,7 @@ void DEG_graph_relations_update(Depsgraph *graph)
     return;
   }
   ++draw_retain::relations;
+  ++graph_stats::relation_passes;
   /* MIXAR graph patch begin */
   if (deg::patch::update(*deg_graph)) {
     return;

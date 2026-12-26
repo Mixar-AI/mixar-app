@@ -67,9 +67,10 @@ static void share_detached_positions(MemFileWriteData &mem)
 {
   MemFile *a = mem.reference_memfile;
   MemFile &b = *mem.written_memfile;
-  if (!a || !a->shared_storage || !b.shared_storage) {
+  if (!a || !a->shared_storage || !b.shared_storage || a->shared_storage == b.shared_storage) {
     return;
   }
+  bool appended = false;
   for (MemFileChunk &c : b.chunks) {
     if (c.is_identical || !c.id_session_uid || c.size < sizeof(Mesh) + 24) {
       continue;
@@ -97,12 +98,30 @@ static void share_detached_positions(MemFileWriteData &mem)
       continue;
     }
     pins.size_by_address_id.add_new(key, bytes);
+    pins.order.append({key, pin.data, pin.sharing_info, bytes});
+    appended = true;
     pin.sharing_info->add_user();
-    b.size += bytes / pin.sharing_info->strong_users();
+    const size_t charge = bytes / pin.sharing_info->strong_users();
+    pins.charge += charge;
+    b.size += charge;
     b.size -= c.size;
     MEM_delete(c.buf);
     c.buf = prev->buf;
     c.is_identical = prev->is_identical_future = true;
+  }
+  /* Tail pins are discovered after the ordered writer finishes. An identical
+   * next step can recover the pooled table once that suffix is complete. */
+  auto *previous = a->shared_storage;
+  auto *current = b.shared_storage;
+  if (appended && current->pooled && previous->pooled &&
+      current->order.size() == current->sharing_info_by_address_id.size() &&
+      current->order == previous->order)
+  {
+    BLI_assert(BLI_thread_is_main());
+    b.size = b.size - current->charge + previous->charge;
+    ++previous->files;
+    b.shared_storage = previous;
+    MEM_delete(current);
   }
 }
 

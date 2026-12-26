@@ -25,6 +25,7 @@
 #include "intern/node/deg_node.hh"
 /* MIXAR sparse evaluation begin */
 #include "BLI_time.hh"
+#include "BLI_mixar_graph_stats.hh"
 #include "intern/node/deg_node_time.hh"
 /* MIXAR sparse evaluation end */
 #include "intern/node/deg_node_operation.hh"
@@ -73,6 +74,7 @@ static void deg_flush_updates_and_refresh(deg::Depsgraph *deg_graph,
   deg_graph->sync_writeback = sync_writeback;
   /* MIXAR sparse evaluation begin */
   const bool evaluating = !deg_graph->entry_tags.is_empty();
+  graph_stats::evaluations += evaluating;
   const double flushed = trace ? BLI_time_now_seconds() : 0;
   deg::deg_evaluate_on_refresh(deg_graph);
   if (trace && evaluating) {

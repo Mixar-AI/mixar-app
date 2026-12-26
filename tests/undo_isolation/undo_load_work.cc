@@ -19,6 +19,15 @@ struct Owner {
     return users;
   }
 };
+#define BLI_assert assert
+bool BLI_thread_is_main() { return true; }
+void MEM_delete(Storage *store)
+{
+  for (auto &pin : store->order) {
+    --pin.owner->users;
+  }
+  delete store;
+}
 struct Mesh {
   ID id{32, 0, false, ID_ME};
   int vertices = 3;
@@ -113,6 +122,7 @@ int main()
     y.sharing_info_by_address_id.add(uint64_t(copy.pos), {copy.pos, &copy.owner});
     x.size_by_address_id.add(key, sizeof(file));
     y.size_by_address_id.add(uint64_t(copy.pos), sizeof(file));
+    y.order.append({uint64_t(copy.pos), copy.pos, &copy.owner, sizeof(file)});
     MemFile previous{{&a}, &x}, current{{&b}, &y};
     current.size = second.size();
     MemFileWriteData mem{&previous, &current, {}};
@@ -145,7 +155,23 @@ int main()
     first.back() ^= 1;
     assert(b.is_identical && a.is_identical_future && b.buf == first.data());
     assert(load.owner.users == 2 && current.size < second.size());
-    assert(y.sharing_info_by_address_id.size() == 2);
+    assert(y.sharing_info_by_address_id.size() == 2 && y.order.size() == 2);
+    assert(y.order[1].address == key && y.order[1].owner == &load.owner);
+    assert(y.charge == sizeof(file) / 2);
+    for (int i = 0; i < 3; ++i) {
+      char *buf = new char[second.size()];
+      memcpy(buf, second.data(), second.size());
+      Chunk next_chunk{nullptr, 32, buf, second.size()};
+      MemFile next{{&next_chunk}, new Storage(z)};
+      ++copy.owner.users;
+      next.size = second.size();
+      MemFileWriteData again{&current, &next, {}};
+      again.id_session_uid_mapping.add(32, &b);
+      share_detached_positions(again);
+      assert(next.shared_storage == &y && y.files == i + 2);
+      assert(next_chunk.is_identical && load.owner.users == 2 && copy.owner.users == 1);
+      assert(next.size == current.size);
+    }
     share_detached_positions(mem);
     assert(load.owner.users == 2);
   }

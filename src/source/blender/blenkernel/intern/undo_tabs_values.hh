@@ -124,6 +124,34 @@ struct ValuePlan {
     }
     if (owner.id_type() == ID_OB) {
       Object &ob = *id_cast<Object *>(&owner);
+      /* The active graph writes these two displayed scalar values back
+       * alongside the driven property. Keep the FCurve, its driver, targets
+       * and the graph's callback bindings in place. Any flag, expression,
+       * link or other DATA change still requires its own proof. */
+      if (ob.adt && (block.sdna == dna::sdna_struct_id_get<ChannelDriver>() ||
+                     block.sdna == dna::sdna_struct_id_get<DriverVar>()))
+      {
+        const char *policy = std::getenv("MIXAR_UNDO_DRIVER_VALUES");
+        if (policy && !strcmp(policy, "0")) {
+          return false;
+        }
+        for (FCurve &curve : ob.adt->drivers) {
+          if (!curve.driver) {
+            continue;
+          }
+          if (block.old == uint64_t(curve.driver)) {
+            return fields(block, *curve.driver, a, b,
+                          {MIXAR_UNDO_VALUE(ChannelDriver, curval)}, owner.session_uid);
+          }
+          for (DriverVar &var : curve.driver->variables) {
+            if (block.old == uint64_t(&var)) {
+              return fields(block, var, a, b,
+                            {MIXAR_UNDO_VALUE(DriverVar, curval)}, owner.session_uid);
+            }
+          }
+        }
+        return false;
+      }
       if (block.sdna == dna::sdna_struct_id_get<PointCache>() && block.nr == 1 &&
           block.len == sizeof(PointCache))
       {

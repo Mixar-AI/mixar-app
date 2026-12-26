@@ -48,6 +48,7 @@ struct Layer {
   unsigned int input_tags = 0;
   bool unknown = false;
   bool selection_only = true;
+  bool transform_restore = false;
   bool patch = false;
   bool bound = false;
   bool remapped = false;
@@ -72,6 +73,7 @@ struct Layer {
   void reset_tags()
   {
     tags = 0;
+    transform_restore = false;
     unknown = false;
     selection_only = true;
     changes.clear();

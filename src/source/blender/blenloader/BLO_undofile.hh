@@ -62,7 +62,21 @@ struct UndoPinHash {
 template<typename Value>
 using UndoPinMap = Map<uint64_t, Value, 0, DefaultProbingStrategy, UndoPinHash>;
 
+struct UndoPin {
+  uint64_t address;
+  const void *data;
+  const ImplicitSharingInfo *owner;
+  size_t bytes;
+  bool operator==(const UndoPin &) const = default;
+};
+
 struct MemFileSharedStorage {
+  /* One strong user per entry per immutable table. Files referencing it
+   * share those users. The initial charge remains a conservative estimate. */
+  size_t charge = 0;
+  bool pooled = false;
+  Vector<UndoPin> order;
+  int files = 1;
   /**
    * Maps the address id to the shared data and corresponding sharing info..
    */
@@ -107,8 +121,12 @@ struct MemFile {
   MemFileSharedStorage *shared_storage;
   /* Private to a synchronous live comparison. Never shared with a step. */
   struct MemArena *probe_arena;
+  /* An ordinary first chunk stands for each repeated single-ID page until
+   * a reader or an ownership transfer needs the intrusive list. */
+  struct UndoHeaderPages *pages;
 };
 
+void BLO_memfile_expand(MemFile *file);
 void BLO_memfile_begin_probe(MemFile *file);
 void BLO_memfile_profile_step(const MemFile &file);
 

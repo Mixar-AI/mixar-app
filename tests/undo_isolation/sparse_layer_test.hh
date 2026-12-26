@@ -118,6 +118,18 @@ void layer_test()
   assert(!layer.unknown);
   update(layer.tags);
   assert(layer.inplace && x.trace.size() == 2 && copy.view_layers.first()->basact == &evaluated[11]);
+  /* A transform and activation can share the flush only when the
+   * moved object is covered by the scoped base list. */
+  for (bool covered : {true, false}) {
+    auto *base = &bases[11];
+    blender::DEGBaseChanges scope(&scene.id, g.view_layer, {&base, 1}, activation);
+    scope.transform_restore = true;
+    notify(activation);
+    x.tag(8 * (covered ? 12 : 13));
+    update(layer.tags);
+    assert(layer.inplace == covered && !layer.transform_restore);
+    assert(x.trace.size() == (covered ? 5 : 3 * objects + 2));
+  }
   rna::graph = &g;
   rna::PointerRNA ptr{&scene.id, g.view_layer};
   g.view_layer->basact = nullptr;

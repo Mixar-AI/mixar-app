@@ -7,6 +7,7 @@
  */
 
 #include <cstdio>
+#include "BKE_undo_sample.hh"
 #include <cstdlib>
 #include <cstring>
 #include <fcntl.h>
@@ -25,6 +26,7 @@
 #include "BLI_implicit_sharing.hh"
 #include "BLI_listbase.hh"
 #include "BLI_memarena.hh"
+#include "BLI_threads.hh"
 
 #include "BLO_readfile.hh"
 #include "BLO_undofile.hh"
@@ -36,10 +38,18 @@
 #include "BLI_strict_flags.hh" /* IWYU pragma: keep. Keep last. */
 
 #include "writefile.hh"
+#include "undo_header_pages.hh"
 
 namespace blender {
 
 /* **************** support for memory-write, for undo buffers *************** */
+
+void BLO_memfile_expand(MemFile *file)
+{
+  if (file) {
+    UndoHeaderPages::expand(*file);
+  }
+}
 
 void BLO_memfile_begin_probe(MemFile *file)
 {
@@ -49,16 +59,29 @@ void BLO_memfile_begin_probe(MemFile *file)
 
 void BLO_memfile_profile_step(const MemFile &file)
 {
-  size_t headers = 0, owned = 0;
+  size_t headers = 0, owned = 0, stream = 0;
   for (const MemFileChunk &chunk : file.chunks) {
     headers += sizeof(chunk);
+    stream += chunk.size;
     if (!chunk.is_identical) {
       owned += chunk.size;
     }
   }
+  if (file.pages) {
+    for (const auto &entry : file.pages->runs.values()) {
+      headers += (UndoHeaderPage::count - 1) * sizeof(MemFileChunk);
+      stream += entry.page->trailing_bytes;
+    }
+    std::fprintf(stderr, "UNDO_PROFILE header_pages=%lld\n",
+                 static_cast<long long>(file.pages->runs.size()));
+  }
   const auto *pins = file.shared_storage;
+  std::fprintf(stderr, "UNDO_PROFILE stream_bytes=%zu chunks=%zu pins=%lld\n",
+               stream, headers / sizeof(MemFileChunk),
+               pins ? static_cast<long long>(pins->sharing_info_by_address_id.size()) : 0LL);
   const size_t tables = pins ? sizeof(*pins) +
                                    size_t(pins->sharing_info_by_address_id.size_in_bytes()) +
+                                   size_t(pins->order.capacity()) * sizeof(UndoPin) +
                                    size_t(pins->size_by_address_id.size_in_bytes()) :
                                0;
   std::fprintf(stderr,
@@ -68,6 +91,10 @@ void BLO_memfile_profile_step(const MemFile &file)
 
 void BLO_memfile_free(MemFile *memfile)
 {
+  if (memfile->pages) {
+    MEM_delete(memfile->pages);
+    memfile->pages = nullptr;
+  }
   if (memfile->probe_arena) {
     /* Only serial chunks remain after detaching the dense borrowed headers.
      * All owned probe buffers and headers have the same short lifetime. */
@@ -81,7 +108,18 @@ void BLO_memfile_free(MemFile *memfile)
     }
     MEM_delete(chunk);
   }
-  MEM_SAFE_DELETE(memfile->shared_storage);
+  if (auto *store = memfile->shared_storage) {
+    BLI_assert(BLI_thread_is_main());
+    if (--store->files == 0) {
+      MEM_delete(store);
+    }
+    else if (!store->pooled) {
+      for (const UndoPin &pin : store->order) {
+        pin.owner->remove_user_and_delete_if_last();
+      }
+    }
+    memfile->shared_storage = nullptr;
+  }
   memfile->size = 0;
 }
 
@@ -95,6 +133,8 @@ MemFileSharedStorage::~MemFileSharedStorage()
 
 void BLO_memfile_merge(MemFile *first, MemFile *second)
 {
+  BLO_memfile_expand(first);
+  BLO_memfile_expand(second);
   auto transfer = [&](MemFileChunk &fc, MemFileChunk &sc) {
     BLI_assert(!fc.is_identical && sc.is_identical && sc.buf == fc.buf);
     sc.is_identical = false;
@@ -220,8 +260,13 @@ void BLO_memfile_chunk_add(MemFileWriteData *mem_data, const char *buf, size_t s
   MemFileChunk **compchunk_step = &mem_data->reference_current_chunk;
 
   MemArena *arena = memfile->probe_arena;
-  MemFileChunk *curchunk = arena ? BLI_memarena_alloc<MemFileChunk>(arena) :
-                                  MEM_new_uninitialized<MemFileChunk>("MemFileChunk");
+  UndoSample chunk(UndoSample::Chunk);
+  MemFileChunk *curchunk;
+  {
+    UndoSample allocate(UndoSample::Allocate);
+    curchunk = arena ? BLI_memarena_alloc<MemFileChunk>(arena) :
+                       MEM_new_uninitialized<MemFileChunk>("MemFileChunk");
+  }
   curchunk->size = size;
   curchunk->buf = nullptr;
   curchunk->is_identical = false;
@@ -359,6 +404,7 @@ static void undo_close(FileReader *reader)
 
 FileReader *BLO_memfile_new_filereader(MemFile *memfile, int undo_direction)
 {
+  BLO_memfile_expand(memfile);
   UndoReader *undo = MEM_new_zeroed<UndoReader>(__func__);
 
   undo->seek = SIZE_MAX;

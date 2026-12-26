@@ -2917,6 +2917,7 @@ static bool wm_autosave_modal_op_is_passive(const wmOperator *op)
 }
 
 #include "wm_snapshot_jobs.hh"
+#include "wm_autosave_retry.hh"
 
 /* Explicit callers that need a readable file and final shutdown wait for
  * publication. The timer never waits for a running job. */
@@ -2956,6 +2957,7 @@ bool WM_autosave_write(wmWindowManager *wm, Main *bmain, ReportList *reports)
   Mixar_StallScope scope("autosave", "autosave_explicit_wait");
   const bool success = wm_recovery_final(wm, bmain, path, reports);
   if (success) {
+    snapshot::autosave_retry.clear();
     wm_autosave_timer_begin(wm);
   }
   else {
@@ -2994,9 +2996,7 @@ void wm_autosave_timer(Main *bmain, wmWindowManager *wm, wmTimer *wt)
 
   wm->autosave_scheduled = false;
   if (!wm->file_saved) {
-    if ((U.uiflag & USER_GLOBALUNDO) &&
-        (!wm->runtime->undo_stack || !ED_undosys_autosave_compatible(wm->runtime->undo_stack)))
-    {
+    if (!snapshot::autosave_compatible(wm)) {
       wm->autosave_scheduled = true;
     }
     else {
@@ -3004,9 +3004,7 @@ void wm_autosave_timer(Main *bmain, wmWindowManager *wm, wmTimer *wt)
       wm_autosave_location(path);
       /* Interaction and unsafe modes are deferrals, never an excuse to
        * serialize a half-applied edit. Bound only safe admission failures. */
-      if (snapshot::save_depth || snapshot::busy(wm, false) || snapshot::outstanding() ||
-          BLI_time_now_seconds() < snapshot::waiting_until)
-      {
+      if (snapshot::autosave_blocked(wm)) {
         wm_autosave_timer_begin_ex(wm, 0.25);
         return;
       }
@@ -3018,6 +3016,9 @@ void wm_autosave_timer(Main *bmain, wmWindowManager *wm, wmTimer *wt)
       }
       /* Already gated above, and no event dispatch between check and capture. */
       const int ticket = snapshot::native_start(bmain, wm, path);
+      if (ticket > 0) {
+        snapshot::autosave_retry.clear();
+      }
       if (ticket <= 0 && ++refusals < 3) {
         wm_autosave_timer_begin_ex(wm, ticket == 0 ? 0.25 : 1.0);
         return;
@@ -3075,13 +3076,19 @@ static wmOperatorStatus wm_save_auto_save_exec(bContext *C, wmOperator *op)
     if (snapshot::outstanding() || snapshot::busy(wm, true) ||
         BLI_time_now_seconds() < snapshot::waiting_until)
     {
+      snapshot::autosave_retry.schedule();
       return OPERATOR_CANCELLED;
     }
     char path[FILE_MAX];
     wm_autosave_location(path);
-    if (snapshot::native_start(bmain, wm, path) <= 0) {
+    const int ticket = snapshot::native_start(bmain, wm, path);
+    if (ticket <= 0) {
+      if (ticket == 0) {
+        snapshot::autosave_retry.schedule();
+      }
       return OPERATOR_CANCELLED;
     }
+    snapshot::autosave_retry.clear();
     wm_autosave_timer_begin(wm);
     return OPERATOR_FINISHED;
   }

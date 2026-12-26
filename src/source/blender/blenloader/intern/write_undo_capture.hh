@@ -86,20 +86,20 @@ struct TokenRanges {
   }
 };
 
-struct Pin {
-  uint64_t address;
-  const void *data;
-  const ImplicitSharingInfo *owner;
-  size_t bytes;
-};
+using Pin = UndoPin;
+#include "write_undo_pins.hh"
 
 struct Result {
   MemFile file{};
   MemFileChunk *reference = nullptr;
-  Vector<Pin, 5> pins;
+  Vector<Pin, 10> pins;
+  /* Borrowed from the tile until the ordered probe join. */
+  Vector<Pin, 16> *probe_slice = nullptr;
+  const Pin *expected = nullptr, *limit = nullptr;
   int64_t generated = 0;
   bool valid = false;
   bool direct = false, equal = false;
+  bool reused_object = false;
   bool off_main = false;
 
   ~Result()
@@ -170,7 +170,20 @@ struct Capture {
       wd.validation_data.critical_error = true;
     }
     else {
-      current->result.pins.append({get_address_id_int(wd, data), data, owner, bytes});
+      const Pin pin{get_address_id_int(wd, data), data, owner, bytes};
+      Result &out = current->result;
+      if (out.probe_slice) {
+        out.probe_slice->append(pin);
+      }
+      else if (!out.expected) {
+        out.pins.append(pin);
+      }
+      else if (out.expected == out.limit || *out.expected != pin) {
+        wd.validation_data.critical_error = true;
+      }
+      else {
+        ++out.expected;
+      }
     }
     return true;
   }

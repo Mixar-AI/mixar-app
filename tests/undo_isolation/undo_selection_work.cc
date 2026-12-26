@@ -15,6 +15,16 @@ int main()
     bases[i].object = &object;
     bases[i].next = i + 1 < count ? &bases[i + 1] : nullptr;
   }
+  {
+    undo_tabs::SelectionPlan plan;
+    Set<Object *> visibility;
+    plan.restrictions.append({&bases[0], BASE_HIDDEN});
+    assert(plan.allows_hide(object));
+    assert(undo_tabs::validate_restriction(plan.restrictions[0], visibility));
+    assert(visibility.contains(&object));
+    assert(!undo_tabs::validate_restriction({&bases[0], BASE_HIDDEN | BASE_ENABLED_RENDER},
+                                           visibility));
+  }
   ViewLayer layer{nullptr, &bases[0], &bases};
   int editor = 0;
   Scene scene;
@@ -83,14 +93,19 @@ int main()
     visits = 0;
     assert(!undo_tabs::prove_selection(scene, {a.data(), a.data()}, clean));
     assert(!clean.changed() && visits == 0);
+    target[last + 1] ^= 1;
+    undo_tabs::SelectionPlan hide;
+    assert(!undo_tabs::prove_selection(scene, {a.data(), b.data()}, hide));
+    assert(hide.allows_hide(object));
+    target[last + 1] ^= 1;
     for (const auto offset :
          {end, last + 1, active - 1, settings + offsetof(ToolSettings, linked)})
     {
-      target[offset] ^= 1;
+      target[offset] ^= (offset == last + 1 ? 2 : 1);
       undo_tabs::SelectionPlan reject;
       assert(undo_tabs::prove_selection(scene, {a.data(), b.data()}, reject));
       assert(layer.basact == &bases.front() && !bases.back().flag);
-      target[offset] ^= 1;
+      target[offset] ^= (offset == last + 1 ? 2 : 1);
     }
     dest = 0x123;
     memcpy(target.data() + active, &dest, 8);

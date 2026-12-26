@@ -158,7 +158,7 @@ inline bool selection_delta(const char *a, const char *b, size_t offset, short m
  * Never cast unaligned stream data to an Object or chase a saved pointer. */
 template<typename Chunk>
 bool prove_translation(
-    const Chunk &a, const Chunk &b, Object &ob, Translation &out, size_t *bad = nullptr)
+    const Chunk &a, const Chunk &b, Object &ob, Translation &out, size_t *bad = nullptr, short base_mask = 0)
 {
   const char *x = dna_start(a, ob);
   const char *y = dna_start(b, ob);
@@ -217,7 +217,7 @@ bool prove_translation(
                            offset,
                            offset == offsetof(Object, flag) ?
                                OB_SELECT :
-                               short(BASE_SELECTED | (move.visibility ? restriction_flags : 0))))
+                               short(BASE_SELECTED | base_mask | (move.visibility ? restriction_flags : 0))))
       {
         if (bad) {
           *bad = offset;

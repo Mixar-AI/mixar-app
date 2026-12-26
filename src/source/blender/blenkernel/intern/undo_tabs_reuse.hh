@@ -4,6 +4,10 @@
 
 #pragma once
 
+#include <algorithm>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
 #include "undo_tabs_delta.hh"
 #include "undo_tabs_walk_ids.hh"
 
@@ -29,6 +33,15 @@ struct UndoTabReuse {
     const MemFileChunk *source, *target;
   };
   UndoWalkIDs walk;
+  Vector<ID *> user_inventory;
+
+  void prepare_user_inventory(bool stable)
+  {
+    if (stable && walk.linked_ids.is_empty()) {
+      user_inventory = std::move(walk.writer_ids);
+    }
+  }
+
   Vector<ID *> batch;
   /* Library IDs and links are never local candidates, but both UID and
    * file-address lookup must resolve them during a local batch. */
@@ -58,6 +71,10 @@ struct UndoTabReuse {
   size_t scene_capacity = 0;
   bool adjacent = false;
   Set<uint32_t> equal_ids, clean_meshes;
+  /* Reader-only tag witnesses. Preserve the original exception set even
+   * when canonicalization later removes an entry from changed. */
+  Set<uint32_t> checked_runs;
+  bool deferred_equal = false;
   Vector<Base *> toggles;
   Base *active_base = nullptr;
   Set<uint32_t> selected;
@@ -71,6 +88,59 @@ struct UndoTabReuse {
   bool ready = false;
   int reused = 0;
   Set<short> profiled_refusals;
+
+  /* The live writer and topology walk have established membership and
+   * enumerated every difference. Only the changed runs need field proofs.
+   * Preserve Main order for property, selection and structure planning. */
+  void narrow(uint32_t tab, int owned)
+  {
+    const char *policy = std::getenv("MIXAR_UNDO_SPARSE_PLAN");
+    if (!adjacent || !aligned || membership || move_only || !walk.linked_ids.is_empty() ||
+        walk.offsets.empty() || changed.is_empty() || changed.size() > 128 ||
+        live_map->single_scene != tab || live_map->shared || owned < int(changed.size()) ||
+        (policy && !std::strcmp(policy, "0")))
+    {
+      return;
+    }
+    std::vector<uint32_t> indices;
+    for (const auto item : changed.items()) {
+      const uint32_t uid = item.key;
+      if (uid >= walk.offsets.size()) {
+        return;
+      }
+      const uint32_t i = walk.offsets[uid];
+      if (i >= walk.entries.size() || walk.entries[i].uid != uid ||
+          BKE_undo_owner_map_lookup(live_map, uid) != tab)
+      {
+        return;
+      }
+      indices.push_back(i);
+    }
+    std::sort(indices.begin(), indices.end());
+    const char *verify = std::getenv("MIXAR_UNDO_VERIFY");
+    if (verify && !std::strcmp(verify, "1")) {
+      std::vector<uint32_t> reference;
+      int count = 0;
+      for (size_t i = 0; i < walk.entries.size(); ++i) {
+        const uint32_t uid = walk.entries[i].uid;
+        if (BKE_undo_owner_map_lookup(live_map, uid) == tab) {
+          ++count;
+          if (changed.contains(uid)) {
+            reference.push_back(uint32_t(i));
+          }
+        }
+      }
+      const bool ok = reference == indices && count == owned;
+      std::fprintf(stderr, "UNDO_SPARSE_PLAN result=%s\n", ok ? "ok" : "mismatch");
+      if (!ok) {
+        return;
+      }
+    }
+    for (uint32_t i : indices) {
+      walk.delta.push_back(walk.entries[i]);
+    }
+    walk.untouched = owned - int(indices.size());
+  }
 
   bool patches_object(uint32_t uid) const
   {
@@ -208,6 +278,12 @@ struct UndoTabReuse {
       /* A resurrected ID may be at a new address. Check both address spaces
        * before accepting a move or letting the indexed reader reuse it. */
       aligned = false;
+    }
+    /* Only the aligned walk can skip paired pages. A partial address
+     * index cannot prove membership or detect address reuse. */
+    if (from->pages || to->pages) {
+      declined = "paged membership";
+      return;
     }
     membership = std::make_unique<Membership>();
     auto &a = membership->a;

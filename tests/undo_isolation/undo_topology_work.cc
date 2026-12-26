@@ -211,6 +211,27 @@ int main()
   assert(walk.mode && walk.entries.size() == main.ids.size());
   assert(walk.entries[5].id == &objects[4].id && walk.entries[5].uid == objects[4].id.session_uid);
   BKE_undo_owner_map_free(&map);
+  {
+    std::vector<UndoPlainTrace> rows;
+    Set<uint32_t> projected_edit;
+    UndoWalkIDs projected;
+    for (ID *id : main.ids) {
+      rows.push_back(UndoPlainTrace::read<UndoTopology>(id, true));
+    }
+    assert(UndoTopology::verify_projection(&main, rows));
+    rows.back().uid++;
+    assert(!UndoTopology::verify_projection(&main, rows));
+    rows.back().uid--;
+    assert(projection.match(&main, &projected_edit, &projected, nullptr, &rows) == &map);
+    assert(projected_edit == editing && projected.writer_ids == walk.writer_ids);
+    assert(projected.mode && projected.offsets == walk.offsets);
+    assert(projected.entries.size() == walk.entries.size());
+    for (size_t i = 0; i < walk.entries.size(); ++i) {
+      assert(projected.entries[i].id == walk.entries[i].id);
+      assert(projected.entries[i].uid == walk.entries[i].uid);
+    }
+    BKE_undo_owner_map_free(&map);
+  }
   objects[4].mode = 0;
   {
     UndoTopology endpoints;

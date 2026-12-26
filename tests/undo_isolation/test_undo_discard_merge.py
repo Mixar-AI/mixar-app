@@ -56,6 +56,7 @@ struct Chunks : std::vector<MemFileChunk> {
 };
 struct MemFile {Chunks chunks;size_t size=0;};
 Set<const char *> freed;
+void BLO_memfile_expand(MemFile *) {}
 void BLO_memfile_free(MemFile *f){
   for(auto &c:f->chunks) if(!c.is_identical) assert(freed.insert(c.buf).second);
   f->chunks.clear();
@@ -192,6 +193,7 @@ int main() {
 
 
 STEP_STUBS = r"""
+struct UndoSample {enum Phase{Merge}; explicit UndoSample(Phase){}};
 struct UndoStep {
   UndoStep *prev=nullptr,*next=nullptr;
   bool mixar_abandoned=false;

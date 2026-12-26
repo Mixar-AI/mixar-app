@@ -83,7 +83,7 @@ struct MixarTree {
   const ViewLayer *layer = nullptr;
   unsigned int scene = 0, active = 0;
   bool synced = false, simple = true, sliced = false, layout = false;
-  bool selection_redraw = false;
+  bool selection_redraw = false, value_redraw = false, sort_stable = true;
   int min_width = 0, first = 0, end = 0, top = 0, unit = 0, unit_x = 0, indent = 0;
 
   void invalidate_layout()
@@ -96,7 +96,11 @@ struct MixarTree {
 bool mixar_uses_newid(const SpaceOutliner &space);
 void mixar_index_objects(MixarTree &idx, ListBaseT<TreeElement> &tree);
 
+struct LeafHistory;
 struct SpaceOutliner_Runtime {
+  std::shared_ptr<LeafHistory> leaves;
+  bool rebind = false;
+  const char *leaf_refusal = "cold";
   std::unique_ptr<MixarTree> index;
   /** Object to create and manage the tree for a specific display type (View Layers, Scenes,
    * Blender File, etc.). */
@@ -152,7 +156,7 @@ using TreeTraversalFunc = TreeTraversalAction (*)(TreeElement *te, void *customd
 struct TreeElement {
   TreeElement *next, *prev, *parent;
   TreeElement *previous_occurrence;
-  int row_index, row_end, icon_width;
+  int row_index, row_end, icon_width, creation_index;
 
   /**
    * The new inheritance based representation of the element (a derived type of base

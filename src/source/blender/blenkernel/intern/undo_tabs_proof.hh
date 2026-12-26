@@ -245,57 +245,8 @@ bool BKE_undo_tabs_reference_reader()
   return env && STREQ(env, "1");
 }
 
-/* Record equality before the reader can discard the live comparison.
- * An aligned delta omits only complete matching runs of owned IDs.
- * A changed run must also match its private data and links. */
-static void undo_tabs_note_equal_runs(UndoTabReuse &reuse)
-{
-  using namespace undo_tabs;
-  if (!reuse.ready || !reuse.aligned || reuse.membership || !reuse.adjacent) {
-    return;
-  }
-  DataPairs ids;
-  for (const auto [uid, id] : reuse.walk.entries) {
-    if (id->recalc_after_undo_push || id->override_library || ID_IS_OVERRIDE_LIBRARY_VIRTUAL(id) ||
-        BKE_undo_owner_map_lookup(reuse.live_map, uid) != g_partial.tab)
-    {
-      continue;
-    }
-    const bool mesh = id->id_type() == ID_ME;
-    EvaluationTags tags{};
-    if (const auto *runs = reuse.changed.lookup_ptr(uid)) {
-      const auto &a = *runs->source, &b = *runs->target;
-      if (mesh || id->id_type() == ID_OB) {
-        const size_t size = mesh ? sizeof(Mesh) : sizeof(Object);
-        const char *live = id_start(a, *id, size), *body = id_start(b, *id, size);
-        if (!live || !body || live - a.buf != body - b.buf) {
-          continue;
-        }
-        tags.read(body);
-        Vector<UndoWalkIDs::Recalc> embedded;
-        MoveComparison check(ids, embedded, *id);
-        if (!check.matches(*runs, int(body - b.buf), 0, mesh ? reuse.to : nullptr) ||
-            check.transform || check.selection || !embedded.is_empty())
-        {
-          continue;
-        }
-      }
-      else {
-        const auto *info = BKE_idtype_get_info_from_idcode(id->id_type());
-        if (!info || !same_except_tags(a, b, *id, size_t(info->struct_size)) || !same_tail(*runs)) {
-          continue;
-        }
-      }
-    }
-    reuse.equal_ids.add(uid);
-    /* A mesh swap may drop synthetic sync only with no real requests on either side. */
-    if (mesh && !id->recalc && !id->recalc_up_to_undo_push && !tags.target_tags &&
-        !tags.target_recalc)
-    {
-      reuse.clean_meshes.add(uid);
-    }
-  }
-}
+#include "undo_tabs_deferred.hh"
+#include "undo_tabs_equal.hh"
 
 void BKE_undo_tabs_verify_live(Main *main)
 {
@@ -409,12 +360,13 @@ void BKE_undo_tabs_verify_live(Main *main)
         }
       }
     }
+    reuse.narrow(g_partial.tab, BKE_undo_owner_map_size(reuse.live_map));
     if (undo_tabs::relocated_move(reuse, g_partial.tab)) {
       reuse.relocated = true;
       return;
     }
     reuse.embedded_tags = {};
-    undo_tabs_note_equal_runs(reuse);
+    undo_tabs_prepare_reader_tags(reuse);
     if (reuse.move_only) {
       /* Leave the missing brush and Scene to the native reader. A stable
        * local partition still permits its ordinary identical-ID path. */

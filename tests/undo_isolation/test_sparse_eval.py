@@ -61,6 +61,7 @@ def native(tmp_path, sanitizer=None):
     result = subprocess.run([binary], env=env, text=True, capture_output=True)
     print(result.stdout, end="")
     assert result.returncode == 0, result.stderr
+    assert result.stderr.count("MIXAR_DEG_EVAL evaluated_ids=2\n") == 1, result.stderr
     assert result.stderr.count("result=mismatch") == 4, result.stderr
     assert result.stderr.count("stage=flush result=mismatch") == 2, result.stderr
     assert "stage=0 result=mismatch" in result.stderr

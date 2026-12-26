@@ -37,6 +37,7 @@
 #include "BKE_undo_system.hh"
 #include "BKE_undo_tabs.hh"
 #include "BKE_undo_profile.hh"
+#include "BKE_undo_sample.hh"
 
 #include "../depsgraph/DEG_depsgraph.hh"
 
@@ -45,6 +46,7 @@
 #include "WM_types.hh"
 
 #include "ED_mesh.hh"
+#include "ED_outliner_restore.hh"
 #include "ED_object.hh"
 #include "ED_render.hh"
 #include "ED_undo.hh"
@@ -198,21 +200,6 @@ static int memfile_undosys_editors_exit(Main *bmain)
 
 #include "memfile_undo_history.hh"
 
-/* These graphs live outside the scene graph map. They can refer to
- * replaced data even when the Scene and Main addresses are unchanged. */
-static void memfile_release_auxiliary_graphs(Scene &scene)
-{
-  if (bke::compositor::is_enabled(scene, bke::compositor::ExecutionMode::Preview)) {
-    auto &preview = scene.runtime->compositor.preview_depsgraph;
-    DEG_graph_free(preview);
-    preview = nullptr;
-  }
-  if (auto &graph = scene.runtime->sequencer.depsgraph) {
-    DEG_graph_free(graph);
-    graph = nullptr;
-  }
-}
-
 static void memfile_undosys_step_decode(
     bContext *C, Main *bmain, UndoStep *us_p, const eUndoStepDir undo_direction, bool /*is_final*/)
 {
@@ -259,7 +246,8 @@ static void memfile_undosys_step_decode(
     Mixar_StallScope scope("undo", "translation proof");
     BKE_undo_tabs_verify_live(bmain);
     phases.mark("live_capture");
-    if (BKE_undo_tabs_try_translation(bmain, us_p, undo_direction == STEP_UNDO)) {
+    bool stable_rows = false;
+    if (BKE_undo_tabs_try_translation(bmain, us_p, undo_direction == STEP_UNDO, &stable_rows)) {
       /* ID.us is deliberately absent from undo DNA, including user_clear(). */
       BKE_undo_tabs_finish_live_restore(C, bmain, false);
       DEG_tag_on_visible_update(bmain, false);
@@ -273,7 +261,8 @@ static void memfile_undosys_step_decode(
       BKE_undo_tabs_restore_users(bmain);
       phases.mark("users");
       memfile_mark_applied(us_p);
-      WM_event_add_notifier(C, NC_SCENE | ND_LAYER_CONTENT, CTX_data_scene(C));
+      WM_event_add_notifier(
+          C, NC_SCENE | ND_LAYER_CONTENT | (stable_rows ? NS_LAYER_VALUES : 0), CTX_data_scene(C));
       return;
     }
   }
@@ -336,7 +325,6 @@ static void memfile_undosys_step_decode(
 
   if (use_old_bmain_data) {
     Mixar_StallScope scope("undo", "graph restore and tag");
-    /* Restore previous depsgraphs into current bmain. */
     BKE_scene_undo_depsgraphs_restore(bmain, depsgraphs);
     phases.mark("editors_graph_restore");
 
@@ -437,13 +425,14 @@ static void memfile_undosys_step_decode(
 /* Mixar per-tab undo: the conflict check reads a step's chunks (BKE_undo_tabs.hh). */
 static const MemFile *memfile_undosys_step_memfile(const UndoStep *us_p)
 {
-  const MemFileUndoStep *us = reinterpret_cast<const MemFileUndoStep *>(us_p);
-  return (us->data != nullptr) ? &us->data->memfile : nullptr;
+  MemFile *file = const_cast<MemFile *>(memfile_compact(us_p));
+  BLO_memfile_expand(file);
+  return file;
 }
 
 void ED_memfile_undosys_type(UndoType *ut)
 {
-  BKE_undo_tabs_memfile_getter_set(memfile_undosys_step_memfile);
+  BKE_undo_tabs_memfile_getter_set(memfile_undosys_step_memfile, memfile_compact);
   ut->identifier = "GLOBAL_UNDO";
   ut->poll = memfile_undosys_poll;
   ut->step_encode = memfile_undosys_step_encode;
@@ -479,6 +468,7 @@ void ED_undosys_stack_memfile_id_changed_tag(UndoStack *ustack, ID *id)
   }
 
   MemFile *memfile = &(reinterpret_cast<MemFileUndoStep *>(us))->data->memfile;
+  BLO_memfile_expand(memfile);
   for (MemFileChunk &mem_chunk : memfile->chunks) {
     if (mem_chunk.id_session_uid == id->session_uid) {
       mem_chunk.is_identical_future = false;

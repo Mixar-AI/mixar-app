@@ -8,6 +8,8 @@
 
 #include <algorithm>
 #include <climits>
+#include <cstdio>
+#include <cstdlib>
 #include <cstring>
 #include <optional>
 #include <new>
@@ -16,19 +18,31 @@
 
 #include "MEM_guardedalloc.h"
 
+#include "DNA_action_types.h"
+#include "DNA_armature_types.h"
+#include "DNA_anim_types.h"
 #include "DNA_collection_types.h"
+#include "DNA_material_types.h"
+#include "DNA_mesh_types.h"
+#include "DNA_modifier_types.h"
 
 #include "BLI_fnmatch.hh"
 #include "BLI_listbase.hh"
+#include "BLI_mixar_outliner_stats.hh"
 #include "BLI_map.hh"
 #include "BLI_mempool.hh"
 #include "BLI_rect.hh"
 #include "BLI_set.hh"
+#include "BLI_task.hh"
+#include "BLI_time.hh"
 #include "BLI_string.hh"
 #include "BLI_utildefines.hh"
 
+#include "BLT_translation.hh"
+#include "BKE_armature.hh"
 #include "BKE_collection.hh"
 #include "BKE_layer.hh"
+#include "BKE_library.hh"
 #include "DNA_scene_types.h"
 #include "BKE_main.hh"
 #include "BKE_modifier.hh"
@@ -44,6 +58,7 @@
 #include "tree/tree_display.hh"
 #include "tree/tree_element.hh"
 #include "tree/tree_element_id.hh"
+#include "tree/tree_element_layer_collection.hh"
 
 #ifdef WIN32
 #  include "BLI_math_base_c.hh" /* M_PI */
@@ -76,7 +91,8 @@ static void outliner_storage_cleanup(SpaceOutliner *space_outliner)
 
     /* cleanup only after reading file or undo step, and always for
      * RNA data-blocks view in order to save memory */
-    if (space_outliner->storeflag & SO_TREESTORE_CLEANUP) {
+    const bool cleanup = space_outliner->storeflag & SO_TREESTORE_CLEANUP;
+    if (cleanup) {
       space_outliner->storeflag &= ~SO_TREESTORE_CLEANUP;
 
       BLI_mempool_iternew(ts, &iter);
@@ -112,7 +128,13 @@ static void outliner_storage_cleanup(SpaceOutliner *space_outliner)
         }
       }
     }
-    else if (space_outliner->runtime->tree_hash) {
+    /* A cleanup can leave the duplicate-user cursor at the last
+     * occurrence, even when no element was removed. The next ordinary
+     * rebuild starts from the first. Use that order for retained trees. */
+    if (space_outliner->runtime->tree_hash &&
+        (!cleanup || (space_outliner->outlinevis == SO_VIEW_LAYER &&
+                      space_outliner->filter == SO_FILTER_NO_VIEW_LAYERS)))
+    {
       space_outliner->runtime->tree_hash->clear_used();
     }
   }
@@ -147,6 +169,15 @@ static void check_persistent(
   tselem->id = id;
   tselem->used = 0;
   tselem->flag = TSE_CLOSED;
+  /* Claim a new occurrence immediately. Preserve the first-use open rule
+   * from TreeDisplayViewLayer before marking a layer as used. */
+  if (space_outliner->outlinevis == SO_VIEW_LAYER &&
+      space_outliner->filter == SO_FILTER_NO_VIEW_LAYERS && !space_outliner->search_string[0]) {
+    if (type == TSE_LAYER_COLLECTION && ID_IS_EDITABLE(id) && !ID_IS_OVERRIDE_LIBRARY(id)) {
+      tselem->flag &= ~TSE_CLOSED;
+    }
+    tselem->used = 1;
+  }
   te->store_elem = tselem;
   space_outliner->runtime->tree_hash->add_element(*tselem);
 }
@@ -166,6 +197,7 @@ void outliner_free_tree(ListBaseT<TreeElement> *tree)
 
 void outliner_cleanup_tree(SpaceOutliner *space_outliner)
 {
+  space_outliner->runtime->leaves.reset();
   space_outliner->runtime->index.reset();
   outliner_free_tree(&space_outliner->runtime->tree);
   outliner_storage_cleanup(space_outliner);
@@ -249,13 +281,24 @@ TreeElement *AbstractTreeDisplay::add_element_impl(
   /* add to the visual tree */
   BLI_addtail(lb, te);
   /* add to the storage */
-  check_persistent(&space_outliner_, te, persistent_dataptr, type, index);
+  if (replay_) {
+    te->store_elem = new (BLI_memarena_alloc(row_storage_, sizeof(TreeStoreElem))) TreeStoreElem();
+    te->store_elem->type = eTreeStoreElemType(type);
+    te->store_elem->nr = type ? index : 0;
+    te->store_elem->id = persistent_dataptr;
+    te->store_elem->used = 1;
+    te->store_elem->flag = TSE_CLOSED;
+  }
+  else {
+    check_persistent(&space_outliner_, te, persistent_dataptr, type, index);
+  }
 
   /* if we are searching for something expand to see child elements */
   if (SEARCHING_OUTLINER(&space_outliner_)) {
     TREESTORE(te)->flag |= TSE_CHILDSEARCH;
   }
 
+  te->creation_index = creation_index_++;
   te->parent = params.parent;
   te->index = index; /* For data arrays. */
 
@@ -267,6 +310,8 @@ TreeElement *AbstractTreeDisplay::add_element_impl(
   }
   /* Let the new element inherit the tree display that creates this current tree. */
   te->abstract_element->display_ = this;
+
+#include "mixar_outliner_bind.inc"
 
   /* Element types are expected to have their name set at this point! */
   BLI_assert(te->name != nullptr);
@@ -361,6 +406,21 @@ static bool treesort_alpha_ob(const tTreeSort &x1, const tTreeSort &x2)
 }
 
 struct OutlinerSortMaps {
+  /* A linked row (e.g. a modifier target) can write a sibling index
+   * already read by its real occurrence. Recheck conflicting writes
+   * before treating the resulting order as a fixed point. */
+  struct Write {
+    int initial;
+    int count = 0;
+  };
+  Map<int *, Write> writes;
+  void assign(int &slot, int index)
+  {
+    Write &write = writes.lookup_or_add(&slot, Write{slot});
+    ++write.count;
+    slot = index;
+  }
+
   Map<std::pair<Collection *, Object *>, CollectionObject *> collection_and_object_to_cob_map;
   Map<Object *, CollectionObject *> object_to_any_cob_map;
 };

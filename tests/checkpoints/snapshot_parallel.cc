@@ -9,6 +9,7 @@
 #include <cstdio>
 #include <cstring>
 #include <memory>
+#include <ranges>
 #include <string>
 #include <thread>
 #include <unordered_map>
@@ -21,6 +22,9 @@ struct IndexRange {
   IndexRange(int64_t start, int64_t size) : a(start), n(size) {}
   int64_t start() const {return a;}
   int64_t size() const {return n;}
+  auto indices() const {return std::views::iota(a, a+n);}
+  auto begin() const {return indices().begin();}
+  auto end() const {return indices().end();}
 };
 namespace threading {
 template<typename F> void isolate_task(F f) {f();}

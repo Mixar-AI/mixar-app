@@ -90,6 +90,7 @@
 #include "BKE_object.hh"
 #include "BKE_scene.hh"
 #include "BKE_undo_system.hh"
+#include "DEG_depsgraph_selection.hh"
 #include "BKE_undo_profile.hh"
 #include "BKE_undo_tabs.hh"
 #include "BKE_wm_runtime.hh"
@@ -225,10 +226,7 @@ void BKE_undo_tabs_walk_restored_forget()
   g_walk_restored = WalkRestored{};
 }
 
-void BKE_undo_tabs_memfile_getter_set(const UndoTabsMemfileGetFn fn)
-{
-  g_memfile_get = fn;
-}
+#include "undo_tabs_page_probe.hh"
 
 void BKE_undo_tabs_step_caches_forget(const UndoStep *step)
 {
@@ -303,7 +301,8 @@ bool BKE_undo_tabs_partial_begin(Main *bmain,
                    (live->single_scene == tab_uid && source->mixar_owners &&
                     source->mixar_owners->single_scene == tab_uid))) {
       g_partial.reuse.walk = std::move(walk);
-      g_partial.reuse.prepare(*ustack, target, live, tab_uid, g_memfile_get, partition);
+      auto get = probe_getter(source, target, partition, live, tab_uid, bmain);
+      g_partial.reuse.prepare(*ustack, target, live, tab_uid, get, partition);
     }
   }
   else {

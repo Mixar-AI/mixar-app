@@ -23,6 +23,7 @@
 #include "DNA_scene_types.h"
 #include "DNA_windowmanager_types.h"
 
+#include "BLI_mixar_graph_stats.hh"
 #include "BKE_context.hh"
 #include "BKE_undo_tabs.hh"
 
@@ -41,6 +42,20 @@ namespace blender {
 /* Per-tab undo (BKE_undo_tabs.hh): the undo stack as JSON, newest first, with
  * each step's tab and owner-map summary. Same length/get pairing as the QA dump. */
 static std::string g_mixar_undo_history_cache;
+
+static thread_local std::string graph_counts;
+static int rna_graph_counts_length(PointerRNA * /*ptr*/)
+{
+  graph_counts = "[" + std::to_string(graph_stats::evaluations) + "," +
+                 std::to_string(graph_stats::relation_passes) + "]";
+  return int(graph_counts.size());
+}
+
+static void rna_graph_counts_get(PointerRNA * /*ptr*/, char *value)
+{
+  memcpy(value, graph_counts.c_str(), graph_counts.size() + 1);
+}
+
 
 static int rna_WindowManager_mixar_undo_history_length(PointerRNA *ptr)
 {
@@ -117,6 +132,10 @@ void RNA_def_wm_mixar_undo(BlenderRNA *brna)
     return;
   }
   PropertyRNA *prop;
+    prop = RNA_def_property(srna_wm, "mixar_graph_counts", PROP_STRING, PROP_NONE);
+    RNA_def_property_string_funcs(prop, "rna_graph_counts_get", "rna_graph_counts_length", nullptr);
+    RNA_def_property_clear_flag(prop, PROP_EDITABLE);
+
     prop = RNA_def_property(srna_wm, "mixar_undo_history", PROP_STRING, PROP_NONE);
     RNA_def_property_string_funcs(prop,
                                   "rna_WindowManager_mixar_undo_history_get",

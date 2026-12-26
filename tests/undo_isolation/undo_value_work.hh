@@ -78,6 +78,34 @@ static void value_checks()
       assert(!stage(stored, ob.id, dirty, clean));
     }
   }
+  {
+    Object ob{ID(129)};
+    DriverVar var{};
+    ChannelDriver driver{{&var, &var + 1}};
+    FCurve curve{"location", &driver};
+    AnimData adt{{&curve, &curve + 1}};
+    ob.adt = &adt;
+    auto run = [&]() {
+      auto bytes = encode_id(ob);
+      append(bytes, typed(driver));
+      append(bytes, typed(var));
+      return bytes;
+    };
+    auto clean = run();
+    driver.curval = var.curval = 3;
+    auto live = run();
+    ValuePlan plan;
+    assert(stage(plan, ob.id, live, clean) && plan.writes.size() == 2);
+    assert(driver.curval == 3 && var.curval == 3);
+    plan.publish(main);
+    assert(!driver.curval && !var.curval && curve.driver == &driver);
+    driver.flag = 1;
+    ValuePlan bad;
+    assert(!stage(bad, ob.id, run(), live));
+    driver.flag = 0;
+    ob.adt = nullptr;
+    assert(!stage(bad, ob.id, clean, live));
+  }
   Camera camera;
   Material mat;
   Light light;

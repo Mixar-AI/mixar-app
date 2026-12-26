@@ -141,7 +141,7 @@ static void outliner_sort(ListBaseT<TreeElement> *lb)
 static void outliner_sort_custom(Main *bmain,
                                  Scene *scene,
                                  ListBaseT<TreeElement> *lb,
-                                 const OutlinerSortMaps &sort_maps)
+                                 OutlinerSortMaps &sort_maps)
 {
   TreeElement *last_te = lb->last();
   if (last_te == nullptr) {
@@ -214,10 +214,10 @@ static void outliner_sort_custom(Main *bmain,
           }
           if (cob != nullptr) {
             if (is_parented_object) {
-              cob->parented_sort_index = index++;
+              sort_maps.assign(cob->parented_sort_index, index++);
             }
             else {
-              cob->sort_index = index++;
+              sort_maps.assign(cob->sort_index, index++);
             }
           }
         }
@@ -226,7 +226,7 @@ static void outliner_sort_custom(Main *bmain,
           if (child_col != nullptr) {
             CollectionChild *cc = collection_child_map.lookup_default(child_col, nullptr);
             if (cc != nullptr) {
-              cc->sort_index = index++;
+              sort_maps.assign(cc->sort_index, index++);
             }
           }
         }
@@ -255,7 +255,7 @@ static void map_all_objects_to_collection(Collection *collection, OutlinerSortMa
     map_all_objects_to_collection(child.collection, sort_maps);
   }
 }
-static void outliner_sort_custom(Main *bmain, Scene *scene, ListBaseT<TreeElement> *lb)
+static bool outliner_sort_custom(Main *bmain, Scene *scene, ListBaseT<TreeElement> *lb)
 {
   OutlinerSortMaps sort_maps;
   if (scene != nullptr) {
@@ -263,6 +263,12 @@ static void outliner_sort_custom(Main *bmain, Scene *scene, ListBaseT<TreeElemen
   }
 
   outliner_sort_custom(bmain, scene, lb, sort_maps);
+  for (const auto item : sort_maps.writes.items()) {
+    if (item.value.count > 1 && item.value.initial != *item.key) {
+      return false;
+    }
+  }
+  return true;
 }
 /** \} */
 

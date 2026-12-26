@@ -107,14 +107,21 @@ int main(){
     subprocess.run([str(binary)], check=True, timeout=5)
 
 
+def _gather_source(writer):
+    # The undo inventory shortcut returns before the snapshot walk.
+    start = writer.index("static Vector<ID *> gather_local_ids_to_write(")
+    return writer[start:writer.index("\n}", start) + 2]
+
+
 def test_all_recovery_paths_tolerate_bad_keys_and_names():
     loader = ROOT / "blenloader/intern"
     writer = (loader / "writefile.cc").read_text()
     capture = (loader / "write_snapshot.hh").read_text()
     assert "snapshot_valid(" not in writer + capture
-    gather = writer.split("static Vector<ID *> gather_local_ids_to_write(")[1].split("return local_ids_to_write;")[0]
+    gather = _gather_source(writer)
     assert "critical_error" not in gather
-    assert "BKE_main_namemap_validate_and_fix" in gather
+    repair = gather.index("BKE_main_namemap_validate_and_fix(*bmain)")
+    assert gather.index("local_ids_to_write.append(&id)") < gather.index("if (duplicate)") < repair
     assert "shape_key.from == nullptr" in gather
     assert "write_file_main_validate_pre(*bmain" in capture
     assert "write_file_main_validate_pre(*mainvar, *params, reports, ww.native_recovery)" in writer
@@ -124,12 +131,11 @@ def test_gather_keeps_valid_ids_and_repairs_only_on_conflict(tmp_path):
     compiler = shutil.which(os.getenv("CXX", "c++"))
     if not compiler or sys.platform == "win32":
         pytest.skip("requires standalone c++")
-    source = (ROOT / "blenloader/intern/writefile.cc").read_text()
-    start = source.index("static Vector<ID *> gather_local_ids_to_write(")
-    gather = source[start:source.index("\n}", start) + 2]
+    gather = _gather_source((ROOT / "blenloader/intern/writefile.cc").read_text())
     code = r'''
 #include <cassert>
 #include <cstdint>
+#include <cstdlib>
 #include <set>
 #include <string>
 #include <vector>
@@ -154,6 +160,14 @@ struct WriteData {
   struct {struct {void add(ID*,uint64_t){}} pointer_map;} stable_address_ids;
   struct {bool critical_error=false;} validation_data;
 };
+struct UndoSample {
+  enum Phase {Inventory};
+  explicit UndoSample(Phase) {}
+};
+namespace undo_encode {bool stock(){return false;}}
+bool undo_inventory(Main *, Vector<ID *> &){
+  std::abort();  // Snapshots must always walk Main, even with the large-file flag.
+}
 #define MainAllIDsIterator(m) (m).ids
 #define ID_IS_LINKED(id) false
 #define ID_IS_OVERRIDE_LIBRARY_REAL(id) false
@@ -170,17 +184,22 @@ bool BKE_main_namemap_validate_and_fix(Main &m){
   return false;
 }
 ''' + gather + r'''
-int main(){
+void check_snapshot(bool large){
   Main m;
   m.ids={{"OBcube"},{"KEorphan",ID_KE},{"OBcube"},{"MEgeometry"}};
   WriteData data;
   bool overrides=false;
   for(int pass=0;pass<2;++pass){
-    auto ids=gather_local_ids_to_write(&m,false,&data,nullptr,overrides);
+    auto ids=gather_local_ids_to_write(&m,false,&data,nullptr,overrides,large);
     assert(!data.validation_data.critical_error && repairs==1);
     assert(ids.size()==3 && ids[0]==&m.ids[0] && ids[1]==&m.ids[2] && ids[2]==&m.ids[3]);
     assert(ids[0]->name!=ids[1]->name);
   }
+}
+int main(){
+  check_snapshot(false);
+  repairs=0;
+  check_snapshot(true);
 }
 '''
     unit = tmp_path / "gather.cc"

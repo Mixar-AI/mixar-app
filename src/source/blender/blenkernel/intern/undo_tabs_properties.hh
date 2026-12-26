@@ -188,6 +188,9 @@ struct PropertyPlan {
       return "cached Main pointer links";
     }
     if (!links.is_empty()) {
+      if (file.pages) {
+        return "paged property links";
+      }
       ID *id;
       FOREACH_MAIN_ID_BEGIN (&main, id) {
         if (uint32_t *uid = links.lookup_ptr(uint64_t(id))) {

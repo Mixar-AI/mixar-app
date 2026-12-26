@@ -237,3 +237,24 @@ static void ordered_links_checks()
   graph.main = nullptr;
   tags = 0;
 }
+
+static void stable_row_checks()
+{
+  undo_tabs::TransformPlan plan;
+  Object owner{};
+  assert(plan.stable_rows());
+  plan.rename = &owner.id;
+  assert(!plan.stable_rows());
+  plan.rename = nullptr;
+  plan.structure.stack_owner = &owner;
+  assert(!plan.stable_rows());
+  plan.structure.stack_owner = nullptr;
+  plan.slots.size = 1;
+  assert(!plan.stable_rows());
+  plan.slots.size = 0;
+  plan.values.reordered = true;
+  assert(!plan.stable_rows());
+  plan.values.reordered = false;
+  plan.visibility.add(&owner);
+  assert(!plan.stable_rows());
+}

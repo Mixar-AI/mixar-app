@@ -30,6 +30,7 @@
 
 #include "BLI_assert.hh"
 #include "BLI_memarena.hh"
+#include "BLI_vector.hh"
 #include "BLI_function_ref.hh"
 
 #include "tree_element.hh"
@@ -235,6 +236,11 @@ class AbstractTreeDisplay {
    */
   TreeElement *add_id_element(const TreeElementAddParams &params, ID *id);
 
+  void attach(std::unique_ptr<AbstractTreeElement> &element)
+  {
+    element->display_ = this;
+  }
+
  protected:
   /**
    * The non-template part of #add_element(), so the tree building logic stays in one place and
@@ -250,6 +256,11 @@ class AbstractTreeDisplay {
 
   /** All derived classes will need a handle to this, so storing it in the base for convenience. */
   /* All TreeElement destructors run before the display is replaced. */
+  /* Signature replays have private rows and no persistent tree store. */
+  int creation_index_ = 0;
+  Span<TreeElement *> bindings_;
+  bool binding_error_ = false;
+  bool replay_ = false;
   MemArena *row_storage_ = nullptr;
   SpaceOutliner &space_outliner_;
 };

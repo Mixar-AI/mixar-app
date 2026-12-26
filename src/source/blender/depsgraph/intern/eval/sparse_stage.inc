@@ -150,6 +150,17 @@ void finish_work(DepsgraphEvalState *state)
 {
   Depsgraph *graph = state->graph;
   auto &work = graph->time_source->work;
+  /* Count owners of executed operations once across workers and stages. Visible
+   * updates, flushed tags and the list cleared after evaluation can all differ. */
+  if (state->evaluated_ids) {
+    Set<IDNode *> owners;
+    for (const Set<IDNode *> &local : *state->evaluated_ids) {
+      for (IDNode *id : local) {
+        owners.add(id);
+      }
+    }
+    fprintf(stderr, "MIXAR_DEG_EVAL evaluated_ids=%lld\n", static_cast<long long>(owners.size()));
+  }
   /* Visibility may also change in the ordinary stage. Propagate it on the next refresh. */
   if (work.visibility_changed.exchange(false)) {
     graph->need_update_nodes_visibility = true;

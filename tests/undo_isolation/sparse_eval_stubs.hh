@@ -4,6 +4,8 @@
 #pragma once
 
 #include <algorithm>
+#include <array>
+#include <unordered_set>
 #include <cassert>
 #include <chrono>
 #include <cstdint>
@@ -25,6 +27,14 @@
 using uint = unsigned int;
 
 namespace blender {
+template<typename T> struct Set : std::unordered_set<T> {
+  void add(T value) { this->insert(value); }
+};
+namespace threading {
+template<typename T> struct EnumerableThreadSpecific : std::array<T, 2> {
+  T &local() { return this->front(); }
+};
+}  // namespace threading
 struct ID {
   int name = 3, recalc = 0;
   struct bNodeTree *tree = nullptr;

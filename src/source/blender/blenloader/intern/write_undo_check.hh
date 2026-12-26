@@ -56,7 +56,10 @@ static Vector<uint8_t> future_bits(MemFile *file)
   Vector<uint8_t> result;
   if (file) {
     for (const MemFileChunk &chunk : file->chunks) {
-      result.append(uint8_t(chunk.is_identical_future));
+      const int n = UndoHeaderPages::find(*file, chunk.id_session_uid) ? UndoHeaderPage::count : 1;
+      for (int j = 0; j < n; ++j) {
+        result.append(uint8_t(chunk.is_identical_future));
+      }
     }
   }
   return result;
@@ -84,9 +87,16 @@ static bool write_checked(Main *main, MemFile *previous, MemFile *current, int f
   const bool saved_serial = force_serial;
   force_serial = enabled("MIXAR_UNDO_SERIAL");
   const bool verify = enabled("MIXAR_UNDO_VERIFY") && BLI_thread_is_main() && !serial_replay;
+  if (force_serial || (probing && !live_probe) || enabled_legacy_pages()) {
+    BLO_memfile_expand(previous);
+  }
   const bool profile = verify || enabled("MIXAR_UNDO_PROFILE");
   if (!profile) {
     const bool ok = write_once(main, previous, current, flags);
+    if (probing && previous && !UndoHeaderPages::paired(*previous, *current)) {
+      BLO_memfile_expand(previous);
+      BLO_memfile_expand(current);
+    }
     force_serial = saved_serial;
     return ok;
   }
@@ -98,11 +108,23 @@ static bool write_checked(Main *main, MemFile *previous, MemFile *current, int f
   checking = verify;
   const bool success = write_once(main, previous, current, flags);
   checking = false;
+  if (probing && previous && (verify || !UndoHeaderPages::paired(*previous, *current))) {
+    BLO_memfile_expand(previous);
+    BLO_memfile_expand(current);
+  }
   stats.total = BLI_time_now_seconds() - start;
   measure = saved;
   const char *result = success ? "profile" : "write-error";
   uint32_t uid = 0;
   if (verify && success) {
+    BLO_memfile_expand(previous);
+    /* Keep the compressed step for the next checked push. The comparison
+     * borrows the exact uncompressed list, including every directional bit. */
+    if (current->pages) {
+      for (const auto &entry : current->pages->runs.values()) {
+        UndoHeaderPages::unpack(*current, entry, nullptr);
+      }
+    }
     const auto after = future_bits(previous);
     restore_future(previous, initial);
     MemFile serial{};
@@ -120,6 +142,15 @@ static bool write_checked(Main *main, MemFile *previous, MemFile *current, int f
     {
       result = "detached";
       restore_future(previous, after);
+    }
+    if (current->pages) {
+      for (const auto &entry : current->pages->runs.values()) {
+        for (int i = 1; i < UndoHeaderPage::count; ++i) {
+          auto *drop = static_cast<MemFileChunk *>(entry.anchor->next);
+          BLI_remlink(&current->chunks, drop);
+          MEM_delete(drop);
+        }
+      }
     }
     if (ok && !STREQ(result, "ok")) {
       /* Keep the serial result and its reference flags on disagreement. */
@@ -156,9 +187,21 @@ static bool write_checked(Main *main, MemFile *previous, MemFile *current, int f
                stats.total * 1000,
                int(probing));
   std::fprintf(stderr,
-               "UNDO_PROFILE barriers_ms=%.3f writer_other_ms=%.3f\n",
+               "UNDO_PROFILE reused_objects=%lld barriers_ms=%.3f writer_other_ms=%.3f\n",
+               static_cast<long long>(stats.reused_objects),
                stats.barriers * 1000,
                (stats.total - stats.join - stats.parallel - stats.barriers) * 1000);
+  if (profile) {
+    std::fprintf(stderr,
+                 "UNDO_PROFILE material_ms=%.3f scene_ms=%.3f object_ms=%.3f collection_ms=%.3f "
+                 "release_ms=%.3f dispatch_ms=%.3f\n",
+                 stats.material * 1000, stats.scene * 1000, stats.object * 1000,
+                 stats.collection * 1000, stats.cleanup * 1000, stats.dispatch * 1000);
+    std::fprintf(stderr, "UNDO_PROFILE shared_headers=%lld shared_pins=%d\n",
+                 static_cast<long long>(stats.shared_headers),
+                 int(previous && current->shared_storage &&
+                     previous->shared_storage == current->shared_storage));
+  }
   std::fflush(stderr);
   force_serial = saved_serial;
   return success;

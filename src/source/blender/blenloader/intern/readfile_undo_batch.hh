@@ -115,8 +115,7 @@ struct Batch {
       previous = uid;
       cursor.chunk = &run;
       cursor.pos = 0;
-      const auto head = BLO_readfile_read_bhead(&cursor.undo.reader,
-                                                fd->blender_header.bhead_type());
+      const auto head = cursor.probe_header(fd->blender_header.bhead_type());
       if (!head || !head->old || head->nr != 1 || cursor.chunk != &run ||
           head->len < int64_t(sizeof(ID)) || size_t(head->len) > run.size - cursor.pos)
       {
@@ -424,6 +423,7 @@ struct Batch {
 
 bool BLO_undo_read_batch(Main &main, MemFile &file, int direction, FunctionRef<void()> setup)
 {
+  BLO_memfile_expand(&file);
   Span<ID *> dense;
   const Span<ID *> ids = BKE_undo_tabs_batch_ids(dense);
   if (!main.scenes.is_single()) {

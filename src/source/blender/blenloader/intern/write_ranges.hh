@@ -79,7 +79,7 @@ template<typename Function> void parallel(const int64_t count, const Function &r
 }
 
 template<typename IDs, typename Batch, typename Serial>
-void ordered(const IDs &ids, Batch batch, Serial serial)
+void ordered(const IDs &ids, Batch batch, Serial serial, bool parallel_audit = false)
 {
   const int64_t size = ids.size();
   int64_t i = 0;
@@ -89,17 +89,35 @@ void ordered(const IDs &ids, Batch batch, Serial serial)
       continue;
     }
     const int64_t first = i++;
-    while (i < size && i - first < batch_size && audited(*ids[i])) {
+    /* Only look ahead within this batch. A serial callback can change
+     * later eligibility, so discard everything beyond the first barrier. */
+    const int64_t limit = std::min(size - first, batch_size);
+    while (i - first < std::min(limit, minimum_run) && audited(*ids[i])) {
       ++i;
     }
-    if (i - first >= minimum_run) {
-      batch(first, i - first);
-    }
-    else {
+    if (i - first < minimum_run) {
       for (int64_t j = first; j < i; ++j) {
         serial(ids[j]);
       }
+      continue;
     }
+    if (parallel_audit && limit >= 2 * minimum_run) {
+      bool safe[batch_size];
+      parallel(limit, [&](const IndexRange range) {
+        for (const int64_t j : range) {
+          safe[j] = audited(*ids[first + j]);
+        }
+      });
+      while (i - first < limit && safe[i - first]) {
+        ++i;
+      }
+    }
+    else {
+      while (i - first < limit && audited(*ids[i])) {
+        ++i;
+      }
+    }
+    batch(first, i - first);
   }
 }
 

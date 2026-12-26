@@ -20,6 +20,7 @@ struct {struct {wmWindowManager* first(){return nullptr;}} wm;} main_stub;
 #define BKE_report(...)
 bool BLI_thread_is_main(){return true;}
 namespace snapshot {
+struct { void clear() {} } autosave_retry;
 int save_depth=0;
 '''
 stub+=jobs[jobs.index('struct Job {'):jobs.index('static bool unsafe(')]

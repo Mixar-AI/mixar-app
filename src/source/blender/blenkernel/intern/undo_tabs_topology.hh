@@ -12,6 +12,8 @@
 
 namespace blender {
 
+#include "undo_tabs_projection.hh"
+
 /* One transient projection of the inputs of owner_map_walk and owner_map_claim_roots.
  * No ID pointers survive the call. Validate by equality, never a digest, timestamps,
  * recalc tags or a cached Main pointer. Handlers can change links without a push.
@@ -27,6 +29,11 @@ class UndoTopology {
   UndoOwnerMap *previous_map_ = nullptr;
 
  public:
+  bool large_single_scene() const
+  {
+    return words_.size() >= 8192 && owners_ && owners_->single_scene && !owners_->shared;
+  }
+
   static bool links_present(ID *id, const Set<ID *> &present)
   {
     bool valid = true;
@@ -109,7 +116,8 @@ class UndoTopology {
   UndoOwnerMap *match(Main *bmain,
                       Set<uint32_t> *in_edit = nullptr,
                       UndoWalkIDs *walk = nullptr,
-                      UndoUserFold *users = nullptr)
+                      UndoUserFold *users = nullptr,
+                      const std::vector<UndoPlainTrace> *projected = nullptr)
   {
     /* Only this transient cache owns the trace. Compare in place, replacing
      * differing words as we go. A hit does no trace allocation or writes. */
@@ -135,8 +143,10 @@ class UndoTopology {
     };
     bool valid = true;
     bool same_names = true;
-    ID *id;
-    FOREACH_MAIN_ID_BEGIN (bmain, id) {
+    if (walk && words_.size() >= 8192) {
+      walk->offsets.resize(words_.size() / 2, UINT32_MAX);
+    }
+    auto visit = [&](ID *id) {
       /* The same reverse-list, forward-ID order as MainAllIDsIterator.
        * gather_local_ids_to_write(undo) includes UI, globals and unused IDs. */
       const bool local = id->id_type() != ID_LI && !ID_IS_LINKED(id);
@@ -157,7 +167,7 @@ class UndoTopology {
         if (walk && !ID_IS_LINKED(id)) {
           walk->never_undo.append(id);
         }
-        continue;
+        return;
       }
       if (in_edit && id->id_type() == ID_OB) {
         const Object *ob = reinterpret_cast<const Object *>(id);
@@ -167,6 +177,9 @@ class UndoTopology {
       }
       const uint32_t uid = id->session_uid;
       if (walk && local) {
+        if (uid < walk->offsets.size()) {
+          walk->offsets[uid] = uint32_t(walk->entries.size());
+        }
         walk->entries.push_back({uid, id});
       }
       if (walk && id->id_type() == ID_OB && reinterpret_cast<Object *>(id)->mode != OB_MODE_OBJECT) {
@@ -224,8 +237,44 @@ class UndoTopology {
             IDWALK_READONLY);
       }
       put(0u);
+    };
+    if (projected) {
+      if (walk) {
+        walk->writer_ids.reserve(projected->size());
+        walk->entries.reserve(projected->size());
+      }
+      for (const auto &row : *projected) {
+        if (row.count < 0) {
+          visit(row.id);
+          continue;
+        }
+        if (row.edit && in_edit) {
+          in_edit->add(row.edit);
+        }
+        if (walk) {
+          walk->writer_ids.append(row.id);
+          if (row.uid < walk->offsets.size()) {
+            walk->offsets[row.uid] = uint32_t(walk->entries.size());
+          }
+          walk->entries.push_back({row.uid, row.id});
+          walk->mode |= row.mode;
+        }
+        put(row.uid);
+        put(row.type);
+        put(0u);
+        for (int i = 0; i < row.count; ++i) {
+          put(row.targets[i]);
+        }
+        put(0u);
+      }
     }
-    FOREACH_MAIN_ID_END;
+    else {
+      ID *id;
+      FOREACH_MAIN_ID_BEGIN (bmain, id) {
+        visit(id);
+      }
+      FOREACH_MAIN_ID_END;
+    }
     if (users) {
       users->finish(bmain);
     }
@@ -251,6 +300,20 @@ class UndoTopology {
     BKE_undo_owner_map_free(owners_);
     owners_ = hit;
     return hit ? undo_tabs_owner_retain(hit) : nullptr;
+  }
+
+  /* Build both traces in disposable caches so the oracle cannot alter
+   * either endpoint of the actual undo history. */
+  static bool verify_projection(Main *main, const std::vector<UndoPlainTrace> &rows)
+  {
+    UndoTopology candidate, reference;
+    UndoWalkIDs projected, original;
+    Set<uint32_t> a, b;
+    candidate.match(main, &a, &projected, nullptr, &rows);
+    reference.match(main, &b, &original);
+    return candidate.words_ == reference.words_ && a == b && projected.mode == original.mode &&
+           projected.writer_ids == original.writer_ids && projected.linked_ids == original.linked_ids &&
+           projected.never_undo == original.never_undo;
   }
 
   bool cacheable() const

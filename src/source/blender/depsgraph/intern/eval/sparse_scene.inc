@@ -160,7 +160,7 @@ bool unchanged_layer(Depsgraph *graph, const Layer &layer)
 
 #include "sparse_layer_diff.inc"
 
-/* Only reuse bases on isolated scene edits. Paint and edit modes have extra
+/* Reuse bases on isolated scene edits or a proved transform restore. Paint and edit modes have extra
  * callbacks and may change the active object without an ordinary object pick. */
 bool prepare_delta(Depsgraph *graph, Layer &layer)
 {
@@ -172,7 +172,18 @@ bool prepare_delta(Depsgraph *graph, Layer &layer)
     return false;
   }
   for (OperationNode *entry : graph->entry_tags) {
-    if (entry->owner->owner->id_orig != &graph->scene->id) {
+    ID *owner = entry->owner->owner->id_orig;
+    if (owner == &graph->scene->id) {
+      continue;
+    }
+    /* A mixed flush may filter the layer fan-out only when every other
+     * entry still gets its ordinary base branch. Check bindings before
+     * following original bases, which can be replaced by a resync. */
+    if (!layer.transform_restore || layer.unknown || !unchanged_layer(graph, layer) ||
+        std::none_of(layer.changes.begin(), layer.changes.end(), [&](Base *base) {
+          return reinterpret_cast<ID *>(base->object) == owner;
+        }))
+    {
       return false;
     }
   }

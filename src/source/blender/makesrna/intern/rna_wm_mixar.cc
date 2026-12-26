@@ -52,6 +52,7 @@
 #  include <sstream>
 #  include "BLI_serialize.hh"
 #  include "BLI_mixar_draw_retain.hh"
+#  include "BLI_mixar_outliner_stats.hh"
 
 #  include "BKE_global.hh"
 #  include "BKE_image.hh"
@@ -78,21 +79,7 @@ namespace blender {
 
 #ifdef RNA_RUNTIME
 
-static thread_local std::string retain_stats;
-static int rna_draw_retain_length(PointerRNA * /*ptr*/)
-{
-  retain_stats = draw_retain::counters.json();
-  return int(retain_stats.size());
-}
-static void rna_draw_retain_get(PointerRNA * /*ptr*/, char *value)
-{
-  memcpy(value, retain_stats.c_str(), retain_stats.size() + 1);
-  retain_stats.clear();
-}
-static void rna_draw_retain_invalidate(wmWindowManager * /*wm*/)
-{
-  ++draw_retain::forced;
-}
+#  include "rna_wm_retain_stats.inc"
 
 /* Blender intentionally disables time-based double-click detection for simulated
  * events. Queue the native event explicitly, only in an event-simulate QA app. */
@@ -440,6 +427,10 @@ void RNA_def_wm_mixar(BlenderRNA *brna)
   }
   StructRNA *srna_wm = brna->structs_map.lookup_default("WindowManager"_ustr, nullptr);
   if (srna_wm != nullptr) {
+    prop = RNA_def_property(srna_wm, "mixar_outliner_retain_stats", PROP_STRING, PROP_NONE);
+    RNA_def_property_string_funcs(prop, "rna_draw_retain_get", "rna_outliner_retain_length", nullptr);
+    RNA_def_property_clear_flag(prop, PROP_EDITABLE);
+
     prop = RNA_def_property(srna_wm, "mixar_draw_retain_stats", PROP_STRING, PROP_NONE);
     RNA_def_property_string_funcs(prop, "rna_draw_retain_get", "rna_draw_retain_length", nullptr);
     RNA_def_property_clear_flag(prop, PROP_EDITABLE);

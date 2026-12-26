@@ -10,21 +10,27 @@
 #define DNA_DEPRECATED_ALLOW
 
 #include <cfloat>
+#include <cstdlib>
 #include <cstring>
 
 #include "MEM_guardedalloc.h"
 
 #include "BLI_listbase.hh"
+#include "BLI_mixar_outliner_stats.hh"
 #include "BLI_mempool.hh"
 #include "BLI_string_utf8.hh"
 #include "BLI_utildefines.hh"
 
 #include "BKE_context.hh"
+#include "BKE_global.hh"
+#include "BKE_layer.hh"
+#include "BLI_time.hh"
 #include "BKE_lib_query.hh"
 #include "BKE_lib_remap.hh"
 #include "BKE_outliner_treehash.hh"
 #include "BKE_screen.hh"
 
+#include "ED_outliner_restore.hh"
 #include "ED_screen.hh"
 #include "ED_space_api.hh"
 
@@ -119,6 +125,8 @@ static void outliner_main_region_draw(const bContext *C, ARegion *region)
 
 static void outliner_main_region_free(ARegion * /*region*/) {}
 
+#include "mixar_outliner_restore.inc"
+
 static void outliner_main_region_listener(const wmRegionListenerParams *params)
 {
   ScrArea *area = params->area;
@@ -166,12 +174,19 @@ static void outliner_main_region_listener(const wmRegionListenerParams *params)
           ED_region_tag_redraw_no_rebuild(region);
           break;
         case ND_OB_VISIBLE:
+        case ND_LAYER_CONTENT:
+          if ((wmn->data == ND_OB_VISIBLE || wmn->subtype == NS_LAYER_VALUES) &&
+              mixar_value_redraw(*space_outliner, *region, params->scene))
+          {
+            break;
+          }
+          ED_region_tag_redraw(region);
+          break;
         case ND_OB_RENDER:
         case ND_MODE:
         case ND_KEYINGSET:
         case ND_RENDER_OPTIONS:
         case ND_SEQUENCER:
-        case ND_LAYER_CONTENT:
         case ND_WORLD:
         case ND_SCENEBROWSE:
           ED_region_tag_redraw(region);

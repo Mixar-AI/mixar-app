@@ -328,7 +328,8 @@ static bool same_brush_input(UndoTabReuse &reuse, ID &id, const UndoTabReuse::Ru
 {
   Cursor previous, live, target;
   const size_t capacity = reuse.walk.entries.size() * 2;
-  if (reuse.membership || !previous.build(reuse.dictionary->chunks.first(), capacity) ||
+  if (reuse.membership || reuse.dictionary->pages || reuse.from->pages || reuse.to->pages ||
+      !previous.build(reuse.dictionary->chunks.first(), capacity) ||
       !live.build(reuse.from->chunks.first(), capacity) ||
       !target.build(reuse.to->chunks.first(), capacity) || !previous.compatible(live, true) ||
       !previous.compatible(target, true) || !previous.matches(id))
@@ -380,7 +381,7 @@ static bool relocated_move(UndoTabReuse &reuse, uint32_t tab)
   bool observe = false;
   Set<uint32_t> moves;
   int64_t verified = 0;
-  for (const auto [uid, id] : reuse.walk.entries) {
+  for (const auto [uid, id] : reuse.walk.candidates()) {
     const auto *runs = reuse.changed.lookup_ptr(uid);
     if (!runs || BKE_undo_owner_map_lookup(reuse.live_map, uid) != tab) {
       continue;

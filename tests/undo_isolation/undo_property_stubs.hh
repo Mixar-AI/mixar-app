@@ -133,14 +133,18 @@ struct DriverVar {
     const char *rna_path;
   } targets[8];
   int num_targets;
+  float curval = 0;
 };
 struct ChannelDriver {
   Items<DriverVar> variables;
+  float curval = 0;
+  int flag = 0;
 };
 struct FCurve {
   const char *rna_path_ptr;
   ChannelDriver *driver;
 };
+struct AnimData { Items<FCurve> drivers; };
 FCurve *curve_for_test = nullptr;
 template<typename T> void BKE_fcurves_main_cb(Main *, T callback)
 {

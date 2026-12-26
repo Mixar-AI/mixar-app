@@ -33,6 +33,7 @@
 #include "RNA_access.hh"
 
 #include "WM_api.hh"
+#include "WM_stall_monitor.hh"
 #include "WM_message.hh"
 #include "WM_toolsystem.hh"
 #include "WM_types.hh"
@@ -550,9 +551,15 @@ void ED_region_do_draw(bContext *C, ARegion *region)
     ui::theme::frame_buffer_clear(TH_EDITOR_BORDER);
     return;
   }
+  const bool node_window = area && area->spacetype == SPACE_NODE &&
+                           region->regiontype == RGN_TYPE_WINDOW;
   /* optional header info instead? */
   if (region->runtime->headerstr) {
     region_draw_status_text(area, region);
+  }
+  else if (node_window && at->draw) {
+    Mixar_StallScope scope("node", "editor draw");
+    at->draw(C, region);
   }
   else if (at->draw) {
     at->draw(C, region);
@@ -591,7 +598,13 @@ void ED_region_do_draw(bContext *C, ARegion *region)
   }
 #endif
 
-  ED_region_draw_cb_draw(C, region, REGION_DRAW_POST_PIXEL);
+  if (node_window) {
+    Mixar_StallScope scope("node", "post pixel");
+    ED_region_draw_cb_draw(C, region, REGION_DRAW_POST_PIXEL);
+  }
+  else {
+    ED_region_draw_cb_draw(C, region, REGION_DRAW_POST_PIXEL);
+  }
 
   region_draw_azones(area, region);
 
@@ -614,7 +627,13 @@ void ED_region_do_draw(bContext *C, ARegion *region)
 
   region->runtime->drawrct = rcti{};
 
-  ui::blocklist_free_inactive(C, region);
+  if (node_window) {
+    Mixar_StallScope scope("node", "block cleanup");
+    ui::blocklist_free_inactive(C, region);
+  }
+  else {
+    ui::blocklist_free_inactive(C, region);
+  }
 
   if (area) {
     const bScreen *screen = WM_window_get_active_screen(win);
@@ -652,7 +671,13 @@ void ED_region_do_draw(bContext *C, ARegion *region)
     bScreen *screen = WM_window_get_active_screen(win);
     Scene *scene = CTX_data_scene(C);
     wmMsgBus *mbus = wm->runtime->message_bus;
-    WM_msgbus_clear_by_owner(mbus, region);
+    if (node_window) {
+      Mixar_StallScope scope("node", "clear subscriptions");
+      WM_msgbus_clear_by_owner(mbus, region);
+    }
+    else {
+      WM_msgbus_clear_by_owner(mbus, region);
+    }
 
     /* Cheat, always subscribe to this space type properties.
      *

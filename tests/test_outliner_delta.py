@@ -19,7 +19,7 @@ def function(source, signature):
 
 
 def run_cpp(tmp_path, code):
-    cc = shutil.which('cl') or shutil.which('clang++') or shutil.which('g++')
+    cc = os.environ.get('CXX') or shutil.which('cl') or shutil.which('clang++') or shutil.which('g++')
     if not cc:
         pytest.skip("C++ compiler required")
     exe = tmp_path / 'test.exe'
@@ -326,3 +326,74 @@ int main(){
  assert(destroyed==30000 && allocated==released && allocated<300);
 }
 """)
+
+
+def test_value_redraw_rejects_pending_rebuilds_and_filters(tmp_path, monkeypatch):
+    monkeypatch.delenv("MIXAR_OUTLINER_RETAIN", raising=False)
+    run_cpp(tmp_path, r"""
+#include <cassert>
+#include <cstring>
+#include <cstdlib>
+#include <string>
+""" + f'#include "{B / "blenlib/BLI_mixar_outliner_stats.hh"}"\n' + r"""
+using namespace blender;
+#define STREQ(x, y) (std::strcmp(x, y)==0)
+enum { SO_VIEW_LAYER=1, SO_FILTER_OB_ALL=0, SO_FILTER_NO_VIEW_LAYERS=1,
+       SO_FILTER_NO_COLLECTION=2, SO_TREESTORE_REBUILD=1, SO_TREESTORE_CLEANUP=2,
+       RGN_DRAW_NO_REBUILD=4 };
+struct Scene { struct { int session_uid=4; } id; };
+struct Index { int scene=4; bool layout=true, value_redraw=false; };
+struct Runtime {
+  struct { Index entry; Index *get(){ return &entry; } } index;
+  int do_draw=0;
+};
+struct SpaceOutliner {
+  Runtime *runtime;
+  int outlinevis=SO_VIEW_LAYER, filter_state=0, filter=SO_FILTER_NO_VIEW_LAYERS;
+  char search_string[2]={};
+  int storeflag=0;
+};
+struct ARegion { Runtime *runtime; };
+void ED_region_tag_redraw_no_rebuild(ARegion *r){ r->runtime->do_draw|=RGN_DRAW_NO_REBUILD; }
+""" + (O / 'mixar_outliner_restore.inc').read_text() + r"""
+int main(){
+  Runtime engine;
+  ARegion region{&engine};
+  SpaceOutliner space{&engine};
+  Scene scene;
+  auto retain=[&](){return mixar_value_redraw(space, region, &scene);};
+  assert(retain() && engine.index.entry.value_redraw && retain());
+  engine.do_draw=1;
+  assert(!retain() && engine.do_draw==1);
+  engine.do_draw=0;
+  space.filter_state=1;
+  assert(!retain());
+  space.filter_state=0;
+  space.search_string[0]='q';
+  assert(!retain());
+  space.search_string[0]=0;
+  space.storeflag=SO_TREESTORE_CLEANUP;
+  assert(!retain());
+  space.storeflag=0;
+  scene.id.session_uid++;
+  assert(!retain());
+}
+""")
+
+
+def test_verified_patch_chain_and_rebind(tmp_path):
+    binary = Path(os.getenv("MIXAR_APP", ROOT / "build/Dev/bin/Mixar.app"))
+    if binary.suffix == ".app":
+        binary = binary / "Contents/MacOS/Mixar"
+    if not binary.is_file():
+        pytest.skip("requires a Mixar binary")
+    env = dict(os.environ, MIXAR_USER_RESOURCES=str(tmp_path), BLENDER_USER_RESOURCES=str(tmp_path),
+               MIXAR_OPERATION_HISTORY_DIR=str(tmp_path / "history"), MIXAR_OUTLINER_VERIFY="1",
+               MIXAR_OUTLINER_PROFILE="1")
+    proc = subprocess.run([binary, "-b", "--factory-startup", "--offline-mode", "--disable-autoexec",
+                           "--python-exit-code", "1", "-P", ROOT / "tests/qa/undo_outliner_chain.py"],
+                          env=env, capture_output=True, text=True, timeout=120)
+    log = proc.stdout + proc.stderr
+    assert proc.returncode == 0 and "result=mismatch" not in log, log[-2500:]
+    verified = [line for line in log.splitlines() if line.startswith("MIXAR_OUTLINER_REBIND ")]
+    assert len(verified) == 2 and all("patches=2" in line for line in verified), log[-2500:]

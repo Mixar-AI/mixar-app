@@ -72,6 +72,7 @@ struct {struct {wmWindowManager *first(){return nullptr;}} wm;} stub;
 int removed=0;
 int BLI_delete(const char *,bool,bool){return ++removed;}
 namespace snapshot {
+struct { void clear() {} } autosave_retry;
 int save_depth=0;
 bool quiet(wmWindowManager *){return safe;}
 bool busy(wmWindowManager *,bool){return !safe;}
@@ -158,3 +159,102 @@ def test_save_and_quit_barriers():
     quit_code = (WM / "wm_init_exit.cc").read_text()
     assert quit_code.index("WM_snapshot_quit(") < quit_code.index("BLI_timer_free();")
     assert "if (quit_written || (U.uiflag & USER_GLOBALUNDO))" in files
+
+
+def test_nonwaiting_retry_is_bounded_and_generation_scoped(tmp_path):
+    compiler = shutil.which(os.getenv("CXX", "c++"))
+    if sys.platform == "win32" or not compiler:
+        pytest.skip("requires standalone c++")
+    files = (WM / "wm_files.cc").read_text()
+    op = files.split("static wmOperatorStatus wm_save_auto_save_exec")[1].split(
+        "void WM_OT_save_auto_save")[0]
+    assert "snapshot::autosave_retry.schedule();" in op.split("return OPERATOR_CANCELLED;")[0]
+    worker = (WM / "wm_snapshot_jobs.hh").read_text()
+    guards = worker[worker.index("static bool autosave_compatible("):worker.index("static int start(")]
+    unit = tmp_path / "retry.cc"
+    unit.write_text(r'''
+#include <cassert>
+#include <cstdint>
+#include <fstream>
+#define FILE_MAX 256
+struct Mixar_StallScope {Mixar_StallScope(const char*,const char*){}};
+#define USER_GLOBALUNDO 1
+struct {int uiflag=1;} U;
+struct Runtime {int undo_stack=1;} rt;
+struct wmWindowManager {Runtime *runtime=&rt; bool file_saved=false;} window;
+using Window = wmWindowManager;
+bool compatible=true;
+bool ED_undosys_autosave_compatible(int){return compatible;}
+struct Main {struct {Window *first(){return &window;}} wm;} main_db;
+Main *G_MAIN = &main_db;
+uint64_t snapshot_generation = 1;
+double now = 0;
+double BLI_time_now_seconds(){return now;}
+void wm_autosave_location(char *){}
+void wm_autosave_timer_begin(Window *){}
+bool registered = false;
+bool BLI_timer_is_registered(uintptr_t){return registered;}
+void BLI_timer_unregister(uintptr_t){registered=false;}
+void BLI_timer_register(uintptr_t, double(*)(uintptr_t,void*),void*,void*,double d,bool persist){
+  assert(!registered && !persist && d==.25); registered=true;
+}
+namespace snapshot {
+bool held=true, modal=false;
+double waiting_until=0;
+bool outstanding(){return held;}
+int save_depth=0;
+bool busy(Window *,bool request){assert(!request);return modal;}
+''' + guards + r'''
+int attempts=0, ticket=0;
+int native_start(Main *,Window *,const char *){
+  ++attempts;
+  if(ticket>0) std::ofstream("revision")<<1;
+  return ticket;
+}
+}
+#include "wm_autosave_retry.hh"
+int main(){
+  using namespace snapshot;
+  auto &r=autosave_retry;
+  auto fire=[&]{
+    assert(registered);
+    now+=.25;
+    registered=r.tick(0,&r)>0;
+    return registered;
+  };
+  r.schedule();
+  assert(fire() && !attempts);
+  held=false;modal=true;
+  assert(fire() && !attempts);
+  modal=false;
+  assert(fire() && attempts==1);
+  ticket=1;
+  assert(!fire() && attempts==2);
+  held=true;
+  r.schedule();
+  for(int i=0;i<80;i++){assert(fire());r.schedule();}
+  held=false;compatible=false;
+  assert(fire() && attempts==2);
+  compatible=true;save_depth=1;
+  assert(fire() && attempts==2);
+  save_depth=0;waiting_until=now+1;
+  assert(fire() && attempts==2);
+  waiting_until=0;
+  assert(!fire() && attempts==3);
+  r.schedule();ticket=0;
+  for(int i=0;i<39;i++){assert(fire());r.schedule();}
+  modal=true;
+  for(int i=0;i<80;i++)assert(fire());
+  modal=false;
+  assert(!fire() && attempts==43);
+  r.schedule();++snapshot_generation;held=false;
+  assert(!fire() && attempts==43);
+  r.schedule();ticket=-1;
+  assert(!fire() && attempts==44);
+  r.schedule();r.clear();assert(!registered);
+}
+''')
+    exe = tmp_path / "retry"
+    subprocess.run([compiler, "-std=c++20", "-I", str(WM), str(unit), "-o", str(exe)], check=True)
+    subprocess.run([str(exe)], cwd=tmp_path, check=True, timeout=5)
+    assert (tmp_path / "revision").read_text() == "1"

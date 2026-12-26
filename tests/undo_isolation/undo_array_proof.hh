@@ -179,6 +179,29 @@ static void clean_mesh_checks(int h, auto block)
     return reuse.clean_meshes.contains(41);
   };
   assert(check(true, true) && check(true, false));
+  {
+    UndoTabReuse reuse;
+    reuse.ready = reuse.aligned = reuse.adjacent = true;
+    reuse.live_map = &owners;
+    std::vector<ID> others(300);
+    for (uint32_t i = 0; i < others.size(); ++i) {
+      others[i].session_uid = 1000 + i;
+      reuse.walk.entries.push_back({1000 + i, &others[i]});
+    }
+    others[1].recalc_after_undo_push = 1;
+    reuse.walk.entries.push_back({41, &mesh.id});
+    saved[h + offsetof(Mesh, texspace_flag)] ^= 1;
+    reuse.changed.add(41, {&a, &b});
+    undo_tabs_prepare_reader_tags(reuse);
+    if (reuse.deferred_equal) {
+      assert(reuse.equal_ids.is_empty());
+    }
+    reuse.changed.remove(41);
+    undo_tabs_finish_reader_tags(reuse, 7);
+    assert(reuse.equal_ids.size() == 299 && !reuse.equal_ids.contains(1001));
+    assert(!reuse.clean_meshes.contains(41) && !reuse.equal_ids.contains(41));
+    saved[h + offsetof(Mesh, texspace_flag)] ^= 1;
+  }
   assert(!check(false, true));
   mesh.id.recalc_after_undo_push = 1;
   assert(!check(true, true));

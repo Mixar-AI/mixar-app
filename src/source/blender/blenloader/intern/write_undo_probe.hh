@@ -5,6 +5,8 @@
 /* Included inside undo_encode. A probe only lives through the synchronous
  * walk. A matching run borrows both bytes and existing array users from
  * the comparison step. No persistent memfile may contain these headers. */
+static bool probe_pins(const auto &pins, const MemFile &previous);
+
 struct Probe {
   Vector<MemFileChunk> &headers;
   Map<uint64_t, uint64_t> borrowed;
@@ -28,20 +30,48 @@ struct Probe {
     return ref;
   }
 
-  bool claim(WriteData &wd, Result &result)
+  bool claim_pins(WriteData &wd, const auto &pins, bool ordered)
   {
+    if (pins.is_empty()) {
+      return true;
+    }
+    if (ordered) {
+      for (const Pin &pin : pins) {
+        if (pin.address != uint64_t(pin.data)) {
+          return false;
+        }
+      }
+      if (OrderedPins::accept(*out, &pins[0], pins.size())) {
+        return true;
+      }
+      /* A preceding fallback in this very range can end prefix matching.
+       * Check every unconsumed pin against the reference before borrowing. */
+      if (!probe_pins(pins, *wd.mem.reference_memfile)) {
+        return false;
+      }
+    }
     const auto *store = out->shared_storage;
     int64_t added = 0;
-    for (const Pin &pin : result.pins) {
+    for (const Pin &pin : pins) {
       if ((store && store->sharing_info_by_address_id.contains(pin.address)) ||
           !borrowed.add(registry_key(wd, pin.address), pin.address))
       {
         while (added) {
-          borrowed.remove(registry_key(wd, result.pins[--added].address));
+          borrowed.remove(registry_key(wd, pins[--added].address));
         }
         return false;
       }
       ++added;
+    }
+    return true;
+  }
+
+  bool claim(WriteData &wd, Result &result, bool ordered = false)
+  {
+    const bool accepted = result.probe_slice ? claim_pins(wd, *result.probe_slice, ordered) :
+                                               claim_pins(wd, result.pins, ordered);
+    if (!accepted) {
+      return false;
     }
     MemFileChunk &c = headers[used++];
     c = *result.reference;
@@ -99,10 +129,10 @@ static bool borrowed_pin(const WriteData &wd, uint64_t key)
 /* Compare in the worker before releasing its private buffer. A shared write
  * can be omitted only if the previous step pins the same immutable allocation
  * and size. Ordered first-use arbitration still happens on the main thread. */
-static bool probe_pins(const Result &result, const MemFile &previous)
+static bool probe_pins(const auto &pins, const MemFile &previous)
 {
   const auto *store = previous.shared_storage;
-  for (const Pin &pin : result.pins) {
+  for (const Pin &pin : pins) {
     if (!store || pin.address != uint64_t(pin.data)) {
       return false;
     }

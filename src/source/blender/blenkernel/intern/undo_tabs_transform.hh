@@ -41,7 +41,6 @@ static const char *plan_translation(Main &main, UndoTabReuse &reuse, TransformPl
   if (const char *why = graph_check(main, scene)) {
     return why;
   }
-
   const auto *first = reuse.from->chunks.first();
   while (first && first->id_session_uid != scene.id.session_uid) {
     first = Cursor::next(first);
@@ -53,9 +52,8 @@ static const char *plan_translation(Main &main, UndoTabReuse &reuse, TransformPl
   const size_t header = size_t(saved - first->buf);
   int64_t verified = 0;
   bool edit = false;
-  /* Visit the dense projection, touching scattered ID bodies only for
-   * mismatches. The writer ran synchronously without changing Main. */
-  for (const auto [uid, id] : reuse.walk.entries) {
+  plan.kept = reuse.walk.untouched;
+  for (const auto [uid, id] : reuse.walk.candidates()) {
     if (BKE_undo_owner_map_lookup(reuse.live_map, uid) != g_partial.tab) {
       continue;
     }
@@ -234,7 +232,8 @@ static const char *plan_translation(Main &main, UndoTabReuse &reuse, TransformPl
     oa.size = ob.size = end;
     std::vector<char> scratch;
     if (!plan.structure.prepare(main, object, *runs, header, plan.properties, ob, scratch) ||
-        !prove_translation(oa, ob, object, move, &bad))
+        !prove_translation(oa, ob, object, move, &bad,
+                           plan.selection.allows_hide(object) ? hidden_base_flags : 0))
     {
       return plan.properties.fail(
           *id,
@@ -269,7 +268,7 @@ static const char *plan_translation(Main &main, UndoTabReuse &reuse, TransformPl
     plan.moves.append(move);
   }
   for (const auto &change : plan.selection.restrictions) {
-    if (!plan.visibility.contains(change.base->object)) {
+    if (!validate_restriction(change, plan.visibility)) {
       return "base restriction without object";
     }
   }
@@ -289,11 +288,10 @@ static const char *plan_translation(Main &main, UndoTabReuse &reuse, TransformPl
   }
   return plan.properties.validate(main, *reuse.to);
 }
-
 }  // namespace blender::undo_tabs
 
 namespace blender {
-
+#include "undo_tabs_deferred.hh"
 /* A foreign memfile push consumes the directional tags of every tab.
  * Supply the affected components independently of those tags, including
  * when a script made the change without any tag. Never manufacture a
@@ -347,7 +345,8 @@ void BKE_undo_tabs_record_data_address(uint32_t uid, uint64_t key, uint64_t addr
   }
 }
 
-bool BKE_undo_tabs_try_translation(Main *bmain, UndoStep *target, const bool is_undo)
+bool BKE_undo_tabs_try_translation(Main *bmain, UndoStep *target, const bool is_undo,
+                                   bool *r_stable_rows = nullptr)
 {
   undo_tabs::TransformPlan plan;
   target->mixar_declined = undo_tabs::plan_translation(*bmain, g_partial.reuse, plan);
@@ -364,12 +363,11 @@ bool BKE_undo_tabs_try_translation(Main *bmain, UndoStep *target, const bool is_
       reuse.index_live(uid, id);
     }
   }
-  /* Retain only proved pairs. Object channels copied independently of
-   * a private stack must be checked against the next target on every walk.
-   * A failed decode has no new source serial and cannot advance the chain. */
+  /* A failed decode has no new source serial and cannot advance the chain. */
   auto &bindings = undo_tabs::bindings;
   bindings.retain(reuse.witnessed, reuse.leaf_only, reuse.relocated_moves);
   if (target->mixar_declined) {
+    undo_tabs_finish_reader_tags(reuse, g_partial.tab);
     reuse.library_ids = {};
     reuse.walk = {};
     STRNCPY_UTF8(target->mixar_detail, target->mixar_declined);
@@ -378,14 +376,15 @@ bool BKE_undo_tabs_try_translation(Main *bmain, UndoStep *target, const bool is_
     bindings.scene = g_partial.tab;
     return false;
   }
-
+  if (r_stable_rows) {
+    *r_stable_rows = plan.stable_rows();
+    reuse.prepare_user_inventory(*r_stable_rows);
+  }
   Set<ID *> property_ids;
   for (const auto &patch : plan.properties.patches) {
     property_ids.add(patch->id);
   }
-  /* All proofs precede publication. Graph owners, bases
-   * and every ID keep their addresses. Patches for a Scene and its layers
-   * are contiguous. Retire old trees after tagging. */
+  /* All proofs precede publication. Retire old trees after tagging. */
   plan.slots.publish();
   ID *last_owner = nullptr;
   for (const auto &patch : plan.properties.patches) {
@@ -445,7 +444,9 @@ bool BKE_undo_tabs_try_translation(Main *bmain, UndoStep *target, const bool is_
              (is_undo ? id.recalc_up_to_undo_push : tags.target_tags);
     id.recalc_up_to_undo_push = tags.target_tags;
     if (flags) {
-      DEG_id_tag_update_ex(bmain, &id, flags);
+      if (&id != &plan.scene->id || !plan.tag_selection(*bmain, flags)) {
+        DEG_id_tag_update_ex(bmain, &id, flags);
+      }
       id.recalc_after_undo_push = 0;
     }
     if (!tags_only) {
@@ -483,9 +484,7 @@ bool BKE_undo_tabs_try_translation(Main *bmain, UndoStep *target, const bool is_
         true);
   }
   if (plan.scene_run) {
-    tag(plan.scene->id,
-        plan.selection,
-        plan.selection.changed() ? (ID_RECALC_SELECT | ID_RECALC_SYNC_TO_EVAL) : 0);
+    tag(plan.scene->id, plan.selection, plan.scene_flags());
   }
   undo_tabs::restore_library_tags(*bmain, reuse.walk, is_undo);
   reuse.library_ids = {};

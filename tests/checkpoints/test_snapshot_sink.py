@@ -203,7 +203,7 @@ def test_standalone_sink_counts_and_roundtrip(tmp_path):
     writer = code[code.index("static bool snapshot_compress"):code.index("}  // namespace blender")]
     unit = tmp_path / "sink.cc"
     profile = (BLO.parent / "BLO_save_profile.hh").read_text()
-    unit.write_text(PRELUDE + profile + "\nusing blender::BlendSaveProfile;\n" + sink
+    unit.write_text(PRELUDE + "\nint BLI_system_thread_count() { return 4; }\n" + profile + "\nusing blender::BlendSaveProfile;\n" + sink
                     + (BLO / "snapshot_frames.hh").read_text() + writer + EXERCISE)
     binary = tmp_path / "exercise"
     subprocess.run([compiler, "-std=c++20", "-include", "pthread.h", "-include", "sys/resource.h",
@@ -241,6 +241,8 @@ def test_local_snapshot_writer_visits_only_gather_and_write(tmp_path):
     assert "if (bmain.shapekeys.first() || (G.debug & G_DEBUG_IO))" in validate
     harness = r'''
 #include <cassert>
+#include <optional>
+#include <cstdlib>
 #include <vector>
 template<class T> struct Vector : std::vector<T> {
   using std::vector<T>::vector;
@@ -249,6 +251,8 @@ template<class T> struct Vector : std::vector<T> {
 struct ID {};
 struct Data {
   void *state = nullptr;
+  bool pages = false;
+  struct { Vector<int> id_session_uid_mapping; } mem;
   struct { Vector<int> used_ids; } stable_address_ids;
   bool native_recovery = false;
   bool is_snapshot = true, user_save = true, use_memfile = false, linked = false;
@@ -270,7 +274,7 @@ namespace write_ranges { constexpr size_t minimum_file = 1; }
 #define BKE_lib_override_library_operations_create(...) assert(false)
 #define write_id(...) write++
 #define write_libraries(...) libraries += n
-Vector<ID *> gather_local_ids_to_write(Data *d, bool, Data *, Data *disk, bool &) {
+Vector<ID *> gather_local_ids_to_write(Data *d, bool, Data *, Data *disk, bool &, bool) {
   if (disk) address += n;
   gather += n;
   return Vector<ID *>(n, nullptr);
@@ -282,16 +286,22 @@ namespace undo_encode {
 bool stock() { return false; }
 bool probing = false;
 struct TokenRanges { TokenRanges(Data &, bool) {} };
+struct OrderedPins { OrderedPins(Data &, Data *, bool) { assert(false); } };
+#define STREQ(a,b) false
+bool BLI_thread_is_main() { return true; }
+struct { int undomemory; } U;
 struct { void *out; const Vector<ID *> *ids; } *live_probe = nullptr;
 using disk_encode::local_ids;
 }
+using undo_encode::BLI_thread_is_main;
+using undo_encode::U;
 void run(Data *ww) {
   struct {
     void preserve_links(Data &) {}
     void prepare_override(Data &, ID &) {}
   } state;
   Data *wd = ww, *mainvar = ww;
-  void *current = nullptr;
+  Data *current = nullptr, *compare = nullptr;
   struct { void mark(const char *){} } phases, timings;
 ''' + dispatch + r'''
 }

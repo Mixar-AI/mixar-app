@@ -8,6 +8,9 @@
  * Core routines for how the Depsgraph works.
  */
 
+#include <cstdlib>
+#include <cstring>
+
 #include "intern/eval/deg_eval_flush.h"
 
 #include <algorithm>
@@ -375,7 +378,12 @@ void deg_graph_flush_updates(Depsgraph *graph)
 #ifdef INVALIDATE_ON_FLUSH
   work.full = true;
 #endif
-  work.verify = !work.full && sparse::enabled("MIXAR_DEG_EVAL_VERIFY");
+  static const bool verify_restore = [] {
+    const char *mode = std::getenv("MIXAR_UNDO_GRAPH");
+    return mode && std::strcmp(mode, "verify") == 0;
+  }();
+  work.verify = !work.full && (sparse::enabled("MIXAR_DEG_EVAL_VERIFY") ||
+                              (verify_restore && graph->time_source->layer.transform_restore));
   Vector<IDNode *> modified;
   if (work.full) {
     flush_prepare(graph);

@@ -129,7 +129,22 @@ struct Chunk {
 using MemFileChunk = Chunk;
 struct Owner;
 struct ImplicitSharingInfo;
+#ifdef MIXAR_PIN_FIXTURE
+struct UndoPin {
+  uint64_t address;
+  const void *data;
+  const Owner *owner;
+  size_t bytes;
+  bool operator==(const UndoPin &) const = default;
+};
+#endif
 struct Storage {
+#ifdef MIXAR_PIN_FIXTURE
+  int files = 1;
+  bool pooled = true;
+  size_t charge = 0;
+  Vector<UndoPin> order;
+#endif
   struct Entry {
     const void *data;
 #ifdef MIXAR_PIN_FIXTURE
@@ -182,6 +197,7 @@ struct MemFile {
   } chunks;
   Storage *shared_storage = nullptr;
   size_t size = 0;
+  void *pages = nullptr;
 };
 inline void BLO_undo_release_live(MemFile *file, Vector<MemFileChunk> &headers)
 {
@@ -305,6 +321,7 @@ struct Object {
   struct Material **mat = nullptr;
   char *matbits = nullptr;
   int totcol = 0, actcol = 0;
+  struct AnimData *adt = nullptr;
   struct SoftBody *soft = nullptr;
   Items<ModifierData> modifiers;
   Items<bConstraint> constraints;
@@ -312,6 +329,7 @@ struct Object {
 };
 #define ID_IS_LINKED(id) ((id)->linked)
 #define ELEM(v, a, b, c) ((v) == a || (v) == b || (v) == c)
+constexpr short BASE_HIDDEN = 256;
 constexpr short BASE_ENABLED_VIEWPORT = 64, BASE_ENABLED_RENDER = 128, BASE_SELECTABLE = 4,
                 BASE_ENABLED_AND_MAYBE_VISIBLE_IN_VIEWPORT = 2,
                 BASE_ENABLED_AND_VISIBLE_IN_DEFAULT_VIEWPORT = 16;
@@ -323,6 +341,7 @@ uint32_t BKE_undo_owner_map_lookup(const UndoOwnerMap *map, uint32_t uid)
   ++lookups;
   return uid == 61823 ? 0 : map->owner;
 }
+inline int BKE_undo_owner_map_size(const UndoOwnerMap *) { return 0; }
 constexpr int BKE_UNDOSYS_TYPE_MEMFILE = 1;
 struct UndoStep {
   const MemFile *file;

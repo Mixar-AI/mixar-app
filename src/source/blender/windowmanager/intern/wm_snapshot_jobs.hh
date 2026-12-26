@@ -274,6 +274,18 @@ static bool outstanding()
   return false;
 }
 
+/* A timer retry is unattended even when a key or click initiated the request. */
+static bool autosave_compatible(wmWindowManager *wm)
+{
+  return !(U.uiflag & USER_GLOBALUNDO) ||
+         (wm->runtime->undo_stack && ED_undosys_autosave_compatible(wm->runtime->undo_stack));
+}
+
+static bool autosave_blocked(wmWindowManager *wm)
+{
+  return save_depth || outstanding() || BLI_time_now_seconds() < waiting_until || busy(wm, false);
+}
+
 static int start(Main *bmain,
                  wmWindowManager *wm,
                  const std::string &staging,

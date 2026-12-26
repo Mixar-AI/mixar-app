@@ -43,6 +43,21 @@ int main()
     assert(!reuse.try_reuse({1, 0, false, ID_SCE}, &owners, 7));
     assert(!reuse.try_reuse({1}, &owners, 8));
   }
+  {
+    owners.single_scene = 7;
+    auto reuse = prepare(1, 2);
+    ID id{32}, other{42};
+    reuse.walk.entries = {{42, &other}, {32, &id}};
+    reuse.walk.offsets.resize(64, UINT32_MAX);
+    reuse.walk.offsets[32] = 0;
+    reuse.narrow(7, 2);
+    assert(reuse.walk.delta.empty());
+    reuse.walk.offsets[32] = 1;
+    reuse.narrow(7, 2);
+    assert(reuse.walk.candidates().size() == 1 && reuse.walk.candidates()[0].id == &id);
+    assert(reuse.walk.untouched == 1);
+    owners.single_scene = 0;
+  }
   moved[8] = 1;
   auto rebound = prepare(0, 2);
   assert(!rebound.ready && !strcmp(rebound.declined, "changed ID address"));
@@ -102,6 +117,15 @@ int main()
     }
   }
   extra.buf = headers[n].data();
+  /* A page anchor cannot stand in for an exhaustive membership index. */
+  MemFile compact = left;
+  compact.pages = &compact;
+  stack.steps[0].file = &compact;
+  for (int from : {0, 2}) {
+    auto probe = prepare(from, 2 - from);
+    assert(!probe.ready && !probe.membership && !strcmp(probe.declined, "paged membership"));
+  }
+  stack.steps[0].file = &left;
   FixtureClock dense;
   undo_tabs::RunIndex<Chunk> dense_left, dense_right;
   assert(dense_left.build(a.data(), n + 1) && dense_right.build(b.data(), n + 1));

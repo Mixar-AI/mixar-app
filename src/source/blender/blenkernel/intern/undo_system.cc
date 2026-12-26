@@ -9,7 +9,12 @@
  */
 
 #include <cstdio>
+#include "BKE_undo_sample.hh"
+#include <cstdlib>
 #include <cstring>
+
+#include "BKE_layer.hh"
+#include "DNA_object_types.h"
 
 #include "CLG_log.h"
 
@@ -825,6 +830,8 @@ eUndoPushReturn BKE_undosys_step_push_with_type(UndoStack *ustack,
   }
   UNDO_NESTED_ASSERT(false);
   undosys_stack_validate(ustack, false);
+  UndoSample::Monitor samples;
+  UndoSample push_sample(UndoSample::Push);
   bool is_not_empty = ustack->step_active != nullptr;
   eUndoPushReturn retval = UNDO_PUSH_RET_FAILURE;
 
@@ -833,8 +840,36 @@ eUndoPushReturn BKE_undosys_step_push_with_type(UndoStack *ustack,
   eRNAOverrideMatchResult report_flags = RNA_OVERRIDE_MATCH_RESULT_INIT;
   {
     Mixar_StallScope scope("undo", "Blender override checks");
-    BKE_lib_override_library_main_operations_create(
-        G_MAIN, false, reinterpret_cast<int *>(&report_flags));
+    Main *main = G_MAIN;
+    const char *serial = std::getenv("MIXAR_UNDO_SERIAL");
+    const char *verify = std::getenv("MIXAR_UNDO_VERIFY");
+    /* Real overrides require a linked reference and every armature object
+     * needs armature data. In a complete local Main both walks are empty.
+     * Local collection sync is unconditional even for clean view layers. */
+    const bool local = main->is_global_main && !main->split_mains &&
+                       !main->is_locked_for_linking && !main->is_read_invalid &&
+                       main->libraries.is_empty() && main->armatures.is_empty() &&
+                       !(serial && STREQ(serial, "1"));
+    const bool check = local && verify && STREQ(verify, "1");
+    if (local) {
+      const bool synced = BKE_main_view_layers_synced_ensure(main);
+      BLI_assert(synced);
+      UNUSED_VARS_NDEBUG(synced);
+    }
+    if (!local || check) {
+      BKE_lib_override_library_main_operations_create(
+          main, false, reinterpret_cast<int *>(&report_flags));
+    }
+    if (check) {
+      bool empty = report_flags == RNA_OVERRIDE_MATCH_RESULT_INIT;
+      ID *id;
+      FOREACH_MAIN_ID_BEGIN (main, id) {
+        empty &= !ID_IS_OVERRIDE_LIBRARY_REAL(id) &&
+                 !(id->id_type() == ID_OB && id_cast<Object *>(id)->type == OB_ARMATURE);
+      }
+      FOREACH_MAIN_ID_END;
+      std::fprintf(stderr, "UNDO_OVERRIDE result=%s\n", empty ? "ok" : "mismatch");
+    }
   }
   if (report_flags & RNA_OVERRIDE_MATCH_RESULT_CREATED) {
     retval |= UNDO_PUSH_RET_OVERRIDE_CHANGED;
@@ -926,8 +961,11 @@ eUndoPushReturn BKE_undosys_step_push_with_type(UndoStack *ustack,
     /* Initialized mode steps already own their tab and author, including
      * the document sentinel. A later push override belongs to the next step. */
     if (!us->mixar_serial) {
+      UndoSample owner_sample(UndoSample::Owners);
+      UndoProfile annotate;
       Mixar_StallScope scope("undo", "Mixar tab annotation");
       BKE_undo_step_tab_annotate(us, C, G_MAIN, ustack->step_active);
+      annotate.mark("tab_annotation");
     }
     /* Resolve the cursor against the OLD document position, including
      * implicit cursors after Undo Whole Document. Publish before disposal so

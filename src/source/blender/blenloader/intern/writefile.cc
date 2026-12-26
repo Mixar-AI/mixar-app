@@ -65,6 +65,9 @@
 #include <climits>
 #include <condition_variable>
 #include <cstdio>
+#include "BKE_undo_sample.hh"
+#include "BKE_undo_inventory.hh"
+#include <optional>
 #include <cstdlib>
 #include <cstring>
 #include <fcntl.h>
@@ -163,6 +166,8 @@
 #include "readfile.hh"
 #include "writefile.hh"
 
+#include "BLI_memarena.hh"
+#include "undo_header_pages.hh"
 #include "write_undo_array.hh"
 #include "write_undo_oracle.hh"
 #include "write_undo_diff.hh"
@@ -616,6 +621,11 @@ static void writedata_do_write(WriteData *wd, const void *mem, const size_t meml
         wd->validation_data.critical_error = true;
         return;
       }
+      if (wd->mem.reference_memfile && wd->mem.reference_memfile->pages &&
+          wd->mem.reference_current_chunk)
+      {
+        UndoHeaderPages::open(wd->mem, wd->mem.reference_current_chunk->id_session_uid);
+      }
       MemFileChunk scratch;
       wd->mem.reference_current_chunk = undo_encode::Probe::reference(*wd, scratch);
       BLO_memfile_chunk_add(&wd->mem, src, n);
@@ -762,6 +772,13 @@ static bool mywrite_end(WriteData *wd)
   }
 
   if (wd->use_memfile) {
+    if (wd->mem.reference_memfile &&
+        (wd->mem.reference_memfile->shared_storage != wd->mem.written_memfile->shared_storage ||
+         std::getenv("MIXAR_UNDO_DIFF")))
+    {
+      UndoHeaderPages::expand(*wd->mem.reference_memfile, &wd->mem);
+      BLO_memfile_expand(wd->mem.written_memfile);
+    }
     undo_encode::diagnose(wd->mem, *wd->sdna);
     if (!undo_encode::stock() && !undo_encode::probing && !undo_encode::checking) {
       undo_encode::share_detached_positions(wd->mem);
@@ -858,6 +875,11 @@ static void mywrite_id_begin(WriteData *wd, ID *id)
         (prev_memchunk != nullptr &&
          (prev_memchunk->id_session_uid == curr_memchunk->id_session_uid)))
     {
+      if (wd->mem.reference_memfile && wd->mem.reference_memfile->pages &&
+          !wd->mem.id_session_uid_mapping.contains(id->session_uid))
+      {
+        UndoHeaderPages::expand(*wd->mem.reference_memfile, &wd->mem);
+      }
       if (MemFileChunk *ref = wd->mem.id_session_uid_mapping.lookup_default(id->session_uid,
                                                                             nullptr))
       {
@@ -903,7 +925,12 @@ static void mywrite_id_end(WriteData *wd, ID * /*id*/)
      * `WriteDataStableAddressIDs::next_id_hint` are kept, to ensure generated address ids are
      * never re-used in another ID (not strictly necessary, but can helps with debugging etc.).
      */
-    wd->stable_address_ids.pointer_map.clear();
+    if (undo_encode::Capture::current && &undo_encode::Capture::current->writer == wd) {
+      wd->stable_address_ids.pointer_map.clear_and_keep_capacity();
+    }
+    else {
+      wd->stable_address_ids.pointer_map.clear();
+    }
   }
 
   wd->validation_data.per_id_addresses_set.clear();
@@ -1028,6 +1055,7 @@ static uint64_t get_next_stable_address_id(WriteData &wd, uint64_t &hint)
   if (wd.use_memfile) {
     undo_encode::TokenRanges::check(wd, hint, wd.mem.current_id_session_uid, stable_id_from_hint);
   }
+  UndoSample sample(UndoSample::Tokens);
   uint64_t stable_id = stable_id_from_hint(hint);
   while (!wd.stable_address_ids.used_ids.add(undo_encode::registry_key(wd, stable_id))) {
     /* Generate a new hint because there is a collision. Collisions are generally expected to be
@@ -1619,6 +1647,8 @@ static void write_id(WriteData *wd, ID *id)
   mywrite_id_end(wd, id);
 }
 
+#include "write_ranges.hh"
+#include "write_undo_object.hh"
 #include "write_undo_parallel.hh"
 #include "write_disk_parallel.hh"
 
@@ -1990,9 +2020,23 @@ static Vector<ID *> gather_local_ids_to_write(Main *bmain,
                                               const bool is_undo,
                                               WriteData *snapshot,
                                               WriteData *disk,
-                                              bool &has_override)
+                                              bool &has_override,
+                                              const bool large)
 {
+  UndoSample sample(UndoSample::Inventory);
   Vector<ID *> local_ids_to_write;
+  if (large && is_undo && !undo_encode::stock() && !snapshot && !disk && !bmain->libraries.first() &&
+      undo_inventory(bmain, local_ids_to_write))
+  {
+    int64_t count = 0;
+    for (ID *id : local_ids_to_write) {
+      if (id->id_type() != ID_LI && !ID_IS_LINKED(id)) {
+        local_ids_to_write[count++] = id;
+      }
+    }
+    local_ids_to_write.resize(count);
+    return local_ids_to_write;
+  }
   /* Use the ordinary name repair only for malformed local files. Renaming
    * can reorder list bases, so finish gathering before invoking it. */
   const bool check_names = snapshot && !bmain->libraries.first();
@@ -2104,6 +2148,7 @@ static bool write_file_handle(Main *mainvar,
   phases.mark("sdna");
 
   BKE_main_view_layers_synced_ensure(mainvar);
+  timings.mark("writer_layers");
   phases.mark("view_layers");
 
   SnapshotState state;
@@ -2133,8 +2178,11 @@ static bool write_file_handle(Main *mainvar,
                                       is_undo,
                                       snapshot ? wd : nullptr,
                                       (ww && !ww->is_snapshot) ? wd : nullptr,
-                                      has_override);
+                                      has_override,
+                                      (compare && compare->pages) ||
+                                      wd->mem.id_session_uid_mapping.size() >= write_ranges::minimum_file);
   const Vector<ID *> &local_ids_to_write = gathered ? *probe->ids : local;
+  timings.mark("writer_inventory");
   phases.mark("gather_and_stable_ids");
 
   write_blend_file_header(wd);
@@ -2180,6 +2228,15 @@ static bool write_file_handle(Main *mainvar,
   undo_encode::TokenRanges ranges(*wd, is_undo && !undo_encode::stock() &&
       !undo_encode::probing && wd->stable_address_ids.used_ids.is_empty() &&
       local_ids_to_write.size() >= write_ranges::minimum_file);
+  std::optional<undo_encode::OrderedPins> ordered_pins;
+  if (is_undo && !undo_encode::stock() && BLI_thread_is_main() &&
+      local_ids_to_write.size() >= write_ranges::minimum_file)
+  {
+    const char *mode = std::getenv("MIXAR_UNDO_ORDERED_PINS");
+    if (!(mode && STREQ(mode, "0"))) {
+      ordered_pins.emplace(*current, compare, U.undomemory != 0);
+    }
+  }
   phases.mark("overrides");
   if (is_undo) {
     undo_encode::local_ids(*wd, local_ids_to_write);
@@ -2218,6 +2275,10 @@ static bool write_file_handle(Main *mainvar,
     ww->state = nullptr;
   }
 
+  if (ordered_pins) {
+    ordered_pins->finish();
+  }
+  timings.mark("writer_suffix");
   return mywrite_end(wd);
 }
 
@@ -2619,12 +2680,13 @@ void BLO_undo_release_live(MemFile *file, Vector<MemFileChunk> &headers)
 bool BLO_write_file_mem(Main *mainvar, MemFile *compare, MemFile *current, const int write_flags)
 {
   if (undo_encode::write_checked(mainvar, compare, current, write_flags)) {
-    /* Pin registries are private to this step. Array payloads already have
-     * Blender's proportional charge in the serial and parallel writers. */
+    /* Charge the full logical registry even on sharing. Pruning any
+     * predecessor must leave the surviving table fully accounted for. */
     current->size += sizeof(MemFileUndoData);
     if (const MemFileSharedStorage *pins = current->shared_storage) {
       current->size += sizeof(*pins) + pins->sharing_info_by_address_id.size_in_bytes() +
-                       pins->size_by_address_id.size_in_bytes();
+                       pins->size_by_address_id.size_in_bytes() +
+                       sizeof(UndoPin) * size_t(pins->order.capacity());
     }
     return true;
   }
@@ -2884,6 +2946,10 @@ void BlendWriter::write_shared(const void *data,
   if (this->is_undo() && !undo_encode::borrowed_pin(*this->wd, address_id)) {
     MemFile &memfile = *this->wd->mem.written_memfile;
     if (sharing_info != nullptr) {
+      const undo_encode::Pin pin{address_id, data, sharing_info, approximate_size_in_bytes};
+      if (undo_encode::OrderedPins::accept(memfile, &pin, 1)) {
+        return;
+      }
       if (memfile.shared_storage == nullptr) {
         memfile.shared_storage = MEM_new<MemFileSharedStorage>(__func__);
       }
@@ -2891,9 +2957,12 @@ void BlendWriter::write_shared(const void *data,
       {
         memfile.shared_storage->size_by_address_id.add(address_id, approximate_size_in_bytes);
         /* The undo-step takes (shared) ownership of the data, which also makes it immutable. */
+        undo_encode::OrderedPins::remember(memfile, pin);
         sharing_info->add_user();
         /* This size is an estimate, but good enough to count data with many users less. */
-        memfile.size += approximate_size_in_bytes / sharing_info->strong_users();
+        const size_t charge = approximate_size_in_bytes / sharing_info->strong_users();
+        memfile.size += charge;
+        memfile.shared_storage->charge += charge;
         return;
       }
     }

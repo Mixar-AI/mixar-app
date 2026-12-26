@@ -1,0 +1,470 @@
+/* SPDX-FileCopyrightText: 2006 Blender Authors
+ *
+ * SPDX-License-Identifier: GPL-2.0-or-later */
+
+/** \file
+ * \ingroup bli
+ */
+
+#include <algorithm>
+#include <cerrno>
+#include <cstdio> /* For `printf`. */
+#include <cstdlib>
+#include <deque>
+
+#include "MEM_guardedalloc.h"
+
+#include "BLI_listbase.hh"
+#include "BLI_simd.hh"
+#include "BLI_threads.hh"
+#include "BLI_time.hh"
+#include "BLI_utildefines.hh"
+
+/* for checking system threads - BLI_system_thread_count */
+#ifdef WIN32
+#  include <sys/timeb.h>
+#  include <windows.h>
+#elif defined(__APPLE__)
+#  include <sys/sysctl.h>
+#  include <sys/types.h>
+#else
+#  ifdef __linux__
+#    include "../../../../intern/mixar_cpu_limit.hh"
+#  endif
+#  include <sys/time.h>
+#  include <unistd.h>
+#endif
+
+#ifdef WITH_TBB
+#  include <tbb/spin_mutex.h>
+#endif
+
+#include "atomic_ops.h"
+
+namespace blender {
+
+/**
+ * Basic Thread Control API
+ * ========================
+ *
+ * Many thread cases have an X amount of jobs, and only an Y amount of
+ * threads are useful (typically amount of CPU's)
+ *
+ * This code can be used to start a maximum amount of 'thread slots', which
+ * then can be filled in a loop with an idle timer.
+ *
+ * A sample loop can look like this (pseudo c);
+ *
+ * \code{.c}
+ *
+ *   ListBaseT<ThreadSlot> lb;
+ *   int max_threads = 2;
+ *   int cont = 1;
+ *
+ *   BLI_threadpool_init(&lb, do_something_func, max_threads);
+ *
+ *   while (cont) {
+ *     if (BLI_available_threads(&lb) && !(escape loop event)) {
+ *       // get new job (data pointer)
+ *       // tag job 'processed
+ *       BLI_threadpool_insert(&lb, job);
+ *     }
+ *     else BLI_time_sleep_ms(50);
+ *
+ *     // Find if a job is ready, this the do_something_func() should write in job somewhere.
+ *     cont = 0;
+ *     for (go over all jobs)
+ *       if (job is ready) {
+ *         if (job was not removed) {
+ *           BLI_threadpool_remove(&lb, job);
+ *         }
+ *       }
+ *       else cont = 1;
+ *     }
+ *     // Conditions to exit loop.
+ *     if (if escape loop event) {
+ *       if (BLI_available_threadslots(&lb) == max_threads) {
+ *         break;
+ *       }
+ *     }
+ *   }
+ *
+ *   BLI_threadpool_end(&lb);
+ *
+ * \endcode
+ */
+static pthread_mutex_t _image_lock = PTHREAD_MUTEX_INITIALIZER;
+static pthread_mutex_t _image_draw_lock = PTHREAD_MUTEX_INITIALIZER;
+static pthread_mutex_t _viewer_lock = PTHREAD_MUTEX_INITIALIZER;
+static pthread_mutex_t _custom1_lock = PTHREAD_MUTEX_INITIALIZER;
+static pthread_mutex_t _nodes_lock = PTHREAD_MUTEX_INITIALIZER;
+static pthread_mutex_t _movieclip_lock = PTHREAD_MUTEX_INITIALIZER;
+static pthread_mutex_t _fftw_lock = PTHREAD_MUTEX_INITIALIZER;
+static pthread_mutex_t _view3d_lock = PTHREAD_MUTEX_INITIALIZER;
+static pthread_t mainid;
+static uint thread_levels = 0; /* threads can be invoked inside threads */
+static int threads_override_num = 0;
+
+/* just a max for security reasons */
+#define RE_MAX_THREAD BLENDER_MAX_THREADS
+
+struct ThreadSlot {
+  ThreadSlot *next, *prev;
+  void *(*do_thread)(void *);
+  void *callerdata;
+  pthread_t pthread;
+  int avail;
+};
+
+void BLI_threadapi_init()
+{
+  mainid = pthread_self();
+}
+
+void BLI_threadapi_exit() {}
+
+void BLI_threadpool_init(ListBaseT<ThreadSlot> *threadbase, void *(*do_thread)(void *), int tot)
+{
+  int a;
+
+  if (threadbase != nullptr && tot > 0) {
+    threadbase->clear_no_delete();
+
+    if (tot > RE_MAX_THREAD) {
+      tot = RE_MAX_THREAD;
+    }
+    else if (tot < 1) {
+      tot = 1;
+    }
+
+    for (a = 0; a < tot; a++) {
+      ThreadSlot *tslot = MEM_new_zeroed<ThreadSlot>("threadslot");
+      BLI_addtail(threadbase, tslot);
+      tslot->do_thread = do_thread;
+      tslot->avail = 1;
+    }
+  }
+
+  atomic_fetch_and_add_u(&thread_levels, 1);
+}
+
+int BLI_available_threads(ListBaseT<ThreadSlot> *threadbase)
+{
+  int counter = 0;
+
+  for (ThreadSlot &tslot : *threadbase) {
+    if (tslot.avail) {
+      counter++;
+    }
+  }
+
+  return counter;
+}
+
+int BLI_threadpool_available_thread_index(ListBaseT<ThreadSlot> *threadbase)
+{
+  int counter = 0;
+
+  for (ThreadSlot &tslot : *threadbase) {
+    if (tslot.avail) {
+      return counter;
+    }
+    ++counter;
+  }
+
+  return 0;
+}
+
+static void *tslot_thread_start(void *tslot_p)
+{
+  /* Match the denormal handling of the task scheduler threads, see #BLI_task_scheduler_init. */
+  SIMD_SET_FLUSH_TO_ZERO;
+
+  ThreadSlot *tslot = static_cast<ThreadSlot *>(tslot_p);
+  return tslot->do_thread(tslot->callerdata);
+}
+
+int BLI_thread_is_main()
+{
+  return pthread_equal(pthread_self(), mainid);
+}
+
+void BLI_threadpool_insert(ListBaseT<ThreadSlot> *threadbase, void *callerdata)
+{
+  for (ThreadSlot &tslot : *threadbase) {
+    if (tslot.avail) {
+      tslot.avail = 0;
+      tslot.callerdata = callerdata;
+      pthread_create(&tslot.pthread, nullptr, tslot_thread_start, &tslot);
+      return;
+    }
+  }
+  printf("ERROR: could not insert thread slot\n");
+}
+
+void BLI_threadpool_remove(ListBaseT<ThreadSlot> *threadbase, void *callerdata)
+{
+  for (ThreadSlot &tslot : *threadbase) {
+    if (tslot.callerdata == callerdata) {
+      pthread_join(tslot.pthread, nullptr);
+      tslot.callerdata = nullptr;
+      tslot.avail = 1;
+    }
+  }
+}
+
+void BLI_threadpool_remove_index(ListBaseT<ThreadSlot> *threadbase, int index)
+{
+  int counter = 0;
+
+  for (ThreadSlot &tslot : *threadbase) {
+    if (counter == index && tslot.avail == 0) {
+      pthread_join(tslot.pthread, nullptr);
+      tslot.callerdata = nullptr;
+      tslot.avail = 1;
+      break;
+    }
+    ++counter;
+  }
+}
+
+void BLI_threadpool_clear(ListBaseT<ThreadSlot> *threadbase)
+{
+  for (ThreadSlot &tslot : *threadbase) {
+    if (tslot.avail == 0) {
+      pthread_join(tslot.pthread, nullptr);
+      tslot.callerdata = nullptr;
+      tslot.avail = 1;
+    }
+  }
+}
+
+void BLI_threadpool_end(ListBaseT<ThreadSlot> *threadbase)
+{
+
+  /* Only needed if there's actually some stuff to end
+   * this way we don't end up decrementing thread_levels on an empty `threadbase`. */
+  if (threadbase == nullptr || threadbase->is_empty()) {
+    return;
+  }
+
+  for (ThreadSlot &tslot : *threadbase) {
+    if (tslot.avail == 0) {
+      pthread_join(tslot.pthread, nullptr);
+    }
+  }
+  threadbase->free_no_destruct();
+}
+
+/* System Information */
+
+int BLI_system_thread_count()
+{
+  static int t = -1;
+
+  if (threads_override_num != 0) {
+    return threads_override_num;
+  }
+  if (t != -1) [[likely]] {
+    return t;
+  }
+
+  {
+#ifdef WIN32
+    SYSTEM_INFO info;
+    GetSystemInfo(&info);
+    t = int(info.dwNumberOfProcessors);
+#else
+#  ifdef __APPLE__
+    int mib[2];
+    size_t len;
+
+    mib[0] = CTL_HW;
+    mib[1] = HW_NCPU;
+    len = sizeof(t);
+    sysctl(mib, 2, &t, &len, nullptr, 0);
+#  else
+#    ifdef __linux__
+    t = mixar_cpu::system_limit();
+#    else
+    t = int(sysconf(_SC_NPROCESSORS_ONLN));
+#    endif
+#  endif
+#endif
+  }
+
+  CLAMP(t, 1, RE_MAX_THREAD);
+
+  return t;
+}
+
+void BLI_system_num_threads_override_set(int num)
+{
+  threads_override_num = num;
+}
+
+int BLI_system_num_threads_override_get()
+{
+  return threads_override_num;
+}
+
+/* Global Mutex Locks */
+
+static ThreadMutex *global_mutex_from_type(const int type)
+{
+  switch (type) {
+    case LOCK_IMAGE:
+      return &_image_lock;
+    case LOCK_DRAW_IMAGE:
+      return &_image_draw_lock;
+    case LOCK_VIEWER:
+      return &_viewer_lock;
+    case LOCK_CUSTOM1:
+      return &_custom1_lock;
+    case LOCK_NODES:
+      return &_nodes_lock;
+    case LOCK_MOVIECLIP:
+      return &_movieclip_lock;
+    case LOCK_FFTW:
+      return &_fftw_lock;
+    case LOCK_VIEW3D:
+      return &_view3d_lock;
+    default:
+      BLI_assert_unreachable();
+      return nullptr;
+  }
+}
+
+void BLI_thread_lock(int type)
+{
+  pthread_mutex_lock(global_mutex_from_type(type));
+}
+
+void BLI_thread_unlock(int type)
+{
+  pthread_mutex_unlock(global_mutex_from_type(type));
+}
+
+/* Mutex Locks */
+
+void BLI_mutex_init(ThreadMutex *mutex)
+{
+  pthread_mutex_init(mutex, nullptr);
+}
+
+void BLI_mutex_lock(ThreadMutex *mutex)
+{
+  pthread_mutex_lock(mutex);
+}
+
+void BLI_mutex_unlock(ThreadMutex *mutex)
+{
+  pthread_mutex_unlock(mutex);
+}
+
+bool BLI_mutex_trylock(ThreadMutex *mutex)
+{
+  return (pthread_mutex_trylock(mutex) == 0);
+}
+
+void BLI_mutex_end(ThreadMutex *mutex)
+{
+  pthread_mutex_destroy(mutex);
+}
+
+ThreadMutex *BLI_mutex_alloc()
+{
+  ThreadMutex *mutex = MEM_new_zeroed<ThreadMutex>("ThreadMutex");
+  BLI_mutex_init(mutex);
+  return mutex;
+}
+
+void BLI_mutex_free(ThreadMutex *mutex)
+{
+  BLI_mutex_end(mutex);
+  MEM_delete(mutex);
+}
+
+/* Spin Locks */
+
+#ifdef WITH_TBB
+static tbb::spin_mutex *tbb_spin_mutex_cast(SpinLock *spin)
+{
+  static_assert(sizeof(SpinLock) >= sizeof(tbb::spin_mutex),
+                "SpinLock must match tbb::spin_mutex");
+  static_assert(alignof(SpinLock) % alignof(tbb::spin_mutex) == 0,
+                "SpinLock must be aligned same as tbb::spin_mutex");
+  return reinterpret_cast<tbb::spin_mutex *>(spin);
+}
+#endif
+
+void BLI_spin_init(SpinLock *spin)
+{
+#ifdef WITH_TBB
+  tbb::spin_mutex *spin_mutex = tbb_spin_mutex_cast(spin);
+  new (spin_mutex) tbb::spin_mutex();
+#elif defined(__APPLE__)
+  BLI_mutex_init(spin);
+#elif defined(_MSC_VER)
+  *spin = 0;
+#else
+  pthread_spin_init(spin, 0);
+#endif
+}
+
+void BLI_spin_lock(SpinLock *spin)
+{
+#ifdef WITH_TBB
+  tbb::spin_mutex *spin_mutex = tbb_spin_mutex_cast(spin);
+  spin_mutex->lock();
+#elif defined(__APPLE__)
+  BLI_mutex_lock(spin);
+#elif defined(_MSC_VER)
+#  if defined(_M_ARM64)
+  // InterlockedExchangeAcquire takes a long arg on MSVC ARM64
+  static_assert(sizeof(long) == sizeof(SpinLock));
+  while (InterlockedExchangeAcquire((volatile long *)spin, 1)) {
+#  else
+  while (InterlockedExchangeAcquire(spin, 1)) {
+#  endif
+    while (*spin) {
+      /* Spin-lock hint for processors with hyper-threading. */
+      YieldProcessor();
+    }
+  }
+#else
+  pthread_spin_lock(spin);
+#endif
+}
+
+void BLI_spin_unlock(SpinLock *spin)
+{
+#ifdef WITH_TBB
+  tbb::spin_mutex *spin_mutex = tbb_spin_mutex_cast(spin);
+  spin_mutex->unlock();
+#elif defined(__APPLE__)
+  BLI_mutex_unlock(spin);
+#elif defined(_MSC_VER)
+  _ReadWriteBarrier();
+  *spin = 0;
+#else
+  pthread_spin_unlock(spin);
+#endif
+}
+
+void BLI_spin_end(SpinLock *spin)
+{
+#ifdef WITH_TBB
+  tbb::spin_mutex *spin_mutex = tbb_spin_mutex_cast(spin);
+  spin_mutex->~spin_mutex();
+#elif defined(__APPLE__)
+  BLI_mutex_end(spin);
+#elif defined(_MSC_VER)
+  /* Nothing to do, spin is a simple integer type. */
+  UNUSED_VARS(spin);
+#else
+  pthread_spin_destroy(spin);
+#endif
+}
+
+#include "threads_mutex.inc"

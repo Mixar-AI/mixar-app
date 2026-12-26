@@ -51,7 +51,7 @@ def options(argv):
                    help="viewport backend; the app's own default when omitted")
     for key in ("objects", "polygons", "materials", "packed-mb"):
         p.add_argument("--" + key, type=int)
-    for key in ("two-scenes", "no-parents", "small"):
+    for key in ("two-scenes", "no-parents", "small", "production"):
         p.add_argument("--" + key, action="store_true")
     args = p.parse_args(argv)
     if not args.modes:
@@ -76,7 +76,7 @@ def options(argv):
 
 def fixture_flags(args, quick=True):
     flags = ["--small"] if args.small or (quick and args.quick) else []
-    for key in ("objects", "polygons", "materials", "packed_mb", "two_scenes", "no_parents"):
+    for key in ("objects", "polygons", "materials", "packed_mb", "two_scenes", "no_parents", "production"):
         val = getattr(args, key)
         if val is not None and val is not False:
             flags.append("--" + key.replace("_", "-"))

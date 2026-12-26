@@ -135,6 +135,13 @@ void BKE_undo_tabs_partial_decoded(UndoStep *, bool ok)
 }  // namespace blender
 
 #include "undo_property_stubs.hh"
+namespace blender {
+Base *BKE_view_layer_base_find(ViewLayer *, Object *) { return nullptr; }
+struct DEGBaseChanges {
+  DEGBaseChanges(ID *, ViewLayer *, const Vector<Base *> &, unsigned) {}
+  bool transform_restore = false;
+};
+}
 #include "undo_tabs_transform.hh"
 
 #include "undo_reader_stubs.hh"
@@ -305,6 +312,7 @@ static void property_checks()
 
 int main()
 {
+  stable_row_checks();
   structure_checks();
   assignment_checks();
   ordered_links_checks();

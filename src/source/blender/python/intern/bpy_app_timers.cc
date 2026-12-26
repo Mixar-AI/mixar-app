@@ -15,6 +15,7 @@
 #include <algorithm>
 #include <atomic>
 
+#include "BLI_threads.hh"
 #include "bpy_app_timers.hh"
 #include "bpy_mixar_stall.hh"
 
@@ -230,7 +231,17 @@ static PyObject *bpy_app_timers_is_registered(PyObject * /*self*/, PyObject *fun
 
 PyObject *bpy_mixar_snapshot(PyObject *self, PyObject *args);
 
+#ifdef __linux__
+static PyObject *worker_limit(PyObject *, PyObject *)
+{
+  return PyLong_FromLong(BLI_system_thread_count());
+}
+#endif
+
 static PyMethodDef M_AppTimers_methods[] = {
+#ifdef __linux__
+    {"_mixar_worker_limit", worker_limit, METH_NOARGS, nullptr},
+#endif
     {"_mixar_snapshot", bpy_mixar_snapshot, METH_VARARGS, "Original-ID snapshots for GUI callbacks."},
     {"_mixar_inbox_install", inbox_install, METH_O, nullptr},
     {"_mixar_inbox_remove", inbox_remove, METH_NOARGS, nullptr},

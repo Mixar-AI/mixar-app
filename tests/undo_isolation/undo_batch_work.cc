@@ -155,6 +155,8 @@ struct MemFileChunk {
   const char *buf;
   size_t size;
 };
+struct MemFile;
+void BLO_memfile_expand(MemFile *) {}
 struct MemFile {
   Vector<MemFileChunk> chunks;
 };
@@ -192,6 +194,7 @@ int cancelled;
 void BKE_undo_tabs_batch_cancel() { ++cancelled; }
 void BKE_undo_tabs_batch_restored(ID &) {}
 struct UndoRunReader {
+  auto probe_header(int type);
   ID *const *batch_ids = nullptr;
   size_t batch_size = 0;
   ID *batch_lookup(uint uid) const { return uid < batch_size ? batch_ids[uid] : nullptr; }
@@ -221,6 +224,10 @@ std::optional<BHead> BLO_readfile_read_bhead(int *reader, int)
   const auto *id = reinterpret_cast<const ID *>(c->chunk->buf);
   return BHead{id, 1, int64_t(c->chunk->size), id->lib && !id->flag ? ID_LINK_PLACEHOLDER :
                                                        id->id_type() == ID_SCR ? ID_SCRN : id->id_type()};
+}
+auto UndoRunReader::probe_header(int type)
+{
+  return BLO_readfile_read_bhead(&undo.reader, type);
 }
 using Index = Map<uint32_t, ID *>;
 struct FileData {

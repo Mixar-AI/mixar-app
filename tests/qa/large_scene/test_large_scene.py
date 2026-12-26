@@ -33,6 +33,8 @@ scene = load("make_scene")
 def test_mesh_and_images(tmp_path):
     args = scene.options(["--out", str(tmp_path / "big.blend")])
     assert (args.objects, args.polygons, args.materials) == (30000, 6000000, 800)
+    args = scene.options(["--production", "--out", str(tmp_path / "layers.blend")])
+    assert (args.objects, args.materials, args.production) == (29339, 823, True)
     args = scene.options(["--out", str(tmp_path / "tiny.blend"), "--small", "--objects", "7",
                           "--two-scenes", "--packed-mb", "0"])
     assert args.objects == 7 and args.two_scenes and args.packed_mb == 0
@@ -43,6 +45,18 @@ def test_mesh_and_images(tmp_path):
     chunks = list(scene.noise_chunks(1, random.Random(1)))
     assert len(chunks[0]) == 2**20 + 18
     assert chunks == list(scene.noise_chunks(1, random.Random(1)))
+
+
+def test_production_distribution():
+    from collections import Counter
+
+    counts = Counter(scene.production_block(i) for i in range(29339))
+    assert counts.pop(None) == 5 and len(counts) == 244 and max(counts.values()) == 703
+    depths = []
+    for i in range(29339):
+        parent = scene.production_parent(i)
+        depths.append(0 if parent is None else depths[parent] + 1)
+    assert depths.count(0) == 12 and max(depths) == 5
 
 
 def test_meter(monkeypatch):

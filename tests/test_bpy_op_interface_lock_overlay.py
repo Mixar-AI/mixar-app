@@ -3,9 +3,9 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 
 """Pins `src/source/blender/python/intern/bpy_operator_function.cc`: upstream's
-file plus one hunk fenced by `/* MIXAR-2058 begin */ ... /* MIXAR-2058 end */`.
+file plus a lock guard fenced by `/* MIXAR-2058 begin */ ... /* MIXAR-2058 end */`.
 
-Every `bpy.ops` call updates the view-layer depsgraph before and after the
+An ordinary `bpy.ops` call updates the view-layer depsgraph before and after the
 operator. A render or bake locks the interface, and the main loop then skips
 its own depsgraph update (`wm_event_do_depsgraph`) because the job thread owns
 the data, but timers keep running: a timer calling `bpy.ops` evaluated the
@@ -13,6 +13,7 @@ graph the render thread was tagging and crashed in `deg_graph_flush_updates`
 (mixar-backend#2058). The hunk makes `bpy_op_view_layer_update` skip the update
 while the interface is locked, the same rule the main loop follows."""
 
+import os
 import re
 from pathlib import Path
 
@@ -23,7 +24,7 @@ REL = "source/blender/python/intern/bpy_operator_function.cc"
 OVERLAY = ROOT / "src" / REL
 # A linked worktree (`<checkout>/.worktrees/<name>`) has no submodule checkout of
 # its own; read the main checkout's, as `settings.sh` does.
-UPSTREAM_CANDIDATES = (ROOT / "upstream" / REL, ROOT.parents[1] / "upstream" / REL)
+UPSTREAM_CANDIDATES = (Path(os.environ.get("MIXAR_UPSTREAM_DIR", ROOT / "upstream")) / REL, ROOT / "upstream" / REL, ROOT.parents[1] / "upstream" / REL)
 MIXAR_SPDX = " * SPDX-FileCopyrightText: 2026 Adeveda Enterprises Private Limited\n"
 MARKED = re.compile(r"[ \t]*/\* MIXAR-2058 begin \*/\n.*?[ \t]*/\* MIXAR-2058 end \*/\n\n", re.S)
 GUARD = "  if (CTX_wm_manager(C) && CTX_wm_interface_locked(C)) {\n    return;\n  }\n"
@@ -55,6 +56,8 @@ def test_the_overlay_is_upstream_plus_the_marked_hunk():
     ov = OVERLAY.read_text(encoding="utf-8")
     assert ov.count("/* MIXAR-2058 begin */") == ov.count("/* MIXAR-2058 end */") == 1
     assert MIXAR_SPDX in ov
+    methods = OVERLAY.with_name("bpy_operator_methods.inc").read_text()
+    ov = ov.replace('#include "bpy_operator_methods.inc"\n', methods[methods.index("/* ---"):])
     unpatched = MARKED.sub("", ov.replace(MIXAR_SPDX, "", 1))
     if unpatched != up:
         pytest.fail(

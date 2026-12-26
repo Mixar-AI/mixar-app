@@ -36,7 +36,9 @@ static bool same_reader_output(const MemFileChunk &post,
  * need not equal its live address, but each pair must agree internally. */
 static void compare_restored(UndoTabReuse &reuse, Main *main = nullptr)
 {
-  if (bindings.after.is_empty() || reuse.changed.is_empty()) {
+  if (bindings.after.is_empty() || reuse.changed.is_empty() || reuse.dictionary->pages ||
+      reuse.from->pages || reuse.to->pages)
+  {
     return;
   }
   Cursor previous;

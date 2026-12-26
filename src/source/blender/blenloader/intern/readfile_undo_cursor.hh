@@ -2,6 +2,10 @@
  * SPDX-License-Identifier: GPL-2.0-or-later */
 #pragma once
 
+#include <cstdio>
+#include <cstdlib>
+#include <optional>
+
 namespace blender {
 
 /* A top-level streak of already verified local IDs. The native UID and
@@ -89,6 +93,7 @@ struct UndoRunReader {
 
   static FileReader *create(MemFile *file, int direction)
   {
+    BLO_memfile_expand(file);
     auto *self = MEM_new<UndoRunReader>(__func__);
     self->chunk = file->chunks.first();
     self->undo.memfile = file;
@@ -128,6 +133,39 @@ struct UndoRunReader {
     return int64_t(done);
   }
 
+  /* Only for private lookahead. The current 64-bit writer emits native
+   * headers verbatim. Leave partial and legacy headers to the stream. */
+  std::optional<BHead> probe_header(BHeadType type)
+  {
+    if (direct_headers && sizeof(void *) == 8 && type == BHeadType::LargeBHead8 &&
+        chunk && !pos && chunk->size > sizeof(BHead))
+    {
+      BHead head;
+      memcpy(&head, chunk->buf, sizeof(head));
+      if (!verify_headers) {
+        pos = sizeof(head);
+        return head;
+      }
+      const auto *before = chunk;
+      const auto full = BLO_readfile_read_bhead(&undo.reader, type);
+      if (!full || before != chunk || pos != sizeof(head) ||
+          memcmp(&*full, &head, sizeof(head)))
+      {
+        std::fprintf(stderr, "UNDO_HEADER result=mismatch\n");
+      }
+      return full;
+    }
+    return BLO_readfile_read_bhead(&undo.reader, type);
+  }
+
+  static bool option(const char *name)
+  {
+    const char *value = std::getenv(name);
+    return value && value[0] == '1' && !value[1];
+  }
+  bool direct_headers = !option("MIXAR_UNDO_SERIAL") && !option("MIXAR_UNDO_REFERENCE");
+  bool verify_headers = option("MIXAR_UNDO_VERIFY");
+
   /* Probe the next run without advancing the real cursor. In particular a
    * dirty ID following a kept one must still be readable from its first byte. */
   bool peek(BHeadType type, BHead &head, ID &stored) const
@@ -136,7 +174,7 @@ struct UndoRunReader {
       return false;
     }
     UndoRunReader probe = *this;
-    const auto block = BLO_readfile_read_bhead(&probe.undo.reader, type);
+    const auto block = probe.probe_header(type);
     if (!block || (block->code != ID_OB && block->code != ID_ME) || block->nr != 1 ||
         block->len != int64_t(block->code == ID_OB ? sizeof(Object) : sizeof(Mesh)) ||
         probe.chunk != chunk || chunk->size - probe.pos < size_t(block->len))

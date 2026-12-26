@@ -79,11 +79,13 @@ def test_lifetimes_and_mode_isolation():
     assert "ustack->mixar_reuse_source = nullptr" in sculpt
 
 
-def test_translation_is_verified_before_any_graph_extraction():
+def test_translation_is_verified_before_graph_extraction():
     editor = (ROOT / "editors/undo/memfile_undo.cc").read_text()
     body = editor.split("static void memfile_undosys_step_decode(", 1)[1]
     attempt = body.index("BKE_undo_tabs_try_translation")
     assert attempt < body.index("return;", attempt) < body.index("BKE_scene_undo_depsgraphs_extract")
+    assert "BKE_scene_free_depsgraph_hash" not in body and "BKE_scene_ensure_depsgraph" not in body
+    assert body.count("BKE_scene_undo_depsgraphs_restore") == 2  # success and decode failure
     transform = (BKE / "undo_tabs_transform.hh").read_text()
     transform += (BKE / "undo_tabs_plan.hh").read_text()
     for check in ("BKE_view_layer_is_synced", "DEG_is_fully_evaluated",

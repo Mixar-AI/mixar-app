@@ -339,6 +339,11 @@ static void outliner_clear_newid_from_main(Main *bmain)
 /** \name Main Tree Building API
  * \{ */
 
+#include "mixar_outliner_leaf.inc"
+
+#include "mixar_outliner_finish.inc"
+#include "mixar_outliner_oracle.inc"
+
 void outliner_build_tree(Main *mainvar,
                          WorkSpace *workspace,
                          Scene *scene,
@@ -358,28 +363,90 @@ void outliner_build_tree(Main *mainvar,
     space_outliner->search_flags &= ~SO_SEARCH_RECURSIVE;
   }
 
+  const bool pending_store = space_outliner->runtime->rebind || space_outliner->storeflag &
+                             (SO_TREESTORE_REBUILD | SO_TREESTORE_CLEANUP);
   if (space_outliner->runtime->tree_hash && (space_outliner->storeflag & SO_TREESTORE_REBUILD) &&
       space_outliner->treestore)
   {
-    space_outliner->runtime->index.reset();
     space_outliner->runtime->tree_hash->rebuild_from_treestore(*space_outliner->treestore);
   }
   space_outliner->storeflag &= ~SO_TREESTORE_REBUILD;
 
-  if (region->runtime->do_draw & RGN_DRAW_NO_REBUILD) {
+  bool mismatch = false;
+  auto *prior = space_outliner->runtime->index.get();
+  const bool values = prior && std::exchange(prior->value_redraw, false);
+  const bool keep = (region->runtime->do_draw & RGN_DRAW_NO_REBUILD) && !pending_store;
+  if (values && keep) {
+    if (prior->sort_stable && prior->layer == view_layer && prior->scene == scene->id.session_uid) {
+      outliner_stats::record("value");
+      if (verify_tree(*mainvar, *workspace, *scene, *view_layer, *space_outliner, "VALUE")) {
+        return;
+      }
+      mismatch = true;
+    }
+  }
+  else if (keep) {
     BLI_assert_msg(space_outliner->runtime->tree_display != nullptr,
                    "Skipping rebuild before tree was built properly, a full redraw should be "
                    "triggered instead");
-    return;
+    if (!prior || !space_outliner->runtime->leaves ||
+        verify_tree(*mainvar, *workspace, *scene, *view_layer, *space_outliner, "REDRAW"))
+    {
+      return;
+    }
+    mismatch = true;
   }
 
   /* Enable for benchmarking. Starts a timer, results will be printed on function exit. */
   // SCOPED_TIMER("Outliner Rebuild");
   // SCOPED_TIMER_AVERAGED("Outliner Rebuild");
 
-  OutlinerTreeElementFocus focus;
-  outliner_store_scrolling_position(space_outliner, region, &focus);
+  OutlinerTreeElementFocus focus{};
 
+  outliner_stats::reason = nullptr;
+  bool unchanged = false;
+  const double check_start = BLI_time_now_seconds();
+  const bool rebound = space_outliner->runtime->rebind;
+  const bool accepted = !mismatch &&
+      patch_leaf(*mainvar, *space_outliner, *scene, *view_layer, unchanged, *region, focus);
+  space_outliner->runtime->rebind = false;
+  if (const char *profile = std::getenv("MIXAR_OUTLINER_PROFILE"); profile && STREQ(profile, "1")) {
+    std::fprintf(stderr, "OUTLINER_CHECK %s ms=%.3f\n",
+                 accepted ? (unchanged ? "retain" : "patch") : "decline",
+                 (BLI_time_now_seconds() - check_start) * 1000);
+  }
+  if (accepted) {
+    outliner_stats::record(unchanged ? "retain" : "patch");
+    if (!unchanged) {
+      finish_tree(mainvar, scene, view_layer, space_outliner);
+      /* Custom sort writes the sibling indices. Capture the resulting order. */
+      if (space_outliner->sort_method == SO_SORT_CUSTOM) {
+        auto &rt = *space_outliner->runtime;
+        auto &order = rt.leaves->order;
+        int64_t cursor = 0;
+        LayerCollection *root = view_layer->layer_collections.first();
+        if (!rt.index || !root || !refresh_custom_order(*root, order, cursor) ||
+            cursor != order.size())
+        {
+          rt.leaf_refusal = "order_refresh";
+          outliner_stats::decline(rt.leaf_refusal);
+          rt.leaves.reset();
+        }
+      }
+    }
+    const char *kind = !unchanged ? "PATCH" : rebound ? "REBIND" : "UNCHANGED";
+    if (verify_tree(*mainvar, *workspace, *scene, *view_layer, *space_outliner, kind)) {
+      outliner_restore_scrolling_position(space_outliner, region, &focus);
+      return;
+    }
+    mismatch = true;
+  }
+  if (!focus.tselem) {
+    outliner_store_scrolling_position(space_outliner, region, &focus);
+  }
+  outliner_stats::record("full", mismatch ? "verify" : outliner_stats::reason);
+  outliner_stats::reason = nullptr;
+  auto storage = std::move(space_outliner->runtime->leaves);
   {
     Mixar_StallScope scope("outliner", "free");
     outliner_cleanup_tree(space_outliner);
@@ -397,44 +464,10 @@ void outliner_build_tree(Main *mainvar,
     space_outliner->runtime->tree = ListBaseT<TreeElement>{
         space_outliner->runtime->tree_display->build_tree(source_data)};
   }
-  {
-    Mixar_StallScope scope("outliner", "sort");
-
-    switch (space_outliner->sort_method) {
-      case SO_SORT_ALPHA:
-        outliner_sort(&space_outliner->runtime->tree);
-        break;
-
-      case SO_SORT_CUSTOM:
-        outliner_sort_custom(mainvar, scene, &space_outliner->runtime->tree);
-        break;
-
-      case SO_SORT_NONE:
-        break;
-
-      default:
-        BLI_assert_unreachable();
-        break;
-    }
-  }
-  outliner_filter_tree(*mainvar, space_outliner, scene, view_layer);
-  /* Other layers can supply independent directdata bases for the same UID. */
-  if (space_outliner->outlinevis == SO_VIEW_LAYER &&
-      (space_outliner->filter & SO_FILTER_NO_VIEW_LAYERS) && !space_outliner->search_string[0] &&
-      !outliner_requires_rebuild_on_select_or_active_change(space_outliner))
-  {
-    Mixar_StallScope scope("outliner", "index");
-    auto &index = space_outliner->runtime->index;
-    index = std::make_unique<MixarTree>();
-    mixar_index_objects(*index, space_outliner->runtime->tree);
-    index->scene = scene->id.session_uid;
-    index->layer = view_layer;
-    if (!index->simple) {
-      index.reset();
-    }
-  }
+  finish_tree(mainvar, scene, view_layer, space_outliner);
+  remember_leaves(*space_outliner, *scene, *view_layer, std::move(storage));
+  space_outliner->runtime->leaf_refusal = outliner_stats::reason ? outliner_stats::reason : "invalidated";
   outliner_restore_scrolling_position(space_outliner, region, &focus);
-
   /* `ID.newid` pointer is abused when building tree, DO NOT call #BKE_main_id_newptr_and_tag_clear
    * as this expects valid IDs in this pointer, not random unknown data. */
   if (mixar_uses_newid(*space_outliner)) {

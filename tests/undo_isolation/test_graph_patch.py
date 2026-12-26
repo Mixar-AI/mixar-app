@@ -211,6 +211,15 @@ def test_walk_rejects_equal_but_rebuilt_history():
         for direction in walk["HISTORY"]:
             record(direction + "_" + name, ok)
     validate(lines, opt)
+    # A reader event must not excuse loss of the retained graph.
+    rebuilt = lines.copy()
+    pos = rebuilt.index("PATCH_CASE undo_add") + 1
+    rebuilt[pos] = full.replace("property_links", "baseline")
+    with pytest.raises(AssertionError):
+        validate(rebuilt, opt)
+    rebuilt.insert(pos, "UNDO_PROFILE reader_inclusive ms=1")
+    with pytest.raises(AssertionError):
+        validate(rebuilt, opt)
     for change in ("seeded=0 limit=verify", "seeded=1 limit=initial"):
         with pytest.raises(AssertionError):
             validate([line.replace("seeded=1 limit=verify", change) for line in lines], opt)

@@ -10,10 +10,13 @@
 
 #include <atomic>
 #include <cstdint>
+#include <memory>
 
 #include "intern/eval/deg_eval.h"
 
+#include "BLI_enumerable_thread_specific.hh"
 #include "BLI_function_ref.hh"
+#include "BLI_set.hh"
 #include "BLI_gsqueue.hh"
 #include "BLI_task_c.hh"
 #include "BLI_time.hh"
@@ -75,6 +78,8 @@ struct DepsgraphEvalState {
   bool need_update_pending_parents = true;
   /* MIXAR sparse evaluation begin */
   std::atomic<bool> need_single_thread_pass{false};
+  using EvaluatedIDs = threading::EnumerableThreadSpecific<Set<IDNode *>>;
+  std::unique_ptr<EvaluatedIDs> evaluated_ids;
   /* MIXAR sparse evaluation end */
 };
 
@@ -84,6 +89,9 @@ void evaluate_node(const DepsgraphEvalState *state, OperationNode *operation_nod
 
   /* Sanity checks. */
   BLI_assert_msg(!operation_node->is_noop(), "NOOP nodes should not actually be scheduled");
+  if (state->evaluated_ids) {
+    state->evaluated_ids->local().add(operation_node->owner->owner);
+  }
   /* Perform operation. */
   if (state->do_stats) {
     const double start_time = BLI_time_now_seconds();
@@ -412,6 +420,9 @@ void deg_evaluate_on_refresh(Depsgraph *graph)
   /* Set up evaluation state. */
   DepsgraphEvalState state;
   state.graph = graph;
+  if (sparse::enabled("MIXAR_DEG_EVAL_TRACE")) {
+    state.evaluated_ids = std::make_unique<DepsgraphEvalState::EvaluatedIDs>();
+  }
   state.do_stats = graph->debug.do_time_debug();
 
   /* Prepare all nodes for evaluation. */

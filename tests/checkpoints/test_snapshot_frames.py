@@ -30,6 +30,7 @@ def test_promote_mid_frame_release_in_order_and_cancel(tmp_path, cores):
     if sys.platform == "win32" or not compiler:
         pytest.skip("requires standalone c++")
     body = (D / "snapshot_frames.hh").read_text().replace("std::thread::hardware_concurrency()", f"{cores}u")
+    body = body.replace("BLI_system_thread_count()", str(cores))
     code = r'''
 #include <algorithm>
 #include <atomic>

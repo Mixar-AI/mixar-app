@@ -154,7 +154,11 @@ class SnapshotFrames {
     if (frames.empty() || frames.size() > (INT_MAX - 17) / 8 || cancel.load()) {
       return false;
     }
+#ifdef __linux__
+    const size_t cores = size_t(BLI_system_thread_count());
+#else
     const size_t cores = std::max(1u, std::thread::hardware_concurrency());
+#endif
     bool urgent = waiting.load();
     expand(urgent ? cores : std::min<size_t>(cores, 2));
     if (threads.empty()) {

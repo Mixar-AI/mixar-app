@@ -399,6 +399,19 @@ void parallel_release()
 
 #include "sparse_layer_test.hh"
 
+void trace_owners()
+{
+  Graph x(6, 2);
+  x.state.evaluated_ids = std::make_unique<DepsgraphEvalState::EvaluatedIDs>();
+  // The second worker already saw one owner. Count it only once.
+  x.state.evaluated_ids->back().add(&x.ids[0]);
+  x.tag(0);
+  x.tag(1);
+  x.tag(2);
+  x.update();
+  assert(x.trace.size() == 3);
+}
+
 void benchmark()
 {
   constexpr int count = 240000;
@@ -444,6 +457,7 @@ void benchmark()
 
 int main()
 {
+  trace_owners();
   empty_patch(false);
   empty_patch(true);
   edge_cases();

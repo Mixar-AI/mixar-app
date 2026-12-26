@@ -5,10 +5,21 @@ from pathlib import Path
 p=Path(__file__).resolve().parents[2]
 s=(p/'tests/checkpoints/snapshot_parallel.cc').read_text().split('void mywrite(')[0]
 w=(p/'src/source/blender/blenloader/intern/writefile.cc').read_text()
-s=s.replace('struct WriteData {', 'struct MemFileChunk {};\nstruct WriteData {', 1)
-s=s.replace('int sdna=0;', '''bool use_memfile=false; struct { MemFileChunk *reference_current_chunk=nullptr; struct File {size_t size=0;} *written_memfile=nullptr; } mem;
+s=s.replace('struct WriteData {', '''
+struct MemFileChunk {unsigned id_session_uid=0;};
+struct MemFile {size_t size=0; struct UndoHeaderPages *pages=nullptr;};
+struct MemFileWriteData {
+  MemFileChunk *reference_current_chunk=nullptr;
+  MemFile *reference_memfile=nullptr, *written_memfile=nullptr;
+};
+struct UndoHeaderPages {
+  static void open(MemFileWriteData &, unsigned) {assert(false && "no reference file");}
+};
+struct WriteData {
+  bool use_memfile=false;
+  MemFileWriteData mem;
   struct {unsigned char* buf=nullptr; size_t used_len=0,max_size=2097152,chunk_size=1048576;} buffer;
-  int sdna=0;''').replace('bool use_buf=true,','bool compressing=false; const Info* frame_owner=nullptr; bool use_buf=true,')
+''', 1).replace('bool use_buf=true,','bool compressing=false; const Info* frame_owner=nullptr; bool use_buf=true,')
 s+='''
 #include <climits>
 #define BLI_assert_msg(...) ((void)0)

@@ -41,7 +41,7 @@ struct BHead {
   const void *old;
   int64_t len, nr;
 };
-enum class BHeadType { Large };
+enum class BHeadType { LargeBHead8 };
 struct MemFileChunk {
   void *next;
   const char *buf;
@@ -49,6 +49,8 @@ struct MemFileChunk {
   bool is_identical, is_identical_future;
   uint32_t id_session_uid;
 };
+struct MemFile;
+void BLO_memfile_expand(MemFile *) {}
 struct MemFile {
   struct {
     MemFileChunk *head;
@@ -77,8 +79,10 @@ template<class T> void MEM_delete(T *p)
 {
   delete p;
 }
+int reads = 0;
 std::optional<BHead> BLO_readfile_read_bhead(FileReader *file, BHeadType)
 {
+  ++reads;
   BHead h;
   if (file->read(file, &h, sizeof(h)) != sizeof(h))
     return {};
@@ -138,8 +142,15 @@ int main()
     auto start = std::chrono::steady_clock::now();
     BHead block;
     ID stored;
+    cursor->direct_headers = true;
+    cursor->verify_headers = false;
+    reads = 0;
+    assert(cursor->peek(BHeadType::LargeBHead8, block, stored) && !reads);
+    cursor->verify_headers = true;
+    assert(cursor->peek(BHeadType::LargeBHead8, block, stored) && reads == 1);
+    cursor->verify_headers = false;
     int visits = 0;
-    while (cursor->peek(BHeadType::Large, block, stored)) {
+    while (cursor->peek(BHeadType::LargeBHead8, block, stored)) {
       const int i = visits++;
       assert(stored.session_uid == uint32_t(i + 1));
       assert(block.old == &data[i].ob);
@@ -172,7 +183,7 @@ int main()
   auto *file = UndoRunReader::create(&mem, STEP_REDO);
   BHead h;
   ID stored;
-  assert(!UndoRunReader::get(file)->peek(BHeadType::Large, h, stored) && !file->offset);
+  assert(!UndoRunReader::get(file)->peek(BHeadType::LargeBHead8, h, stored) && !file->offset);
   char bytes[7];
   assert(file->read(file, bytes, 7) == 7 && !memcmp(bytes, "abcdefg", 7));
   assert(!UndoRunReader::get(file)->undo.memchunk_identical);

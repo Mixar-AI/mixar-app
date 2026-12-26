@@ -17,6 +17,7 @@ struct DEGBaseChanges {
   ViewLayer *layer;
   Span<Base *> bases;
   unsigned int flags;
+  bool transform_restore = false;
   DEGBaseChanges(ID *scene, ViewLayer *layer, Span<Base *> bases, unsigned int flags);
   ~DEGBaseChanges();
   DEGBaseChanges(const DEGBaseChanges &) = delete;

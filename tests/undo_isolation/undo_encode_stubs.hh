@@ -79,6 +79,7 @@ template<typename K, typename V> struct Map : std::unordered_map<K, V> {
     K key;
     V value;
   };
+  auto values() const { return std::views::values(*this); }
   auto items() const
   {
     std::vector<Pair> values;
@@ -155,12 +156,29 @@ struct ImplicitSharingInfo {
     assert(BLI_thread_is_main());
     ++users;
   }
+  void remove_user_and_delete_if_last() const
+  {
+    assert(users > 1);
+    --users;
+  }
   int strong_users() const
   {
     return users;
   }
 };
+struct UndoPin {
+  uint64_t address;
+  const void *data;
+  const ImplicitSharingInfo *owner;
+  size_t bytes;
+  bool operator==(const UndoPin &) const = default;
+};
+
 struct MemFileSharedStorage {
+  size_t charge = 0;
+  bool pooled = false;
+  Vector<UndoPin> order;
+  int files = 1;
   struct Entry {
     const ImplicitSharingInfo *sharing_info;
     const void *data;
@@ -189,6 +207,7 @@ struct List {
   {
     return head;
   }
+  MemFileChunk *last() const { return tail; }
   void clear_no_delete()
   {
     head = tail = nullptr;
@@ -234,20 +253,29 @@ void BLI_remlink(List *list, MemFileChunk *c)
   if (a) { a->next = b; } else { list->head = b; }
   if (b) { b->prev = a; } else { list->tail = a; }
 }
+template<typename T> T *BLI_memarena_alloc(void *) { return new T; }
 struct MemFile {
+  void *probe_arena = nullptr;
   List chunks;
+  struct UndoHeaderPages *pages = nullptr;
   size_t size = 0;
   MemFileSharedStorage *shared_storage = nullptr;
 };
 void BLO_memfile_begin_probe(MemFile *) {}
 void BLO_memfile_profile_step(const MemFile &) {}
+void free_pages(MemFile &file);
 void BLO_memfile_free(MemFile *file)
 {
+  free_pages(*file);
   if (file->shared_storage) {
-    for (auto item : file->shared_storage->sharing_info_by_address_id.items()) {
-      --item.value.sharing_info->users;
+    if (!file->shared_storage->pooled || file->shared_storage->files == 1) {
+      for (auto item : file->shared_storage->sharing_info_by_address_id.items()) {
+        --item.value.sharing_info->users;
+      }
     }
-    delete file->shared_storage;
+    if (--file->shared_storage->files == 0) {
+      delete file->shared_storage;
+    }
   }
   while (auto *c = file->chunks.head) {
     file->chunks.head = static_cast<MemFileChunk *>(c->next);
@@ -258,7 +286,7 @@ void BLO_memfile_free(MemFile *file)
   }
   *file = {};
 }
-enum { ID_OB, ID_ME, ID_GR, ID_MA };
+enum { ID_OB, ID_ME, ID_GR, ID_MA, ID_SCE };
 enum { IDP_INT, IDP_ARRAY, IDP_GROUP, IDP_IDPARRAY };
 struct IDProperty {
   int type = IDP_INT, subtype = 0;
@@ -316,6 +344,24 @@ struct WriteData {
     Map<uint32_t, MemFileChunk *> id_session_uid_mapping;
   } mem;
 };
+using MemFileWriteData = decltype(WriteData::mem);
+using uint = unsigned;
+#define BLI_assert assert
+void BLI_insertlinkafter(List *list, MemFileChunk *prev, MemFileChunk *node)
+{
+  node->prev = prev;
+  node->next = prev->next;
+  prev->next = node;
+  if (node->next) static_cast<MemFileChunk *>(node->next)->prev = node;
+  else list->tail = node;
+}
+template<typename T> T *MEM_new(const char *, const T &v) { return new T(v); }
+template<typename T> void MEM_delete(T *p) { delete p; }
+}  // namespace blender
+#include "undo_header_pages.hh"
+namespace blender {
+void free_pages(MemFile &file) { delete file.pages; }
+void BLO_memfile_expand(MemFile *file) { if (file) UndoHeaderPages::expand(*file); }
 struct BlendWriter {
   WriteData *wd;
 };

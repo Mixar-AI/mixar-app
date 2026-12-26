@@ -15,6 +15,9 @@
 #include "BLI_map.hh"
 #include "BLI_string_ref.hh"
 #include "BLI_threads.hh"
+#include "BLI_task.hh"
+#include "BLI_set.hh"
+#include "DNA_collection_types.h"
 
 #include "DNA_key_types.h"
 #include "DNA_material_types.h"
@@ -30,6 +33,7 @@
 #include "BKE_idprop.hh"
 #include "BKE_key.hh"
 #include "BKE_main.hh"
+#include "BKE_undo_profile.hh"
 #include "BKE_material.hh"
 #include "RNA_prototypes.hh"
 #include "WM_stall_monitor.hh"
@@ -61,6 +65,8 @@ struct Snapshot {
   /* Main order is usually identical across a script, even without graph evaluation.
    * Keep unique local names in order so an unchanged scene builds no name index. */
   bool ordered = false;
+  bool lazy = false;
+  int misses = 0;
   std::vector<std::pair<std::string, Row>> linear;
   Map<std::string, Row> rows;
   Map<std::string, int> materials;
@@ -144,54 +150,7 @@ static bool needs_animation(Object &ob)
   return key && key->adt;
 }
 
-static void capture(Object &ob, Snapshot &state, PyObject *details, const bool history)
-{
-  Row row{};
-  row.uid = ob.id.session_uid;
-  row.type = int(ob.type);
-  row.slots = ob.totcol;
-  std::copy_n(ob.loc, 3, row.transform.begin());
-  std::copy_n(ob.rot, 3, row.transform.begin() + 3);
-  std::copy_n(ob.scale, 3, row.transform.begin() + 6);
-  if (history) {
-    row.detail = !ob.modifiers.is_empty() || (ob.mode & OB_MODE_EDIT);
-    if (ob.type == OB_MESH && ob.data) {
-      row.mesh = counts(*reinterpret_cast<Mesh *>(ob.data));
-    }
-    /* BKE_object_material_get can write ob.totcol on stale linked slots. Read only. */
-    const short *length = ob.totcol && ob.data ? BKE_object_material_len_p(&ob) : nullptr;
-    Material ***slots = length ? BKE_object_material_array_p(&ob) : nullptr;
-    for (int i = 0; length && i < std::min(int(*length), ob.totcol); i++) {
-      Material **array = ob.matbits && ob.matbits[i] ? ob.mat : (slots ? *slots : nullptr);
-      Material *mat = array ? array[i] : nullptr;
-      if (mat && (ob.type != OB_GREASE_PENCIL || mat->gp_style)) {
-        const int n = state.node_counts.lookup_or_add_cb(mat->id.session_uid, [&]() {
-          return mat->nodetree ? mat->nodetree->nodes.count() : 0;
-        });
-        state.materials.add_overwrite(mat->id.name + 2, n);
-      }
-    }
-  }
-  else {
-    row.detail = needs_animation(ob);
-  }
-  if (state.ordered) {
-    if (row.detail && !append_id(details, ob.id)) {
-      return;
-    }
-    state.linear.emplace_back(ob.id.name + 2, row);
-    return;
-  }
-  const std::string name(ob.id.name + 2);
-  if (row.detail || state.rows.contains(name)) {
-    /* Last same-name ID wins, including when it has no detail. */
-    if (!append_id(details, ob.id)) {
-      return;
-    }
-    row.detail = true;
-  }
-  state.rows.add_overwrite(name, row);
-}
+#include "bpy_mixar_rows.inc"
 
 static PyObject *pack(const Row &row)
 {
@@ -269,7 +228,7 @@ static PyObject *difference(const Snapshot &state, const Snapshot &other)
   return result;
 }
 
-static PyObject *objects(Main &bmain, Scene *scene)
+static PyObject *objects(Main &bmain, Scene *scene, bool lazy = false)
 {
   auto state = std::make_unique<Snapshot>();
   PyObject *details = PyList_New(0);
@@ -277,6 +236,7 @@ static PyObject *objects(Main &bmain, Scene *scene)
     return nullptr;
   }
   if (scene) {
+    state->lazy = state->ordered = lazy;
     FOREACH_SCENE_OBJECT_BEGIN (scene, ob) {
       if (!PyErr_Occurred()) {
         capture(*ob, *state, details, true);
@@ -299,6 +259,8 @@ static PyObject *objects(Main &bmain, Scene *scene)
   }
   return Py_BuildValue("NN", wrap(std::move(state)), details);
 }
+
+#include "bpy_mixar_history.inc"
 
 static PyObject *materials(const Snapshot &state)
 {
@@ -430,7 +392,7 @@ PyObject *bpy_mixar_snapshot(PyObject * /*self*/, PyObject *args)
     return PyErr_Format(PyExc_RuntimeError, "Snapshot requires Main on the main thread");
   }
   const std::string op(mode);
-  const Snapshot *state = a == Py_None ? nullptr : unwrap(a);
+  Snapshot *state = a == Py_None ? nullptr : unwrap(a);
   if (PyErr_Occurred()) {
     return nullptr;
   }
@@ -452,11 +414,8 @@ PyObject *bpy_mixar_snapshot(PyObject * /*self*/, PyObject *args)
     if (!name) {
       return nullptr;
     }
-    const Row *row = state->rows.lookup_ptr(name);
-    if (row) {
-      return pack(*row);
-    }
-    Py_RETURN_NONE;
+    const Row *row = history_row(*state, name);
+    return row ? pack(*row) : Py_NewRef(Py_None);
   }
   Mixar_StallScope scope("snapshot", mode);
   if (op == "meshes") {
@@ -475,14 +434,16 @@ PyObject *bpy_mixar_snapshot(PyObject * /*self*/, PyObject *args)
   }
   if (op == "history") {
     if (Scene *scene = find_scene(*G_MAIN, uid)) {
-      return objects(*G_MAIN, scene);
+      return history_snapshot(*G_MAIN, scene);
     }
   }
   if (op == "materials" && state) {
     return materials(*state);
   }
   if (op == "diff" && state) {
-    if (const Snapshot *other = unwrap(b)) {
+    if (Snapshot *other = unwrap(b)) {
+      index_history(*state);
+      index_history(*other);
       return difference(*state, *other);
     }
     return nullptr;
