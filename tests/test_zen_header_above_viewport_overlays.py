@@ -23,9 +23,8 @@ SCRIPTS = ROOT / "src" / "scripts"
 if str(SCRIPTS) not in sys.path:
     sys.path.insert(0, str(SCRIPTS))
 
-from mixar.modules.testing.mock_bpy import install_bpy_mock
-
-install_bpy_mock()
+if 'bpy' not in sys.modules:
+    from mixar.modules.testing import mock_bpy  # noqa: F401 - installs on import
 
 import pytest
 
@@ -142,25 +141,18 @@ def test_halo_height_uses_the_opaque_header_inset():
 
 
 def test_sketch_hint_is_anchored_below_the_header(monkeypatch):
-    drawn = {}
-    monkeypatch.setattr(overlay, "_hint_text", lambda scene: C.MARK_HINT_IDLE)
-    monkeypatch.setattr(overlay.blf, "dimensions", lambda *a: (200.0, 10.0))
-
-    def _batch(shader, kind, attrs, **kw):
-        drawn["pos"] = attrs["pos"]
-        return SimpleNamespace(draw=lambda s: None)
-
-    monkeypatch.setattr(overlay, "batch_for_shader", _batch)
-    overlay._draw_hint(_area(TOP_HEADER), WIN, None, 1.0)
-    top = max(y for _, y in drawn["pos"])
-    assert top == WIN.height - 54 - C.MARK_HINT_TOP_GAP_PX
+    from mixar.modules.scribble_mark.core import feedback_draw as draw
+    drawn = []
+    monkeypatch.setattr(draw.blf, "dimensions", lambda *a: (200.0, 10.0))
+    monkeypatch.setattr(draw, "draw_rounded_rect", lambda x, y, w, h, *a: drawn.append(y+h))
+    top = draw.top_header_overlap_px(_area(TOP_HEADER), WIN)
+    draw._hint(WIN, WIN.height-top, 1.0, "Feedback", draw.feedback_theme.palette())
+    assert drawn == [WIN.height - 54 - 12]
 
 
 def test_every_hint_names_the_talk_key():
     assert C.MARK_HINT_VOICE == f"Hold {C.MARK_HINT_TALK_KEY}: talk"
     assert C.MARK_HINT_TALK_KEY == ("Option" if sys.platform == "darwin" else "Alt")
-    for text in (C.MARK_HINT_IDLE, C.MARK_HINT_MARKED, C.MARK_HINT_SKETCH):
-        assert C.MARK_HINT_VOICE in text
 
 
 @pytest.mark.parametrize("owned, expected", [
@@ -175,9 +167,9 @@ def test_talk_key_gives_way_to_voice_status(monkeypatch, owned, expected):
     wm = SimpleNamespace(mixie_chat_voice_status="Listening")
     monkeypatch.setattr(overlay, "bpy",
                         SimpleNamespace(context=SimpleNamespace(window_manager=wm)))
-    text = overlay._hint_voice(C.MARK_HINT_IDLE)
+    text = overlay._hint_voice("Feedback  ·  " + C.MARK_HINT_VOICE)
     assert expected.format(key=C.MARK_HINT_TALK_KEY) in text
     assert C.MARK_HINT_VOICE not in text
 
     monkeypatch.setattr(chat_constants, "VOICE_INPUT_SUPPORTED", False)
-    assert "talk" not in overlay._hint_voice(C.MARK_HINT_IDLE)
+    assert "talk" not in overlay._hint_voice("Feedback  ·  " + C.MARK_HINT_VOICE)

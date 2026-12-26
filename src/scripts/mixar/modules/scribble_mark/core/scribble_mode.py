@@ -48,7 +48,7 @@ def ink_open(wm) -> bool:
 
 def marks_armed(wm) -> bool:
     """Whether the viewport freeze is up."""
-    return bool(getattr(wm, "mixar_mark_armed", False))
+    return bool(getattr(wm, "mixar_feedback_armed", False))
 
 
 def is_armed(wm) -> bool:
@@ -80,10 +80,8 @@ def close_ink(wm) -> None:
 def arm(context, report=None) -> bool:
     """Freeze the viewport without changing the prompt input method."""
     try:
-        result = bpy.ops.mixar.scribble_mark_draw("INVOKE_DEFAULT")
+        result = bpy.ops.mixar.viewport_feedback("INVOKE_DEFAULT")
         if "RUNNING_MODAL" in result:
-            from . import island
-            island.minimize()
             return True
     except RuntimeError as exc:
         logger.warning("Sketch: could not freeze the viewport: %s", exc)
@@ -94,7 +92,7 @@ def arm(context, report=None) -> bool:
 def marking_unavailable_reason(context) -> str | None:
     """Why the viewport half cannot arm, in the user's words, or ``None``.
 
-    Mirrors the modal's own refusals (``mark_draw_ops.invoke``) so the
+    Mirrors the modal's own refusals (``feedback_ops.invoke``) so the
     message names the thing to change rather than "could not freeze".
     """
     from .freeze_session import find_view3d
@@ -111,7 +109,7 @@ def marking_unavailable_reason(context) -> str | None:
 def _warn_marking_unavailable(context, report=None) -> None:
     """Report refusals visibly even when invoked from the floating island."""
     reason = marking_unavailable_reason(context) or n_("the viewport could not be frozen")
-    message = rpt_("Cannot sketch: {reason}").format(reason=rpt_(reason))
+    message = rpt_("Cannot open feedback: {reason}").format(reason=rpt_(reason))
     if report is not None:
         report({"WARNING"}, message)
     try:
@@ -130,7 +128,7 @@ def _warn_marking_unavailable(context, report=None) -> None:
 def disarm_marks(wm) -> None:
     """Stop viewport annotation, keeping handwriting and the draft intact."""
     if marks_armed(wm):
-        wm.mixar_mark_armed = False
+        wm.mixar_feedback_armed = False
 
 
 def disarm(wm) -> None:

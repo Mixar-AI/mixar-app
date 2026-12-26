@@ -26,7 +26,6 @@ set(SRC
   agent_bubble_interaction.cc
   agent_bubble_linux_interaction.cc
   agent_bubble_resize_edges.hh
-  agent_bubble_pill_voice.cc
   agent_ui_asset_picker.cc
   agent_ui_asset_picker_detail.cc
   agent_ui_asset_picker_qa.cc
@@ -63,7 +62,6 @@ set(SRC
   agent_ui_pane_kit_feedback.cc
   agent_ui_pane_kit_thumbs.cc
   agent_ui_pill_cat.cc
-  agent_ui_pill_draft.cc
   agent_ui_queue_navigation.cc
   agent_ui_queue_data.cc
   agent_ui_queue_failure.cc
@@ -99,7 +97,6 @@ set(SRC
   agent_ui_motion.hh
   agent_ui_pane_kit.hh
   agent_ui_pill_cat.hh
-  agent_ui_pill_draft.hh
   agent_ui_cat_style.hh
   agent_ui_cat_activity.hh
   agent_ui_cat_catch.hh

@@ -445,7 +445,7 @@ EDITING_MODALS = {
     "MIXAR_OT_director_drag_keys", "MIXAR_OT_director_pick_track_target",
     "MIXAR_OT_director_drag_frame", "MIXAR_OT_director_drag_strip", "MIXAR_OT_director_scrub",
     "MIXAR_OT_director_walk", "MIXAR_OT_director_place_camera", "MIXAR_OT_director_nudge_camera",
-    "MIXAR_OT_bubble_header_drag", "MIXAR_OT_scribble_mark_draw",
+    "MIXAR_OT_bubble_header_drag", "MIXAR_OT_viewport_feedback",
     "MIXIE_OT_moodboard_add_textbox", "MIXIE_OT_moodboard_magic_select_tool",
     "MIXIE_OT_moodboard_grab", "MIXIE_OT_moodboard_rotate", "MIXIE_OT_moodboard_scale",
     "MIXIE_OT_moodboard_annotation_stroke", "MIXIE_OT_moodboard_annotation_erase",

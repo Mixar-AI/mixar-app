@@ -1,8 +1,6 @@
 # SPDX-FileCopyrightText: 2026 Adeveda Enterprises Private Limited
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Viewport typing edits the draft; Enter submits through the normal composer."""
-import ast
-from pathlib import Path
+"""Viewport typing edits the draft. The modal reserves plain Enter for saving."""
 from types import SimpleNamespace as NS
 from unittest.mock import Mock
 
@@ -20,7 +18,7 @@ def event(kind='A', text='', **kwargs):
 @pytest.fixture
 def draft(monkeypatch):
     scene = NS(mixie_chat_input='Build ')
-    context = NS(scene=scene, window_manager=NS(clipboard='', mixar_mark_armed=True))
+    context = NS(scene=scene, window_manager=NS(clipboard='', mixar_feedback_armed=True))
     release, redraw = Mock(), Mock()
     monkeypatch.setattr(scribble, 'release_composer', release)
     monkeypatch.setattr(ui_utils, 'redraw_chat_areas', redraw)
@@ -62,17 +60,16 @@ def test_backspace_and_shift_enter_edit_text_without_a_submit_marker(draft):
 
 @pytest.mark.parametrize('kind', ['RET', 'NUMPAD_ENTER'])
 @pytest.mark.parametrize('text', ['', 'Build ', 'x' * prompt_input.CHAT_INPUT_MAXLEN])
-def test_enter_sends_after_releasing_edit_without_mutating_draft(draft, monkeypatch, kind, text):
+def test_enter_never_sends_from_the_typing_handler(draft, monkeypatch, kind, text):
     from mixar.modules.space_mixie_chat.ui.properties import chat_props
     context, release, _, report = draft
     context.scene.mixie_chat_input = text
-    def send():
-        release.assert_called_once()
-        assert context.scene.mixie_chat_input == text
-    submit = Mock(side_effect=send)
+    submit = Mock()
     monkeypatch.setattr(chat_props, '_execute_send_message', submit)
     assert prompt_input.handle(context, event(kind), report)
-    submit.assert_called_once()
+    submit.assert_not_called()
+    release.assert_not_called()
+    assert context.scene.mixie_chat_input == text
     report.assert_not_called()
 
 
@@ -89,19 +86,19 @@ def test_held_or_released_enter_does_not_send_again(draft, monkeypatch, changes)
     release.assert_not_called()
 
 
-def test_enter_send_errors_are_visible_and_preserve_the_draft(draft, monkeypatch):
+def test_explicit_send_errors_are_visible_and_preserve_the_draft(draft, monkeypatch):
     from mixar.modules.space_mixie_chat.core import composer_send
     from mixar.modules.space_mixie_chat.ui.properties import chat_props
     context, _, _, report = draft
-    monkeypatch.setattr(composer_send, 'can_send', lambda scene: (True, ''))
+    monkeypatch.setattr(composer_send, 'can_compose', lambda scene: (True, ''))
     monkeypatch.setattr(chat_props.bpy.ops.mixie_chat, 'send_message',
                         Mock(side_effect=RuntimeError('Error: Not connected to server\n')))
     refused = Mock()
     monkeypatch.setattr(chat_props, '_report_send_refused', refused)
-    assert prompt_input.handle(context, event('RET'), report)
+    chat_props._execute_send_message()
     refused.assert_called_once_with('Not connected to server')
     assert context.scene.mixie_chat_input == 'Build '
-    assert context.window_manager.mixar_mark_armed
+    assert context.window_manager.mixar_feedback_armed
 
 
 @pytest.mark.parametrize('modifier', ['ctrl', 'oskey'])
@@ -160,22 +157,31 @@ def test_ctrl_space_is_not_a_voice_shortcut_and_types_nothing(draft, monkeypatch
 
 
 @pytest.mark.parametrize('inside', [True, False])
-def test_real_modal_routes_only_viewport_typing_and_keeps_ink(draft, inside):
-    context, _, _, report = draft
-    path = Path(__file__).resolve().parents[2] / (
-        'src/scripts/mixar/modules/scribble_mark/ui/operators/mark_draw_ops.py')
-    node = next(n for n in ast.walk(ast.parse(path.read_text()))
-                if isinstance(n, ast.FunctionDef) and n.name == 'modal')
-    namespace = {'overlay': NS(point_in_region=lambda *args: inside),
-                 'prompt_input': prompt_input}
-    exec(compile(ast.Module(body=[node], type_ignores=[]), str(path), 'exec'), namespace)
-    operator = NS(_region=lambda c: NS(x=0, y=0), _ink=NS(drawing=False),
-                  report=report, _undo_last=Mock())
-    outcome = namespace['modal'](operator, context, event(text='x'))
-    assert outcome == ({'RUNNING_MODAL'} if inside else {'PASS_THROUGH'})
-    assert context.scene.mixie_chat_input == ('Build x' if inside else 'Build ')
-    assert context.window_manager.mixar_mark_armed
-    key = event('Z')
-    key.ctrl = True
-    namespace['modal'](operator, context, key)
-    assert operator._undo_last.call_count == int(inside)
+def test_real_modal_routes_only_viewport_typing_and_keeps_ink(draft, inside, feedback_modal):
+    m = feedback_modal
+    key = event('A', 'x')
+    key.mouse_x = 150 if inside else 50
+    assert m.handle(key) == ({'RUNNING_MODAL'} if inside else {'PASS_THROUGH'})
+    assert m.ctx.scene.mixie_chat_input == ('Build x' if inside else 'Build ')
+    key.type, key.ctrl = 'Z', True
+    m.handle(key)
+    assert m.op._dispatch.call_count == int(inside)
+
+
+@pytest.mark.parametrize('modifier', ['ctrl', 'oskey', None])
+@pytest.mark.parametrize('kind', ['RET', 'NUMPAD_ENTER'])
+def test_real_modal_plain_enter_saves_and_modified_enter_sends(feedback_modal, modifier, kind):
+    m = feedback_modal
+    key = event(kind, is_repeat=False)
+    key.mouse_x = 300
+    if modifier:
+        setattr(key, modifier, True)
+    assert m.handle(key) == {'RUNNING_MODAL'}
+    key.is_repeat = True
+    m.handle(key)
+    if modifier:
+        m.action.assert_called_once_with(action='SEND')
+        m.op.draft.save_comment.assert_not_called()
+    else:
+        m.action.assert_not_called()
+        m.op.draft.save_comment.assert_called_once_with(m.ctx.scene)

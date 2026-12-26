@@ -41,7 +41,6 @@ struct AgentIslandState {
    * conversation has none. */
   char last_prompt[160];
   char input_text[512];           /* Current composer input / recognized scribble text. */
-  char sketch_prompt[512];        /* UTF-8 tail of the live draft for the resting pill. */
   const char *placeholder;  /* Drawn only while the input is empty. */
   bool prompt_empty;
   /* The primary button reads Stop instead of Send: busy AND nothing typed.
@@ -59,14 +58,12 @@ struct AgentIslandState {
   int queue_count;          /* Shown in the Queue pill; 0 hides the count chip. */
   bool addon_is_new;        /* Draws the NEW badge on the Add-on tab. */
 
-  /* Sketch reflects the viewport freeze and DRAFT marks. Handwriting is
+  /* Feedback reflects the viewport freeze. Handwriting is
    * an independent, explicitly opened prompt input method. */
   bool scribble_available;
   bool scribble_armed;      /* Viewport annotation only. */
   bool handwriting_available;
   bool ink_visible;         /* The chat handwriting canvas is open. */
-  int mark_count;           /* DRAFT marks queued for the next message. */
-  char mark_intent[32];     /* UI name: Auto detect / Draw to build / Point to edit. */
 
   /* Voice input (space_mixie_chat/core/voice.py). Absent until Python
    * registers mixie_chat.voice_toggle, which it does only on platforms with a

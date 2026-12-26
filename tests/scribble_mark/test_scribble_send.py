@@ -67,13 +67,12 @@ def test_file_load_clears_the_pending_operator(monkeypatch):
 @pytest.mark.parametrize(('payload', 'expected'), [
     (None, ''),
     ({'marks': [{}], 'intent': 'sketch', 'sketch': {'strokes': [{}]}},
-     'Build what I drew in this sketch.'),
+     'Use these marks as context; ask me what to change if it is unclear.'),
     ({'marks': [{}], 'intent': 'point'},
      'Use these marks as context; ask me what to change if it is unclear.'),
 ])
-def test_ink_only_message_honors_the_reading_without_inventing_an_edit(monkeypatch, payload, expected):
+def test_historical_ink_alone_never_requests_a_build(monkeypatch, payload, expected):
     monkeypatch.setattr(chat_bridge.mark_store, 'build_context', lambda *args, **kwargs: payload)
-    monkeypatch.setattr(chat_bridge.mark_store, 'intent_override', lambda wm: 'AUTO')
     assert chat_bridge.default_message(object(), object()) == expected
 
 

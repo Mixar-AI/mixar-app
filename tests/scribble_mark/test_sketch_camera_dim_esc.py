@@ -64,7 +64,7 @@ def test_still_is_drawn_through_the_display_transform():
     assert "from_builtin('IMAGE')" not in still
 
 
-def test_done_operator_polls_on_armed_and_matches_the_toggle():
+def test_done_operator_polls_on_armed_and_defers_to_feedback():
     text = _read("scribble_mark/ui/operators/mark_arm_ops.py")
     tree = ast.parse(text)
     cls = next(n for n in tree.body if isinstance(n, ast.ClassDef)
@@ -72,13 +72,12 @@ def test_done_operator_polls_on_armed_and_matches_the_toggle():
     body = ast.get_source_segment(text, cls)
     assert 'bl_idname = "mixar.scribble_done"' in body
     assert "scribble_mode.is_armed(context.window_manager)" in body
-    assert "_finish_sketch(context)" in body
-    toggle = text[text.index("class MIXAR_OT_scribble_toggle"):text.index("def _finish_sketch")]
-    assert "_finish_sketch(context)" in toggle
+    assert "bpy.ops.mixar.feedback_action(action='ESCAPE')" in body
+    assert "MIXAR_OT_scribble_toggle" not in text
     assert "MIXAR_OT_scribble_done," in text
 
 
-def test_escape_finishes_sketch_from_any_window():
+def test_escape_routes_to_feedback_from_any_window():
     """The pill is a header-only OS window: only a Window-keymap item reaches
     it (Agent Chat is a WINDOW-region keymap). Addon keyconfig, so it survives
     a keyconfig preset reload."""

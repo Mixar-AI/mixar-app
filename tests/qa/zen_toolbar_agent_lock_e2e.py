@@ -156,12 +156,10 @@ def locked_at(qa, x, y):
 def sketch_hint(qa, regions):
     busy(qa, "IDLE")
     qa.eval("bpy.ops.mixar.bubble_restore()")
-    qa.wait("bool(drv.find(op='MIXAR_OT_scribble_toggle'))", timeout=10)
-    qa.click(op="MIXAR_OT_scribble_toggle")
-    qa.wait("bpy.context.window_manager.mixar_mark_armed", timeout=10)
-    hint, voice = qa.eval("from mixar.modules.scribble_mark import constants as C\n"
-                          "result = [C.MARK_HINT_IDLE, C.MARK_HINT_VOICE]")
-    require(voice in hint and voice.startswith("Hold "), hint)
+    qa.wait("bool(drv.find(op='MIXAR_OT_viewport_feedback', area_type='AGENT_BUBBLE'))", timeout=10)
+    qa.click(op="MIXAR_OT_viewport_feedback", area_type="AGENT_BUBBLE")
+    qa.wait("bpy.context.window_manager.mixar_feedback_armed", timeout=10)
+    qa.wait("bool(drv.find(surface='feedback_bar', value='SEND'))", timeout=10)
     return snap(qa, "04_sketch_hint_below_toolbar")
 
 
@@ -193,7 +191,7 @@ def run(qa):
         verdict["screenshots"] = str(OUT)
         return verdict
     finally:
-        qa.eval("bpy.context.window_manager.mixar_mark_armed = False\nresult = True")
+        qa.eval("if bpy.context.window_manager.mixar_feedback_armed: bpy.ops.mixar.feedback_action(action='DISCARD')\nresult = True")
         busy(qa, "IDLE")
         (OUT / "verdict.json").write_text(json.dumps(verdict, indent=2))
 

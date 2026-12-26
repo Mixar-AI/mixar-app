@@ -108,7 +108,7 @@ def _capture_display(context, window, area, region, path, name):
     return _load_packed(path, name)
 
 
-def capture_region_still(context, window, area, region, name):
+def capture_region_still(context, window, area, region, name, *, display=False):
     """Render *region*'s view to a packed image datablock. Returns its name.
 
     Returns None on failure; the caller reports that and refuses to arm,
@@ -130,7 +130,7 @@ def capture_region_still(context, window, area, region, name):
     )
 
     render = scene.render
-    if (area.spaces.active.shading.type == "RENDERED"
+    if display or (area.spaces.active.shading.type == "RENDERED"
             and render.engine not in OFFSCREEN_ENGINES):
         return _capture_display(context, window, area, region, path, name)
 

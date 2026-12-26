@@ -147,17 +147,17 @@ finally:
     bpy.types.SpaceView3D.draw_handler_remove(handler, 'WINDOW')
 orbit()
 from mixar.modules.scribble_mark.core import overlay as ink
-assert not wm.mixar_mark_armed
+assert not wm.mixar_feedback_armed
 x, y = r.width//2, r.height//2
 ink.install()
 try:
     ink.set_target(a.as_pointer(),r.as_pointer())
     ink.set_live_strokes([[(x-55,y),(x,y+40),(x+55,y)]])
-    wm.mixar_mark_armed = True
+    wm.mixar_feedback_armed = True
     draw()
     pair('scribble')
 finally:
-    wm.mixar_mark_armed = False
+    wm.mixar_feedback_armed = False
     ink.reset()
     ink.remove()
 orbit()

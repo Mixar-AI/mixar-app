@@ -76,7 +76,8 @@ static bool rna_ui_event(wmWindow *win, bContext *C, ReportList *reports,
 }
 
 static bool rna_ui_capture_write(ReportList *reports, uint8_t *pixels, const int size[2],
-                                 const char *filepath, int x, int y, int width, int height)
+                                 const char *filepath, int x, int y, int width, int height,
+                                 const bool temporary = false)
 {
   if (!pixels) {
     BKE_report(reports, RPT_ERROR, "Unable to read the frame");
@@ -94,6 +95,11 @@ static bool rna_ui_capture_write(ReportList *reports, uint8_t *pixels, const int
   ImageFormatData format;
   BKE_image_format_init(&format);
   format.imtype = R_IMF_IMTYPE_PNG;
+  if (temporary) {
+    /* Feedback packs this still for display and compresses the upload on a worker.
+     * Use lossless PNG level 1 for the intermediate frame on the UI thread. */
+    format.compress = 12;
+  }
   const bool saved = BKE_imbuf_write(buffer, filepath, &format);
   IMB_freeImBuf(buffer);
   return saved;
@@ -113,7 +119,7 @@ static bool rna_Window_mixar_region_capture(wmWindow *win, bContext *C, ReportLi
   }
   int size[2];
   uint8_t *pixels = Mixar_region_pixels_read(C, size);
-  return rna_ui_capture_write(reports, pixels, size, filepath, 0, 0, 0, 0);
+  return rna_ui_capture_write(reports, pixels, size, filepath, 0, 0, 0, 0, true);
 }
 
 static bool rna_ui_capture(wmWindow *win, bContext *C, ReportList *reports,

@@ -9,7 +9,7 @@ and region keymaps run before the Window keymap that holds
 ``mixar.scribble_done``. Abort polls True in IDLE whenever the scene has a
 session id, so without this check Escape over the island's transcript after
 any chat turn cancelled the session (and reopened its sent marks) instead of
-finishing Sketch.
+canceling the active Feedback edit.
 """
 
 from __future__ import annotations

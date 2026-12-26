@@ -157,6 +157,8 @@ def start_new_chat(scene, report=None, *, foreign=False) -> None:
     """
     from ...core import held_sends, voice
     voice.cancel()
+    from mixar.modules.scribble_mark.core import feedback
+    feedback.forget(scene, bpy.context.window_manager)
     held_text = held_sends.release(scene)
     session = get_session_manager()
     scene_name = scene.name
@@ -309,8 +311,8 @@ class MIXIE_CHAT_OT_abort_session(Operator):
         return False
 
     def invoke(self, context, event):
-        # Escape while Sketch is armed finishes Sketch (the Window keymap's
-        # mixar.scribble_done); this region keymap runs first, so step aside.
+        # The region keymap runs first. Let the window binding cancel the
+        # current Feedback edit without aborting the chat session.
         if escape_belongs_to_sketch(context, event):
             return {'PASS_THROUGH'}
         return self.execute(context)

@@ -97,7 +97,6 @@
 #include "agent_ui_cat_scheduler.hh"
 #include "agent_ui_christmas.hh"
 #include "agent_ui_pill_cat.hh"
-#include "agent_ui_pill_draft.hh"
 #include "agent_ui_queue.hh"
 #include "agent_ui_tab3d.hh"
 #include "agent_ui_tabsplat.hh"
@@ -395,6 +394,7 @@ bool UI_mixar_region_active_but_is_draggable(ARegion *region);
  * no-op). */
 static void *g_bubble_ghostwin = nullptr;
 static void *g_pill_ghostwin = nullptr;
+static bool g_feedback_pill_hidden = false;
 /* One-shot: has this bubble already been grown to make room for a
  * conversation? Reset when the bubble window closes. */
 #if defined(__APPLE__) || defined(_WIN32) || defined(__linux__)
@@ -569,14 +569,14 @@ static void agent_bubble_island_controls_header(const bContext *C,
       break;
     }
     agent_bubble_rect_to_region(region, layout->tabs[tb.tab].pill, &bx, &by, &bw, &bh);
-    /* Sketch and Voice own the viewport. A disabled button does not eat the
+    /* Feedback and Voice own the viewport. A disabled button does not eat the
      * click, and this strip is in the HEADER, so a press with no button
      * falls through to the window drag. Keep a real button that refuses. */
     if ((state->scribble_armed || state->voice_listening) && state->active_tab != tb.tab) {
       const char *locked_tip = (state->scribble_armed && state->voice_listening) ?
-                                   TIP_("Finish sketching or dictating before switching tabs") :
+                                   TIP_("Finish feedback or dictation before switching tabs") :
                                state->scribble_armed ?
-                                   TIP_("Finish sketching before switching tabs") :
+                                   TIP_("Finish feedback before switching tabs") :
                                    TIP_("Finish dictating before switching tabs");
       uiDefButO(block, ui::ButtonType::But, "mixar.bubble_tab_locked",
                 blender::wm::OpCallContext::InvokeDefault, "",
@@ -709,38 +709,12 @@ static void agent_bubble_island_controls_bottom(const bContext *C,
             blender::wm::OpCallContext::InvokeDefault, "", bx, by, bw, bh,
             TIP_("Attach files or a folder the agent can use as context"));
 
-  /* --- Scribble chips, right of Upload ---
-   * The same operators the chat header binds (space_mixie_chat/ui/header.py):
-   * the toggle arms viewport annotation only; the reading dropdown is
-   * a stock wm.context_menu_enum over wm.mixar_mark_intent (the panes' own
-   * dropdown idiom), and Clear is mixar.scribble_mark_clear. */
+  /* Open the same viewport feedback session as the Zen toolbar. */
   if (state->scribble_available) {
     agent_bubble_rect_to_region(region, layout->chip_scribble, &bx, &by, &bw, &bh);
-    uiDefButO(block, ui::ButtonType::But, "mixar.scribble_toggle",
+    uiDefButO(block, ui::ButtonType::But, "mixar.viewport_feedback",
               blender::wm::OpCallContext::InvokeDefault, "", bx, by, bw, bh,
-              state->scribble_armed ?
-                  TIP_("Finish drawing and show the sketch preview in chat (Esc). Add instructions, then Send") :
-                  TIP_("Draw what to build or circle what to change. Click Done to preview, then Send"));
-
-    if (state->scribble_armed || state->mark_count > 0) {
-      agent_bubble_rect_to_region(region, layout->chip_reading, &bx, &by, &bw, &bh);
-      ui::Button *reading_but = uiDefButO(
-          block, ui::ButtonType::But, "wm.context_menu_enum",
-          blender::wm::OpCallContext::InvokeDefault, "", bx, by, bw, bh,
-          TIP_("Draw to build creates the shape you sketch. Point to edit shows where "
-               "to apply your chat instructions. Tab switches while drawing"));
-      if (reading_but) {
-        PointerRNA *op_ptr = ui::button_operator_ptr_ensure(reading_but);
-        RNA_string_set(op_ptr, "data_path", "window_manager.mixar_mark_intent");
-      }
-
-      if (!state->scribble_armed) {
-        agent_bubble_rect_to_region(region, layout->chip_clear, &bx, &by, &bw, &bh);
-        uiDefButO(block, ui::ButtonType::But, "mixar.scribble_mark_clear",
-                  blender::wm::OpCallContext::InvokeDefault, "", bx, by, bw, bh,
-                  TIP_("Discard the unsent drawing and its preview"));
-      }
-    }
+              TIP_("Send the current view or mark areas and send comments together"));
   }
 
   /* --- Voice, right of Scribble ---
@@ -880,15 +854,6 @@ bool ED_agent_bubble_is_minimised_window(const wmWindow *window)
 #else
   (void)window;
   return false;
-#endif
-}
-
-void agent_bubble_return_key_to_host()
-{
-#if defined(__APPLE__) || defined(_WIN32)
-  if (g_host_ghostwin != nullptr) {
-    Mixar_WindowMakeKey(g_host_ghostwin);
-  }
 #endif
 }
 
@@ -2122,17 +2087,6 @@ static void pill_compact_shape_apply(void *ghostwin, const bool hat)
 #define AGENT_BUBBLE_PILL_HEIGHT_LARGE 44
 #define AGENT_BUBBLE_PILL_CORNER_RADIUS_LARGE 22.0f
 
-/* While viewport Sketch is armed the resting pill is where typing lands, so it
- * grows a little and carries a Voice button and a blinking caret
- * (agent_ui_pill_draft.cc). Aspect stays above 4 for the elongated painter. */
-#define AGENT_BUBBLE_PILL_WIDTH_SKETCH 352
-#define AGENT_BUBBLE_PILL_HEIGHT_SKETCH 52
-#define AGENT_BUBBLE_PILL_CORNER_RADIUS_SKETCH 26.0f
-
-/* The resting pill currently wears the Sketch size. Seats and the user's
- * remembered offset are stored for the default LARGE pill; the helpers below
- * convert, keeping the pill's bottom-centre wherever it was seated. */
-static bool g_pill_rest_sketch = false;
 /* Christmas: the resting pill wears the Santa hat on its top-right. Like the
  * compact pill's, the window grows UPWARD by the hat's headroom (the capsule's
  * bottom edge keeps its seat) and its OS shape is capsule plus hat. Only where
@@ -2140,12 +2094,12 @@ static bool g_pill_rest_sketch = false;
 static bool g_pill_rest_hat = false;
 [[maybe_unused]] static int pill_rest_width()
 {
-  return g_pill_rest_sketch ? AGENT_BUBBLE_PILL_WIDTH_SKETCH : AGENT_BUBBLE_PILL_WIDTH_LARGE;
+  return AGENT_BUBBLE_PILL_WIDTH_LARGE;
 }
 /** The capsule alone, without the hat's headroom. */
 [[maybe_unused]] static int pill_rest_capsule_height()
 {
-  return g_pill_rest_sketch ? AGENT_BUBBLE_PILL_HEIGHT_SKETCH : AGENT_BUBBLE_PILL_HEIGHT_LARGE;
+  return AGENT_BUBBLE_PILL_HEIGHT_LARGE;
 }
 [[maybe_unused]] static int pill_rest_headroom()
 {
@@ -2170,8 +2124,7 @@ static bool g_pill_rest_hat = false;
 }
 [[maybe_unused]] static float pill_rest_radius()
 {
-  return g_pill_rest_sketch ? AGENT_BUBBLE_PILL_CORNER_RADIUS_SKETCH :
-                              AGENT_BUBBLE_PILL_CORNER_RADIUS_LARGE;
+  return AGENT_BUBBLE_PILL_CORNER_RADIUS_LARGE;
 }
 /** Top-left shift of the current resting pill from a LARGE one on the same seat. */
 [[maybe_unused]] static int pill_rest_dx()
@@ -2182,29 +2135,15 @@ static bool g_pill_rest_hat = false;
 {
   return AGENT_BUBBLE_PILL_HEIGHT_LARGE - pill_rest_height();
 }
-/** Viewport Sketch is armed (`wm.mixar_mark_armed`); absent reads as off. */
-[[maybe_unused]] static bool pill_sketch_wanted(wmWindowManager *wm)
-{
-  if (wm == nullptr) {
-    return false;
-  }
-  PointerRNA wm_ptr = RNA_id_pointer_create(&wm->id);
-  PropertyRNA *prop = RNA_struct_find_property(&wm_ptr, "mixar_mark_armed");
-  return prop && RNA_property_type(prop) == PROP_BOOLEAN &&
-         RNA_property_boolean_get(&wm_ptr, prop);
-}
-
-/** The resting pill's wanted Sketch and hat state; true when either changed. */
+/** Refresh the resting pill shape when the seasonal theme changes. */
 [[maybe_unused]] static bool pill_rest_mode_refresh(wmWindowManager *wm)
 {
-  const bool sketch = pill_sketch_wanted(wm);
 #if defined(__APPLE__) || defined(_WIN32)
   const bool hat = agent_ui_christmas_enabled(wm);
 #else
   const bool hat = false;
 #endif
-  const bool changed = sketch != g_pill_rest_sketch || hat != g_pill_rest_hat;
-  g_pill_rest_sketch = sketch;
+  const bool changed = hat != g_pill_rest_hat;
   g_pill_rest_hat = hat;
   return changed;
 }
@@ -2731,11 +2670,11 @@ void ED_agent_bubble_windows_closed()
   g_linux_transition_width = 0;
 #endif
   g_pill_ghostwin = nullptr;
+  g_feedback_pill_hidden = false;
   g_bubble_minimised = false;
   g_bubble_expanded = false;
   g_bubble_pad_active = false;
   g_pad_saved_valid = false;
-  g_pill_rest_sketch = false;
   g_pill_rest_hat = false;
 #if defined(__APPLE__) || defined(_WIN32)
   /* The Cinema seat globals only exist where the seat can be set — see the
@@ -2781,6 +2720,7 @@ void ED_agent_bubble_window_freed(const void *ghostwin)
   }
   if (ghostwin == g_pill_ghostwin) {
     g_pill_ghostwin = nullptr;
+    g_feedback_pill_hidden = false;
   }
   if (ghostwin == g_host_ghostwin) {
     g_host_ghostwin = nullptr;
@@ -3099,12 +3039,7 @@ void agent_bubble_header_region_draw(const bContext *C, ARegion *region)
   if (pill_w > pill_h * 4.0f) {
     /* Christmas snow on the resting pill: a composite per snow frame. */
     agent_ui_christmas_snow_arm(C, win);
-    /* The Sketch caret's blink edge and the live ECG share the cat's one timer. */
-    agent_ui_cat_schedule(win,
-                          region,
-                          g_host_ghostwin,
-                          std::min(agent_ui_cat_motion_next_frame(region),
-                                   agent_ui_pill_draft_next_frame()));
+    agent_ui_cat_schedule(win, region, g_host_ghostwin, agent_ui_cat_motion_next_frame(region));
   }
   else {
     agent_ui_cat_scheduler_forget(region);
@@ -3951,7 +3886,7 @@ void MIXAR_OT_bubble_sync_attachment_size(wmOperatorType *ot)
  * bpy.ops call.
  * \{ */
 
-/** Either half of Scribble is up: the viewport freeze (`wm.mixar_mark_armed`)
+/** Either half of Scribble is up: viewport feedback (`wm.mixar_feedback_armed`)
  *  or the chat ink canvas (`wm.mixie_chat_ink_visible`). Both are
  *  Python-registered WindowManager bools; absent reads as off. Defined
  *  here so begin-drag can refuse a writing-pad press. */
@@ -3962,7 +3897,7 @@ static bool agent_bubble_scribble_active(const bContext *C)
     return false;
   }
   PointerRNA wm_ptr = RNA_id_pointer_create(&wm->id);
-  for (const char *name : {"mixar_mark_armed", "mixie_chat_ink_visible"}) {
+  for (const char *name : {"mixar_feedback_armed", "mixie_chat_ink_visible"}) {
     PropertyRNA *prop = RNA_struct_find_property(&wm_ptr, name);
     if (prop && RNA_property_type(prop) == PROP_BOOLEAN &&
         RNA_property_boolean_get(&wm_ptr, prop))
@@ -4188,7 +4123,6 @@ static void minimise_anim_finish(void *user_data)
   }
   g_bubble_minimise_pending = false;
   if (g_pill_ghostwin != nullptr && g_host_ghostwin != nullptr) {
-    /* Sketch minimises the island: arrive at the Sketch size, not a step later. */
     pill_rest_mode_refresh(G_MAIN ? G_MAIN->wm.first_as<wmWindowManager>() : nullptr);
 #ifdef _WIN32
     if (g_pill_user_placed) {
@@ -4286,6 +4220,23 @@ static wmOperatorStatus mixar_bubble_hover_tick_exec(bContext *C, wmOperator * /
       }
     }
   }
+  /* The View3D toolbar owns the bottom of the window during feedback. Hide
+   * the actual resting window too so it cannot intercept toolbar clicks. */
+  if (g_pill_ghostwin && !g_bubble_minimise_pending) {
+    PointerRNA wm_ptr = RNA_id_pointer_create(&CTX_wm_manager(C)->id);
+    PropertyRNA *prop = RNA_struct_find_property(&wm_ptr, "mixar_feedback_armed");
+    const bool hide = g_bubble_minimised && prop && RNA_property_type(prop) == PROP_BOOLEAN &&
+                      RNA_property_boolean_get(&wm_ptr, prop);
+    if (hide != g_feedback_pill_hidden) {
+      if (hide) {
+        Mixar_WindowOrderOut(g_pill_ghostwin);
+      }
+      else {
+        Mixar_WindowOrderFront(g_pill_ghostwin);
+      }
+      g_feedback_pill_hidden = hide;
+    }
+  }
   agent_bubble_composer_focus_tick(C, g_bubble_ghostwin, g_bubble_minimised);
   /* Handwriting pad: open -> the open island becomes the writing pad on the
    * host's right third; disarm -> it goes back. Edge-detected here because
@@ -4303,10 +4254,7 @@ static wmOperatorStatus mixar_bubble_hover_tick_exec(bContext *C, wmOperator * /
     }
   }
 
-  /* Sketch pill: arming or ending Sketch while the pill rests grows or shrinks
-   * it in place, bottom-centre fixed. Edge-detected here for the same reason
-   * as the pad; the minimise finish seats a pill that arrives mid-Sketch. The
-   * Christmas hat switch is edge-detected the same way. */
+  /* Refresh the resting pill after a seasonal theme change. */
   if (g_bubble_minimised && !g_bubble_minimise_pending && g_pill_ghostwin != nullptr &&
       g_host_ghostwin != nullptr)
   {
@@ -4317,7 +4265,7 @@ static wmOperatorStatus mixar_bubble_hover_tick_exec(bContext *C, wmOperator * /
     }
   }
 
-  /* Christmas hat: the theme switch is edge-detected here, like Sketch, so a
+  /* Christmas hat: the theme switch is edge-detected here, so a
    * toggle reshapes the compact pill outside any draw. Its bottom edge stays
    * seated above the island while it grows or shrinks. */
   if (!g_bubble_minimised && !g_bubble_minimise_pending && g_pill_ghostwin != nullptr &&
@@ -4465,7 +4413,6 @@ static wmOperatorStatus linux_bubble_set_minimised(bContext *C, bool minimised)
       Mixar_WindowGetContentSize(g_bubble_ghostwin, &g_linux_bubble_width, &g_linux_bubble_height);
     }
     g_linux_bubble_regions.clear();
-    g_pill_rest_sketch = pill_sketch_wanted(CTX_wm_manager(C));
     bContext *bubble_context = CTX_copy(C);
     CTX_wm_window_set(bubble_context, win);
     CTX_wm_area_set(bubble_context, area);
@@ -4505,6 +4452,7 @@ static wmOperatorStatus linux_bubble_set_minimised(bContext *C, bool minimised)
     }
     g_bubble_minimised = false;
     g_pill_ghostwin = nullptr;
+    g_feedback_pill_hidden = false;
     g_bubble_grown_for_chat = false;
     Mixar_WindowSetCustomDecoration(g_bubble_ghostwin, AGENT_BUBBLE_MIN_WIDTH,
                                    AGENT_BUBBLE_DEFAULT_HEIGHT, AGENT_BUBBLE_CORNER_RADIUS);
@@ -4728,7 +4676,6 @@ static wmOperatorStatus mixar_bubble_restore_exec(bContext *C, wmOperator * /*op
                   pill_compact_height(pill_hat),
                   AGENT_BUBBLE_PILL_CORNER_RADIUS);
     pill_compact_shape_apply(g_pill_ghostwin, pill_hat);
-    g_pill_rest_sketch = false;
     g_pill_rest_hat = false;
     Mixar_WindowSetParent(g_pill_ghostwin, g_bubble_ghostwin);
     Mixar_WindowPositionAboveParent(g_pill_ghostwin,
@@ -4880,7 +4827,7 @@ static wmOperatorStatus mixar_bubble_tab_locked_exec(bContext * /*C*/, wmOperato
 {
   BKE_report(op->reports,
              RPT_WARNING,
-             "Finish sketching or dictating before switching tabs");
+             "Finish feedback or dictation before switching tabs");
   return OPERATOR_CANCELLED;
 }
 
@@ -4888,7 +4835,7 @@ void MIXAR_OT_bubble_tab_locked(wmOperatorType *ot)
 {
   ot->name = "Tab Locked";
   ot->idname = "MIXAR_OT_bubble_tab_locked";
-  ot->description = "Tabs stay on this one while sketching or dictating";
+  ot->description = "Finish feedback or dictation before switching tabs";
   ot->exec = mixar_bubble_tab_locked_exec;
 }
 
@@ -4938,7 +4885,6 @@ static void agent_bubble_operatortypes()
   WM_operatortype_append(MIXAR_OT_bubble_toggle_expand);
   WM_operatortype_append(MIXAR_OT_bubble_set_bg_color);
   WM_operatortype_append(MIXAR_OT_bubble_tab_locked);
-  WM_operatortype_append(MIXAR_OT_bubble_pill_voice);
   WM_operatortype_append(MIXAR_OT_queue_navigate);
   WM_operatortype_append(MIXAR_OT_generations_navigate);
   WM_operatortype_append(MIXAR_OT_reference_scroll);
@@ -5133,7 +5079,6 @@ void ED_spacetype_agent_bubble()
 
   mixie_chat_qa_targets_register();
   agent_ui_pill_cat_qa_register();
-  agent_ui_pill_draft_qa_register();
   agent_bubble_references_qa_register();
   agent_ui_generations_qa_register();
   agent_ui_asset_picker_qa_register();

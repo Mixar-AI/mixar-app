@@ -138,10 +138,7 @@ struct AgentIslandLayout {
 
   bool compact_reference;
   rctf chip_upload;
-  /* Scribble: toggle, then (only with queued marks) the reading dropdown and
-   * the clear X. Always laid out; the painter and the controls skip the two
-   * conditional chips, and the attachment thumbnails start after the last one
-   * actually shown. */
+  /* One feedback button opens the viewport toolbar. */
   rctf chip_scribble;
   /* Voice input, right of Scribble; the caller empties it and closes the gap
    * when no recogniser is registered (agent_bubble_island_begin). */
@@ -161,8 +158,6 @@ struct AgentIslandLayout {
   /* Form each chip was fitted at (#agent_chip_fit): 0 is the full label; a
    * higher index sheds text down to the chip's icon. Painters read this. */
   int chip_form[AGENT_CHIP_SLOT_COUNT];
-  rctf chip_reading;
-  rctf chip_clear;
   rctf btn_generate;
   /* Refine (and, once a rewrite has landed, Revert) left of Send — the same
    * pair as a moodboard node's prompt, square because Send must stay the
