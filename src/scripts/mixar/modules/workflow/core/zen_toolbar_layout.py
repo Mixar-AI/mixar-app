@@ -3,7 +3,7 @@
 
 """Width tiers for the Zen scene toolbar (pure; widths in logical pixels).
 
-The toolbar is three lanes: left (Scene, Add Objects, render settings), the
+The toolbar is three lanes: left (Scene, Add Objects, render settings, Feedback), the
 centred shading cluster and the right lane (Cinema, playback, Sky Light,
 Export). A tier is chosen by summing the lanes' laid-out widths, so the
 widest layout that actually fits is always shown; narrower tiers move
@@ -32,14 +32,19 @@ LEFT_BASE_PX = 249.0
 """Header inset, the Scene button at its reserved hover width (the native
 pass contracts it at rest), Add Objects and the gap before render settings."""
 
-RENDER_PX = {FULL: 481.0, COMPACT: 160.0}
+RENDER_PX = {FULL: 457.0, COMPACT: 160.0}
 """Inline engine + samples, or the labelled popover; icon-only below."""
-RENDER_ICON_PX = 32.0
+RENDER_ICON_PX = 40.0
 
 OBJECT_CONTROLS_PX = {FULL: 140.0, COMPACT: 140.0}
 """The Object Controls restore button, shown while the floating selection
 menu is closed; icon-only (below) from NARROW on."""
 OBJECT_CONTROLS_ICON_PX = 36.0
+
+FEEDBACK_PX = 100.0
+FEEDBACK_ICON_PX = 28.0
+"""The Feedback button. Every tier has room for its icon; the label shows
+where the tier has room to spare for it."""
 
 CENTER_PX = 165.0
 """Grid, X-ray, the four shading modes and the shading popover."""
@@ -56,9 +61,19 @@ MIN_GAP_PX = 14.0
 """Smallest flexible gap kept on each side of the centred cluster."""
 
 
+def logical_width(pixels, ui_scale, pixel_size=1.0):
+    """Header width in logical pixels, 20 to a widget unit.
+
+    Blender rounds the unit to whole pixels, so at scales such as 0.8 a control
+    is up to 5% wider than `ui_scale` says.
+    """
+    unit = int(18.0 * ui_scale + 0.5) + 2.0 * pixel_size
+    return pixels * 20.0 / unit
+
+
 def required_width(tier, *, object_controls=False):
     """Logical header width the lanes of `tier` need, gaps included."""
-    left = LEFT_BASE_PX + RENDER_PX.get(tier, RENDER_ICON_PX)
+    left = LEFT_BASE_PX + RENDER_PX.get(tier, RENDER_ICON_PX) + FEEDBACK_ICON_PX
     if object_controls:
         left += OBJECT_CONTROLS_PX.get(tier, OBJECT_CONTROLS_ICON_PX)
     center = CENTER_MINIMAL_PX if tier == MINIMAL else CENTER_PX
@@ -77,6 +92,13 @@ def tier_for_width(width, *, object_controls=False):
         if width >= required_width(tier, object_controls=object_controls):
             return tier
     return MINIMAL
+
+
+def feedback_label_fits(width, *, object_controls=False):
+    """Whether Feedback shows its label; like the other labels, not from NARROW on."""
+    tier = tier_for_width(width, object_controls=object_controls)
+    need = required_width(tier, object_controls=object_controls) + FEEDBACK_PX - FEEDBACK_ICON_PX
+    return not at_most(tier, NARROW) and width >= need
 
 
 def at_most(tier, limit):

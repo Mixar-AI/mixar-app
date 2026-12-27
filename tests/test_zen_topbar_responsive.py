@@ -32,6 +32,31 @@ def test_each_tier_is_the_widest_that_fits():
     assert tiers.tier_for_width(0) == tiers.MINIMAL
 
 
+def test_every_tier_has_room_for_feedback():
+    # The button sits in the left lane; uncounted, it pushed Export off the header.
+    lanes = (tiers.LEFT_BASE_PX + tiers.RENDER_PX[tiers.FULL] + tiers.CENTER_PX
+             + tiers.RIGHT_FULL_PX + 2 * tiers.MIN_GAP_PX)
+    assert tiers.required_width(tiers.FULL) == lanes + tiers.FEEDBACK_ICON_PX
+
+
+def test_feedback_shows_its_label_only_where_it_fits():
+    label = tiers.FEEDBACK_PX - tiers.FEEDBACK_ICON_PX
+    for tier in (tiers.FULL, tiers.COMPACT):
+        need = tiers.required_width(tier)
+        assert not tiers.feedback_label_fits(need + label - 1)
+        assert tiers.feedback_label_fits(need + label)
+    assert not tiers.feedback_label_fits(tiers.required_width(tiers.COMPACT) - 1)
+    need = tiers.required_width(tiers.FULL, object_controls=True) + label
+    assert tiers.feedback_label_fits(need, object_controls=True)
+    assert not tiers.feedback_label_fits(need - 1, object_controls=True)
+
+
+@pytest.mark.parametrize("ui_scale,pixel_size,unit", [
+    (1.0, 1.0, 20), (2.0, 2.0, 40), (1.25, 1.0, 25), (0.8, 1.0, 16), (0.8056, 1.0, 17)])
+def test_header_width_is_counted_in_the_apps_rounded_units(ui_scale, pixel_size, unit):
+    assert tiers.logical_width(unit * 75, ui_scale, pixel_size) == pytest.approx(1500)
+
+
 def test_overflow_keeps_every_control_reachable():
     assert tiers.overflow_sections(tiers.FULL) == ()
     assert tiers.overflow_sections(tiers.COMPACT) == ()

@@ -32,7 +32,7 @@ class TestIndependentScribbleTools:
             assert text.count("mixie_chat.ink_toggle") == 1, header
 
     def test_both_surfaces_use_the_same_modal(self):
-        for header in (*self.HEADERS, SRC / 'workflow/ui/headers/view3d_header_filter.py'):
+        for header in (*self.HEADERS, SRC / 'workflow/ui/headers/zen_scene_controls.py'):
             text = source(header)
             assert 'mixar.viewport_feedback' in text
             assert 'mixar_feedback_armed' in text

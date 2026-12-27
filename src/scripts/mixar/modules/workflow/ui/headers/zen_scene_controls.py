@@ -11,17 +11,24 @@ from ...core import viewport_guides, zen_toolbar_layout as tiers
 from ...core.zen_scene import render_samples_binding, sky_enabled
 
 
-def header_tier(context):
-    """Width tier of the viewport's scene toolbar (also valid in its popovers)."""
+def _header_space(context):
+    """Logical header width, and whether the Object Controls button is in the left lane."""
     area = getattr(context, "area", None)
     header = None
     if area is not None:
         header = next((r for r in area.regions if r.type == "HEADER"), None)
     pixels = header.width if header is not None else getattr(context.region, "width", 0)
-    scale = max(float(context.preferences.system.ui_scale), 0.01)
+    system = context.preferences.system
+    width = tiers.logical_width(pixels, system.ui_scale, getattr(system, "pixel_size", 1.0))
     view = getattr(context, "space_data", None)
     restore = view is not None and not getattr(view, "show_region_tool_header", True)
-    return tiers.tier_for_width(pixels / scale, object_controls=restore)
+    return width, restore
+
+
+def header_tier(context):
+    """Width tier of the viewport's scene toolbar (also valid in its popovers)."""
+    width, restore = _header_space(context)
+    return tiers.tier_for_width(width, object_controls=restore)
 
 
 def style(layout, variant="SECONDARY"):
@@ -47,10 +54,10 @@ def draw_render_settings(layout, context, *, vertical=False):
     if not vertical:
         controls.separator(factor=0.5)
     samples = controls.row(align=True)
-    samples.ui_units_x = 13.0
+    samples.ui_units_x = 11.8
     target = getattr(context.window_manager, "mixar_zen_sample_target", "RENDER")
     selector = samples.row(align=True)
-    selector.ui_units_x = 8.0
+    selector.ui_units_x = 6.8
     if hasattr(context.window_manager, "mixar_zen_sample_target"):
         selector.prop(context.window_manager, "mixar_zen_sample_target", text="")
     else:
@@ -178,6 +185,18 @@ def draw_left(layout, context, *, tier):
             restore.enabled = False
             restore.label(text='' if compact else 'Object Controls', icon='PREFERENCES')
         style(restore)
+
+
+def draw_feedback(layout, context):
+    if not hasattr(bpy.types, "MIXAR_OT_viewport_feedback"):
+        return
+    width, restore = _header_space(context)
+    button = layout.mixar_surface(theme="ZEN", density="COMPACT").row()
+    button.operator_context = "INVOKE_DEFAULT"
+    button.operator("mixar.viewport_feedback", icon="GREASEPENCIL",
+                    depress=bool(getattr(context.window_manager, "mixar_feedback_armed", False)),
+                    text="Feedback" if tiers.feedback_label_fits(width, object_controls=restore) else "")
+    style(button)
 
 
 def draw_guides(layout, context):

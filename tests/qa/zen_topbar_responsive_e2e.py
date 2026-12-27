@@ -38,7 +38,7 @@ lanes = sorted([r.x, r.x + r.width] for r in bar.regions
                if r.type == 'HEADER' and r.width > 1)
 result = {'win_px': w.width * s.pixel_size, 'scale': s.ui_scale, 'lanes': lanes,
           'header': [header.x, header.x + header.width],
-          'tier': t.tier_for_width(header.width / s.ui_scale)}
+          'tier': t.tier_for_width(t.logical_width(header.width, s.ui_scale, s.pixel_size))}
 '''
 
 
