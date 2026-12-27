@@ -8,6 +8,7 @@ import json
 import threading
 from pathlib import Path
 from types import SimpleNamespace
+from unittest.mock import MagicMock
 
 import pytest
 
@@ -160,6 +161,112 @@ def test_logout_invalidates_inflight_generation_catalog_response(monkeypatch):
     assert CATALOG_CACHE.is_loaded() is False
     assert CATALOG_CACHE.is_cache_loading() is False
     assert saved == []
+
+
+def test_logout_preserves_linked_moodboard_until_next_catalog(monkeypatch):
+    # Other tests reinstall the bpy stub during collection. Patch the same
+    # module the catalog callback imports when it walks the open scenes.
+    import bpy as current_bpy
+
+    from mixar.bootstrap.generation_catalog import consumers
+    from mixar.modules.moodboard.core.node_graph import connect_to_next_input
+
+    class Collection(list):
+        """The two RNA collection methods used by schema and link updates."""
+
+        def add(self):
+            row = SimpleNamespace()
+            self.append(row)
+            return row
+
+        def remove(self, index):
+            del self[index]
+
+    node = SimpleNamespace(
+        node_id="card", action_type="IMAGE_GEN", service_key_id="image_gen",
+        model_slug="chosen", schema_json="", input_sockets=Collection(),
+        parameters=Collection(),
+    )
+    scene = SimpleNamespace(
+        mixie_moodboard_action_nodes=[node], mixie_moodboard_links=Collection(),
+        mixie_moodboard_images=[
+            SimpleNamespace(node_id=name, image=SimpleNamespace(source="FILE"))
+            for name in ("left", "right")
+        ],
+    )
+    monkeypatch.setattr(current_bpy.data, "scenes", [scene], raising=False)
+    monkeypatch.setattr(CATALOG_STORAGE, "delete", lambda: None)
+    monkeypatch.setattr(CATALOG_STORAGE, "save", lambda etag, data: None)
+    # Deliver the real catalog callbacks synchronously without a GUI loop.
+    monkeypatch.setattr(CATALOG_CACHE.main_thread_inbox, "post", lambda cb: cb())
+    monkeypatch.setattr(
+        CATALOG_CACHE, "_schedule_catalog_swapped", CATALOG_CACHE._on_catalog_swapped
+    )
+    monkeypatch.setattr(CATALOG_CACHE, "trigger_ui_redraw", lambda: None)
+    refreshed = set()
+    monkeypatch.setattr(consumers, "_rebuild_parameter_engine", lambda: refreshed.add("engine"))
+    monkeypatch.setattr(consumers, "_refresh_sidebar_tab_labels", lambda: refreshed.add("tabs"))
+
+    def load_catalog(limit):
+        service = {
+            "key": "image_gen", "surface": "moodboard",
+            "input_spec": {"inputs": [
+                {"kind": "image", "name": "refs", "multiple": True, "max_count": limit}
+            ]},
+            "models": [
+                {"slug": "default"},
+                {"slug": "chosen", "parameters": {"seed": {"type": "integer", "default": 1}}},
+            ],
+        }
+        response = _catalog_response([{"key": "image_gen", "services": [service]}])
+        api = SimpleNamespace(get_catalog=lambda **_kwargs: response)
+        monkeypatch.setattr(SERVICE, "get_generation_catalog_service", lambda: api)
+        CATALOG_CACHE._fetch_data_sync()
+        assert CATALOG_CACHE.is_loaded()
+
+    load_catalog(2)
+    node.parameters[0].value_integer = 42
+    for item in scene.mixie_moodboard_images:
+        connect_to_next_input(scene, item.node_id, node.node_id)
+    links = [link.link_id for link in scene.mixie_moodboard_links]
+    assert len(links) == 2
+    schema = node.schema_json
+
+    refreshed.clear()
+    CATALOG_CACHE.clear_generation_catalog_cache()
+    assert not CATALOG_CACHE.is_loaded()
+    assert refreshed == {"engine", "tabs"}
+    assert CATALOG_CACHE.get_model(node.service_key_id, node.model_slug) is None
+    assert [link.link_id for link in scene.mixie_moodboard_links] == links
+    assert node.model_slug == "chosen" and node.schema_json == schema
+    assert len(node.input_sockets) == 2
+    assert node.parameters[0].value_integer == 42
+
+    # A real payload still refreshes the saved card and enforces changed limits.
+    load_catalog(3)
+    assert len(node.input_sockets) == 3
+    assert [link.link_id for link in scene.mixie_moodboard_links] == links
+    assert node.model_slug == "chosen" and node.parameters[0].value_integer == 42
+    load_catalog(1)
+    assert [link.link_id for link in scene.mixie_moodboard_links] == links[:1]
+
+
+def test_missing_catalog_skips_scene_scan_but_empty_payload_refreshes(monkeypatch):
+    import bpy as current_bpy
+
+    from mixar.bootstrap.generation_catalog import consumers
+
+    # Count scene walks instead of timing a machine-dependent large board.
+    # An early exit inside the per-card loop would still visit every scene.
+    scenes = MagicMock()
+    monkeypatch.setattr(current_bpy.data, "scenes", scenes, raising=False)
+    consumers._refresh_moodboard_nodes()
+    scenes.__iter__.assert_not_called()
+
+    # A server that disabled every capability is authoritative.
+    monkeypatch.setattr(CATALOG_CACHE, "_catalog", {"capabilities": []})
+    consumers._refresh_moodboard_nodes()
+    scenes.__iter__.assert_called_once()
 
 
 def test_logout_invalidates_inflight_chat_options_response(monkeypatch):
