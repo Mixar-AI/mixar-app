@@ -59,7 +59,9 @@ def test_backspace_and_shift_enter_edit_text_without_a_submit_marker(draft):
 
 
 @pytest.mark.parametrize('kind', ['RET', 'NUMPAD_ENTER'])
-@pytest.mark.parametrize('text', ['', 'Build ', 'x' * prompt_input.CHAT_INPUT_MAXLEN])
+@pytest.mark.parametrize('text', [
+    '', 'Build ', pytest.param('x' * prompt_input.CHAT_INPUT_MAXLEN, id='max-length'),
+])
 def test_enter_never_sends_from_the_typing_handler(draft, monkeypatch, kind, text):
     from mixar.modules.space_mixie_chat.ui.properties import chat_props
     context, release, _, report = draft

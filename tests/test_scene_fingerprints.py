@@ -18,7 +18,9 @@ effects = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(effects)
 
 
-@pytest.mark.parametrize("payload", [b"", b"abc", b"\0a\0b\0" * 500000])
+@pytest.mark.parametrize("payload", [
+    b"", b"abc", pytest.param(b"\0a\0b\0" * 500000, id="multi-chunk"),
+])
 def test_stream_and_file_sha256_match_existing_checkpoints(tmp_path, payload):
     path = tmp_path / "checkpoint.mixar"
     path.write_bytes(payload)
