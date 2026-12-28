@@ -2,7 +2,7 @@
 #
 # SPDX-License-Identifier: GPL-3.0-or-later
 
-"""Slotted-action-safe F-curve access shared by paint and Director.
+"""Slotted-action-safe F-curve access for paint, Director and retargeted animation.
 
 Blender 5 stores animation in layered actions with per-slot channelbags
 and no longer exposes the legacy ``Action.fcurves`` collection. Every
@@ -34,6 +34,16 @@ def action_fcurves(animated_id):
     return getattr(action, "fcurves", None)
 
 
+def bound_channelbags(binding) -> tuple:
+    """Editable channelbags for this binding's slot across all layers and strips."""
+    slot = getattr(binding, "action_slot", None)
+    if slot is None:
+        return ()
+    action = getattr(binding, "action", None)
+    return tuple(bag for layer in getattr(action, "layers", ()) for strip in layer.strips
+                 for bag in getattr(strip, "channelbags", ()) if bag.slot_handle == slot.handle)
+
+
 def bound_fcurves(binding) -> tuple:
     """Read every curve for an AnimData or NLA strip's assigned action slot.
 
@@ -43,14 +53,8 @@ def bound_fcurves(binding) -> tuple:
     action = getattr(binding, "action", None)
     if action is None:
         return ()
-    layers = getattr(action, "layers", ())
-    if layers:
-        slot = getattr(binding, "action_slot", None)
-        if slot is None:
-            return ()
-        return tuple(curve for layer in layers for strip in layer.strips
-                     for bag in getattr(strip, "channelbags", ())
-                     if bag.slot_handle == slot.handle for curve in bag.fcurves)
+    if getattr(action, "layers", ()):
+        return tuple(curve for bag in bound_channelbags(binding) for curve in bag.fcurves)
     return tuple(getattr(action, "fcurves", ()))
 
 

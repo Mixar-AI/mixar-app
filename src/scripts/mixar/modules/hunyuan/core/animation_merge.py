@@ -33,6 +33,7 @@ from mixar.modules.common.i18n import n_
 from mixar.modules.common.utils.animation import bound_fcurves
 from ..constants import ANIMATE_RIG_JOB_PROP
 from .animate_presets import clip_name
+from .clip_rotations import add_euler_rotations, euler_targets
 
 logger = get_logger(__name__)
 
@@ -246,9 +247,11 @@ def merge_clips_onto_rig(scene, imported, target, order=()) -> tuple:
     left untouched — the caller keeps it and says so.
     """
     rig_bones = {bone.name for bone in target.data.bones}
+    euler_bones = euler_targets(target)
     matched, dropped = [], []
     for action, slot, binding in order_clips(imported_clips(imported), order):
         if clip_bone_names(binding) & rig_bones:
+            add_euler_rotations(binding, euler_bones)
             matched.append((action, slot))
         else:
             dropped.append(clip_name(_NAME_SUFFIX.sub("", action.name)))
