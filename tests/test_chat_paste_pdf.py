@@ -43,7 +43,7 @@ def copied(tmp_path, monkeypatch):
     calls = []
     monkeypatch.setattr(CI, "get_mixar_screenshots_dir", lambda: str(tmp_path))
     monkeypatch.setattr(CI, "_paste_macos", lambda temp, path: calls.append(("mac", path)) or temp)
-    monkeypatch.setattr(CI, "_paste_windows", lambda temp: calls.append(("win",)) or temp)
+    monkeypatch.setattr(CI, "_paste_windows", lambda copied: calls.append(("win",)) or "pasted.png")
     monkeypatch.setattr(CI, "_paste_linux", lambda temp: calls.append(("linux",)) or None)
     return SimpleNamespace(pdf=str(brief), png=str(still), calls=calls)
 

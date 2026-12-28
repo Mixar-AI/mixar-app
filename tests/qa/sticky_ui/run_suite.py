@@ -54,6 +54,9 @@ CASES = [
     ("halo_breathes", "3.15", "mixed", "cases_halo:halo_breathes"),
 ]
 
+if PLATFORM == "windows":
+    CASES.append(("windows_performance", "startup", "mixed", "windows_performance_e2e:run"))
+
 # Extra launch environment per case.
 CASE_ENV = {
     "halo_breathes": {"MIXAR_STALL_THRESHOLD_MS": "0.01"},   # log every main-loop pass
@@ -82,7 +85,8 @@ def run_case(name, section, mode, spec, args, harness, out_root):
                               extra_env=CASE_ENV.get(name))
         from lib import QA
         qa = QA()
-        qa.cmd("wait_login", timeout=120)
+        if name != "windows_performance":  # local fixtures also run offline
+            qa.cmd("wait_login", timeout=120)
         try:
             qa.dismiss_splash()
         except Exception:

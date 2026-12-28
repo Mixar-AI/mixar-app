@@ -139,7 +139,11 @@ def test_save_credentials_all_forwards_extended_fields_when_provided():
 def test_byok_client_forwards_extended_fields(monkeypatch):
     service, captured = _capturing_service()
     monkeypatch.setattr(byok_client, "get_agent_service", lambda: service)
-    monkeypatch.setattr(byok_client.threading, "Thread", InlineThread)
+    # Only the request runs inline. Replacing threading.Thread globally
+    # can run the analytics worker loop synchronously and hang this test.
+    from mixar.modules.byok.core import save_events
+    monkeypatch.setattr(save_events, "report", lambda *args, **kwargs: None)
+    monkeypatch.setattr(byok_client, "threading", SimpleNamespace(Thread=InlineThread))
     # No signed-in user here: the device-store write is stubbed so the 200
     # is reported as a success (a failed store write is an error of its own,
     # pinned in tests/test_byok_key_store.py).

@@ -34,18 +34,16 @@ through ``link_call``. Every string coming back is scrubbed of absolute paths.
 from __future__ import annotations
 
 import functools
-import glob
 import json
 import os
 import re
-import socket
-import sys
 import threading
 import time
 import urllib.error
 import urllib.request
 
-from . import engine_assets
+from . import engine_assets, engine_discovery
+from .engine_discovery import UNREAL_TRANSPORT, public
 
 LINK_DIR = os.path.join(os.path.expanduser("~"), ".mixar", "engine-link")
 PROTOCOL_VERSION = "2025-06-18"
@@ -58,7 +56,6 @@ CALLABLE_TOOLS = ("status", "new_scene", "open_scene", "place", "scene_tree", "s
                   "delete_file", "project_setting", "build_web", "build_info", "blueprint", "assets")
 NO_ENGINE = ("No game engine is connected. Connect one from the engine chip in the chat composer "
              "(Godot 4.5+ or Unreal Engine 5.8+ with Mixar Link), then try again.")
-UNREAL_TRANSPORT = "unreal_mcp"
 
 # Absolute local paths in what an engine answers (``scrub``). A path starts at
 # a drive (any letter, either separator), a UNC share, ``~/``, a ``file://``
@@ -126,62 +123,8 @@ def scrub(value):
     return value
 
 
-def _alive(pid) -> bool:
-    """False only when ``pid`` is known to be gone (a killed editor's file)."""
-    try:
-        pid = int(pid)
-    except (TypeError, ValueError):
-        return True
-    if pid <= 0 or sys.platform == "win32":  # Windows' os.kill(pid, 0) TERMINATES the process
-        return True
-    try:
-        os.kill(pid, 0)
-    except ProcessLookupError:
-        return False
-    except OSError:  # no permission, or a platform without signal 0: assume alive
-        return True
-    return True
-
-
-def _listening(port) -> bool:
-    try:
-        socket.create_connection(("127.0.0.1", int(port)), timeout=0.3).close()
-        return True
-    except (OSError, TypeError, ValueError):
-        return False
-
-
 def adapters(engine: str | None = None) -> list:
-    """Live adapters, newest first. A file whose port no longer answers (an
-    editor that crashed without cleaning up) is skipped, never deleted."""
-    found = []
-    for path in glob.glob(os.path.join(LINK_DIR, "*.json")):
-        if os.path.basename(path) == SELECTION_FILE:
-            continue
-        try:
-            with open(path, encoding="utf-8") as fh:
-                info = json.load(fh)
-        except (OSError, ValueError):
-            continue
-        if not isinstance(info, dict) or not info.get("port"):
-            continue
-        # Godot's own server needs its token; Unreal's server has none.
-        if not info.get("token") and info.get("transport") != UNREAL_TRANSPORT:
-            continue
-        if engine and info.get("engine") != engine:
-            continue
-        if not _alive(info.get("pid")) or not _listening(info["port"]):
-            continue
-        info["_path"] = path
-        found.append(info)
-    found.sort(key=lambda i: float(i.get("started_at") or 0), reverse=True)
-    return found
-
-
-def public(info: dict) -> dict:
-    return {"id": f"{info.get('engine')}-{info.get('pid')}", "engine": info.get("engine"),
-            "version": info.get("version"), "adapter_version": info.get("adapter_version"),
-            "project_name": info.get("project_name")}
+    return engine_discovery.adapters(LINK_DIR, engine)
 
 
 class McpClient:
@@ -307,23 +250,12 @@ def _decode(raw: bytes, content_type: str):
         return None
 
 
-SELECTION_FILE = "selected.json"
-
-
 def selected_id() -> str:
-    """The editor the user picked in the composer's engine chip ("godot-<pid>"),
-    or "" for the newest live one."""
-    try:
-        with open(os.path.join(LINK_DIR, SELECTION_FILE), encoding="utf-8") as fh:
-            return str(json.load(fh).get("id") or "")
-    except (OSError, ValueError, AttributeError):
-        return ""
+    return engine_discovery.selected_id(LINK_DIR)
 
 
 def select(adapter_id: str) -> None:
-    os.makedirs(LINK_DIR, exist_ok=True)
-    with open(os.path.join(LINK_DIR, SELECTION_FILE), "w", encoding="utf-8") as fh:
-        json.dump({"id": adapter_id}, fh)
+    engine_discovery.select(LINK_DIR, adapter_id)
 
 
 def choose(found: list) -> dict:

@@ -65,6 +65,7 @@ Exit code 1 if any case failed.
 | `window_redraw` | Windows | Repaint and resize one window while counting both viewports | Windows only |
 | `halo_breathes` | 3.15 | the main window repaints about 20 times a second during a turn with no input (old build: 0), and once more to clear the halo | all (`QA_MIXED` launch, stall log at every pass) |
 | `toast_survives_file_load` | 3.13 | a sticky toast keeps its timer, flag and working close button after a load | all |
+| `windows_performance` | Startup | editor discovery with exited processes and a reused port, 4K clipboard pixels, native resize and idle timing | Windows, mixed mode, works offline |
 
 ## Calibration
 

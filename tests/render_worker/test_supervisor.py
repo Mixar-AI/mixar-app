@@ -58,6 +58,13 @@ def _wait(sup, job_id, timeout=10.0):
 def _dead(pid, timeout=5.0):
     deadline = time.monotonic() + timeout
     while time.monotonic() < deadline:
+        if os.name == "nt":
+            # The POSIX probe can terminate the worker on Windows and mask a
+            # missing shutdown. Only observe it through a read-only handle.
+            if not supervisor._windows_pid_alive(pid):
+                return True
+            time.sleep(0.05)
+            continue
         try:
             os.kill(pid, 0)
         except OSError:

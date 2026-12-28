@@ -66,7 +66,7 @@ def test_load_missing_file_is_none(tmp_path, monkeypatch):
     monkeypatch.setattr(srt.config, "assets_dir", lambda: str(tmp_path))
     assert srt.load("fr") is None
     (tmp_path / "tour" / "subtitles").mkdir(parents=True)
-    (tmp_path / "tour" / "subtitles" / "fr.srt").write_text(SAMPLE, encoding="utf-8")
+    (tmp_path / "tour" / "subtitles" / "fr.srt").write_bytes(SAMPLE.encode("utf-8"))
     subs = srt.load("fr")
     assert subs is not None and len(subs.cues) == 3
     (tmp_path / "tour" / "subtitles" / "de.srt").write_text("", encoding="utf-8")

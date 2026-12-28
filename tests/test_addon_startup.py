@@ -7,6 +7,7 @@ Runs the real ``_initialize_once`` and ``enable`` from ``addon_utils.py`` with B
 """
 
 import ast
+import importlib
 import os
 import sys
 from contextlib import nullcontext
@@ -53,6 +54,8 @@ def startup(monkeypatch, tmp_path, capsys):
         """An add-on on disk; ``imported``: another add-on already imported it, so ``enable`` reloads it."""
         (tmp_path / f"{name}.py").write_text(
             f"calls = 0\ndef register():\n    global calls\n    calls += 1\n    {register}\ndef unregister(): pass\n")
+        # A new file can share a directory timestamp with the last import.
+        importlib.invalidate_caches()
         monkeypatch.delitem(sys.modules, name, raising=False)
         if imported:
             __import__(name)
