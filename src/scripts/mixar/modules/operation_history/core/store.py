@@ -10,10 +10,10 @@ script execution or a UI action.
 
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import replace
+from functools import wraps
 import json
 import os
 import re
-import shutil
 import tempfile
 import threading
 import time
@@ -21,16 +21,19 @@ import uuid
 from typing import Optional
 
 from ..constants import (
-    CAT_UNDO, CLEANUP_MAX_AGE_DAYS, DEFAULT_DATA_SUBDIR, ENV_BASE_DIR, MAX_LIST_RESULTS,
+    CLEANUP_MAX_AGE_DAYS, DEFAULT_DATA_SUBDIR, ENV_BASE_DIR, MAX_LIST_RESULTS,
     MAX_SCRIPT_CHARS, MODULE_DIR_NAME, NO_SESSION, OPERATIONS_FILE, PRUNE_MARKER_FILE,
-    PRUNE_PAUSE_SECONDS, SCRIPTS_SUBDIR, UNDO_ONLY_MAX_AGE_DAYS,
+    PENDING_SCRIPTS_FILE, PRUNE_INDEX_FILE, PRUNE_LOCK_FILE, PRUNE_PAUSE_SECONDS,
+    PRUNE_RETRY_SECONDS, SCRIPTS_SUBDIR, SEQUENCE_BLOCK_BYTES, UNDO_ONLY_MAX_AGE_DAYS,
+    WRITE_LOCK_FILE,
 )
-from . import prune_scan
+from . import prune_apply, prune_scan, store_io
 from .record import OperationRecord, build_manual_record
 
 _lock = threading.Lock()
 _writer_lock = threading.Lock()
 _writer = None
+_standalone = None
 _tail = None
 
 
@@ -51,16 +54,35 @@ def flush():
 
 
 def stop_writer():
-    global _writer, _tail
+    global _writer, _standalone, _tail
     with _writer_lock:
-        writer, _writer, _tail = _writer, None, None
-    if writer:
-        writer.shutdown(wait=True)
+        workers = (_writer, _standalone)
+        _writer = _standalone = _tail = None
+    for worker in workers:
+        if worker:
+            worker.shutdown(wait=True)
 
+
+def _off_main(fn):
+    """Keep standalone calls synchronous without taking file locks on the caller's main thread."""
+    @wraps(fn)
+    def run(*args, **kwargs):
+        global _standalone
+        if threading.current_thread() is not threading.main_thread():
+            return fn(*args, **kwargs)
+        # Never queue a synchronous call behind GUI work that might itself
+        # need the caller to return. Only the main thread uses this executor.
+        with _writer_lock:
+            if _standalone is None:
+                _standalone = ThreadPoolExecutor(1, thread_name_prefix="mixar-history-sync")
+            task = _standalone.submit(fn, *args, **kwargs)
+        return task.result()
+    return run
 
 
 _seq_cache: dict = {}
-_last_cleanup_day: Optional[int] = None
+_cleanup_lock = threading.Lock()
+_cleanup_schedule = {}  # base -> (UTC day, monotonic retry deadline or infinity)
 _cleanup_thread: Optional[threading.Thread] = None
 
 
@@ -78,229 +100,222 @@ def _base_dir() -> str:
 
 
 def _safe(s: Optional[str]) -> str:
-    return re.sub(r"[^A-Za-z0-9._-]", "_", s or NO_SESSION)[:128] or NO_SESSION
+    return re.sub(r"[^A-Za-z0-9._-]", "_", (s or NO_SESSION)[:128])
 
 
 def session_dir(session_id: str) -> str:
-    return os.path.join(_base_dir(), _safe(session_id))
+    name = _safe(session_id)
+    if name.rstrip(".").lower() in {"", PRUNE_MARKER_FILE, PRUNE_INDEX_FILE, PRUNE_LOCK_FILE, WRITE_LOCK_FILE}:
+        name = "~" + name
+    return os.path.join(_base_dir(), name)
 
 
 def _ops_path(session_id: str) -> str:
     return os.path.join(session_dir(session_id), OPERATIONS_FILE)
 
 
-def _ensure_dirs(session_id: str) -> str:
-    d = session_dir(session_id)
-    os.makedirs(os.path.join(d, SCRIPTS_SUBDIR), exist_ok=True)
-    return d
+def _ensure_dirs(session_id: str, folder=None) -> str:
+    folder = folder or session_dir(session_id)
+    scripts = os.path.join(folder, SCRIPTS_SUBDIR)
+    if not os.path.isdir(scripts):
+        os.makedirs(scripts, exist_ok=True)
+    return folder
 
 
-def _script_path_for_record(session_id: str, rec: dict) -> Optional[str]:
-    script_file = rec.get("script_file")
-    if not script_file or os.path.isabs(script_file):
-        return None
-    normalized = os.path.normpath(script_file)
-    if normalized == ".." or normalized.startswith(".." + os.sep):
-        return None
-    return os.path.join(session_dir(session_id), normalized)
-
-
-def _session_ids() -> list:
-    base = _base_dir()
-    if not os.path.isdir(base):
-        return []
+def _prune_session(base, entry, cutoff, undo_cutoff, stats, pause, known, settled):
+    if not entry.is_dir(follow_symlinks=False):
+        store_io.remove_abandoned(entry)
+        return
+    sid = entry.name
+    if prune_apply.is_remnant(sid):
+        prune_apply.remove_remnant(entry.path, stats)
+        return
+    # Check only the session root, never enumerate its scripts.
+    retry = False
+    with os.scandir(entry.path) as children:
+        for child in children:
+            store_io.remove_abandoned(child)
+            if child.name == PENDING_SCRIPTS_FILE:
+                retry = True
+    path = os.path.join(entry.path, OPERATIONS_FILE)
     try:
-        return [
-            name for name in os.listdir(base)
-            if os.path.isdir(os.path.join(base, name))
-        ]
-    except Exception:
-        return []
+        current = prune_scan.fingerprint(os.stat(path), entry)
+    except FileNotFoundError:
+        return
+    stats["sessions"] += 1
+    if not retry and sid in known and prune_scan.still_settled(known[sid], current, cutoff):
+        settled[sid] = [known[sid][0], current]
+        return
+    verdict = prune_scan.verdict(path, cutoff, undo_cutoff, pause)
+    if retry or verdict is None:
+        with store_io.exclusive(base, WRITE_LOCK_FILE) as acquired:
+            # A timed-out local writer can hold _lock without the kernel
+            # lock. Defer rather than wait for it while owning the file gate.
+            if not acquired or not _lock.acquire(blocking=False):
+                raise TimeoutError
+            try:
+                if retry:
+                    prune_apply.retry_scripts(path, os.path.join(entry.path, PENDING_SCRIPTS_FILE))
+                if verdict is None:
+                    _seq_cache.pop(path, None)
+                    prune_apply.apply(path, cutoff, undo_cutoff, stats)
+            finally:
+                _lock.release()
+    if verdict:
+        settled[sid] = [verdict, current]
+    if pause > 0:
+        time.sleep(pause)
 
 
-def _prune_session(sid: str, ops_path: str, cutoff: float, undo_cutoff: float, stats: dict) -> list:
-    """Rewrite one session without its expired rows; returns the scripts to delete.
-
-    The caller holds the store lock, so the verdict is taken again here and an append
-    to this session waits for the replace. Kept rows go straight to the replacement
-    file, so memory stays flat for any size.
-    """
-    tmp_path = ops_path + ".tmp"
-    removed_scripts = []
-    parsed = kept = dropped = 0
-    undo_only = True
-    newest = 0.0
-    try:
-        with open(ops_path, "r", encoding="utf-8", errors="replace") as src, \
-                open(tmp_path, "w", encoding="utf-8") as dst:
-            for line in src:
-                raw = line.strip()
-                if not raw:
-                    continue
-                rec = prune_scan.parse_row(raw)
-                if rec is not None:
-                    parsed += 1
-                    undo_only = undo_only and rec.get("category") == CAT_UNDO
-                    newest = max(newest, prune_scan.row_time(rec))
-                    if prune_scan.row_time(rec) < cutoff:
-                        script_path = _script_path_for_record(sid, rec)
-                        if script_path:
-                            removed_scripts.append(script_path)
-                        dropped += 1
-                        continue
-                dst.write(raw + "\n")
-                kept += 1
-        if parsed and undo_only and newest < undo_cutoff:
-            # Markers alone describe nothing: the session goes whole, scripts included.
-            shutil.rmtree(session_dir(sid), ignore_errors=True)
-            _seq_cache.pop(sid, None)
-            stats["removed_sessions"] += 1
-            stats["removed_records"] += parsed
-            return []
-        if not dropped:
-            return []
-        stats["removed_records"] += dropped
-        if kept:
-            os.replace(tmp_path, ops_path)
-            stats["rewritten"] += 1
-        else:
-            shutil.rmtree(session_dir(sid), ignore_errors=True)
-            stats["removed_sessions"] += 1
-        _seq_cache.pop(sid, None)
-        return removed_scripts
-    finally:
-        try:
-            os.remove(tmp_path)
-        except OSError:
-            pass
+def _sweep(base, cutoff, undo_cutoff, stats, pause):
+    known = prune_scan.load_settled(base)
+    settled = {}
+    complete = True
+    with os.scandir(base) as entries:
+        for entry in entries:
+            try:
+                _prune_session(base, entry, cutoff, undo_cutoff, stats, pause, known, settled)
+            except Exception:
+                complete = False
+    if settled != known:
+        prune_scan.save_settled(base, settled)
+    return complete
 
 
 def cleanup_expired(max_age_days: int = CLEANUP_MAX_AGE_DAYS, *, now: Optional[float] = None,
                     undo_only_max_age_days: float = UNDO_ONLY_MAX_AGE_DAYS,
-                    pause: float = PRUNE_PAUSE_SECONDS) -> dict:
-    """Prune operation records and saved scripts older than ``max_age_days``.
+                    pause: Optional[float] = None) -> dict:
+    """Run an explicit prune independently of the daily schedule."""
+    return _run_prune(_base_dir(), max_age_days, undo_only_max_age_days, now, pause)
 
-    A session whose records are all undo/redo markers older than ``undo_only_max_age_days``
-    is removed whole: it describes nothing (every undo in a fresh scene used to open one).
-    A session with nothing to prune costs a short read once and no read after that until
-    its oldest record expires, and a file is rewritten only when a record was dropped.
-    Safe to run off the main thread: sessions are read without the store lock, one that
-    needs pruning is read again and rewritten under it, and nothing here touches bpy.
-    ``pause`` is slept between sessions and inside long reads so the worker hands the
-    interpreter back to the main thread instead of holding it. Uses JSONL
-    record timestamps rather than platform-specific birth times, so it behaves
-    consistently on macOS and Windows. Best-effort: failures are ignored by design.
-    Returns counts for tests and logs.
+
+@_off_main
+def _run_prune(base, max_age_days, undo_only_max_age_days, now, pause, day=None):
+    """Prune by record time. Only a scheduled, fully successful run marks the day.
+
+    The prune-only gate serializes sweeps including index publication. Writers
+    never take it. The shared mutation lock covers only the destructive pass,
+    never verdict reads, yields within long reads, or pauses between sessions.
     """
     stats = {"sessions": 0, "rewritten": 0, "removed_sessions": 0, "removed_records": 0}
     if max_age_days <= 0:
         return stats
     now = time.time() if now is None else now
-    cutoff = now - (max_age_days * 86400)
-    undo_cutoff = now - (undo_only_max_age_days * 86400)
-    known = prune_scan.load_settled(_base_dir())
-    settled = {}
-    for sid in _session_ids():
-        ops_path = _ops_path(sid)
-        if not os.path.isfile(ops_path):
-            continue
-        stats["sessions"] += 1
-        if known.get(sid, 0.0) >= cutoff:
-            settled[sid] = known[sid]
-            continue
-        try:
-            verdict = prune_scan.verdict(ops_path, cutoff, undo_cutoff, pause)
-            if verdict:
-                settled[sid] = verdict
-            elif verdict is None:
-                with _lock:
-                    removed_scripts = _prune_session(sid, ops_path, cutoff, undo_cutoff, stats)
-                for script_path in removed_scripts:
-                    try:
-                        os.remove(script_path)
-                    except Exception:
-                        pass
-        except Exception:
-            pass
-        if pause > 0:
-            time.sleep(pause)
-    if settled != known:
-        prune_scan.save_settled(_base_dir(), settled)
+    cutoff = now - max_age_days * 86400
+    undo_cutoff = now - undo_only_max_age_days * 86400
+    if pause is None:
+        pause = PRUNE_PAUSE_SECONDS
+    try:
+        with store_io.exclusive(base, PRUNE_LOCK_FILE) as acquired:
+            if not acquired or (day is not None and _pruned_today(day, base)):
+                return stats
+            complete = _sweep(base, cutoff, undo_cutoff, stats, pause)
+            if complete and day is not None:
+                with store_io.replacement(_prune_marker(base)) as marker:
+                    marker.write(str(day).encode())
+    except OSError:
+        pass
     return stats
 
 
-def _prune_marker() -> str:
-    return os.path.join(_base_dir(), PRUNE_MARKER_FILE)
+def _prune_marker(base=None) -> str:
+    return os.path.join(base or _base_dir(), PRUNE_MARKER_FILE)
 
 
-def _pruned_today(day: int) -> bool:
+def _pruned_today(day: int, base=None) -> bool:
     try:
-        with open(_prune_marker(), "r", encoding="utf-8") as f:
-            return int(f.read().strip() or -1) == day
-    except Exception:
-        return False  # Missing or unreadable: prune.
+        with open(_prune_marker(base), "r", encoding="utf-8") as f:
+            marker = f.read(32)
+            return len(marker) < 32 and int(marker.strip()) == day
+    except (OSError, ValueError):
+        return False
 
 
-def _prune_and_mark(day: int) -> None:
-    """Worker body. The marker is written only after a prune that ran to its end,
-    so one cut short by quitting runs again at the next launch."""
+def _prune_and_mark(day: int, base=None) -> None:
     try:
-        cleanup_expired()
-        os.makedirs(_base_dir(), exist_ok=True)
-        with open(_prune_marker(), "w", encoding="utf-8") as f:
-            f.write(str(day))
+        _run_prune(base or _base_dir(), CLEANUP_MAX_AGE_DAYS, UNDO_ONLY_MAX_AGE_DAYS,
+                   time.time(), PRUNE_PAUSE_SECONDS, day)
     except Exception:
         pass
 
 
+def _scheduled_prune(day, base):
+    _prune_and_mark(day, base)
+    done = _pruned_today(day, base)
+    retry = float("inf") if done else time.monotonic() + PRUNE_RETRY_SECONDS
+    with _cleanup_lock:
+        _cleanup_schedule[base] = (day, retry)
+
+
 def _schedule_cleanup_once_per_day() -> None:
-    """Run the prune on a daemon thread the first time the store is written each day.
-
-    Inline in the first append it held the main thread for the whole store. On a
-    worker it still competes for the interpreter, so it runs once a day across
-    launches (a marker in the store), not once per launch.
-    """
-    global _last_cleanup_day, _cleanup_thread
+    global _cleanup_thread
     day = int(time.time() // 86400)
-    if _last_cleanup_day == day:
-        return
-    if _cleanup_thread is not None and _cleanup_thread.is_alive():
-        return
-    _last_cleanup_day = day
-    if _pruned_today(day):
-        return
-    _cleanup_thread = threading.Thread(
-        target=_prune_and_mark, args=(day,), name="mixar-operation-history-cleanup", daemon=True)
-    _cleanup_thread.start()
+    base = _base_dir()
+    with _cleanup_lock:
+        last_day, retry = _cleanup_schedule.get(base, (None, 0))
+        if last_day == day and time.monotonic() < retry:
+            return
+        if _cleanup_thread is not None and _cleanup_thread.is_alive():
+            return
+        if _pruned_today(day, base):
+            _cleanup_schedule[base] = (day, float("inf"))
+            return
+        worker = threading.Thread(
+            target=_scheduled_prune, args=(day, base), name="mixar-operation-history-cleanup", daemon=True)
+        try:
+            worker.start()
+        except RuntimeError:
+            # Maintenance failure must not drop the append that triggered it.
+            _cleanup_schedule[base] = (day, time.monotonic() + PRUNE_RETRY_SECONDS)
+        else:
+            _cleanup_thread = worker
 
 
-def _next_seq(session_id: str) -> int:
-    if session_id not in _seq_cache:
-        # Resume from the highest retained seq, NOT the line count: after
-        # cleanup_expired prunes old records the file has fewer lines than
-        # the max seq, so counting would hand out numbers that collide with
-        # retained records and fall below callers' since_seq high-watermark
-        # (silently hiding every new operation from pagination).
-        n = 0
-        p = _ops_path(session_id)
-        if os.path.isfile(p):
+def _tail_blocks(f):
+    """Yield complete lines per block, assembling a split row only once."""
+    end = f.seek(0, os.SEEK_END)
+    fragments = []
+    while end:
+        # Include the preceding delimiter if a row starts exactly at the boundary.
+        start = max(0, end - SEQUENCE_BLOCK_BYTES - 1)
+        f.seek(start)
+        lines = f.read(end - start).split(b"\n")
+        end = start
+        if start and len(lines) == 1:
+            fragments.append(lines[0])
+            continue
+        if fragments:
+            lines[-1] += b"".join(reversed(fragments))
+            fragments.clear()
+        if start:
+            # The first line may start in the preceding block.
+            fragments.append(lines.pop(0))
+        yield lines
+
+
+def _next_seq(path, f):
+    # Rewrites can shorten the log without renumbering retained records.
+    # Reuse the high-water mark only for the exact file observed after our write.
+    cached = _seq_cache.get(path)
+    if cached and cached[0] == prune_scan.fingerprint(os.stat(path)):
+        return cached[1] + 1
+    # Locked appends assign increasing numbers and prune preserves order.
+    # Older builds and lock-timeout appends can repeat or reorder numbers,
+    # so take the maximum across the whole usable tail, not just its last row.
+    # Arbitrary disorder outside that window cannot be detected cheaply.
+    for lines in _tail_blocks(f):
+        highest = None
+        for line in lines:
+            if not line:
+                continue
             try:
-                with open(p, "r", encoding="utf-8", errors="replace") as f:
-                    for line in f:
-                        line = line.strip()
-                        if not line:
-                            continue
-                        try:
-                            seq = int(json.loads(line).get("seq", 0) or 0)
-                        except Exception:
-                            continue
-                        if seq > n:
-                            n = seq
-            except FileNotFoundError:
-                pass  # Only a missing file can safely restart at zero.
-        _seq_cache[session_id] = n
-    _seq_cache[session_id] += 1
-    return _seq_cache[session_id]
+                seq = int(json.loads(line)["seq"])
+            except (ValueError, TypeError, KeyError, OverflowError, RecursionError):
+                continue
+            highest = max(highest or 0, seq)
+        if highest is not None:
+            return highest + 1
+    return 1
 
 
 def append_operation(rec: OperationRecord, script_text: Optional[str] = None) -> OperationRecord:
@@ -312,44 +327,59 @@ def append_operation(rec: OperationRecord, script_text: Optional[str] = None) ->
             if _writer is not None:
                 _tail = _writer.submit(_append, replace(rec), script_text)
                 return rec
+        return _append(rec, script_text)
     except RuntimeError:
-        pass  # interpreter shutdown
-    return _append(rec, script_text)
+        return rec  # interpreter shutdown
 
 
+@_off_main
 def _append(rec, script_text):
     try:
         _schedule_cleanup_once_per_day()
-        with _lock:
-            sid = rec.session_id or NO_SESSION
-            rec.session_id = sid
-            _ensure_dirs(sid)
-            rec.seq = _next_seq(sid)
-            if script_text is not None:
-                # A failed JSONL append can leave an orphan. A prune can also
-                # release its lock before deleting scripts with a reused seq.
-                stem = "{:04d}_{}".format(rec.seq, _safe(rec.tool_name or "script"))
-                fname = stem + ".py"
-                folder = os.path.join(session_dir(sid), SCRIPTS_SUBDIR)
-                try:
-                    script = open(os.path.join(folder, fname), "x", encoding="utf-8")
-                except FileExistsError:
-                    fname = stem + "_" + uuid.uuid4().hex + ".py"
-                    script = open(os.path.join(folder, fname), "x", encoding="utf-8")
-                with script as f:
-                    f.write(script_text)
-                rec.script_file = "{}/{}".format(SCRIPTS_SUBDIR, fname)
-            payload = json.dumps(rec.to_dict(), ensure_ascii=False).encode("utf-8")
-            with open(_ops_path(sid), "a+b") as f:
+        sid = rec.session_id or NO_SESSION
+        rec.session_id = sid
+        folder = session_dir(sid)
+        path = os.path.join(folder, OPERATIONS_FILE)
+        # On timeout capture still proceeds, but cannot establish a trusted cache entry.
+        with store_io.exclusive(os.path.dirname(folder), WRITE_LOCK_FILE) as acquired, _lock:
+            _ensure_dirs(sid, folder)
+            with open(path, "a+b") as f:
+                before = f.tell()
+                rec.seq = _next_seq(path, f)
+                if script_text is not None:
+                    _write_script(os.path.join(folder, SCRIPTS_SUBDIR), rec, script_text)
+                payload = json.dumps(rec.to_dict(), ensure_ascii=False).encode("utf-8") + b"\n"
                 # Isolate a partial trailing row left by a crash or ENOSPC.
-                if f.tell():
+                if f.seek(0, os.SEEK_END):
                     f.seek(-1, os.SEEK_END)
                     if f.read(1) != b"\n":
-                        f.write(b"\n")
-                f.write(payload + b"\n")
+                        payload = b"\n" + payload
+                f.write(payload)
+            if acquired:
+                # A peer can time out and append between sequence assignment
+                # and this stat. Never cache its bytes under our sequence.
+                after = os.stat(path)
+                if after.st_size == before + len(payload):
+                    _seq_cache[path] = (prune_scan.fingerprint(after), rec.seq)
+                else:
+                    _seq_cache.pop(path, None)
     except Exception:
         pass  # best-effort
     return rec
+
+
+def _write_script(scripts, rec, script_text):
+    # Exclusive creation preserves orphaned scripts from failed appends.
+    stem = "{:04d}_{}".format(rec.seq, _safe(rec.tool_name or "script"))
+    name = stem + ".py"
+    try:
+        script = open(os.path.join(scripts, name), "x", encoding="utf-8")
+    except FileExistsError:
+        name = stem + "_" + uuid.uuid4().hex + ".py"
+        script = open(os.path.join(scripts, name), "x", encoding="utf-8")
+    with script:
+        script.write(script_text)
+    rec.script_file = "{}/{}".format(SCRIPTS_SUBDIR, name)
 
 
 def read_operations(session_id: str, *, limit: int = MAX_LIST_RESULTS, source=None,
@@ -368,6 +398,8 @@ def read_operations(session_id: str, *, limit: int = MAX_LIST_RESULTS, source=No
                 try:
                     rec = json.loads(line)
                 except Exception:
+                    continue
+                if not isinstance(rec, dict):
                     continue
                 if source and rec.get("source") != source:
                     continue
@@ -422,13 +454,14 @@ def reset_cache() -> None:
     global _tail
     with _writer_lock:
         if _writer is not None:
+            # Opening another document clears sequences, but is still the same launch.
             _tail = _writer.submit(_reset)
             return
     _reset()
+    with _cleanup_lock:
+        _cleanup_schedule.clear()
 
 
 def _reset():
-    global _last_cleanup_day
     with _lock:
         _seq_cache.clear()
-        _last_cleanup_day = None

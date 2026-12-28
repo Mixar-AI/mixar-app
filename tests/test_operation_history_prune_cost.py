@@ -19,17 +19,9 @@ if _scripts_dir not in sys.path:
 from mixar.modules.operation_history import constants as C  # noqa: E402
 from mixar.modules.operation_history.core import prune_scan, store  # noqa: E402
 from mixar.modules.operation_history.core.record import build_manual_record  # noqa: E402
+from tests.operation_history_fixtures import isolated_history  # noqa: E402,F401
 
 DAY = 86400
-
-
-@pytest.fixture
-def history_dir(tmp_path, monkeypatch):
-    monkeypatch.setenv(C.ENV_BASE_DIR, str(tmp_path))
-    monkeypatch.setattr(store, "PRUNE_PAUSE_SECONDS", 0.0)
-    store.reset_cache()
-    yield tmp_path
-    store.reset_cache()
 
 
 def _rec(ts, category="OBJECT", seq=1, script=None):
@@ -154,11 +146,16 @@ def test_out_of_order_timestamps_drop_nothing_early(history_dir):
 
 def test_prune_runs_once_a_day_across_launches(history_dir, monkeypatch):
     runs = []
-    monkeypatch.setattr(store, "cleanup_expired", lambda: runs.append(1))
+    real_sweep = store._sweep
+
+    def observed(*args):
+        runs.append(1)
+        return real_sweep(*args)
+
+    monkeypatch.setattr(store, "_sweep", observed)
 
     def launch_and_append(label):
         store.reset_cache()  # a new process remembers nothing
-        store._cleanup_thread = None
         store.append_operation(build_manual_record(scene_delta=None, label=label, category="OBJECT", session_id="s1"))
         if store._cleanup_thread is not None:
             store._cleanup_thread.join(5)
@@ -174,15 +171,17 @@ def test_prune_runs_once_a_day_across_launches(history_dir, monkeypatch):
 
 
 def test_unfinished_prune_runs_again(history_dir, monkeypatch):
-    def cut_short():
+    real = store._sweep
+
+    def cut_short(*args):
         raise RuntimeError("stopped")
 
-    monkeypatch.setattr(store, "cleanup_expired", cut_short)
+    monkeypatch.setattr(store, "_sweep", cut_short)
     store.append_operation(build_manual_record(scene_delta=None, label="a", category="OBJECT", session_id="s1"))
     store._cleanup_thread.join(5)
     assert not os.path.exists(store._prune_marker())
     runs = []
-    monkeypatch.setattr(store, "cleanup_expired", lambda: runs.append(1))
+    monkeypatch.setattr(store, "_sweep", lambda *args: (runs.append(1), real(*args))[1])
     store.reset_cache()
     store.append_operation(build_manual_record(scene_delta=None, label="b", category="OBJECT", session_id="s1"))
     store._cleanup_thread.join(5)
@@ -237,3 +236,211 @@ def test_a_long_run_of_undo_rows_is_read_in_slices(history_dir, monkeypatch):
     assert store.cleanup_expired(now=now, pause=0.25)["removed_sessions"] == 0
     assert naps == [0.25] * 4  # three inside the file, one after the session
     assert len(_rows(d)) == rows
+
+
+def test_prune_cannot_unlink_a_recreated_script(history_dir, monkeypatch):
+    from mixar.modules.operation_history.core.record import build_agent_record
+
+    d = _write(history_dir, "s", [_rec(1, script="0001_x.py")])
+    script = d / "scripts/0001_x.py"
+    script.write_text("old")
+    monkeypatch.setattr(store, "_schedule_cleanup_once_per_day", lambda: None)
+    remove = os.remove
+
+    def recreate():
+        rec = build_agent_record(tool_name="x", session_id="s", result_dict={})
+        store.append_operation(rec, "new")
+
+    def interleave(path, *args, **kwargs):
+        if path == str(script) and not d.exists() and not store._lock.locked():
+            recreate()
+        return remove(path, *args, **kwargs)
+
+    monkeypatch.setattr(os, "remove", interleave)
+    assert store.cleanup_expired()["removed_sessions"] == 1
+    if not d.exists():
+        recreate()
+    assert store.read_script("s", seq=1) == "new"
+
+
+@pytest.mark.parametrize("restore", ["replace", "shrink", "same_size"])
+def test_settled_file_must_still_match(history_dir, restore):
+    now = time.time()
+    d = _write(history_dir, "s", [_rec(now)])
+    path = d / C.OPERATIONS_FILE
+    store.cleanup_expired(now=now)
+    data = json.dumps(_rec(now - 2 * DAY, C.CAT_UNDO)).encode()
+    if restore == "replace":
+        other = history_dir / "restored"
+        other.write_bytes(data + b" " * 50 + b"\n")
+        os.replace(other, path)
+    elif restore == "shrink":
+        path.write_bytes(data + b"\n")
+    else:
+        size = path.stat().st_size
+        path.write_bytes(data.ljust(size - 1) + b"\n")
+        os.utime(path, (now - DAY, now - DAY))
+    assert store.cleanup_expired(now=now)["removed_sessions"] == 1
+
+
+@pytest.mark.parametrize("failure", ["replace", "rmtree", "script"])
+def test_failed_changes_are_retried(history_dir, monkeypatch, failure):
+    rows = [_rec(1, script="0001_x.py")]
+    if failure != "rmtree":
+        rows.append(_rec(time.time(), seq=2))
+    d = _write(history_dir, "s", rows)
+    script = d / "scripts/0001_x.py"
+    script.write_text("old")
+    marker = history_dir / C.PRUNE_MARKER_FILE
+    remove = os.remove
+    replace = os.replace
+
+    def busy_log(src, dst):
+        if dst == str(d / C.OPERATIONS_FILE):
+            denied()
+        return replace(src, dst)
+
+    def denied(*args, **kwargs):
+        raise PermissionError("busy")
+
+    def busy_script(path, *args, **kwargs):
+        if os.fspath(path) == str(script):
+            denied()
+        return remove(path, *args, **kwargs)
+
+    def busy_tree(*args, **kwargs):
+        if not kwargs.get("ignore_errors"):
+            denied()
+
+    import shutil
+    with monkeypatch.context() as patch:
+        if failure == "replace":
+            patch.setattr(os, "replace", busy_log)
+        elif failure == "rmtree":
+            patch.setattr(shutil, "rmtree", busy_tree)
+        else:
+            patch.setattr(os, "remove", busy_script)
+        stats = store.cleanup_expired()
+        store._prune_and_mark(int(time.time() // DAY))
+        assert stats["removed_records"] == len(rows) - len(_rows(d))
+        assert stats["removed_sessions"] == 0
+        assert not marker.exists()
+        assert script.exists()
+    store.reset_cache()
+    store._prune_and_mark(int(time.time() // DAY))
+    assert marker.exists() and not script.exists()
+
+
+def test_worker_keeps_its_scheduled_store(history_dir, monkeypatch):
+    _write(history_dir, "s", [_rec(time.time())])
+    other = history_dir / "other"
+    other.mkdir()
+    paused, resume = threading.Event(), threading.Event()
+
+    def switch_point(seconds):
+        paused.set()
+        resume.wait(5)
+
+    monkeypatch.setattr(time, "sleep", switch_point)
+    monkeypatch.setattr(store, "PRUNE_PAUSE_SECONDS", 0.001)
+    store._schedule_cleanup_once_per_day()
+    try:
+        assert paused.wait(5)
+        monkeypatch.setenv(C.ENV_BASE_DIR, str(other))
+        store.reset_cache()
+    finally:
+        resume.set()
+        store._cleanup_thread.join(5)
+    assert list(other.iterdir()) == []
+    assert (history_dir / C.PRUNE_INDEX_FILE).is_file()
+    assert (history_dir / C.PRUNE_MARKER_FILE).is_file()
+
+
+@pytest.mark.parametrize("foreign", [b"  [1, 2] ", b'{"torn":"\xff'])
+def test_unrecognized_rows_prevent_undo_only_deletion(history_dir, foreign):
+    now = time.time()
+    d = _write(history_dir, "s", [_rec(now - 2 * DAY, C.CAT_UNDO)])
+    path = d / C.OPERATIONS_FILE
+    path.write_bytes(path.read_bytes() + foreign)
+    assert store.cleanup_expired(now=now)["removed_sessions"] == 0
+    assert store.cleanup_expired(now=now + 20 * DAY)["rewritten"] == 1
+    assert path.read_bytes() == foreign
+
+
+def test_disposable_sessions_need_no_replacement(history_dir, monkeypatch):
+    import builtins
+    import errno
+
+    now = time.time()
+    _write(history_dir, "undo", [_rec(now - 2 * DAY, C.CAT_UNDO)] * 100)
+    _write(history_dir, "expired", [_rec(1)])
+    attempts = []
+    real_open, real_os_open = open, os.open
+
+    def reject(path):
+        if os.path.dirname(os.fspath(path)) in {str(history_dir / "undo"), str(history_dir / "expired")}:
+            attempts.append(path)
+            raise OSError(errno.ENOSPC, "full")
+
+    def checked_open(path, mode="r", *args, **kwargs):
+        if "w" in mode or "x" in mode:
+            reject(path)
+        return real_open(path, mode, *args, **kwargs)
+
+    def checked_os_open(path, flags, *args, **kwargs):
+        if flags & os.O_CREAT:
+            reject(path)
+        return real_os_open(path, flags, *args, **kwargs)
+
+    monkeypatch.setattr(builtins, "open", checked_open)
+    monkeypatch.setattr(os, "open", checked_os_open)
+    assert store.cleanup_expired(now=now)["removed_sessions"] == 2
+    assert not attempts
+
+
+def test_nonpositive_cutoff_with_empty_index(history_dir):
+    _write(history_dir, "s", [_rec(1)])
+    assert store.cleanup_expired(now=10)["sessions"] == 1
+
+
+@pytest.mark.parametrize("sid", [C.PRUNE_INDEX_FILE, C.PRUNE_MARKER_FILE, C.PRUNE_LOCK_FILE, C.WRITE_LOCK_FILE])
+def test_metadata_names_are_not_session_names(history_dir, sid):
+    for name in (C.PRUNE_INDEX_FILE, C.PRUNE_MARKER_FILE, C.PRUNE_LOCK_FILE, C.WRITE_LOCK_FILE):
+        (history_dir / name).write_text(str(int(time.time() // DAY)))
+    store.record_operation(sid, "kept")
+    assert [row["label"] for row in store.read_operations(sid)] == ["kept"]
+
+
+def test_settled_append_needs_no_read_or_pause(history_dir, monkeypatch):
+    d = _write(history_dir, "s", [_rec(time.time())])
+    store.cleanup_expired()
+    with (d / C.OPERATIONS_FILE).open("a") as f:
+        f.write(json.dumps(_rec(time.time(), seq=2)) + "\n")
+    calls = _count_parses(monkeypatch)
+    naps = []
+    monkeypatch.setattr(time, "sleep", naps.append)
+    assert store.cleanup_expired(pause=0.001)["sessions"] == 1
+    assert calls == naps == []
+
+
+def test_partial_directory_failure_retries_only_the_remnant(history_dir, monkeypatch):
+    import shutil
+
+    d = _write(history_dir, "s", [_rec(1, script="0001_x.py")])
+    (d / "scripts/0001_x.py").write_text("old")
+    day = int(time.time() // DAY)
+
+    def partial(folder):
+        os.remove(os.path.join(folder, C.OPERATIONS_FILE))
+        raise PermissionError("busy")
+
+    with monkeypatch.context() as patch:
+        patch.setattr(shutil, "rmtree", partial)
+        store._prune_and_mark(day)
+    assert not store._pruned_today(day)
+    monkeypatch.setattr(store, "_schedule_cleanup_once_per_day", lambda: None)
+    store.record_operation("s", "new")
+    store._prune_and_mark(day)
+    assert store._pruned_today(day)
+    assert [r["label"] for r in store.read_operations("s")] == ["new"]
+    assert not list(history_dir.rglob("0001_x.py"))

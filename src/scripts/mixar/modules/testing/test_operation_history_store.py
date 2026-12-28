@@ -17,15 +17,10 @@ import time  # noqa: E402
 
 from mixar.modules.operation_history.core import store, record  # noqa: E402
 from mixar.modules.operation_history import constants as C  # noqa: E402
+from tests.operation_history_fixtures import isolated_history  # noqa: E402,F401
 
 
-def _use_tmp(monkeypatch, tmp_path):
-    monkeypatch.setenv(C.ENV_BASE_DIR, str(tmp_path))
-    store.reset_cache()
-
-
-def test_append_then_read_roundtrip(monkeypatch, tmp_path):
-    _use_tmp(monkeypatch, tmp_path)
+def test_append_then_read_roundtrip(history_dir):
     rec = record.build_manual_record(scene_delta={"created": ["Cube"], "modified": [], "deleted": []},
                                      op_idname="object.add", label="add", session_id="s1")
     store.append_operation(rec)
@@ -35,8 +30,7 @@ def test_append_then_read_roundtrip(monkeypatch, tmp_path):
     assert rows[0]["seq"] == 1
 
 
-def test_seq_increments_and_persists(monkeypatch, tmp_path):
-    _use_tmp(monkeypatch, tmp_path)
+def test_seq_increments_and_persists(history_dir):
     for i in range(3):
         store.append_operation(record.build_manual_record(
             scene_delta=None, label="x", session_id="s1"))
@@ -46,8 +40,7 @@ def test_seq_increments_and_persists(monkeypatch, tmp_path):
     assert [r["seq"] for r in rows] == [1, 2, 3, 4]
 
 
-def test_script_file_written_and_read(monkeypatch, tmp_path):
-    _use_tmp(monkeypatch, tmp_path)
+def test_script_file_written_and_read(history_dir):
     rec = record.build_agent_record(tool_name="execute_bpy_script",
                                     result_dict={"success": True}, session_id="s1")
     store.append_operation(rec, script_text="import bpy\nprint('hi')\n")
@@ -57,8 +50,7 @@ def test_script_file_written_and_read(monkeypatch, tmp_path):
     assert "print('hi')" in body
 
 
-def test_read_filters(monkeypatch, tmp_path):
-    _use_tmp(monkeypatch, tmp_path)
+def test_read_filters(history_dir):
     store.append_operation(record.build_agent_record(tool_name="scene_overview",
                            result_dict={"success": True}, session_id="s1"))   # kind=query
     store.append_operation(record.build_manual_record(
@@ -70,8 +62,7 @@ def test_read_filters(monkeypatch, tmp_path):
     assert len(store.read_operations("s1", object_name="Cube")) == 1
 
 
-def test_record_operation_public_api(monkeypatch, tmp_path):
-    _use_tmp(monkeypatch, tmp_path)
+def test_record_operation_public_api(history_dir):
     store.record_operation("s1", "Layer added", category=C.CAT_LAYER)
     rows = store.read_operations("s1")
     assert rows[0]["label"] == "Layer added"
@@ -79,8 +70,8 @@ def test_record_operation_public_api(monkeypatch, tmp_path):
     assert rows[0]["source"] == C.SOURCE_USER
 
 
-def test_cleanup_expired_prunes_old_records_and_scripts(monkeypatch, tmp_path):
-    _use_tmp(monkeypatch, tmp_path)
+def test_cleanup_expired_prunes_old_records_and_scripts(history_dir, monkeypatch):
+    monkeypatch.setattr(store, "_schedule_cleanup_once_per_day", lambda: None)
     old = record.build_agent_record(tool_name="execute_bpy_script",
                                     result_dict={"success": True}, session_id="s1")
     old.ts = time.time() - (16 * 86400)
@@ -90,8 +81,8 @@ def test_cleanup_expired_prunes_old_records_and_scripts(monkeypatch, tmp_path):
     store.append_operation(new, script_text="print('new')\n")
 
     rows = store.read_operations("s1", limit=0)
-    old_script = tmp_path / "s1" / rows[0]["script_file"]
-    new_script = tmp_path / "s1" / rows[1]["script_file"]
+    old_script = history_dir / "s1" / rows[0]["script_file"]
+    new_script = history_dir / "s1" / rows[1]["script_file"]
     assert old_script.exists() and new_script.exists()
 
     store.cleanup_expired(max_age_days=15)

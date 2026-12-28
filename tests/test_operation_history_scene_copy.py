@@ -11,19 +11,17 @@ from types import SimpleNamespace
 
 import pytest
 
-from mixar.modules.operation_history import constants as C
-from mixar.modules.operation_history.core import capture_service, scene_key, store, tools
+from tests.operation_history_fixtures import isolated_history  # noqa: F401
+from mixar.modules.operation_history.core import capture_service, scene_key, tools
 from mixar.modules.space_mixie_chat.constants import SessionState
 
 
 @pytest.fixture(autouse=True)
-def history(tmp_path, monkeypatch):
+def history(history_dir, monkeypatch):
     def reset():
-        store.reset_cache()
         scene_key.forget_all()
         capture_service._prev.clear()
 
-    monkeypatch.setenv(C.ENV_BASE_DIR, str(tmp_path))
     monkeypatch.setattr(capture_service, "get_session_manager",
                         lambda: SimpleNamespace(get_state=lambda scene: SessionState.IDLE))
     monkeypatch.setattr(capture_service, "_attribution", lambda: ("TRANSFORM_OT_translate", "1"))

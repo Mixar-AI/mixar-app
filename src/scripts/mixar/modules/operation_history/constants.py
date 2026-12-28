@@ -20,8 +20,16 @@ CLEANUP_MAX_AGE_DAYS = 15
 UNDO_ONLY_MAX_AGE_DAYS = 1
 # Day of the last finished prune, kept beside the sessions so it holds across launches.
 PRUNE_MARKER_FILE = ".last_prune"
-# Sessions a prune found complete, with the time of their oldest record.
+# Settled sessions retain the oldest timestamp and the observed file identity.
 PRUNE_INDEX_FILE = ".prune_index"
+PRUNE_LOCK_FILE = ".prune_lock"
+WRITE_LOCK_FILE = ".write_lock"
+PENDING_SCRIPTS_FILE = ".pending_scripts"
+LOCK_TIMEOUT_SECONDS = 1.0
+# Give busy readers and other pruners time to finish without spending a lock
+# timeout on every edit. A long-running app can still retry the same day.
+PRUNE_RETRY_SECONDS = 15 * 60
+SEQUENCE_BLOCK_BYTES = 16 * 1024
 # Slept between sessions by the prune worker: a bare release of the interpreter lock
 # is usually won back by the same thread before the waiting main thread wakes.
 PRUNE_PAUSE_SECONDS = 0.001

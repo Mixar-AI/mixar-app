@@ -12,7 +12,7 @@ import sys
 import time
 
 STATE = '''
-import os, bpy
+import os, time, bpy
 from mixar.modules.operation_history.core import store, scene_key
 from mixar.modules.operation_history.constants import SCENE_HISTORY_ID_PROP
 base = store._base_dir()
@@ -23,7 +23,7 @@ result = {
     'prop': getattr(scene, SCENE_HISTORY_ID_PROP, ''),
     'sid': getattr(scene, SCENE_HISTORY_ID_PROP, '') or scene_key.remembered_id(scene),
     'cleanup_thread': getattr(getattr(store, '_cleanup_thread', None), 'name', None),
-    'pruned_today': os.path.isfile(store._prune_marker()),
+    'pruned_today': store._pruned_today(int(time.time() // 86400), base),
     'objects_in_scene': len(scene.objects),
 }
 '''

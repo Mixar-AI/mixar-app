@@ -1,12 +1,6 @@
 # SPDX-FileCopyrightText: 2026 Adeveda Enterprises Private Limited
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Operation history hygiene: one folder per scene across undo, a prune that stays off
-the main thread and rewrites nothing that did not change, leaked undo-only sessions gone.
-
-Found through the stall monitor: 13,658 session folders (11,619 opened by an undo
-marker) rewritten in full by the daily prune inside the first agent turn, 5.4 s on the
-main thread.
-"""
+"""Scene identity, retention and background maintenance."""
 
 import json
 import os
@@ -19,15 +13,13 @@ import pytest
 from mixar.modules.operation_history import constants as C
 from mixar.modules.operation_history.core import scene_key, store
 from mixar.modules.operation_history.core.record import build_manual_record
+from tests.operation_history_fixtures import isolated_history  # noqa: F401
 
 
-@pytest.fixture
-def history_dir(tmp_path, monkeypatch):
-    monkeypatch.setenv(C.ENV_BASE_DIR, str(tmp_path))
-    store.reset_cache()
+@pytest.fixture(autouse=True)
+def scene_ids():
     scene_key.forget_all()
-    yield tmp_path
-    store.reset_cache()
+    yield
     scene_key.forget_all()
 
 
@@ -89,7 +81,7 @@ def test_prune_drops_expired_records_and_scripts_only(history_dir):
     (d / "scripts/0002_x.py").write_text("new")
     stats = store.cleanup_expired(now=now)
     assert stats["rewritten"] == 1 and stats["removed_records"] == 1
-    kept = [json.loads(l) for l in (d / "operations.jsonl").read_text().splitlines()]
+    kept = [json.loads(line) for line in (d / "operations.jsonl").read_text().splitlines()]
     assert [r["seq"] for r in kept] == [2]
     assert not (d / "scripts/0001_x.py").exists() and (d / "scripts/0002_x.py").exists()
 
@@ -108,7 +100,7 @@ def test_prune_removes_leaked_undo_only_sessions(history_dir):
 
 def test_append_schedules_the_prune_on_a_worker_thread(history_dir, monkeypatch):
     seen = {}
-    monkeypatch.setattr(store, "cleanup_expired", lambda: seen.setdefault("thread", threading.current_thread()))
+    monkeypatch.setattr(store, "_sweep", lambda *args: seen.setdefault("thread", threading.current_thread()))
     rec = build_manual_record(scene_delta=None, label="t", category="OBJECT", session_id="s1")
     store.append_operation(rec)
     store._cleanup_thread.join(5)
@@ -120,4 +112,21 @@ def test_append_schedules_the_prune_on_a_worker_thread(history_dir, monkeypatch)
     store.append_operation(rec2)
     assert "thread" not in seen
     lines = (history_dir / "s1" / "operations.jsonl").read_text().splitlines()
-    assert [json.loads(l)["seq"] for l in lines] == [1, 2]
+    assert [json.loads(line)["seq"] for line in lines] == [1, 2]
+
+
+def test_qa_probe_rejects_yesterdays_marker(history_dir, monkeypatch):
+    from pathlib import Path
+    import runpy
+    import sys
+
+    state = runpy.run_path(str(Path(__file__).parent / "qa" / "operation_history_undo_e2e.py"))["STATE"]
+    scene = SimpleNamespace(objects=[], mixar_op_history_id="s")
+    context = SimpleNamespace(window=SimpleNamespace(scene=scene))
+    monkeypatch.setitem(sys.modules, "bpy", SimpleNamespace(context=context))
+    day = int(time.time() // 86400)
+    for written, expected in ((day - 1, False), (day, True)):
+        (history_dir / C.PRUNE_MARKER_FILE).write_text(str(written))
+        namespace = {}
+        exec(state, namespace)
+        assert namespace["result"]["pruned_today"] is expected
