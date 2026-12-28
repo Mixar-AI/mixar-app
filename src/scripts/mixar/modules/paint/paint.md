@@ -192,6 +192,14 @@ mp_connections_layers.py        # Layer connections
 mp_connections_parallax.py      # Parallax connections
 ```
 
+### core/agent_tools/
+`layer_params.set_paint_layer_parameters` validates enum choices and numeric
+values, including vector components, before setting any layer properties.
+An invalid request therefore leaves the whole layer and editing context alone.
+The client paint tools use `_selection.py` to activate the target temporarily
+and restore the previous active object, selection and mode. Only objects whose
+selection changes need a call to `select_set`.
+
 ### core/layer/
 Layer logic and management.
 ```
