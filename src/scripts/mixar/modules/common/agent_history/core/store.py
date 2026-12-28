@@ -60,7 +60,9 @@ def _fsync_dir(path):
 
 def _atomic(path, raw):
     path.parent.mkdir(parents=True, exist_ok=True)
-    temporary = path.with_name(path.name + '.' + uuid.uuid4().hex + '.tmp')
+    # A blob name is already a 64-character digest. Appending a UUID can
+    # take a valid Windows destination past MAX_PATH during staging.
+    temporary = path.with_name(uuid.uuid4().hex + '.tmp')
     try:
         with open(temporary, 'xb') as handle:
             handle.write(raw)
@@ -101,8 +103,8 @@ def _locked(session):
 def _manifest(directory, owner):
     path = directory / 'manifest.json'
     if path.exists():
-        value = json.loads(path.read_text())
-        if value.get('owner_id') != owner or value.get('version') != 1:
+        value = json.loads(path.read_bytes())
+        if not isinstance(value, dict) or value.get('owner_id') != owner or value.get('version') != 1:
             raise ValueError('archive_owner_or_version_mismatch')
         return value
     if any((directory / 'events').glob('*.jsonl')):
@@ -143,15 +145,21 @@ def _blob(directory, raw):
     return digest
 
 
-def _verify_replay(directory, epoch, seq, event_id):
+def _replay_ids(directory, epoch, cursor, records):
+    """Read each segment at most once for a replay. Retain only requested IDs."""
+    wanted = {item['seq'] for item in records if isinstance(item, dict)
+              and type(item.get('seq')) is int and 0 < item['seq'] <= cursor}
+    found = {}
     for segment in sorted((directory / 'events').glob('*.jsonl'), reverse=True):
         for line in reversed(segment.read_bytes().splitlines()):
             row = json.loads(line)
-            if row['epoch'] == epoch and row['seq'] == seq:
-                if row['event_id'] != event_id:
-                    raise ValueError('archive_replay_conflict')
-                return
-    raise ValueError('archive_cursor_without_record')
+            if row['epoch'] == epoch and row['seq'] in wanted:
+                seq = row['seq']
+                found[seq] = row['event_id']
+                wanted.remove(seq)
+                if not wanted:
+                    return found
+    return found
 
 
 def _bind_scene(manifest, scene_id):
@@ -203,7 +211,9 @@ def write_batch(owner, packet, scene_history_id=None):
             gap = {'epoch': epoch, 'reason': 'delivery_epoch_changed'}
             if gap not in manifest['gaps']:
                 manifest['gaps'].append(gap)
-        for event in packet.get('records', []):
+        records = packet.get('records', [])
+        replay = None
+        for event in records:
             seq = event['seq']
             if not isinstance(seq, int) or isinstance(seq, bool) or seq < 1:
                 raise ValueError('invalid_archive_sequence')
@@ -212,7 +222,12 @@ def write_batch(owner, packet, scene_history_id=None):
             if len(raw) > MAX_RECORD_BYTES or hashlib.sha256(raw).hexdigest() != event['event_id']:
                 raise ValueError('archive_record_hash_mismatch')
             if seq <= cursor:
-                _verify_replay(directory, epoch, seq, event['event_id'])
+                if replay is None:
+                    replay = _replay_ids(directory, epoch, cursor, records)
+                if seq not in replay:
+                    raise ValueError('archive_cursor_without_record')
+                if replay[seq] != event['event_id']:
+                    raise ValueError('archive_replay_conflict')
                 continue  # replay after durable write, before acknowledgement
             if seq != cursor + 1:
                 # The server delivers the lowest row it still holds, so the
@@ -238,7 +253,8 @@ def write_batch(owner, packet, scene_history_id=None):
                 # Keep only a descriptor in the record blob; bytes are separate.
                 record = {**record, 'payload': {k: v for k, v in payload.items() if k != 'base64'}}
                 record['payload']['blob'] = image_blob
-            body = _blob(directory, canonical(record))
+                raw = canonical(record)
+            body = _blob(directory, raw)
             if len(manifest['gaps']) != durable_gap_count:
                 # Write gap metadata before its journal row. A crash after the
                 # row is fsynced makes _tail advance the cursor on retry, so the
@@ -257,6 +273,8 @@ def write_batch(owner, packet, scene_history_id=None):
                 handle.write(canonical(row) + b'\n'); handle.flush(); os.fsync(handle.fileno())
             _fsync_dir(path.parent)
             manifest['cursors'][epoch] = seq
+            if replay is not None:
+                replay[seq] = event['event_id']
         _atomic(directory / 'manifest.json', canonical(manifest))
         ack = {'session_id': session, 'epoch': epoch,
                'seq': manifest['cursors'].get(epoch, 0)} if epoch else None
@@ -348,8 +366,8 @@ def known_sessions(owner):
     result = []
     for path in root().glob('*/manifest.json'):
         try:
-            manifest = json.loads(path.read_text())
-            if manifest.get('owner_id') == owner:
+            manifest = json.loads(path.read_bytes())
+            if isinstance(manifest, dict) and manifest.get('owner_id') == owner:
                 result.append(valid_id(path.parent.name))
         except (ValueError, OSError):
             continue
@@ -369,8 +387,8 @@ def reassign_owner(old_owner, new_owner):
         try:
             session = valid_id(path.parent.name)
             with _locked(session):
-                manifest = json.loads(path.read_text())
-                if manifest.get('owner_id') != old_owner:
+                manifest = json.loads(path.read_bytes())
+                if not isinstance(manifest, dict) or manifest.get('owner_id') != old_owner:
                     continue
                 manifest['owner_id'] = new_owner
                 _atomic(path, canonical(manifest))
