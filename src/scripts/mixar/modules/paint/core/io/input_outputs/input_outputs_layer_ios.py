@@ -11,7 +11,7 @@ viewer outputs.
 
 import re
 
-from mixar.modules.common.utils.animation import assigned_fcurves
+from ....utils.common import get_action_and_driver_fcurves
 
 from ......config.logging_config import get_logger
 logger = get_logger(__name__)
@@ -33,6 +33,29 @@ from .input_outputs_layer_props import (
     create_layer_prop_inputs,
     create_mask_prop_inputs,
 )
+
+
+def save_input_paths(node, layer=None):
+    """Move property curves to their RNA paths and remember drivers Blender won't move."""
+    if not node or not node.id_data.animation_data:
+        return []
+    tree = node.id_data
+    drivers = []
+    pattern = re.compile(re.escape(node.path_from_id()) + r"\.inputs\[(\d+)\]\.default_value")
+    for curves in get_action_and_driver_fcurves(tree):
+        for fc in curves:
+            match = pattern.fullmatch(fc.data_path)
+            if not match or int(match[1]) >= len(node.inputs):
+                continue
+            name = node.inputs[int(match[1])].name
+            if layer and name.startswith('.') and name not in tree.mp.channels and (
+                re.fullmatch(r"\.(channels|masks)\[\d+\]\.\w+", name) or hasattr(layer, name[1:])
+            ):
+                fc.data_path = f"mp.layers[{get_layer_index(layer)}]{name}"
+            elif not tree.animation_data.action_slot:
+                # Blender follows named inputs only with an assigned action slot.
+                drivers.append((fc, node, name))
+    return drivers
 
 
 def check_layer_tree_ios(layer, tree=None, remove_props=False, hard_reset=False):
@@ -60,6 +83,7 @@ def check_layer_tree_ios(layer, tree=None, remove_props=False, hard_reset=False)
     if not tree: tree = get_tree(layer)
     root_tree = layer.id_data
     layer_node = root_tree.nodes.get(layer.group_node)
+    drivers = save_input_paths(layer_node, layer)
 
     # Remove all inputs first if hard reset is True
     if hard_reset:
@@ -79,23 +103,6 @@ def check_layer_tree_ios(layer, tree=None, remove_props=False, hard_reset=False)
     layer_enabled = get_layer_enabled(layer)
 
     trans_bump_ch = get_transition_bump_channel(layer)
-
-    # Rename fcurve and driver data path before rearranging the inputs
-    if root_tree.animation_data:
-        # Example: nodes["Group.003"].inputs[9].default_value'
-
-        if root_tree.animation_data.action:
-            for fc in assigned_fcurves(root_tree):
-                m = re.match(r'^nodes\["' + layer_node.name + r'"\]\.inputs\[(\d+)\]\.default_value$', fc.data_path)
-                if m:
-                    inp = layer_node.inputs[int(m.group(1))]
-                    fc.data_path = 'mp.layers[' + str(get_layer_index(layer)) + ']' + inp.name
-
-        for driver in root_tree.animation_data.drivers:
-            m = re.match(r'^nodes\["' + layer_node.name + r'"\]\.inputs\[(\d+)\]\.default_value$', driver.data_path)
-            if m:
-                inp = layer_node.inputs[int(m.group(1))]
-                driver.data_path = 'mp.layers[' + str(get_layer_index(layer)) + ']' + inp.name
 
     # Prop inputs
     if not remove_props and layer_enabled:
@@ -131,5 +138,8 @@ def check_layer_tree_ios(layer, tree=None, remove_props=False, hard_reset=False)
 
     # Cleanup invalid IOs
     cleanup_invalid_ios(layer, tree, layer_node, valid_inputs, valid_outputs)
+    for fc, node, name in drivers:
+        if socket := node.inputs.get(name):
+            fc.data_path = socket.path_from_id("default_value")
 
     return dirty

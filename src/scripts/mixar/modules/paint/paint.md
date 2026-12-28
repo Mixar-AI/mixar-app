@@ -186,7 +186,7 @@ Layer logic and management.
 ```
 __init__.py
 channel_and_processing_checks.py # Channel/processing validation
-channel_io.py                   # Channel I/O operations
+channel_io.py                   # Move and Remove validate Mixar layer groups and channel counts, isolate shared data and renumber property sockets in place. Only Remove rebuilds the interfaces.
 check_channels.py               # Channel validation
 check_layers.py                 # Layer validation
 create_channels.py              # Channel creation
@@ -673,7 +673,7 @@ operators_helper_displacement.py # Displacement helpers
 procedural_library_ops.py       # Procedural library operators
 procedural_material_ops.py      # Procedural material operators
 procedural_pattern_ops.py       # Procedural pattern operators
-remove_channel.py               # Remove channel operators
+remove_channel.py               # Exit channel preview and remove the same index from layers, masks and material before reconnecting.
 ```
 
 ### ui/other/
