@@ -48,6 +48,7 @@ Exit code 1 if any case failed.
 
 | Case | Change | Checks | Platform notes |
 | --- | --- | --- | --- |
+| `windows_vulkan_cache` | Windows | A fresh profile persists its first Vulkan cache and loads it on the next launch | Windows Vulkan only |
 | `checkpoint_send_keeps_island` | 3.1 | turn checkpoint < 3 s, chat windows not closed | all |
 | `metal_pool_sweep` | 3.2 | unit pin | N/A on Windows (no Metal) |
 | `turn_no_viewport_redraws` | 3.3, 3.5 | ≤ 6 viewport redraws in 3 s of a turn; native halo active | all |

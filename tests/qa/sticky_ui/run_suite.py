@@ -35,6 +35,7 @@ from common import PLATFORM, Ctx, NotApplicable   # noqa: E402
 
 # (name, change-record section, launch mode, callable path or static verdict)
 CASES = [
+    ("windows_vulkan_cache", "Windows", "mixed", "windows_vulkan_cache_e2e:run"),
     ("checkpoint_send_keeps_island", "3.1", "sim", "cases_chat:checkpoint_send_keeps_island"),
     ("metal_pool_sweep", "3.2", None, "pin:tests/test_sticky_ui_small_fixes.py (Metal, macOS only)"),
     ("turn_no_viewport_redraws", "3.3+3.5", "sim", "cases_chat:turn_no_viewport_redraws"),
