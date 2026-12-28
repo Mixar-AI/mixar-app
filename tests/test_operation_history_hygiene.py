@@ -103,7 +103,7 @@ def test_prune_removes_leaked_undo_only_sessions(history_dir):
     _write("real", [_rec(stale, category=C.CAT_UNDO), _rec(stale + 5, category="OBJECT", seq=2)], history_dir)
     stats = store.cleanup_expired(now=now)
     assert stats["removed_sessions"] == 2 and stats["removed_records"] == 3
-    assert sorted(p.name for p in history_dir.iterdir()) == ["real", "recent_undo"]
+    assert sorted(p.name for p in history_dir.iterdir() if p.is_dir()) == ["real", "recent_undo"]
 
 
 def test_append_schedules_the_prune_on_a_worker_thread(history_dir, monkeypatch):

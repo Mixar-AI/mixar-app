@@ -22,9 +22,10 @@ from typing import Optional
 
 from ..constants import (
     CAT_UNDO, CLEANUP_MAX_AGE_DAYS, DEFAULT_DATA_SUBDIR, ENV_BASE_DIR, MAX_LIST_RESULTS,
-    MAX_SCRIPT_CHARS, MODULE_DIR_NAME, NO_SESSION, OPERATIONS_FILE, SCRIPTS_SUBDIR,
-    UNDO_ONLY_MAX_AGE_DAYS,
+    MAX_SCRIPT_CHARS, MODULE_DIR_NAME, NO_SESSION, OPERATIONS_FILE, PRUNE_MARKER_FILE,
+    PRUNE_PAUSE_SECONDS, SCRIPTS_SUBDIR, UNDO_ONLY_MAX_AGE_DAYS,
 )
+from . import prune_scan
 from .record import OperationRecord, build_manual_record
 
 _lock = threading.Lock()
@@ -117,32 +118,79 @@ def _session_ids() -> list:
         return []
 
 
-def _read_records(ops_path: str) -> list:
-    """(raw_line, parsed_or_None) per non-empty line; a torn line parses to None."""
-    rows = []
-    with open(ops_path, "r", encoding="utf-8", errors="replace") as f:
-        for line in f:
-            raw = line.strip()
-            if not raw:
-                continue
-            try:
-                rows.append((raw, json.loads(raw)))
-            except Exception:
-                rows.append((raw, None))
-    return rows
+def _prune_session(sid: str, ops_path: str, cutoff: float, undo_cutoff: float, stats: dict) -> list:
+    """Rewrite one session without its expired rows; returns the scripts to delete.
+
+    The caller holds the store lock, so the verdict is taken again here and an append
+    to this session waits for the replace. Kept rows go straight to the replacement
+    file, so memory stays flat for any size.
+    """
+    tmp_path = ops_path + ".tmp"
+    removed_scripts = []
+    parsed = kept = dropped = 0
+    undo_only = True
+    newest = 0.0
+    try:
+        with open(ops_path, "r", encoding="utf-8", errors="replace") as src, \
+                open(tmp_path, "w", encoding="utf-8") as dst:
+            for line in src:
+                raw = line.strip()
+                if not raw:
+                    continue
+                rec = prune_scan.parse_row(raw)
+                if rec is not None:
+                    parsed += 1
+                    undo_only = undo_only and rec.get("category") == CAT_UNDO
+                    newest = max(newest, prune_scan.row_time(rec))
+                    if prune_scan.row_time(rec) < cutoff:
+                        script_path = _script_path_for_record(sid, rec)
+                        if script_path:
+                            removed_scripts.append(script_path)
+                        dropped += 1
+                        continue
+                dst.write(raw + "\n")
+                kept += 1
+        if parsed and undo_only and newest < undo_cutoff:
+            # Markers alone describe nothing: the session goes whole, scripts included.
+            shutil.rmtree(session_dir(sid), ignore_errors=True)
+            _seq_cache.pop(sid, None)
+            stats["removed_sessions"] += 1
+            stats["removed_records"] += parsed
+            return []
+        if not dropped:
+            return []
+        stats["removed_records"] += dropped
+        if kept:
+            os.replace(tmp_path, ops_path)
+            stats["rewritten"] += 1
+        else:
+            shutil.rmtree(session_dir(sid), ignore_errors=True)
+            stats["removed_sessions"] += 1
+        _seq_cache.pop(sid, None)
+        return removed_scripts
+    finally:
+        try:
+            os.remove(tmp_path)
+        except OSError:
+            pass
 
 
 def cleanup_expired(max_age_days: int = CLEANUP_MAX_AGE_DAYS, *, now: Optional[float] = None,
-                    undo_only_max_age_days: float = UNDO_ONLY_MAX_AGE_DAYS) -> dict:
+                    undo_only_max_age_days: float = UNDO_ONLY_MAX_AGE_DAYS,
+                    pause: float = PRUNE_PAUSE_SECONDS) -> dict:
     """Prune operation records and saved scripts older than ``max_age_days``.
 
     A session whose records are all undo/redo markers older than ``undo_only_max_age_days``
     is removed whole: it describes nothing (every undo in a fresh scene used to open one).
-    A file is rewritten only when a record was dropped, so an up-to-date store costs one
-    read per session. Safe to run off the main thread: each session's rewrite holds the
-    store lock, and nothing here touches bpy. Uses JSONL record timestamps rather than
-    platform-specific birth times, so it behaves consistently on macOS and Windows.
-    Best-effort: failures are ignored by design. Returns counts for tests and logs.
+    A session with nothing to prune costs a short read once and no read after that until
+    its oldest record expires, and a file is rewritten only when a record was dropped.
+    Safe to run off the main thread: sessions are read without the store lock, one that
+    needs pruning is read again and rewritten under it, and nothing here touches bpy.
+    ``pause`` is slept between sessions and inside long reads so the worker hands the
+    interpreter back to the main thread instead of holding it. Uses JSONL
+    record timestamps rather than platform-specific birth times, so it behaves
+    consistently on macOS and Windows. Best-effort: failures are ignored by design.
+    Returns counts for tests and logs.
     """
     stats = {"sessions": 0, "rewritten": 0, "removed_sessions": 0, "removed_records": 0}
     if max_age_days <= 0:
@@ -150,61 +198,67 @@ def cleanup_expired(max_age_days: int = CLEANUP_MAX_AGE_DAYS, *, now: Optional[f
     now = time.time() if now is None else now
     cutoff = now - (max_age_days * 86400)
     undo_cutoff = now - (undo_only_max_age_days * 86400)
+    known = prune_scan.load_settled(_base_dir())
+    settled = {}
     for sid in _session_ids():
         ops_path = _ops_path(sid)
         if not os.path.isfile(ops_path):
             continue
         stats["sessions"] += 1
+        if known.get(sid, 0.0) >= cutoff:
+            settled[sid] = known[sid]
+            continue
         try:
-            with _lock:
-                rows = _read_records(ops_path)
-                parsed = [rec for _raw, rec in rows if rec is not None]
-                undo_only = bool(parsed) and all(
-                    rec.get("category") == CAT_UNDO for rec in parsed)
-                newest = max((float(rec.get("ts", 0) or 0) for rec in parsed), default=0.0)
-                if undo_only and newest < undo_cutoff:
-                    shutil.rmtree(session_dir(sid), ignore_errors=True)
-                    _seq_cache.pop(sid, None)
-                    stats["removed_sessions"] += 1
-                    stats["removed_records"] += len(parsed)
-                    continue
-                kept = []
-                removed_scripts = []
-                for raw, rec in rows:
-                    if rec is not None and float(rec.get("ts", 0) or 0) < cutoff:
-                        script_path = _script_path_for_record(sid, rec)
-                        if script_path:
-                            removed_scripts.append(script_path)
-                        stats["removed_records"] += 1
-                    else:
-                        kept.append(raw)
-                if len(kept) == len(rows):
-                    continue
-                if kept:
-                    tmp_path = ops_path + ".tmp"
-                    with open(tmp_path, "w", encoding="utf-8") as f:
-                        f.write("\n".join(kept) + "\n")
-                    os.replace(tmp_path, ops_path)
-                    stats["rewritten"] += 1
-                else:
-                    shutil.rmtree(session_dir(sid), ignore_errors=True)
-                    stats["removed_sessions"] += 1
-                _seq_cache.pop(sid, None)
-            for script_path in removed_scripts:
-                try:
-                    os.remove(script_path)
-                except Exception:
-                    pass
+            verdict = prune_scan.verdict(ops_path, cutoff, undo_cutoff, pause)
+            if verdict:
+                settled[sid] = verdict
+            elif verdict is None:
+                with _lock:
+                    removed_scripts = _prune_session(sid, ops_path, cutoff, undo_cutoff, stats)
+                for script_path in removed_scripts:
+                    try:
+                        os.remove(script_path)
+                    except Exception:
+                        pass
         except Exception:
             pass
+        if pause > 0:
+            time.sleep(pause)
+    if settled != known:
+        prune_scan.save_settled(_base_dir(), settled)
     return stats
+
+
+def _prune_marker() -> str:
+    return os.path.join(_base_dir(), PRUNE_MARKER_FILE)
+
+
+def _pruned_today(day: int) -> bool:
+    try:
+        with open(_prune_marker(), "r", encoding="utf-8") as f:
+            return int(f.read().strip() or -1) == day
+    except Exception:
+        return False  # Missing or unreadable: prune.
+
+
+def _prune_and_mark(day: int) -> None:
+    """Worker body. The marker is written only after a prune that ran to its end,
+    so one cut short by quitting runs again at the next launch."""
+    try:
+        cleanup_expired()
+        os.makedirs(_base_dir(), exist_ok=True)
+        with open(_prune_marker(), "w", encoding="utf-8") as f:
+            f.write(str(day))
+    except Exception:
+        pass
 
 
 def _schedule_cleanup_once_per_day() -> None:
     """Run the prune on a daemon thread the first time the store is written each day.
 
-    It used to run inline in the first append of the day, which on the main thread held
-    the UI for 5.4 s with 13,658 sessions on disk.
+    Inline in the first append it held the main thread for the whole store. On a
+    worker it still competes for the interpreter, so it runs once a day across
+    launches (a marker in the store), not once per launch.
     """
     global _last_cleanup_day, _cleanup_thread
     day = int(time.time() // 86400)
@@ -213,8 +267,10 @@ def _schedule_cleanup_once_per_day() -> None:
     if _cleanup_thread is not None and _cleanup_thread.is_alive():
         return
     _last_cleanup_day = day
+    if _pruned_today(day):
+        return
     _cleanup_thread = threading.Thread(
-        target=cleanup_expired, name="mixar-operation-history-cleanup", daemon=True)
+        target=_prune_and_mark, args=(day,), name="mixar-operation-history-cleanup", daemon=True)
     _cleanup_thread.start()
 
 

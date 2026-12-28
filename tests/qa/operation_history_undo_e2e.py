@@ -23,6 +23,7 @@ result = {
     'prop': getattr(scene, SCENE_HISTORY_ID_PROP, ''),
     'sid': getattr(scene, SCENE_HISTORY_ID_PROP, '') or scene_key.remembered_id(scene),
     'cleanup_thread': getattr(getattr(store, '_cleanup_thread', None), 'name', None),
+    'pruned_today': os.path.isfile(store._prune_marker()),
     'objects_in_scene': len(scene.objects),
 }
 '''
@@ -158,7 +159,9 @@ def run(qa):
     marks = [r.get('op_idname') for r in recs if r.get('category') == 'UNDO']
     assert marks == ['ed.undo', 'ed.redo', 'ed.undo', 'ed.redo'], marks
     assert len(recs) == len(marks), recs
-    assert steps[-1]['cleanup_thread'] == 'mixar-operation-history-cleanup', steps[-1]
+    # The prune runs on its worker once a day: a second launch that day finds the marker.
+    assert (steps[-1]['cleanup_thread'] == 'mixar-operation-history-cleanup'
+            or steps[-1]['pruned_today']), steps[-1]
     walks = burst_then_edit(qa, sid, out)
     (out / 'state.json').write_text(json.dumps({'start': start, 'steps': steps, 'burst': walks}, indent=1))
     return {'undo_redo_steps': 6, 'folders_added': len(new_dirs), 'records_in_scene_folder': len(records(qa, sid)),

@@ -18,6 +18,15 @@ NO_SESSION = "_nosession"
 CLEANUP_MAX_AGE_DAYS = 15
 # A session holding only undo/redo markers is dropped once this old (it describes nothing).
 UNDO_ONLY_MAX_AGE_DAYS = 1
+# Day of the last finished prune, kept beside the sessions so it holds across launches.
+PRUNE_MARKER_FILE = ".last_prune"
+# Sessions a prune found complete, with the time of their oldest record.
+PRUNE_INDEX_FILE = ".prune_index"
+# Slept between sessions by the prune worker: a bare release of the interpreter lock
+# is usually won back by the same thread before the waiting main thread wakes.
+PRUNE_PAUSE_SECONDS = 0.001
+# Rows the prune worker reads from one long file before it sleeps again.
+PRUNE_ROWS_PER_PAUSE = 64
 
 # Record sources / kinds
 SOURCE_AGENT = "AGENT"
