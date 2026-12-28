@@ -25,7 +25,7 @@ the manifest names the ``dtype``.
 
 A preview snapshot is reused while the scene fingerprint holds and every dirty
 image still has the pixels it was written with: each written image keeps a
-change key (size, channels and a CRC-32 of the whole pixel buffer), and a
+change key (layout, colour space, alpha mode and a whole-buffer CRC-32), and a
 reuse re-reads the buffers to compare. Blender has no pixel revision in
 Python; the read plus CRC costs about a tenth of the write it saves (4K float:
 ~0.1 s against ~1 s).
@@ -49,6 +49,8 @@ import json
 import os
 import threading
 import time
+from typing import NamedTuple
+import zlib
 
 import bpy
 
@@ -98,9 +100,12 @@ def _pixels(image):
     return buffer, width, height, channels
 
 
-def _key(name, is_float, buffer, width, height, channels) -> tuple:
-    import zlib
-    return (name, width, height, channels, bool(is_float), zlib.crc32(memoryview(buffer)))
+class _ImageKey(NamedTuple):
+    name: str
+    layout: tuple
+    colorspace: str
+    alpha_mode: str
+    crc: int
 
 
 def _images_match(images, keys) -> bool:
@@ -108,14 +113,11 @@ def _images_match(images, keys) -> bool:
     if keys is None or len(images) != len(keys):
         return False
     for image, key in zip(images, keys):
-        if (image.name, *image.size, image.channels, bool(image.is_float)) != key[:-1]:
+        layout = (*image.size, image.channels, bool(image.is_float))
+        if (image.name, layout, image.colorspace_settings.name, image.alpha_mode) != key[:-1]:
             return False
-
-    def matches_pixels(image, key):
-        buffer, width, height, channels = _pixels(image)
-        return _key(image.name, image.is_float, buffer, width, height, channels) == key
-
-    return all(matches_pixels(image, key) for image, key in zip(images, keys))
+    # Release one buffer before reading the next.
+    return all(zlib.crc32(_pixels(image)[0]) == key.crc for image, key in zip(images, keys))
 
 
 #: At most this many bytes of pixel copies wait for the background writer. Each
@@ -162,12 +164,15 @@ def _store_one(entry, folder, previous=None) -> tuple:
     buffer = entry.pop("buffer")
     index = entry.pop("index")
     width, height, channels = entry["width"], entry["height"], entry["channels"]
-    key = _key(entry["name"], entry["float"], buffer, width, height, channels)
+    key = _ImageKey(entry["name"], (width, height, channels, entry["float"]),
+                    entry["colorspace"], entry["alpha_mode"], zlib.crc32(buffer))
     dtype = "float32" if entry["float"] else "uint8"
     name = "image_%04d.%s" % (index, "f32" if entry["float"] else "u8")
     path = os.path.join(folder, name)
     old = (previous or {}).get(entry["name"])
-    if not (old and tuple(old[0]) == key and _link_or_none(old[1], path)):
+    # Settings live in the manifest, so a settings-only edit can still link the raw pixels.
+    same_bytes = old and old[0].layout == key.layout and old[0].crc == key.crc
+    if not (same_bytes and _link_or_none(old[1], path)):
         if not entry["float"]:
             # A byte image holds 8 bits per channel: x255 rounds back exactly.
             np.multiply(buffer, 255.0, out=buffer)
@@ -194,7 +199,7 @@ def _store_images(entries, folder, previous=None):
     ``(manifest, keys, files)``."""
     results = []
     while entries:
-        results.append(_store_one(entries.pop(0), folder, previous))
+        results.append(_store_one(entries.pop(), folder, previous))
     return _collect(results)
 
 
@@ -211,7 +216,7 @@ def _finish_images(record, entries, previous, done=()):
     try:
         results = list(done)
         while entries:
-            results.append(_store_one(entries.pop(0), record["folder"], previous))
+            results.append(_store_one(entries.pop(), record["folder"], previous))
         manifest, keys, files = _collect(results)
         with open(record["images"], "w", encoding="utf-8") as handle:
             json.dump(manifest, handle)
@@ -228,6 +233,10 @@ def ready(record) -> bool:
     if pending is not None and not pending.is_set():
         return False
     if record.get("error"):
+        for purpose, (_, cached) in list(_cached.items()):
+            if cached is record:
+                del _cached[purpose]
+        _retire(record["folder"])
         raise RuntimeError(record["error"])
     _sweep_retired()
     return True
@@ -245,8 +254,16 @@ def write(purpose: str = "job", background: bool = False, previous=None) -> dict
     global _counter
     _counter += 1
     folder = os.path.join(supervisor.root_dir(), "snapshots", "%s-%d" % (purpose, _counter))
-    os.makedirs(folder, exist_ok=True)
-    path = os.path.join(folder, SNAPSHOT_PREFIX + str(_counter) + ".blend")
+    os.makedirs(folder)
+    try:
+        return _write_files(folder, _counter, background, previous)
+    except Exception as exc:
+        remove_folder(folder)
+        raise RuntimeError("snapshot_failed") from exc
+
+
+def _write_files(folder, number, background, previous):
+    path = os.path.join(folder, SNAPSHOT_PREFIX + str(number) + ".blend")
     started = time.perf_counter()
     lend = dict((previous or {}).get("image_files") or {})
     entries, done, staged = [], [], 0
@@ -256,11 +273,7 @@ def write(purpose: str = "job", background: bool = False, previous=None) -> dict
             entries.append(_read_one(image, index))
             staged += size
         else:  # over the budget (or synchronous): read, write, free, one at a time
-            try:
-                done.append(_store_one(_read_one(image, index), folder, lend))
-            except Exception:
-                remove_folder(folder)
-                raise RuntimeError("snapshot_failed")
+            done.append(_store_one(_read_one(image, index), folder, lend))
     images_s = time.perf_counter() - started
     kwargs = dict(filepath=path, copy=True, compress=False, relative_remap=True)
     with _keep_bubble_windows():
@@ -269,7 +282,6 @@ def write(purpose: str = "job", background: bool = False, previous=None) -> dict
         except TypeError:  # a binary without Mixar's ``thumbnail`` property
             result = bpy.ops.wm.save_as_mainfile(**kwargs)
     if "FINISHED" not in result or not os.path.isfile(path):
-        remove_folder(folder)
         raise RuntimeError("snapshot_failed")
     record = {"folder": folder, "path": path,
               "images": os.path.join(folder, "images.json") if entries or done else "",
@@ -282,7 +294,6 @@ def write(purpose: str = "job", background: bool = False, previous=None) -> dict
         return record
     if entries:
         record["pending"] = threading.Event()
-        _writers.append(record)
 
         def run():
             try:
@@ -291,10 +302,11 @@ def write(purpose: str = "job", background: bool = False, previous=None) -> dict
                 record["pending"].set()
 
         threading.Thread(target=run, name="mixar-snapshot-images", daemon=True).start()
+        # Register only a started writer. A refused start can never signal the event.
+        _writers.append(record)
         return record
     _finish_images(record, entries, lend, done)
     if record.get("error"):
-        remove_folder(folder)
         raise RuntimeError("snapshot_failed")
     return record
 
@@ -335,10 +347,15 @@ def write_or_reuse(purpose: str, key_fn, after_write=None, background: bool = Fa
             return dict(previous, reused=True, save_s=0.0,
                         images_s=round(time.perf_counter() - started, 4))
     record = write(purpose, background=background, previous=previous)
-    if after_write is not None:
-        after_write()
-    old = _cached.pop(purpose, None)
-    _cached[purpose] = (key_fn(), record)
+    try:
+        if after_write is not None:
+            after_write()
+        new_key = key_fn()
+    except Exception:
+        _retire(record["folder"])
+        raise
+    old = _cached.get(purpose)
+    _cached[purpose] = (new_key, record)
     if old is not None and not _users.get(old[1]["folder"]):
         _retire(old[1]["folder"])
     # The live record, never a copy: its background writer fills it in, and
@@ -356,6 +373,14 @@ def _retire(folder) -> None:
     if folder not in _retired:
         _retired.append(folder)
     _sweep_retired()
+    # A cancelled submit has no supervisor job left to call ready().
+    if _retired and not bpy.app.timers.is_registered(_sweep_when_ready):
+        bpy.app.timers.register(_sweep_when_ready, first_interval=0.25, persistent=True)
+
+
+def _sweep_when_ready():
+    _sweep_retired()
+    return 0.5 if _retired else None
 
 
 def _sweep_retired() -> None:
@@ -364,9 +389,12 @@ def _sweep_retired() -> None:
     _writers[:] = [r for r in _writers if not r["pending"].is_set()]
     if _writers:
         return
-    for folder in list(_retired):
-        _retired.remove(folder)
-        if not _users.get(folder) and not any(c[1]["folder"] == folder for c in _cached.values()):
+    if not _retired:
+        return
+    cached = {record["folder"] for _, record in _cached.values()}
+    while _retired:
+        folder = _retired.pop()
+        if not _users.get(folder) and folder not in cached:
             remove_folder(folder)
 
 
