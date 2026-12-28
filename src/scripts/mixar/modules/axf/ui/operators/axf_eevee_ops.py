@@ -42,14 +42,16 @@ class MIXIE_OT_axf_add_eevee_fit(Operator):
         else:
             obj = context.active_object
             mats = [getattr(context, "material", None) or (obj.active_material if obj else None)]
-        queued = eevee_upgrade.schedule(eevee_upgrade.car_paint_nodes_without_fit(mats))
+        repeat = self.options.is_repeat or self.options.is_repeat_last
+        queued = eevee_upgrade.schedule(eevee_upgrade.car_paint_nodes_without_fit(mats), wait=repeat)
         if not queued:
             self.report({'INFO'}, "Every AxF car paint already has its EEVEE fit")
             return {'CANCELLED'}
         from mixar.modules.common.i18n import rpt_
 
-        self.report({'INFO'}, rpt_("Fitting {count} AxF car paint(s) for EEVEE in the background")
-                    .format(count=queued))
+        if not repeat:
+            self.report({'INFO'}, rpt_("Fitting {count} AxF car paint(s) for EEVEE in the background")
+                        .format(count=queued))
         return {'FINISHED'}
 
 

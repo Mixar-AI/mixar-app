@@ -49,6 +49,12 @@ CONTROLS = {
     "Coat Reflection": (1.0, False),
     "Coat Roughness": (0.0, False),
 }
+SCAN_DEFAULTS = {
+    "Diffuse Tint": (1.0, 1.0, 1.0),
+    "Specular Tint": (1.0, 1.0, 1.0),
+    "Roughness": 1.0,
+    "Normal Strength": 1.0,
+}
 _EPS = 1e-6
 SPECTRAL_TINT_P99 = 0.02   # above this relative error a spectral tint falls back to RGB
 _DROP = ("com.xrite.Measurements", "ExampleReflectanceSpectra")
@@ -60,6 +66,22 @@ def _differs(value, default) -> bool:
     if isinstance(default, tuple):
         return any(abs(float(value[i]) - d) > _EPS for i, d in enumerate(default))
     return abs(float(value) - default) > _EPS
+
+
+def scan_edits(mat) -> list[str]:
+    """The original scan is the only SVBRDF export. Report any omitted artist controls."""
+    from ..constants import SVBRDF_NODE_IDNAME
+
+    changed = []
+    for node in mat.node_tree.nodes if mat.node_tree else ():
+        if node.bl_idname != SVBRDF_NODE_IDNAME:
+            continue
+        for name, default in SCAN_DEFAULTS.items():
+            sock = node.inputs.get(name)
+            if sock is not None and (sock.is_linked or _differs(sock.default_value, default)):
+                if name not in changed:
+                    changed.append(name)
+    return changed
 
 
 def node_edits(node) -> dict:
@@ -82,17 +104,19 @@ def node_edits(node) -> dict:
 def material_edits(mat, node_idname: str) -> tuple[dict, list[str]]:
     """(edits, problems) for a material: one set of edits shared by its car paint nodes.
     problems lists what cannot be written to AxF, in words for the user."""
+    from mixar.modules.common.i18n import iface_
+
     nodes = [n for n in mat.node_tree.nodes if n.bl_idname == node_idname] if mat.node_tree else []
     per_node = [node_edits(n) for n in nodes]
     edits = per_node[0] if per_node else {}
     problems = []
     if any(e != edits for e in per_node[1:]):
-        problems.append("its AxF Car Paint nodes have different settings")
+        problems.append(iface_("Car paint nodes differ"))
     for name, value in edits.items():
         if value == "linked":
-            problems.append(f"{name} is driven by a link")
+            problems.append(iface_("{name} is linked").format(name=iface_(name)))
         elif not CONTROLS[name][1]:
-            problems.append(f"{name} has no equivalent in AxF")
+            problems.append(iface_("AxF cannot store {name}").format(name=iface_(name)))
     return edits, problems
 
 

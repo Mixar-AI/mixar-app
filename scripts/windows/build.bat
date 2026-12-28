@@ -459,6 +459,13 @@ if !ERRORLEVEL! neq 0 (
     exit /b 1
 )
 
+REM Keep Blender's NumPy. Check and repair h5py itself without resolving its dependencies.
+"!PYTHON_BIN!" -s -B "%SCRIPT_DIR%install_python_requirements.py" "%SCRIPT_DIR%..\python_requirements_no_deps.txt" "%SITE_PACKAGES%" --no-deps
+if !ERRORLEVEL! neq 0 (
+    echo Error: Failed to install bundled h5py
+    exit /b 1
+)
+
 REM Verify critical packages are importable by Blender's Python
 "!PYTHON_BIN!" -s -B -c "import websocket; print('  websocket-client:', websocket.__version__)"
 if !ERRORLEVEL! neq 0 (
@@ -472,7 +479,7 @@ if !ERRORLEVEL! neq 0 (
 )
 "!PYTHON_BIN!" -s -B "%ROOT_DIR%\scripts\check_python_runtime.py"
 if !ERRORLEVEL! neq 0 (
-    echo Error: Bundled MCP or PDF runtime dependencies failed to import
+    echo Error: Bundled Python runtime verification failed
     exit /b 1
 )
 REM The install ships no bytecode: a reused build tree keeps __pycache__ from

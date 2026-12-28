@@ -173,8 +173,9 @@ class MIXIE_OT_import_axf(Operator, ImportHelper):
         options = dict(fit_to_device=self.fit_to_device, match_flop=self.match_flop,
                        make_tileable=self.make_tileable)
         # From the file browser the slow half runs on a worker so the app keeps drawing.
-        # A script call gets the material when it returns, so it stays synchronous.
-        if self.options.is_invoke and not bpy.app.background:
+        # Blender reuses the registered operator on redo. It must finish inside execute.
+        if (self.options.is_invoke and not bpy.app.background
+                and not self.options.is_repeat and not self.options.is_repeat_last):
             return self._start_worker(context, options)
 
         from mixar.modules.axf.core.blender_import import import_axf
@@ -314,30 +315,36 @@ class MIXIE_OT_export_axf(Operator, ExportHelper):
         return super().invoke(context, event)
 
     def draw(self, context):
+        import textwrap
+
+        from mixar.modules.axf.core.edit_export import scan_edits
         from mixar.modules.common.i18n import iface_
 
         layout = self.layout
         edits, problems = self._edits(context)
         if not edits:
-            layout.label(text="The node is as measured: the original file is exported", icon='CHECKMARK')
+            layout.label(text="Exporting original file", icon='FILE')
+            if scan_edits(context.active_object.active_material):
+                layout.label(text="Scan edits omitted", icon='ERROR')
             return
         layout.prop(self, "mode", expand=True)
         box = layout.box()
         box.label(text="Changed on the node:")
         for name, value in edits.items():
-            text = value if isinstance(value, str) else (
+            text = iface_("linked") if isinstance(value, str) else (
                 ", ".join(f"{v:.3f}" for v in value) if isinstance(value, tuple) else f"{value:.3f}")
             box.label(text=iface_("{name}: {value}").format(name=iface_(name), value=text))
         for problem in problems:
-            box.label(text=iface_("Cannot be written to AxF: {problem}").format(problem=problem), icon='ERROR')
+            for i, line in enumerate(textwrap.wrap(problem, width=19)):
+                box.label(text=line, translate=False, icon='ERROR' if i == 0 else 'BLANK1')
         if self.mode == 'ORIGINAL':
-            box.label(text="These changes will not be in the exported file", icon='INFO')
+            box.label(text="Edits omitted", icon='INFO')
 
     def execute(self, context):
         from mixar.modules.axf import constants as C
         from mixar.modules.axf.core.blender_import import export_axf
-        from mixar.modules.axf.core.edit_export import export_with_edits
-        from mixar.modules.common.i18n import rpt_
+        from mixar.modules.axf.core.edit_export import export_with_edits, scan_edits
+        from mixar.modules.common.i18n import iface_, rpt_
 
         mat = context.active_object.active_material
         edits, problems = self._edits(context)
@@ -365,10 +372,11 @@ class MIXIE_OT_export_axf(Operator, ExportHelper):
             logger.exception("[AxF] export of %s failed", mat.name)
             self.report({'ERROR'}, rpt_("AxF export failed: {error}").format(error=e))
             return {'CANCELLED'}
-        if edits:
+        omitted = list(edits) + scan_edits(mat)
+        if omitted:
             self.report({'WARNING'}, rpt_(
-                "Exported the original {name}; your changes on the node ({edits}) are not in it").format(
-                name=name, edits=", ".join(edits)))
+                "Exported the original {name}. Your changes ({edits}) are not in it").format(
+                name=name, edits=", ".join(iface_(key) for key in omitted)))
         else:
             self.report({'INFO'}, rpt_("Exported {name} (sha256 {digest})").format(name=name, digest=digest[:12]))
         return {'FINISHED'}

@@ -54,6 +54,7 @@ def _value(node, name, default):
 def gather(mat) -> dict:
     """Main thread: what the worker needs (no bpy objects)."""
     from .eevee_upgrade import model_from_table_pixels, table_pixels
+    from .standard_flakes import bake_stem
 
     node = car_paint_node(mat)
     if node is None or node.get(C.PROP_TABLE) is None:
@@ -69,7 +70,7 @@ def gather(mat) -> dict:
         "orange_peel": _value(node, "Orange Peel", 1.0),
         "grain": None,
         "coat": None,
-        "name": mat.name + SUFFIX,
+        "stem": bake_stem(mat),
         "not_carried": bake_checks.not_carried(mat, node, bake_checks.CAR_PAINT_CONTROLS,
                                                (C.NODE_IDNAME, C.SVBRDF_NODE_IDNAME)),
     }
@@ -121,13 +122,13 @@ def _write_maps(job: dict, fit: dict, flakes: bool) -> None:
         nmap = sc.coat_normal_map(coat["rows"], job["orange_peel"])
         if nmap is not None:
             folder = tempfile.mkdtemp(prefix="mixar_axf_coat_")
-            fit["coat_map"] = write_pngs({sc.KEY: nmap}, folder, "coat", keys=(sc.KEY,), srgb=())[sc.KEY]
+            fit["coat_map"] = write_pngs({sc.KEY: nmap}, folder, job["stem"], keys=(sc.KEY,), srgb=())[sc.KEY]
             fit["coat_tile_m"] = list(coat["tile_m"])
     if flakes and job["grain"] is not None and job["flake_strength"] > 0:
         source = {"rel": job["grain"]["rel"] * job["flake_strength"], "stats": job["grain"]["stats"]}
         maps = maps_from_grain(source, fit, tint=job["tint"])       # Tint reaches the flakes too
         folder = tempfile.mkdtemp(prefix="mixar_axf_std_")
-        fit["flake_maps"] = write_pngs(maps, folder, "flakes")
+        fit["flake_maps"] = write_pngs(maps, folder, job["stem"] + "_flakes")
         fit["tile_m"] = job["tile_m"]
 
 

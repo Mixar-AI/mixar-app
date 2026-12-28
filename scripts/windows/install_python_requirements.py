@@ -28,6 +28,9 @@ def _prune_stale_metadata(site_packages):
         try:
             distribution = importlib.metadata.PathDistribution(path)
             name = canonicalize_name(distribution.metadata["Name"])
+            if name == "numpy":
+                # CMake owns this package. Leave mixed installs visible to the runtime check.
+                continue
             version = Version(distribution.version)
         except (KeyError, TypeError, ValueError, OSError):
             continue
@@ -68,6 +71,11 @@ def _wheel_files_match(distribution):
     files = distribution.files
     if not files:
         return False
+    # Python 3.13 filters missing files out of .files. The pinned h5py wheel
+    # installs entirely under --target, with no relocated console scripts.
+    if canonicalize_name(distribution.metadata["Name"]) == "h5py":
+        if len(files) != len(distribution.read_text("RECORD").splitlines()):
+            return False
     for file in files:
         path = distribution.locate_file(file)
         if not path.is_file() or (file.size is not None and path.stat().st_size != file.size):
@@ -104,6 +112,10 @@ def _installed_and_complete(requirements_file):
             distribution = importlib.metadata.distribution(requirement.name)
             if distribution.version not in requirement.specifier:
                 return False, []
+            # Blender's NumPy RECORD includes files CMake omits. Check the
+            # version constraint above, but never offer this package to pip for repair.
+            if key[0] == "numpy":
+                continue
             if not _wheel_files_match(distribution):
                 modified[canonicalize_name(distribution.metadata["Name"])] = distribution.version
             pending.extend(
@@ -123,6 +135,7 @@ def _installed_and_complete(requirements_file):
 def main():
     requirements_file = Path(sys.argv[1])
     site_packages = Path(sys.argv[2])
+    no_deps = "--no-deps" in sys.argv[3:]
     _prune_stale_metadata(site_packages)
     compatible, modified = _installed_and_complete(requirements_file)
     if compatible and not modified:
@@ -131,10 +144,14 @@ def main():
 
     command = [sys.executable, "-s", "-B", "-m", "pip", "install", "--upgrade",
                "--no-compile", "--target", str(site_packages)]
+    if no_deps:
+        command.append("--only-binary=:all:")
     if compatible:
         print("Repairing changed bundled wheels: " + ", ".join(sorted(modified)))
         command.extend(["--no-deps", *(f"{name}=={version}" for name, version in sorted(modified.items()))])
     else:
+        if no_deps:
+            command.append("--no-deps")
         command.extend(["-r", str(requirements_file)])
     result = subprocess.run(command, check=False)
     if result.returncode:

@@ -8,6 +8,10 @@
 import ast
 import math
 from pathlib import Path
+import re
+import sys
+from types import SimpleNamespace as NS
+from unittest.mock import MagicMock
 
 import numpy as np
 
@@ -147,3 +151,56 @@ def test_import_keeps_the_grain_source_and_the_bake_reads_it():
     assert "C.PROP_FLAKE_GRAIN" in bake and "maps_from_grain" in bake and "add_bake_uvs" in bake
     flakes = (ROOT / "src/scripts/mixar/modules/axf/core/standard_flakes.py").read_text(encoding="utf-8")
     assert 'UV_NAME = "AxF_Flakes"' in flakes and '"sRGB" if key in srgb else "Non-Color"' in flakes
+
+
+def test_paint_maps_have_stable_distinct_filenames_even_after_sanitizing(monkeypatch, tmp_path):
+    import tempfile
+    from mixar.modules.axf.core import standard_bake, standard_flakes
+
+    monkeypatch.setitem(sys.modules, "OpenImageIO", MagicMock())
+    monkeypatch.setattr(tempfile, "mkdtemp", lambda prefix: str(tmp_path / prefix))
+
+    def names(name, source="same"):
+        stem = standard_flakes.bake_stem(NS(name=name, get=lambda key, default: source))
+        job = dict(stem=stem, grain=_grain_source(), flake_strength=1, tint=(1, 1, 1), tile_m=0.02,
+                   coat=dict(rows=np.ones((2, 2, 3)), tile_m=(0.01, 0.01)), orange_peel=1)
+        fit = dict(base_color=[0.4, 0.45, 0.47], metallic=0.9, roughness=0.5)
+        standard_bake._write_maps(job, fit, True)
+        paths = [fit["coat_map"], *fit["flake_maps"].values()]
+        assert all(re.fullmatch(r"[a-zA-Z0-9_]+\.png", Path(p).name) for p in paths)
+        return {Path(p).name.casefold() for p in paths}
+
+    red = names("AxF Red")
+    assert len(red) == 5 and all("red" in n for n in red)
+    assert red == names("AxF Red")
+    assert red.isdisjoint(names("AxF Blue"))
+    assert red.isdisjoint(names("AxF Red", "another scan"))
+    for a, b in [("Red/Blue", "Red:Blue"), ("red", "Red"), ("赤", "青"), ("A" * 80, "A" * 80 + ".001")]:
+        assert names(a).isdisjoint(names(b))
+
+
+def test_packed_map_paths_match_and_rebake_keeps_other_materials(monkeypatch):
+    import bpy
+    from mixar.modules.axf.core import standard_flakes as sf
+
+    class Image(dict):
+        def pack(self):
+            self.packed_files = [NS(filepath=self.filepath_raw)]
+
+    class Images(list):
+        def load(self, path, check_existing):
+            image = Image()
+            image.colorspace_settings = NS()
+            image.filepath_raw = path
+            self.append(image)
+            return image
+
+    images = Images()
+    monkeypatch.setattr(bpy.data, "images", images)
+    for name in ("Red", "Blue"):
+        image = sf.load_images({"base": f"/private/artist/{name}_base.png"}, name)["base"]
+        assert image.name == f"{name}_base.png"
+        assert image.filepath_raw == image.packed_files[0].filepath == f"//{name}_base.png"
+        assert image[sf.PROP_BAKED_IMAGE] == name
+    sf.remove_old_images("Red")
+    assert [i[sf.PROP_BAKED_IMAGE] for i in images] == ["Blue"]

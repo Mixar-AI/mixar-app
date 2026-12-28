@@ -46,6 +46,30 @@ def test_ggx_texel_maps_to_principled_in_closed_form():
     assert m["fresnel"] and m["anisotropic_share"] == 0.0
 
 
+def test_scan_maps_never_share_a_usd_basename(monkeypatch, tmp_path):
+    import sys
+    import tempfile
+    from types import SimpleNamespace
+    from unittest.mock import MagicMock
+    from mixar.modules.axf.core import standard_flakes, svbrdf_bake
+
+    monkeypatch.setitem(sys.modules, "OpenImageIO", MagicMock())
+    monkeypatch.setattr(tempfile, "mkdtemp", lambda prefix: str(tmp_path))
+
+    def names(name):
+        mat = SimpleNamespace(name=name, get=lambda key, default: default)
+        job = dict(stem=standard_flakes.bake_stem(mat), atlas=_atlas(), controls={},
+                   tile_m=(0.012, 0.009), not_carried={})
+        results = []
+        svbrdf_bake.start(job, results.append).join()
+        return {Path(p).name for p in results[0]["maps"].values()}
+
+    leather = names("AxF Leather")
+    assert len(leather) == 4 and all("Leather" in name for name in leather)
+    assert leather == names("AxF Leather")
+    assert leather.isdisjoint(names("AxF Leather.001"))
+
+
 def test_spec_energy_falls_with_roughness_and_rises_with_f0():
     r = np.array([0.0, 0.3, 0.6, 0.9])
     e = ss.spec_energy(r, np.full((4, 1), 0.04))[:, 0]

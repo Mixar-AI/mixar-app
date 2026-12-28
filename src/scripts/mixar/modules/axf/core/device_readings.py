@@ -53,7 +53,7 @@ def read_device_readings(path: str, material: str | None = None) -> dict:
 
     Each geometry entry: emitter, pickup (unit vectors, normal = +z) and value, the
     stored spectrum f * cos(theta_emitter)."""
-    import h5py  # Bundled with Mixar (scripts/python_requirements.txt).
+    import h5py  # Bundled with Mixar (scripts/python_requirements_no_deps.txt).
 
     out = {"wavelengths": None, "scans": []}
     with h5py.File(path, "r") as f:

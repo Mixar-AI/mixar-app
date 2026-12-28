@@ -114,7 +114,7 @@ def sha256_file(path: str) -> str:
 
 def read_cpa2(path: str, *, load_flakes: bool = True) -> dict:
     """Return every value the CarPaint2 BRDF uses, exactly as stored."""
-    import h5py  # Bundled with Mixar (scripts/python_requirements.txt).
+    import h5py  # Bundled with Mixar (scripts/python_requirements_no_deps.txt).
 
     try:
         f = h5py.File(path, "r")

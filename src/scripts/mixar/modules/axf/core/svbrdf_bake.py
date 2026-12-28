@@ -48,7 +48,8 @@ def gather(mat) -> dict:
     """Main thread: what the worker needs (no bpy objects)."""
     from . import bake_checks
     from .eevee_upgrade import table_pixels
-    from .standard_bake import SUFFIX, _value
+    from .standard_bake import _value
+    from .standard_flakes import bake_stem
 
     node = svbrdf_node(mat)
     if node is None or node.get(C.PROP_ATLAS) is None:
@@ -60,7 +61,7 @@ def gather(mat) -> dict:
                      "roughness": _value(node, "Roughness", 1.0),
                      "normal_strength": _value(node, "Normal Strength", 1.0)},
         "tile_m": _tile_m(mat),
-        "name": mat.name + SUFFIX,
+        "stem": bake_stem(mat),
         "not_carried": bake_checks.not_carried(mat, node, bake_checks.SVBRDF_CONTROLS,
                                                (C.NODE_IDNAME, C.SVBRDF_NODE_IDNAME)),
     }
@@ -78,7 +79,7 @@ def start(job: dict, on_done) -> threading.Thread:
             maps = standard_maps(job["atlas"], **job["controls"])
             folder = tempfile.mkdtemp(prefix="mixar_axf_svbrdf_")
             result = {k: v for k, v in maps.items() if k not in MAPS}
-            result["maps"] = write_pngs(maps, folder, "svbrdf", keys=MAPS, srgb=SRGB)
+            result["maps"] = write_pngs(maps, folder, job["stem"] + "_svbrdf", keys=MAPS, srgb=SRGB)
             result["mean_base"] = [float(c) for c in maps["base"].mean(axis=(0, 1))]
             result["tile_m"] = list(job["tile_m"])
             result["not_carried"] = job["not_carried"]

@@ -18,5 +18,4 @@ Pillow>=10.0.0
 pypdfium2==5.15.2
 cryptography>=42.0.0
 pywin32==311; sys_platform == "win32"
-# X-Rite AxF (HDF5) material import: the AxF CarPaint importer reads it with h5py.
-h5py>=3.12
+# AxF's h5py is installed separately from python_requirements_no_deps.txt.

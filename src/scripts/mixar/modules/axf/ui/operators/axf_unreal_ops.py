@@ -82,8 +82,9 @@ class MIXIE_OT_axf_export_unreal_textures(Operator):
         except (ValueError, OSError) as e:
             self.report({'ERROR'}, rpt_("Cannot export the texture set: {error}").format(error=e))
             return {'CANCELLED'}
-        if not getattr(self, "_from_ui", False) or context.window is None:
-            # Scripts and the agent: wait here, so the files exist when the call returns.
+        # Redo retains _from_ui, but Blender already owns the registered operator.
+        if (self.options.is_repeat or self.options.is_repeat_last
+                or not getattr(self, "_from_ui", False) or context.window is None):
             thread.join()
             return self._finish(self._result)
         wm = context.window_manager

@@ -463,6 +463,9 @@ def test_the_passive_list_matches_the_native_autosave():
 # editing ones (an edit or a stroke in flight) do. A new modal fails here
 # until someone decides which it is.
 EDITING_MODALS = {
+    # Import and bake commit material edits on completion. The Unreal file export
+    # also owns a short-lived modal until its worker finishes, so defer saves.
+    "MIXIE_OT_import_axf", "MIXIE_OT_axf_bake_standard", "MIXIE_OT_axf_export_unreal_textures",
     # An interactive Add owns a pending, undoable edit until it finishes or is cancelled.
     "LAYERS_OT_add_custom_procedural_layer",
     # Drags and tools with an edit in flight.

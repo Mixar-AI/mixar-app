@@ -16,15 +16,27 @@ primvars). The clear coat has its own normal (core/standard_coat.py) or none.
 
 from __future__ import annotations
 
+import hashlib
 import os
 
 import numpy as np
+
+from .. import constants as C
 
 # No space: USD writes the UV set as a primvar with spaces replaced, but Blender's
 # MaterialX export keeps the name as is, so a space left MaterialX textures without UVs.
 UV_NAME = "AxF_Flakes"
 PROP_BAKED_IMAGE = "axf_standard_map"   # on images made by a bake, so a re-bake replaces them
 MAPS = ("base", "metallic", "roughness", "normal")
+
+
+def bake_stem(mat) -> str:
+    """USD shares one textures folder. Keep names distinct even after sanitizing or truncating."""
+    from .unreal_textures import safe_name
+
+    identity = mat.name + "\0" + mat.get(C.PROP_SOURCE_SHA256, "")
+    tag = hashlib.sha256(identity.encode("utf-8")).hexdigest()[:12]
+    return f"{safe_name(mat.name)[:32]}_{tag}"
 
 
 def _srgb(x):
@@ -62,9 +74,15 @@ def load_images(paths: dict, name: str, srgb=("base",)) -> dict:
     images = {}
     for key, path in paths.items():
         img = bpy.data.images.load(path, check_existing=False)
-        img.name = f"{name} {key}"
+        filename = os.path.basename(path)
+        img.name = filename
         img.colorspace_settings.name = "sRGB" if key in srgb else "Non-Color"
         img.pack()
+        # USD references the image path but writes the packed file's basename.
+        # Keep both in sync without retaining the deleted temporary directory.
+        img.filepath_raw = "//" + filename
+        for packed in img.packed_files:
+            packed.filepath = img.filepath_raw
         img[PROP_BAKED_IMAGE] = name
         images[key] = img
     return images

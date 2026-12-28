@@ -22,6 +22,8 @@
 
 #include "BKE_idprop.hh"
 
+#include "BLT_translation.hh"
+
 #include "DNA_image_types.h"
 
 namespace blender {
@@ -55,7 +57,7 @@ static void node_declare(NodeDeclarationBuilder &b)
       .default_value(1.0f)
       .min(0.0f)
       .max(10.0f)
-      .description("Scales the clear coat normal map's waviness (1 = as measured, 0 = flat)");
+      .description(N_("Scales clear coat waviness in Cycles only (1 = as measured, 0 = flat)"));
   b.add_input<decl::Float>("Coat Reflection"_ustr)
       .default_value(1.0f)
       .min(0.0f)

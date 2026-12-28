@@ -108,8 +108,8 @@ def is_running() -> bool:
     return _state["running"]
 
 
-def schedule(targets) -> int:
-    """Start fitting targets in the background; a timer attaches the results.
+def schedule(targets, *, wait=False) -> int:
+    """Attach results from a timer, or before returning when Blender repeats the operator.
     Returns the number of nodes queued (0 when a run is already in progress)."""
     import bpy
 
@@ -123,8 +123,12 @@ def schedule(targets) -> int:
         with _lock:
             _state["results"] = results
 
-    start(targets, done)
-    bpy.app.timers.register(_poll, first_interval=0.25)
+    thread = start(targets, done)
+    if wait:
+        thread.join()
+        _poll()
+    else:
+        bpy.app.timers.register(_poll, first_interval=0.25)
     return len(targets)
 
 

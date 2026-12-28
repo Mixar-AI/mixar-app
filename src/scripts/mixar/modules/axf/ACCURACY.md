@@ -154,7 +154,11 @@ with X-Rite's own per-slice offsets.
 The AxF Car Paint node has five inputs for deliberate look changes. Their defaults
 render the measurement exactly: Tint white, **Flake Strength 1** (the flakes as
 measured), Orange Peel 1, Coat Reflection 1, Coat Roughness 0. All validation figures
-use these defaults.
+use these defaults. Orange Peel is visible in Cycles only.
+
+For SVBRDF scans, AxF export writes the original file. If you change Diffuse Tint,
+Specular Tint, Roughness or Normal Strength, the export warning lists the edits
+left out of the file.
 
 ## Rendering
 
