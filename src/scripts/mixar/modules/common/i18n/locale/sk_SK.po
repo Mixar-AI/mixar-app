@@ -26151,6 +26151,9 @@ msgstr ""
 msgid "Hide or show the rig; the character keeps deforming"
 msgstr ""
 
+msgid "Only local scenes are imported. Linked scenes are skipped"
+msgstr ""
+
 msgid "Switch Mixar into Zen Mode (minimal viewport + Agent Bubble + moodboard)"
 msgstr "Prepne Mixar do režimu Zen (minimálny záber + bublina agenta + moodboard)"
 

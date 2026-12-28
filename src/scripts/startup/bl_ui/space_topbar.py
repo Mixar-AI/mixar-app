@@ -383,9 +383,7 @@ class TOPBAR_MT_file_import(Menu):
 
     def draw(self, _context):
         FileHandler = bpy.types.FileHandler
-         # Add Blend file import at the top of the menu
-        props = self.layout.operator("wm.open_mainfile", text="Blend (.blend)", icon='FILE_BLEND')
-        props.file_extension = 'BLEND'
+        self.layout.operator("mixar.import_blend", text="Blend (.blend)", icon='FILE_BLEND')
         # Native importers route through mixar.import_native_* telemetry
         # shims (modules/common/ui/operators/native_import_ops.py): they
         # capture import.initiated, then delegate to the real wm operator.

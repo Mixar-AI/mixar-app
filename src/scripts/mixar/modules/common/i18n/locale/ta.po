@@ -26151,6 +26151,9 @@ msgstr ""
 msgid "Hide or show the rig; the character keeps deforming"
 msgstr ""
 
+msgid "Only local scenes are imported. Linked scenes are skipped"
+msgstr ""
+
 msgid "Switch Mixar into Zen Mode (minimal viewport + Agent Bubble + moodboard)"
 msgstr "Mixar-ஐ Zen பயன்முறைக்கு மாற்றுகிறது (குறைந்த வியூபோர்ட் + முகவர் குமிழி + மூட்போர்டு)"
 
