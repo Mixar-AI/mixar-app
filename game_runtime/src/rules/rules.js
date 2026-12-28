@@ -111,8 +111,9 @@ export class RulesSystem extends System {
 	ready() {
 		if (!this.isRace) return;
 		const indices = this._having('checkpoint').map((entity) => entity.get('checkpoint').props.index);
-		this.course = new Course(indices, this._having('goal').length ? 1 : this.props.laps);
-		if (!indices.length && !this._having('goal').length) this.game.reportError(new Error(`rules: ${this.mode} needs \`checkpoint\` entities or a \`goal\``), 'manifest');
+		const toGoal = this._having('goal').length > 0;
+		this.course = new Course(indices, toGoal ? 1 : this.props.laps, toGoal);
+		if (!indices.length && !toGoal) this.game.reportError(new Error(`rules: ${this.mode} needs \`checkpoint\` entities or a \`goal\``), 'manifest');
 		if (this.mode === 'time_trial') this.record = recall(this.game, 'best_lap');
 	}
 

@@ -166,9 +166,10 @@ def test_names_from_a_list(engine):
 
 def test_input(engine):
     assert schema.check_input({"actions": engine["bindings"]}) == ([], [])
-    assert set(engine["source"]) == {"keys", "buttons", "axes", "scale"}
+    assert set(engine["source"]) == {"keys", "buttons", "axes", "scale", "half"}
+    samples = {"keys": "KeyH", "key": "KeyH", "half": True}
     for prop in re.findall(r"\bfrom\.(\w+)", engine["read"]):
-        assert schema.check_input({"actions": {"horn": {"keys": "KeyH", prop: 1 if prop not in ("keys", "key") else "KeyH"}}})[0] == [], prop
+        assert schema.check_input({"actions": {"horn": {"keys": "KeyH", prop: samples.get(prop, 1)}}})[0] == [], prop
     touch = source("input/touch.js")
     assert set(schema.TOUCH_LAYOUTS) == set(re.findall(r"layout(?::| [!=]==) '(\w+)'", touch))
     pointers = re.search(r"const POINTERS = \[(.*?)\]", source("core/manifest.js"))[1]

@@ -22,7 +22,7 @@ from mixar.modules.common.render_coordinator import core as renders
 from mixar.modules.game_engine.core import (
     agent_api, api_authoring, api_build, build, bundle, guide_topics, workspace,
 )
-from mixar.modules.game_engine.core.entities import read_entity
+from mixar.modules.game_engine.core.entities import DATA_KEY, read_entity
 
 
 def write_glb(path, nodes, clips=()):
@@ -289,6 +289,17 @@ def test_markers(game):
     assert agent_api.add_marker("checkpoint", "Second", [0, 9, 2])["components"]["checkpoint"] == {"index": 1}
     again = agent_api.add_marker("checkpoint", "Start", [1, 5, 2])  # moves it, keeps its number
     assert again["object"] == "Start" and again["components"]["checkpoint"] == {"index": 0}
+    marker[DATA_KEY] = json.dumps({"components": {"checkpoint": {"index": 0}, "mover": {}}, "tags": ["mine"]})
+    agent_api.add_marker("checkpoint", "Start", [2, 5, 2])
+    kept = read_entity(marker)
+    assert "mover" in kept["components"] and kept["tags"] == ["mine"]
+    # Another kind under that name, and one with no name, never touch what is there.
+    before = marker[DATA_KEY], marker.matrix_basis.a.tolist()
+    other = agent_api.add_marker("goal", "Start", [9, 9, 9])
+    assert other["object"] == "Start.001" and "was taken" in other["warnings"][0]
+    assert (marker[DATA_KEY], marker.matrix_basis.a.tolist()) == before
+    first, second = (agent_api.add_marker("goal", "", [n, 0, 0]) for n in (1, 2))
+    assert first["object"] != second["object"] and second["warnings"] == []
     fakes.add_ground(game)
     taken = agent_api.add_marker("spawn", "Ground", [0, 0, 0])
     assert taken["object"] == "Ground.001" and "was taken" in taken["warnings"][0]

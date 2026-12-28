@@ -8,13 +8,15 @@ const SHORTEST_LAP = 3;
  * numbers, in any order and with any gaps; the lowest is the start and finish
  * line. The first time over that line only starts the lap, so a grid behind
  * it, on it or just past it all work. A lap is every checkpoint in order and
- * then the line again. Knows nothing of the game: `clock` is seconds since "go".
+ * then the line again. With `toGoal` the course runs from A to B: a goal ends
+ * it, so no checkpoint makes a lap or a finish. Knows nothing of the game: `clock` is seconds since "go".
  */
 export class Course {
-	constructor(indices, laps = 3) {
+	constructor(indices, laps = 3, toGoal = false) {
 		this.order = [...new Set(indices)].sort((a, b) => a - b);
 		/** 0 is an endless run. */
 		this.laps = laps;
+		this.toGoal = toGoal;
 		this.lap = 1;
 		this.last = null;
 		this.lapStart = 0;
@@ -27,7 +29,8 @@ export class Course {
 
 	/** The number of the checkpoint to head for, or null. */
 	get next() {
-		return this.finished || !this.order.length ? null : this.order[this._next];
+		if (this.finished || !this.order.length || (this.toGoal && this.complete && this.last !== null)) return null;
+		return this.order[this._next];
 	}
 
 	/** Every checkpoint of this lap is behind us: only the line (or a goal) is left. */
@@ -47,6 +50,8 @@ export class Course {
 			this.last = index;
 			return 'start';
 		}
+		// From A to B only the goal is left once every checkpoint is behind: going back over one is neither a lap nor a mistake.
+		if (this.toGoal && this.complete) return 'again';
 		if (index !== this.next) return index === this.last ? 'again' : 'wrong';
 		// On a one-line course, rocking back and forth over the line is not a lap.
 		if (this.order.length === 1 && clock - this.lapStart < SHORTEST_LAP) return 'again';

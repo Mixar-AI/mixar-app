@@ -28,6 +28,18 @@ test('the standard actions read keys, sticks and triggers with the contract\'s s
 	assert.equal(deadZone(-1), -1);
 });
 
+test('one push of a stick is one menu press, in that direction only', async () => {
+	const menu = ['menu_up', 'menu_down', 'menu_left', 'menu_right'];
+	for (const [name, axes] of Object.entries({ menu_up: [0, -1], menu_down: [0, 1], menu_left: [-1, 0], menu_right: [1, 0] })) {
+		const game = await makeGame({ entities: [PLAYER] });
+		game.input._gamepad = () => pad({}, axes);
+		game.step(1);
+		assert.deepEqual(menu.filter((action) => game.input.pressed(action)), [name]);
+	}
+	// The D-pad and the stick held apart do not cancel each other's press.
+	assert.equal(readBindings(bindings('menu_up'), new Set(), pad({ 12: 1 }, [0, 1])), 1);
+});
+
 test('a virtual press is one edge down and one edge up, each for one fixed step', async () => {
 	const game = await makeGame({ entities: [PLAYER] });
 	const { input } = game;

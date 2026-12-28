@@ -112,6 +112,22 @@ test('point to point: a goal counts once every checkpoint is behind', async () =
 	assert.equal(game.state, 'won');
 });
 
+test('point to point: going back over a checkpoint never finishes the race', async () => {
+	const end = { id: 'End', components: { goal: {} } };
+	for (const mode of ['race', 'time_trial']) {
+		for (const gates of [[gate(0)], [gate(0), gate(1)], [gate(0), gate(1), gate(2)]]) {
+			const game = await makeGame({ rules: { mode, countdown: 0 }, entities: [CAR, ...gates, end] });
+			for (let i = 0; i < gates.length; i++) visit(game, `Gate${i}`);
+			seconds(game, 5);
+			for (let i = gates.length - 1; i >= 0; i--) visit(game, `Gate${i}`);
+			assert.deepEqual([game.state, events(game, 'lap').length, game.rules.waypoint.id], ['playing', 0, 'End'], `${mode}, ${gates.length} checkpoints`);
+			visit(game, 'End');
+			assert.equal(game.state, 'won');
+			assert.deepEqual(game.errors, []);
+		}
+	}
+});
+
 test('a time trial remembers the best lap in this browser', async () => {
 	const kept = new Map();
 	const storage = { get: (name, fallback) => kept.get(name) ?? fallback, set: (name, value) => kept.set(name, value) };

@@ -6,6 +6,7 @@
  *   { keys: ['KeyW'], scale: 1 }           a key or mouse button ('Mouse0' left, 'Mouse1' middle, 'Mouse2' right)
  *   { gamepadButton: 7, scale: 1 }         a button or analogue trigger of a standard gamepad
  *   { gamepadAxis: 0, scale: -1 }          a stick axis (0 left x, 1 left y, 2 right x, 3 right y; down and right are +1)
+ * With `half`, a binding gives only its positive side: one direction of a stick, and nothing for the other.
  * An action has one binding or a list; its value is their sum, held to -1..1.
  */
 export const DEFAULT_BINDINGS = {
@@ -29,10 +30,10 @@ export const DEFAULT_BINDINGS = {
 	// A gamepad in the menus. The keyboard reaches them through the page's own focus.
 	menu_ok: [{ gamepadButton: 0 }],
 	menu_back: [{ gamepadButton: 1 }],
-	menu_up: [{ gamepadButton: 12 }, { gamepadAxis: 1, scale: -1 }],
-	menu_down: [{ gamepadButton: 13 }, { gamepadAxis: 1 }],
-	menu_left: [{ gamepadButton: 14 }, { gamepadAxis: 0, scale: -1 }],
-	menu_right: [{ gamepadButton: 15 }, { gamepadAxis: 0 }],
+	menu_up: [{ gamepadButton: 12 }, { gamepadAxis: 1, scale: -1, half: true }],
+	menu_down: [{ gamepadButton: 13 }, { gamepadAxis: 1, half: true }],
+	menu_left: [{ gamepadButton: 14 }, { gamepadAxis: 0, scale: -1, half: true }],
+	menu_right: [{ gamepadButton: 15 }, { gamepadAxis: 0, half: true }],
 };
 
 const list = (value) => (value === undefined || value === null ? [] : Array.isArray(value) ? value : [value]);
@@ -50,6 +51,7 @@ export function normaliseBindings(spec) {
 			buttons: list(from.gamepadButton).map(Number).filter(Number.isInteger),
 			axes: list(from.gamepadAxis).map(Number).filter(Number.isInteger),
 			scale: Number.isFinite(scale) ? scale : 1,
+			half: from.half === true,
 		});
 	}
 	return bindings;
@@ -79,7 +81,8 @@ export function readBindings(bindings, keys, pad) {
 				if (Math.abs(axis) > Math.abs(part)) part = axis;
 			}
 		}
-		value += part * binding.scale;
+		part *= binding.scale;
+		value += binding.half ? Math.max(0, part) : part;
 	}
 	return clamp(value);
 }

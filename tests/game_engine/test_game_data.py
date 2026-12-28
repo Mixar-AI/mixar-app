@@ -237,6 +237,7 @@ def test_actions_and_targets():
 
 @pytest.mark.parametrize("binding, fits", [
     ("KeyH", True), ({"keys": ["KeyQ"], "scale": -1}, True), ([{"keys": "KeyE"}, "KeyF", {"gamepadAxis": 2}], True),
+    ({"gamepadAxis": 1, "scale": -1, "half": True}, True), ({"gamepadAxis": 1, "half": 2}, False),
     ({"gamepadButton": [10, 4]}, True), (None, True), ([], True), (7, False), ("", False), ({"button": 3}, False),
     ({"scale": 1}, False), ({"keys": [7]}, False), ({"gamepadButton": 1.5}, False), ({"gamepadButton": "A"}, False), ([["KeyA"]], False),
 ])

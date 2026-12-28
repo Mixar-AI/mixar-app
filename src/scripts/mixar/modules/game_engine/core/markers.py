@@ -13,7 +13,7 @@ Its ``body`` therefore has no ``size``: the build reads it from the scale.
 from __future__ import annotations
 
 from .coords import quaternion_from_euler
-from .entities import is_entity, merged, read_entity, write_entity
+from .entities import merged, read_entity, write_entity
 from .params import GameError, number, vector
 from .schema import COMPONENTS, MARKER_KINDS, VOLUME_KINDS, check_components
 
@@ -75,17 +75,21 @@ def add_marker(scene, kind, name, location, size=None, rotation=None, props=None
     kind = str(kind or "").strip().lower()
     if kind not in MARKER_KINDS:
         raise GameError(f"'{kind}' is not a marker; use one of {', '.join(MARKER_KINDS)}.")
-    name = str(name or "").strip() or kind.capitalize()
+    asked = str(name or "").strip()
+    name = asked or kind.capitalize()
     place = vector(location, "location")
     if place is None:
         raise GameError("location is needed: [x, y, z] in Blender metres")
     extent, turn = marker_size(kind, size), marker_rotation(rotation)
     props = dict(props or {})
-    existing = scene.objects.get(name)
+    # Only a marker of this kind, asked for by its name, is moved. Any other
+    # object that has the name is the user's, whatever game data it carries.
+    existing = scene.objects.get(asked) if asked else None
+    data = read_entity(existing) if existing is not None else {"components": {}}
     update = existing is not None and existing.type == 'EMPTY' and not len(existing.children) \
-        and is_entity(read_entity(existing))
+        and kind in data["components"]
     if kind == "checkpoint" and props.get("index") is None:
-        old = read_entity(existing)["components"].get("checkpoint", {}) if update else {}
+        old = data["components"]["checkpoint"] if update else {}
         props["index"] = old.get("index", next_checkpoint(scene))
     components, warnings = marker_components(kind, props)
     if update:
@@ -93,7 +97,7 @@ def add_marker(scene, kind, name, location, size=None, rotation=None, props=None
     else:
         marker = bpy.data.objects.new(name, None)
         scene.collection.objects.link(marker)
-        if marker.name != name:
+        if asked and marker.name != name:
             warnings.append(f"'{name}' was taken, so the marker is called '{marker.name}'.")
     marker.location = place
     marker.rotation_mode = 'QUATERNION'
@@ -106,6 +110,8 @@ def add_marker(scene, kind, name, location, size=None, rotation=None, props=None
         marker.empty_display_type = 'SPHERE' if kind == "collectible" else 'CUBE'
         marker.empty_display_size = 0.5
         marker.scale = extent
-    write_entity(marker, merged({}, components=components, tags=[], replace=True))
+    # What else the user or a script gave it (a mover, tags) stays.
+    write_entity(marker, {**data, "components": {**data["components"], **components}} if update
+                 else merged({}, components=components, tags=[], replace=True))
     return {"object": marker.name, "kind": kind, "location": place, "size": extent,
             "components": components, "warnings": warnings}

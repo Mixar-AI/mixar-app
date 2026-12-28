@@ -206,7 +206,9 @@ def _is_binding(value) -> bool:
         return isinstance(item, int) and not isinstance(item, bool) and item >= 0
 
     fits = {"keys": _is_text, "key": _is_text, "gamepadButton": number, "gamepadAxis": number}
-    if not set(value) <= {*fits, "scale"} or not set(value) & set(fits) or not _is_number(value.get("scale", 1)):
+    if not set(value) <= {*fits, "scale", "half"} or not set(value) & set(fits):
+        return False
+    if not _is_number(value.get("scale", 1)) or not _is_bool(value.get("half", False)):
         return False
     return all(fits[key](one) for key in set(value) & set(fits)
                for one in (value[key] if isinstance(value[key], list) else [value[key]]))
@@ -386,7 +388,7 @@ def check_input(value) -> tuple[list, list]:
     if actions is not None and not isinstance(actions, dict):
         return ["input.actions should be an object of actions, e.g. {\"horn\": \"KeyH\"}"], []
     return [f"input.actions.{name} should be a key such as \"KeyH\", an object of \"keys\", \"gamepadButton\", "
-            "\"gamepadAxis\" and \"scale\", or a list of those"
+            "\"gamepadAxis\", \"scale\" and \"half\", or a list of those"
             for name, binding in (actions or {}).items() if binding is not None and not _is_binding(binding)], []
 
 

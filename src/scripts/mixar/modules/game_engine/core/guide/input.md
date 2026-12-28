@@ -53,6 +53,7 @@ gamepad and touch controls all drive the same actions, so a game made with
 | `gamepadButton` | a number or a list: 0 A, 1 B, 2 X, 3 Y, 4 LB, 5 RB, 6 LT, 7 RT, 8 Back, 9 Start, 10 and 11 the sticks pressed, 12 to 15 up, down, left, right |
 | `gamepadAxis` | 0 left stick across, 1 left stick down, 2 and 3 the same of the right stick; right and down are +1 |
 | `scale` | 1; -1 turns the value round, 0.5 halves it |
+| `half` | `true` keeps only the positive side after `scale`: one direction of a stick |
 
 - A binding is an object, a list of them, or just a key's name. The action's value
   is their sum, held to -1 to 1.

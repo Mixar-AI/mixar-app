@@ -81,8 +81,9 @@ add_marker("hazard", "Lava", [0, -50, 0], size=[20, 20, 1], damage="respawn")
 ```
 
 An invisible box in the level, `size` metres across X, Y and Z, centred on
-`location`. The same name moves the marker that is there. Parent it to an object
-(`marker.parent = car`) and it moves with it, and goes when it goes.
+`location`. The same name and kind moves the marker that is there. A name that
+anything else has is left alone, and the new marker gets a number. Parent it to
+an object (`marker.parent = car`) and it moves with it, and goes when it goes.
 
 | Kind | Default size | Does |
 |------|--------------|------|
