@@ -26,6 +26,7 @@ import io
 from dataclasses import dataclass, field
 
 from .generic_jobs import SyncImageJob
+from .job import TERMINAL_STATES
 
 
 def too_large_error(size: int, max_bytes: int, template: str) -> str:
@@ -128,6 +129,8 @@ class StagedImageJob(SyncImageJob):
         )
 
         def _staged(response):
+            if self.state in TERMINAL_STATES:
+                return
             key = str(self._response_data(response).get("s3_key") or "")
             if not key:
                 on_error(ValueError("Media staging response omitted s3_key"))
@@ -135,13 +138,7 @@ class StagedImageJob(SyncImageJob):
             self._staged_key = key
             self.source_input = {}  # the bytes are on the server now
             self._png_factory = None
-            # A main-thread timer runs this after QueueManager's submitting_as
-            # block has ended: the deferred enqueue re-states the job's origin.
-            from mixar.modules.common.api.services.job_queue_service import (
-                submitting_as,
-            )
-            with submitting_as(getattr(self, "origin", "")):
-                self.submit(on_success, on_error)
+            self.submit_with_context(on_success, on_error)
 
         get_job_queue_service().stage_media(
             media_kind="image",

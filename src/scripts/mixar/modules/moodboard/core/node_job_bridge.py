@@ -129,7 +129,8 @@ def ensure_pulse_timer() -> None:
 
 def sync_graph_jobs(queue) -> None:
     changed = False
-    for job in queue.snapshot():
+    # Undo can clear the card's ID. Give the latest run first claim.
+    for job in reversed(queue.snapshot()):
         node_id = str(getattr(job, "graph_node_id", "") or "")
         if not node_id:
             continue
@@ -138,6 +139,11 @@ def sync_graph_jobs(queue) -> None:
             continue
         node = action_node_by_id(scene, node_id)
         if node is None:
+            continue
+        job_id = str(getattr(job, "backend_job_id", "") or job.id)
+        if node.job_id and node.job_id not in (job.id, job_id):
+            continue
+        if not node.job_id and job.state == JobState.CANCELLED:
             continue
         state = 'RUNNING' if job.state in RUNNING_STATES else _STATE_MAP.get(job.state)
         if state and node.state != state:
@@ -157,7 +163,6 @@ def sync_graph_jobs(queue) -> None:
             if state == 'SUCCESS':
                 node.edit_mode = False
             changed = True
-        job_id = str(getattr(job, "backend_job_id", "") or job.id)
         if node.job_id != job_id:
             node.job_id = job_id
             changed = True

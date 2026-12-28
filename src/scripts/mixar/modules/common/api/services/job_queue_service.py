@@ -37,15 +37,18 @@ logger = get_logger(__name__)
 #: generation telemetry. Older backends ignore the header.
 ORIGIN_HEADER = "X-Mixar-Job-Origin"
 _submit_origin = contextvars.ContextVar("mixar_job_origin", default="")
+_submit_cancelled = contextvars.ContextVar("mixar_job_cancelled", default=None)
 
 
 @contextmanager
-def submitting_as(origin: str):
-    """Stamp ``origin`` on every job submit made inside this block."""
+def submitting_as(origin: str, should_cancel=None):
+    """Pass the job's origin and cancellation check to each submit or upload."""
     token = _submit_origin.set(origin or "")
+    cancel_token = _submit_cancelled.set(should_cancel)
     try:
         yield
     finally:
+        _submit_cancelled.reset(cancel_token)
         _submit_origin.reset(token)
 
 
@@ -181,6 +184,7 @@ class JobQueueService(BaseService):
             "jobs",
             json=body,
             **extra,
+            should_cancel=_submit_cancelled.get(),
             on_success=self._wrap_success(on_success),
             on_error=on_error,
             on_complete=on_complete,
@@ -252,6 +256,7 @@ class JobQueueService(BaseService):
         return self.post_async(
             path,
             data_factory=body_factory,
+            should_cancel=_submit_cancelled.get(),
             headers=headers,
             on_success=on_success,
             on_error=on_error,

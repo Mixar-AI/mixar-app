@@ -458,6 +458,7 @@ class HTTPClient:
         on_complete: Optional[Callable[[AsyncResponse], None]] = None,
         priority: RequestPriority = RequestPriority.NORMAL,
         metadata: Optional[Dict[str, Any]] = None,
+        should_cancel: Optional[Callable[[], bool]] = None,
     ) -> str:
         """
         Make an asynchronous HTTP request.
@@ -482,6 +483,7 @@ class HTTPClient:
             on_complete: Callback with full AsyncResponse
             priority: Request priority level
             metadata: User data passed through to callbacks
+            should_cancel: Checked on the worker before preparing the request
 
         Returns:
             Request ID for tracking/cancellation
@@ -520,8 +522,10 @@ class HTTPClient:
         request_timeout = timeout or self._timeout
 
         # Create bound callable for background execution
-        def execute_request() -> APIResponse:
+        def execute_request() -> Optional[APIResponse]:
             """Execute the HTTP request in background thread."""
+            if should_cancel and should_cancel():
+                return None
             # Track if we've already attempted token refresh to prevent infinite recursion
             refresh_attempted = False
             request_data = None
@@ -632,7 +636,7 @@ class HTTPClient:
             else:
                 async_response = AsyncResponse(
                     request_id=req_id,
-                    status=ResponseStatus.SUCCESS,
+                    status=ResponseStatus.CANCELLED if result is None else ResponseStatus.SUCCESS,
                     result=result,
                     callback_id=callback_id,
                     metadata=metadata or {},

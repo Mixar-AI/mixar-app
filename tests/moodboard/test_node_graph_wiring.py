@@ -180,7 +180,7 @@ class _FakeNode:
     def __init__(self, state='RUNNING', edit_mode=True):
         self.state = state
         self.edit_mode = edit_mode
-        self.job_id = ""
+        self.job_id = "local-1"
         self.error = ""
         self.progress_text = ""
 
@@ -252,3 +252,38 @@ def test_reopening_the_editor_on_a_finished_node_is_not_undone(monkeypatch):
         monkeypatch, _FakeJob(JobState.SUCCESS), _FakeNode(state='SUCCESS', edit_mode=True)
     )
     assert node.edit_mode is True
+
+
+def test_other_jobs_leave_a_restarted_card_alone(monkeypatch):
+    from mixar.modules.common.job_queue.core.job import JobState
+
+    for state in JobState:
+        node = _FakeNode()
+        node.job_id = "next"
+        job = _FakeJob(state)
+        job.error = "old error"
+        _run_sync(monkeypatch, job, node)
+        assert (node.job_id, node.state, node.error, node.edit_mode) == ("next", "RUNNING", "", True)
+
+
+def test_a_cancelled_job_leaves_a_reset_card_alone(monkeypatch):
+    from mixar.modules.common.job_queue.core.job import JobState
+
+    node = _FakeNode(state="DRAFT")
+    node.job_id = ""
+    _run_sync(monkeypatch, _FakeJob(JobState.CANCELLED), node)
+    assert (node.job_id, node.state, node.error, node.edit_mode) == ("", "DRAFT", "", True)
+
+
+def test_undo_during_download_accepts_the_latest_result(monkeypatch):
+    from mixar.modules.common.job_queue.core.job import JobState
+    from mixar.modules.moodboard.core.node_job_bridge import sync_graph_jobs
+
+    old = _FakeJob(JobState.SUCCESS)
+    old.id, old.backend_job_id = "old-local", "old-backend"
+    job = _FakeJob(JobState.RUNNING_DOWNLOAD)
+    node = _run_sync(monkeypatch, job, _FakeNode())
+    node.job_id, node.state = "", "DRAFT"  # Undo the rename.
+    job.state = JobState.SUCCESS
+    sync_graph_jobs(_FakeQueue([old, job]))
+    assert (node.job_id, node.state, node.edit_mode) == (job.backend_job_id, "SUCCESS", False)

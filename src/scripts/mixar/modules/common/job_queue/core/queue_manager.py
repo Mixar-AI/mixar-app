@@ -188,9 +188,13 @@ def handle_backend_job_update(payload: dict) -> bool:
     queue, job = _find_by_backend_job_id(str(backend_job_id))
     if job is None:
         return False
+    state = str(payload.get("state") or payload.get("status") or "").lower()
+    if job.state == JobState.CANCELLED:
+        if job.graph_node_id and state in {"cancelled", "succeeded", "failed", "dlq"}:
+            queue._notify()  # Undo may have restored the running card.
+        return True
 
     job.apply_backend_metadata(payload)
-    state = str(payload.get("state") or payload.get("status") or "").lower()
     status = _JOBQ_STATE_TO_STATUS.get(state, "")
     if status:
         job.backend_status = status
@@ -489,10 +493,8 @@ class FeatureQueue(DownloadMixin):
         job = self._find(job_id)
         if job is None or job.state in TERMINAL_STATES:
             return
-        # Cancel on backend if job has a backend ID
         if job.backend_job_id:
             self._cancel_on_backend(job.backend_job_id)
-        # Set descriptive error for in-flight jobs (backend can't cancel them)
         if job.state in RUNNING_STATES:
             job.error = n_("Cancelled (generation may still complete on server)")
         job._submit_retry_scheduled = False
@@ -801,6 +803,8 @@ class FeatureQueue(DownloadMixin):
         self._submit_job_attempt(job)
 
     def _submit_job_attempt(self, job: Job) -> None:
+        if job.state == JobState.CANCELLED:  # A listener can cancel during _notify().
+            return
         job.submit_attempts += 1
         job._submit_retry_scheduled = False
 
@@ -810,19 +814,22 @@ class FeatureQueue(DownloadMixin):
         def on_submit_error(error):
             self._on_submit_error(job, error)
 
-        from mixar.modules.common.api.services.job_queue_service import submitting_as
         from .blocked_features import admitted
         try:
-            with submitting_as(getattr(job, "origin", "")), admitted():
-                job.submit(on_submit_success, on_submit_error)
+            with admitted():
+                job.submit_with_context(on_submit_success, on_submit_error)
         except Exception as e:
             self._on_submit_error(job, e)
 
     def _on_submit_success(self, job: Job, response) -> None:
+        inner = job._unwrap_response(response)
         if job.state == JobState.CANCELLED:
-            self._pump()
+            # Idempotent retries can acknowledge the same job more than once.
+            if not job.backend_job_id and inner.get("job_id"):
+                job.backend_job_id = inner["job_id"]
+                self._cancel_on_backend(job.backend_job_id)
             return
-        job.apply_backend_metadata(job._unwrap_response(response))
+        job.apply_backend_metadata(inner)
         job._submit_retry_scheduled = False
         job.error = ""
         job.user_message = ""
@@ -998,6 +1005,8 @@ class FeatureQueue(DownloadMixin):
         )
 
     def _on_poll_success(self, job: Job, response) -> None:
+        if job.state == JobState.CANCELLED:
+            return
         # Full job.get/job.sync snapshots can arrive while a fast job is still
         # leaving RUNNING_SUBMIT. Retain their display metadata even when the
         # lifecycle parser must wait for RUNNING_POLL.

@@ -50,10 +50,12 @@ def run(monkeypatch, tmp_path):
     monkeypatch.setattr(bridge, "pinned_to_job", lambda _job: nullcontext())
 
     def start():
-        job = SimpleNamespace(_image_urls=["https://example.test/a.png"], _stored_prompt="room",
-                              prompt_text="room", _recon_params={}, _sidebar_available=False)
+        state.job = bridge._SceneReconImageGenJob(
+            state=bridge.JobState.RUNNING_DOWNLOAD, _image_urls=["https://example.test/a.png"],
+            prompt_text="room", _sidebar_available=False,
+        )
         before = set(threading.enumerate())
-        bridge._SceneReconImageGenJob.handle_result(job, [], state.on_done, state.on_error)
+        state.job.handle_result([], state.on_done, state.on_error)
         for thread in set(threading.enumerate()) - before:
             thread.join(10)
         (timer,) = timers
@@ -82,6 +84,18 @@ def test_a_failed_load_reports_and_removes_the_file(run):
     assert timer() is None
     run.on_error.assert_called_once()
     run.submit.assert_not_called()
+    assert not run.file.exists()
+
+
+def test_cancel_before_the_timer_only_removes_the_download(run):
+    timer = run.start()
+    run.job.state = bridge.JobState.CANCELLED
+    assert timer() is None
+    assert run.load_threads == []
+    image_utils.add_image_to_moodboard.assert_not_called()
+    run.submit.assert_not_called()
+    run.on_done.assert_not_called()
+    run.on_error.assert_not_called()
     assert not run.file.exists()
 
 

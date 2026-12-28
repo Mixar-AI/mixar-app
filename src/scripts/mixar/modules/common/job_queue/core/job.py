@@ -201,6 +201,13 @@ class Job:
     def submit(self, on_success, on_error):  # pragma: no cover - abstract
         raise NotImplementedError
 
+    def submit_with_context(self, on_success, on_error):
+        """Uploads can resume submission after the queue's initial call returns."""
+        from mixar.modules.common.api.services.job_queue_service import submitting_as
+
+        with submitting_as(self.origin, lambda: self.state == JobState.CANCELLED):
+            self.submit(on_success, on_error)
+
     def poll(self, on_success, on_error):
         """Default poll: GET /jobs/{backend_job_id} via JobQueueService.
 
