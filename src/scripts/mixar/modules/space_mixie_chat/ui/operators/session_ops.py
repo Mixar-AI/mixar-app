@@ -19,6 +19,7 @@ from ...core import populate_dev_session, DevDataProvider
 from ...core.turn_transport import cleanup_turn_handler
 from ...core.main_thread_executor import cleanup as flush_executor_queue
 from ...core.sketch_escape import escape_belongs_to_sketch
+from ...core.ui_utils import warn_archive_failed
 from ...constants import DEV_MODE, SessionState
 
 logger = get_logger(__name__)
@@ -142,7 +143,7 @@ class MIXIE_CHAT_OT_disconnect(Operator):
         return {'FINISHED'}
 
 
-def start_new_chat(scene, report=None, *, foreign=False) -> None:
+def start_new_chat(scene, report=None, *, foreign=False, on_archive_error=warn_archive_failed) -> None:
     """Turn ``scene`` into a fresh chat: the live chat is archived to History,
     its stream, queued events and scripts dropped, the backend session
     cancelled, and the next message creates a new session.
@@ -185,18 +186,17 @@ def start_new_chat(scene, report=None, *, foreign=False) -> None:
     if old_session_id and not foreign:
         send_cancel_request_async(old_session_id, 'new_chat')
 
-    # 5. Archive the current chat to local history before wiping it —
-    #    New Chat is recoverable via the History popover
-    #    (see core/chat_history.py). Best-effort: a failed archive
-    #    must never block starting a fresh chat.
+    # 5. A failed archive must never block starting a fresh chat.
     try:
         from ...core.chat_history import archive_current
         if not foreign:
             archive_current(scene)
     except Exception as e:
         logger.error(f"Failed to archive chat before new session: {e}")
+        on_archive_error()
+    else:
         if report is not None:
-            report({'WARNING'}, "Could not save the chat to History")
+            report({'INFO'}, "Started new chat session")
 
     # Clear messages and incremental markdown cache
     scene.mixie_chat_messages.clear()
@@ -253,7 +253,6 @@ class MIXIE_CHAT_OT_new_session(Operator):
 
     def execute(self, context):
         start_new_chat(context.scene, report=self.report)
-        self.report({'INFO'}, "Started new chat session")
         return {'FINISHED'}
 
 

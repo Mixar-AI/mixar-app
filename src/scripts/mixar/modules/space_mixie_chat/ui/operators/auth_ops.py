@@ -1046,7 +1046,10 @@ class MIXIE_CHAT_OT_logout(Operator):
         # refuses a continued session it does not own (-32013). Each tab
         # starts a fresh chat, archived under the account first — History
         # reads scene.mixie_chat_user_id, which is cleared below.
-        from .session_ops import start_new_chat
+        from functools import cache, partial
+        from ...core.ui_utils import warn_archive_failed
+        from . import session_ops
+        start_new_chat = partial(session_ops.start_new_chat, on_archive_error=cache(warn_archive_failed))
         for open_scene in bpy.data.scenes:
             if (getattr(open_scene, "mixie_session_id", "")
                     or len(getattr(open_scene, "mixie_chat_messages", ()))):

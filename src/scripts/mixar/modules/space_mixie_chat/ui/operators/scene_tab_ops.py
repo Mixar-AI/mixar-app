@@ -304,13 +304,14 @@ def close_scene_tab(scene, report=None, neighbour=None) -> tuple[bool, str]:
             return False, "Reconnect to stop the agent before closing this scene"
         stop_scene_tab(scene, sid)
 
-    # Archive the chat (recoverable from History).
     try:
         from ...core.chat_history import archive_current
-        archive_current(scene)
-        slog("tab.close.archived", scene)
+        if archive_current(scene):
+            slog("tab.close.archived", scene)
     except Exception:  # noqa: BLE001 — never block the close
         logger.warning("Could not archive the chat before closing the scene", exc_info=True)
+        from ...core.ui_utils import warn_archive_failed
+        warn_archive_failed()
 
     # Move the windows showing the scene off it first: Blender refuses to
     # remove a window's current scene. A window on another tab stays there —

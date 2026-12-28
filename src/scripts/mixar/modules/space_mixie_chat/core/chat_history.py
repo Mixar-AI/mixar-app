@@ -5,15 +5,13 @@
 """
 Local chat-history archive for Mixie Chat.
 
-"New Chat" used to hard-clear ``scene.mixie_chat_messages`` with no way
-back. This module makes it non-destructive: the current conversation is
-archived to disk before the wipe, and the C++-drawn history overlay
+"New Chat" tries to archive the current conversation before clearing
+``scene.mixie_chat_messages``. The C++-drawn history overlay
 (``mixie_chat_history_overlay.cc``, toggled by the header clock button)
 lets the user reopen any archived chat.
 
-Storage layout (sidecar — deliberately NOT inside the .mixar file, so
-project files stay lean, history survives unsaved files, and shared
-files never leak conversations):
+History lives outside the project. Ordinary saves include live chat
+messages. Use "Export .blend without chat history" to omit them.
 
     ~/.mixar/chat_history/<session_id>.json   full archived session
     ~/.mixar/chat_history/index.json          metadata index (list cache)
@@ -173,15 +171,17 @@ def _rebuild_index() -> dict:
     return sessions
 
 
-def _write_index(sessions: dict) -> None:
+def _write_index(sessions: dict, *, required: bool = False) -> None:
+    invalidate_cache()
     try:
         _atomic_write_json(
             os.path.join(history_dir(), _INDEX_FILENAME),
             {"version": _RECORD_VERSION, "sessions": sessions},
         )
     except OSError as e:
+        if required:
+            raise
         logger.error(f"Failed to write chat history index: {e}")
-    invalidate_cache()
 
 
 def invalidate_cache() -> None:
@@ -253,11 +253,8 @@ def delete_session(session_id: str) -> bool:
 def archive_current(scene) -> bool:
     """Archive the scene's live chat to disk (upsert by session_id).
 
-    Returns True when a record was written. Skips quietly when there is
-    nothing meaningful to keep: dev mode, no session id yet, or no USER
-    message (hint/greeting-only chats). Safe to call repeatedly — the
-    turn-end hook upserts after every completed turn so history survives
-    a crash even if New Chat is never clicked.
+    Return False in dev mode or without a session ID or user message.
+    Transcript and index write errors propagate so callers can warn.
     """
     if DEV_MODE or scene is None:
         return False
@@ -297,15 +294,11 @@ def write_record(scene, snapshot: list, session_id: str) -> bool:
         "message_count": len(snapshot),
         "messages": snapshot,
     }
-    try:
-        _atomic_write_json(_record_path(session_id), record)
-    except (OSError, TypeError, ValueError) as e:
-        logger.error(f"Failed to archive chat session {session_id[:8]}: {e}")
-        return False
+    _atomic_write_json(_record_path(session_id), record)
 
     index[session_id] = _meta_from_record(record)
     _prune(index)
-    _write_index(index)
+    _write_index(index, required=True)
     logger.info(
         f"Archived chat session {session_id[:8]} "
         f"({record['message_count']} message(s))"

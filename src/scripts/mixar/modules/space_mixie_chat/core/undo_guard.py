@@ -127,11 +127,7 @@ def _snapshot_single_scene(scene):
 
 
 def _snapshot_key(scene) -> str:
-    """The key a scene's snapshot is filed under: its chat session id when
-    it has one, else its name. Every scene tab is auto-named from its first
-    prompt, so an undo past that rename restores the OLD name — a snapshot
-    filed by name would then miss and the tab's transcript would not come
-    back. The session id survives the rename."""
+    """Fallback key when the scene UID is unavailable."""
     sid = getattr(scene, 'mixie_session_id', '') or ''
     return f"session:{sid}" if sid else f"name:{scene.name}"
 
@@ -147,6 +143,9 @@ def _snapshot_all_scenes():
     for scene in bpy.data.scenes:
         if hasattr(scene, 'mixie_chat_messages'):
             snapshot = _snapshot_single_scene(scene)
+            # Undo after a refusal can roll back both the name and the chat ID.
+            if uid := getattr(scene, 'session_uid', None):
+                snapshots[uid] = snapshot
             snapshots[_snapshot_key(scene)] = snapshot
             # A scene that had no session id at snapshot time but gains one
             # after the undo (or the reverse) still restores by name.
@@ -234,7 +233,9 @@ def _restore_single_scene(scene, snapshot):
 def _restore_all_scenes(snapshots):
     """Restore chat messages to ALL scenes from a snapshot dict."""
     for scene in bpy.data.scenes:
-        snapshot = snapshots.get(_snapshot_key(scene))
+        snapshot = snapshots.get(getattr(scene, 'session_uid', None))
+        if snapshot is None:
+            snapshot = snapshots.get(_snapshot_key(scene))
         if snapshot is None:
             snapshot = snapshots.get(f"name:{scene.name}")
         if snapshot is not None:

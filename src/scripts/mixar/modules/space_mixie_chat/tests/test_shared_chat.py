@@ -9,6 +9,7 @@ real ones; only the socket and the document writer are simulated."""
 import importlib.util
 import json
 import sys
+from threading import Event
 from types import SimpleNamespace
 from unittest.mock import MagicMock, Mock
 
@@ -58,6 +59,10 @@ def _attachment():
 def _message():
     return _Row(sender='AGENT', text='', content='', bubble_id='', loader_visible=False, loader_texts='',
                 interrupt_id='', question_ref='', export_request_id='', feedback_visible=False,
+                message_type='', metadata='', loader_rotate_ms=0, loader_current_index=0, loader_spinner_index=0,
+                ephemeral=False, input_type='', todo_items=[], action_items=[], image_items=[], step_items=[],
+                steps_summary='', steps_collapsed=True, images_collapsed=False, thinking_text='',
+                thinking_active=False, thinking_duration_ms=0, thinking_collapsed=True,
                 attachments=bpy_prop_collection(_attachment))
 
 
@@ -267,13 +272,98 @@ def test_a_copy_owns_its_images(chat, tmp_path):
     assert OLD not in path and open(path, 'rb').read() == b'png'
 
 
-def test_a_chat_that_cannot_be_kept_is_not_cleared(chat, monkeypatch):
-    monkeypatch.setattr(chat_history, '_atomic_write_json', Mock(side_effect=OSError('disk full')))
+@pytest.mark.parametrize('index_only', [False, True])
+def test_failed_copy_stays_open_and_new_chat_preserves_the_owner(chat, monkeypatch, index_only):
+    chat.scene.mixie_chat_user_id = 'owner@example.invalid'
+    assert chat_history.archive_current(chat.scene)
+    original = chat_history.load_session(OLD)
+    chat.scene.mixie_chat_user_id = 'reader@example.invalid'
     _send(chat)
+    refused, = turn_checkpoints.list_checkpoints(OLD)
+    write = chat_history._atomic_write_json
+
+    def fail(path, data):
+        if not index_only or path.endswith('index.json'):
+            raise PermissionError
+        write(path, data)
+
+    monkeypatch.setattr(chat_history, '_atomic_write_json', fail)
     _answer(chat, REFUSED)
-    assert len(chat.sent) == 1 and chat.scene.mixie_session_id == OLD
+    assert not turn_checkpoints.list_checkpoints(OLD)
+    assert not turn_checkpoints.os.path.exists(checkpoint_store._file_path(refused))
+    assert len(chat.sent) == 1
     assert _texts(chat.scene) == OLD_CHAT + ['make it red']
     chat.processor.handle_command_error.assert_called_once()
+    copy_id = chat.scene.mixie_session_id
+    if index_only:
+        assert chat_history.load_session(copy_id)['message_count'] == len(OLD_CHAT)
+    else:
+        monkeypatch.setattr(chat_history, '_atomic_write_json', write)
+    session_ops.start_new_chat(chat.scene)
+    assert chat_history.load_session(OLD) == original
+    assert OLD not in chat.cancelled
+    assert [entry['session_id'] for entry in _history()] == ([] if index_only else [copy_id])
+    copy = chat_history.load_session(copy_id)
+    assert [m['text'] for m in copy['messages']] == OLD_CHAT + ['make it red']
+    assert not any(m['question_ref'] or m['feedback_visible'] for m in copy['messages'])
+
+
+def test_undo_rename_keeps_unsaved_refused_prompt(chat, monkeypatch, live_bpy):
+    from mixar.modules.space_mixie_chat.core import undo_guard
+
+    monkeypatch.setattr(undo_guard, 'bpy', live_bpy)
+    scene = chat.scene
+    scene.name, scene.session_uid = 'Lamp', 42
+    _send(chat)
+    monkeypatch.setattr(chat_history, '_atomic_write_json', Mock(side_effect=PermissionError))
+    _answer(chat, REFUSED)
+    copy_id = scene.mixie_session_id
+    undo_guard._on_undo_pre(scene)
+    scene.name, scene.mixie_session_id = 'Scene', OLD
+    del scene.mixie_chat_messages[2:]
+    undo_guard._on_undo_post(scene)
+    assert _texts(scene) == OLD_CHAT + ['make it red']
+    assert scene.mixie_session_id == copy_id != OLD
+
+
+@pytest.mark.parametrize('phase', ['native', 'queued', 'publishing'])
+def test_refusal_discards_pending_snapshot_even_if_history_fails(chat, monkeypatch, live_bpy, phase):
+    from mixar.modules.session_recovery import snapshots
+
+    wm = MagicMock()
+    wm.mixar_snapshot_start.side_effect = lambda path, **kw: live_bpy.ops.wm.save_as_mainfile(path) or 1
+    wm.mixar_snapshot_poll.return_value = 1
+    monkeypatch.setattr(live_bpy.context, 'window_manager', wm)
+    monkeypatch.setattr(chat_history, '_atomic_write_json', Mock(side_effect=PermissionError))
+    started, release = Event(), Event()
+    publish = checkpoint_store.publish
+
+    def delayed_publish(*args, **kwargs):
+        started.set()
+        assert release.wait(5)
+        return publish(*args, **kwargs)
+
+    monkeypatch.setattr(checkpoint_store, 'publish', delayed_publish)
+    try:
+        _send(chat)
+        assert snapshots.pending_turn()
+        if phase == 'queued':
+            snapshots.maintenance(release.wait, 5)
+        if phase != 'native':
+            snapshots._pump()
+            future = snapshots._queue[0].future
+        if phase == 'publishing':
+            assert started.wait(5)
+        _answer(chat, REFUSED)
+    finally:
+        release.set()
+        snapshots.drain()
+    if phase == 'publishing':
+        assert future.result()[0]['record']['label'] == 'make it red'
+    else:
+        assert not started.is_set()
+    assert not turn_checkpoints.list_checkpoints(OLD)
+    wm.mixar_snapshot_finish.assert_called_once_with(1, filed=False)
 
 
 def test_no_notice_when_there_was_no_chat_to_keep(chat):

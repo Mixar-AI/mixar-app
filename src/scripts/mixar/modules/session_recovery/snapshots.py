@@ -59,6 +59,16 @@ def pending_turn():
     return any(job.record is not None for job in _queue)
 
 
+def discard_turn(session_id, request_id):
+    for job in _queue:
+        record = job.record
+        if (record and record.get("_pending") and record["session_id"] == session_id
+                and record["request_id"] == request_id):
+            record["_unsent"] = ""
+            if job.future is not None:
+                job.future.cancel()
+
+
 def available():
     import bpy
     return "mixar_snapshot_start" in dir(bpy.context.window_manager)
@@ -179,7 +189,8 @@ def _advance(job, wait):
     wm = bpy.context.window_manager
     # Send binds synchronously before returning to the event loop. An unbound
     # provisional receipt must never reach the branch-pruning publisher.
-    if (job.record is None and jr is None) or (job.record and "_unsent" in job.record):
+    unsent = job.record and "_unsent" in job.record
+    if (job.record is None and jr is None) or (unsent and (job.future is None or job.future.cancelled())):
         _discard(job, wm)
         return True
     if job.phase != "native" and time.monotonic() - job.renewed >= 30:
@@ -206,6 +217,10 @@ def _advance(job, wait):
     if job.phase == "file":
         saved, job.point = job.future.result()
         if saved:
+            if unsent:  # Publication was already running at refusal.
+                from mixar.modules.space_mixie_chat.core.turn_checkpoints import _drop_record
+                _drop_record(job.record["session_id"], saved["record"])
+                return True
             bound = job.record["request_id"]
             job.record.update(saved["record"])
             job.record.pop("_pending", None)

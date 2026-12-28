@@ -41,7 +41,7 @@ from ...core import get_session_manager
 from ...core import chat_history
 from ...core.main_thread_executor import cleanup as flush_executor_queue
 from ...core.turn_transport import cleanup_turn_handler
-from ...core.ui_utils import redraw_chat_areas
+from ...core.ui_utils import redraw_chat_areas, warn_archive_failed
 from .session_ops import send_cancel_request_async
 
 logger = get_logger(__name__)
@@ -192,13 +192,11 @@ class MIXIE_CHAT_OT_open_history_session(Operator):
         if old_session_id:
             send_cancel_request_async(old_session_id, 'session_switch')
 
-        # Save the outgoing chat before replacing it — switching must
-        # never lose anything. Best-effort, same as New Chat.
         try:
             chat_history.archive_current(scene)
         except Exception as e:
             logger.error(f"Failed to archive chat before switch: {e}")
-            self.report({'WARNING'}, "Could not save the current chat to History")
+            warn_archive_failed()
 
         count = chat_history.restore_into_scene(scene, record)
 
