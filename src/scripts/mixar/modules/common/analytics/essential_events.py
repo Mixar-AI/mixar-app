@@ -10,7 +10,6 @@ from .constants import EVENT_COMPOSER_CAP_HIT, EVENT_MESSAGE_SENT, EVENT_UI_ACTI
 from .preferences import is_enabled
 
 _cinema_started = {}
-_drawer_open_reported = False
 _CINEMA_ENTER = frozenset({
     'mixar.director_enter', 'mixar.director_start',
     'mixar.director_new_shot', 'mixar.director_new_take',
@@ -62,22 +61,6 @@ def scene_tab_operator_properties(operator, result, context):
 def reset_cinema_sessions():
     """A different document must never inherit an old scene's clock."""
     _cinema_started.clear()
-
-
-def capture_scene_drawer_open(context):
-    """One deliberate open per process, excluding reveals and opted-out clicks."""
-    global _drawer_open_reported
-    try:
-        if _drawer_open_reported or not is_enabled() or not _has_auth_token():
-            return
-        from .journey_events import surface
-        capture(EVENT_UI_ACTION, {
-            'feature': 'scene_drawer', 'action': 'open',
-            'outcome': 'finished', 'surface': surface(context),
-        }, context=context)
-        _drawer_open_reported = True
-    except Exception:
-        pass
 
 
 # Message size as a coarse UTF-8 byte bucket, never a length that could

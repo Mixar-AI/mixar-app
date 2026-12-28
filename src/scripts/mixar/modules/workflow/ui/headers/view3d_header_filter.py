@@ -9,9 +9,8 @@ A compact selection menu floats in the transparent tool header. Engine
 workspaces, including Texturing, keep Blender's original headers and tools. Workspace identity owns this filtering,
 so a global preference cannot remove controls from a different editor.
 
-The one addition to an Engine header is the Scenes drawer toggle, prepended
-on the window's main 3D View only (the viewport that hosts the drawer), so
-parallel scene tabs open from the same place in both modes.
+Engine headers gain no Mixar button: parallel scene tabs live on the scene
+tab rail at the main viewport's left edge in both modes.
 """
 
 import functools
@@ -57,38 +56,11 @@ def _is_basic_workspace(context) -> bool:
     return ws is not None and ws.name == BASIC_WORKSPACE_NAME
 
 
-def _hosts_scenes_drawer(context) -> bool:
-    """True when this header's 3D View shows the window's Scenes drawer.
-
-    The native region poll owns the answer (the window's largest 3D View), so
-    the toggle sits above the panel it opens and a split layout shows one.
-    """
-    area = getattr(context, "area", None)
-    hosts = getattr(area, "mixar_scenes_drawer_hosts", None)
-    if hosts is None:
-        return False
-    try:
-        return bool(hosts())
-    except Exception:  # noqa: BLE001 — never raise from a draw callback
-        return False
-
-
-def _draw_engine_scenes_button(layout, context) -> None:
-    """Zen's Scenes hamburger at the head of an Engine viewport's stock header.
-
-    The same native toggle (`view3d.scenes_drawer_toggle`, Ctrl+`): it expands
-    to "Scene" on hover and marks an open drawer or a tab that needs the user.
-    """
-    if not _hosts_scenes_drawer(context):
-        return
-    surface = layout.mixar_surface(theme="ZEN", density="COMPACT").row()
-    zen_scene_controls.draw_scenes_button(surface, context)
-
-
 def _patched_header_draw(self, context):
     """Draw the Zen scene toolbar; retain the full stock header elsewhere."""
     if not _is_basic_workspace(context):
-        _draw_engine_scenes_button(self.layout, context)
+        # The Scenes toggle is gone: the tab rail (the shut drawer) is always
+        # at the main viewport's left edge.
         if _original_header_draw is not None:
             _original_header_draw(self, context)
         return
@@ -275,7 +247,7 @@ def _zen_tool_top_gap(context, tool_count: int) -> float:
 
     Approximate to within the panel's own top padding, which is a few px.
     The TOOLS region is laid out against the viewport, so the pill stays
-    centred when the Scenes drawer pushes the viewport right.
+    centred when the scene tab rail pushes the viewport right.
     """
     region = getattr(context, "region", None)
     if region is None:

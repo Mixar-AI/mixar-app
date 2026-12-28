@@ -171,20 +171,15 @@ def test_library_points_at_linking_your_own_library_then_resets():
     assert _overlay("library", "library-tile").at_pct is not None
 
 
-def test_scenes_opens_the_drawer_shows_new_scene_then_closes_it():
+def test_scenes_points_at_the_tab_rail_then_its_plus():
     beat = BEATS["scenes"]
     assert beat.gate is None
-    assert [(name, args) for _at, name, args in beat.actions] == [
-        ("scenes_drawer", {"open": True}), ("scenes_drawer", {"open": False})]
-    opened, closed = (at for at, _n, _a in beat.actions)
-    # The cursor's click on the Scene button is the drawer opening.
-    assert _overlay("scenes", "scenes-cursor").click_ms == opened
-    assert _overlay("scenes", "scenes-cursor").anchor == B.A_SCENES_BUTTON
+    assert not beat.actions                      # nothing opens or closes
+    tab_ring = _overlay("scenes", "scenes-ring")
+    assert tab_ring.anchor == B.A_SCENES_TAB == {"surface": "scenes_rail_tab"}
     new_ring = _overlay("scenes", "scenes-new-ring")
-    assert new_ring.anchor == B.A_SCENES_NEW == {"surface": "scenes_drawer_new"}
-    assert opened < new_ring.appear_ms < closed < beat.clip_end_ms
-    # Closed before the moodboard act asks the user to pull the other drawer.
-    assert closed < BEATS["cinema"].enter_ms
+    assert new_ring.anchor == B.A_SCENES_NEW == {"surface": "scenes_rail_new"}
+    assert tab_ring.disappear_ms < new_ring.appear_ms < beat.clip_end_ms
 
 
 def test_cinema_is_a_callout_only():

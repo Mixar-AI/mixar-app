@@ -3,14 +3,15 @@
 
 """Width tiers for the Zen scene toolbar (pure; widths in logical pixels).
 
-The toolbar is three lanes: left (Scene, Add Objects, render settings, Feedback), the
+The toolbar is three lanes: left (Add Objects, render settings, Feedback), the
 centred shading cluster and the right lane (Cinema, playback, Sky Light,
 Export). A tier is chosen by summing the lanes' laid-out widths, so the
 widest layout that actually fits is always shown; narrower tiers move
 controls into native popovers rather than letting the header clip them.
 Lane widths are measured at 1x in the running app (layout-time, so the Scene
 button counts at its reserved hover width) and include each lane's internal
-row gaps; re-measure them when a toolbar control changes width.
+row gaps; re-measure them when a toolbar control changes width. Scenes are
+not on the toolbar: they are the tab rail at the viewport's left edge.
 """
 
 FULL = "FULL"
@@ -24,13 +25,13 @@ TIGHT = "TIGHT"
 """Cinema Mode also moves into the overflow popover."""
 MINIMAL = "MINIMAL"
 """The grid/X-ray chips join the overflow and the shading row shrinks to its
-popover, leaving Scene, Add Objects, render, shading and overflow."""
+popover, leaving Add Objects, render, shading and overflow."""
 
 _ORDER = (FULL, COMPACT, NARROW, TIGHT, MINIMAL)
 
-LEFT_BASE_PX = 249.0
-"""Header inset, the Scene button at its reserved hover width (the native
-pass contracts it at rest), Add Objects and the gap before render settings."""
+LEFT_BASE_PX = 164.0
+"""Header inset, Add Objects and the gap before render settings (the retired
+Scene button's 85 reserved pixels are gone)."""
 
 RENDER_PX = {FULL: 457.0, COMPACT: 160.0}
 """Inline engine + samples, or the labelled popover; icon-only below."""

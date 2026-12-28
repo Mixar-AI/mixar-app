@@ -181,7 +181,7 @@ def _eligible():
 
 
 def _scene_tool(req):
-    """Scene tabs and projects: changed like the Scenes drawer and File menu (no native input)."""
+    """Scene tabs and projects: changed like the scene tab rail and File menu (no native input)."""
     from mixar.modules.mcp_bridge.core import projects, scene_tabs
     _signed_in()
     if req.name == "mixar_scenes":

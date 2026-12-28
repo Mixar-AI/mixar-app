@@ -137,24 +137,10 @@ def draw_sky(layout, context):
     style(add)
 
 
-def draw_scenes_button(surface, context):
-    """Native rounded hamburger with a sliding Scene label on hover."""
-    wm = context.window_manager
-    drawer_open = bool(getattr(wm, "mixar_scenes_drawer_target", 0))
-    attention = bool(getattr(wm, "mixar_scene_tabs_attention", False))
-    scenes = surface.row()
-    # Reserve the expanded width; the native layout pass contracts the button
-    # and shifts the left lane at rest, sharing actual bounds with hit tests.
-    scenes.ui_units_x = 4.1
-    scenes.operator("view3d.scenes_drawer_toggle", text="Scene",
-                    depress=drawer_open or attention)
-    style(scenes)
-    surface.separator(factor=0.15)
-
-
 def draw_left(layout, context, *, tier):
     surface = layout.mixar_surface(theme="ZEN", density="COMPACT").row()
-    draw_scenes_button(surface, context)
+    # Scenes live on the tab rail at the viewport's left edge (the shut Scenes
+    # drawer, view3d_scenes_rail.cc); the toolbar no longer carries a toggle.
     add = surface.row()
     add.ui_units_x = 5.8
     add.menu("VIEW3D_MT_add", text="Add Objects")

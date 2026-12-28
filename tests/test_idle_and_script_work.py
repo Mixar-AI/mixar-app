@@ -182,15 +182,13 @@ def test_disabled_relay_sleeps_and_preference_change_restarts(monkeypatch):
     timers.register.assert_called_once_with(runtime._service_tick, first_interval=1.0, persistent=True)
 
 
-@pytest.mark.parametrize("kind", ["moodboard", "scenes"])
-def test_drawer_sleeps_and_is_rearmed_by_native_target(kind):
+def test_drawer_sleeps_and_is_rearmed_by_native_target():
     root = Path(__file__).parents[1] / "src"
     scripts = root / "scripts/mixar/modules"
-    source = (scripts / ("moodboard/ui/moodboard_drawer_props.py" if kind == "moodboard"
-                         else "space_mixie_chat/ui/properties/scene_tabs_props.py")).read_text()
+    source = (scripts / "moodboard/ui/moodboard_drawer_props.py").read_text()
     handlers = [node for node in ast.parse(source).body if getattr(node, "name", "")
                 in {"_wake_drawer", "_drawer_tick"}]
-    wm = NS(**{f"mixar_{kind}_drawer_{key}": 0 for key in ("amount", "target")})
+    wm = NS(**{f"mixar_moodboard_drawer_{key}": 0 for key in ("amount", "target")})
     timers = Mock()
     timers.is_registered.return_value = False
     env = dict(bpy=NS(context=NS(window_manager=wm), app=NS(timers=timers)))
@@ -198,7 +196,7 @@ def test_drawer_sleeps_and_is_rearmed_by_native_target(kind):
     assert env["_drawer_tick"]() is None
     env["_wake_drawer"]()
     timers.register.assert_called_once_with(env["_drawer_tick"], first_interval=0.0)
-    native = root / f"source/blender/editors/space_view3d/view3d_{kind}_drawer_state.cc"
+    native = root / "source/blender/editors/space_view3d/view3d_moodboard_drawer_state.cc"
     assert "RNA_property_update(C, &wm_ptr, prop)" in native.read_text()
     assert "update=_wake_drawer" in source
 

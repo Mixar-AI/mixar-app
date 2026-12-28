@@ -22890,9 +22890,6 @@ msgstr ""
 msgid "Stop this scene's agent, save its chat to History and remove the scene"
 msgstr ""
 
-msgid "Track Scenes Drawer Open"
-msgstr ""
-
 msgid "Capture Screenshot"
 msgstr "Экран сүрөтүн тартуу"
 
@@ -23998,27 +23995,6 @@ msgid "Workers"
 msgstr ""
 
 msgid "Needs attention"
-msgstr ""
-
-msgid "Scenes Drawer"
-msgstr ""
-
-msgid "0 shut .. 1 open"
-msgstr ""
-
-msgid "Scenes Drawer Target"
-msgstr ""
-
-msgid "0 shut, 1 open"
-msgstr ""
-
-msgid "Scenes Drawer Width"
-msgstr ""
-
-msgid "Width chosen by dragging the grip (UI units)"
-msgstr ""
-
-msgid "Scenes Drawer Width Ready"
 msgstr ""
 
 msgid "Scene tabs need attention"
@@ -29109,85 +29085,25 @@ msgstr "Сүйрөлгөн"
 msgid "Edge Resize"
 msgstr "Четинен өлчөмүн өзгөртүү"
 
-msgid "Update Scenes Drawer"
+msgid "Scene Tab Click"
 msgstr ""
 
-msgid "Advance the scenes drawer one step towards its target"
+msgid "Switch to, add, delete or rename a scene tab"
 msgstr ""
 
-msgid "Reveal Scenes Drawer"
+msgid "Scene Tab Hover"
 msgstr ""
 
-msgid "Slide out the scene tabs without toggling an open drawer"
+msgid "Track the pointer over the scene tabs"
 msgstr ""
 
-msgid "Optional ID session_uid of the scene card to bring into view"
+msgid "Scroll Scene Tabs"
 msgstr ""
 
-msgid "Toggle Scenes Drawer"
-msgstr ""
-
-msgid "Slide the scene tabs drawer in or out (Ctrl+`)"
-msgstr ""
-
-msgid "Set Scenes Drawer"
-msgstr ""
-
-msgid "Place the scenes drawer at an exact slide amount (scripting, QA)"
-msgstr ""
-
-msgid "Intent to settle on afterwards; negative leaves it alone"
-msgstr ""
-
-msgid "Refresh Scenes Drawer Thumbnails"
-msgstr ""
-
-msgid "Refresh the shown scene tab's card from the viewport (timer-driven)"
-msgstr ""
-
-msgid "Snapshot Scene Tab"
-msgstr ""
-
-msgid "Keep the viewport's last frame as the shown scene tab's card picture"
-msgstr ""
-
-msgid "Scenes Drawer Edge"
-msgstr ""
-
-msgid "Drag the panel's right edge to resize the scenes drawer"
-msgstr ""
-
-msgid "Scenes Drawer Click"
-msgstr ""
-
-msgid "Open, switch to, reorder or close a scene tab in the scenes drawer"
-msgstr ""
-
-msgid "Card"
-msgstr "Карта"
-
-msgid "ID session_uid of the tab the press landed on"
-msgstr ""
-
-msgid "Scroll Scenes Drawer"
-msgstr ""
-
-msgid "Scroll the scene tab cards"
+msgid "Scroll the scene tabs"
 msgstr ""
 
 msgid "Wheel notches, positive scrolls down"
-msgstr ""
-
-msgid "Scenes Drawer Hover"
-msgstr ""
-
-msgid "Track the pointer over the scene cards"
-msgstr ""
-
-msgid "Select Scenes"
-msgstr ""
-
-msgid "Select all scenes, clear the selection or delete selected scenes"
 msgstr ""
 
 msgid "This workspace is no longer available"
@@ -29597,6 +29513,9 @@ msgstr "Басым"
 
 msgid "Filled accent button, the one primary action"
 msgstr "Толтурулган басым баскычы, жалгыз негизги аракет."
+
+msgid "Card"
+msgstr "Карта"
 
 msgid "Outlined neutral action button"
 msgstr "Контурлуу нейтралдуу аракет баскычы."

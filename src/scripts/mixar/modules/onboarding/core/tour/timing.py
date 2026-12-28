@@ -83,6 +83,10 @@ def apply(tour: Tour, table: dict) -> Tour:
             return None if ms is None else max(enter, min(clip_end, ms))
 
         action_ms = t.get("actions") or []
+        # A beat whose actions were retired (Scenes: the panel is gone) keeps
+        # working with packs built before: nothing is left to mis-time.
+        if not b.actions:
+            action_ms = []
         if len(action_ms) != len(b.actions):
             raise TimingError(f"{b.id}: {len(action_ms)} action times for {len(b.actions)} actions")
         actions = tuple((clamp(_int(ms, f"{b.id}.actions")), name, args)

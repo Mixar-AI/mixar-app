@@ -477,7 +477,7 @@ EDITING_MODALS = {
     "MIXIE_OT_moodboard_box_mask_tool", "MIXIE_OT_moodboard_lasso_tool",
     "MIXIE_OT_moodboard_graph_select", "MIXIE_OT_moodboard_frame_select",
     "MIXIE_OT_moodboard_box_select", "MIXIE_OT_moodboard_select_image",
-    "MIXIE_CHAT_OT_select_text", "VIEW3D_OT_scenes_drawer_edge", "VIEW3D_OT_scenes_drawer_click",
+    "MIXIE_CHAT_OT_select_text",
     "VIEW3D_OT_moodboard_drawer_grip",
 }
 

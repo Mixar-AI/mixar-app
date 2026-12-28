@@ -25,7 +25,7 @@ template<typename T> using List = ListBaseWrapper<T>;
 
 /* Mixar: an agent worker's private lane scene (`mixie_session_id` starting
  * with "agentlane:") is build scaffolding, merged into its tab's scene and
- * removed when the worker reports. The Scenes drawer never lists them; the
+ * removed when the worker reports. The scene tab rail never lists them; the
  * Outliner's Scenes view hides them too, so a user browsing scenes sees only
  * their own tabs (parallel scene tabs). */
 static bool mixar_scene_is_agent_lane(Scene *scene)

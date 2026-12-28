@@ -95,15 +95,15 @@ async def run(options):
                 return args, result
 
             await press("ESC")  # Dismiss startup splash through production native input.
-            # Keep this replay independent of optional harness layout helpers;
-            # open the drawer through the same production MCP input being tested.
-            drawer = (await call("mixar_ui_observe", {"query": {
-                "op": "VIEW3D_OT_scenes_drawer_toggle"}})).structured_content["result"]
-            assert len(drawer["targets"]) == 1, drawer
-            await call("mixar_ui_act", {"action": "click", "context": drawer["context"],
-                "target": drawer["targets"][0]["target"]})
-            await asyncio.to_thread(qa.wait,
-                "bpy.context.window_manager.mixar_scenes_drawer_amount >= 0.98", timeout=10)
+            # Exercise production MCP input on a native target: the scene tab
+            # rail's "+" (adds a scene; the replay works in whichever is shown).
+            rail = (await call("mixar_ui_observe", {"query": {
+                "surface": "scenes_rail_new"}})).structured_content["result"]
+            assert len(rail["targets"]) == 1, rail
+            scenes = qa.eval("result = len(bpy.data.scenes)")
+            await call("mixar_ui_act", {"action": "click", "context": rail["context"],
+                "target": rail["targets"][0]["target"]})
+            await asyncio.to_thread(qa.wait, f"len(bpy.data.scenes) > {scenes}", timeout=10)
             await observe("ui-before.png")
             protected = qa.eval("result={o.name:[v for row in o.matrix_world for v in row] for o in bpy.context.scene.objects}")
             name = "MCP_NATIVE_UI_"+uuid4().hex[:8]

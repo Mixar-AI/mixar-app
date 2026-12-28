@@ -30,19 +30,6 @@ def bundled_python():
     return str(found[-1])
 
 
-def close_drawer():
-    qa = harness()
-    qa.eval('''
-if bpy.context.window_manager.mixar_scenes_drawer_target:
-    w = drv.main_window()
-    area = next(a for a in w.screen.areas if a.type == 'VIEW_3D')
-    with bpy.context.temp_override(window=w, area=area):
-        bpy.ops.view3d.scenes_drawer_toggle()
-result = True''')
-    qa.wait('int(bpy.context.window_manager.mixar_scenes_drawer_target) == 0', timeout=8)
-    time.sleep(1)  # Let the slide finish.
-
-
 def christmas(value=None):
     change = '' if value is None else f'\nbpy.context.window_manager.mixar_christmas_theme = {value}'
     return harness().eval(f'old = bpy.context.window_manager.mixar_christmas_theme{change}\nresult = old')
@@ -50,7 +37,6 @@ def christmas(value=None):
 
 def main():
     python, root, failed = bundled_python(), Path(os.environ['QA_SCENARIO_OUT']), []
-    close_drawer()
     for name in SCENARIOS:
         folder = root / name
         folder.mkdir(parents=True, exist_ok=True)

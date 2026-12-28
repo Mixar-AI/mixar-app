@@ -84,17 +84,26 @@ def test_beat_past_the_video_is_refused():
 
 def test_action_count_mismatch_is_refused():
     table = table_from(MIXAR_INTRO)
-    table["beats"]["scenes"]["actions"] = [1]
+    table["beats"]["library"]["actions"] = [1]
     with pytest.raises(timing.TimingError, match="action times"):
         timing.apply(MIXAR_INTRO, table)
 
 
+def test_a_beat_without_actions_ignores_a_packs_old_action_times():
+    """Packs built while the Scenes beat opened the retired panel carry two
+    action times for it; they must not send the dub back to English."""
+    table = table_from(MIXAR_INTRO)
+    table["beats"]["scenes"]["actions"] = [74850, 85110]
+    scenes = next(x for x in timing.apply(MIXAR_INTRO, table).beats if x.id == "scenes")
+    assert scenes.actions == ()
+
+
 def test_inner_times_are_clamped_into_their_beat():
     table = table_from(MIXAR_INTRO)
-    b = table["beats"]["scenes"]
-    b["overlays"]["scenes-cursor"]["appear_ms"] = 0
+    b = table["beats"]["library"]
+    b["overlays"]["library-assets"]["appear_ms"] = 0
     b["actions"][0] = 10 ** 9
     out = timing.apply(MIXAR_INTRO, table)
-    scenes = next(x for x in out.beats if x.id == "scenes")
-    assert next(o for o in scenes.overlays if o.id == "scenes-cursor").appear_ms == scenes.enter_ms
-    assert scenes.actions[0][0] == scenes.clip_end_ms
+    library = next(x for x in out.beats if x.id == "library")
+    assert next(o for o in library.overlays if o.id == "library-assets").appear_ms == library.enter_ms
+    assert library.actions[0][0] == library.clip_end_ms

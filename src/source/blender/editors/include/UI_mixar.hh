@@ -105,6 +105,12 @@ bool mixar_area_floats_viewport_chrome(const ScrArea *area);
  */
 bool mixar_region_is_zen_floating_tools(const ARegion *region);
 /**
+ * Window-pixel bounds of the buttons `region` drew last (its current blocks
+ * only), or false when it has none. The Scenes tab rail asks this of the
+ * View3D TOOLS region to push the tools aside only where its tabs reach them.
+ */
+bool mixar_region_buttons_bounds(const ARegion *region, rcti *r_rect_win);
+/**
  * Zen's adaptive object/light bar host: the overlapping TOOL_HEADER of a Zen
  * View3D. It spans the whole viewport so the bar can be dragged anywhere, but
  * only its top toolbar band is chrome; the rest is transparent. Finds the

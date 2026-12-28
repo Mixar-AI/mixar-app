@@ -177,7 +177,7 @@ bool director_pointer_on_stage(bContext *C, const wmEvent *event)
   }
   /* Native button queries convert WINDOW pixels to block coordinates. Passing
    * region-local pixels here misses compact controls whenever the viewport is
-   * offset by the Scenes drawer or timeline, so the walk steals their clicks. */
+   * offset by the scene tab rail or timeline, so the walk steals their clicks. */
   const rcti point = {event->xy[0], event->xy[0] + 1, event->xy[1], event->xy[1] + 1};
   if (ui::region_but_find_rect_over(region, &point) != nullptr) {
     return false;
