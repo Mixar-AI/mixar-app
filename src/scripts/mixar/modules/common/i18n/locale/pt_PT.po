@@ -25,6 +25,12 @@ msgstr "Índice ativo do histórico da bolha do agente"
 msgid "Active row in the floating bubble's chat history list"
 msgstr "Linha ativa na lista do histórico de chat da bolha flutuante"
 
+msgid "Lock Viewport While Agent Works"
+msgstr ""
+
+msgid "Show a glow and block viewport editing while the agent is working"
+msgstr ""
+
 msgid "Share Usage Data"
 msgstr "Partilhar dados de utilização"
 
@@ -959,6 +965,15 @@ msgstr ""
 "Deixa passar a navegação e toda a entrada fora da porta de visão; consome\n"
 "cliques e atalhos de edição sobre a área da porta de visão.\n"
 
+msgid "Toggle for the viewport halo and input block during agent runs."
+msgstr ""
+
+msgid "Shows a glow and blocks viewport editing while the agent works."
+msgstr ""
+
+msgid "When off, your edits can collide with the agent's."
+msgstr ""
+
 msgid "preview worker exited before rendering this asset"
 msgstr "o processo de previsão terminou antes de renderizar este recurso"
 
@@ -1165,6 +1180,9 @@ msgstr "Pesquisar recursos"
 
 msgid "Search the trained asset index using text and/or an image"
 msgstr "Pesquisa o índice de recursos treinado usando texto e/ou uma imagem"
+
+msgid "'{name}' is an imported AxF scan, not a picture, and is never uploaded. Pick an image to search with."
+msgstr ""
 
 msgid "Could not read the reference image — it has no usable pixel data. Re-save the image or search with a text prompt."
 msgstr "Não foi possível ler a imagem de referência — não tem dados de pixeis utilizáveis. Volte a guardar a imagem ou pesquise com um prompt de texto."
@@ -1461,6 +1479,480 @@ msgid "Mixar cannot use this computer's secure storage for your sign-in. Unlock 
 msgstr ""
 
 msgid "Mixar cannot save your sign-in securely. Enable and unlock a Secret Service keyring (such as GNOME Keyring or KWallet) in your desktop D-Bus session, check that its configuration is writable, then try Sign in again."
+msgstr ""
+
+msgid "the Surface output does not come straight from the AxF node"
+msgstr ""
+
+msgid "the Volume output"
+msgstr ""
+
+msgid "the Displacement output"
+msgstr ""
+
+msgid "another AxF node"
+msgstr ""
+
+msgid "linked {inputs} baked at default"
+msgstr ""
+
+msgid "Not carried: {items}"
+msgstr ""
+
+msgid "it predicts unseen angles better than the file's lobes"
+msgstr ""
+
+msgid "it does not lower the mean error at unseen angles"
+msgstr ""
+
+msgid "it does not lower the largest error at unseen angles"
+msgstr ""
+
+msgid "it predicts angles between the instrument's worse than the file's lobes"
+msgstr ""
+
+msgid "its lobes would reflect more light than they receive"
+msgstr ""
+
+msgid "WidthMM"
+msgstr ""
+
+msgid "HeightMM"
+msgstr ""
+
+msgid "Add EEVEE Fit"
+msgstr ""
+
+msgid "Car paints imported before the EEVEE fit show a rough preview in EEVEE. Fit the measured paint for EEVEE from the material's own data, in the background. Cycles is unchanged"
+msgstr ""
+
+msgid "All Materials"
+msgstr ""
+
+msgid "Every AxF car paint in the file instead of the active material"
+msgstr ""
+
+msgid "Every AxF car paint already has its EEVEE fit"
+msgstr ""
+
+msgid "Fitting {count} AxF car paint(s) for EEVEE in the background"
+msgstr ""
+
+msgid "AxF Map Placement"
+msgstr ""
+
+msgid "Place the AxF material's flakes, clear coat or texture along each object's UV map, rescaled per UV island to the scan's real size (follows curved parts, seams only where the UV map is cut), or back on the box projection used at import. Every mesh using the material gets its own real-size UV map"
+msgstr ""
+
+msgid "Mapping"
+msgstr "Mapeamento"
+
+msgid "UV Map"
+msgstr "Mapa UV"
+
+msgid "Along each object's UV map, rescaled per island to the scan's real size"
+msgstr ""
+
+msgid "Box Projection"
+msgstr ""
+
+msgid "Projected from the dominant axis of the object's surface"
+msgstr ""
+
+msgid "Source UV map (empty: each object's active render UV map)"
+msgstr ""
+
+msgid "AxF maps placed by box projection"
+msgstr ""
+
+msgid "No mesh in the scene uses this material"
+msgstr ""
+
+msgid "AxF maps at real size on {n} objects: {uv} along their UV maps, {box} by box projection (no UV map or a stretched one)"
+msgstr ""
+
+msgid "original .axf kept in the .blend"
+msgstr ""
+
+msgid "original .axf not kept"
+msgstr ""
+
+msgid "Imported {name} ({kept})"
+msgstr ""
+
+msgid "; file vs device {mean:.2f} / {max:.2f} dE00"
+msgstr ""
+
+msgid "; lobes fit to device (unseen angles {mean:.2f} / {max:.2f})"
+msgstr ""
+
+msgid "; file lobes kept: {reason}"
+msgstr ""
+
+msgid "; flop darkened {pct:.0f}% ({geo} {before:.2f} -> {after:.2f} of the device)"
+msgstr ""
+
+msgid "; flop already matches the device"
+msgstr ""
+
+msgid "; already tileable"
+msgstr ""
+
+msgid "; made tileable (worst line {before:.1f}x -> {after:.1f}x the texture's own)"
+msgstr ""
+
+msgid "; maps at real size along the UV maps of {n} objects"
+msgstr ""
+
+msgid "no UV map"
+msgstr ""
+
+msgid "stretched UV map"
+msgstr ""
+
+msgid "; box projection on {names}"
+msgstr ""
+
+msgid "Import AxF Material"
+msgstr ""
+
+msgid "Import an X-Rite AxF material (car paint or SVBRDF) that renders the measured data exactly in Cycles"
+msgstr ""
+
+msgid "Keep Original File"
+msgstr ""
+
+msgid "Pack the original .axf into the .blend so it can be exported unchanged. The scan then travels with every copy of the .blend. Off: renders the same, cannot be exported back to .axf"
+msgstr ""
+
+msgid "Fit Lobes to Device"
+msgstr ""
+
+msgid "Car paints with device readings in the file: refit the specular lobes to those readings and render the refit when it predicts unseen angles better than the file's own lobes. Off: render the file as stored. Export always writes the original file"
+msgstr ""
+
+msgid "Match Flop Reading"
+msgstr ""
+
+msgid "Car paints with device readings in the file: darken the paint toward the flop (more than 24 degrees from the highlight) so it matches the instrument's flop reading, which the file's model shows too bright on metallics. Readings closer to the highlight are unchanged. Fitted to one reading, so approximate between angles. Export always writes the original file"
+msgstr ""
+
+msgid "Make Tileable"
+msgstr ""
+
+msgid "SVBRDF scans (interior leather, plastics, fabrics) that are plain crops: even out their slow brightness and relief drift and cover the break between repeats with matching texture from the same scan, so no line shows every tile. The tile keeps its size; about a fifth of the texels move. Off: the scan exactly as measured. Export always writes the original file"
+msgstr ""
+
+msgid "Assign to Selected"
+msgstr ""
+
+msgid "Assign the material to the selected meshes (scripts only; the import dialog never assigns)"
+msgstr ""
+
+msgid "Real Size Along UV Maps"
+msgstr ""
+
+msgid "Place the flakes, clear coat or texture along each selected mesh's UV map, every UV island rescaled to the scan's real size (works with CAD models in mm or cm and with islands at different densities). Meshes without a usable UV map get the box projection at real size instead. Off: box projection on every mesh. Only with Assign to Selected"
+msgstr ""
+
+msgid "Importing {name}…"
+msgstr ""
+
+msgid "AxF import failed: {error}"
+msgstr ""
+
+msgid "; added to the material list, not assigned"
+msgstr ""
+
+msgid "Export AxF Material"
+msgstr ""
+
+msgid "Write the active material's AxF file: the original byte for byte, or with the changes made on its AxF Car Paint node written into it"
+msgstr ""
+
+msgid "Export"
+msgstr "Exportar"
+
+msgid "Original (As Measured)"
+msgstr ""
+
+msgid "The imported file byte for byte; changes made on the node are not included"
+msgstr ""
+
+msgid "With My Edits"
+msgstr ""
+
+msgid "A new AxF with Tint, Flake Strength and Orange Peel written into its data; instrument readings and the vendor preview are removed"
+msgstr ""
+
+msgid "The node is as measured: the original file is exported"
+msgstr ""
+
+msgid "Changed on the node:"
+msgstr ""
+
+msgid "{name}: {value}"
+msgstr ""
+
+msgid "Cannot be written to AxF: {problem}"
+msgstr ""
+
+msgid "These changes will not be in the exported file"
+msgstr ""
+
+msgid "Cannot write these changes to AxF: {problems}"
+msgstr ""
+
+msgid "AxF export failed: {error}"
+msgstr ""
+
+msgid "Exported {name} with {edits}"
+msgstr ""
+
+msgid "; tint: {how}"
+msgstr ""
+
+msgid "Exported the original {name}; your changes on the node ({edits}) are not in it"
+msgstr ""
+
+msgid "Exported {name} (sha256 {digest})"
+msgstr ""
+
+msgid "Remove Embedded AxF Originals"
+msgstr ""
+
+msgid "Delete the original .axf scans packed into this .blend (for example before sharing it). AxF materials keep rendering exactly; they can no longer be exported to .axf"
+msgstr ""
+
+msgid "Remove embedded AxF originals?"
+msgstr ""
+
+msgid "AxF materials keep rendering; exporting them to .axf will need a re-import."
+msgstr ""
+
+msgid "Remove"
+msgstr "Remover"
+
+msgid "Removed {count} embedded .axf file(s); save to make it permanent"
+msgstr ""
+
+msgid "X-Rite AxF Material (.axf)"
+msgstr ""
+
+msgid "Reset to Scan Size"
+msgstr ""
+
+msgid "Set Map Scale back to 1.0: the flakes, clear coat and textures at the scan's measured size"
+msgstr ""
+
+msgid "AxF maps at the scan's size"
+msgstr ""
+
+msgid "Bake to Standard Material"
+msgstr ""
+
+msgid "Make a standard Principled material from this measured AxF material (a car paint with its clear coat, or a scanned texture as colour, specular, roughness and normal maps) and put it on the selected meshes, so glTF, FBX and USD export carry it. The AxF material is kept and can be switched back"
+msgstr ""
+
+msgid "Flake Maps"
+msgstr ""
+
+msgid "Car paints: add tiling flake maps (colour, metallic, roughness, normal) read through an \"AxF_Flakes\" UV map at the paint's real scale; off: a plain material"
+msgstr ""
+
+msgid "Selected Objects"
+msgstr "Objetos selecionados"
+
+msgid "Change the selected meshes that use this material; off: every mesh in the file"
+msgstr ""
+
+msgid "Cannot bake: {error}"
+msgstr ""
+
+msgid "Baking a standard material from the AxF material…"
+msgstr ""
+
+msgid "Bake to Standard Material stopped"
+msgstr ""
+
+msgid "The AxF material was removed while fitting"
+msgstr ""
+
+msgid "Bake to Standard Material failed: {error}"
+msgstr ""
+
+msgid "{name} with texture maps on {slots} slot(s)"
+msgstr ""
+
+msgid "; {spec:.1f}% of texels brighter than a standard specular, {base:.1f}% than a standard colour, clipped"
+msgstr ""
+
+msgid "; anisotropic highlights baked as isotropic"
+msgstr ""
+
+msgid "{name} with flake maps on {slots} slot(s): {median:.1f} dE00 typical under a sharp light"
+msgstr ""
+
+msgid "{name} on {slots} slot(s), without flakes: re-import the .axf to bake flake maps"
+msgstr ""
+
+msgid "{name} on {slots} slot(s): {median:.1f} dE00 typical under a sharp light"
+msgstr ""
+
+msgid "; orange peel as the coat normal map"
+msgstr ""
+
+msgid "; Coat Reflection {value:.2f} baked as 1.00, the standard coat's maximum"
+msgstr ""
+
+msgid "Switch AxF / Standard"
+msgstr ""
+
+msgid "Swap the measured AxF material and its baked standard material on the selected meshes"
+msgstr ""
+
+msgid "{name} on {slots} slot(s)"
+msgstr ""
+
+msgid "Export Texture Set for Unreal"
+msgstr ""
+
+msgid "Write this baked material's values as texture maps in Unreal's conventions (base colour, ORM, specular, DirectX normals, clear coat) with a guide saying which pin, UV channel and texture setting each map takes, so nothing depends on Unreal's importers"
+msgstr ""
+
+msgid "Choose a folder for the texture set"
+msgstr ""
+
+msgid "Cannot export the texture set: {error}"
+msgstr ""
+
+msgid "Export Texture Set for Unreal failed: {error}"
+msgstr ""
+
+msgid "{count} maps and README.txt written to {folder}"
+msgstr ""
+
+msgid "AxF"
+msgstr ""
+
+msgid "Source: {name}"
+msgstr ""
+
+msgid "Original file kept in the .blend"
+msgstr ""
+
+msgid "Original file not kept"
+msgstr ""
+
+msgid "Made tileable at import (drift evened, seams covered)"
+msgstr ""
+
+msgid "Model vs Device Readings"
+msgstr ""
+
+msgid "File lobes: {mean:.2f} mean, {max:.2f} max dE00 (worst {geo})"
+msgstr ""
+
+msgid "Rendering device-fit lobes: {mean:.2f} mean, {max:.2f} max at unseen angles"
+msgstr ""
+
+msgid "Trade-off: worse at {geos}"
+msgstr ""
+
+msgid "Rendering the file's lobes: the refit was not used because {reason}"
+msgstr ""
+
+msgid "Flop matched: {geo} darkened {pct:.0f}%"
+msgstr ""
+
+msgid "{before:.2f} -> {after:.2f} of the device; none below {deg:.0f} deg"
+msgstr ""
+
+msgid "Fitted to one reading: approximate between angles"
+msgstr ""
+
+msgid "Map Placement"
+msgstr ""
+
+msgid "UV map with one measured scale: update for real size"
+msgstr ""
+
+msgid "Real size along UV maps"
+msgstr ""
+
+msgid "Update from UV Maps"
+msgstr ""
+
+msgid "Use Box Projection"
+msgstr ""
+
+msgid "Box projection at real size"
+msgstr ""
+
+msgid "Use UV Maps"
+msgstr ""
+
+msgid "Fitting for EEVEE…"
+msgstr ""
+
+msgid "Standard Material (for Export)"
+msgstr ""
+
+msgid "Use Standard"
+msgstr ""
+
+msgid "Map Scale"
+msgstr ""
+
+msgid "Flakes"
+msgstr ""
+
+msgid "Coat"
+msgstr ""
+
+msgid "Texture"
+msgstr "Texturas"
+
+msgid "{kind}: {size} (scan size)"
+msgstr ""
+
+msgid "{kind}: {size} (scan {scan:.1f} mm)"
+msgstr ""
+
+msgid "Baked from {name}"
+msgstr ""
+
+msgid "Texture maps: \"AxF_Maps\" UV map"
+msgstr ""
+
+msgid "Specular as IOR {ior:.2f} x Specular Tint"
+msgstr ""
+
+msgid "Differs by {median:.1f} dE00 typical"
+msgstr ""
+
+msgid "{p90:.1f} at the 90th percentile"
+msgstr ""
+
+msgid "(under one sharp light)"
+msgstr ""
+
+msgid "No colour shift with angle"
+msgstr ""
+
+msgid "Flake maps: \"AxF_Flakes\" UV map"
+msgstr ""
+
+msgid "No flake maps (re-import the .axf to add them)"
+msgstr ""
+
+msgid "Orange peel: \"AxF_Coat\" UV map"
+msgstr ""
+
+msgid "Use AxF Material"
+msgstr ""
+
+msgid "Size of the AxF material's flakes, clear coat and textures relative to the scan (1.0 = the measured real size; 2.0 = twice as large). Applies to every object using the material and to Bake to Standard Material"
 msgstr ""
 
 msgid "Ready for input"
@@ -1924,9 +2416,6 @@ msgstr ""
 
 msgid "Couldn't save your API key"
 msgstr ""
-
-msgid "Remove"
-msgstr "Remover"
 
 msgid "Start the remove-confirmation flow"
 msgstr "Inicia o processo de confirmação da remoção"
@@ -8276,9 +8765,6 @@ msgstr "Deseleccionar Tudo"
 msgid "Frame Selected (Numpad .)"
 msgstr "Enquadrar selecionados (Numpad .)"
 
-msgid "Export"
-msgstr "Exportar"
-
 msgid "Delete"
 msgstr "Apagar"
 
@@ -11944,6 +12430,12 @@ msgstr ""
 msgid "Mask generation failed"
 msgstr ""
 
+msgid "Layer '{name}' not found"
+msgstr "Camada '{name}' não encontrada"
+
+msgid "Channels"
+msgstr "Canais"
+
 msgid "Blend"
 msgstr "Mesclar"
 
@@ -12102,9 +12594,6 @@ msgstr "Materiais"
 
 msgid "Show material lists"
 msgstr "Mostra as listas de materiais"
-
-msgid "Channels"
-msgstr "Canais"
 
 msgid "Show channel lists"
 msgstr "Mostra as listas de canais"
@@ -12642,9 +13131,6 @@ msgstr "Lotes em diretórios próprios"
 
 msgid "Create a dir for each exported file"
 msgstr "Cria um diretório para cada ficheiro exportado, executando as tarefas em lote."
-
-msgid "Selected Objects"
-msgstr "Objetos selecionados"
 
 msgid "Export selected and visible objects only"
 msgstr "Exportar apenas objetos selecionados e visíveis"
@@ -14445,9 +14931,6 @@ msgstr "Alterna a pré-visualização na porta de visão de uma camada de textur
 
 msgid "Name of the layer to preview (empty to disable preview)"
 msgstr "Nome da camada a pré-visualizar (vazio para desativar a pré-visualização)"
-
-msgid "Layer '{name}' not found"
-msgstr "Camada '{name}' não encontrada"
 
 msgid "Preview All Baked Channels"
 msgstr "Pré-visualizar todos os canais gravados"
@@ -17160,9 +17643,6 @@ msgstr "Tipo de coordenadas"
 msgid "Texture coordinate type"
 msgstr "Tipo de coordenadas da textura"
 
-msgid "UV Map"
-msgstr "Mapa UV"
-
 msgid "UV map to use for texture coordinates"
 msgstr "Mapa UV a usar para as coordenadas da textura"
 
@@ -17571,17 +18051,17 @@ msgstr "Aplicar à camada existente"
 msgid "Apply material to active Fill layer instead of creating new layer"
 msgstr "Aplica o material à camada de preenchimento ativa em vez de criar uma nova camada"
 
-msgid "Material '{name}' not found in registry"
-msgstr "Material '{name}' não encontrado no registo"
-
 msgid "No active Mixar Paint node found"
 msgstr "Nenhum nó Mixar Paint ativo encontrado"
 
-msgid "Applied material '{name}' to existing layer"
-msgstr "Material '{name}' aplicado à camada existente"
-
 msgid "Could not load script for '{name}' — check your connection"
 msgstr "Não foi possível carregar o script de '{name}' — verifique a ligação"
+
+msgid "Material '{name}' not found in registry"
+msgstr "Material '{name}' não encontrado no registo"
+
+msgid "Applied material '{name}' to existing layer"
+msgstr "Material '{name}' aplicado à camada existente"
 
 msgid "Added procedural material layer: {name}"
 msgstr "Camada de material procedimental adicionada: {name}"
@@ -17691,11 +18171,11 @@ msgstr "• Remover todos os modificadores deste canal"
 msgid "Channel data cannot be recovered after removal."
 msgstr "Os dados do canal não podem ser recuperados depois da remoção."
 
-msgid "Removed channel '{name}'"
-msgstr "Canal '{name}' removido"
-
 msgid "Failed to remove channel: {error}"
 msgstr "Falha ao remover o canal: {error}"
+
+msgid "Removed channel '{name}'"
+msgstr "Canal '{name}' removido"
 
 msgid "Short List"
 msgstr "Lista curta"
@@ -19211,12 +19691,6 @@ msgstr "Nenhum pincel selecionado"
 
 msgid "Spacing"
 msgstr "Espaçamento"
-
-msgid "Texture"
-msgstr "Texturas"
-
-msgid "Mapping"
-msgstr "Mapeamento"
 
 msgid "Offset"
 msgstr "Deslocamento"
@@ -21702,6 +22176,9 @@ msgstr "A tarefa *ainda está em curso* — ao retomar, verá o que perdeu e aco
 msgid "Resume task"
 msgstr "Retomar tarefa"
 
+msgid "Could not save the chat to History"
+msgstr "Não foi possível guardar a conversa no Histórico"
+
 msgid "AllToolsets"
 msgstr ""
 
@@ -22587,9 +23064,6 @@ msgstr "Esta conversa já está aberta"
 msgid "Chat not found in history"
 msgstr "Conversa não encontrada no histórico"
 
-msgid "Could not save the current chat to History"
-msgstr "Não foi possível guardar a conversa atual no Histórico"
-
 msgid "Reopened: {title}"
 msgstr "Reaberta: {title}"
 
@@ -22989,17 +23463,14 @@ msgstr "Modo Dev: desligado"
 msgid "Disconnected from server"
 msgstr "Desligado do servidor"
 
-msgid "Could not save the chat to History"
-msgstr "Não foi possível guardar a conversa no Histórico"
+msgid "Started new chat session"
+msgstr "Nova sessão de conversa iniciada"
 
 msgid "New Chat"
 msgstr "Nova conversa"
 
 msgid "Start a new chat (the current chat is saved to History)"
 msgstr "Inicia uma nova conversa (a conversa atual é guardada no Histórico)"
-
-msgid "Started new chat session"
-msgstr "Nova sessão de conversa iniciada"
 
 msgid "Cycle State"
 msgstr "Percorrer estados"
@@ -24234,11 +24705,11 @@ msgstr "Definir TD"
 msgid "Sets texel density for selected UV islands based on target value"
 msgstr "Define a densidade de texels das ilhas UV selecionadas com base no valor de destino"
 
-msgid "Density value is wrong"
-msgstr "O valor de densidade está errado"
-
 msgid "No IMAGE_EDITOR area found"
 msgstr "Nenhuma área IMAGE_EDITOR encontrada"
+
+msgid "Density value is wrong"
+msgstr "O valor de densidade está errado"
 
 msgid "Material Index"
 msgstr "Índice do material"
@@ -26373,6 +26844,9 @@ msgstr ""
 msgid "Hide or show the rig; the character keeps deforming"
 msgstr ""
 
+msgid "Import from Blender"
+msgstr ""
+
 msgid "Only local scenes are imported. Linked scenes are skipped"
 msgstr ""
 
@@ -26697,12 +27171,6 @@ msgstr ""
 msgid "this tab made it after that step and another tab uses it now"
 msgstr ""
 
-msgid "'{name}' is shared between tabs"
-msgstr ""
-
-msgid "'{name}' belongs to another tab"
-msgstr ""
-
 msgid "that step was recorded while per-tab undo was off (Edit > Undo Whole Document walks every tab)"
 msgstr ""
 
@@ -26715,16 +27183,22 @@ msgstr ""
 msgid "shared with another tab since that step and deleted there: {names} (Edit > Undo Whole Document walks every tab)"
 msgstr ""
 
-msgid "shared with another tab at that step and gone since: {names} (Edit > Undo Whole Document walks every tab)"
-msgstr ""
-
 msgid "shared with another tab (Edit > Undo Whole Document walks every tab)"
 msgstr ""
 
 msgid "{name} ({why})"
 msgstr ""
 
+msgid "shared with another tab at that step and gone since: {names} (Edit > Undo Whole Document walks every tab)"
+msgstr ""
+
 msgid "shared with another tab: {names} (Edit > Undo Whole Document walks every tab)"
+msgstr ""
+
+msgid "'{name}' is shared between tabs"
+msgstr ""
+
+msgid "'{name}' belongs to another tab"
 msgstr ""
 
 msgid "The file was saved by a newer version, open it with Mixar %s or later"

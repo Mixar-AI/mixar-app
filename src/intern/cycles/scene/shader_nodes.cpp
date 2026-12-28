@@ -2591,6 +2591,197 @@ void ToonBsdfNode::compile(OSLCompiler &compiler)
   compiler.add(this, "node_toon_bsdf");
 }
 
+/* Mixar: AxF CarPaint2 BSDF Closure */
+
+NODE_DEFINE(AxfCarPaintBsdfNode)
+{
+  NodeType *type = NodeType::add("axf_carpaint_bsdf", create, NodeType::SHADER);
+
+  SOCKET_IN_COLOR(color, "Color", one_float3());
+  SOCKET_IN_NORMAL(normal, "Normal", zero_float3(), SocketType::LINK_NORMAL);
+  SOCKET_IN_FLOAT(surface_mix_weight, "SurfaceMixWeight", 0.0f, SocketType::SVM_INTERNAL);
+  SOCKET_IN_POINT(flake_uv, "Flake UV", zero_float3(), SocketType::LINK_TEXTURE_UV);
+  SOCKET_IN_POINT(coat_uv, "Coat UV", zero_float3(), SocketType::LINK_TEXTURE_UV);
+  SOCKET_IN_VECTOR(tangent, "Tangent", zero_float3());
+  SOCKET_IN_COLOR(tint, "Tint", one_float3());
+  SOCKET_IN_FLOAT(flake_strength, "Flake Strength", 1.0f);
+  SOCKET_IN_FLOAT(orange_peel, "Orange Peel", 1.0f);
+  SOCKET_IN_FLOAT(coat_reflection, "Coat Reflection", 1.0f);
+  SOCKET_IN_FLOAT(coat_roughness, "Coat Roughness", 0.0f);
+  SOCKET_STRING(table_filename, "Table Filename", ustring());
+  SOCKET_STRING(flakes_filename, "Flakes Filename", ustring());
+  SOCKET_STRING(coat_filename, "Coat Filename", ustring());
+
+  SOCKET_OUT_CLOSURE(BSDF, "BSDF");
+
+  return type;
+}
+
+AxfCarPaintBsdfNode::AxfCarPaintBsdfNode() : BsdfNode(get_node_type())
+{
+  closure = CLOSURE_BSDF_AXF_CARPAINT_ID;
+}
+
+ShaderNode *AxfCarPaintBsdfNode::clone(ShaderGraph *graph) const
+{
+  AxfCarPaintBsdfNode *node = graph->create_node<AxfCarPaintBsdfNode>(*this);
+  node->table_handle = table_handle;
+  node->flakes_handle = flakes_handle;
+  node->coat_handle = coat_handle;
+  return node;
+}
+
+bool AxfCarPaintBsdfNode::equals(const ShaderNode &other)
+{
+  const AxfCarPaintBsdfNode &other_node = (const AxfCarPaintBsdfNode &)other;
+  return BsdfNode::equals(other) && table_handle == other_node.table_handle &&
+         flakes_handle == other_node.flakes_handle && coat_handle == other_node.coat_handle;
+}
+
+ImageParams AxfCarPaintBsdfNode::image_params()
+{
+  ImageParams params;
+  params.interpolation = INTERPOLATION_CLOSEST;
+  params.extension = EXTENSION_EXTEND;
+  params.alpha_type = IMAGE_ALPHA_CHANNEL_PACKED;
+  params.colorspace = u_colorspace_data;
+  return params;
+}
+
+void AxfCarPaintBsdfNode::compile(SVMCompiler &compiler)
+{
+  ImageManager *image_manager = compiler.scene->image_manager.get();
+  if (table_handle.empty() && !table_filename.empty()) {
+    table_handle = image_manager->add_image(table_filename.string(), image_params());
+  }
+  if (flakes_handle.empty() && !flakes_filename.empty()) {
+    flakes_handle = image_manager->add_image(flakes_filename.string(), image_params());
+  }
+  if (coat_handle.empty() && !coat_filename.empty()) {
+    coat_handle = image_manager->add_image(coat_filename.string(), image_params());
+  }
+
+  int table_id = KERNEL_IMAGE_NONE, flakes_id = KERNEL_IMAGE_NONE, coat_id = KERNEL_IMAGE_NONE;
+  int table_w = 0, table_h = 0, coat_w = 0, coat_h = 0;
+  if (!table_handle.empty()) {
+    const ImageMetaData metadata = table_handle.metadata(compiler.progress);
+    table_id = table_handle.kernel_id();
+    table_w = int(metadata.width);
+    table_h = int(metadata.height);
+  }
+  if (!flakes_handle.empty()) {
+    flakes_id = flakes_handle.kernel_id();
+  }
+  if (!coat_handle.empty()) {
+    const ImageMetaData metadata = coat_handle.metadata(compiler.progress);
+    coat_id = coat_handle.kernel_id();
+    coat_w = int(metadata.width);
+    coat_h = int(metadata.height);
+  }
+
+  BsdfNode::compile(compiler,
+                    SVMNodeAxfCarPaintBsdfData{
+                        .flake_uv = compiler.input_float3("Flake UV"),
+                        .coat_uv = compiler.input_float3("Coat UV"),
+                        .tint = compiler.input_float3("Tint"),
+                        .flake_strength = compiler.input_float("Flake Strength"),
+                        .orange_peel = compiler.input_float("Orange Peel"),
+                        .coat_reflection = compiler.input_float("Coat Reflection"),
+                        .coat_roughness = compiler.input_float("Coat Roughness"),
+                        .table_id = table_id,
+                        .flakes_id = flakes_id,
+                        .coat_id = coat_id,
+                        .table_w = table_w,
+                        .table_h = table_h,
+                        .coat_w = coat_w,
+                        .coat_h = coat_h,
+                        .normal_offset = compiler.input_link("Normal"),
+                        .tangent_offset = compiler.input_link("Tangent"),
+                    });
+}
+
+void AxfCarPaintBsdfNode::compile(OSLCompiler &compiler)
+{
+  /* OSL cannot express this closure: a neutral stand-in so OSL renders still work. */
+  compiler.add(this, "node_axf_carpaint_bsdf");
+}
+
+/* Mixar: AxF SVBRDF Closure */
+
+NODE_DEFINE(AxfSvbrdfBsdfNode)
+{
+  NodeType *type = NodeType::add("axf_svbrdf_bsdf", create, NodeType::SHADER);
+
+  SOCKET_IN_COLOR(color, "Color", one_float3());
+  SOCKET_IN_NORMAL(normal, "Normal", zero_float3(), SocketType::LINK_NORMAL);
+  SOCKET_IN_FLOAT(surface_mix_weight, "SurfaceMixWeight", 0.0f, SocketType::SVM_INTERNAL);
+  SOCKET_IN_POINT(uv, "UV", zero_float3(), SocketType::LINK_TEXTURE_UV);
+  SOCKET_IN_VECTOR(tangent, "Tangent", zero_float3());
+  SOCKET_IN_COLOR(diffuse_tint, "Diffuse Tint", one_float3());
+  SOCKET_IN_COLOR(specular_tint, "Specular Tint", one_float3());
+  SOCKET_IN_FLOAT(roughness, "Roughness", 1.0f);
+  SOCKET_IN_FLOAT(normal_strength, "Normal Strength", 1.0f);
+  SOCKET_STRING(atlas_filename, "Atlas Filename", ustring());
+
+  SOCKET_OUT_CLOSURE(BSDF, "BSDF");
+
+  return type;
+}
+
+AxfSvbrdfBsdfNode::AxfSvbrdfBsdfNode() : BsdfNode(get_node_type())
+{
+  closure = CLOSURE_BSDF_AXF_SVBRDF_ID;
+}
+
+ShaderNode *AxfSvbrdfBsdfNode::clone(ShaderGraph *graph) const
+{
+  AxfSvbrdfBsdfNode *node = graph->create_node<AxfSvbrdfBsdfNode>(*this);
+  node->atlas_handle = atlas_handle;
+  return node;
+}
+
+bool AxfSvbrdfBsdfNode::equals(const ShaderNode &other)
+{
+  const AxfSvbrdfBsdfNode &other_node = (const AxfSvbrdfBsdfNode &)other;
+  return BsdfNode::equals(other) && atlas_handle == other_node.atlas_handle;
+}
+
+void AxfSvbrdfBsdfNode::compile(SVMCompiler &compiler)
+{
+  ImageManager *image_manager = compiler.scene->image_manager.get();
+  if (atlas_handle.empty() && !atlas_filename.empty()) {
+    atlas_handle = image_manager->add_image(atlas_filename.string(),
+                                            AxfCarPaintBsdfNode::image_params());
+  }
+  int atlas_id = KERNEL_IMAGE_NONE, atlas_w = 0, atlas_h = 0;
+  if (!atlas_handle.empty()) {
+    const ImageMetaData metadata = atlas_handle.metadata(compiler.progress);
+    atlas_id = atlas_handle.kernel_id();
+    atlas_w = int(metadata.width);
+    atlas_h = int(metadata.height);
+  }
+
+  BsdfNode::compile(compiler,
+                    SVMNodeAxfSvbrdfBsdfData{
+                        .uv = compiler.input_float3("UV"),
+                        .diffuse_tint = compiler.input_float3("Diffuse Tint"),
+                        .specular_tint = compiler.input_float3("Specular Tint"),
+                        .roughness = compiler.input_float("Roughness"),
+                        .normal_strength = compiler.input_float("Normal Strength"),
+                        .atlas_id = atlas_id,
+                        .atlas_w = atlas_w,
+                        .atlas_h = atlas_h,
+                        .normal_offset = compiler.input_link("Normal"),
+                        .tangent_offset = compiler.input_link("Tangent"),
+                    });
+}
+
+void AxfSvbrdfBsdfNode::compile(OSLCompiler &compiler)
+{
+  /* OSL cannot express this closure: a neutral stand-in so OSL renders still work. */
+  compiler.add(this, "node_axf_svbrdf_bsdf");
+}
+
 /* Sheen BSDF Closure */
 
 NODE_DEFINE(SheenBsdfNode)

@@ -17,6 +17,8 @@ from __future__ import annotations
 
 import bpy
 
+from mixar.modules.agent_viewport_lock.core.preferences import is_enabled
+
 # Session states where the agent is actively running/editing the scene.
 # Deliberately excludes AWAITING_INPUT (the agent has paused for the
 # user) and IDLE/CONNECTING/OFFLINE.
@@ -25,7 +27,8 @@ _EXECUTING_STATES = {"BUSY", "MODIFYING"}
 
 def is_agent_executing(scene=None) -> bool:
     """True when an AGENT-mode turn is mid-execution on the given
-    scene (or the context scene if none passed). Never raises.
+    scene (or the context scene if none passed). Never raises. Always False
+    when the user has turned the viewport lock off in Preferences.
 
     Gated on ``mixie_chat_active_turn_mode == 'AGENT'`` — the mode the
     RUNNING turn was started in, stamped by ``SessionManager.set_state``
@@ -38,6 +41,8 @@ def is_agent_executing(scene=None) -> bool:
     edit the viewport.
     """
     try:
+        if not is_enabled():
+            return False
         if scene is None:
             scene = bpy.context.scene
         if scene is None:
