@@ -41,6 +41,9 @@ def send_selection_to_scene(source, target, objects) -> list:
             copy = obj.copy()
             if getattr(obj, "data", None) is not None:
                 copy.data = obj.data.copy()
+                if getattr(obj, "type", None) == 'MESH':
+                    from mixar.modules.paint.core.element.update_uv import remove_temp_uv
+                    remove_temp_uv(copy, copied_from=obj)
                 slots = getattr(copy.data, "materials", None)
                 if slots is not None:
                     for index, material in enumerate(list(slots)):

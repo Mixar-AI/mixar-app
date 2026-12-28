@@ -238,6 +238,10 @@ def leave_modes_for_switch(scene) -> bool:
         with bpy.context.temp_override(window=window, scene=scene, view_layer=view_layer,
                                        active_object=ob, object=ob):
             bpy.ops.object.mode_set(mode='OBJECT')
+        if mode == 'TEXTURE_PAINT' and ob.mode == 'OBJECT':
+            # The deferred mode notification will see the incoming tab.
+            from mixar.modules.paint.core.element.update_uv import remove_temp_uv
+            remove_temp_uv(ob)
         push_undo_step(f"Leave {_MODE_LABEL.get(mode, mode.title())} Mode", scene=scene)
         slog("tab.leave_mode", scene, mode=mode, object=ob.name)
         return True

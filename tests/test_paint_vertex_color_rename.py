@@ -65,7 +65,7 @@ def test_a_project_saved_with_updates_off_works_again_once_opened(monkeypatch):
     trees = [NS(name="Paint", library=None, mp=NS(halt_update=True)),
              NS(name="Linked", library=object(), mp=NS(halt_update=True)),
              NS(name="Compositor", library=None)]
-    monkeypatch.setattr(ui_handlers, "bpy", NS(data=NS(node_groups=trees)))
+    monkeypatch.setattr(ui_handlers, "bpy", NS(data=NS(node_groups=trees), app=MagicMock()))
     monkeypatch.setattr(ui_handlers, "mark_ui_needs_update", lambda: None)
     monkeypatch.setattr(ui_handlers, "_restore_preferences", lambda _when: None)
 

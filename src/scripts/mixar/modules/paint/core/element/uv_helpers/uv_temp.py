@@ -2,354 +2,191 @@
 #
 # SPDX-License-Identifier: GPL-3.0-or-later
 
-"""
-Temporary UV layer management functions.
-"""
+"""Temporary UV layer management for texture painting."""
 
 import re
 
+import bpy
+
 from ......config.logging_config import get_logger
-from ....utils.blender_commons import (
-    set_active_mode,
-    set_active_object,
-)
+from ....utils.blender_commons import get_unique_name, set_image_paint_canvas
 from ....utils.common import get_first_mirror_modifier
 from ....utils.constants import TEMP_UV
-from ...layer.mappings import get_layer_mapping, get_mask_mapping
-from ...layer.transformations import is_transformed
-from ...node.get_nodes import get_layer_source, get_mask_source
-from ...subtree.get_subtree import get_mask_tree, get_tree
-from ...layer.layer_utils import get_uv_layers
+from ...layer.mappings import get_entity_mapping
+from ...layer.transformations import get_transformation, is_transformed
+from ...node.get_nodes import get_entity_source
 from .uv_mirror import set_uv_mirror_offsets
-from .uv_transform import build_transformation_matrix, apply_uv_transformation
+from .uv_transform import build_transformation_matrix, apply_uv_transformation, is_paint_copy
 
 logger = get_logger(__name__)
 
+# The UV belongs to the mesh. Alt+Q can hand it to a different object's Mirror.
+_PAINT_UV = "_mixar_paint_uv"
+_paint_owner = None
 
-def remove_temp_uv(obj, entity):
-    """
-    Remove temporary UV layers from the object and restore original mirror modifier offsets.
 
-    This function removes all UV layers with the TEMP_UV name prefix from the object.
-    If an entity is provided and has an image atlas, the function also restores the
-    original mirror modifier offset values that were stored in the object's mp properties.
-
-    Parameters
-    ----------
-    obj : bpy.types.Object
-        The Blender object from which to remove temporary UV layers.
-    entity : object or None
-        The entity object (layer or mask). If None, only temp UVs are removed without
-        restoring mirror offsets. If provided and valid, mirror modifier offsets are restored.
-
-    Returns
-    -------
-    None
-    """
-    uv_layers = get_uv_layers(obj)
-
-    if uv_layers:
-        for uv in uv_layers:
-            if uv.name == TEMP_UV or uv.name.startswith(TEMP_UV):
-                try:
-                    uv_layers.remove(uv)
-                except Exception as e:
-                    logger.error("Error removing temp uv: %s", e)
-
-    if not entity:
-        if uv_layers and len(uv_layers) > 0:
-            try:
-                uv_layers.active = uv_layers[0]
-            except Exception as e:
-                logger.error("Error setting active uv: %s", e)
+def restore_previous_paint_uv(obj):
+    """Alt+Q can publish the mode change after the new mesh is active."""
+    global _paint_owner
+    if not _paint_owner:
         return
-
-    m1 = re.match(r'^mp\.layers\[(\d+)\]$', entity.path_from_id())
-    m2 = re.match(r'^mp\.layers\[(\d+)\]\.masks\[(\d+)\]$', entity.path_from_id())
-
-    if not m1 and not m2:
+    name, uid, _ = _paint_owner
+    if obj and obj.session_uid == uid:
         return
-
-    # Remove uv mirror offsets for entity with image atlas
-    mirror = get_first_mirror_modifier(obj)
-    if mirror and entity.type == 'IMAGE' and (
-            entity.segment_name != '' or (
-                entity.segment_name == '' and obj.mode == 'TEXTURE_PAINT')):
-        if mirror.use_mirror_u:
-            try:
-                mirror.mirror_offset_u = obj.mp.ori_mirror_offset_u
-            except Exception as e:
-                logger.error("Error setting modifier mirror offset: %s", e)
-
-        if mirror.use_mirror_v:
-            try:
-                mirror.mirror_offset_v = obj.mp.ori_mirror_offset_v
-            except Exception as e:
-                logger.error("Error setting modifier mirror offset: %s", e)
-
-        try:
-            mirror.offset_u = obj.mp.ori_offset_u
-        except Exception as e:
-            logger.error("Error setting modifier mirror offset: %s", e)
-        try:
-            mirror.offset_v = obj.mp.ori_offset_v
-        except Exception as e:
-            logger.error("Error setting modifier mirror offset: %s", e)
+    previous = bpy.data.objects.get(name)
+    if not previous or previous.session_uid != uid:
+        previous = next((o for o in bpy.data.objects if o.session_uid == uid), None)
+    if previous:
+        remove_temp_uv(previous)
+    _paint_owner = None
 
 
-def _get_entity_info(entity):
-    """
-    Extract entity information and determine entity type.
-
-    Parameters
-    ----------
-    entity : object
-        The entity object (layer, mask, or channel).
-
-    Returns
-    -------
-    tuple or None
-        A tuple of (match, layer, layer_tree) or None if invalid entity.
-    """
-    m1 = re.match(r'^mp\.layers\[(\d+)\]$', entity.path_from_id())
-    m2 = re.match(r'^mp\.layers\[(\d+)\]\.masks\[(\d+)\]$', entity.path_from_id())
-    m3 = re.match(r'^mp\.layers\[(\d+)\]\.channels\[(\d+)\]$', entity.path_from_id())
-
-    if m1 or m2 or m3:
-        # Get exact match
-        if m1:
-            m = m1
-        elif m2:
-            m = m2
-        elif m3:
-            m = m3
-
-        # Get layer tree
-        mp = entity.id_data.mp
-        layer = mp.layers[int(m.group(1))]
-        layer_tree = get_tree(layer)
-        return m, layer, layer_tree
-
-    return None
+def _offsets(mirror):
+    offsets = dict(offset_u=mirror.offset_u, offset_v=mirror.offset_v)
+    if mirror.use_mirror_u:
+        offsets["mirror_offset_u"] = mirror.mirror_offset_u
+    if mirror.use_mirror_v:
+        offsets["mirror_offset_v"] = mirror.mirror_offset_v
+    return offsets
 
 
-def _get_entity_uv(entity, layer, obj):
-    """
-    Get the appropriate UV layer for the entity.
-
-    Parameters
-    ----------
-    entity : object
-        The entity object.
-    layer : object
-        The layer object.
-    obj : bpy.types.Object
-        The Blender object.
-
-    Returns
-    -------
-    object or None
-        The UV layer or None if not found.
-    """
-    uv_layers = get_uv_layers(obj)
-    layer_uv_name = layer.baked_uv_name if layer.use_baked and layer.baked_uv_name != '' else layer.uv_name
-    layer_uv = uv_layers.get(layer_uv_name)
-
-    m1 = re.match(r'^mp\.layers\[(\d+)\]$', entity.path_from_id())
-    m3 = re.match(r'^mp\.layers\[(\d+)\]\.channels\[(\d+)\]$', entity.path_from_id())
-
-    if m1 or m3:
-        return layer_uv
-
-    uv_name = entity.baked_uv_name if entity.use_baked and entity.baked_uv_name != '' else entity.uv_name
-    entity_uv = uv_layers.get(uv_name)
-
-    if not entity_uv:
-        entity_uv = layer_uv
-
-    return entity_uv
+def is_temp_uv_canvas(image):
+    return _paint_owner and image and image.session_uid == _paint_owner[2]
 
 
-def _get_source_and_mapping(entity, layer, layer_tree):
-    """
-    Get the source node and mapping for the entity.
+def remove_temp_uv(obj, *, copied_from=None):
+    """Restore the source even if the material or the active object changed."""
+    global _paint_owner
+    mesh = obj.data
+    uvs = mesh.uv_layers
+    saved = mesh.get(_PAINT_UV)
+    if not saved:
+        return False
 
-    Parameters
-    ----------
-    entity : object
-        The entity object.
-    layer : object
-        The layer object.
-    layer_tree : object
-        The layer's node tree.
-
-    Returns
-    -------
-    tuple
-        A tuple of (source, mapping, entity) where entity may be updated for channels.
-    """
-    m1 = re.match(r'^mp\.layers\[(\d+)\]$', entity.path_from_id())
-    m2 = re.match(r'^mp\.layers\[(\d+)\]\.masks\[(\d+)\]$', entity.path_from_id())
-    m3 = re.match(r'^mp\.layers\[(\d+)\]\.channels\[(\d+)\]$', entity.path_from_id())
-
-    if m1:
-        if entity.use_baked:
-            tree = get_tree(entity)
-            source = tree.nodes.get(entity.baked_source)
+    source = uvs.get(saved["source"])
+    if source:
+        uvs.active = source
+    original = copied_from or obj
+    owns = _paint_owner and _paint_owner[1] == original.session_uid
+    owner = obj if owns or original.name == saved["owner"] else bpy.data.objects.get(saved["owner"])
+    temp = uvs.get(TEMP_UV)
+    if temp:
+        if source and owner and owner.data == mesh and is_paint_copy(owner, source, temp, saved["vector"]):
+            uvs.remove(temp)
         else:
-            source = get_layer_source(entity)
-        mapping = get_layer_mapping(entity, get_baked=entity.use_baked)
-    elif m2:
-        if entity.use_baked:
-            mask_tree = get_mask_tree(entity)
-            source = mask_tree.nodes.get(entity.baked_source)
-        else:
-            source = get_mask_source(entity)
-        mapping = get_mask_mapping(entity, get_baked=entity.use_baked)
-    elif m3:
-        if entity.active_edit_1:
-            source = layer_tree.nodes.get(entity.source_1)
-        else:
-            source = layer_tree.nodes.get(entity.source)
-        mapping = get_layer_mapping(layer)
-        entity = layer
-    else:
-        return None, None, entity
-
-    return source, mapping, entity
+            temp.name = get_unique_name("Recovered UV", uvs)
+    if owner and owner.data == mesh and saved["mirror"]:
+        mirror = next((m for m in owner.modifiers if m.persistent_uid == saved["mirror"]), None)
+        if mirror:
+            for key, value in (saved.get("offsets") or _offsets(mirror)).items():
+                if getattr(mirror, key) == value:
+                    setattr(mirror, key, getattr(owner.mp, "ori_" + key))
+    del mesh[_PAINT_UV]
+    if owns and not copied_from:
+        paint = bpy.context.scene.tool_settings.image_paint
+        if paint.mode == 'IMAGE' and is_temp_uv_canvas(paint.canvas):
+            set_image_paint_canvas(None)
+        _paint_owner = None
+    return True
 
 
-def refresh_temp_uv(obj, entity):
-    """
-    Refresh the temporary UV layer by creating a transformed copy for texture painting.
+def _uv_name(entity):
+    return entity.baked_uv_name if entity.use_baked and entity.baked_uv_name else entity.uv_name
 
-    This function creates a temporary UV layer with transformations applied based on the
-    entity's mapping settings (translation, rotation, scale). The temporary UV is used
-    during texture painting or edit mode to allow painting on transformed textures.
-    The function handles layers, masks, and channels, and only creates temp UVs when
-    necessary (image-based entities with transformations in paint/edit mode).
 
-    Parameters
-    ----------
-    obj : bpy.types.Object
-        The Blender object for which to refresh the temporary UV layer.
-    entity : object or None
-        The entity object (layer, mask, or channel) containing transformation and
-        mapping information. If None, temporary UVs are removed.
-
-    Returns
-    -------
-    bool
-        True if a temporary UV layer was successfully created, False otherwise.
-        Returns False if: object is not a mesh, entity is None, entity doesn't use
-        an image, object is not in texture paint or edit mode, or mapping is not
-        point/texture type.
-    """
+def refresh_temp_uv(obj, entity, *, canvas=None):
+    """Return True for a transformed copy, False for the source, None on failure."""
+    global _paint_owner
     if obj.type != 'MESH':
         return False
-
     if not entity:
-        remove_temp_uv(obj, entity)
+        remove_temp_uv(obj)
         return False
 
-    # Get entity info
-    entity_info = _get_entity_info(entity)
-    if not entity_info:
+    path = entity.path_from_id()
+    match = re.fullmatch(r'mp\.layers\[(\d+)\](?:\.(masks|channels)\[\d+\])?', path)
+    if not match:
+        return False
+    layer = entity.id_data.mp.layers[int(match[1])]
+    if canvas is None and obj.mode == 'TEXTURE_PAINT' and match[2] != 'channels':
+        source = get_entity_source(entity, get_baked=entity.use_baked)
+        canvas = getattr(source, 'image', None)
+    if match[2] == 'channels':
+        image = (entity.override_1_type if entity.active_edit_1 else entity.override_type) == 'IMAGE'
+        entity = layer
+    else:
+        image = entity.type == 'IMAGE' or entity.use_baked
+        if match[2] == 'masks' and not entity.use_baked and entity.texcoord_type == 'Layer':
+            entity = layer
+
+    mesh = obj.data
+    uvs = mesh.uv_layers
+    name = _uv_name(entity)
+    if name not in uvs:
+        name = _uv_name(layer)
+
+    mapping = image and obj.mode == 'TEXTURE_PAINT' and get_entity_mapping(entity, get_baked=entity.use_baked)
+    transformed = False
+    legacy_offsets = {}
+    if mapping and is_transformed(mapping, entity):
+        transformed = mapping.vector_type in {'POINT', 'TEXTURE'}
+        owner = (obj.name, obj.session_uid, canvas.session_uid if canvas else None)
+        mirror = get_first_mirror_modifier(obj)
+        target = dict(owner=obj.name, source=name, target=path, vector=mapping.vector_type,
+                      mirror=mirror.persistent_uid if mirror else 0)
+        saved = mesh.get(_PAINT_UV)
+        if uvs.active and uvs.active.name == TEMP_UV and name != TEMP_UV and name in uvs:
+            previous = (obj.mp.texpaint_translation, obj.mp.texpaint_rotation, obj.mp.texpaint_scale)
+            matches = all(tuple(a) == tuple(b) for a, b in zip(previous, get_transformation(mapping, entity)))
+            # Vector can reuse a Point copy when translation is zero.
+            if saved and matches:
+                if mapping.vector_type == 'VECTOR' and not any(previous[0]):
+                    target["vector"] = 'POINT'
+                if all(saved.get(k) == v for k, v in target.items()):
+                    _paint_owner = owner
+                    return True
+            elif transformed and not saved:
+                # Older files can save a moved mapping before rebuilding the copy.
+                paint = bpy.context.scene.tool_settings.image_paint
+                same_canvas = canvas and paint.mode == 'IMAGE' and paint.canvas == canvas
+                if matches or (same_canvas and obj.mp.is_property_set("texpaint_scale")):
+                    legacy_offsets = _offsets(mirror) if mirror else {}
+                    mesh[_PAINT_UV] = target
+
+    remove_temp_uv(obj)
+    source = uvs.get(name)
+    if not source:
+        return None if transformed else False
+    if uvs.active != source:
+        uvs.active = source
+    if not transformed:
         return False
 
-    m, layer, layer_tree = entity_info
+    if TEMP_UV in uvs:  # An unowned map must never be overwritten.
+        return None
 
-    uv_layers = get_uv_layers(obj)
-    entity_uv = _get_entity_uv(entity, layer, obj)
-
-    if not entity_uv:
-        return False
-
-    # Set active uv
-    if uv_layers.active != entity_uv:
-        try:
-            uv_layers.active = entity_uv
-        except Exception as e:
-            logger.error("Error setting active uv: %s", e)
-
-    # Delete previous temp uv
-    remove_temp_uv(obj, entity)
-
-    # Determine entity path type
-    m1 = re.match(r'^mp\.layers\[(\d+)\]$', entity.path_from_id())
-    m2 = re.match(r'^mp\.layers\[(\d+)\]\.masks\[(\d+)\]$', entity.path_from_id())
-    m3 = re.match(r'^mp\.layers\[(\d+)\]\.channels\[(\d+)\]$', entity.path_from_id())
-
-    # No need to use temp uv if override is not using image
-    if m3 and ((entity.active_edit and entity.override_type != 'IMAGE') or
-               (entity.active_edit_1 and entity.override_1_type != 'IMAGE')):
-        return False
-
-    # No need to use temp uv if layer/mask is not using image
-    if (m1 or m2) and (entity.type != 'IMAGE' and not entity.use_baked):
-        return False
-
-    # Only set actual uv if not in texture paint or edit mode
-    if obj.mode not in {'TEXTURE_PAINT', 'EDIT'}:
-        return False
-
-    # Get source and mapping
-    source, mapping, entity = _get_source_and_mapping(entity, layer, layer_tree)
-
-    if source is None:
-        return False
-
-    # Only point mapping are supported for now
-    if mapping and mapping.vector_type not in {'POINT', 'TEXTURE'}:
-        return False
-
-    if not hasattr(source, 'image'):
-        return False
-
-    img = source.image
-    if not img or not mapping or not is_transformed(mapping, entity):
-        return False
-
-    set_active_object(obj)
-
-    # Cannot do this in edit mode
-    ori_mode = obj.mode
-    if ori_mode == 'EDIT':
-        set_active_mode('OBJECT')
-
-    # New uv layers
-    temp_uv_layer = uv_layers.new(name=TEMP_UV)
+    temp = None
     try:
-        uv_layers.active = temp_uv_layer
-    except Exception as e:
-        logger.error("Error setting temporary UV: %s", e)
-
-    # Build transformation matrices
-    matrices = build_transformation_matrix(mapping, entity)
-    m_mat, m1_mat, m2_mat, m3_mat, m4_mat, translation, rotation, scale = matrices
-
-    if m_mat is None:
-        if ori_mode == 'EDIT':
-            set_active_mode('EDIT')
-        return False
-
-    # Remember the transformation to object props
-    obj.mp.texpaint_translation = translation
-    obj.mp.texpaint_rotation = rotation
-    obj.mp.texpaint_scale = scale
-
-    # Apply UV transformation
-    apply_uv_transformation(obj, temp_uv_layer, mapping, m_mat, m1_mat, m2_mat, m3_mat, m4_mat)
-
-    # Set UV mirror offset
-    if ori_mode != 'EDIT':
-        try:
-            set_uv_mirror_offsets(obj, m_mat)
-        except Exception as e:
-            logger.error("Error setting modifier mirror offset: %s", e)
-
-    # Back to edit mode if originally from there
-    if ori_mode == 'EDIT':
-        set_active_mode('EDIT')
-
+        matrices = build_transformation_matrix(mapping, entity)
+        temp = uvs.new(name=TEMP_UV)
+        if temp is None:  # Blender allows at most eight maps.
+            return None
+        mesh[_PAINT_UV] = target
+        set_uv_mirror_offsets(obj, matrices[0])
+        if mirror:
+            mesh[_PAINT_UV]["offsets"] = _offsets(mirror)
+            for key, value in legacy_offsets.items():
+                setattr(mirror, key, value)
+        apply_uv_transformation(obj, temp, mapping, *matrices[:5])
+        obj.mp.texpaint_translation, obj.mp.texpaint_rotation, obj.mp.texpaint_scale = matrices[5:]
+        uvs.active = temp
+        _paint_owner = owner
+        if canvas:
+            set_image_paint_canvas(canvas)
+    except (RuntimeError, ValueError, ZeroDivisionError) as exc:
+        logger.warning("Could not prepare paint UV: %s", exc)
+        if temp:
+            uvs.remove(temp)
+        remove_temp_uv(obj)
+        return None
     return True

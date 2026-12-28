@@ -30,7 +30,8 @@ def get_transformation(mapping, entity=None):
     translation = mapping.inputs[1].default_value
     rotation = mapping.inputs[2].default_value
 
-    if entity and hasattr(entity, 'enable_uniform_scale') and entity.enable_uniform_scale:
+    # Atlas sockets already include the tile's share of the image.
+    if getattr(entity, 'enable_uniform_scale', False) and not entity.segment_name:
         scale_val = get_entity_prop_value(entity, 'uniform_scale_value')
         scale = (scale_val, scale_val, scale_val)
     else:

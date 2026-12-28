@@ -65,6 +65,17 @@ uv_temp.py                      # Temporary UV operations
 uv_transform.py                 # UV transformation functions
 ```
 
+Selecting a Mixar layer, mask or material binds its image or clears the canvas
+if there is none. Ordinary materials keep the Single Image canvas. Baked
+preview uses the active channel’s baked image when available. Use Layer
+Vector inherits the layer's UV and mapping. Texture Paint checks the temporary
+UV on selection, mapping or mode changes, undo, redo and load. Removing the
+copy restores the source UV and unedited Mirror offsets and releases its
+canvas unless the new selection uses it. Alt+Q restores the previous object,
+scene tabs restore it before undo capture and Send Selection restores only
+the duplicate. Only exact copies are deleted. Edited maps stay as Recovered UV.
+Painting stops if no UV slot is free.
+
 ### core/handlers/
 ```
 __init__.py
