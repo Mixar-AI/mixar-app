@@ -200,6 +200,9 @@ msgstr "Radnja razmaknice"
 msgid "Save New Preferences"
 msgstr ""
 
+msgid "Continue Without Importing"
+msgstr ""
+
 msgid "Continue"
 msgstr "Nastavi"
 
@@ -25133,17 +25136,81 @@ msgstr "Nije moguće napraviti fasciklu proširenja Mixar — proverite dozvole 
 msgid "enable failed (may be incompatible with Blender 5.0)"
 msgstr "omogućavanje nije uspelo (možda nije saglasno sa Blender 5.0)"
 
-# derived
-msgid "Bring add-ons and extensions from your existing Blender install into Mixar."
-msgstr "Prenosi dodatke i proširenja iz postojeće instalacije Blender-a u Mixar."
+msgid "Blender settings import"
+msgstr ""
+
+msgid "Add-ons: {imported} imported, {already} already in Mixar, {enabled} enabled"
+msgstr ""
+
+msgid "Add-ons that did not work: {count}"
+msgstr ""
+
+msgid "Keymaps: nothing was customized in Blender {version}"
+msgstr ""
+
+msgid "Keymaps: {count} changes imported from Blender {version}"
+msgstr ""
+
+msgid "Shortcuts with no match in Mixar: {count}"
+msgstr ""
+
+msgid "Theme: colors that still exist imported from Blender {version}"
+msgstr ""
+
+msgid "Theme: imported from Blender {version}"
+msgstr ""
+
+msgid "Add-ons"
+msgstr ""
+
+msgid "Keymaps"
+msgstr ""
+
+msgid "Another import is still running"
+msgstr ""
+
+msgid "Choose what to import first"
+msgstr ""
+
+msgid "No Blender installation found to import from"
+msgstr ""
+
+msgid "No add-ons found in any Blender version"
+msgstr ""
+
+msgid "No saved Blender preferences found"
+msgstr ""
+
+msgid "The old preferences could not be read"
+msgstr ""
+
+msgid "No longer in the Blender folder"
+msgstr ""
+
+msgid "Bring your setup from Blender {versions}"
+msgstr ""
+
+msgid "Add-ons ({count})"
+msgstr ""
+
+msgid "Take keymaps and theme from:"
+msgstr ""
+
+msgid "Import and Continue"
+msgstr ""
+
+msgid "Bring your setup from the Blender versions on this computer into Mixar."
+msgstr ""
+
+msgid "Importing..."
+msgstr ""
+
+msgid "Import Previous Blender Settings"
+msgstr ""
 
 # derived
 msgid "Scan for Blender Plugins"
 msgstr "Potraži dodatke Blender-a"
-
-# derived
-msgid "Scan to list your installed Blender plugins."
-msgstr "Pretražuje i navodi instalirane dodatke Blender-a."
 
 # derived
 msgid "No user plugins found in Blender {version}."
@@ -25166,10 +25233,6 @@ msgid "All listed plugins are copied in; ticked ones are enabled."
 msgstr "Svi navedeni dodaci se kopiraju; označeni se omogućavaju."
 
 # derived
-msgid "Import into Mixar"
-msgstr "Uvezi u Mixar"
-
-# derived
 msgid "Imported"
 msgstr "Uvezeno"
 
@@ -25185,9 +25248,8 @@ msgstr "Kopiranje nije uspelo"
 msgid "Enable failed"
 msgstr "Omogućavanje nije uspelo"
 
-# derived
-msgid "Find your newest installed Blender version and list its user-installed add-ons and extensions"
-msgstr "Pronalazi najnoviju instaliranu verziju Blender-a i navodi njene korisnički instalirane dodatke i proširenja"
+msgid "List the user-installed add-ons and extensions of every Blender version on this computer"
+msgstr ""
 
 # derived
 msgid "Plugin import state unavailable"
@@ -25209,61 +25271,33 @@ msgstr "Izaberi dodatke"
 msgid "Tick or untick every plugin in the list"
 msgstr "Označava ili skida oznaku sa svakog dodatka na spisku"
 
-# derived
-msgid "Import Plugins into Mixar"
-msgstr "Uvezi dodatke u Mixar"
+msgid "Bring the ticked settings from the Blender versions on this computer into Mixar"
+msgstr ""
 
-# derived
-msgid "Copy every listed plugin into Mixar and enable the ticked ones"
-msgstr "Kopira svaki navedeni dodatak u Mixar i omogućava označene"
+msgid "Bring the ticked settings from your earlier Blender versions into Mixar in the background, and continue"
+msgstr ""
 
-# derived
-msgid "Nothing scanned — run Scan first"
-msgstr "Ništa nije pretraženo — prvo pokrenite pretragu"
-
-# derived
-msgid "No plugins found at the scanned location"
-msgstr "Na pretraženoj lokaciji nema dodataka"
-
-# derived
-msgid "Imported {imported}, already present {already_present}, failed {failed} · enabled {enabled}"
-msgstr "Uvezeno {imported}, već prisutno {already_present}, neuspelo {failed} · omogućeno {enabled}"
-
-# derived
-msgid "Imported {imported}, already present {already_present}, failed {failed} · enabled {enabled}, {enable_failed} couldn't enable"
-msgstr "Uvezeno {imported}, već prisutno {already_present}, neuspelo {failed} · omogućeno {enabled}, nije omogućeno {enable_failed}"
-
-# derived
-msgid "Imported: {count}"
-msgstr "Uvezeno: {count}"
-
-# derived
-msgid "Already in Mixar: {count}"
-msgstr "Već u Mixar-u: {count}"
-
-# derived
-msgid "Enabled: {count}"
-msgstr "Omogućeno: {count}"
-
-# derived
-msgid "Failed to copy: {count}"
-msgstr "Nije uspelo kopiranje: {count}"
-
-# derived
-msgid "Couldn't enable: {count}"
-msgstr "Nije uspelo omogućavanje: {count}"
-
-# derived
-msgid "Import from Blender"
-msgstr "Uvezi iz Blender-a"
-
-# derived
-msgid "{count} found"
-msgstr "Pronađeno: {count}"
+msgid "Previous Blender Settings"
+msgstr ""
 
 # derived
 msgid "Enable this plugin in Mixar after importing it"
 msgstr "Omogućava ovaj dodatak u Mixar-u posle uvoza"
+
+msgid "Import add-ons and extensions from every Blender version"
+msgstr ""
+
+msgid "Import your base keymap, its options and every shortcut you changed"
+msgstr ""
+
+msgid "Replace the interface colors with those of your Blender theme. Apply Mixar Forest under Themes brings the Mixar colors back"
+msgstr ""
+
+msgid "From"
+msgstr ""
+
+msgid "The Blender version keymaps and theme are taken from"
+msgstr ""
 
 # derived
 msgid "Blender Version"
@@ -25273,13 +25307,17 @@ msgstr "Verzija Blender-a"
 msgid "Source Path"
 msgstr "Izvorna putanja"
 
-# derived
-msgid "Show Blender Plugin Import"
-msgstr "Prikaži uvoz dodataka Blender-a"
+msgid "Show Previous Blender Settings"
+msgstr ""
 
-# derived
-msgid "Expand the Blender plugin import section"
-msgstr "Proširuje odeljak uvoza dodataka Blender-a"
+msgid "Expand the section that imports previous Blender settings"
+msgstr ""
+
+msgid "Choose Add-ons"
+msgstr ""
+
+msgid "Pick which add-ons are enabled instead of taking all of them"
+msgstr ""
 
 msgid "Refer a Friend"
 msgstr ""

@@ -173,6 +173,9 @@ msgstr "ச்பேச்பார் நடவடிக்கை"
 msgid "Save New Preferences"
 msgstr "புதிய விருப்பங்களைச் சேமிக்கவும்"
 
+msgid "Continue Without Importing"
+msgstr ""
+
 msgid "Continue"
 msgstr "தொடரவும்"
 
@@ -19785,14 +19788,80 @@ msgstr "Mixar-இன் நீட்டிப்பு அடைவை உரு
 msgid "enable failed (may be incompatible with Blender 5.0)"
 msgstr "இயக்கம் தோல்வி (Blender 5.0-உடன் பொருந்தாமல் இருக்கலாம்)"
 
-msgid "Bring add-ons and extensions from your existing Blender install into Mixar."
-msgstr "உங்கள் இருக்கும் Blender நிறுவலிலிருந்து துணை நிரல்களையும் நீட்டிப்புகளையும் Mixar-இல் கொண்டுவருகிறது."
+msgid "Blender settings import"
+msgstr ""
+
+msgid "Add-ons: {imported} imported, {already} already in Mixar, {enabled} enabled"
+msgstr ""
+
+msgid "Add-ons that did not work: {count}"
+msgstr ""
+
+msgid "Keymaps: nothing was customized in Blender {version}"
+msgstr ""
+
+msgid "Keymaps: {count} changes imported from Blender {version}"
+msgstr ""
+
+msgid "Shortcuts with no match in Mixar: {count}"
+msgstr ""
+
+msgid "Theme: colors that still exist imported from Blender {version}"
+msgstr ""
+
+msgid "Theme: imported from Blender {version}"
+msgstr ""
+
+msgid "Add-ons"
+msgstr ""
+
+msgid "Keymaps"
+msgstr ""
+
+msgid "Another import is still running"
+msgstr ""
+
+msgid "Choose what to import first"
+msgstr ""
+
+msgid "No Blender installation found to import from"
+msgstr ""
+
+msgid "No add-ons found in any Blender version"
+msgstr ""
+
+msgid "No saved Blender preferences found"
+msgstr ""
+
+msgid "The old preferences could not be read"
+msgstr ""
+
+msgid "No longer in the Blender folder"
+msgstr ""
+
+msgid "Bring your setup from Blender {versions}"
+msgstr ""
+
+msgid "Add-ons ({count})"
+msgstr ""
+
+msgid "Take keymaps and theme from:"
+msgstr ""
+
+msgid "Import and Continue"
+msgstr ""
+
+msgid "Bring your setup from the Blender versions on this computer into Mixar."
+msgstr ""
+
+msgid "Importing..."
+msgstr ""
+
+msgid "Import Previous Blender Settings"
+msgstr ""
 
 msgid "Scan for Blender Plugins"
 msgstr "Blender செருகுநிரல்களை வருடு"
-
-msgid "Scan to list your installed Blender plugins."
-msgstr "நிறுவப்பட்ட Blender செருகுநிரல்களைப் பட்டியலிட வருடுகிறது."
 
 msgid "No user plugins found in Blender {version}."
 msgstr "Blender {version}-இல் பயனர் செருகுநிரல்கள் இல்லை."
@@ -19809,9 +19878,6 @@ msgstr "இறக்குமதிக்குப் பிறகு இயக�
 msgid "All listed plugins are copied in; ticked ones are enabled."
 msgstr "பட்டியலிடப்பட்ட அனைத்துச் செருகுநிரல்களும் நகலெடுக்கப்படும்; குறியிடப்பட்டவை இயக்கப்படும்."
 
-msgid "Import into Mixar"
-msgstr "Mixar-இல் இறக்குமதி"
-
 msgid "Imported"
 msgstr "இறக்குமதி செய்யப்பட்டது"
 
@@ -19824,8 +19890,8 @@ msgstr "நகலெடுப்பு தோல்வி"
 msgid "Enable failed"
 msgstr "இயக்கம் தோல்வி"
 
-msgid "Find your newest installed Blender version and list its user-installed add-ons and extensions"
-msgstr "நிறுவப்பட்ட புதிய Blender பதிப்பைக் கண்டறிந்து, அதன் பயனர் நிறுவிய துணை நிரல்களையும் நீட்டிப்புகளையும் பட்டியலிடுகிறது"
+msgid "List the user-installed add-ons and extensions of every Blender version on this computer"
+msgstr ""
 
 msgid "Plugin import state unavailable"
 msgstr "செருகுநிரல் இறக்குமதி நிலை கிடைக்கவில்லை"
@@ -19842,47 +19908,32 @@ msgstr "செருகுநிரல்களைத் தேர்ந்த�
 msgid "Tick or untick every plugin in the list"
 msgstr "பட்டியலில் உள்ள ஒவ்வொரு செருகுநிரலையும் குறியிடு அல்லது குறியை நீக்கு"
 
-msgid "Import Plugins into Mixar"
-msgstr "செருகுநிரல்களை Mixar-இல் இறக்குமதி செய்"
+msgid "Bring the ticked settings from the Blender versions on this computer into Mixar"
+msgstr ""
 
-msgid "Copy every listed plugin into Mixar and enable the ticked ones"
-msgstr "பட்டியலிடப்பட்ட ஒவ்வொரு செருகுநிரலையும் Mixar-இல் நகலெடுத்து, குறியிடப்பட்டவற்றை இயக்குகிறது"
+msgid "Bring the ticked settings from your earlier Blender versions into Mixar in the background, and continue"
+msgstr ""
 
-msgid "Nothing scanned — run Scan first"
-msgstr "எதுவும் வருடப்படவில்லை — முதலில் வருடலை இயக்கவும்"
-
-msgid "No plugins found at the scanned location"
-msgstr "வருடிய இடத்தில் செருகுநிரல்கள் இல்லை"
-
-msgid "Imported {imported}, already present {already_present}, failed {failed} · enabled {enabled}"
-msgstr "இறக்குமதி {imported}, ஏற்கெனவே உள்ளது {already_present}, தோல்வி {failed} · இயக்கப்பட்டது {enabled}"
-
-msgid "Imported {imported}, already present {already_present}, failed {failed} · enabled {enabled}, {enable_failed} couldn't enable"
-msgstr "இறக்குமதி {imported}, ஏற்கெனவே உள்ளது {already_present}, தோல்வி {failed} · இயக்கப்பட்டது {enabled}, {enable_failed}-ஐ இயக்க முடியவில்லை"
-
-msgid "Imported: {count}"
-msgstr "இறக்குமதி: {count}"
-
-msgid "Already in Mixar: {count}"
-msgstr "ஏற்கெனவே Mixar-இல்: {count}"
-
-msgid "Enabled: {count}"
-msgstr "இயக்கப்பட்டது: {count}"
-
-msgid "Failed to copy: {count}"
-msgstr "நகலெடுக்கத் தவறியது: {count}"
-
-msgid "Couldn't enable: {count}"
-msgstr "இயக்க முடியவில்லை: {count}"
-
-msgid "Import from Blender"
-msgstr "Blender-இலிருந்து இறக்குமதி"
-
-msgid "{count} found"
-msgstr "{count} கிடைத்தது"
+msgid "Previous Blender Settings"
+msgstr ""
 
 msgid "Enable this plugin in Mixar after importing it"
 msgstr "இறக்குமதி செய்த பிறகு இந்தச் செருகுநிரலை Mixar-இல் இயக்குகிறது"
+
+msgid "Import add-ons and extensions from every Blender version"
+msgstr ""
+
+msgid "Import your base keymap, its options and every shortcut you changed"
+msgstr ""
+
+msgid "Replace the interface colors with those of your Blender theme. Apply Mixar Forest under Themes brings the Mixar colors back"
+msgstr ""
+
+msgid "From"
+msgstr ""
+
+msgid "The Blender version keymaps and theme are taken from"
+msgstr ""
 
 msgid "Blender Version"
 msgstr "கலப்பான் பதிப்பு"
@@ -19890,11 +19941,17 @@ msgstr "கலப்பான் பதிப்பு"
 msgid "Source Path"
 msgstr "மூலப் பாதை"
 
-msgid "Show Blender Plugin Import"
-msgstr "Blender செருகுநிரல் இறக்குமதியைக் காட்டு"
+msgid "Show Previous Blender Settings"
+msgstr ""
 
-msgid "Expand the Blender plugin import section"
-msgstr "Blender செருகுநிரல் இறக்குமதிப் பகுதியை விரிவாக்குகிறது"
+msgid "Expand the section that imports previous Blender settings"
+msgstr ""
+
+msgid "Choose Add-ons"
+msgstr ""
+
+msgid "Pick which add-ons are enabled instead of taking all of them"
+msgstr ""
 
 msgid "Refer a Friend"
 msgstr ""

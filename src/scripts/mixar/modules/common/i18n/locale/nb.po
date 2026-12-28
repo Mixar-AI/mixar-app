@@ -173,6 +173,9 @@ msgstr "Mellomromstastens handling"
 msgid "Save New Preferences"
 msgstr "Lagre nye innstillinger"
 
+msgid "Continue Without Importing"
+msgstr ""
+
 msgid "Continue"
 msgstr "Fortsett"
 
@@ -19785,14 +19788,80 @@ msgstr "Kunne ikke opprette Mixars utvidelsesmappe — sjekk rettighetene til br
 msgid "enable failed (may be incompatible with Blender 5.0)"
 msgstr "aktivering mislyktes (kan være inkompatibel med Blender 5.0)"
 
-msgid "Bring add-ons and extensions from your existing Blender install into Mixar."
-msgstr "Hent tillegg og utvidelser fra den eksisterende Blender-installasjonen din inn i Mixar."
+msgid "Blender settings import"
+msgstr ""
+
+msgid "Add-ons: {imported} imported, {already} already in Mixar, {enabled} enabled"
+msgstr ""
+
+msgid "Add-ons that did not work: {count}"
+msgstr ""
+
+msgid "Keymaps: nothing was customized in Blender {version}"
+msgstr ""
+
+msgid "Keymaps: {count} changes imported from Blender {version}"
+msgstr ""
+
+msgid "Shortcuts with no match in Mixar: {count}"
+msgstr ""
+
+msgid "Theme: colors that still exist imported from Blender {version}"
+msgstr ""
+
+msgid "Theme: imported from Blender {version}"
+msgstr ""
+
+msgid "Add-ons"
+msgstr ""
+
+msgid "Keymaps"
+msgstr ""
+
+msgid "Another import is still running"
+msgstr ""
+
+msgid "Choose what to import first"
+msgstr ""
+
+msgid "No Blender installation found to import from"
+msgstr ""
+
+msgid "No add-ons found in any Blender version"
+msgstr ""
+
+msgid "No saved Blender preferences found"
+msgstr ""
+
+msgid "The old preferences could not be read"
+msgstr ""
+
+msgid "No longer in the Blender folder"
+msgstr ""
+
+msgid "Bring your setup from Blender {versions}"
+msgstr ""
+
+msgid "Add-ons ({count})"
+msgstr ""
+
+msgid "Take keymaps and theme from:"
+msgstr ""
+
+msgid "Import and Continue"
+msgstr ""
+
+msgid "Bring your setup from the Blender versions on this computer into Mixar."
+msgstr ""
+
+msgid "Importing..."
+msgstr ""
+
+msgid "Import Previous Blender Settings"
+msgstr ""
 
 msgid "Scan for Blender Plugins"
 msgstr "Søk etter Blender-programtillegg"
-
-msgid "Scan to list your installed Blender plugins."
-msgstr "Søk for å liste de installerte Blender-programtilleggene dine."
 
 msgid "No user plugins found in Blender {version}."
 msgstr "Fant ingen brukerprogramtillegg i Blender {version}."
@@ -19809,9 +19878,6 @@ msgstr "Aktiver etter import:"
 msgid "All listed plugins are copied in; ticked ones are enabled."
 msgstr "Alle oppførte programtillegg kopieres inn; de som er krysset av, aktiveres."
 
-msgid "Import into Mixar"
-msgstr "Importer til Mixar"
-
 msgid "Imported"
 msgstr "Importert"
 
@@ -19824,8 +19890,8 @@ msgstr "Kopiering mislyktes"
 msgid "Enable failed"
 msgstr "Aktivering mislyktes"
 
-msgid "Find your newest installed Blender version and list its user-installed add-ons and extensions"
-msgstr "Finn den nyeste installerte Blender-versjonen og list brukerinstallerte tillegg og utvidelser"
+msgid "List the user-installed add-ons and extensions of every Blender version on this computer"
+msgstr ""
 
 msgid "Plugin import state unavailable"
 msgstr "Importtilstanden for programtillegg er ikke tilgjengelig"
@@ -19842,47 +19908,32 @@ msgstr "Velg programtillegg"
 msgid "Tick or untick every plugin in the list"
 msgstr "Kryss av eller fjern avkrysning for alle programtillegg i listen"
 
-msgid "Import Plugins into Mixar"
-msgstr "Importer programtillegg til Mixar"
+msgid "Bring the ticked settings from the Blender versions on this computer into Mixar"
+msgstr ""
 
-msgid "Copy every listed plugin into Mixar and enable the ticked ones"
-msgstr "Kopier alle oppførte programtillegg til Mixar og aktiver de som er krysset av"
+msgid "Bring the ticked settings from your earlier Blender versions into Mixar in the background, and continue"
+msgstr ""
 
-msgid "Nothing scanned — run Scan first"
-msgstr "Ingenting er skannet — kjør Søk først"
-
-msgid "No plugins found at the scanned location"
-msgstr "Fant ingen programtillegg på den skannede plasseringen"
-
-msgid "Imported {imported}, already present {already_present}, failed {failed} · enabled {enabled}"
-msgstr "Importert {imported}, allerede til stede {already_present}, mislyktes {failed} · aktivert {enabled}"
-
-msgid "Imported {imported}, already present {already_present}, failed {failed} · enabled {enabled}, {enable_failed} couldn't enable"
-msgstr "Importert {imported}, allerede til stede {already_present}, mislyktes {failed} · aktivert {enabled}, {enable_failed} kunne ikke aktiveres"
-
-msgid "Imported: {count}"
-msgstr "Importert: {count}"
-
-msgid "Already in Mixar: {count}"
-msgstr "Allerede i Mixar: {count}"
-
-msgid "Enabled: {count}"
-msgstr "Aktivert: {count}"
-
-msgid "Failed to copy: {count}"
-msgstr "Klarte ikke å kopiere: {count}"
-
-msgid "Couldn't enable: {count}"
-msgstr "Kunne ikke aktivere: {count}"
-
-msgid "Import from Blender"
-msgstr "Importer fra Blender"
-
-msgid "{count} found"
-msgstr "{count} funnet"
+msgid "Previous Blender Settings"
+msgstr ""
 
 msgid "Enable this plugin in Mixar after importing it"
 msgstr "Aktiver dette programtillegget i Mixar etter at det er importert"
+
+msgid "Import add-ons and extensions from every Blender version"
+msgstr ""
+
+msgid "Import your base keymap, its options and every shortcut you changed"
+msgstr ""
+
+msgid "Replace the interface colors with those of your Blender theme. Apply Mixar Forest under Themes brings the Mixar colors back"
+msgstr ""
+
+msgid "From"
+msgstr ""
+
+msgid "The Blender version keymaps and theme are taken from"
+msgstr ""
 
 msgid "Blender Version"
 msgstr "Blender-versjon"
@@ -19890,11 +19941,17 @@ msgstr "Blender-versjon"
 msgid "Source Path"
 msgstr "Kildebane"
 
-msgid "Show Blender Plugin Import"
-msgstr "Vis import av Blender-programtillegg"
+msgid "Show Previous Blender Settings"
+msgstr ""
 
-msgid "Expand the Blender plugin import section"
-msgstr "Utvid delen for import av Blender-programtillegg"
+msgid "Expand the section that imports previous Blender settings"
+msgstr ""
+
+msgid "Choose Add-ons"
+msgstr ""
+
+msgid "Pick which add-ons are enabled instead of taking all of them"
+msgstr ""
 
 msgid "Refer a Friend"
 msgstr ""

@@ -4,7 +4,10 @@
 
 """Copy discovered plugins into Mixar and enable the selected ones.
 
-Flow (all steps resilient — one bad plugin never aborts the batch):
+Flow (all steps resilient — one bad plugin never aborts the batch). Copying
+can take seconds, so the three stages are separate: :func:`resolve_targets`
+and :func:`enable_steps` need Blender's main thread, :func:`copy_all` runs on
+any thread. :func:`import_all` is the three in a row.
 
 1. Copy every discovered plugin's files into Mixar's user tree. Add-ons
    go to ``user_resource('SCRIPTS')/addons``; extensions are consolidated
@@ -80,18 +83,14 @@ class ImportSummary:
 
 
 class PluginImportUnavailable(RuntimeError):
-    """Mixar's own user tree could not be resolved — nothing can be imported."""
+    """A Mixar user directory could not be resolved."""
 
 
 def _require_dir(raw: str, failure: str) -> Path:
     """Turn a ``user_resource`` result into a Path, refusing the empty string.
 
-    ``bpy.utils.user_resource`` PRINTS and swallows a creation failure and
-    returns ``""``. ``Path("")`` is ``Path(".")``, so an unguarded call
-    redirects the entire import into the process CWD — on Windows typically
-    the install directory — while every row still reports "imported". Most
-    likely on Windows (redirected/roaming ``%APPDATA%``, OneDrive-backed
-    profiles, locked-down machines), so fail the batch loudly instead.
+    An unresolved ``user_resource`` can return ``""``. Converting that to
+    ``Path(".")`` would silently copy plugins into the process working directory.
     """
     if not raw:
         raise PluginImportUnavailable(rpt_(failure))
@@ -101,7 +100,7 @@ def _require_dir(raw: str, failure: str) -> Path:
 def mixar_addons_dir() -> Path:
     """Mixar's user add-ons dir (``.../Mixar/5.0/scripts/addons``)."""
     return _require_dir(
-        bpy.utils.user_resource("SCRIPTS", path="addons", create=True),
+        bpy.utils.user_resource("SCRIPTS", path="addons"),
         n_("Could not create Mixar's add-ons directory — check permissions on your "
            "user profile folder."),
     )
@@ -138,15 +137,13 @@ def target_extension_repo() -> tuple[str, Path]:
     if chosen is None:
         # No usable repo registered — synthesise the default path.
         path = _require_dir(
-            bpy.utils.user_resource("EXTENSIONS", path=DEFAULT_USER_REPO, create=True),
+            bpy.utils.user_resource("EXTENSIONS", path=DEFAULT_USER_REPO),
             n_("Could not create Mixar's extensions directory — check permissions on "
                "your user profile folder."),
         )
         return DEFAULT_USER_REPO, path
 
-    module, directory = chosen
-    directory.mkdir(parents=True, exist_ok=True)
-    return module, directory
+    return chosen
 
 
 def _extension_module_id(repo_module: str, pkg_id: str) -> str:
@@ -170,20 +167,17 @@ def _copy_in(src: Path, dst: Path, is_dir: bool) -> str:
     return STATUS_IMPORTED
 
 
-def _import_one(
-    info: PluginInfo, addons_dir: Path, repo_module: str, repo_dir: Path
-) -> tuple[ItemOutcome, str | None]:
+def _import_one(info: PluginInfo, targets: Targets) -> tuple[ItemOutcome, str | None]:
     """Copy a single plugin. Returns (outcome, enable_module_id | None)."""
+    extension = info.kind == KIND_EXTENSION
+    directory = targets.repo_dir if extension else targets.addons_dir
+    if directory is None:
+        error = targets.repo_error if extension else targets.addons_error
+        return ItemOutcome(info.name, info.kind, STATUS_FAILED, message=error), None
     try:
-        if info.kind == KIND_EXTENSION:
-            dst = repo_dir / info.name
-            status = _copy_in(info.path, dst, is_dir=True)
-            enable_id = _extension_module_id(repo_module, info.name)
-        else:
-            suffix = "" if info.is_dir else ".py"
-            dst = addons_dir / f"{info.name}{suffix}"
-            status = _copy_in(info.path, dst, info.is_dir)
-            enable_id = info.name
+        suffix = "" if info.is_dir else ".py"
+        status = _copy_in(info.path, directory / f"{info.name}{suffix}", info.is_dir)
+        enable_id = _extension_module_id(targets.repo_module, info.name) if extension else info.name
         return ItemOutcome(info.name, info.kind, status), enable_id
     except Exception as exc:  # noqa: BLE001 — one plugin must not abort the batch
         logger.error("Failed to import plugin %s: %s", info.name, exc)
@@ -191,35 +185,45 @@ def _import_one(
 
 
 # ---------------------------------------------------------------------------
-# Orchestrator
+# Stages
 # ---------------------------------------------------------------------------
 
 
-def import_all(plugins: list[PluginInfo], selection: dict[str, bool]) -> ImportSummary:
-    """Import every plugin in ``plugins``; enable those ticked in ``selection``.
+@dataclass(frozen=True)
+class Targets:
+    """Where plugins are copied to, or why they cannot be."""
 
-    ``selection`` maps ``PluginInfo.name`` → enable-after-import bool.
-    """
-    summary = ImportSummary()
+    addons_dir: Path | None = None
+    repo_module: str = ""
+    repo_dir: Path | None = None
+    addons_error: str = ""
+    repo_error: str = ""
+
+
+def resolve_targets() -> Targets:
+    """Read both paths independently from bpy. The copy worker creates them."""
+    addons_error = repo_error = ""
     try:
         addons_dir = mixar_addons_dir()
+    except (OSError, RuntimeError) as exc:
+        addons_dir = None
+        addons_error = str(exc) or type(exc).__name__
+    try:
         repo_module, repo_dir = target_extension_repo()
-    except PluginImportUnavailable as exc:
-        # No usable destination: report every plugin as failed with the real
-        # reason rather than copying anything into the working directory.
-        logger.error("Plugin import aborted: %s", exc)
-        summary.failed = len(plugins)
-        summary.items = [
-            ItemOutcome(info.name, info.kind, STATUS_FAILED, message=str(exc))
-            for info in plugins
-        ]
-        return summary
+    except (OSError, RuntimeError) as exc:
+        repo_module, repo_dir = "", None
+        repo_error = str(exc) or type(exc).__name__
+    return Targets(addons_dir, repo_module, repo_dir, addons_error, repo_error)
 
-    # 1. Copy all files in first.
-    enable_ids: dict[str, str] = {}   # plugin name -> enable module id
-    any_extension = False
+
+def copy_all(
+    plugins: list[PluginInfo], targets: Targets
+) -> tuple[ImportSummary, dict[str, str]]:
+    """Copy every plugin in. Returns the summary and plugin name → enable id."""
+    summary = ImportSummary()
+    enable_ids: dict[str, str] = {}
     for info in plugins:
-        outcome, enable_id = _import_one(info, addons_dir, repo_module, repo_dir)
+        outcome, enable_id = _import_one(info, targets)
         summary.items.append(outcome)
         if outcome.import_status == STATUS_IMPORTED:
             summary.imported += 1
@@ -229,16 +233,20 @@ def import_all(plugins: list[PluginInfo], selection: dict[str, bool]) -> ImportS
             summary.failed += 1
         if enable_id is not None:
             enable_ids[info.name] = enable_id
-            if info.kind == KIND_EXTENSION:
-                any_extension = True
+    return summary, enable_ids
 
-    # 2. Refresh so freshly-copied plugins are visible to the enable step.
-    _refresh(any_extension)
 
-    # 3. Enable the ticked plugins (that copied in OK).
-    for outcome in summary.items:
-        if outcome.import_status == STATUS_FAILED:
-            continue
+def enable_steps(summary: ImportSummary, enable_ids: dict[str, str], selection: dict[str, bool]):
+    """Enable the ticked plugins that copied in, one per step. Main thread only.
+
+    A generator, so the caller can let the app breathe between two add-ons.
+    """
+    copied = [o for o in summary.items if o.import_status != STATUS_FAILED]
+    if copied:
+        # Freshly-copied plugins must be visible before the first enable.
+        _refresh(any(o.kind == KIND_EXTENSION for o in copied))
+        yield  # Leave the first add-on's registration for its own timer pass.
+    for outcome in copied:
         if not selection.get(outcome.name, False):
             outcome.enable_status = ENABLE_SKIPPED
             continue
@@ -255,10 +263,7 @@ def import_all(plugins: list[PluginInfo], selection: dict[str, bool]) -> ImportS
             outcome.enable_status = ENABLE_FAILED
             summary.enable_failed += 1
             outcome.message = err or rpt_("enable failed (may be incompatible with Blender 5.0)")
-
-    # 4. Persist enabled state.
-    if summary.enabled:
-        _save_userpref()
+        yield
 
     logger.info(
         "Plugin import: %d imported, %d already present, %d failed, "
@@ -266,6 +271,18 @@ def import_all(plugins: list[PluginInfo], selection: dict[str, bool]) -> ImportS
         summary.imported, summary.already_present, summary.failed,
         summary.enabled, summary.enable_failed,
     )
+
+
+def import_all(plugins: list[PluginInfo], selection: dict[str, bool]) -> ImportSummary:
+    """Import every plugin in ``plugins``; enable those ticked in ``selection``.
+
+    ``selection`` maps ``PluginInfo.name`` → enable-after-import bool.
+    """
+    summary, enable_ids = copy_all(plugins, resolve_targets())
+    for _step in enable_steps(summary, enable_ids, selection):
+        pass
+    if summary.enabled:
+        save_userpref()
     return summary
 
 
@@ -276,8 +293,8 @@ def _refresh(any_extension: bool) -> None:
     ``scripts/addons`` to ``sys.path`` (it is the sole caller of
     ``addon_utils.paths()`` for that purpose). On a fresh profile that
     directory does not exist at startup, so ``addon_utils.paths()`` skipped
-    it and nothing put it on the path -- ``mixar_addons_dir(create=True)``
-    only just created it, moments ago, in :func:`import_all`. Without this
+    it and nothing put it on the path. The copy worker may have created
+    it moments ago in :func:`_copy_in`. Without this
     call every legacy add-on copies in fine and then fails to enable with a
     ModuleNotFoundError, because ``preferences.addon_refresh`` runs only
     ``addon_utils.modules_refresh()``, which rebuilds the bl_info cache and
@@ -334,7 +351,7 @@ def _enable(module_id: str) -> tuple[bool, str]:
     return False, "add-on not found after import"
 
 
-def _save_userpref() -> None:
+def save_userpref() -> None:
     try:
         bpy.ops.wm.save_userpref()
     except Exception as exc:  # noqa: BLE001

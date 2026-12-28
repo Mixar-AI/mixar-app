@@ -173,6 +173,9 @@ msgstr "Acció barra d'espai"
 msgid "Save New Preferences"
 msgstr "Desar noves preferències"
 
+msgid "Continue Without Importing"
+msgstr ""
+
 msgid "Continue"
 msgstr "Continu"
 
@@ -19785,14 +19788,80 @@ msgstr "No s'ha pogut crear el directori d'extensions de Mixar — comprovi els 
 msgid "enable failed (may be incompatible with Blender 5.0)"
 msgstr "no s'ha pogut habilitar (pot ser incompatible amb Blender 5.0)"
 
-msgid "Bring add-ons and extensions from your existing Blender install into Mixar."
-msgstr "Porteu al Mixar els complements i les extensions de la vostra instal·lació existent del Blender."
+msgid "Blender settings import"
+msgstr ""
+
+msgid "Add-ons: {imported} imported, {already} already in Mixar, {enabled} enabled"
+msgstr ""
+
+msgid "Add-ons that did not work: {count}"
+msgstr ""
+
+msgid "Keymaps: nothing was customized in Blender {version}"
+msgstr ""
+
+msgid "Keymaps: {count} changes imported from Blender {version}"
+msgstr ""
+
+msgid "Shortcuts with no match in Mixar: {count}"
+msgstr ""
+
+msgid "Theme: colors that still exist imported from Blender {version}"
+msgstr ""
+
+msgid "Theme: imported from Blender {version}"
+msgstr ""
+
+msgid "Add-ons"
+msgstr ""
+
+msgid "Keymaps"
+msgstr ""
+
+msgid "Another import is still running"
+msgstr ""
+
+msgid "Choose what to import first"
+msgstr ""
+
+msgid "No Blender installation found to import from"
+msgstr ""
+
+msgid "No add-ons found in any Blender version"
+msgstr ""
+
+msgid "No saved Blender preferences found"
+msgstr ""
+
+msgid "The old preferences could not be read"
+msgstr ""
+
+msgid "No longer in the Blender folder"
+msgstr ""
+
+msgid "Bring your setup from Blender {versions}"
+msgstr ""
+
+msgid "Add-ons ({count})"
+msgstr ""
+
+msgid "Take keymaps and theme from:"
+msgstr ""
+
+msgid "Import and Continue"
+msgstr ""
+
+msgid "Bring your setup from the Blender versions on this computer into Mixar."
+msgstr ""
+
+msgid "Importing..."
+msgstr ""
+
+msgid "Import Previous Blender Settings"
+msgstr ""
 
 msgid "Scan for Blender Plugins"
 msgstr "Escanejar connectors del Blender"
-
-msgid "Scan to list your installed Blender plugins."
-msgstr "Escanegeu per llistar els connectors del Blender instal·lats."
 
 msgid "No user plugins found in Blender {version}."
 msgstr "No s'han trobat connectors d'usuari al Blender {version}."
@@ -19809,9 +19878,6 @@ msgstr "Habilitar després d'importar:"
 msgid "All listed plugins are copied in; ticked ones are enabled."
 msgstr "Es copien tots els connectors de la llista; s'habiliten els marcats."
 
-msgid "Import into Mixar"
-msgstr "Importar al Mixar"
-
 msgid "Imported"
 msgstr "Importat"
 
@@ -19824,8 +19890,8 @@ msgstr "Ha fallat la còpia"
 msgid "Enable failed"
 msgstr "Ha fallat l'habilitació"
 
-msgid "Find your newest installed Blender version and list its user-installed add-ons and extensions"
-msgstr "Troba la versió més recent del Blender instal·lada i en llista els complements i les extensions instal·lats per l'usuari"
+msgid "List the user-installed add-ons and extensions of every Blender version on this computer"
+msgstr ""
 
 msgid "Plugin import state unavailable"
 msgstr "L'estat d'importació de connectors no està disponible"
@@ -19842,47 +19908,32 @@ msgstr "Seleccionar connectors"
 msgid "Tick or untick every plugin in the list"
 msgstr "Marca o desmarca tots els connectors de la llista"
 
-msgid "Import Plugins into Mixar"
-msgstr "Importar connectors al Mixar"
+msgid "Bring the ticked settings from the Blender versions on this computer into Mixar"
+msgstr ""
 
-msgid "Copy every listed plugin into Mixar and enable the ticked ones"
-msgstr "Copia al Mixar tots els connectors de la llista i habilita els marcats"
+msgid "Bring the ticked settings from your earlier Blender versions into Mixar in the background, and continue"
+msgstr ""
 
-msgid "Nothing scanned — run Scan first"
-msgstr "No s'ha escanejat res; executeu primer l'escaneig"
-
-msgid "No plugins found at the scanned location"
-msgstr "No s'han trobat connectors a la ubicació escanejada"
-
-msgid "Imported {imported}, already present {already_present}, failed {failed} · enabled {enabled}"
-msgstr "Importats: {imported}, ja presents: {already_present}, fallits: {failed} · habilitats: {enabled}"
-
-msgid "Imported {imported}, already present {already_present}, failed {failed} · enabled {enabled}, {enable_failed} couldn't enable"
-msgstr "Importats: {imported}, ja presents: {already_present}, fallits: {failed} · habilitats: {enabled}, no s'han pogut habilitar: {enable_failed}"
-
-msgid "Imported: {count}"
-msgstr "Importats: {count}"
-
-msgid "Already in Mixar: {count}"
-msgstr "Ja al Mixar: {count}"
-
-msgid "Enabled: {count}"
-msgstr "Habilitats: {count}"
-
-msgid "Failed to copy: {count}"
-msgstr "No s'han pogut copiar: {count}"
-
-msgid "Couldn't enable: {count}"
-msgstr "No s'han pogut habilitar: {count}"
-
-msgid "Import from Blender"
-msgstr "Importar del Blender"
-
-msgid "{count} found"
-msgstr "{count} trobats"
+msgid "Previous Blender Settings"
+msgstr ""
 
 msgid "Enable this plugin in Mixar after importing it"
 msgstr "Habilita aquest connector al Mixar després d'importar-lo"
+
+msgid "Import add-ons and extensions from every Blender version"
+msgstr ""
+
+msgid "Import your base keymap, its options and every shortcut you changed"
+msgstr ""
+
+msgid "Replace the interface colors with those of your Blender theme. Apply Mixar Forest under Themes brings the Mixar colors back"
+msgstr ""
+
+msgid "From"
+msgstr ""
+
+msgid "The Blender version keymaps and theme are taken from"
+msgstr ""
 
 msgid "Blender Version"
 msgstr "Versió del Blender"
@@ -19890,11 +19941,17 @@ msgstr "Versió del Blender"
 msgid "Source Path"
 msgstr "Ruta d'origen"
 
-msgid "Show Blender Plugin Import"
-msgstr "Mostrar importació de connectors del Blender"
+msgid "Show Previous Blender Settings"
+msgstr ""
 
-msgid "Expand the Blender plugin import section"
-msgstr "Expandeix la secció d'importació de connectors del Blender"
+msgid "Expand the section that imports previous Blender settings"
+msgstr ""
+
+msgid "Choose Add-ons"
+msgstr ""
+
+msgid "Pick which add-ons are enabled instead of taking all of them"
+msgstr ""
 
 msgid "Refer a Friend"
 msgstr ""

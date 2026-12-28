@@ -173,6 +173,9 @@ msgstr "സ്പേസ് കീയുടെ പ്രവർത്തനം"
 msgid "Save New Preferences"
 msgstr ""
 
+msgid "Continue Without Importing"
+msgstr ""
+
 msgid "Continue"
 msgstr "തുടരുക"
 
@@ -19785,14 +19788,80 @@ msgstr "Mixar-ന്റെ എക്സ്റ്റൻഷൻ ഡയറക്ട�
 msgid "enable failed (may be incompatible with Blender 5.0)"
 msgstr "പ്രാപ്തമാക്കൽ പരാജയപ്പെട്ടു (Blender 5.0-മായി പൊരുത്തപ്പെടാതിരിക്കാം)"
 
-msgid "Bring add-ons and extensions from your existing Blender install into Mixar."
-msgstr "നിലവിലുള്ള Blender ഇൻസ്റ്റാളിൽ നിന്ന് ആഡ്-ഓണുകളും എക്സ്റ്റൻഷനുകളും Mixar-ിലേക്ക് കൊണ്ടുവരിക."
+msgid "Blender settings import"
+msgstr ""
+
+msgid "Add-ons: {imported} imported, {already} already in Mixar, {enabled} enabled"
+msgstr ""
+
+msgid "Add-ons that did not work: {count}"
+msgstr ""
+
+msgid "Keymaps: nothing was customized in Blender {version}"
+msgstr ""
+
+msgid "Keymaps: {count} changes imported from Blender {version}"
+msgstr ""
+
+msgid "Shortcuts with no match in Mixar: {count}"
+msgstr ""
+
+msgid "Theme: colors that still exist imported from Blender {version}"
+msgstr ""
+
+msgid "Theme: imported from Blender {version}"
+msgstr ""
+
+msgid "Add-ons"
+msgstr ""
+
+msgid "Keymaps"
+msgstr ""
+
+msgid "Another import is still running"
+msgstr ""
+
+msgid "Choose what to import first"
+msgstr ""
+
+msgid "No Blender installation found to import from"
+msgstr ""
+
+msgid "No add-ons found in any Blender version"
+msgstr ""
+
+msgid "No saved Blender preferences found"
+msgstr ""
+
+msgid "The old preferences could not be read"
+msgstr ""
+
+msgid "No longer in the Blender folder"
+msgstr ""
+
+msgid "Bring your setup from Blender {versions}"
+msgstr ""
+
+msgid "Add-ons ({count})"
+msgstr ""
+
+msgid "Take keymaps and theme from:"
+msgstr ""
+
+msgid "Import and Continue"
+msgstr ""
+
+msgid "Bring your setup from the Blender versions on this computer into Mixar."
+msgstr ""
+
+msgid "Importing..."
+msgstr ""
+
+msgid "Import Previous Blender Settings"
+msgstr ""
 
 msgid "Scan for Blender Plugins"
 msgstr "Blender പ്ലഗിനുകൾക്കായി സ്കാൻ ചെയ്യുക"
-
-msgid "Scan to list your installed Blender plugins."
-msgstr "ഇൻസ്റ്റാൾ ചെയ്ത Blender പ്ലഗിനുകൾ പട്ടികയാക്കാൻ സ്കാൻ ചെയ്യുക."
 
 msgid "No user plugins found in Blender {version}."
 msgstr "Blender {version}-ൽ ഉപയോക്തൃ പ്ലഗിനുകൾ കണ്ടെത്തിയില്ല."
@@ -19809,9 +19878,6 @@ msgstr "ഇമ്പോർട്ടിന് ശേഷം പ്രാപ്ത�
 msgid "All listed plugins are copied in; ticked ones are enabled."
 msgstr "പട്ടികയിലെ എല്ലാ പ്ലഗിനുകളും പകർത്തുന്നു; ടിക്ക് ചെയ്തവ പ്രാപ്തമാക്കുന്നു."
 
-msgid "Import into Mixar"
-msgstr "Mixar-ിലേക്ക് ഇമ്പോർട്ട് ചെയ്യുക"
-
 msgid "Imported"
 msgstr "ഇമ്പോർട്ട് ചെയ്തു"
 
@@ -19824,8 +19890,8 @@ msgstr "പകർത്തൽ പരാജയപ്പെട്ടു"
 msgid "Enable failed"
 msgstr "പ്രാപ്തമാക്കൽ പരാജയപ്പെട്ടു"
 
-msgid "Find your newest installed Blender version and list its user-installed add-ons and extensions"
-msgstr "ഏറ്റവും പുതിയ ഇൻസ്റ്റാൾ ചെയ്ത Blender പതിപ്പ് കണ്ടെത്തി അതിലെ ഉപയോക്തൃ ആഡ്-ഓണുകളും എക്സ്റ്റൻഷനുകളും പട്ടികയാക്കുക"
+msgid "List the user-installed add-ons and extensions of every Blender version on this computer"
+msgstr ""
 
 msgid "Plugin import state unavailable"
 msgstr "പ്ലഗിൻ ഇമ്പോർട്ട് നില ലഭ്യമല്ല"
@@ -19842,47 +19908,32 @@ msgstr "പ്ലഗിനുകൾ തിരഞ്ഞെടുക്കുക"
 msgid "Tick or untick every plugin in the list"
 msgstr "പട്ടികയിലെ ഓരോ പ്ലഗിനും ടിക്ക് ചെയ്യുകയോ മാറ്റുകയോ ചെയ്യുക"
 
-msgid "Import Plugins into Mixar"
-msgstr "പ്ലഗിനുകൾ Mixar-ിലേക്ക് ഇമ്പോർട്ട് ചെയ്യുക"
+msgid "Bring the ticked settings from the Blender versions on this computer into Mixar"
+msgstr ""
 
-msgid "Copy every listed plugin into Mixar and enable the ticked ones"
-msgstr "പട്ടികയിലെ ഓരോ പ്ലഗിനും Mixar-ിലേക്ക് പകർത്തി ടിക്ക് ചെയ്തവ പ്രാപ്തമാക്കുക"
+msgid "Bring the ticked settings from your earlier Blender versions into Mixar in the background, and continue"
+msgstr ""
 
-msgid "Nothing scanned — run Scan first"
-msgstr "ഒന്നും സ്കാൻ ചെയ്തിട്ടില്ല — ആദ്യം സ്കാൻ പ്രവർത്തിപ്പിക്കുക"
-
-msgid "No plugins found at the scanned location"
-msgstr "സ്കാൻ ചെയ്ത സ്ഥലത്ത് പ്ലഗിനുകൾ കണ്ടെത്തിയില്ല"
-
-msgid "Imported {imported}, already present {already_present}, failed {failed} · enabled {enabled}"
-msgstr "ഇമ്പോർട്ട് ചെയ്തത് {imported}, ഇതിനകം ഉണ്ടായിരുന്നത് {already_present}, പരാജയം {failed} · പ്രാപ്തമാക്കിയത് {enabled}"
-
-msgid "Imported {imported}, already present {already_present}, failed {failed} · enabled {enabled}, {enable_failed} couldn't enable"
-msgstr "ഇമ്പോർട്ട് ചെയ്തത് {imported}, ഇതിനകം ഉണ്ടായിരുന്നത് {already_present}, പരാജയം {failed} · പ്രാപ്തമാക്കിയത് {enabled}, {enable_failed} പ്രാപ്തമാക്കാനായില്ല"
-
-msgid "Imported: {count}"
-msgstr "ഇമ്പോർട്ട് ചെയ്തത്: {count}"
-
-msgid "Already in Mixar: {count}"
-msgstr "ഇതിനകം Mixar-ിലുണ്ട്: {count}"
-
-msgid "Enabled: {count}"
-msgstr "പ്രാപ്തമാക്കിയത്: {count}"
-
-msgid "Failed to copy: {count}"
-msgstr "പകർത്താനായില്ല: {count}"
-
-msgid "Couldn't enable: {count}"
-msgstr "പ്രാപ്തമാക്കാനായില്ല: {count}"
-
-msgid "Import from Blender"
-msgstr "Blender-ൽ നിന്ന് ഇമ്പോർട്ട് ചെയ്യുക"
-
-msgid "{count} found"
-msgstr "{count} കണ്ടെത്തി"
+msgid "Previous Blender Settings"
+msgstr ""
 
 msgid "Enable this plugin in Mixar after importing it"
 msgstr "ഇമ്പോർട്ട് ചെയ്ത ശേഷം ഈ പ്ലഗിൻ Mixar-ിൽ പ്രാപ്തമാക്കുക"
+
+msgid "Import add-ons and extensions from every Blender version"
+msgstr ""
+
+msgid "Import your base keymap, its options and every shortcut you changed"
+msgstr ""
+
+msgid "Replace the interface colors with those of your Blender theme. Apply Mixar Forest under Themes brings the Mixar colors back"
+msgstr ""
+
+msgid "From"
+msgstr ""
+
+msgid "The Blender version keymaps and theme are taken from"
+msgstr ""
 
 msgid "Blender Version"
 msgstr "Blender പതിപ്പ്"
@@ -19890,11 +19941,17 @@ msgstr "Blender പതിപ്പ്"
 msgid "Source Path"
 msgstr "ഉറവിട പാത"
 
-msgid "Show Blender Plugin Import"
-msgstr "Blender പ്ലഗിൻ ഇമ്പോർട്ട് കാണിക്കുക"
+msgid "Show Previous Blender Settings"
+msgstr ""
 
-msgid "Expand the Blender plugin import section"
-msgstr "Blender പ്ലഗിൻ ഇമ്പോർട്ട് വിഭാഗം വികസിപ്പിക്കുക"
+msgid "Expand the section that imports previous Blender settings"
+msgstr ""
+
+msgid "Choose Add-ons"
+msgstr ""
+
+msgid "Pick which add-ons are enabled instead of taking all of them"
+msgstr ""
 
 msgid "Refer a Friend"
 msgstr ""

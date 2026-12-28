@@ -173,6 +173,9 @@ msgstr "Välilyönnin toiminto"
 msgid "Save New Preferences"
 msgstr ""
 
+msgid "Continue Without Importing"
+msgstr ""
+
 msgid "Continue"
 msgstr "Jatka"
 
@@ -19785,14 +19788,80 @@ msgstr "Mixarin laajennushakemistoa ei voitu luoda — tarkista käyttöoikeudet
 msgid "enable failed (may be incompatible with Blender 5.0)"
 msgstr "käyttöönotto epäonnistui (ei ehkä yhteensopiva Blender 5.0:n kanssa)"
 
-msgid "Bring add-ons and extensions from your existing Blender install into Mixar."
-msgstr "Tuo lisäosat ja laajennukset nykyisestä Blender-asennuksesta Mixariin."
+msgid "Blender settings import"
+msgstr ""
+
+msgid "Add-ons: {imported} imported, {already} already in Mixar, {enabled} enabled"
+msgstr ""
+
+msgid "Add-ons that did not work: {count}"
+msgstr ""
+
+msgid "Keymaps: nothing was customized in Blender {version}"
+msgstr ""
+
+msgid "Keymaps: {count} changes imported from Blender {version}"
+msgstr ""
+
+msgid "Shortcuts with no match in Mixar: {count}"
+msgstr ""
+
+msgid "Theme: colors that still exist imported from Blender {version}"
+msgstr ""
+
+msgid "Theme: imported from Blender {version}"
+msgstr ""
+
+msgid "Add-ons"
+msgstr ""
+
+msgid "Keymaps"
+msgstr ""
+
+msgid "Another import is still running"
+msgstr ""
+
+msgid "Choose what to import first"
+msgstr ""
+
+msgid "No Blender installation found to import from"
+msgstr ""
+
+msgid "No add-ons found in any Blender version"
+msgstr ""
+
+msgid "No saved Blender preferences found"
+msgstr ""
+
+msgid "The old preferences could not be read"
+msgstr ""
+
+msgid "No longer in the Blender folder"
+msgstr ""
+
+msgid "Bring your setup from Blender {versions}"
+msgstr ""
+
+msgid "Add-ons ({count})"
+msgstr ""
+
+msgid "Take keymaps and theme from:"
+msgstr ""
+
+msgid "Import and Continue"
+msgstr ""
+
+msgid "Bring your setup from the Blender versions on this computer into Mixar."
+msgstr ""
+
+msgid "Importing..."
+msgstr ""
+
+msgid "Import Previous Blender Settings"
+msgstr ""
 
 msgid "Scan for Blender Plugins"
 msgstr "Etsi Blender-lisäosia"
-
-msgid "Scan to list your installed Blender plugins."
-msgstr "Etsii asennetut Blender-lisäosat luetteloksi."
 
 msgid "No user plugins found in Blender {version}."
 msgstr "Blenderissä {version} ei löytynyt käyttäjän lisäosia."
@@ -19809,9 +19878,6 @@ msgstr "Ota käyttöön tuonnin jälkeen:"
 msgid "All listed plugins are copied in; ticked ones are enabled."
 msgstr "Kaikki luettelon lisäosat kopioidaan; rastitetut otetaan käyttöön."
 
-msgid "Import into Mixar"
-msgstr "Tuo Mixariin"
-
 msgid "Imported"
 msgstr "Tuotu"
 
@@ -19824,8 +19890,8 @@ msgstr "Kopiointi epäonnistui"
 msgid "Enable failed"
 msgstr "Käyttöönotto epäonnistui"
 
-msgid "Find your newest installed Blender version and list its user-installed add-ons and extensions"
-msgstr "Etsii uusimman asennetun Blender-version ja luettelee sen käyttäjän asentamat lisäosat ja laajennukset"
+msgid "List the user-installed add-ons and extensions of every Blender version on this computer"
+msgstr ""
 
 msgid "Plugin import state unavailable"
 msgstr "Lisäosien tuonnin tila ei ole käytettävissä"
@@ -19842,47 +19908,32 @@ msgstr "Valitse lisäosat"
 msgid "Tick or untick every plugin in the list"
 msgstr "Rastittaa tai poistaa rastin kaikista luettelon lisäosista"
 
-msgid "Import Plugins into Mixar"
-msgstr "Tuo lisäosat Mixariin"
+msgid "Bring the ticked settings from the Blender versions on this computer into Mixar"
+msgstr ""
 
-msgid "Copy every listed plugin into Mixar and enable the ticked ones"
-msgstr "Kopioi jokaisen luettelon lisäosan Mixariin ja ota rastitetut käyttöön"
+msgid "Bring the ticked settings from your earlier Blender versions into Mixar in the background, and continue"
+msgstr ""
 
-msgid "Nothing scanned — run Scan first"
-msgstr "Mitään ei ole etsitty — suorita ensin Etsi"
-
-msgid "No plugins found at the scanned location"
-msgstr "Etsitystä sijainnista ei löytynyt lisäosia"
-
-msgid "Imported {imported}, already present {already_present}, failed {failed} · enabled {enabled}"
-msgstr "Tuotu {imported}, jo olemassa {already_present}, epäonnistui {failed} · otettu käyttöön {enabled}"
-
-msgid "Imported {imported}, already present {already_present}, failed {failed} · enabled {enabled}, {enable_failed} couldn't enable"
-msgstr "Tuotu {imported}, jo olemassa {already_present}, epäonnistui {failed} · otettu käyttöön {enabled}, {enable_failed} ei voitu ottaa käyttöön"
-
-msgid "Imported: {count}"
-msgstr "Tuotu: {count}"
-
-msgid "Already in Mixar: {count}"
-msgstr "Jo Mixarissa: {count}"
-
-msgid "Enabled: {count}"
-msgstr "Käytössä: {count}"
-
-msgid "Failed to copy: {count}"
-msgstr "Kopiointi epäonnistui: {count}"
-
-msgid "Couldn't enable: {count}"
-msgstr "Ei voitu ottaa käyttöön: {count}"
-
-msgid "Import from Blender"
-msgstr "Tuo Blenderistä"
-
-msgid "{count} found"
-msgstr "{count} löytyi"
+msgid "Previous Blender Settings"
+msgstr ""
 
 msgid "Enable this plugin in Mixar after importing it"
 msgstr "Ota tämä lisäosa käyttöön Mixarissa tuonnin jälkeen"
+
+msgid "Import add-ons and extensions from every Blender version"
+msgstr ""
+
+msgid "Import your base keymap, its options and every shortcut you changed"
+msgstr ""
+
+msgid "Replace the interface colors with those of your Blender theme. Apply Mixar Forest under Themes brings the Mixar colors back"
+msgstr ""
+
+msgid "From"
+msgstr ""
+
+msgid "The Blender version keymaps and theme are taken from"
+msgstr ""
 
 msgid "Blender Version"
 msgstr "Blender-versio"
@@ -19890,11 +19941,17 @@ msgstr "Blender-versio"
 msgid "Source Path"
 msgstr "Lähdepolku"
 
-msgid "Show Blender Plugin Import"
-msgstr "Näytä Blender-lisäosien tuonti"
+msgid "Show Previous Blender Settings"
+msgstr ""
 
-msgid "Expand the Blender plugin import section"
-msgstr "Laajentaa Blender-lisäosien tuonnin osion"
+msgid "Expand the section that imports previous Blender settings"
+msgstr ""
+
+msgid "Choose Add-ons"
+msgstr ""
+
+msgid "Pick which add-ons are enabled instead of taking all of them"
+msgstr ""
 
 msgid "Refer a Friend"
 msgstr ""

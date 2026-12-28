@@ -173,6 +173,9 @@ msgstr "स्पेसबार का कार्य"
 msgid "Save New Preferences"
 msgstr ""
 
+msgid "Continue Without Importing"
+msgstr ""
+
 msgid "Continue"
 msgstr "जारी रखें"
 
@@ -19785,14 +19788,80 @@ msgstr "Mixar की एक्सटेंशन निर्देशिका 
 msgid "enable failed (may be incompatible with Blender 5.0)"
 msgstr "सक्षम करना विफल (Blender 5.0 के साथ असंगत हो सकता है)"
 
-msgid "Bring add-ons and extensions from your existing Blender install into Mixar."
-msgstr "अपने मौजूदा Blender इंस्टॉल से ऐड-ऑन और एक्सटेंशन Mixar में लाएँ।"
+msgid "Blender settings import"
+msgstr ""
+
+msgid "Add-ons: {imported} imported, {already} already in Mixar, {enabled} enabled"
+msgstr ""
+
+msgid "Add-ons that did not work: {count}"
+msgstr ""
+
+msgid "Keymaps: nothing was customized in Blender {version}"
+msgstr ""
+
+msgid "Keymaps: {count} changes imported from Blender {version}"
+msgstr ""
+
+msgid "Shortcuts with no match in Mixar: {count}"
+msgstr ""
+
+msgid "Theme: colors that still exist imported from Blender {version}"
+msgstr ""
+
+msgid "Theme: imported from Blender {version}"
+msgstr ""
+
+msgid "Add-ons"
+msgstr ""
+
+msgid "Keymaps"
+msgstr ""
+
+msgid "Another import is still running"
+msgstr ""
+
+msgid "Choose what to import first"
+msgstr ""
+
+msgid "No Blender installation found to import from"
+msgstr ""
+
+msgid "No add-ons found in any Blender version"
+msgstr ""
+
+msgid "No saved Blender preferences found"
+msgstr ""
+
+msgid "The old preferences could not be read"
+msgstr ""
+
+msgid "No longer in the Blender folder"
+msgstr ""
+
+msgid "Bring your setup from Blender {versions}"
+msgstr ""
+
+msgid "Add-ons ({count})"
+msgstr ""
+
+msgid "Take keymaps and theme from:"
+msgstr ""
+
+msgid "Import and Continue"
+msgstr ""
+
+msgid "Bring your setup from the Blender versions on this computer into Mixar."
+msgstr ""
+
+msgid "Importing..."
+msgstr ""
+
+msgid "Import Previous Blender Settings"
+msgstr ""
 
 msgid "Scan for Blender Plugins"
 msgstr "Blender प्लगइन स्कैन करें"
-
-msgid "Scan to list your installed Blender plugins."
-msgstr "अपने इंस्टॉल किए गए Blender प्लगइन सूचीबद्ध करने के लिए स्कैन करें।"
 
 msgid "No user plugins found in Blender {version}."
 msgstr "Blender {version} में कोई प्रयोक्ता प्लगइन नहीं मिला।"
@@ -19809,9 +19878,6 @@ msgstr "आयात के बाद सक्षम करें:"
 msgid "All listed plugins are copied in; ticked ones are enabled."
 msgstr "सभी सूचीबद्ध प्लगइन कॉपी किए जाते हैं; चिह्नित प्लगइन सक्षम किए जाते हैं।"
 
-msgid "Import into Mixar"
-msgstr "Mixar में आयात करें"
-
 msgid "Imported"
 msgstr "आयातित"
 
@@ -19824,8 +19890,8 @@ msgstr "कॉपी विफल"
 msgid "Enable failed"
 msgstr "सक्षम करना विफल"
 
-msgid "Find your newest installed Blender version and list its user-installed add-ons and extensions"
-msgstr "आपका सबसे नया इंस्टॉल किया गया Blender संस्करण ढूँढता है और उसके प्रयोक्ता द्वारा इंस्टॉल किए गए ऐड-ऑन और एक्सटेंशन सूचीबद्ध करता है"
+msgid "List the user-installed add-ons and extensions of every Blender version on this computer"
+msgstr ""
 
 msgid "Plugin import state unavailable"
 msgstr "प्लगइन आयात स्थिति उपलब्ध नहीं"
@@ -19842,47 +19908,32 @@ msgstr "प्लगइन चुनें"
 msgid "Tick or untick every plugin in the list"
 msgstr "सूची के हर प्लगइन को चिह्नित या अचिह्नित करता है"
 
-msgid "Import Plugins into Mixar"
-msgstr "प्लगइन Mixar में आयात करें"
+msgid "Bring the ticked settings from the Blender versions on this computer into Mixar"
+msgstr ""
 
-msgid "Copy every listed plugin into Mixar and enable the ticked ones"
-msgstr "हर सूचीबद्ध प्लगइन को Mixar में कॉपी करता है और चिह्नित प्लगइन सक्षम करता है"
+msgid "Bring the ticked settings from your earlier Blender versions into Mixar in the background, and continue"
+msgstr ""
 
-msgid "Nothing scanned — run Scan first"
-msgstr "कुछ भी स्कैन नहीं हुआ — पहले स्कैन चलाएँ"
-
-msgid "No plugins found at the scanned location"
-msgstr "स्कैन किए गए स्थान पर कोई प्लगइन नहीं मिला"
-
-msgid "Imported {imported}, already present {already_present}, failed {failed} · enabled {enabled}"
-msgstr "आयातित {imported}, पहले से मौजूद {already_present}, विफल {failed} · सक्षम {enabled}"
-
-msgid "Imported {imported}, already present {already_present}, failed {failed} · enabled {enabled}, {enable_failed} couldn't enable"
-msgstr "आयातित {imported}, पहले से मौजूद {already_present}, विफल {failed} · सक्षम {enabled}, {enable_failed} सक्षम नहीं हो सके"
-
-msgid "Imported: {count}"
-msgstr "आयातित: {count}"
-
-msgid "Already in Mixar: {count}"
-msgstr "पहले से Mixar में: {count}"
-
-msgid "Enabled: {count}"
-msgstr "सक्षम: {count}"
-
-msgid "Failed to copy: {count}"
-msgstr "कॉपी विफल: {count}"
-
-msgid "Couldn't enable: {count}"
-msgstr "सक्षम नहीं हो सके: {count}"
-
-msgid "Import from Blender"
-msgstr "Blender से आयात करें"
-
-msgid "{count} found"
-msgstr "{count} मिले"
+msgid "Previous Blender Settings"
+msgstr ""
 
 msgid "Enable this plugin in Mixar after importing it"
 msgstr "आयात करने के बाद इस प्लगइन को Mixar में सक्षम करता है"
+
+msgid "Import add-ons and extensions from every Blender version"
+msgstr ""
+
+msgid "Import your base keymap, its options and every shortcut you changed"
+msgstr ""
+
+msgid "Replace the interface colors with those of your Blender theme. Apply Mixar Forest under Themes brings the Mixar colors back"
+msgstr ""
+
+msgid "From"
+msgstr ""
+
+msgid "The Blender version keymaps and theme are taken from"
+msgstr ""
 
 msgid "Blender Version"
 msgstr "Blender संस्करण"
@@ -19890,11 +19941,17 @@ msgstr "Blender संस्करण"
 msgid "Source Path"
 msgstr "स्रोत पथ"
 
-msgid "Show Blender Plugin Import"
-msgstr "Blender प्लगइन आयात दिखाएँ"
+msgid "Show Previous Blender Settings"
+msgstr ""
 
-msgid "Expand the Blender plugin import section"
-msgstr "Blender प्लगइन आयात अनुभाग विस्तृत करता है"
+msgid "Expand the section that imports previous Blender settings"
+msgstr ""
+
+msgid "Choose Add-ons"
+msgstr ""
+
+msgid "Pick which add-ons are enabled instead of taking all of them"
+msgstr ""
 
 msgid "Refer a Friend"
 msgstr ""

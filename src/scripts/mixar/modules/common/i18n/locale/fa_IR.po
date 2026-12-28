@@ -173,6 +173,9 @@ msgstr "ﻪﻠﺻﺎﻓ ﺪﯿﻠﮐ ﺩﺮﮑﻠﻤﻋ"
 msgid "Save New Preferences"
 msgstr ""
 
+msgid "Continue Without Importing"
+msgstr ""
+
 msgid "Continue"
 msgstr "ﻪﻣﺍﺩﺍ"
 
@@ -19785,14 +19788,80 @@ msgstr ".ﺪﯿﻨﮐ ﯽﺳﺭﺮﺑ ﺍﺭ ﯼﺮﺑﺭﺎﮐ ﻪﯾﺎﻤﻧ 
 msgid "enable failed (may be incompatible with Blender 5.0)"
 msgstr "(ﺪﺷﺎﺑ ﺭﺎﮔﺯﺎﺳﺎﻧ Blender 5.0 ﺎﺑ ﺖﺳﺍ ﻦﮑﻤﻣ) ﺩﻮﺑ ﻖﻓﻮﻣﺎﻧ ﯼﺯﺎﺳ‌ﻝﺎﻌﻓ"
 
-msgid "Bring add-ons and extensions from your existing Blender install into Mixar."
-msgstr ".ﺩﺭﻭﺁ‌ﯽﻣ Mixar ﻪﺑ Blender ﺩﻮﺟﻮﻣ ﺐﺼﻧ ﺯﺍ ﺍﺭ ﺎﻫ‌ﻦﺸﻨﺘﺴﮐﺍ ﻭ ﺎﻫ‌ﻪﻧﻭﺰﻓﺍ"
+msgid "Blender settings import"
+msgstr ""
+
+msgid "Add-ons: {imported} imported, {already} already in Mixar, {enabled} enabled"
+msgstr ""
+
+msgid "Add-ons that did not work: {count}"
+msgstr ""
+
+msgid "Keymaps: nothing was customized in Blender {version}"
+msgstr ""
+
+msgid "Keymaps: {count} changes imported from Blender {version}"
+msgstr ""
+
+msgid "Shortcuts with no match in Mixar: {count}"
+msgstr ""
+
+msgid "Theme: colors that still exist imported from Blender {version}"
+msgstr ""
+
+msgid "Theme: imported from Blender {version}"
+msgstr ""
+
+msgid "Add-ons"
+msgstr ""
+
+msgid "Keymaps"
+msgstr ""
+
+msgid "Another import is still running"
+msgstr ""
+
+msgid "Choose what to import first"
+msgstr ""
+
+msgid "No Blender installation found to import from"
+msgstr ""
+
+msgid "No add-ons found in any Blender version"
+msgstr ""
+
+msgid "No saved Blender preferences found"
+msgstr ""
+
+msgid "The old preferences could not be read"
+msgstr ""
+
+msgid "No longer in the Blender folder"
+msgstr ""
+
+msgid "Bring your setup from Blender {versions}"
+msgstr ""
+
+msgid "Add-ons ({count})"
+msgstr ""
+
+msgid "Take keymaps and theme from:"
+msgstr ""
+
+msgid "Import and Continue"
+msgstr ""
+
+msgid "Bring your setup from the Blender versions on this computer into Mixar."
+msgstr ""
+
+msgid "Importing..."
+msgstr ""
+
+msgid "Import Previous Blender Settings"
+msgstr ""
 
 msgid "Scan for Blender Plugins"
 msgstr "Blender ﯼﺎﻫ‌ﻪﻧﻭﺰﻓﺍ ﯼﻮﺠﺘﺴﺟ"
-
-msgid "Scan to list your installed Blender plugins."
-msgstr ".ﺪﻨﮐ‌ﯽﻣ ﻮﺠﺘﺴﺟ Blender ﻩﺪﺷ‌ﺐﺼﻧ ﯼﺎﻫ‌ﻪﻧﻭﺰﻓﺍ ﻥﺩﺮﮐ ﺖﺳﺮﻬﻓ ﯼﺍﺮﺑ"
 
 msgid "No user plugins found in Blender {version}."
 msgstr ".ﺪﺸﻧ ﺍﺪﯿﭘ Blender {version} ﺭﺩ ﯼﺮﺑﺭﺎﮐ ﻪﻧﻭﺰﻓﺍ"
@@ -19809,9 +19878,6 @@ msgstr ":ﻥﺩﺮﮐ ﺩﺭﺍﻭ ﺯﺍ ﺲﭘ ﻥﺩﺮﮐ‌ﻝﺎﻌﻓ"
 msgid "All listed plugins are copied in; ticked ones are enabled."
 msgstr ".ﺪﻧﻮﺷ‌ﯽﻣ ﻝﺎﻌﻓ ﻩﺩﺭﻮﺧ‌ﮏﯿﺗ ﺩﺭﺍﻮﻣ ؛ﺪﻧﻮﺷ‌ﯽﻣ ﯽﭙﮐ ﻩﺪﺷ‌ﺖﺳﺮﻬﻓ ﯼﺎﻫ‌ﻪﻧﻭﺰﻓﺍ ﻪﻤﻫ"
 
-msgid "Import into Mixar"
-msgstr "Mixar ﻪﺑ ﻥﺩﺮﮐ ﺩﺭﺍﻭ"
-
 msgid "Imported"
 msgstr "ﺪﺷ ﺩﺭﺍﻭ"
 
@@ -19824,8 +19890,8 @@ msgstr "ﺩﻮﺑ ﻖﻓﻮﻣﺎﻧ ﯽﭙﮐ"
 msgid "Enable failed"
 msgstr "ﺩﻮﺑ ﻖﻓﻮﻣﺎﻧ ﯼﺯﺎﺳ‌ﻝﺎﻌﻓ"
 
-msgid "Find your newest installed Blender version and list its user-installed add-ons and extensions"
-msgstr "ﺪﻨﮐ‌ﯽﻣ ﺖﺳﺮﻬﻓ ﺍﺭ ﺮﺑﺭﺎﮐ ﻂﺳﻮﺗ ﻩﺪﺷ‌ﺐﺼﻧ ﯼﺎﻫ‌ﻦﺸﻨﺘﺴﮐﺍ ﻭ ﺎﻫ‌ﻪﻧﻭﺰﻓﺍ ﻭ ﺪﻨﮐ‌ﯽﻣ ﺍﺪﯿﭘ ﺍﺭ Blender ﻩﺪﺷ‌ﺐﺼﻧ ﻪﺨﺴﻧ ﻦﯾﺮﺗﺪﯾﺪﺟ"
+msgid "List the user-installed add-ons and extensions of every Blender version on this computer"
+msgstr ""
 
 msgid "Plugin import state unavailable"
 msgstr "ﺖﺴﯿﻧ ﺱﺮﺘﺳﺩ ﺭﺩ ﻪﻧﻭﺰﻓﺍ ﻥﺩﺮﮐ ﺩﺭﺍﻭ ﺖﯿﻌﺿﻭ"
@@ -19842,47 +19908,32 @@ msgstr "ﺎﻫ‌ﻪﻧﻭﺰﻓﺍ ﺏﺎﺨﺘﻧﺍ"
 msgid "Tick or untick every plugin in the list"
 msgstr "ﺩﺭﺍﺩ‌ﯽﻣﺮﺑ ﺎﯾ ﺪﻧﺯ‌ﯽﻣ ﮏﯿﺗ ﺍﺭ ﺖﺳﺮﻬﻓ ﯼﺎﻫ‌ﻪﻧﻭﺰﻓﺍ ﻪﻤﻫ"
 
-msgid "Import Plugins into Mixar"
-msgstr "Mixar ﻪﺑ ﺎﻫ‌ﻪﻧﻭﺰﻓﺍ ﻥﺩﺮﮐ ﺩﺭﺍﻭ"
+msgid "Bring the ticked settings from the Blender versions on this computer into Mixar"
+msgstr ""
 
-msgid "Copy every listed plugin into Mixar and enable the ticked ones"
-msgstr "ﺪﻨﮐ‌ﯽﻣ ﻝﺎﻌﻓ ﺍﺭ ﻩﺩﺭﻮﺧ‌ﮏﯿﺗ ﺩﺭﺍﻮﻣ ﻭ ﺪﻨﮐ‌ﯽﻣ ﯽﭙﮐ Mixar ﺭﺩ ﺍﺭ ﻩﺪﺷ‌ﺖﺳﺮﻬﻓ ﻪﻧﻭﺰﻓﺍ ﺮﻫ"
+msgid "Bring the ticked settings from your earlier Blender versions into Mixar in the background, and continue"
+msgstr ""
 
-msgid "Nothing scanned — run Scan first"
-msgstr "ﺪﯿﻨﮐ ﺍﺮﺟﺍ ﺍﺭ ﻮﺠﺘﺴﺟ ﺍﺪﺘﺑﺍ — ﺖﺳﺍ ﻩﺪﺸﻧ ﻮﺠﺘﺴﺟ ﯼﺰﯿﭼ"
-
-msgid "No plugins found at the scanned location"
-msgstr "ﺪﺸﻧ ﺍﺪﯿﭘ ﯼﺍ‌ﻪﻧﻭﺰﻓﺍ ﻩﺪﺷﻮﺠﺘﺴﺟ ﻞﺤﻣ ﺭﺩ"
-
-msgid "Imported {imported}, already present {already_present}, failed {failed} · enabled {enabled}"
-msgstr "{enabled} ﻩﺪﺷ‌ﻝﺎﻌﻓ · {failed} ﻖﻓﻮﻣﺎﻧ ،{already_present} ﺩﻮﺟﻮﻣ ﻞﺒﻗ ﺯﺍ ،{imported} ﻩﺪﺷﺩﺭﺍﻭ"
-
-msgid "Imported {imported}, already present {already_present}, failed {failed} · enabled {enabled}, {enable_failed} couldn't enable"
-msgstr "ﺪﺸﻧ ﻝﺎﻌﻓ {enabled}، {enable_failed} ﻩﺪﺷ‌ﻝﺎﻌﻓ · {failed} ﻖﻓﻮﻣﺎﻧ ،{already_present} ﺩﻮﺟﻮﻣ ﻞﺒﻗ ﺯﺍ ،{imported} ﻩﺪﺷﺩﺭﺍﻭ"
-
-msgid "Imported: {count}"
-msgstr "{count} :ﻩﺪﺷﺩﺭﺍﻭ"
-
-msgid "Already in Mixar: {count}"
-msgstr "Mixar: {count} ﺭﺩ ﻞﺒﻗ ﺯﺍ"
-
-msgid "Enabled: {count}"
-msgstr "{count} :ﻩﺪﺷ ﻝﺎﻌﻓ"
-
-msgid "Failed to copy: {count}"
-msgstr "{count} :ﺩﻮﺑ ﻖﻓﻮﻣﺎﻧ ﯽﭙﮐ"
-
-msgid "Couldn't enable: {count}"
-msgstr "{count} :ﺪﺸﻧ ﻦﮑﻤﻣ ﯼﺯﺎﺳ‌ﻝﺎﻌﻓ"
-
-msgid "Import from Blender"
-msgstr "Blender ﺯﺍ ﻥﺩﺮﮐ ﺩﺭﺍﻭ"
-
-msgid "{count} found"
-msgstr "{count} ﺪﺷ ﺍﺪﯿﭘ"
+msgid "Previous Blender Settings"
+msgstr ""
 
 msgid "Enable this plugin in Mixar after importing it"
 msgstr "ﺪﻨﮐ‌ﯽﻣ ﻝﺎﻌﻓ Mixar ﺭﺩ ﻥﺩﺮﮐ ﺩﺭﺍﻭ ﺯﺍ ﺲﭘ ﺍﺭ ﻪﻧﻭﺰﻓﺍ ﻦﯾﺍ"
+
+msgid "Import add-ons and extensions from every Blender version"
+msgstr ""
+
+msgid "Import your base keymap, its options and every shortcut you changed"
+msgstr ""
+
+msgid "Replace the interface colors with those of your Blender theme. Apply Mixar Forest under Themes brings the Mixar colors back"
+msgstr ""
+
+msgid "From"
+msgstr ""
+
+msgid "The Blender version keymaps and theme are taken from"
+msgstr ""
 
 msgid "Blender Version"
 msgstr "Blender ﻪﺨﺴﻧ"
@@ -19890,11 +19941,17 @@ msgstr "Blender ﻪﺨﺴﻧ"
 msgid "Source Path"
 msgstr "ﻊﺒﻨﻣ ﺮﯿﺴﻣ"
 
-msgid "Show Blender Plugin Import"
-msgstr "Blender ﻪﻧﻭﺰﻓﺍ ﻥﺩﺮﮐ ﺩﺭﺍﻭ ﺶﯾﺎﻤﻧ"
+msgid "Show Previous Blender Settings"
+msgstr ""
 
-msgid "Expand the Blender plugin import section"
-msgstr "ﺪﻫﺩ‌ﯽﻣ ﺵﺮﺘﺴﮔ ﺍﺭ Blender ﻪﻧﻭﺰﻓﺍ ﻥﺩﺮﮐ ﺩﺭﺍﻭ ﺶﺨﺑ"
+msgid "Expand the section that imports previous Blender settings"
+msgstr ""
+
+msgid "Choose Add-ons"
+msgstr ""
+
+msgid "Pick which add-ons are enabled instead of taking all of them"
+msgstr ""
 
 msgid "Refer a Friend"
 msgstr ""

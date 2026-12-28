@@ -173,6 +173,9 @@ msgstr "スペースバーアクション"
 msgid "Save New Preferences"
 msgstr "新規プリファレンスを保存"
 
+msgid "Continue Without Importing"
+msgstr ""
+
 msgid "Continue"
 msgstr "継続"
 
@@ -19789,14 +19792,80 @@ msgstr ""
 msgid "enable failed (may be incompatible with Blender 5.0)"
 msgstr "有効化に失敗しました（Blender 5.0 と互換性がない可能性があります）"
 
-msgid "Bring add-ons and extensions from your existing Blender install into Mixar."
-msgstr "既存の Blender にインストールされているアドオンとエクステンションを Mixar に取り込みます。"
+msgid "Blender settings import"
+msgstr ""
+
+msgid "Add-ons: {imported} imported, {already} already in Mixar, {enabled} enabled"
+msgstr ""
+
+msgid "Add-ons that did not work: {count}"
+msgstr ""
+
+msgid "Keymaps: nothing was customized in Blender {version}"
+msgstr ""
+
+msgid "Keymaps: {count} changes imported from Blender {version}"
+msgstr ""
+
+msgid "Shortcuts with no match in Mixar: {count}"
+msgstr ""
+
+msgid "Theme: colors that still exist imported from Blender {version}"
+msgstr ""
+
+msgid "Theme: imported from Blender {version}"
+msgstr ""
+
+msgid "Add-ons"
+msgstr ""
+
+msgid "Keymaps"
+msgstr ""
+
+msgid "Another import is still running"
+msgstr ""
+
+msgid "Choose what to import first"
+msgstr ""
+
+msgid "No Blender installation found to import from"
+msgstr ""
+
+msgid "No add-ons found in any Blender version"
+msgstr ""
+
+msgid "No saved Blender preferences found"
+msgstr ""
+
+msgid "The old preferences could not be read"
+msgstr ""
+
+msgid "No longer in the Blender folder"
+msgstr ""
+
+msgid "Bring your setup from Blender {versions}"
+msgstr ""
+
+msgid "Add-ons ({count})"
+msgstr ""
+
+msgid "Take keymaps and theme from:"
+msgstr ""
+
+msgid "Import and Continue"
+msgstr ""
+
+msgid "Bring your setup from the Blender versions on this computer into Mixar."
+msgstr ""
+
+msgid "Importing..."
+msgstr ""
+
+msgid "Import Previous Blender Settings"
+msgstr ""
 
 msgid "Scan for Blender Plugins"
 msgstr "Blender プラグインをスキャン"
-
-msgid "Scan to list your installed Blender plugins."
-msgstr "スキャンしてインストール済みの Blender プラグインを一覧表示します。"
 
 msgid "No user plugins found in Blender {version}."
 msgstr "Blender {version} にユーザープラグインが見つかりません。"
@@ -19813,9 +19882,6 @@ msgstr "インポート後に有効化:"
 msgid "All listed plugins are copied in; ticked ones are enabled."
 msgstr "一覧のプラグインはすべてコピーされ、チェックしたものが有効になります。"
 
-msgid "Import into Mixar"
-msgstr "Mixar にインポート"
-
 msgid "Imported"
 msgstr "インポート済み"
 
@@ -19828,8 +19894,8 @@ msgstr "コピー失敗"
 msgid "Enable failed"
 msgstr "有効化失敗"
 
-msgid "Find your newest installed Blender version and list its user-installed add-ons and extensions"
-msgstr "インストール済みの最新の Blender バージョンを検出し、ユーザーがインストールしたアドオンとエクステンションを一覧表示します"
+msgid "List the user-installed add-ons and extensions of every Blender version on this computer"
+msgstr ""
 
 msgid "Plugin import state unavailable"
 msgstr "プラグインのインポート状態を利用できません"
@@ -19846,47 +19912,32 @@ msgstr "プラグインを選択"
 msgid "Tick or untick every plugin in the list"
 msgstr "リスト内のすべてのプラグインのチェックを一括で切り替えます"
 
-msgid "Import Plugins into Mixar"
-msgstr "プラグインを Mixar にインポート"
+msgid "Bring the ticked settings from the Blender versions on this computer into Mixar"
+msgstr ""
 
-msgid "Copy every listed plugin into Mixar and enable the ticked ones"
-msgstr "一覧のすべてのプラグインを Mixar にコピーし、チェックしたものを有効化します"
+msgid "Bring the ticked settings from your earlier Blender versions into Mixar in the background, and continue"
+msgstr ""
 
-msgid "Nothing scanned — run Scan first"
-msgstr "スキャンされていません — 先にスキャンを実行してください"
-
-msgid "No plugins found at the scanned location"
-msgstr "スキャンした場所にプラグインが見つかりません"
-
-msgid "Imported {imported}, already present {already_present}, failed {failed} · enabled {enabled}"
-msgstr "インポート {imported}、既存 {already_present}、失敗 {failed} · 有効化 {enabled}"
-
-msgid "Imported {imported}, already present {already_present}, failed {failed} · enabled {enabled}, {enable_failed} couldn't enable"
-msgstr "インポート {imported}、既存 {already_present}、失敗 {failed} · 有効化 {enabled}、有効化不可 {enable_failed}"
-
-msgid "Imported: {count}"
-msgstr "インポート済み: {count}"
-
-msgid "Already in Mixar: {count}"
-msgstr "Mixar に既存: {count}"
-
-msgid "Enabled: {count}"
-msgstr "有効化済み: {count}"
-
-msgid "Failed to copy: {count}"
-msgstr "コピー失敗: {count}"
-
-msgid "Couldn't enable: {count}"
-msgstr "有効化不可: {count}"
-
-msgid "Import from Blender"
-msgstr "Blender からインポート"
-
-msgid "{count} found"
-msgstr "{count} 件検出"
+msgid "Previous Blender Settings"
+msgstr ""
 
 msgid "Enable this plugin in Mixar after importing it"
 msgstr "インポート後、このプラグインを Mixar で有効化します"
+
+msgid "Import add-ons and extensions from every Blender version"
+msgstr ""
+
+msgid "Import your base keymap, its options and every shortcut you changed"
+msgstr ""
+
+msgid "Replace the interface colors with those of your Blender theme. Apply Mixar Forest under Themes brings the Mixar colors back"
+msgstr ""
+
+msgid "From"
+msgstr ""
+
+msgid "The Blender version keymaps and theme are taken from"
+msgstr ""
 
 msgid "Blender Version"
 msgstr "Blenderバージョン"
@@ -19894,11 +19945,17 @@ msgstr "Blenderバージョン"
 msgid "Source Path"
 msgstr "ソースパス"
 
-msgid "Show Blender Plugin Import"
-msgstr "Blender プラグインのインポートを表示"
+msgid "Show Previous Blender Settings"
+msgstr ""
 
-msgid "Expand the Blender plugin import section"
-msgstr "Blender プラグインのインポートセクションを展開します"
+msgid "Expand the section that imports previous Blender settings"
+msgstr ""
+
+msgid "Choose Add-ons"
+msgstr ""
+
+msgid "Pick which add-ons are enabled instead of taking all of them"
+msgstr ""
 
 msgid "Refer a Friend"
 msgstr ""

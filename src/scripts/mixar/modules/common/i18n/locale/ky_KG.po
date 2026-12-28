@@ -173,6 +173,9 @@ msgstr "Боштук баскычынын аракети"
 msgid "Save New Preferences"
 msgstr ""
 
+msgid "Continue Without Importing"
+msgstr ""
+
 msgid "Continue"
 msgstr "Улантуу"
 
@@ -19785,14 +19788,80 @@ msgstr "Mixar кеңейтмелеринин каталогу түзүлгөн �
 msgid "enable failed (may be incompatible with Blender 5.0)"
 msgstr "Иштетүү ишке ашпады (Blender 5.0 менен шайкеш эмес болушу мүмкүн)"
 
-msgid "Bring add-ons and extensions from your existing Blender install into Mixar."
-msgstr "Учурдагы Blender орнотууңуздан кошумчаларды жана кеңейтмелерди Mixarга алып келет."
+msgid "Blender settings import"
+msgstr ""
+
+msgid "Add-ons: {imported} imported, {already} already in Mixar, {enabled} enabled"
+msgstr ""
+
+msgid "Add-ons that did not work: {count}"
+msgstr ""
+
+msgid "Keymaps: nothing was customized in Blender {version}"
+msgstr ""
+
+msgid "Keymaps: {count} changes imported from Blender {version}"
+msgstr ""
+
+msgid "Shortcuts with no match in Mixar: {count}"
+msgstr ""
+
+msgid "Theme: colors that still exist imported from Blender {version}"
+msgstr ""
+
+msgid "Theme: imported from Blender {version}"
+msgstr ""
+
+msgid "Add-ons"
+msgstr ""
+
+msgid "Keymaps"
+msgstr ""
+
+msgid "Another import is still running"
+msgstr ""
+
+msgid "Choose what to import first"
+msgstr ""
+
+msgid "No Blender installation found to import from"
+msgstr ""
+
+msgid "No add-ons found in any Blender version"
+msgstr ""
+
+msgid "No saved Blender preferences found"
+msgstr ""
+
+msgid "The old preferences could not be read"
+msgstr ""
+
+msgid "No longer in the Blender folder"
+msgstr ""
+
+msgid "Bring your setup from Blender {versions}"
+msgstr ""
+
+msgid "Add-ons ({count})"
+msgstr ""
+
+msgid "Take keymaps and theme from:"
+msgstr ""
+
+msgid "Import and Continue"
+msgstr ""
+
+msgid "Bring your setup from the Blender versions on this computer into Mixar."
+msgstr ""
+
+msgid "Importing..."
+msgstr ""
+
+msgid "Import Previous Blender Settings"
+msgstr ""
 
 msgid "Scan for Blender Plugins"
 msgstr "Blender плагиндерин сканерлөө"
-
-msgid "Scan to list your installed Blender plugins."
-msgstr "Орнотулган Blender плагиндериңиздин тизмесин алуу үчүн сканерлейт."
 
 msgid "No user plugins found in Blender {version}."
 msgstr "Blender {version} ичинде колдонуучу плагиндери табылган жок."
@@ -19809,9 +19878,6 @@ msgstr "Импорттон кийин иштетүү:"
 msgid "All listed plugins are copied in; ticked ones are enabled."
 msgstr "Тизмедеги бардык плагиндер көчүрүлөт; белгиленгендери иштетилет."
 
-msgid "Import into Mixar"
-msgstr "Mixarга импорттоо"
-
 msgid "Imported"
 msgstr "Импорттолду"
 
@@ -19824,8 +19890,8 @@ msgstr "Көчүрүү ишке ашпады"
 msgid "Enable failed"
 msgstr "Иштетүү ишке ашпады"
 
-msgid "Find your newest installed Blender version and list its user-installed add-ons and extensions"
-msgstr "Эң жаңы орнотулган Blender версияңызды таап, анын колдонуучу орноткон кошумчаларын жана кеңейтмелерин тизмелейт"
+msgid "List the user-installed add-ons and extensions of every Blender version on this computer"
+msgstr ""
 
 msgid "Plugin import state unavailable"
 msgstr "Плагин импортунун абалы жеткиликсиз"
@@ -19842,47 +19908,32 @@ msgstr "Плагиндерди тандоо"
 msgid "Tick or untick every plugin in the list"
 msgstr "Тизмедеги ар бир плагинди белгилейт же белгисин алат"
 
-msgid "Import Plugins into Mixar"
-msgstr "Плагиндерди Mixarга импорттоо"
+msgid "Bring the ticked settings from the Blender versions on this computer into Mixar"
+msgstr ""
 
-msgid "Copy every listed plugin into Mixar and enable the ticked ones"
-msgstr "Тизмедеги ар бир плагинди Mixarга көчүрүп, белгиленгендерин иштетет"
+msgid "Bring the ticked settings from your earlier Blender versions into Mixar in the background, and continue"
+msgstr ""
 
-msgid "Nothing scanned — run Scan first"
-msgstr "Эч нерсе сканерленген жок — адегенде Сканерлөө жүргүзүңүз"
-
-msgid "No plugins found at the scanned location"
-msgstr "Сканерленген жерден плагин табылган жок"
-
-msgid "Imported {imported}, already present {already_present}, failed {failed} · enabled {enabled}"
-msgstr "Импорттолду: {imported}, мурунтан бар: {already_present}, ишке ашпады: {failed} · иштетилди: {enabled}"
-
-msgid "Imported {imported}, already present {already_present}, failed {failed} · enabled {enabled}, {enable_failed} couldn't enable"
-msgstr "Импорттолду: {imported}, мурунтан бар: {already_present}, ишке ашпады: {failed} · иштетилди: {enabled}, {enable_failed} иштетилбей калды"
-
-msgid "Imported: {count}"
-msgstr "Импорттолду: {count}"
-
-msgid "Already in Mixar: {count}"
-msgstr "Mixarда мурунтан бар: {count}"
-
-msgid "Enabled: {count}"
-msgstr "Иштетилди: {count}"
-
-msgid "Failed to copy: {count}"
-msgstr "Көчүрүү ишке ашпады: {count}"
-
-msgid "Couldn't enable: {count}"
-msgstr "Иштетилбей калды: {count}"
-
-msgid "Import from Blender"
-msgstr "Blenderден импорттоо"
-
-msgid "{count} found"
-msgstr "{count} табылды"
+msgid "Previous Blender Settings"
+msgstr ""
 
 msgid "Enable this plugin in Mixar after importing it"
 msgstr "Импорттогондон кийин бул плагинди Mixarда иштетет"
+
+msgid "Import add-ons and extensions from every Blender version"
+msgstr ""
+
+msgid "Import your base keymap, its options and every shortcut you changed"
+msgstr ""
+
+msgid "Replace the interface colors with those of your Blender theme. Apply Mixar Forest under Themes brings the Mixar colors back"
+msgstr ""
+
+msgid "From"
+msgstr ""
+
+msgid "The Blender version keymaps and theme are taken from"
+msgstr ""
 
 msgid "Blender Version"
 msgstr "Blender версиясы"
@@ -19890,11 +19941,17 @@ msgstr "Blender версиясы"
 msgid "Source Path"
 msgstr "Булак жолу"
 
-msgid "Show Blender Plugin Import"
-msgstr "Blender плагиндерин импорттоону көрсөтүү"
+msgid "Show Previous Blender Settings"
+msgstr ""
 
-msgid "Expand the Blender plugin import section"
-msgstr "Blender плагиндерин импорттоо бөлүмүн кеңейтет"
+msgid "Expand the section that imports previous Blender settings"
+msgstr ""
+
+msgid "Choose Add-ons"
+msgstr ""
+
+msgid "Pick which add-ons are enabled instead of taking all of them"
+msgstr ""
 
 msgid "Refer a Friend"
 msgstr ""

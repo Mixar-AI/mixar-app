@@ -199,3 +199,11 @@ path = "src/scripts/mixar/modules/space_mixie_chat/assets/engines/unreal.png"
 precedence = "override"
 SPDX-FileCopyrightText = "Epic Games, Inc."
 SPDX-License-Identifier = "LicenseRef-Epic-Unreal-Logo"
+
+# Preferences saved by Blender 3.0.1 with made-up settings, for the
+# previous-settings import tests.
+[[annotations]]
+path = "tests/plugin_import/userpref_blender_3_0.blend.xz"
+precedence = "override"
+SPDX-FileCopyrightText = "2026 Adeveda Enterprises Private Limited"
+SPDX-License-Identifier = "GPL-3.0-or-later"

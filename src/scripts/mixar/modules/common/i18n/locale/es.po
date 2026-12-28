@@ -173,6 +173,9 @@ msgstr "Tecla Espacio"
 msgid "Save New Preferences"
 msgstr "Guardar nuevas preferencias"
 
+msgid "Continue Without Importing"
+msgstr ""
+
 msgid "Continue"
 msgstr "Continua"
 
@@ -19785,14 +19788,80 @@ msgstr ""
 msgid "enable failed (may be incompatible with Blender 5.0)"
 msgstr "no se pudo habilitar (puede ser incompatible con Blender 5.0)"
 
-msgid "Bring add-ons and extensions from your existing Blender install into Mixar."
-msgstr "Traiga a Mixar los complementos y extensiones de su instalación existente de Blender."
+msgid "Blender settings import"
+msgstr ""
+
+msgid "Add-ons: {imported} imported, {already} already in Mixar, {enabled} enabled"
+msgstr ""
+
+msgid "Add-ons that did not work: {count}"
+msgstr ""
+
+msgid "Keymaps: nothing was customized in Blender {version}"
+msgstr ""
+
+msgid "Keymaps: {count} changes imported from Blender {version}"
+msgstr ""
+
+msgid "Shortcuts with no match in Mixar: {count}"
+msgstr ""
+
+msgid "Theme: colors that still exist imported from Blender {version}"
+msgstr ""
+
+msgid "Theme: imported from Blender {version}"
+msgstr ""
+
+msgid "Add-ons"
+msgstr ""
+
+msgid "Keymaps"
+msgstr ""
+
+msgid "Another import is still running"
+msgstr ""
+
+msgid "Choose what to import first"
+msgstr ""
+
+msgid "No Blender installation found to import from"
+msgstr ""
+
+msgid "No add-ons found in any Blender version"
+msgstr ""
+
+msgid "No saved Blender preferences found"
+msgstr ""
+
+msgid "The old preferences could not be read"
+msgstr ""
+
+msgid "No longer in the Blender folder"
+msgstr ""
+
+msgid "Bring your setup from Blender {versions}"
+msgstr ""
+
+msgid "Add-ons ({count})"
+msgstr ""
+
+msgid "Take keymaps and theme from:"
+msgstr ""
+
+msgid "Import and Continue"
+msgstr ""
+
+msgid "Bring your setup from the Blender versions on this computer into Mixar."
+msgstr ""
+
+msgid "Importing..."
+msgstr ""
+
+msgid "Import Previous Blender Settings"
+msgstr ""
 
 msgid "Scan for Blender Plugins"
 msgstr "Buscar plugins de Blender"
-
-msgid "Scan to list your installed Blender plugins."
-msgstr "Busque para ver la lista de sus plugins de Blender instalados."
 
 msgid "No user plugins found in Blender {version}."
 msgstr "No se encontraron plugins de usuario en Blender {version}."
@@ -19809,9 +19878,6 @@ msgstr "Habilitar tras importar:"
 msgid "All listed plugins are copied in; ticked ones are enabled."
 msgstr "Se copian todos los plugins de la lista; los marcados se habilitan."
 
-msgid "Import into Mixar"
-msgstr "Importar a Mixar"
-
 msgid "Imported"
 msgstr "Importado"
 
@@ -19824,8 +19890,8 @@ msgstr "Error al copiar"
 msgid "Enable failed"
 msgstr "Error al habilitar"
 
-msgid "Find your newest installed Blender version and list its user-installed add-ons and extensions"
-msgstr "Busca la versión más reciente de Blender instalada y lista los complementos y extensiones instalados por el usuario"
+msgid "List the user-installed add-ons and extensions of every Blender version on this computer"
+msgstr ""
 
 msgid "Plugin import state unavailable"
 msgstr "El estado de importación de plugins no está disponible"
@@ -19842,47 +19908,32 @@ msgstr "Seleccionar plugins"
 msgid "Tick or untick every plugin in the list"
 msgstr "Marca o desmarca todos los plugins de la lista"
 
-msgid "Import Plugins into Mixar"
-msgstr "Importar plugins a Mixar"
+msgid "Bring the ticked settings from the Blender versions on this computer into Mixar"
+msgstr ""
 
-msgid "Copy every listed plugin into Mixar and enable the ticked ones"
-msgstr "Copia todos los plugins de la lista a Mixar y habilita los marcados"
+msgid "Bring the ticked settings from your earlier Blender versions into Mixar in the background, and continue"
+msgstr ""
 
-msgid "Nothing scanned — run Scan first"
-msgstr "No se ha buscado nada; ejecute primero la búsqueda"
-
-msgid "No plugins found at the scanned location"
-msgstr "No se encontraron plugins en la ubicación analizada"
-
-msgid "Imported {imported}, already present {already_present}, failed {failed} · enabled {enabled}"
-msgstr "Importados {imported}, ya presentes {already_present}, con errores {failed} · habilitados {enabled}"
-
-msgid "Imported {imported}, already present {already_present}, failed {failed} · enabled {enabled}, {enable_failed} couldn't enable"
-msgstr "Importados {imported}, ya presentes {already_present}, con errores {failed} · habilitados {enabled}, {enable_failed} no se pudieron habilitar"
-
-msgid "Imported: {count}"
-msgstr "Importados: {count}"
-
-msgid "Already in Mixar: {count}"
-msgstr "Ya en Mixar: {count}"
-
-msgid "Enabled: {count}"
-msgstr "Habilitados: {count}"
-
-msgid "Failed to copy: {count}"
-msgstr "Error al copiar: {count}"
-
-msgid "Couldn't enable: {count}"
-msgstr "No se pudieron habilitar: {count}"
-
-msgid "Import from Blender"
-msgstr "Importar desde Blender"
-
-msgid "{count} found"
-msgstr "{count} encontrados"
+msgid "Previous Blender Settings"
+msgstr ""
 
 msgid "Enable this plugin in Mixar after importing it"
 msgstr "Habilita este plugin en Mixar después de importarlo"
+
+msgid "Import add-ons and extensions from every Blender version"
+msgstr ""
+
+msgid "Import your base keymap, its options and every shortcut you changed"
+msgstr ""
+
+msgid "Replace the interface colors with those of your Blender theme. Apply Mixar Forest under Themes brings the Mixar colors back"
+msgstr ""
+
+msgid "From"
+msgstr ""
+
+msgid "The Blender version keymaps and theme are taken from"
+msgstr ""
 
 msgid "Blender Version"
 msgstr "Versión de Blender"
@@ -19890,11 +19941,17 @@ msgstr "Versión de Blender"
 msgid "Source Path"
 msgstr "Ruta de origen"
 
-msgid "Show Blender Plugin Import"
-msgstr "Mostrar importación de plugins de Blender"
+msgid "Show Previous Blender Settings"
+msgstr ""
 
-msgid "Expand the Blender plugin import section"
-msgstr "Expande la sección de importación de plugins de Blender"
+msgid "Expand the section that imports previous Blender settings"
+msgstr ""
+
+msgid "Choose Add-ons"
+msgstr ""
+
+msgid "Pick which add-ons are enabled instead of taking all of them"
+msgstr ""
 
 msgid "Refer a Friend"
 msgstr ""

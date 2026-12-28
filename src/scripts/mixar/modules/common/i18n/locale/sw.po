@@ -173,6 +173,9 @@ msgstr "Kitendo cha Nafasi"
 msgid "Save New Preferences"
 msgstr ""
 
+msgid "Continue Without Importing"
+msgstr ""
+
 msgid "Continue"
 msgstr "Endelea"
 
@@ -19785,14 +19788,80 @@ msgstr "Haikuweza kuunda folda ya viendelezi ya Mixar — angalia ruhusa za fold
 msgid "enable failed (may be incompatible with Blender 5.0)"
 msgstr "kuwezesha kumeshindwa (huenda hakioani na Blender 5.0)"
 
-msgid "Bring add-ons and extensions from your existing Blender install into Mixar."
-msgstr "Leta viongezi na viendelezi kutoka usakinishaji uliopo wa Blender kwenda Mixar."
+msgid "Blender settings import"
+msgstr ""
+
+msgid "Add-ons: {imported} imported, {already} already in Mixar, {enabled} enabled"
+msgstr ""
+
+msgid "Add-ons that did not work: {count}"
+msgstr ""
+
+msgid "Keymaps: nothing was customized in Blender {version}"
+msgstr ""
+
+msgid "Keymaps: {count} changes imported from Blender {version}"
+msgstr ""
+
+msgid "Shortcuts with no match in Mixar: {count}"
+msgstr ""
+
+msgid "Theme: colors that still exist imported from Blender {version}"
+msgstr ""
+
+msgid "Theme: imported from Blender {version}"
+msgstr ""
+
+msgid "Add-ons"
+msgstr ""
+
+msgid "Keymaps"
+msgstr ""
+
+msgid "Another import is still running"
+msgstr ""
+
+msgid "Choose what to import first"
+msgstr ""
+
+msgid "No Blender installation found to import from"
+msgstr ""
+
+msgid "No add-ons found in any Blender version"
+msgstr ""
+
+msgid "No saved Blender preferences found"
+msgstr ""
+
+msgid "The old preferences could not be read"
+msgstr ""
+
+msgid "No longer in the Blender folder"
+msgstr ""
+
+msgid "Bring your setup from Blender {versions}"
+msgstr ""
+
+msgid "Add-ons ({count})"
+msgstr ""
+
+msgid "Take keymaps and theme from:"
+msgstr ""
+
+msgid "Import and Continue"
+msgstr ""
+
+msgid "Bring your setup from the Blender versions on this computer into Mixar."
+msgstr ""
+
+msgid "Importing..."
+msgstr ""
+
+msgid "Import Previous Blender Settings"
+msgstr ""
 
 msgid "Scan for Blender Plugins"
 msgstr "Changanua programu-jalizi za Blender"
-
-msgid "Scan to list your installed Blender plugins."
-msgstr "Changanua ili kuorodhesha programu-jalizi za Blender zilizosakinishwa."
 
 msgid "No user plugins found in Blender {version}."
 msgstr "Hakuna programu-jalizi za mtumiaji zilizopatikana katika Blender {version}."
@@ -19809,9 +19878,6 @@ msgstr "Wezesha baada ya kuingiza:"
 msgid "All listed plugins are copied in; ticked ones are enabled."
 msgstr "Programu-jalizi zote zilizoainishwa hunakiliwa; zilizowekwa alama huwezeshwa."
 
-msgid "Import into Mixar"
-msgstr "Ingiza katika Mixar"
-
 msgid "Imported"
 msgstr "Imeingizwa"
 
@@ -19824,8 +19890,8 @@ msgstr "Kunakili kumeshindwa"
 msgid "Enable failed"
 msgstr "Kuwezesha kumeshindwa"
 
-msgid "Find your newest installed Blender version and list its user-installed add-ons and extensions"
-msgstr "Hupata toleo jipya zaidi la Blender lililosakinishwa na kuorodhesha viongezi na viendelezi vilivyosakinishwa na mtumiaji"
+msgid "List the user-installed add-ons and extensions of every Blender version on this computer"
+msgstr ""
 
 msgid "Plugin import state unavailable"
 msgstr "Hali ya uingizaji wa programu-jalizi haipatikani"
@@ -19842,47 +19908,32 @@ msgstr "Chagua programu-jalizi"
 msgid "Tick or untick every plugin in the list"
 msgstr "Weka au ondoa alama kwa kila programu-jalizi katika orodha"
 
-msgid "Import Plugins into Mixar"
-msgstr "Ingiza programu-jalizi katika Mixar"
+msgid "Bring the ticked settings from the Blender versions on this computer into Mixar"
+msgstr ""
 
-msgid "Copy every listed plugin into Mixar and enable the ticked ones"
-msgstr "Hunakili kila programu-jalizi iliyoainishwa katika Mixar na kuwezesha zilizowekwa alama"
+msgid "Bring the ticked settings from your earlier Blender versions into Mixar in the background, and continue"
+msgstr ""
 
-msgid "Nothing scanned — run Scan first"
-msgstr "Hakuna kilichochanganuliwa — endesha Changanua kwanza"
-
-msgid "No plugins found at the scanned location"
-msgstr "Hakuna programu-jalizi zilizopatikana mahali palipochanganuliwa"
-
-msgid "Imported {imported}, already present {already_present}, failed {failed} · enabled {enabled}"
-msgstr "Zimeingizwa {imported}, tayari zipo {already_present}, zimeshindwa {failed} · zimewezeshwa {enabled}"
-
-msgid "Imported {imported}, already present {already_present}, failed {failed} · enabled {enabled}, {enable_failed} couldn't enable"
-msgstr "Zimeingizwa {imported}, tayari zipo {already_present}, zimeshindwa {failed} · zimewezeshwa {enabled}, {enable_failed} hazikuweza kuwezeshwa"
-
-msgid "Imported: {count}"
-msgstr "Zimeingizwa: {count}"
-
-msgid "Already in Mixar: {count}"
-msgstr "Tayari katika Mixar: {count}"
-
-msgid "Enabled: {count}"
-msgstr "Zimewezeshwa: {count}"
-
-msgid "Failed to copy: {count}"
-msgstr "Imeshindwa kunakili: {count}"
-
-msgid "Couldn't enable: {count}"
-msgstr "Haikuweza kuwezesha: {count}"
-
-msgid "Import from Blender"
-msgstr "Ingiza kutoka Blender"
-
-msgid "{count} found"
-msgstr "{count} zimepatikana"
+msgid "Previous Blender Settings"
+msgstr ""
 
 msgid "Enable this plugin in Mixar after importing it"
 msgstr "Wezesha programu-jalizi hii katika Mixar baada ya kuingiza"
+
+msgid "Import add-ons and extensions from every Blender version"
+msgstr ""
+
+msgid "Import your base keymap, its options and every shortcut you changed"
+msgstr ""
+
+msgid "Replace the interface colors with those of your Blender theme. Apply Mixar Forest under Themes brings the Mixar colors back"
+msgstr ""
+
+msgid "From"
+msgstr ""
+
+msgid "The Blender version keymaps and theme are taken from"
+msgstr ""
 
 msgid "Blender Version"
 msgstr "Toleo la Blender"
@@ -19890,11 +19941,17 @@ msgstr "Toleo la Blender"
 msgid "Source Path"
 msgstr "Njia ya chanzo"
 
-msgid "Show Blender Plugin Import"
-msgstr "Onyesha uingizaji wa programu-jalizi za Blender"
+msgid "Show Previous Blender Settings"
+msgstr ""
 
-msgid "Expand the Blender plugin import section"
-msgstr "Panua sehemu ya uingizaji wa programu-jalizi za Blender"
+msgid "Expand the section that imports previous Blender settings"
+msgstr ""
+
+msgid "Choose Add-ons"
+msgstr ""
+
+msgid "Pick which add-ons are enabled instead of taking all of them"
+msgstr ""
 
 msgid "Refer a Friend"
 msgstr ""

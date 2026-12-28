@@ -173,6 +173,9 @@ msgstr "스페이스바 액션"
 msgid "Save New Preferences"
 msgstr "새로운 환경설정 저장"
 
+msgid "Continue Without Importing"
+msgstr ""
+
 msgid "Continue"
 msgstr "연속"
 
@@ -19785,14 +19788,80 @@ msgstr ""
 msgid "enable failed (may be incompatible with Blender 5.0)"
 msgstr "활성화 실패 (Blender 5.0과 호환되지 않을 수 있음)"
 
-msgid "Bring add-ons and extensions from your existing Blender install into Mixar."
-msgstr "기존 Blender 설치에서 애드온과 확장 기능을 Mixar로 가져옵니다."
+msgid "Blender settings import"
+msgstr ""
+
+msgid "Add-ons: {imported} imported, {already} already in Mixar, {enabled} enabled"
+msgstr ""
+
+msgid "Add-ons that did not work: {count}"
+msgstr ""
+
+msgid "Keymaps: nothing was customized in Blender {version}"
+msgstr ""
+
+msgid "Keymaps: {count} changes imported from Blender {version}"
+msgstr ""
+
+msgid "Shortcuts with no match in Mixar: {count}"
+msgstr ""
+
+msgid "Theme: colors that still exist imported from Blender {version}"
+msgstr ""
+
+msgid "Theme: imported from Blender {version}"
+msgstr ""
+
+msgid "Add-ons"
+msgstr ""
+
+msgid "Keymaps"
+msgstr ""
+
+msgid "Another import is still running"
+msgstr ""
+
+msgid "Choose what to import first"
+msgstr ""
+
+msgid "No Blender installation found to import from"
+msgstr ""
+
+msgid "No add-ons found in any Blender version"
+msgstr ""
+
+msgid "No saved Blender preferences found"
+msgstr ""
+
+msgid "The old preferences could not be read"
+msgstr ""
+
+msgid "No longer in the Blender folder"
+msgstr ""
+
+msgid "Bring your setup from Blender {versions}"
+msgstr ""
+
+msgid "Add-ons ({count})"
+msgstr ""
+
+msgid "Take keymaps and theme from:"
+msgstr ""
+
+msgid "Import and Continue"
+msgstr ""
+
+msgid "Bring your setup from the Blender versions on this computer into Mixar."
+msgstr ""
+
+msgid "Importing..."
+msgstr ""
+
+msgid "Import Previous Blender Settings"
+msgstr ""
 
 msgid "Scan for Blender Plugins"
 msgstr "Blender 플러그인 검색"
-
-msgid "Scan to list your installed Blender plugins."
-msgstr "검색하면 설치된 Blender 플러그인이 나열됩니다."
 
 msgid "No user plugins found in Blender {version}."
 msgstr "Blender {version}에서 사용자 플러그인을 찾지 못했습니다."
@@ -19809,9 +19878,6 @@ msgstr "가져온 후 활성화:"
 msgid "All listed plugins are copied in; ticked ones are enabled."
 msgstr "나열된 플러그인은 모두 복사되며, 체크한 항목은 활성화됩니다."
 
-msgid "Import into Mixar"
-msgstr "Mixar로 가져오기"
-
 msgid "Imported"
 msgstr "가져옴"
 
@@ -19824,8 +19890,8 @@ msgstr "복사 실패"
 msgid "Enable failed"
 msgstr "활성화 실패"
 
-msgid "Find your newest installed Blender version and list its user-installed add-ons and extensions"
-msgstr "설치된 최신 Blender 버전을 찾아 사용자가 설치한 애드온과 확장 기능을 나열합니다"
+msgid "List the user-installed add-ons and extensions of every Blender version on this computer"
+msgstr ""
 
 msgid "Plugin import state unavailable"
 msgstr "플러그인 가져오기 상태를 사용할 수 없습니다"
@@ -19842,47 +19908,32 @@ msgstr "플러그인 선택"
 msgid "Tick or untick every plugin in the list"
 msgstr "목록의 모든 플러그인을 체크하거나 체크 해제합니다"
 
-msgid "Import Plugins into Mixar"
-msgstr "플러그인을 Mixar로 가져오기"
+msgid "Bring the ticked settings from the Blender versions on this computer into Mixar"
+msgstr ""
 
-msgid "Copy every listed plugin into Mixar and enable the ticked ones"
-msgstr "나열된 모든 플러그인을 Mixar로 복사하고 체크한 항목을 활성화합니다"
+msgid "Bring the ticked settings from your earlier Blender versions into Mixar in the background, and continue"
+msgstr ""
 
-msgid "Nothing scanned — run Scan first"
-msgstr "검색된 항목이 없습니다. 먼저 검색을 실행하세요"
-
-msgid "No plugins found at the scanned location"
-msgstr "검색한 위치에서 플러그인을 찾지 못했습니다"
-
-msgid "Imported {imported}, already present {already_present}, failed {failed} · enabled {enabled}"
-msgstr "가져옴 {imported}, 이미 있음 {already_present}, 실패 {failed} · 활성화 {enabled}"
-
-msgid "Imported {imported}, already present {already_present}, failed {failed} · enabled {enabled}, {enable_failed} couldn't enable"
-msgstr "가져옴 {imported}, 이미 있음 {already_present}, 실패 {failed} · 활성화 {enabled}, 활성화 불가 {enable_failed}"
-
-msgid "Imported: {count}"
-msgstr "가져옴: {count}"
-
-msgid "Already in Mixar: {count}"
-msgstr "이미 Mixar에 있음: {count}"
-
-msgid "Enabled: {count}"
-msgstr "활성화됨: {count}"
-
-msgid "Failed to copy: {count}"
-msgstr "복사 실패: {count}"
-
-msgid "Couldn't enable: {count}"
-msgstr "활성화 불가: {count}"
-
-msgid "Import from Blender"
-msgstr "Blender에서 가져오기"
-
-msgid "{count} found"
-msgstr "{count}개 찾음"
+msgid "Previous Blender Settings"
+msgstr ""
 
 msgid "Enable this plugin in Mixar after importing it"
 msgstr "가져온 후 Mixar에서 이 플러그인을 활성화합니다"
+
+msgid "Import add-ons and extensions from every Blender version"
+msgstr ""
+
+msgid "Import your base keymap, its options and every shortcut you changed"
+msgstr ""
+
+msgid "Replace the interface colors with those of your Blender theme. Apply Mixar Forest under Themes brings the Mixar colors back"
+msgstr ""
+
+msgid "From"
+msgstr ""
+
+msgid "The Blender version keymaps and theme are taken from"
+msgstr ""
 
 msgid "Blender Version"
 msgstr "Blender 버전"
@@ -19890,11 +19941,17 @@ msgstr "Blender 버전"
 msgid "Source Path"
 msgstr "소스 경로"
 
-msgid "Show Blender Plugin Import"
-msgstr "Blender 플러그인 가져오기 표시"
+msgid "Show Previous Blender Settings"
+msgstr ""
 
-msgid "Expand the Blender plugin import section"
-msgstr "Blender 플러그인 가져오기 섹션을 펼칩니다"
+msgid "Expand the section that imports previous Blender settings"
+msgstr ""
+
+msgid "Choose Add-ons"
+msgstr ""
+
+msgid "Pick which add-ons are enabled instead of taking all of them"
+msgstr ""
 
 msgid "Refer a Friend"
 msgstr ""

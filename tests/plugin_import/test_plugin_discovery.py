@@ -48,11 +48,23 @@ def add_addon_single_file(version_dir, name):
     return path
 
 
-def add_extension(version_dir, repo, name):
+def add_extension(version_dir, repo, name, kind="add-on"):
     pkg = version_dir / "extensions" / repo / name
     pkg.mkdir(parents=True, exist_ok=True)
-    (pkg / "blender_manifest.toml").write_text('id = "%s"\n' % name)
+    (pkg / "blender_manifest.toml").write_text(f'id = "{name}"\ntype = "{kind}"\n')
     return pkg
+
+
+def fail_on(monkeypatch, operation, target):
+    """Make one ``Path`` method raise ``OSError`` for one path only."""
+    original = getattr(Path, operation)
+
+    def fail_for_target(path, *args, **kwargs):
+        if path == target:
+            raise OSError("source unavailable")
+        return original(path, *args, **kwargs)
+
+    monkeypatch.setattr(Path, operation, fail_for_target)
 
 
 # ---------------------------------------------------------------------------
@@ -153,6 +165,30 @@ class TestListExtensions:
         (v / "extensions" / "user_default" / "nomanifest").mkdir(parents=True)
         assert list_extensions(v) == []
 
+    def test_xml_theme_is_not_an_importable_addon(self, tmp_path):
+        v = make_version(tmp_path, "5.1")
+        theme = add_extension(v, "blender_org", "forest", kind="theme")
+        (theme / "forest.xml").write_text("<bpy><Theme/></bpy>")
+        assert not source_select.has_importable_plugins(bases=[tmp_path])
+
+        # A newer theme must not win deduplication over a real add-on.
+        add_addon_package(make_version(tmp_path, "3.6"), "forest")
+        [plugin] = source_select.scan_sources(bases=[tmp_path]).plugins
+        assert (plugin.name, plugin.source_version, plugin.kind) == ("forest", "3.6", "addon")
+
+    @pytest.mark.parametrize("data", [
+        b'id = "unknown"\n',
+        b'type = "add-on"\ninvalid = [',
+        b'\xff',
+        b'[metadata]\ntype = "add-on"',
+    ])
+    def test_bad_manifest_does_not_hide_valid_neighbors(self, tmp_path, data):
+        v = make_version(tmp_path, "5.1")
+        bad = add_extension(v, "user_default", "broken")
+        (bad / "blender_manifest.toml").write_bytes(data)
+        add_extension(v, "user_default", "good")
+        assert [p.name for p in list_extensions(v)] == ["good"]
+
     def test_skips_repo_cache_dirs(self, tmp_path):
         v = make_version(tmp_path, "5.0")
         add_extension(v, "user_default", ".blender_ext")
@@ -176,46 +212,87 @@ class TestListUserPlugins:
 
 
 # ---------------------------------------------------------------------------
-# source_select — the empty-newest-version regression
+# source_select — every installed version, merged
 # ---------------------------------------------------------------------------
 
 
-class TestSelectSource:
-    def test_skips_newer_empty_version_for_populated_older_one(self, tmp_path):
-        """The regression: Blender makes 5.1's config dir on first launch,
-        leaving it empty while every plugin still lives under 5.0."""
+def rows(scan):
+    return [(p.source_version, p.name) for p in scan.plugins]
+
+
+class TestScanSources:
+    def test_every_version_is_listed_newest_first(self, tmp_path):
+        """The regression: one plugin under the newest version used to hide
+        everything an artist still had under 3.6 and 3.4."""
+        add_extension(make_version(tmp_path, "5.3"), "user_default", "new_one")
+        add_extension(make_version(tmp_path, "4.2"), "blender_org", "mid_one")
+        add_addon_package(make_version(tmp_path, "3.6"), "old_one")
+        loose = add_addon_single_file(make_version(tmp_path, "3.4"), "oldest_one")
+
+        scan = source_select.scan_sources(bases=[tmp_path])
+
+        assert rows(scan) == [("5.3", "new_one"), ("4.2", "mid_one"),
+                              ("3.6", "old_one"), ("3.4", "oldest_one")]
+        assert scan.plugin_versions == ["5.3", "4.2", "3.6", "3.4"]
+        assert (scan.plugins[-1].path, scan.plugins[-1].is_dir) == (loose, False)
+
+    def test_newest_copy_of_a_plugin_wins(self, tmp_path):
+        newer = add_addon_package(make_version(tmp_path, "4.10"), "shared")
+        add_addon_package(make_version(tmp_path, "4.2"), "shared")
+
+        scan = source_select.scan_sources(bases=[tmp_path])
+        assert [(p.source_version, p.path) for p in scan.plugins] == [("4.10", newer)]
+
+    def test_names_differing_only_in_case_are_one_plugin(self, tmp_path):
+        """They would land in the same folder on Windows and macOS."""
+        add_addon_package(make_version(tmp_path, "4.2"), "HardOps")
+        add_addon_package(make_version(tmp_path, "3.6"), "hardops")
+        assert rows(source_select.scan_sources(bases=[tmp_path])) == [("4.2", "HardOps")]
+
+    def test_an_extension_replaces_its_older_legacy_addon(self, tmp_path):
+        add_extension(make_version(tmp_path, "4.2"), "blender_org", "looptools")
+        add_addon_package(make_version(tmp_path, "3.6"), "looptools")
+        [plugin] = source_select.scan_sources(bases=[tmp_path]).plugins
+        assert (plugin.source_version, plugin.kind) == ("4.2", "extension")
+
+    def test_an_empty_newer_version_hides_nothing(self, tmp_path):
+        """Blender makes 5.1's config dir on first launch, leaving it empty
+        while every plugin still lives under 5.0."""
         make_version(tmp_path, "5.1")
-        older = make_version(tmp_path, "5.0")
-        add_extension(older, "user_default", "blenderkit")
+        add_extension(make_version(tmp_path, "5.0"), "user_default", "blenderkit")
 
-        choice = source_select.select_source(bases=[tmp_path])
-
-        assert choice is not None
-        assert choice.version == "5.0"
-        assert choice.has_plugins
-        assert [p.name for p in choice.plugins] == ["blenderkit"]
+        scan = source_select.scan_sources(bases=[tmp_path])
+        assert rows(scan) == [("5.0", "blenderkit")]
+        assert scan.versions == ["5.1", "5.0"]
+        assert scan.plugin_versions == ["5.0"]
 
     @pytest.mark.parametrize("operation", ["iterdir", "is_dir", "is_file"])
     def test_scan_continues_after_addon_io_error(self, tmp_path, monkeypatch, operation):
         newer = make_version(tmp_path, "5.1")
         package = add_addon_package(newer, "broken")
         add_addon_single_file(newer, "readable")
-        older = make_version(tmp_path, "5.0")
-        add_addon_package(older, "fallback")
+        add_addon_package(make_version(tmp_path, "5.0"), "older")
 
-        target = {"iterdir": package.parent, "is_dir": package,
-                  "is_file": package / "__init__.py"}[operation]
-        original = getattr(Path, operation)
+        fail_on(monkeypatch, operation, {"iterdir": package.parent, "is_dir": package,
+                                         "is_file": package / "__init__.py"}[operation])
+        scan = source_select.scan_sources(bases=[tmp_path])
+        readable = [] if operation == "iterdir" else [("5.1", "readable")]
+        assert rows(scan) == [*readable, ("5.0", "older")]
 
-        def fail_for_target(path):
-            if path == target:
-                raise OSError("source unavailable")
-            return original(path)
-
-        monkeypatch.setattr(Path, operation, fail_for_target)
-        choice = source_select.select_source(bases=[tmp_path])
-        expected = (older, ["fallback"]) if operation == "iterdir" else (newer, ["readable"])
-        assert (choice.path, [p.name for p in choice.plugins]) == expected
+    @pytest.mark.parametrize("operation, target", [
+        ("is_dir", "5.1"),
+        ("iterdir", "5.1/extensions"),
+        ("iterdir", "5.1/extensions/user_default"),
+        ("is_file", "5.1/extensions/user_default/broken/blender_manifest.toml"),
+        ("open", "5.1/extensions/user_default/broken/blender_manifest.toml"),
+    ])
+    def test_an_unreadable_version_does_not_hide_the_others(
+        self, tmp_path, monkeypatch, operation, target
+    ):
+        add_extension(make_version(tmp_path, "5.1"), "user_default", "broken")
+        add_addon_package(make_version(tmp_path, "3.6"), "older")
+        fail_on(monkeypatch, operation, tmp_path / target)
+        assert rows(source_select.scan_sources(bases=[tmp_path])) == [("3.6", "older")]
 
     def test_loose_addon_removed_after_listing(self, tmp_path, monkeypatch):
         version = make_version(tmp_path, "5.1")
@@ -230,31 +307,22 @@ class TestSelectSource:
             return entries
 
         monkeypatch.setattr(Path, "iterdir", list_then_remove)
-        choice = source_select.select_source(bases=[tmp_path])
-        assert [plugin.name for plugin in choice.plugins] == ["readable"]
-
-    def test_newest_wins_when_both_have_plugins(self, tmp_path):
-        newer = make_version(tmp_path, "5.1")
-        older = make_version(tmp_path, "5.0")
-        add_extension(newer, "user_default", "new_one")
-        add_extension(older, "user_default", "old_one")
-
-        choice = source_select.select_source(bases=[tmp_path])
-        assert choice.version == "5.1"
+        assert rows(source_select.scan_sources(bases=[tmp_path])) == [("5.1", "readable")]
 
     def test_none_when_no_blender_installed(self, tmp_path):
-        assert source_select.select_source(bases=[tmp_path]) is None
+        assert source_select.scan_sources(bases=[tmp_path]) is None
 
     def test_installed_but_empty_is_distinguishable_from_absent(self, tmp_path):
-        """Onboarding needs these two cases to read differently: 'no Blender
-        found' vs 'Blender found, nothing to import'."""
+        """'No Blender found' and 'Blender found, nothing to import' must
+        read differently."""
         make_version(tmp_path, "5.0")
+        make_version(tmp_path, "3.6")
 
-        choice = source_select.select_source(bases=[tmp_path])
+        scan = source_select.scan_sources(bases=[tmp_path])
 
-        assert choice is not None          # Blender IS installed...
-        assert not choice.has_plugins      # ...but has nothing to offer.
-        assert choice.version == "5.0"
+        assert scan is not None            # Blender IS installed...
+        assert not scan.has_plugins        # ...but has nothing to offer.
+        assert (scan.versions, scan.path) == (["5.0", "3.6"], tmp_path)
 
     @pytest.mark.parametrize("populated", [True, False])
     def test_has_importable_plugins_tracks_plugin_presence(self, tmp_path, populated):

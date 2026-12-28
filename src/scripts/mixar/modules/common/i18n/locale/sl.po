@@ -173,6 +173,9 @@ msgstr "Ob pritisku preslednice"
 msgid "Save New Preferences"
 msgstr "Shrani nove nastavitve"
 
+msgid "Continue Without Importing"
+msgstr ""
+
 msgid "Continue"
 msgstr "Zvezno"
 
@@ -19785,14 +19788,80 @@ msgstr "Mape razširitev Mixar ni bilo mogoče ustvariti — preverite dovoljenj
 msgid "enable failed (may be incompatible with Blender 5.0)"
 msgstr "omogočanje ni uspelo (morda nezdružljivo z Blenderjem 5.0)"
 
-msgid "Bring add-ons and extensions from your existing Blender install into Mixar."
-msgstr "Prenese dodatke in razširitve iz obstoječe namestitve Blender v Mixar."
+msgid "Blender settings import"
+msgstr ""
+
+msgid "Add-ons: {imported} imported, {already} already in Mixar, {enabled} enabled"
+msgstr ""
+
+msgid "Add-ons that did not work: {count}"
+msgstr ""
+
+msgid "Keymaps: nothing was customized in Blender {version}"
+msgstr ""
+
+msgid "Keymaps: {count} changes imported from Blender {version}"
+msgstr ""
+
+msgid "Shortcuts with no match in Mixar: {count}"
+msgstr ""
+
+msgid "Theme: colors that still exist imported from Blender {version}"
+msgstr ""
+
+msgid "Theme: imported from Blender {version}"
+msgstr ""
+
+msgid "Add-ons"
+msgstr ""
+
+msgid "Keymaps"
+msgstr ""
+
+msgid "Another import is still running"
+msgstr ""
+
+msgid "Choose what to import first"
+msgstr ""
+
+msgid "No Blender installation found to import from"
+msgstr ""
+
+msgid "No add-ons found in any Blender version"
+msgstr ""
+
+msgid "No saved Blender preferences found"
+msgstr ""
+
+msgid "The old preferences could not be read"
+msgstr ""
+
+msgid "No longer in the Blender folder"
+msgstr ""
+
+msgid "Bring your setup from Blender {versions}"
+msgstr ""
+
+msgid "Add-ons ({count})"
+msgstr ""
+
+msgid "Take keymaps and theme from:"
+msgstr ""
+
+msgid "Import and Continue"
+msgstr ""
+
+msgid "Bring your setup from the Blender versions on this computer into Mixar."
+msgstr ""
+
+msgid "Importing..."
+msgstr ""
+
+msgid "Import Previous Blender Settings"
+msgstr ""
 
 msgid "Scan for Blender Plugins"
 msgstr "Poišči vtičnike Blender"
-
-msgid "Scan to list your installed Blender plugins."
-msgstr "Pregleda namestitev in izpiše nameščene vtičnike Blender."
 
 msgid "No user plugins found in Blender {version}."
 msgstr "V Blenderju {version} ni uporabniških vtičnikov."
@@ -19809,9 +19878,6 @@ msgstr "Omogoči po uvozu:"
 msgid "All listed plugins are copied in; ticked ones are enabled."
 msgstr "Vsi navedeni vtičniki se kopirajo; označeni se omogočijo."
 
-msgid "Import into Mixar"
-msgstr "Uvozi v Mixar"
-
 msgid "Imported"
 msgstr "Uvoženo"
 
@@ -19824,8 +19890,8 @@ msgstr "Kopiranje ni uspelo"
 msgid "Enable failed"
 msgstr "Omogočanje ni uspelo"
 
-msgid "Find your newest installed Blender version and list its user-installed add-ons and extensions"
-msgstr "Poišče najnovejšo nameščeno različico Blender in izpiše uporabniško nameščene dodatke in razširitve"
+msgid "List the user-installed add-ons and extensions of every Blender version on this computer"
+msgstr ""
 
 msgid "Plugin import state unavailable"
 msgstr "Stanje uvoza vtičnikov ni na voljo"
@@ -19842,47 +19908,32 @@ msgstr "Izberi vtičnike"
 msgid "Tick or untick every plugin in the list"
 msgstr "Označi ali odznači vsak vtičnik na seznamu"
 
-msgid "Import Plugins into Mixar"
-msgstr "Uvozi vtičnike v Mixar"
+msgid "Bring the ticked settings from the Blender versions on this computer into Mixar"
+msgstr ""
 
-msgid "Copy every listed plugin into Mixar and enable the ticked ones"
-msgstr "Kopira vsak navedeni vtičnik v Mixar in omogoči označene"
+msgid "Bring the ticked settings from your earlier Blender versions into Mixar in the background, and continue"
+msgstr ""
 
-msgid "Nothing scanned — run Scan first"
-msgstr "Nič ni pregledano — najprej zaženite Poišči"
-
-msgid "No plugins found at the scanned location"
-msgstr "Na pregledanem mestu ni vtičnikov"
-
-msgid "Imported {imported}, already present {already_present}, failed {failed} · enabled {enabled}"
-msgstr "Uvoženih {imported}, že prisotnih {already_present}, neuspešnih {failed} · omogočenih {enabled}"
-
-msgid "Imported {imported}, already present {already_present}, failed {failed} · enabled {enabled}, {enable_failed} couldn't enable"
-msgstr "Uvoženih {imported}, že prisotnih {already_present}, neuspešnih {failed} · omogočenih {enabled}, {enable_failed} ni bilo mogoče omogočiti"
-
-msgid "Imported: {count}"
-msgstr "Uvoženih: {count}"
-
-msgid "Already in Mixar: {count}"
-msgstr "Že v Mixarju: {count}"
-
-msgid "Enabled: {count}"
-msgstr "Omogočenih: {count}"
-
-msgid "Failed to copy: {count}"
-msgstr "Kopiranje ni uspelo: {count}"
-
-msgid "Couldn't enable: {count}"
-msgstr "Omogočanje ni uspelo: {count}"
-
-msgid "Import from Blender"
-msgstr "Uvozi iz Blenderja"
-
-msgid "{count} found"
-msgstr "Najdenih: {count}"
+msgid "Previous Blender Settings"
+msgstr ""
 
 msgid "Enable this plugin in Mixar after importing it"
 msgstr "Po uvozu omogoči ta vtičnik v Mixarju"
+
+msgid "Import add-ons and extensions from every Blender version"
+msgstr ""
+
+msgid "Import your base keymap, its options and every shortcut you changed"
+msgstr ""
+
+msgid "Replace the interface colors with those of your Blender theme. Apply Mixar Forest under Themes brings the Mixar colors back"
+msgstr ""
+
+msgid "From"
+msgstr ""
+
+msgid "The Blender version keymaps and theme are taken from"
+msgstr ""
 
 msgid "Blender Version"
 msgstr "Različica Blenderja"
@@ -19890,11 +19941,17 @@ msgstr "Različica Blenderja"
 msgid "Source Path"
 msgstr "Izvorna pot"
 
-msgid "Show Blender Plugin Import"
-msgstr "Pokaži uvoz vtičnikov Blender"
+msgid "Show Previous Blender Settings"
+msgstr ""
 
-msgid "Expand the Blender plugin import section"
-msgstr "Razširi razdelek za uvoz vtičnikov Blender"
+msgid "Expand the section that imports previous Blender settings"
+msgstr ""
+
+msgid "Choose Add-ons"
+msgstr ""
+
+msgid "Pick which add-ons are enabled instead of taking all of them"
+msgstr ""
 
 msgid "Refer a Friend"
 msgstr ""

@@ -173,6 +173,9 @@ msgstr "Actie van de spatiebalk"
 msgid "Save New Preferences"
 msgstr ""
 
+msgid "Continue Without Importing"
+msgstr ""
+
 msgid "Continue"
 msgstr "Verder"
 
@@ -19785,14 +19788,80 @@ msgstr ""
 msgid "enable failed (may be incompatible with Blender 5.0)"
 msgstr "inschakelen mislukt (mogelijk niet compatibel met Blender 5.0)"
 
-msgid "Bring add-ons and extensions from your existing Blender install into Mixar."
-msgstr "Haal add-ons en extensies uit uw bestaande Blender-installatie naar Mixar."
+msgid "Blender settings import"
+msgstr ""
+
+msgid "Add-ons: {imported} imported, {already} already in Mixar, {enabled} enabled"
+msgstr ""
+
+msgid "Add-ons that did not work: {count}"
+msgstr ""
+
+msgid "Keymaps: nothing was customized in Blender {version}"
+msgstr ""
+
+msgid "Keymaps: {count} changes imported from Blender {version}"
+msgstr ""
+
+msgid "Shortcuts with no match in Mixar: {count}"
+msgstr ""
+
+msgid "Theme: colors that still exist imported from Blender {version}"
+msgstr ""
+
+msgid "Theme: imported from Blender {version}"
+msgstr ""
+
+msgid "Add-ons"
+msgstr ""
+
+msgid "Keymaps"
+msgstr ""
+
+msgid "Another import is still running"
+msgstr ""
+
+msgid "Choose what to import first"
+msgstr ""
+
+msgid "No Blender installation found to import from"
+msgstr ""
+
+msgid "No add-ons found in any Blender version"
+msgstr ""
+
+msgid "No saved Blender preferences found"
+msgstr ""
+
+msgid "The old preferences could not be read"
+msgstr ""
+
+msgid "No longer in the Blender folder"
+msgstr ""
+
+msgid "Bring your setup from Blender {versions}"
+msgstr ""
+
+msgid "Add-ons ({count})"
+msgstr ""
+
+msgid "Take keymaps and theme from:"
+msgstr ""
+
+msgid "Import and Continue"
+msgstr ""
+
+msgid "Bring your setup from the Blender versions on this computer into Mixar."
+msgstr ""
+
+msgid "Importing..."
+msgstr ""
+
+msgid "Import Previous Blender Settings"
+msgstr ""
 
 msgid "Scan for Blender Plugins"
 msgstr "Zoeken naar Blender-plug-ins"
-
-msgid "Scan to list your installed Blender plugins."
-msgstr "Scan om uw geïnstalleerde Blender-plug-ins weer te geven."
 
 msgid "No user plugins found in Blender {version}."
 msgstr "Geen gebruikersplug-ins gevonden in Blender {version}."
@@ -19809,9 +19878,6 @@ msgstr "Inschakelen na importeren:"
 msgid "All listed plugins are copied in; ticked ones are enabled."
 msgstr "Alle vermelde plug-ins worden gekopieerd; aangevinkte worden ingeschakeld."
 
-msgid "Import into Mixar"
-msgstr "Importeren in Mixar"
-
 msgid "Imported"
 msgstr "Geïmporteerd"
 
@@ -19824,8 +19890,8 @@ msgstr "Kopiëren mislukt"
 msgid "Enable failed"
 msgstr "Inschakelen mislukt"
 
-msgid "Find your newest installed Blender version and list its user-installed add-ons and extensions"
-msgstr "Zoekt de nieuwste geïnstalleerde Blender-versie en toont de door de gebruiker geïnstalleerde add-ons en extensies"
+msgid "List the user-installed add-ons and extensions of every Blender version on this computer"
+msgstr ""
 
 msgid "Plugin import state unavailable"
 msgstr "Status van plug-inimport niet beschikbaar"
@@ -19842,47 +19908,32 @@ msgstr "Plug-ins selecteren"
 msgid "Tick or untick every plugin in the list"
 msgstr "Vinkt alle plug-ins in de lijst aan of uit"
 
-msgid "Import Plugins into Mixar"
-msgstr "Plug-ins importeren in Mixar"
+msgid "Bring the ticked settings from the Blender versions on this computer into Mixar"
+msgstr ""
 
-msgid "Copy every listed plugin into Mixar and enable the ticked ones"
-msgstr "Kopieert alle vermelde plug-ins naar Mixar en schakelt de aangevinkte in"
+msgid "Bring the ticked settings from your earlier Blender versions into Mixar in the background, and continue"
+msgstr ""
 
-msgid "Nothing scanned — run Scan first"
-msgstr "Niets gescand — voer eerst een scan uit"
-
-msgid "No plugins found at the scanned location"
-msgstr "Geen plug-ins gevonden op de gescande locatie"
-
-msgid "Imported {imported}, already present {already_present}, failed {failed} · enabled {enabled}"
-msgstr "Geïmporteerd {imported}, al aanwezig {already_present}, mislukt {failed} · ingeschakeld {enabled}"
-
-msgid "Imported {imported}, already present {already_present}, failed {failed} · enabled {enabled}, {enable_failed} couldn't enable"
-msgstr "Geïmporteerd {imported}, al aanwezig {already_present}, mislukt {failed} · ingeschakeld {enabled}, {enable_failed} kon(den) niet worden ingeschakeld"
-
-msgid "Imported: {count}"
-msgstr "Geïmporteerd: {count}"
-
-msgid "Already in Mixar: {count}"
-msgstr "Al in Mixar: {count}"
-
-msgid "Enabled: {count}"
-msgstr "Ingeschakeld: {count}"
-
-msgid "Failed to copy: {count}"
-msgstr "Kopiëren mislukt: {count}"
-
-msgid "Couldn't enable: {count}"
-msgstr "Inschakelen mislukt: {count}"
-
-msgid "Import from Blender"
-msgstr "Importeren uit Blender"
-
-msgid "{count} found"
-msgstr "{count} gevonden"
+msgid "Previous Blender Settings"
+msgstr ""
 
 msgid "Enable this plugin in Mixar after importing it"
 msgstr "Schakelt deze plug-in in Mixar in na het importeren"
+
+msgid "Import add-ons and extensions from every Blender version"
+msgstr ""
+
+msgid "Import your base keymap, its options and every shortcut you changed"
+msgstr ""
+
+msgid "Replace the interface colors with those of your Blender theme. Apply Mixar Forest under Themes brings the Mixar colors back"
+msgstr ""
+
+msgid "From"
+msgstr ""
+
+msgid "The Blender version keymaps and theme are taken from"
+msgstr ""
 
 msgid "Blender Version"
 msgstr "Blender Versie"
@@ -19890,11 +19941,17 @@ msgstr "Blender Versie"
 msgid "Source Path"
 msgstr "Bronpad"
 
-msgid "Show Blender Plugin Import"
-msgstr "Blender-plug-inimport tonen"
+msgid "Show Previous Blender Settings"
+msgstr ""
 
-msgid "Expand the Blender plugin import section"
-msgstr "Vouwt de sectie voor het importeren van Blender-plug-ins uit"
+msgid "Expand the section that imports previous Blender settings"
+msgstr ""
+
+msgid "Choose Add-ons"
+msgstr ""
+
+msgid "Pick which add-ons are enabled instead of taking all of them"
+msgstr ""
 
 msgid "Refer a Friend"
 msgstr ""

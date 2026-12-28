@@ -173,6 +173,9 @@ msgstr "Zuriune-teklaren ekintza"
 msgid "Save New Preferences"
 msgstr ""
 
+msgid "Continue Without Importing"
+msgstr ""
+
 msgid "Continue"
 msgstr "Jarraitu"
 
@@ -19785,14 +19788,80 @@ msgstr "Ezin izan da Mixar-en hedapenen direktorioa sortu — egiaztatu erabiltz
 msgid "enable failed (may be incompatible with Blender 5.0)"
 msgstr "gaitzeak huts egin du (agian ez da Blender 5.0-rekin bateragarria)"
 
-msgid "Bring add-ons and extensions from your existing Blender install into Mixar."
-msgstr "Ekarri gehigarriak eta hedapenak duzun Blender instalaziotik Mixarrera."
+msgid "Blender settings import"
+msgstr ""
+
+msgid "Add-ons: {imported} imported, {already} already in Mixar, {enabled} enabled"
+msgstr ""
+
+msgid "Add-ons that did not work: {count}"
+msgstr ""
+
+msgid "Keymaps: nothing was customized in Blender {version}"
+msgstr ""
+
+msgid "Keymaps: {count} changes imported from Blender {version}"
+msgstr ""
+
+msgid "Shortcuts with no match in Mixar: {count}"
+msgstr ""
+
+msgid "Theme: colors that still exist imported from Blender {version}"
+msgstr ""
+
+msgid "Theme: imported from Blender {version}"
+msgstr ""
+
+msgid "Add-ons"
+msgstr ""
+
+msgid "Keymaps"
+msgstr ""
+
+msgid "Another import is still running"
+msgstr ""
+
+msgid "Choose what to import first"
+msgstr ""
+
+msgid "No Blender installation found to import from"
+msgstr ""
+
+msgid "No add-ons found in any Blender version"
+msgstr ""
+
+msgid "No saved Blender preferences found"
+msgstr ""
+
+msgid "The old preferences could not be read"
+msgstr ""
+
+msgid "No longer in the Blender folder"
+msgstr ""
+
+msgid "Bring your setup from Blender {versions}"
+msgstr ""
+
+msgid "Add-ons ({count})"
+msgstr ""
+
+msgid "Take keymaps and theme from:"
+msgstr ""
+
+msgid "Import and Continue"
+msgstr ""
+
+msgid "Bring your setup from the Blender versions on this computer into Mixar."
+msgstr ""
+
+msgid "Importing..."
+msgstr ""
+
+msgid "Import Previous Blender Settings"
+msgstr ""
 
 msgid "Scan for Blender Plugins"
 msgstr "Bilatu Blender pluginak"
-
-msgid "Scan to list your installed Blender plugins."
-msgstr "Bilatu instalatuta dituzun Blender pluginak zerrendatzeko."
 
 msgid "No user plugins found in Blender {version}."
 msgstr "Ez da erabiltzaile-pluginik aurkitu Blender {version} bertsioan."
@@ -19809,9 +19878,6 @@ msgstr "Gaitu inportatu ondoren:"
 msgid "All listed plugins are copied in; ticked ones are enabled."
 msgstr "Zerrendatutako plugin guztiak kopiatzen dira; markatutakoak gaitzen dira."
 
-msgid "Import into Mixar"
-msgstr "Inportatu Mixarrera"
-
 msgid "Imported"
 msgstr "Inportatuta"
 
@@ -19824,8 +19890,8 @@ msgstr "Kopiak huts egin du"
 msgid "Enable failed"
 msgstr "Gaitzeak huts egin du"
 
-msgid "Find your newest installed Blender version and list its user-installed add-ons and extensions"
-msgstr "Aurkitu instalatuta duzun Blender bertsio berriena eta zerrendatu erabiltzaileak instalatutako gehigarriak eta hedapenak"
+msgid "List the user-installed add-ons and extensions of every Blender version on this computer"
+msgstr ""
 
 msgid "Plugin import state unavailable"
 msgstr "Pluginen inportazio-egoera ez dago erabilgarri"
@@ -19842,47 +19908,32 @@ msgstr "Hautatu pluginak"
 msgid "Tick or untick every plugin in the list"
 msgstr "Markatu edo desmarkatu zerrendako plugin guztiak"
 
-msgid "Import Plugins into Mixar"
-msgstr "Inportatu pluginak Mixarrera"
+msgid "Bring the ticked settings from the Blender versions on this computer into Mixar"
+msgstr ""
 
-msgid "Copy every listed plugin into Mixar and enable the ticked ones"
-msgstr "Kopiatu zerrendatutako plugin guztiak Mixarrera eta gaitu markatutakoak"
+msgid "Bring the ticked settings from your earlier Blender versions into Mixar in the background, and continue"
+msgstr ""
 
-msgid "Nothing scanned — run Scan first"
-msgstr "Ez da ezer bilatu — exekutatu Bilatu lehenik"
-
-msgid "No plugins found at the scanned location"
-msgstr "Ez da pluginik aurkitu bilatutako kokapenan"
-
-msgid "Imported {imported}, already present {already_present}, failed {failed} · enabled {enabled}"
-msgstr "Inportatuta {imported}, lehendik zeuden {already_present}, huts egin dute {failed} · gaituta {enabled}"
-
-msgid "Imported {imported}, already present {already_present}, failed {failed} · enabled {enabled}, {enable_failed} couldn't enable"
-msgstr "Inportatuta {imported}, lehendik zeuden {already_present}, huts egin dute {failed} · gaituta {enabled}, {enable_failed} ezin izan dira gaitu"
-
-msgid "Imported: {count}"
-msgstr "Inportatuta: {count}"
-
-msgid "Already in Mixar: {count}"
-msgstr "Mixarren jada: {count}"
-
-msgid "Enabled: {count}"
-msgstr "Gaituta: {count}"
-
-msgid "Failed to copy: {count}"
-msgstr "Ezin izan da kopiatu: {count}"
-
-msgid "Couldn't enable: {count}"
-msgstr "Ezin izan da gaitu: {count}"
-
-msgid "Import from Blender"
-msgstr "Inportatu Blendertik"
-
-msgid "{count} found"
-msgstr "{count} aurkitu dira"
+msgid "Previous Blender Settings"
+msgstr ""
 
 msgid "Enable this plugin in Mixar after importing it"
 msgstr "Gaitu plugin hau Mixarren inportatu ondoren"
+
+msgid "Import add-ons and extensions from every Blender version"
+msgstr ""
+
+msgid "Import your base keymap, its options and every shortcut you changed"
+msgstr ""
+
+msgid "Replace the interface colors with those of your Blender theme. Apply Mixar Forest under Themes brings the Mixar colors back"
+msgstr ""
+
+msgid "From"
+msgstr ""
+
+msgid "The Blender version keymaps and theme are taken from"
+msgstr ""
 
 msgid "Blender Version"
 msgstr "Blender bertsioa"
@@ -19890,11 +19941,17 @@ msgstr "Blender bertsioa"
 msgid "Source Path"
 msgstr "Iturburu-bidea"
 
-msgid "Show Blender Plugin Import"
-msgstr "Erakutsi Blender pluginen inportazioa"
+msgid "Show Previous Blender Settings"
+msgstr ""
 
-msgid "Expand the Blender plugin import section"
-msgstr "Hedatu Blender pluginen inportazio-atala"
+msgid "Expand the section that imports previous Blender settings"
+msgstr ""
+
+msgid "Choose Add-ons"
+msgstr ""
+
+msgid "Pick which add-ons are enabled instead of taking all of them"
+msgstr ""
 
 msgid "Refer a Friend"
 msgstr ""

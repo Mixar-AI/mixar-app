@@ -87,17 +87,25 @@ _DENIED_SUBMODULES = frozenset({
     # imports, real builtins). The agent reaches it only through the
     # addon_project RPC, whose commits the user approves -- never from a script.
     "mixar.modules.addon_project",
+    # Its importer enables an add-on from any folder, so a script could run code
+    # it had just written; only the entry point below is open.
+    "mixar.modules.plugin_import",
     # The job features a restricted MCP connection's script may not submit
     # are held here while it runs; the script must not be able to lift them.
     "mixar.modules.common.job_queue.core.blocked_features",
 })
+
+# Open inside a denied package: takes choices only, never a path or module name.
+_OPEN_SUBMODULES = frozenset({"mixar.modules.plugin_import.core.agent_api"})
 
 
 def is_denied_module(name) -> bool:
     """True when ``name`` is a denied module or lives inside one."""
     if not isinstance(name, str):
         return False
-    return any(name == d or name.startswith(d + ".") for d in _DENIED_SUBMODULES)
+    denied, opened = (any(name == p or name.startswith(p + ".") for p in packages)
+                      for packages in (_DENIED_SUBMODULES, _OPEN_SUBMODULES))
+    return denied and not opened
 
 
 # numpy functions refused by IDENTITY, so an alias under any path or name is

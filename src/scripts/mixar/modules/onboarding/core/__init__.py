@@ -9,11 +9,15 @@ a device that has not. The tour itself lives in ``tour/``; ``persistence``
 stores the per-device "seen" flag.
 """
 
+import time
+
 from . import persistence
 
 __all__ = ["persistence", "maybe_show_tour", "mark_seen"]
 
 _scheduled = False
+# The tour waits for a settings import started on the splash, but not forever.
+_IMPORT_WAIT_S = 30.0
 
 
 def _operator_registered(op_path: str) -> bool:
@@ -22,6 +26,19 @@ def _operator_registered(op_path: str) -> bool:
     namespace, op_name = op_path.split(".", 1)
     op_namespace = getattr(bpy.ops, namespace, None)
     return op_namespace is not None and hasattr(op_namespace, op_name)
+
+
+def _settings_import_running() -> bool:
+    try:
+        from mixar.modules.plugin_import.core import settings_job
+        return settings_job.is_running()
+    except Exception:  # noqa: BLE001 - never a reason to lose the tour
+        return False
+
+
+def is_scheduled() -> bool:
+    """Whether a tour waits to start."""
+    return _scheduled
 
 
 def mark_seen() -> None:
@@ -56,8 +73,11 @@ def maybe_show_tour(identity: str, source: str = "unknown") -> bool:
     # A timer, so no operator ever runs on the auth daemon thread. Startup
     # auth can finish while the splash is still open and before deferred UI
     # loading has registered the tour operator, so keep polling for both.
+    import_wait_until = None
+
     def _fire():
         global _scheduled
+        nonlocal import_wait_until
         try:
             from mixar.bootstrap import splash_menu
             # Wait until the user has left the splash (picked a workspace
@@ -67,6 +87,14 @@ def maybe_show_tour(identity: str, source: str = "unknown") -> bool:
                 return 0.3
         except Exception:
             pass
+        # Enabling add-ons and switching the keymap would stutter the video
+        # and move the interface under its first beats.
+        if _settings_import_running():
+            now = time.monotonic()
+            if import_wait_until is None:
+                import_wait_until = now + _IMPORT_WAIT_S
+            if now < import_wait_until:
+                return 0.3
         try:
             from mixar.modules.onboarding.core import tour as tour_pkg
         except Exception as exc:  # noqa: BLE001

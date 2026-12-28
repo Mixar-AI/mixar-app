@@ -24,7 +24,7 @@ _STATUS_DISPLAY = {
 
 
 class MIXIE_UL_blender_plugins(UIList):
-    """Rows: [x] Plugin Name          [kind icon]  [status]."""
+    """Rows: [x] [kind icon] Plugin Name          Blender <version>  [status]."""
 
     def draw_item(
         self, context, layout, data, item, icon, active_data, active_prop, index
@@ -33,6 +33,12 @@ class MIXIE_UL_blender_plugins(UIList):
         row = layout.row(align=True)
         row.prop(item, "enable", text="")
         row.label(text=item.label or item.name, icon=kind_icon)
+
+        if item.source_version:
+            version = row.row()
+            version.alignment = "RIGHT"
+            version.active = False
+            version.label(text=f"Blender {item.source_version}", translate=False)
 
         if item.status:
             s_icon, s_text = _STATUS_DISPLAY.get(item.status, ("NONE", item.status))

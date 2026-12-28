@@ -173,6 +173,9 @@ msgstr "Acțiunea barei de spațiu"
 msgid "Save New Preferences"
 msgstr ""
 
+msgid "Continue Without Importing"
+msgstr ""
+
 msgid "Continue"
 msgstr "Continuă"
 
@@ -19785,14 +19788,80 @@ msgstr "Nu s-a putut crea dosarul de extensii Mixar — verificați permisiunile
 msgid "enable failed (may be incompatible with Blender 5.0)"
 msgstr "activarea a eșuat (poate fi incompatibil cu Blender 5.0)"
 
-msgid "Bring add-ons and extensions from your existing Blender install into Mixar."
-msgstr "Aducere add-onuri și extensii din instalarea Blender existentă în Mixar."
+msgid "Blender settings import"
+msgstr ""
+
+msgid "Add-ons: {imported} imported, {already} already in Mixar, {enabled} enabled"
+msgstr ""
+
+msgid "Add-ons that did not work: {count}"
+msgstr ""
+
+msgid "Keymaps: nothing was customized in Blender {version}"
+msgstr ""
+
+msgid "Keymaps: {count} changes imported from Blender {version}"
+msgstr ""
+
+msgid "Shortcuts with no match in Mixar: {count}"
+msgstr ""
+
+msgid "Theme: colors that still exist imported from Blender {version}"
+msgstr ""
+
+msgid "Theme: imported from Blender {version}"
+msgstr ""
+
+msgid "Add-ons"
+msgstr ""
+
+msgid "Keymaps"
+msgstr ""
+
+msgid "Another import is still running"
+msgstr ""
+
+msgid "Choose what to import first"
+msgstr ""
+
+msgid "No Blender installation found to import from"
+msgstr ""
+
+msgid "No add-ons found in any Blender version"
+msgstr ""
+
+msgid "No saved Blender preferences found"
+msgstr ""
+
+msgid "The old preferences could not be read"
+msgstr ""
+
+msgid "No longer in the Blender folder"
+msgstr ""
+
+msgid "Bring your setup from Blender {versions}"
+msgstr ""
+
+msgid "Add-ons ({count})"
+msgstr ""
+
+msgid "Take keymaps and theme from:"
+msgstr ""
+
+msgid "Import and Continue"
+msgstr ""
+
+msgid "Bring your setup from the Blender versions on this computer into Mixar."
+msgstr ""
+
+msgid "Importing..."
+msgstr ""
+
+msgid "Import Previous Blender Settings"
+msgstr ""
 
 msgid "Scan for Blender Plugins"
 msgstr "Scanare module Blender"
-
-msgid "Scan to list your installed Blender plugins."
-msgstr "Scanare pentru a lista modulele Blender instalate."
 
 msgid "No user plugins found in Blender {version}."
 msgstr "Nu s-au găsit module de utilizator în Blender {version}."
@@ -19809,9 +19878,6 @@ msgstr "Activare după import:"
 msgid "All listed plugins are copied in; ticked ones are enabled."
 msgstr "Toate modulele listate sunt copiate; cele bifate sunt activate."
 
-msgid "Import into Mixar"
-msgstr "Import în Mixar"
-
 msgid "Imported"
 msgstr "Importat"
 
@@ -19824,8 +19890,8 @@ msgstr "Copierea a eșuat"
 msgid "Enable failed"
 msgstr "Activarea a eșuat"
 
-msgid "Find your newest installed Blender version and list its user-installed add-ons and extensions"
-msgstr "Găsire cea mai nouă versiune Blender instalată și listare add-onuri și extensii instalate de utilizator"
+msgid "List the user-installed add-ons and extensions of every Blender version on this computer"
+msgstr ""
 
 msgid "Plugin import state unavailable"
 msgstr "Starea importului de module este indisponibilă"
@@ -19842,47 +19908,32 @@ msgstr "Selectare module"
 msgid "Tick or untick every plugin in the list"
 msgstr "Bifare sau debifare fiecare modul din listă"
 
-msgid "Import Plugins into Mixar"
-msgstr "Import module în Mixar"
+msgid "Bring the ticked settings from the Blender versions on this computer into Mixar"
+msgstr ""
 
-msgid "Copy every listed plugin into Mixar and enable the ticked ones"
-msgstr "Copiere fiecare modul listat în Mixar și activare cele bifate"
+msgid "Bring the ticked settings from your earlier Blender versions into Mixar in the background, and continue"
+msgstr ""
 
-msgid "Nothing scanned — run Scan first"
-msgstr "Nimic scanat — rulați mai întâi Scanarea"
-
-msgid "No plugins found at the scanned location"
-msgstr "Nu s-au găsit module în locul scanat"
-
-msgid "Imported {imported}, already present {already_present}, failed {failed} · enabled {enabled}"
-msgstr "Importate: {imported}, deja prezente: {already_present}, eșuate: {failed} · activate: {enabled}"
-
-msgid "Imported {imported}, already present {already_present}, failed {failed} · enabled {enabled}, {enable_failed} couldn't enable"
-msgstr "Importate: {imported}, deja prezente: {already_present}, eșuate: {failed} · activate: {enabled}, nu s-au putut activa: {enable_failed}"
-
-msgid "Imported: {count}"
-msgstr "Importate: {count}"
-
-msgid "Already in Mixar: {count}"
-msgstr "Deja în Mixar: {count}"
-
-msgid "Enabled: {count}"
-msgstr "Activate: {count}"
-
-msgid "Failed to copy: {count}"
-msgstr "Copiere eșuată: {count}"
-
-msgid "Couldn't enable: {count}"
-msgstr "Nu s-au putut activa: {count}"
-
-msgid "Import from Blender"
-msgstr "Import din Blender"
-
-msgid "{count} found"
-msgstr "Găsite: {count}"
+msgid "Previous Blender Settings"
+msgstr ""
 
 msgid "Enable this plugin in Mixar after importing it"
 msgstr "Activare modul în Mixar după import"
+
+msgid "Import add-ons and extensions from every Blender version"
+msgstr ""
+
+msgid "Import your base keymap, its options and every shortcut you changed"
+msgstr ""
+
+msgid "Replace the interface colors with those of your Blender theme. Apply Mixar Forest under Themes brings the Mixar colors back"
+msgstr ""
+
+msgid "From"
+msgstr ""
+
+msgid "The Blender version keymaps and theme are taken from"
+msgstr ""
 
 msgid "Blender Version"
 msgstr "Versiune Blender"
@@ -19890,11 +19941,17 @@ msgstr "Versiune Blender"
 msgid "Source Path"
 msgstr "Cale sursă"
 
-msgid "Show Blender Plugin Import"
-msgstr "Afișare import module Blender"
+msgid "Show Previous Blender Settings"
+msgstr ""
 
-msgid "Expand the Blender plugin import section"
-msgstr "Extindere secțiune de import module Blender"
+msgid "Expand the section that imports previous Blender settings"
+msgstr ""
+
+msgid "Choose Add-ons"
+msgstr ""
+
+msgid "Pick which add-ons are enabled instead of taking all of them"
+msgstr ""
 
 msgid "Refer a Friend"
 msgstr ""

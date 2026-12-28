@@ -190,6 +190,7 @@ def test_the_numpy_identity_list_is_pinned(monkeypatch):
         "numpy.lib.format", "numpy.lib.npyio", "numpy.lib._npyio_impl",
         "numpy.lib._datasource", "numpy.lib._format_impl",
         "mixar.modules.addon_project",
+        "mixar.modules.plugin_import",
     ):
         assert modules.is_denied_module(denied)
         assert modules.is_denied_module(denied + ".child")
@@ -293,6 +294,13 @@ ESCAPES = {
     "ops_mixedcase_denied_prefix": "bpy.ops.WM.context_set_value(data_path='x', value='1')",
     "ops_mixedcase_denied_kwarg": "bpy.ops.NODE.add_node(settings=[{'name': 'x', 'value': '1'}])",
     # the add-on workspace (writes, installs and enables add-ons)
+    # Copies any folder it is given into Mixar and enables it as an add-on.
+    "addon_importer_import": "import mixar.modules.plugin_import.core.importer",
+    "addon_importer_from": "from mixar.modules.plugin_import.core.importer import import_all",
+    "addon_importer_fromlist": "from mixar.modules.plugin_import.core import importer",
+    "settings_job_from": "from mixar.modules.plugin_import.core.settings_job import start",
+    "settings_apply_from": "from mixar.modules.plugin_import.core import settings_apply",
+    "import_operator_from": "from mixar.modules.plugin_import.ui.operators import plugin_import_ops",
     "addon_project_import": "import mixar.modules.addon_project.service",
     "addon_project_from": "from mixar.modules.addon_project.installer import set_addon_enabled",
 }
@@ -304,6 +312,19 @@ def test_every_escape_is_refused(executor, name):
     assert result.success is False, name
     # Refused BY the sandbox, not failing for some incidental reason.
     assert "sandbox" in (result.error or ""), (name, result.error)
+
+
+def test_the_settings_import_opens_only_its_agent_entry_point(executor, monkeypatch):
+    """A script may start the import, but not walk from there to the importer."""
+    modules = _load(monkeypatch, "sandbox_modules")
+    assert modules._OPEN_SUBMODULES == frozenset({"mixar.modules.plugin_import.core.agent_api"})
+    api = "from mixar.modules.plugin_import.core.agent_api import import_status\n"
+    allowed = _run(executor, api + "__RESULT__ = import_status('nope')")
+    assert allowed.success, allowed.error
+    assert allowed.return_value["status"] == "failed"
+    for walk in ("import mixar.modules.plugin_import.core.agent_api as api\napi.settings_job",
+                 api + "import_status.__globals__"):
+        assert not _run(executor, walk).success, walk
 
 
 def test_refusals_are_silent_where_a_probe_expects_absence(executor):

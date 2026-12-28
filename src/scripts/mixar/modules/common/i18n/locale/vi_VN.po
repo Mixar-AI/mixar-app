@@ -173,6 +173,9 @@ msgstr "Hành Động của phím Dấu Cách"
 msgid "Save New Preferences"
 msgstr "Lưu Cài Đặt Sở Thích"
 
+msgid "Continue Without Importing"
+msgstr ""
+
 msgid "Continue"
 msgstr "Tiếp/Liên Tục"
 
@@ -19785,14 +19788,80 @@ msgstr ""
 msgid "enable failed (may be incompatible with Blender 5.0)"
 msgstr "bật thất bại (có thể không tương thích với Blender 5.0)"
 
-msgid "Bring add-ons and extensions from your existing Blender install into Mixar."
-msgstr "Mang trình bổ sung và trình mở rộng từ bản cài đặt Blender hiện có vào Mixar."
+msgid "Blender settings import"
+msgstr ""
+
+msgid "Add-ons: {imported} imported, {already} already in Mixar, {enabled} enabled"
+msgstr ""
+
+msgid "Add-ons that did not work: {count}"
+msgstr ""
+
+msgid "Keymaps: nothing was customized in Blender {version}"
+msgstr ""
+
+msgid "Keymaps: {count} changes imported from Blender {version}"
+msgstr ""
+
+msgid "Shortcuts with no match in Mixar: {count}"
+msgstr ""
+
+msgid "Theme: colors that still exist imported from Blender {version}"
+msgstr ""
+
+msgid "Theme: imported from Blender {version}"
+msgstr ""
+
+msgid "Add-ons"
+msgstr ""
+
+msgid "Keymaps"
+msgstr ""
+
+msgid "Another import is still running"
+msgstr ""
+
+msgid "Choose what to import first"
+msgstr ""
+
+msgid "No Blender installation found to import from"
+msgstr ""
+
+msgid "No add-ons found in any Blender version"
+msgstr ""
+
+msgid "No saved Blender preferences found"
+msgstr ""
+
+msgid "The old preferences could not be read"
+msgstr ""
+
+msgid "No longer in the Blender folder"
+msgstr ""
+
+msgid "Bring your setup from Blender {versions}"
+msgstr ""
+
+msgid "Add-ons ({count})"
+msgstr ""
+
+msgid "Take keymaps and theme from:"
+msgstr ""
+
+msgid "Import and Continue"
+msgstr ""
+
+msgid "Bring your setup from the Blender versions on this computer into Mixar."
+msgstr ""
+
+msgid "Importing..."
+msgstr ""
+
+msgid "Import Previous Blender Settings"
+msgstr ""
 
 msgid "Scan for Blender Plugins"
 msgstr "Quét Tìm Plugin Blender"
-
-msgid "Scan to list your installed Blender plugins."
-msgstr "Quét để liệt kê các plugin Blender đã cài đặt."
 
 msgid "No user plugins found in Blender {version}."
 msgstr "Không tìm thấy plugin người dùng nào trong Blender {version}."
@@ -19809,9 +19878,6 @@ msgstr "Bật sau khi nhập khẩu:"
 msgid "All listed plugins are copied in; ticked ones are enabled."
 msgstr "Mọi plugin trong danh sách đều được sao chép vào; các plugin được đánh dấu sẽ được bật."
 
-msgid "Import into Mixar"
-msgstr "Nhập Khẩu vào Mixar"
-
 msgid "Imported"
 msgstr "Đã Nhập Khẩu"
 
@@ -19824,8 +19890,8 @@ msgstr "Sao chép thất bại"
 msgid "Enable failed"
 msgstr "Bật thất bại"
 
-msgid "Find your newest installed Blender version and list its user-installed add-ons and extensions"
-msgstr "Tìm phiên bản Blender mới nhất đã cài đặt và liệt kê các trình bổ sung và trình mở rộng do người dùng cài đặt"
+msgid "List the user-installed add-ons and extensions of every Blender version on this computer"
+msgstr ""
 
 msgid "Plugin import state unavailable"
 msgstr "Trạng thái nhập khẩu plugin không khả dụng"
@@ -19842,47 +19908,32 @@ msgstr "Chọn Plugin"
 msgid "Tick or untick every plugin in the list"
 msgstr "Đánh dấu hoặc bỏ đánh dấu mọi plugin trong danh sách"
 
-msgid "Import Plugins into Mixar"
-msgstr "Nhập Khẩu Plugin vào Mixar"
+msgid "Bring the ticked settings from the Blender versions on this computer into Mixar"
+msgstr ""
 
-msgid "Copy every listed plugin into Mixar and enable the ticked ones"
-msgstr "Sao chép mọi plugin trong danh sách vào Mixar và bật các plugin được đánh dấu"
+msgid "Bring the ticked settings from your earlier Blender versions into Mixar in the background, and continue"
+msgstr ""
 
-msgid "Nothing scanned — run Scan first"
-msgstr "Chưa quét gì — hãy chạy Quét trước"
-
-msgid "No plugins found at the scanned location"
-msgstr "Không tìm thấy plugin nào tại vị trí đã quét"
-
-msgid "Imported {imported}, already present {already_present}, failed {failed} · enabled {enabled}"
-msgstr "Đã nhập khẩu {imported}, đã có sẵn {already_present}, thất bại {failed} · đã bật {enabled}"
-
-msgid "Imported {imported}, already present {already_present}, failed {failed} · enabled {enabled}, {enable_failed} couldn't enable"
-msgstr "Đã nhập khẩu {imported}, đã có sẵn {already_present}, thất bại {failed} · đã bật {enabled}, {enable_failed} không bật được"
-
-msgid "Imported: {count}"
-msgstr "Đã nhập khẩu: {count}"
-
-msgid "Already in Mixar: {count}"
-msgstr "Đã có trong Mixar: {count}"
-
-msgid "Enabled: {count}"
-msgstr "Đã bật: {count}"
-
-msgid "Failed to copy: {count}"
-msgstr "Sao chép thất bại: {count}"
-
-msgid "Couldn't enable: {count}"
-msgstr "Không bật được: {count}"
-
-msgid "Import from Blender"
-msgstr "Nhập Khẩu từ Blender"
-
-msgid "{count} found"
-msgstr "Tìm thấy {count}"
+msgid "Previous Blender Settings"
+msgstr ""
 
 msgid "Enable this plugin in Mixar after importing it"
 msgstr "Bật plugin này trong Mixar sau khi nhập khẩu"
+
+msgid "Import add-ons and extensions from every Blender version"
+msgstr ""
+
+msgid "Import your base keymap, its options and every shortcut you changed"
+msgstr ""
+
+msgid "Replace the interface colors with those of your Blender theme. Apply Mixar Forest under Themes brings the Mixar colors back"
+msgstr ""
+
+msgid "From"
+msgstr ""
+
+msgid "The Blender version keymaps and theme are taken from"
+msgstr ""
 
 msgid "Blender Version"
 msgstr "Phiên Bản Blender"
@@ -19890,11 +19941,17 @@ msgstr "Phiên Bản Blender"
 msgid "Source Path"
 msgstr "Đường Dẫn Nguồn"
 
-msgid "Show Blender Plugin Import"
-msgstr "Hiển Thị Nhập Khẩu Plugin Blender"
+msgid "Show Previous Blender Settings"
+msgstr ""
 
-msgid "Expand the Blender plugin import section"
-msgstr "Mở rộng mục nhập khẩu plugin Blender"
+msgid "Expand the section that imports previous Blender settings"
+msgstr ""
+
+msgid "Choose Add-ons"
+msgstr ""
+
+msgid "Pick which add-ons are enabled instead of taking all of them"
+msgstr ""
 
 msgid "Refer a Friend"
 msgstr ""

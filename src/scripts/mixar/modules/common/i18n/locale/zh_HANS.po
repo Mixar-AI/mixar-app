@@ -173,6 +173,9 @@ msgstr "空格键动作"
 msgid "Save New Preferences"
 msgstr "保存新的偏好设置"
 
+msgid "Continue Without Importing"
+msgstr ""
+
 msgid "Continue"
 msgstr "持续"
 
@@ -19785,14 +19788,80 @@ msgstr ""
 msgid "enable failed (may be incompatible with Blender 5.0)"
 msgstr "启用失败（可能与 Blender 5.0 不兼容）"
 
-msgid "Bring add-ons and extensions from your existing Blender install into Mixar."
-msgstr "将现有 Blender 安装中的插件和扩展导入 Mixar。"
+msgid "Blender settings import"
+msgstr ""
+
+msgid "Add-ons: {imported} imported, {already} already in Mixar, {enabled} enabled"
+msgstr ""
+
+msgid "Add-ons that did not work: {count}"
+msgstr ""
+
+msgid "Keymaps: nothing was customized in Blender {version}"
+msgstr ""
+
+msgid "Keymaps: {count} changes imported from Blender {version}"
+msgstr ""
+
+msgid "Shortcuts with no match in Mixar: {count}"
+msgstr ""
+
+msgid "Theme: colors that still exist imported from Blender {version}"
+msgstr ""
+
+msgid "Theme: imported from Blender {version}"
+msgstr ""
+
+msgid "Add-ons"
+msgstr ""
+
+msgid "Keymaps"
+msgstr ""
+
+msgid "Another import is still running"
+msgstr ""
+
+msgid "Choose what to import first"
+msgstr ""
+
+msgid "No Blender installation found to import from"
+msgstr ""
+
+msgid "No add-ons found in any Blender version"
+msgstr ""
+
+msgid "No saved Blender preferences found"
+msgstr ""
+
+msgid "The old preferences could not be read"
+msgstr ""
+
+msgid "No longer in the Blender folder"
+msgstr ""
+
+msgid "Bring your setup from Blender {versions}"
+msgstr ""
+
+msgid "Add-ons ({count})"
+msgstr ""
+
+msgid "Take keymaps and theme from:"
+msgstr ""
+
+msgid "Import and Continue"
+msgstr ""
+
+msgid "Bring your setup from the Blender versions on this computer into Mixar."
+msgstr ""
+
+msgid "Importing..."
+msgstr ""
+
+msgid "Import Previous Blender Settings"
+msgstr ""
 
 msgid "Scan for Blender Plugins"
 msgstr "扫描 Blender 插件"
-
-msgid "Scan to list your installed Blender plugins."
-msgstr "扫描以列出已安装的 Blender 插件。"
 
 msgid "No user plugins found in Blender {version}."
 msgstr "在 Blender {version} 中未找到用户插件。"
@@ -19809,9 +19878,6 @@ msgstr "导入后启用："
 msgid "All listed plugins are copied in; ticked ones are enabled."
 msgstr "列出的所有插件都会被复制进来；勾选的插件将被启用。"
 
-msgid "Import into Mixar"
-msgstr "导入 Mixar"
-
 msgid "Imported"
 msgstr "已导入"
 
@@ -19824,8 +19890,8 @@ msgstr "复制失败"
 msgid "Enable failed"
 msgstr "启用失败"
 
-msgid "Find your newest installed Blender version and list its user-installed add-ons and extensions"
-msgstr "查找已安装的最新 Blender 版本，并列出其中用户安装的插件和扩展"
+msgid "List the user-installed add-ons and extensions of every Blender version on this computer"
+msgstr ""
 
 msgid "Plugin import state unavailable"
 msgstr "插件导入状态不可用"
@@ -19842,47 +19908,32 @@ msgstr "选择插件"
 msgid "Tick or untick every plugin in the list"
 msgstr "勾选或取消勾选列表中的所有插件"
 
-msgid "Import Plugins into Mixar"
-msgstr "将插件导入 Mixar"
+msgid "Bring the ticked settings from the Blender versions on this computer into Mixar"
+msgstr ""
 
-msgid "Copy every listed plugin into Mixar and enable the ticked ones"
-msgstr "将列出的所有插件复制到 Mixar，并启用已勾选的插件"
+msgid "Bring the ticked settings from your earlier Blender versions into Mixar in the background, and continue"
+msgstr ""
 
-msgid "Nothing scanned — run Scan first"
-msgstr "尚未扫描——请先运行扫描"
-
-msgid "No plugins found at the scanned location"
-msgstr "在扫描的位置未找到插件"
-
-msgid "Imported {imported}, already present {already_present}, failed {failed} · enabled {enabled}"
-msgstr "已导入 {imported}，已存在 {already_present}，失败 {failed} · 已启用 {enabled}"
-
-msgid "Imported {imported}, already present {already_present}, failed {failed} · enabled {enabled}, {enable_failed} couldn't enable"
-msgstr "已导入 {imported}，已存在 {already_present}，失败 {failed} · 已启用 {enabled}，{enable_failed} 个无法启用"
-
-msgid "Imported: {count}"
-msgstr "已导入：{count}"
-
-msgid "Already in Mixar: {count}"
-msgstr "已在 Mixar 中：{count}"
-
-msgid "Enabled: {count}"
-msgstr "已启用：{count}"
-
-msgid "Failed to copy: {count}"
-msgstr "复制失败：{count}"
-
-msgid "Couldn't enable: {count}"
-msgstr "无法启用：{count}"
-
-msgid "Import from Blender"
-msgstr "从 Blender 导入"
-
-msgid "{count} found"
-msgstr "找到 {count} 个"
+msgid "Previous Blender Settings"
+msgstr ""
 
 msgid "Enable this plugin in Mixar after importing it"
 msgstr "导入后在 Mixar 中启用此插件"
+
+msgid "Import add-ons and extensions from every Blender version"
+msgstr ""
+
+msgid "Import your base keymap, its options and every shortcut you changed"
+msgstr ""
+
+msgid "Replace the interface colors with those of your Blender theme. Apply Mixar Forest under Themes brings the Mixar colors back"
+msgstr ""
+
+msgid "From"
+msgstr ""
+
+msgid "The Blender version keymaps and theme are taken from"
+msgstr ""
 
 msgid "Blender Version"
 msgstr "Blender 版本"
@@ -19890,11 +19941,17 @@ msgstr "Blender 版本"
 msgid "Source Path"
 msgstr "源路径"
 
-msgid "Show Blender Plugin Import"
-msgstr "显示 Blender 插件导入"
+msgid "Show Previous Blender Settings"
+msgstr ""
 
-msgid "Expand the Blender plugin import section"
-msgstr "展开 Blender 插件导入部分"
+msgid "Expand the section that imports previous Blender settings"
+msgstr ""
+
+msgid "Choose Add-ons"
+msgstr ""
+
+msgid "Pick which add-ons are enabled instead of taking all of them"
+msgstr ""
 
 msgid "Refer a Friend"
 msgstr ""

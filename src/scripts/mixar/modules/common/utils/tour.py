@@ -5,7 +5,8 @@
 """Whether the interactive onboarding tour currently owns the screen.
 
 Autoshow, toasts, the update prompt and the Zen/Engine switch all defer
-to a running tour; this is the one check they share.
+to a running tour; this is the one check they share. ``tour_pending`` covers
+the moment before: scheduled, waiting for the splash or a settings import.
 """
 
 import sys
@@ -21,5 +22,14 @@ def tour_running() -> bool:
         if tour_session is None:
             return False
         return bool(tour_session.is_running())
+    except Exception:  # noqa: BLE001
+        return False
+
+
+def tour_pending() -> bool:
+    """True while a tour is scheduled but has not started yet."""
+    try:
+        from mixar.modules.onboarding import core as onboarding
+        return bool(onboarding.is_scheduled())
     except Exception:  # noqa: BLE001
         return False

@@ -1036,6 +1036,18 @@ msgid "{type} Color"
 msgstr "{type} Colour"
 
 # derived
+msgid "Keymaps: nothing was customized in Blender {version}"
+msgstr "Keymaps: nothing was customised in Blender {version}"
+
+# derived
+msgid "Theme: colors that still exist imported from Blender {version}"
+msgstr "Theme: colours that still exist imported from Blender {version}"
+
+# derived
+msgid "Replace the interface colors with those of your Blender theme. Apply Mixar Forest under Themes brings the Mixar colors back"
+msgstr "Replace the interface colours with those of your Blender theme. Apply Mixar Forest under Themes brings the Mixar colours back"
+
+# derived
 msgid "The serialized mark — region, gesture and resolved objects"
 msgstr "The serialised mark — region, gesture and resolved objects"
 

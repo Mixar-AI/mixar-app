@@ -173,6 +173,9 @@ msgstr "Boşluk tuşu eylemi"
 msgid "Save New Preferences"
 msgstr ""
 
+msgid "Continue Without Importing"
+msgstr ""
+
 msgid "Continue"
 msgstr "Devamlı"
 
@@ -19785,14 +19788,80 @@ msgstr ""
 msgid "enable failed (may be incompatible with Blender 5.0)"
 msgstr "etkinleştirme başarısız (Blender 5.0 ile uyumsuz olabilir)"
 
-msgid "Bring add-ons and extensions from your existing Blender install into Mixar."
-msgstr "Mevcut Blender kurulumunuzdaki eklentileri ve uzantıları Mixar'a getirin."
+msgid "Blender settings import"
+msgstr ""
+
+msgid "Add-ons: {imported} imported, {already} already in Mixar, {enabled} enabled"
+msgstr ""
+
+msgid "Add-ons that did not work: {count}"
+msgstr ""
+
+msgid "Keymaps: nothing was customized in Blender {version}"
+msgstr ""
+
+msgid "Keymaps: {count} changes imported from Blender {version}"
+msgstr ""
+
+msgid "Shortcuts with no match in Mixar: {count}"
+msgstr ""
+
+msgid "Theme: colors that still exist imported from Blender {version}"
+msgstr ""
+
+msgid "Theme: imported from Blender {version}"
+msgstr ""
+
+msgid "Add-ons"
+msgstr ""
+
+msgid "Keymaps"
+msgstr ""
+
+msgid "Another import is still running"
+msgstr ""
+
+msgid "Choose what to import first"
+msgstr ""
+
+msgid "No Blender installation found to import from"
+msgstr ""
+
+msgid "No add-ons found in any Blender version"
+msgstr ""
+
+msgid "No saved Blender preferences found"
+msgstr ""
+
+msgid "The old preferences could not be read"
+msgstr ""
+
+msgid "No longer in the Blender folder"
+msgstr ""
+
+msgid "Bring your setup from Blender {versions}"
+msgstr ""
+
+msgid "Add-ons ({count})"
+msgstr ""
+
+msgid "Take keymaps and theme from:"
+msgstr ""
+
+msgid "Import and Continue"
+msgstr ""
+
+msgid "Bring your setup from the Blender versions on this computer into Mixar."
+msgstr ""
+
+msgid "Importing..."
+msgstr ""
+
+msgid "Import Previous Blender Settings"
+msgstr ""
 
 msgid "Scan for Blender Plugins"
 msgstr "Blender Eklentilerini Tara"
-
-msgid "Scan to list your installed Blender plugins."
-msgstr "Kurulu Blender eklentilerinizi listelemek için tarayın."
 
 msgid "No user plugins found in Blender {version}."
 msgstr "Blender {version} içinde kullanıcı eklentisi bulunamadı."
@@ -19809,9 +19878,6 @@ msgstr "İçe aktardıktan sonra etkinleştir:"
 msgid "All listed plugins are copied in; ticked ones are enabled."
 msgstr "Listelenen tüm eklentiler kopyalanır; işaretli olanlar etkinleştirilir."
 
-msgid "Import into Mixar"
-msgstr "Mixar'a Aktar"
-
 msgid "Imported"
 msgstr "Aktarıldı"
 
@@ -19824,8 +19890,8 @@ msgstr "Kopyalama başarısız"
 msgid "Enable failed"
 msgstr "Etkinleştirme başarısız"
 
-msgid "Find your newest installed Blender version and list its user-installed add-ons and extensions"
-msgstr "Kurulu en yeni Blender sürümünüzü bulur ve kullanıcının kurduğu eklentileri ve uzantıları listeler"
+msgid "List the user-installed add-ons and extensions of every Blender version on this computer"
+msgstr ""
 
 msgid "Plugin import state unavailable"
 msgstr "Eklenti içe aktarma durumu kullanılamıyor"
@@ -19842,47 +19908,32 @@ msgstr "Eklentileri Seç"
 msgid "Tick or untick every plugin in the list"
 msgstr "Listedeki tüm eklentileri işaretler veya işaretlerini kaldırır"
 
-msgid "Import Plugins into Mixar"
-msgstr "Eklentileri Mixar'a Aktar"
+msgid "Bring the ticked settings from the Blender versions on this computer into Mixar"
+msgstr ""
 
-msgid "Copy every listed plugin into Mixar and enable the ticked ones"
-msgstr "Listelenen tüm eklentileri Mixar'a kopyalar ve işaretli olanları etkinleştirir"
+msgid "Bring the ticked settings from your earlier Blender versions into Mixar in the background, and continue"
+msgstr ""
 
-msgid "Nothing scanned — run Scan first"
-msgstr "Hiçbir şey taranmadı — önce Tara'yı çalıştırın"
-
-msgid "No plugins found at the scanned location"
-msgstr "Taranan konumda eklenti bulunamadı"
-
-msgid "Imported {imported}, already present {already_present}, failed {failed} · enabled {enabled}"
-msgstr "Aktarılan {imported}, zaten mevcut {already_present}, başarısız {failed} · etkinleştirilen {enabled}"
-
-msgid "Imported {imported}, already present {already_present}, failed {failed} · enabled {enabled}, {enable_failed} couldn't enable"
-msgstr "Aktarılan {imported}, zaten mevcut {already_present}, başarısız {failed} · etkinleştirilen {enabled}, etkinleştirilemeyen {enable_failed}"
-
-msgid "Imported: {count}"
-msgstr "Aktarılan: {count}"
-
-msgid "Already in Mixar: {count}"
-msgstr "Zaten Mixar'da: {count}"
-
-msgid "Enabled: {count}"
-msgstr "Etkinleştirilen: {count}"
-
-msgid "Failed to copy: {count}"
-msgstr "Kopyalanamayan: {count}"
-
-msgid "Couldn't enable: {count}"
-msgstr "Etkinleştirilemeyen: {count}"
-
-msgid "Import from Blender"
-msgstr "Blender'dan Aktar"
-
-msgid "{count} found"
-msgstr "{count} bulundu"
+msgid "Previous Blender Settings"
+msgstr ""
 
 msgid "Enable this plugin in Mixar after importing it"
 msgstr "Bu eklentiyi içe aktardıktan sonra Mixar'da etkinleştirir"
+
+msgid "Import add-ons and extensions from every Blender version"
+msgstr ""
+
+msgid "Import your base keymap, its options and every shortcut you changed"
+msgstr ""
+
+msgid "Replace the interface colors with those of your Blender theme. Apply Mixar Forest under Themes brings the Mixar colors back"
+msgstr ""
+
+msgid "From"
+msgstr ""
+
+msgid "The Blender version keymaps and theme are taken from"
+msgstr ""
 
 msgid "Blender Version"
 msgstr "Blender Sürümü"
@@ -19890,11 +19941,17 @@ msgstr "Blender Sürümü"
 msgid "Source Path"
 msgstr "Kaynak Yolu"
 
-msgid "Show Blender Plugin Import"
-msgstr "Blender Eklentisi Aktarmayı Göster"
+msgid "Show Previous Blender Settings"
+msgstr ""
 
-msgid "Expand the Blender plugin import section"
-msgstr "Blender eklentisi aktarma bölümünü genişletir"
+msgid "Expand the section that imports previous Blender settings"
+msgstr ""
+
+msgid "Choose Add-ons"
+msgstr ""
+
+msgid "Pick which add-ons are enabled instead of taking all of them"
+msgstr ""
 
 msgid "Refer a Friend"
 msgstr ""
