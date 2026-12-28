@@ -90,12 +90,6 @@ def draw_channel_settings(context, layout, channel, root_ch, layer):
     ctrl_row = split.row(align=True)
     ctrl_row.enabled = channel.enable
 
-    # Color picker for Color channel (linked to brush)
-    if root_ch.type == 'COLOR':
-        brush = context.tool_settings.image_paint.brush if context else None
-        if brush:
-            ctrl_row.prop(brush, "color", text="")
-
     # Source type dropdown (Brush, Pass-through, Custom, Image)
     ctrl_row.prop(channel, "override_type", text="")
 

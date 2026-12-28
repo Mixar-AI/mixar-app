@@ -22,34 +22,44 @@ from ...other.base_operator import OpenImage
 from ...vcol.brush_utils import activate_local_brush
 
 
-def get_or_create_local_brush(source_brush):
+def get_or_create_local_brush(source_brush, local_name="Mixar Generated Brush"):
     """Get or create a local writable brush based on a linked source brush.
 
-    Creates "Mixar Generated Brush" with asset_mark() so it can be
+    Marks the new brush as an asset so it can be
     activated via bpy.ops.brush.asset_activate (the only reliable way
     to switch brushes from linked brushes in Blender 5.0).
 
     Args:
         source_brush: The linked brush to base the local copy on.
+        local_name: Base name for the local brush variants.
 
     Returns:
         A local, writable brush, or None on failure.
     """
-    local_name = "Mixar Generated Brush"
-    local_brush = bpy.data.brushes.get(local_name)
-    if local_brush and not local_brush.library:
+    switches = ("use_unified_color", "use_unified_size", "use_unified_strength", "use_unified_input_samples")
+    flags = "".join("1" if getattr(source_brush, key) else "0" for key in switches)
+    name = f"{local_name} [{flags}]"
+    local_brush = bpy.data.brushes.get(name)
+    if local_brush and not local_brush.library and all(
+        getattr(local_brush, key) == getattr(source_brush, key) for key in switches
+    ):
         return local_brush
 
-    local_brush = bpy.data.brushes.new(local_name, mode='TEXTURE_PAINT')
+    local_brush = bpy.data.brushes.new(name, mode='TEXTURE_PAINT')
     local_brush.blend = source_brush.blend
     local_brush.size = source_brush.size
     local_brush.strength = source_brush.strength
+    local_brush.color = source_brush.color
+    local_brush.secondary_color = source_brush.secondary_color
+    local_brush.input_samples = source_brush.input_samples
+    for key in switches:
+        setattr(local_brush, key, getattr(source_brush, key))
     local_brush.use_fake_user = True
     try:
         local_brush.asset_mark()
     except Exception as e:
         logger.warning("[BrushTexOps] Could not mark as asset: %s", e)
-    logger.debug("[BrushTexOps] Created local brush '%s'", local_name)
+    logger.debug("[BrushTexOps] Created local brush '%s'", local_brush.name)
     return local_brush
 
 

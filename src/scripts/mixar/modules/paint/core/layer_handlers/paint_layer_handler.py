@@ -360,10 +360,7 @@ class PaintLayerHandler(LayerTypeHandler):
             color_row = layout.row(align=True)
             color_row.enabled = enabled
             ups = context.tool_settings.image_paint.unified_paint_settings
-            if ups.use_unified_color:
-                color_row.prop(ups, "color", text="")
-            else:
-                color_row.prop(brush, "color", text="")
+            color_row.prop(ups if brush.use_unified_color else brush, "color", text="")
 
     def _draw_normal_inline(self, layout, channel, layer, channel_index):
         """Draw Normal channel inline controls in header.

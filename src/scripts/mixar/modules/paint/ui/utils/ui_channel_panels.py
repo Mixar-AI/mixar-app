@@ -33,7 +33,7 @@ def _update_brush_luminance(context):
         return
 
     ups = settings.unified_paint_settings
-    color = ups.color if ups.use_unified_color else brush.color
+    color = ups.color if brush.use_unified_color else brush.color
 
     # Standard luminance formula (ITU-R BT.709)
     luminance = 0.2126 * color[0] + 0.7152 * color[1] + 0.0722 * color[2]

@@ -723,8 +723,13 @@ udim_utils_segment.py           # UDIM segment utilities
 ```
 
 ### ui/utils/
+The Brush tab and channel controls follow the active brush’s `use_unified_*` switches for each stroke setting. When a switch is on, read and edit the value on `image_paint.unified_paint_settings`. When off, use the brush’s own value. Blender 5.3 ignores the deprecated switches on the shared settings.
+
+When loading a texture creates a local brush, copy the source brush’s switches and local values. Include all four switches in the name and recheck them before reuse. Skip numbered duplicates because they may be saved assets.
+
 ```
 __init__.py
+ui_brush_panels.py              # Brush tab controls
 ui_helpers.py                   # General UI helpers
 ui_helpers_channels.py          # Channel UI helpers
 ui_helpers_fill_channel_row.py  # Fill channel row helpers
