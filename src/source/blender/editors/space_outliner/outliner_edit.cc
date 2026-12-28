@@ -55,6 +55,7 @@
 
 #include "ED_keyframing.hh"
 #include "ED_outliner.hh"
+#include "ED_render.hh"
 #include "ED_scene.hh"
 #include "ED_screen.hh"
 #include "ED_select_utils.hh"
@@ -744,6 +745,7 @@ static wmOperatorStatus outliner_id_delete_invoke(bContext *C,
         *C, *bmain, *scene_replace_data.scene_to_delete, scene_replace_data.scene_to_activate);
   }
 
+  ED_preview_kill_jobs_for_undo(CTX_wm_manager(C), bmain);
   BKE_id_multi_tagged_delete(bmain);
   BKE_main_id_tag_all(bmain, ID_TAG_DOIT, false);
   return OPERATOR_FINISHED;
@@ -2661,6 +2663,7 @@ static wmOperatorStatus outliner_orphans_purge_exec(bContext *C, wmOperator *op)
     }
   }
 
+  ED_preview_kill_jobs_for_undo(CTX_wm_manager(C), bmain);
   BKE_id_multi_tagged_delete(bmain);
 
   BKE_reportf(op->reports, RPT_INFO, "Deleted %d data-block(s)", data.num_total[INDEX_ID_NULL]);

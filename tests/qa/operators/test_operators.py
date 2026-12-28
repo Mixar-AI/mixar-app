@@ -265,19 +265,82 @@ def test_probe_failure_continues_and_removes_lane(monkeypatch):
     assert data.scenes == [main]
 
 
+def function_body(path, entry):
+    return source(path).split(entry, 1)[1].split('\n}', 1)[0]
+
+
+def test_preview_wait_targets_only_removed_id_on_workers_and_in_nested_icon_setup():
+    setup = function_body('editors/interface/interface_icons.cc', 'static void icon_set_image(')
+    restore = setup.index('BLI_SCOPED_DEFER([]() { --preview_depth; })')
+    assert setup.index('++preview_depth') < restore < setup.index('ED_preview_icon_job(')
+    body = function_body('editors/interface/interface_icons.cc', 'void stop_previews_before_delete(')
+    guard = body.split('if (!BLI_thread_is_main() || preview_depth) {')[1].split('\n  }')[0]
+    assert ' '.join(guard.split()) == 'if (id) { ED_preview_kill_jobs_for_id(bmain->wm.first(), id); } return;'
+
+
+def test_preview_wait_joins_jobs_without_scanning_node_editors():
+    body = function_body('editors/interface/interface_icons.cc', 'void stop_previews_before_delete(')
+    assert 'bmain->screens' not in body and 'free_previews(' not in body
+    steps = ['WM_jobs_has_running(wm, nullptr, WM_JOB_TYPE_RENDER_PREVIEW)', 'BPy_BEGIN_ALLOW_THREADS',
+             'ED_preview_kill_jobs_for_undo(wm, bmain)', 'BPy_END_ALLOW_THREADS',
+             'if (bmain->need_preview_render_restart)', 'last_preview_interruption = BLI_time_now_seconds()']
+    assert steps == sorted(steps, key=body.index)
+
+
+def test_python_remove_joins_other_ids_previews_before_either_free_path():
+    body = function_body('makesrna/intern/rna_main_api.cc', 'static void rna_Main_ID_remove(')
+    steps = ['WM_JOB_TYPE_LIGHT_BAKE', 'if (do_unlink || ID_REAL_USERS(id) <= 0)',
+             'ui::stop_previews_before_delete(bmain, id)', 'if (do_unlink)', 'BKE_id_delete(', 'BKE_id_free_ex(']
+    assert steps == sorted(steps, key=body.index)
+
+
+def test_python_orphans_purge_joins_previews_only_for_nonempty_purge():
+    body = function_body('python/intern/bpy_rna_id_collection.cc', 'static PyObject *bpy_orphans_purge(')
+    join = body.index('ui::stop_previews_before_delete(bmain);')
+    assert body.index('return PyLong_FromSize_t(0);') < join < body.index('BKE_id_multi_tagged_delete(')
+
+
 def test_python_batch_preflights_and_joins_preview_readers_once():
-    code = source('python/intern/bpy_rna_id_collection.cc').split('static PyObject *bpy_batch_remove')[1]
-    body = code.split('PyDoc_STRVAR')[0]
-    assert body.count('ED_preview_kill_jobs(') == body.count('BKE_id_multi_delete(') == 1
+    body = function_body('python/intern/bpy_rna_id_collection.cc', 'static PyObject *bpy_batch_remove(')
+    assert body.count('ui::stop_previews_before_delete(bmain)') == body.count('BKE_id_multi_delete(') == 1
     guards = ['BLI_thread_is_main', 'PySequence_Fast(', 'Database changed during iteration',
               'PYRNA_STRUCT_IS_VALID', 'ID_TAG_NO_MAIN', 'WM_JOB_TYPE_LIGHT_BAKE',
               'BKE_scene_find_replacement', 'ED_scene_replace_active_for_deletion',
-              'BKE_main_idmap_lookup_uid', 'ED_preview_kill_jobs(', 'WM_jobs_progress_test',
+              'BKE_main_idmap_lookup_uid', 'stop_previews_before_delete(', 'WM_jobs_progress_test',
               'RE_GetSceneRender', 'RE_FreeRender', 'BKE_id_multi_delete(']
     indexes = [body.index(guard) for guard in guards]
     assert indexes == sorted(indexes)
     assert 'ids_to_delete.contains(const_cast<ID *>(&other.id))' in body
     assert 'ids_to_delete.contains(&scene.id.lib->id)' in body
+
+
+def test_cancelled_icons_retry_after_deletion_timers_even_without_a_notifier():
+    body = function_body('windowmanager/intern/wm_event_system.cc', 'void wm_event_do_notifiers(')
+    assert body.count('ED_preview_restart_work(C)') == 1
+    steps = ['wm_event_timers_execute(C)', 'bmain->need_preview_render_restart',
+             '!wm->runtime->is_interface_locked', 'wm->windows.first()',
+             'BLI_time_now_seconds() - bmain->last_preview_interruption >= 0.25',
+             'wmWindow *window = wm->windows.first()', 'ED_check_engine_supports_preview(win.scene)',
+             'window = &win;', 'break;', 'CTX_wm_window_set(C, window)', 'ED_preview_restart_work(C)',
+             'CTX_wm_window_set(C, nullptr)', 'notifier_queue.first()']
+    assert steps == sorted(steps, key=body.index)
+
+
+def test_outliner_joins_before_delete_including_hierarchy_and_menu_paths():
+    edit = source('editors/space_outliner/outliner_edit.cc')
+    tools = source('editors/space_outliner/outliner_tools.cc')
+    for code, entry, delete in [
+        (edit, 'outliner_id_delete_invoke', 'BKE_id_multi_tagged_delete'),
+        (edit, 'outliner_orphans_purge_exec', 'BKE_id_multi_tagged_delete'),
+        (tools, 'case OUTLINER_IDOP_DELETE:', 'BKE_id_multi_tagged_delete'),
+        (tools, 'case OL_LIB_DELETE:', 'BKE_id_multi_tagged_delete'),
+        (tools, 'outliner_delete_exec', 'if (delete_hierarchy)'),
+        (tools, 'scene_fn(', 'ED_scene_delete('),
+        (tools, 'id_override_library_clear_single_process', 'BKE_id_delete('),
+        (tools, 'id_override_library_delete_hierarchy_process', 'BKE_lib_override_library_delete('),
+    ]:
+        body = code.split(entry)[1].split('\n}')[0]
+        assert body.index('ED_preview_kill_jobs_for_undo(') < body.index(delete)
 
 
 def test_hierarchy_visits_bases_once_and_batches_unlink():

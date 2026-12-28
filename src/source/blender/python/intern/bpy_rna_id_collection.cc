@@ -1177,9 +1177,7 @@ static PyObject *bpy_batch_remove(PyObject *self, PyObject *args, PyObject *kwds
     }
   }
 
-  /* As in rna_Main_ID_remove, join preview readers before freeing any ID.
-   * Never-null users can be deleted transitively, outside the input set. */
-  ED_preview_kill_jobs(wm, bmain);
+  ui::stop_previews_before_delete(bmain);
   for (Scene *scene : scenes) {
     if (!WM_jobs_progress_test(wm, &scene->id, WM_JOB_TYPE_ANY)) {
       if (Render *re = RE_GetSceneRender(scene)) {
@@ -1251,6 +1249,7 @@ static PyObject *bpy_orphans_purge(PyObject *self, PyObject *args, PyObject *kwd
     return PyLong_FromSize_t(0);
   }
 
+  ui::stop_previews_before_delete(bmain);
   const size_t num_datablocks_deleted = BKE_id_multi_tagged_delete(bmain);
   /* Force full redraw, mandatory to avoid crashes when running this from UI... */
   WM_main_add_notifier(NC_WINDOW, nullptr);

@@ -38,6 +38,7 @@
 #include "BLI_string.hh"
 #include "BLI_string_utf8.hh"
 #include "BLI_mixar_open_profile.hh"
+#include "BLI_time.hh"
 #include "BLI_timer.hh"
 
 #include "BKE_context.hh"
@@ -725,6 +726,24 @@ void wm_event_do_notifiers(bContext *C)
     return;
   }
 
+  /* Mixar: a direct free may post no notifier. Retry once deletions quiet down. */
+  Main *bmain = CTX_data_main(C);
+  if (bmain->need_preview_render_restart && !wm->runtime->is_interface_locked &&
+      wm->windows.first() && BLI_time_now_seconds() - bmain->last_preview_interruption >= 0.25)
+  {
+    /* One pass covers all IDs, but Workbench skips material previews. */
+    wmWindow *window = wm->windows.first();
+    for (wmWindow &win : wm->windows) {
+      if (win.scene && ED_check_engine_supports_preview(win.scene)) {
+        window = &win;
+        break;
+      }
+    }
+    CTX_wm_window_set(C, window);
+    ED_preview_restart_work(C);
+    CTX_wm_window_set(C, nullptr);
+  }
+
   /* Coalesce Python halo/toast ticks after timers (which may replace Main).
    * A raw WM property write bypasses RNA's global NC_WINDOW notifier and
    * bpy.ops' two scene evaluations. Never retain a window or a region. */
@@ -781,9 +800,6 @@ void wm_event_do_notifiers(bContext *C)
         }
         else if (ELEM(note->data, ND_DATACHANGED, ND_PROJECT_CHANGED)) {
           WM_window_title_refresh(wm, &win);
-        }
-        else if (note->data == ND_UNDO) {
-          ED_preview_restart_work(C);
         }
       }
 

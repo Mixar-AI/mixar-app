@@ -70,6 +70,7 @@
 #include "ED_node.hh"
 #include "ED_object.hh"
 #include "ED_outliner.hh"
+#include "ED_render.hh"
 #include "ED_scene.hh"
 #include "ED_screen.hh"
 #include "ED_sequencer.hh"
@@ -739,6 +740,7 @@ static bool scene_fn(bContext *C,
   Scene *scene = id_cast<Scene *>(tselem->id);
 
   if (event == OL_SCENE_OP_DELETE) {
+    ED_preview_kill_jobs_for_undo(CTX_wm_manager(C), CTX_data_main(C));
     if (ED_scene_delete(C, CTX_data_main(C), scene)) {
       WM_event_add_notifier(C, NC_SCENE | NA_REMOVED, scene);
     }
@@ -1486,6 +1488,7 @@ static void id_override_library_clear_single_process(bContext *C,
   /* TODO: At some point this likely needs to be re-written as a BKE function instead, with better
    * handling of hierarchies among other things. */
 
+  ED_preview_kill_jobs_for_undo(CTX_wm_manager(C), bmain);
   /* Try to process all potential leaves first (deleting some liboverride leaves will turn other
    * liboverrides into leaves as well). */
   bool do_process_leaves = true;
@@ -1642,6 +1645,7 @@ static void id_override_library_delete_hierarchy_process(bContext *C,
 {
   Main *bmain = CTX_data_main(C);
 
+  ED_preview_kill_jobs_for_undo(CTX_wm_manager(C), bmain);
   for (auto &&id_hierarchy_root : data.id_hierarchy_roots.keys()) {
     BKE_lib_override_library_delete(bmain, id_hierarchy_root);
   }
@@ -3012,6 +3016,7 @@ static wmOperatorStatus outliner_delete_exec(bContext *C, wmOperator *op)
                          outliner_collect_objects_to_delete,
                          &object_delete_data);
 
+  ED_preview_kill_jobs_for_undo(CTX_wm_manager(C), bmain);
   if (delete_hierarchy) {
     BKE_main_id_tag_all(bmain, ID_TAG_DOIT, false);
 
@@ -3328,6 +3333,7 @@ static wmOperatorStatus outliner_id_operation_exec(bContext *C, wmOperator *op)
       if (idlevel > 0) {
         BKE_main_id_tag_all(bmain, ID_TAG_DOIT, false);
         outliner_do_libdata_operation(C, op->reports, scene, space_outliner, id_delete_tag_fn);
+        ED_preview_kill_jobs_for_undo(CTX_wm_manager(C), bmain);
         BKE_id_multi_tagged_delete(bmain);
         WM_event_add_notifier(C, NC_OBJECT, nullptr);
         ED_undo_push(C, "Delete");
@@ -3471,6 +3477,7 @@ static wmOperatorStatus outliner_lib_operation_exec(bContext *C, wmOperator *op)
     case OL_LIB_DELETE: {
       BKE_main_id_tag_all(bmain, ID_TAG_DOIT, false);
       outliner_do_libdata_operation(C, op->reports, scene, space_outliner, id_delete_tag_fn);
+      ED_preview_kill_jobs_for_undo(CTX_wm_manager(C), bmain);
       BKE_id_multi_tagged_delete(bmain);
       ED_undo_push(C, "Delete Library");
       break;

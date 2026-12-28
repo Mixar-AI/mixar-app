@@ -155,11 +155,10 @@ static void rna_Main_ID_remove(Main *bmain,
     }
   }
 
-  /* Mixar: icon-preview render jobs read the live ID on the wmJob thread (images are not
-   * duplicated for the job, see `duplicate_ids()` in render_preview.cc), so freeing the ID
-   * here would be a use-after-free race. Upstream editor operators call
-   * ED_preview_kill_jobs() before deleting; this Python path must do the same. */
-  ED_preview_kill_jobs_for_id(bmain->wm.first_as<wmWindowManager>(), id);
+  /* Mixar: other IDs' icons and area-owned previews can still read this ID. */
+  if (do_unlink || ID_REAL_USERS(id) <= 0) {
+    ui::stop_previews_before_delete(bmain, id);
+  }
 
   /* Mixar: a scene's Render (and its result buffers, and with Persistent Data the whole
    * engine) is keyed by the Scene's address and upstream frees it only on file load or
