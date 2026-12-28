@@ -140,7 +140,9 @@ def test_hdr_helper_reports_a_change_of_any_field():
 def test_the_end_of_a_title_bar_move_redraws_a_window_whose_hdr_state_changed():
     end = _braced(_win32(), "case WM_EXITSIZEMOVE: {")
     assert "window->in_live_resize_ = 0;" in end
-    assert _braced(end, "if (mixar_update_hdr_info(window)) {").strip() == UPDATE
+    assert "const bool needs_paint = window->paint_pending_after_resize_;" in end
+    assert end.index("window->paint_pending_after_resize_ = false;") < end.index("mixar_update_hdr_info")
+    assert _braced(end, "if (mixar_update_hdr_info(window) || needs_paint) {").strip() == UPDATE
     assert "window->updateHDRInfo();" not in end
 
 

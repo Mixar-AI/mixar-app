@@ -2230,7 +2230,10 @@ LRESULT WINAPI GHOST_SystemWin32::s_wndProc(HWND hwnd, uint msg, WPARAM wParam, 
         }
         case WM_EXITSIZEMOVE: {
           window->in_live_resize_ = 0;
-          if (mixar_update_hdr_info(window)) {
+          /* Always check the display, even when the last paint already requires a redraw. */
+          const bool needs_paint = window->paint_pending_after_resize_;
+          window->paint_pending_after_resize_ = false;
+          if (mixar_update_hdr_info(window) || needs_paint) {
             system->pushEvent(processWindowEvent(GHOST_kEventWindowUpdate, window));
           }
           break;
@@ -2244,11 +2247,14 @@ LRESULT WINAPI GHOST_SystemWin32::s_wndProc(HWND hwnd, uint msg, WPARAM wParam, 
            */
           if (!window->in_live_resize_) {
             event = processWindowEvent(GHOST_kEventWindowUpdate, window);
-            ::ValidateRect(hwnd, nullptr);
           }
           else {
+            /* Mixar: leaving the update region dirty makes Windows issue WM_PAINT
+             * continuously. WM_SIZE drives live drawing. Repaint once on release. */
+            window->paint_pending_after_resize_ = true;
             eventHandled = true;
           }
+          ::ValidateRect(hwnd, nullptr);
           break;
         }
         case WM_GETMINMAXINFO: {

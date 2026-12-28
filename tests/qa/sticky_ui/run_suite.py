@@ -45,6 +45,7 @@ CASES = [
     ("history_undo_one_folder", "3.8", "sim", "operation_history_undo_e2e:run"),
     ("preview_private_scene", "3.9", "sim", "cases_render:preview_private_scene"),
     ("mode_switch_keeps_island", "3.10", "sim", "cases_chat:mode_switch_keeps_island"),
+    ("windows_live_paint", "Windows", "mixed", "windows_live_paint_e2e:run"),
     ("stall_log_attribution", "4.1+4.2", "mixed", "stall_monitor_e2e:run"),
     ("preview_render_memory", "3.11", "sim", "cases_review:preview_render_memory"),
     ("checkpoint_restore_no_orphan_layouts", "3.12", "sim", "cases_review:checkpoint_restore_no_orphan_layouts"),
