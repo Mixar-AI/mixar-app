@@ -97,3 +97,24 @@ def test_material_already_showing_valid_bake_is_not_rebaked(paint):
         assert paint.tree.mp.use_baked is True
     assert paint.calls == []
     assert_restored(paint)
+
+
+def test_bake_that_leaves_texture_paint_mode_still_publishes(paint, monkeypatch):
+    """The real bake ends in Texture Paint, where select_all does not poll."""
+    bake = paint_textures.bpy.ops.wm.m_bake_channels
+
+    def bake_into_paint_mode(*args, **kwargs):
+        paint.obj.mode = 'TEXTURE_PAINT'
+        return bake(*args, **kwargs)
+
+    def select_all(**_):
+        raise RuntimeError('select_all.poll() failed, context is incorrect')
+
+    monkeypatch.setattr(paint_textures.bpy.ops.wm, 'm_bake_channels', bake_into_paint_mode)
+    monkeypatch.setattr(paint_textures.bpy.ops.object, 'select_all', select_all)
+
+    with paint_textures.prepared_paint_textures([paint.obj]):
+        pass
+
+    assert paint.obj.mode == 'OBJECT'
+    assert_restored(paint)
