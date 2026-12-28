@@ -49,6 +49,7 @@ CASES = [
     ("preview_render_memory", "3.11", "sim", "cases_review:preview_render_memory"),
     ("checkpoint_restore_no_orphan_layouts", "3.12", "sim", "cases_review:checkpoint_restore_no_orphan_layouts"),
     ("toast_survives_file_load", "3.13", "sim", "cases_review:toast_survives_file_load"),
+    ("window_redraw", "Windows", "mixed", "windows_window_redraw_e2e:run"),
     ("halo_breathes", "3.15", "mixed", "cases_halo:halo_breathes"),
 ]
 

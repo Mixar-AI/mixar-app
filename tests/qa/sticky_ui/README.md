@@ -61,6 +61,7 @@ Exit code 1 if any case failed.
 | `stall_log_attribution` | 4.1, 4.2 | five induced stalls logged with the right cause and Python stack | all (`QA_MIXED` launch) |
 | `preview_render_memory` | 3.11 | Blender's allocator grows < 5 MiB per 1600×1200 agent inspection (old build: +39 to +59) | all |
 | `checkpoint_restore_no_orphan_layouts` | 3.12 | a snapshot taken with the island open, loaded twice, leaves no orphan chat screens or layouts | all |
+| `window_redraw` | Windows | Repaint and resize one window while counting both viewports | Windows only |
 | `halo_breathes` | 3.15 | the main window repaints about 20 times a second during a turn with no input (old build: 0), and once more to clear the halo | all (`QA_MIXED` launch, stall log at every pass) |
 | `toast_survives_file_load` | 3.13 | a sticky toast keeps its timer, flag and working close button after a load | all |
 

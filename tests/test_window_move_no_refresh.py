@@ -80,15 +80,15 @@ def test_a_move_posts_no_refresh_or_redraw():
     for statement in (
         "wm_window_make_drawable(wm, win);",
         "BKE_icon_changed(screen->id.icon_id);",
-        "WM_event_add_notifier_ex(wm, win, NC_SCREEN | NA_EDITED, nullptr);",
-        "WM_event_add_notifier_ex(wm, win, NC_WINDOW | NA_EDITED, nullptr);",
+        "WM_event_add_notifier_ex(wm, win, NC_SCREEN | NA_EDITED, screen);",
+        "WM_event_add_notifier_ex(wm, win, NC_WINDOW | NA_EDITED, win);",
     ):
         assert statement in refresh, statement
         assert handler.count(statement) == 1, f"{statement} must not also run for a move"
-    bubble = _braced(refresh, "if (Mixar_window_has_agent_bubble(win)) {")
-    assert "NC_WINDOW" not in bubble
-    assert "NC_SCREEN | NA_EDITED, WM_window_get_active_screen(win)" in bubble
-    assert handler.count("WM_event_add_notifier") == 3
+    regular = _braced(refresh, "if (!Mixar_window_has_agent_bubble(win)) {")
+    assert "NC_WINDOW | NA_EDITED, win" in regular
+    assert "NC_SCREEN" not in regular
+    assert handler.count("WM_event_add_notifier") == 2
 
 
 def test_the_inline_pass_still_runs_for_a_move():
@@ -154,4 +154,14 @@ def test_a_programmatic_move_redraws_a_window_whose_hdr_state_changed():
 
 def test_the_redraw_request_reaches_only_the_moved_window():
     update = _braced(_source(), "case GHOST_kEventWindowUpdate: {")
-    assert "WM_event_add_notifier_ex(wm, win, NC_WINDOW, nullptr);" in update
+    assert "WM_event_add_notifier_ex(wm, win, NC_WINDOW, win);" in update
+
+
+def test_only_an_explicit_window_reference_limits_delivery():
+    source = WM_WINDOW.with_name("wm_event_system.cc")
+    code = " ".join(_code(source.read_text(encoding="utf-8")).split())
+    guard = (
+        "if (note->category == NC_WINDOW && note->window && "
+        "note->reference == note->window && note->window != &win) { continue; }"
+    )
+    assert code.index(guard) < code.index("ED_screen_do_listen(C, note);")

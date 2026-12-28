@@ -928,6 +928,14 @@ void wm_event_do_notifiers(bContext *C)
       bScreen *screen = WM_window_get_active_screen(&win);
       WorkSpace *workspace = WM_window_get_active_workspace(&win);
 
+      /* Mixar: native paint and resize use the sending window as the reference.
+       * This also keeps their queue keys distinct. A sender alone is still a broadcast. */
+      if (note->category == NC_WINDOW && note->window && note->reference == note->window &&
+          note->window != &win)
+      {
+        continue;
+      }
+
       /* Filter out notifiers. */
       if (note->category == NC_SCREEN && note->reference && note->reference != screen &&
           note->reference != workspace && note->reference != WM_window_get_active_layout(&win))

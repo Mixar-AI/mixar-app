@@ -2351,7 +2351,7 @@ static bool ghost_event_proc(const GHOST_IEvent *ghost_event, GHOST_TUserDataPtr
       }
 
       /* An expose of the island does not invalidate the viewport behind it.
-       * NC_WINDOW is broadcast even when the sender supplied a window. */
+       * Keep the island's direct redraw path free of window notifiers. */
       if (Mixar_window_has_agent_bubble(win)) {
         bScreen *screen = WM_window_get_active_screen(win);
         screen->do_draw = true;
@@ -2364,7 +2364,7 @@ static bool ghost_event_proc(const GHOST_IEvent *ghost_event, GHOST_TUserDataPtr
         break;
       }
       wm_window_make_drawable(wm, win);
-      WM_event_add_notifier_ex(wm, win, NC_WINDOW, nullptr);
+      WM_event_add_notifier_ex(wm, win, NC_WINDOW, win);
 
       break;
     }
@@ -2405,7 +2405,7 @@ static bool ghost_event_proc(const GHOST_IEvent *ghost_event, GHOST_TUserDataPtr
          */
         const int size_before[2] = {win->sizex, win->sizey};
         if (wm_window_update_size_position(win)) {
-          const bScreen *screen = WM_window_get_active_screen(win);
+          bScreen *screen = WM_window_get_active_screen(win);
           /* Mixar: see #wm_window_change_is_move_only. */
           const bool move_only = wm_window_change_is_move_only(win, size_before);
 
@@ -2447,14 +2447,10 @@ static bool ghost_event_proc(const GHOST_IEvent *ghost_event, GHOST_TUserDataPtr
           if (!move_only) {
             wm_window_make_drawable(wm, win);
             BKE_icon_changed(screen->id.icon_id);
-            if (Mixar_window_has_agent_bubble(win)) {
-              /* A screen reference scopes refresh to this window's layout. */
-              WM_event_add_notifier_ex(
-                  wm, win, NC_SCREEN | NA_EDITED, WM_window_get_active_screen(win));
-            }
-            else {
-              WM_event_add_notifier_ex(wm, win, NC_SCREEN | NA_EDITED, nullptr);
-              WM_event_add_notifier_ex(wm, win, NC_WINDOW | NA_EDITED, nullptr);
+            /* Only this layout changed. The island only needs its screen refreshed. */
+            WM_event_add_notifier_ex(wm, win, NC_SCREEN | NA_EDITED, screen);
+            if (!Mixar_window_has_agent_bubble(win)) {
+              WM_event_add_notifier_ex(wm, win, NC_WINDOW | NA_EDITED, win);
             }
           }
 
