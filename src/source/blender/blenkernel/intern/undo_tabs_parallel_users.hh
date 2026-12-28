@@ -12,7 +12,7 @@ static bool undo_tabs_parallel_users(Main *main)
 {
   const Span<ID *> ids = undo_tabs_user_inventory();
   const char *policy = std::getenv("MIXAR_UNDO_WALK");
-  if (ids.size() < 8192 || (!main->libraries.is_empty() && !undo_tabs_verified_libraries()) ||
+  if (ids.size() < 2048 || (!main->libraries.is_empty() && !undo_tabs_verified_libraries()) ||
       main->relations || (policy && STREQ(policy, "0")) || BLI_task_scheduler_num_threads() < 2)
   {
     return false;
@@ -26,7 +26,7 @@ static bool undo_tabs_parallel_users(Main *main)
         part.counted.reserve(tile);
         for (ID *id : ids.drop_front(i * tile).take_front(std::min(tile, ids.size() - i * tile))) {
           part.begin(id);
-          if ((id->tag & ID_TAG_NO_USER_REFCOUNT) ||
+          if ((id->tag & ID_TAG_NO_USER_REFCOUNT) || ID_IS_LINKED(id) ||
               !UndoTopology::plain_links<true>(id, [&](void *target) {
                 if (target) {
                   part.counted.append(static_cast<ID *>(target));

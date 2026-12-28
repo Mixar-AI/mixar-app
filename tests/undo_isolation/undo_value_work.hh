@@ -113,6 +113,45 @@ static void value_checks()
   simple(camera, camera.lens);
   simple(mat, mat.roughness);
   simple(light, light.energy);
+  {
+    PreviewImage preview;
+    light.preview = &preview;
+    auto before = encode_id(light), after = before;
+    append(before, typed(preview));
+    preview.changed_timestamp[1] = 5;
+    append(after, typed(preview));
+    ValuePlan plan;
+    assert(stage(plan, light.id, after, before));
+    assert(plan.preview_writes == 1 && plan.owners.is_empty());
+    auto pixels = before;
+    pixels.back() ^= 1;
+    ValuePlan changed;
+    assert(!stage(changed, light.id, after, pixels));
+    assert(preview.changed_timestamp[1] == 5);
+    UndoTabReuse reuse;
+    reuse.ready = reuse.aligned = true;
+    auto reader = [&](const auto &target) {
+      Chunk a{nullptr, light.id.session_uid, after.data(), after.size()};
+      Chunk b{nullptr, light.id.session_uid, target.data(), target.size()};
+      return reader_preview(reuse, light.id, {&a, &b}, sizeof(light), nullptr, nullptr);
+    };
+    assert(!reader(pixels) && reuse.previews.empty());
+    assert(reader(before) && preview.changed_timestamp[1] == 5);
+    Set<uint32_t> reread;
+    reread.add(light.id.session_uid);
+    publish_previews(reuse, reread);
+    assert(preview.changed_timestamp[1] == 5 && reuse.previews.empty());
+    assert(reader(before));
+    publish_previews(reuse, {});
+    assert(!preview.changed_timestamp[1]);
+    preview.changed_timestamp[1] = 5;
+    plan.publish(main);
+    assert(!preview.changed_timestamp[1]);
+    preview.flag[0] = PRV_RENDERING;
+    ValuePlan pending;
+    assert(!stage(pending, light.id, before, after));
+    light.preview = nullptr;
+  }
   simple(world, world.horr);
   auto dim = typed(light);
   light.energy = light.energy_deprecated = 8;
@@ -193,6 +232,16 @@ static void value_checks()
   val.value = 0.75f;
   append(dst, typed(val));
   val.value = 0.5f;
+  {
+    bNodeSocketValueFloat replacement = val;
+    sock.default_value = &replacement;
+    ValuePlan unknown, relocated;
+    assert(!stage(unknown, mat.id, src, dst));
+    bindings.put(mat.id.session_uid, uint64_t(&val), uint64_t(&replacement));
+    assert(stage(relocated, mat.id, src, dst));
+    bindings = {};
+    sock.default_value = &val;
+  }
   ValuePlan node_edit;
   assert(stage(node_edit, mat.id, src, dst) && node_edit.trees.size() == 1);
   assert(node_edit.trees[0].target_tags == 7 && socket_tags == 0);

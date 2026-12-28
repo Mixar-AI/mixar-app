@@ -176,6 +176,11 @@ bool same_flush(Depsgraph &g, const Mapping &mapping)
 
 }  // namespace
 
+bool independent_output(const Relation &edge, const Snapshot &s)
+{
+  return independent(edge, false, s);
+}
+
 const char *compare_adjacency(Depsgraph &g,
                               const Depsgraph &ref,
                               const Snapshot &s,

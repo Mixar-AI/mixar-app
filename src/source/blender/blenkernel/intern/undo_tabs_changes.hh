@@ -255,6 +255,7 @@ struct IdChange {
   /** A walk's restore (credited at the next push): the undoing itself, never a
    * change that walk has taken back. */
   bool by_walk = false;
+  bool operator==(const IdChange &) const = default;
 };
 using IdChanges = Map<uint32_t, Vector<IdChange>>;
 
@@ -402,26 +403,23 @@ static IdChanges collect_id_changes(const UndoStack *ustack, const Map<uint32_t,
 enum class SharedFate { Keep, Restore, Refuse };
 
 /**
- * What a tab's walk does with a datablock it shares with another tab (review
- * 2026-10-02, the author rule: an undo takes back only the pressing tab's own
- * actions, wherever they landed). ``lo`` is the older of the walk's target and
- * the tab's cursor:
+ * A walk takes back only the pressing tab's own actions, wherever they landed.
+ * ``lo`` is the older of the walk's target and the tab's cursor:
  *
  * - this tab did not change it after ``lo``: KEEP it exactly as it is, whatever
  *   the other tabs did to it (keeping never touches their work);
  * - this tab changed it, and another tab changed it after ``lo`` too or has an
  *   older change to it undone since (its cursor is behind that change): REFUSE,
  *   the two cannot be told apart in one memfile;
- * - only this tab changed it: RESTORE it with the tab (the other tab sees the
- *   shared datablock go back), unless it did not exist at the target while
- *   another tab uses it now (a restore would free it under that tab).
+ * - only this tab changed it: RESTORE it with the tab. For removals the
+ *   memfile validator must also prove safety against the complete restore set.
  */
 static SharedFate shared_fate(const UndoStack *ustack,
                               const uint32_t tab_uid,
                               const int lo,
                               const Vector<IdChange> *changes,
-                              const bool absent_at_target,
-                              const char **r_why)
+                              const char **r_why,
+                              const bool removing = false)
 {
   if (changes == nullptr) {
     return SharedFate::Keep;
@@ -444,6 +442,11 @@ static SharedFate shared_fate(const UndoStack *ustack,
     if (!c.by_walk && (c.index > active || (cursor != nullptr && c.index > step_index(ustack, cursor)))) {
       foreign = RPT_("another tab has taken back its own change to it");
     }
+    else if (removing && !c.by_walk && !foreign) {
+      /* A deletion also consumes edits older than the cursor. Only a
+       * single author can retire a shared ID, even on redo. */
+      foreign = RPT_("this tab made it after that step and another tab uses it now");
+    }
   }
   /* Keeping it exactly as it is never touches another tab's work, whatever the
    * other tabs did to it: only a restore (this tab changed it) can conflict. */
@@ -459,10 +462,6 @@ static SharedFate shared_fate(const UndoStack *ustack,
       }
       CLOG_DEBUG(&LOG, "refuse for tab %u (lo %d, active %d): changes%s", tab_uid, lo, active, list.c_str());
     }
-    return SharedFate::Refuse;
-  }
-  if (absent_at_target) {
-    *r_why = RPT_("this tab made it after that step and another tab uses it now");
     return SharedFate::Refuse;
   }
   return SharedFate::Restore;

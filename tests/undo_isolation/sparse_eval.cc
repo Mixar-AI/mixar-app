@@ -94,6 +94,7 @@ struct Graph {
   }
 };
 
+#include "sparse_dense_test.hh"
 void document_revision()
 {
   Graph x(3);
@@ -480,6 +481,7 @@ void benchmark()
 int main()
 {
   document_revision();
+  dense_reader();
   trace_owners();
   empty_patch(false);
   empty_patch(true);

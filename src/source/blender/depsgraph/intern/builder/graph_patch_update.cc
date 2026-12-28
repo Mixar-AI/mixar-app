@@ -17,17 +17,21 @@
 #include "BKE_layer.hh"
 #include "BKE_main.hh"
 #include "BKE_scene.hh"
+#include "BKE_undo_profile.hh"
 #include "BLI_time.hh"
 #include "DNA_ID.h"
+#include "DNA_layer_types.h"
 #include "DNA_anim_types.h"
 #include "DNA_object_types.h"
 #include "DNA_sequence_types.h"
 
 #include "DNA_scene_types.h"
+#include "DNA_windowmanager_types.h"
 #include "WM_stall_monitor.hh"
 
 #include "intern/depsgraph.hh"
 #include "intern/node/deg_node_id.hh"
+#include "intern/node/deg_node_time.hh"
 #include "pipeline_view_layer.h"
 
 namespace blender::deg::patch {
@@ -184,13 +188,28 @@ bool update(Depsgraph &g)
   }
   const double work_start = start + shared_ms * 0.001;
   bool attempted = false;
+  double before_full_ms = 0, seed_ms = 0;
   int64_t captured_ids = 0;
+  unsigned opaque_inputs = 0, first_modifier = 0;
+  auto note_owner = [&](const Row &row) {
+    opaque_inputs = row.opaque_inputs;
+    first_modifier = row.first_modifier;
+  };
+  const bool reader = g.time_source && g.time_source->layer.reader;
   const bool previous = bool(g.patch_snapshot);
   const bool initial = !history.window.opened;
   const char *policy = "none";
   auto attempt = [&]() -> const char * {
     attempted = true;
     budget_ms = history.window.allowance(history.limit.full_ms, previous, oracle, policy);
+    /* Reader work has an independent break-even limit. Earlier unrelated
+     * rebuilds cannot starve it or prevent attaching a fresh baseline. */
+    if (!oracle && (reader || (!previous && initial))) {
+      /* A cold seed includes attachment to a fully built graph. The
+       * comparison-only budget would strand a large residual graph. */
+      policy = reader ? "reader" : "seed";
+      budget_ms = std::max(10.0, history.limit.full_ms);
+    }
     if (STREQ(policy, "backoff") && budget_ms < 0.1)
       return "backoff";
     next->deadline = oracle ? 0 : work_start + (full_ms + budget_ms) * 0.001;
@@ -206,6 +225,23 @@ bool update(Depsgraph &g)
 
   if (eligible && g.patch_snapshot) {
     reason = preflight(g);
+    if (!reason && reader) {
+      /* Only fixed roots must survive. Retired addresses are lookup keys. */
+      const Snapshot &old = *g.patch_snapshot;
+      for (int base : old.residual_bases) {
+        const Row &row = old.rows[old.base_rows[base]];
+        if (row.shape.variable() || row.shape.unit || row.shape.retire)
+          continue;
+        Base *live = BKE_view_layer_base_find(g.view_layer, reinterpret_cast<Object *>(row.id));
+        if (!live || live->object->id.session_uid != row.shape.uid) {
+          reason = "residual_base";
+          note_owner(row);
+          next->culprit = row.node->name;
+          next->mismatch = live ? "session_uid" : "missing";
+          break;
+        }
+      }
+    }
     if (!reason) {
       reason = attempt();
       if (!reason) {
@@ -216,7 +252,12 @@ bool update(Depsgraph &g)
         compare_ms = (BLI_time_now_seconds() - begin) * 1000;
         if (reason && plan.culprit) {
           const Row &row = *plan.culprit;
+          note_owner(row);
           next->culprit = row.node ? row.node->name : row.id->name;
+          if (STREQ(reason, "root_added") || STREQ(reason, "root_removed")) {
+            next->mismatch = row.shape.locked ? "locked" :
+                             row.shape.kind == Kind::Opaque ? "opaque" : "root";
+          }
           if (STREQ(reason, "identity")) {
             /* This pair matched by address. Distinguish allocator reuse
              * from losing eligibility for the direct object grammar. */
@@ -243,17 +284,27 @@ bool update(Depsgraph &g)
       next->probe.reset();
     if (g.patch_snapshot)
       g.patch_spare = std::move(g.patch_snapshot);
+    UndoProfile build_profile(trace);
     const double begin = BLI_time_now_seconds();
+    before_full_ms = (begin - work_start) * 1000;
     ViewLayerBuilderPipeline builder(reinterpret_cast<blender::Depsgraph *>(&g));
     builder.build();
     full_ms = (BLI_time_now_seconds() - begin) * 1000;
+    build_profile.mark("graph_full");
+    const double seed_start = BLI_time_now_seconds();
     if (eligible) {
-      /* Never let a previous refusal suppress seeding a completed capture.
-       * A blocker signature is incomplete, so even negative entries expire. */
-      if (!previous && !oracle && history.reason && history.timeout_cooldown-- > 0 &&
-          history.limit.reuse(g.operations.size(),
-                              history.layer == g.view_layer,
-                              history.signature == signature(g, history.watch)))
+      if (!oracle && g.patch_visibility_cycle && g.has_animated_visibility) {
+        /* This exact graph cannot pass preflight on its next update.
+         * Retry seeding as soon as a full build clears either condition. */
+        policy = "visibility_cycle";
+        seed_reason = "visibility_cycle";
+        history.reason = nullptr;
+      }
+      /* An incomplete blocker signature is only a temporary negative cache. */
+      else if (!reader && !previous && !oracle && history.reason && history.timeout_cooldown-- > 0 &&
+               history.limit.reuse(g.operations.size(),
+                                   history.layer == g.view_layer,
+                                   history.signature == signature(g, history.watch)))
       {
         cached = true;
         policy = "cached";
@@ -264,16 +315,31 @@ bool update(Depsgraph &g)
         const bool resized = attempted && history.limit.changed(g.operations.size());
         history.reason = nullptr;
         history.limit = {g.operations.size(), full_ms};
-        if (!attempted) {
+        if (!attempted && previous && !oracle && !STREQ(reason, "residual_base")) {
+          /* A preflight refusal has no usable capture. Do not pay for a
+           * second traversal in this update. */
+          policy = "preflight";
+        }
+        else if (!attempted) {
+          /* Seeding clears the scratch snapshot. Preserve a preflight
+           * refusal even when the new full graph seeds successfully. */
+          const char *detail = next->mismatch;
+          std::string owner = next->culprit;
           if (const char *error = attempt())
             reason = error;
+          else if (STREQ(reason, "residual_base")) {
+            next->mismatch = detail;
+            next->culprit = std::move(owner);
+          }
         }
         else {
           /* A completed capture remains usable even if preparation timed out.
            * Charge attachment separately from the abandoned comparison. */
-          if (!oracle)
-            next->deadline = BLI_time_now_seconds() + std::max(10.0, full_ms * .2) * .001;
-          if (!captured && ELEM(std::string_view(reason), "budget", "backoff")) {
+          if (!oracle) {
+            const double attach_ms = captured ? full_ms - capture_ms : full_ms * .2;
+            next->deadline = BLI_time_now_seconds() + std::max(10.0, attach_ms) * .001;
+          }
+          if (!reader && !captured && ELEM(std::string_view(reason), "budget", "backoff")) {
             const double retry = BLI_time_now_seconds();
             seed_reason = capture(g, *next);
             capture_ms += (BLI_time_now_seconds() - retry) * 1000;
@@ -294,7 +360,7 @@ bool update(Depsgraph &g)
           compare_ms += (BLI_time_now_seconds() - check_start) * 1000;
         }
         const char *failure = seed_reason ? seed_reason : reason;
-        if (!keep && !STREQ(policy, "backoff") && !(resized && STREQ(failure, "budget"))) {
+        if (attempted && !reader && !keep && !STREQ(policy, "backoff") && !(resized && STREQ(failure, "budget"))) {
           if (STREQ(failure, "budget") && !next->blocker && next->first_complex)
             next->blame(next->first_complex);
           history.reason = failure;
@@ -306,6 +372,7 @@ bool update(Depsgraph &g)
         }
       }
     }
+    seed_ms = (BLI_time_now_seconds() - seed_start) * 1000;
   }
   else {
     patch_ms = (BLI_time_now_seconds() - start) * 1000;
@@ -336,6 +403,9 @@ bool update(Depsgraph &g)
     graph_stats::full(reason);
   const double release = BLI_time_now_seconds();
   next->probe.reset();
+  /* Release the pre-undo spare and its high-water storage. */
+  if (reader)
+    g.patch_spare.reset();
   const double end = BLI_time_now_seconds();
   const double release_ms = (end - release) * 1000;
   patch_ms += release_ms;
@@ -343,9 +413,13 @@ bool update(Depsgraph &g)
   const bool opening = initial && attempted;
   history.window.opened |= attempted;
   history.window.certified_ms = keep ? capture_ms + compare_ms : 0;
-  if (!oracle)
+  if (!oracle && !reader)
     history.window.record(full_ms && !(opening && keep) && eligible ? refusal_ms / full_ms : 0);
   if (trace) {
+    int windows = 0;
+    for (const wmWindowManager &wm : g.bmain->wm)
+      for (const wmWindow &win : wm.windows)
+        windows += win.scene == g.scene;
     const std::string id = !reason ? "-" :
                                      (next->culprit.empty() ? g.scene->id.name : next->culprit);
 
@@ -357,7 +431,11 @@ bool update(Depsgraph &g)
             "opening_capture_ms=%.3f captured_ids=%lld "
             "capture_ns_per_id=%.1f audit_wait_ms=%.3f cow_walks=%lld "
             "capture_ms=%.3f compare_ms=%.3f probe_ids=%lld cached=%d budget_ms=%.3f "
-            "refusal_ms=%.3f full_ms=%.3f sync_ms=%.3f patch_ms=%.3f total_ms=%.3f\n",
+            "before_full_ms=%.3f seed_ms=%.3f refusal_ms=%.3f full_ms=%.3f sync_ms=%.3f "
+            "patch_ms=%.3f total_ms=%.3f scene_uid=%u layer_name=%s graph=%p reader=%d "
+            "global_main=%d saved_main=%d scene_windows=%d scene_name=%s "
+            "animated_stacks=%lld sealed_shading=%d opaque_inputs=%u first_modifier=%u "
+            "stock_group_users=%d unit_added=%lld unit_removed=%lld certificate_payload=%zu\n",
             reason ? "full" : "patch",
             reason ? reason : "ok",
             field(id).c_str(),
@@ -389,11 +467,22 @@ bool update(Depsgraph &g)
             static_cast<long long>(probe_ids),
             int(cached),
             budget_ms,
+            before_full_ms,
+            seed_ms,
             refusal_ms,
             full_ms,
             shared_ms,
             reason ? 0.0 : patch_ms,
-            (end - start) * 1000);
+            (end - start) * 1000,
+            unsigned(g.scene->id.session_uid), field(g.view_layer->name).c_str(),
+            static_cast<void *>(&g), int(reader),
+            int(g.bmain == G_MAIN), int(g.bmain->filepath[0] != 0), windows,
+            field(g.scene->id.name).c_str(),
+            captured ? static_cast<long long>(next->animated_stacks.size()) : 0LL,
+            captured ? next->sealed_shading : 0, opaque_inputs, first_modifier,
+            captured ? next->stock_group_users : 0,
+            reason ? 0LL : static_cast<long long>(plan.arriving.size()),
+            reason ? 0LL : static_cast<long long>(plan.departing.size()), next->certificate.payload());
   }
   if (keep) {
     /* Original FCurves are borrowed only until the callbacks have been bound. */
@@ -403,7 +492,7 @@ bool update(Depsgraph &g)
     next->operations = g.operations.size();
     g.patch_snapshot = std::move(next);
   }
-  else if (!g.patch_spare)
+  else if (!g.patch_spare && !reader)
     g.patch_spare = std::move(next);
   return true;
 }

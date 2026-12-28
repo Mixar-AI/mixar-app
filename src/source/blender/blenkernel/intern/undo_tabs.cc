@@ -23,9 +23,12 @@
 #include "BLI_vector.hh"
 
 #include "DNA_ID.h"
+#include "DNA_collection_types.h"
+#include "DNA_object_types.h"
 #include "DNA_scene_types.h"
 #include "DNA_windowmanager_types.h"
 
+#include "BKE_collection.hh"
 #include "BKE_context.hh"
 #include "BKE_global.hh"
 #include "BKE_idprop.hh"
@@ -374,63 +377,7 @@ void BKE_undo_tabs_live_owners_forget()
   undo_tabs_topology_clear();
 }
 
-static Vector<uint32_t> owner_tabs(const UndoOwnerMap *map, const uint32_t uid)
-{
-  const uint32_t owner = BKE_undo_owner_map_lookup(map, uid);
-  if (owner == UNDO_TAB_SHARED) {
-    if (const Vector<uint32_t> *tabs = map->shared_by.lookup_ptr(uid)) {
-      return *tabs;
-    }
-    return {};
-  }
-  if (ELEM(owner, UNDO_TAB_DOCUMENT, UNDO_TAB_LANE)) {
-    return {};
-  }
-  return {owner};
-}
-
-/** The one tab whose reach changed between ``before`` and ``after`` for a datablock
- * two tabs reach (on either side); #UNDO_TAB_DOCUMENT for none, #UNDO_TAB_SHARED
- * when several tabs did. A datablock new or gone in ``after`` is an ordinary edit. */
-static uint32_t reach_changed_tab(const UndoOwnerMap *before, const UndoOwnerMap *after)
-{
-  if (before == after || (before->single_scene && before->single_scene == after->single_scene)) {
-    return UNDO_TAB_DOCUMENT;
-  }
-  Set<uint32_t> changed;
-  for (const auto item : after->owner.items()) {
-    if (item.value != UNDO_TAB_SHARED && item.value == BKE_undo_owner_map_lookup(before, item.key)) {
-      continue;
-    }
-    const Vector<uint32_t> a = owner_tabs(before, item.key);
-    if (a.is_empty()) {
-      continue;
-    }
-    const Vector<uint32_t> b = owner_tabs(after, item.key);
-    if (b.is_empty()) {
-      continue;
-    }
-    Set<uint32_t> all;
-    for (const uint32_t t : a) {
-      all.add(t);
-    }
-    for (const uint32_t t : b) {
-      all.add(t);
-    }
-    if (all.size() < 2) {
-      continue;
-    }
-    for (const uint32_t t : all) {
-      if (a.contains(t) != b.contains(t)) {
-        changed.add(t);
-      }
-    }
-  }
-  if (changed.is_empty()) {
-    return UNDO_TAB_DOCUMENT;
-  }
-  return changed.size() == 1 ? *changed.begin() : UNDO_TAB_SHARED;
-}
+#include "undo_tabs_reach.hh"
 
 /** \} */
 
@@ -466,7 +413,8 @@ void BKE_undo_step_tab_annotate(UndoStep *us, bContext *C, Main *bmain, const Un
       BKE_undo_tabs_walk_restored_take(bmain, us, std::move(in_edit));
       us->mixar_owner_hit = us->mixar_owners == g_live_owners;
       if (g_live_owners != nullptr) {
-        const uint32_t reach = reach_changed_tab(g_live_owners, us->mixar_owners);
+        const uint32_t reach = reach_changed_tab(
+            *bmain, g_live_owners, us->mixar_owners, tab);
         if (!ELEM(reach, UNDO_TAB_DOCUMENT, UNDO_TAB_SHARED) && reach != us->mixar_tab_uid) {
           CLOG_INFO(&LOG,
                     "step '%s' changed what tab '%s' reaches: filed under it",

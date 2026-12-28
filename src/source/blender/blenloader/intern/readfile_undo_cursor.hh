@@ -75,6 +75,10 @@ struct UndoRunReader {
   const MemFileChunk *chunk = nullptr;
   size_t pos = 0;
   size_t skipped = 0, kept = 0, headers = 0, splices = 0;
+  bool reading_mesh = false;
+  const void *mesh_body = nullptr;
+  size_t direct_blocks = 0, direct_bytes = 0;
+  size_t pinned_bytes = 0, decoded_meshes = 0;
   double transfer_seconds = 0;
   /* Non-owning, only set on the private staged reader. Ends before
    * partial_end releases the synchronous live proof. */
@@ -99,7 +103,17 @@ struct UndoRunReader {
     self->undo.memfile = file;
     self->undo.undo_direction = direction;
     self->undo.reader.read = read;
-    self->undo.reader.close = [](FileReader *reader) { MEM_delete(get(reader)); };
+    self->undo.reader.close = [](FileReader *reader) {
+      auto *cursor = get(reader);
+      if (option("MIXAR_UNDO_PROFILE")) {
+        std::fprintf(stderr, "UNDO_PROFILE decoded_meshes=%zu reader_pinned_bytes=%zu\n",
+                     cursor->decoded_meshes, cursor->pinned_bytes);
+        if (cursor->direct_blocks)
+          std::fprintf(stderr, "UNDO_PROFILE batch_direct_blocks=%zu batch_direct_bytes=%zu\n",
+                       cursor->direct_blocks, cursor->direct_bytes);
+      }
+      MEM_delete(cursor);
+    };
     return &self->undo.reader;
   }
 
@@ -131,6 +145,28 @@ struct UndoRunReader {
     }
     file->offset += done;
     return int64_t(done);
+  }
+
+  /* Check the entire span before a staged DATA read. No next-owner
+   * bytes can become part of a truncated or malformed private block. */
+  bool contains_data(uint32_t uid, size_t len, const char *verify = nullptr) const
+  {
+    const auto *c = chunk;
+    size_t at = pos;
+    while (len) {
+      if (!c || !c->buf || !uid || c->id_session_uid != uid || at >= c->size)
+        return false;
+      const size_t n = std::min(len, c->size - at);
+      if (verify) {
+        if (memcmp(c->buf + at, verify, n))
+          return false;
+        verify += n;
+      }
+      len -= n;
+      at = 0;
+      c = static_cast<const MemFileChunk *>(c->next);
+    }
+    return true;
   }
 
   /* Only for private lookahead. The current 64-bit writer emits native

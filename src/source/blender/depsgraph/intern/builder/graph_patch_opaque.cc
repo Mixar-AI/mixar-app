@@ -3,6 +3,7 @@
  * SPDX-License-Identifier: GPL-2.0-or-later */
 
 #include "graph_patch.hh"
+#include "graph_patch_boundary.hh"
 
 #include <algorithm>
 #include <string_view>
@@ -13,7 +14,11 @@
 #include "DNA_collection_types.h"
 #include "DNA_constraint_types.h"
 #include "DNA_modifier_types.h"
+#include "DNA_key_types.h"
+#include "DNA_mesh_types.h"
+#include "DNA_material_types.h"
 #include "DNA_object_types.h"
+#include "deg_builder_cycle.h"
 #include "deg_builder_remove_noop.h"
 #include "intern/depsgraph.hh"
 #include "intern/depsgraph_relation.hh"
@@ -25,7 +30,7 @@ namespace blender::deg::patch {
 namespace {
 
 /* This is an exact, process-local record, never persisted. Use field lengths, not hashes.
- * Operation ordinal is creation order. Hash table iteration order is irrelevant. */
+ * Preserve ordered DNA inputs independently of graph adjacency. */
 struct Record {
   std::string &bytes;
 
@@ -59,10 +64,25 @@ const char *describe(Depsgraph &probe, IDNode &node, Record record, Snapshot &s)
     Object &ob = *id_cast<Object *>(id);
     /* Keep mode separately in the row. No stock callback captures this
      * value. The certificate below checks the resulting graph and bindings. */
-    s.find(id)->shape.mode = uint32_t(ob.mode);
+    Row &row = *s.find(id);
+    row.shape.mode = uint32_t(ob.mode);
+    if (row.shape.kind == Kind::Opaque && ob.type == OB_MESH && ob.data &&
+        ob.data->id_type() == ID_ME)
+    {
+      const Mesh &mesh = *id_cast<Mesh *>(ob.data);
+      row.opaque_inputs = 1 | (int(animation(ob.adt)) << 1) |
+                          (int(animation(mesh.adt)) << 2) |
+                          (int(mesh.key && animation(mesh.key->adt)) << 3) |
+                          (int(!ob.constraints.is_empty()) << 4) |
+                          (int(ob.parent != nullptr) << 5) |
+                          (int(id->lib || id->override_library) << 6) |
+                          (int(!ob.particlesystem.is_empty()) << 7);
+      if (const ModifierData *md = ob.modifiers.first())
+        row.first_modifier = uint16_t(md->type);
+    }
     record.value(ob.type);
-    record.value(ob.partype);
-    record.value(ob.transflag);
+    record.value(ob.parent ? int(ob.partype) : 0);
+    record.value(int(ob.transflag & OB_DUPLI));
     record.value(BLI_listbase_count(&ob.modifiers));
     for (ModifierData &modifier : ob.modifiers) {
       /* The stock probe below records the result of every modifier and
@@ -111,14 +131,29 @@ const char *describe(Depsgraph &probe, IDNode &node, Record record, Snapshot &s)
         probe.bmain,
         id,
         [&](LibraryIDLinkCallbackData *item) {
+          /* material_foreach_id visits the current texture paint slot
+           * when the UI has built the cache. The shader builder follows
+           * the actual image sockets, independently recorded on the tree. */
+          if (node.id_type == ID_MA) {
+            const auto *slot = id_cast<Material *>(id)->texpaintslot;
+            if (slot && static_cast<const void *>(item->id_pointer) == &slot->ima)
+              return IDWALK_RET_NOP;
+          }
           ID *target = *item->id_pointer;
+          /* Runtime node owner caches and collection reverse-parent
+           * lists create no builder edges. Forward links stay ordered. */
+          if ((item->cb_flag & IDWALK_CB_LOOPBACK) &&
+              !(item->cb_flag & IDWALK_CB_OVERRIDE_LIBRARY_HIERARCHY_ROOT) &&
+              ((node.id_type == ID_NT && (!target || target == id)) ||
+               (node.id_type == ID_GR && target && target->id_type() == ID_GR)))
+            return IDWALK_RET_NOP;
           record.value(item->cb_flag);
           record.value(target != nullptr);
           if (target) {
             record.value(target->session_uid);
             if (!target->session_uid)
               record.value(target);
-            s.protected_links.append(target);
+            s.protected_links.append_as(id, target);
           }
           ++count;
           return IDWALK_RET_NOP;
@@ -132,57 +167,7 @@ const char *describe(Depsgraph &probe, IDNode &node, Record record, Snapshot &s)
 
 }  // namespace
 
-const char *seal(Depsgraph &probe, Snapshot &s)
-{
-  Record record{s.certificate};
-  Map<const Node *, int> numbers;
-  numbers.reserve(probe.operations.size() + 1);
-  numbers.add_new(probe.time_source, -1);
-  for (const int i : probe.operations.index_range()) {
-    if (!(i & 255) && s.expired())
-      return "budget";
-    numbers.add_new(probe.operations[i], i);
-  }
-  for (IDNode *node : probe.id_nodes) {
-    if (s.expired())
-      return "budget";
-    s.records.append_as(node->id_orig, s.certificate.size());
-    if (const char *error = describe(probe, *node, record, s)) {
-      s.blame(node->id_orig);
-      return error;
-    }
-  }
-
-  for (OperationNode *op : probe.operations) {
-    if (s.expired())
-      return "budget";
-    ComponentNode *component = op->owner;
-    ID *id = component->owner->id_orig;
-    s.records.append_as(id, s.certificate.size());
-    record.value(id->session_uid);
-    record.value(component->type);
-    record.name(component->name);
-    record.value(component->get_entry_operation() == op);
-    record.value(component->get_exit_operation() == op);
-    record.value(op->opcode);
-    record.name(op->name);
-    record.value(op->name_tag);
-    record.value(op->flag);
-    record.value(op->is_noop());
-    /* The residual rows are sealed in builder order. A reorder alone can
-     * affect a first visit when flush paths converge. */
-    for (bool incoming : {true, false}) {
-      const auto &edges = incoming ? op->inlinks : op->outlinks;
-      record.value(edges.size());
-      for (Relation *edge : edges) {
-        record.value(numbers.lookup(incoming ? edge->from : edge->to));
-        record.value(edge->flag);
-        record.name(edge->name);
-      }
-    }
-  }
-  return nullptr;
-}
+#include "graph_patch_seal.inc"
 
 /* Before accepting a full baseline, require the residual builder to embed in it.
  * A plain base reached indirectly can have additional flags and layer relations
@@ -239,34 +224,107 @@ const char *check_probe(Depsgraph &graph, Snapshot &s)
     for (Relation *edge : actual->inlinks) {
       observed.append_as(uintptr_t(edge->from), edge->flag, edge->name);
     }
-    std::sort(expected.begin(), expected.end());
-    std::sort(observed.begin(), observed.end());
-    if (!std::includes(observed.begin(), observed.end(), expected.begin(), expected.end())) {
+    /* A probe can omit flat inputs but cannot permute the surviving
+     * prerequisites. Sort only to diagnose a failed ordered embedding. */
+    int64_t matched = 0;
+    for (const Edge &edge : observed)
+      if (matched < expected.size() && edge == expected[matched])
+        ++matched;
+    if (matched != expected.size()) {
       s.blame(op->owner->owner->id_orig);
+      s.mismatch = "input_order";
+      std::sort(expected.begin(), expected.end());
+      std::sort(observed.begin(), observed.end());
+      for (const auto &[source, flags, name] : expected) {
+        const auto range = std::equal_range(observed.begin(), observed.end(), Edge{source, flags, name});
+        const auto want = std::equal_range(expected.begin(), expected.end(), Edge{source, flags, name});
+        if (range.second - range.first < want.second - want.first) {
+          s.mismatch = "missing_edge";
+          for (Relation *edge : actual->inlinks)
+            if (uintptr_t(edge->from) == source && name == edge->name)
+              s.mismatch = edge->flag == flags ? "multiplicity" : "relation_flags";
+          break;
+        }
+      }
       return "opaque_relation";
     }
   }
   return nullptr;
 }
 
-const char *opaque_difference(Snapshot &old, Snapshot &now)
+const char *opaque_difference(Snapshot &old, Snapshot &now, Plan &plan)
 {
-  if (old.records.as_span() != now.records.as_span() || old.certificate != now.certificate) {
-    const auto diff = std::mismatch(old.certificate.begin(),
-                                    old.certificate.end(),
-                                    now.certificate.begin(),
-                                    now.certificate.end());
-    const auto offset = diff.second - now.certificate.begin();
-    for (auto [id, start] : now.records) {
-      if (start > offset)
-        break;
-      now.culprit = id->name;
+  for (const Row *row : plan.removed)
+    if ((row->shape.unit || row->shape.retire) && !now.find(row->id))
+      plan.departing.add(row->shape.uid);
+  for (Row *row : plan.added)
+    if (row->shape.unit && !old.find(row->id))
+      plan.arriving.add(row->shape.uid);
+  for (ID *id : old.animated_stacks)
+    if (now.find(id) && !now.animated_stacks.contains(id))
+      return "modifier_animation_change";
+  for (ID *id : now.animated_stacks) {
+    /* The builder sets MUTE from original DNA. A retained operation may
+     * have been muted since then by the evaluated animation. */
+    const Row *row = now.find(id);
+    if (row && plan.arriving.contains(row->shape.uid))
+      continue;
+    if (!old.animated_stacks.contains(id))
+      return "modifier_animation_change";
+    IDNode *fresh = now.probe->find_id_node(id);
+    ComponentNode *actual = row && row->node ? row->node->find_component(NodeType::GEOMETRY) :
+                                              nullptr;
+    ComponentNode *built = fresh ? fresh->find_component(NodeType::GEOMETRY) : nullptr;
+    if (!actual || !built) {
+      now.blame(id);
+      return "modifier_binding";
     }
-    return "opaque_builder";
+    for (const ModifierData &md : id_cast<Object *>(id)->modifiers) {
+      if (!same_mute(actual->find_operation(OperationCode::MODIFIER, md.name),
+                     built->find_operation(OperationCode::MODIFIER, md.name), DEPSOP_FLAG_MUTE))
+      {
+        now.blame(id);
+        return "modifier_mute";
+      }
+    }
   }
-  for (ID *id : now.protected_links) {
-    if (bool(old.find(id)) != bool(now.find(id))) {
-      now.culprit = id->name;
+  for (ID *id : old.records.keys()) {
+    if (!now.records.contains(id) && !plan.departing.contains(old.find(id)->shape.uid))
+      return "opaque_owner";
+  }
+  auto reorder_time = [&](const OperationRecord &) {
+    plan.reorder_time = true;
+    return true;
+  };
+  if (!old.certificate.time.compare(now.certificate.time, plan.departing, plan.arriving, reorder_time))
+    return "time_order";
+  auto reorder = [&](const OperationRecord &record) {
+    const auto index = &record - now.certificate.operations.data();
+    OperationNode *op = now.probe->operations[index];
+    if (op->opcode == OperationCode::VIEW_LAYER_EVAL)
+      plan.order_bases = true;
+    else
+      plan.reorder.append(op);
+    return true;
+  };
+  for (auto item : now.records.items()) {
+    if (now.expired())
+      return "budget";
+    if (plan.arriving.contains(now.find(item.key)->shape.uid))
+      continue;
+    const OwnerRecord *before = old.records.lookup_ptr(item.key);
+    if (!before || !before->compare(item.value, plan.departing, plan.arriving, reorder)) {
+      now.blame(item.key);
+      now.mismatch = !before ? "new_boundary" :
+                     before->metadata != item.value.metadata ? "owner_inputs" :
+                     before->operations.size() != item.value.operations.size() ? "operations" :
+                                                                                "operation_or_edge";
+      return "opaque_builder";
+    }
+  }
+  for (auto [owner, id] : now.protected_links) {
+    if (old.find(owner) && bool(old.find(id)) != bool(now.find(id))) {
+      now.blame(owner);
       return "opaque_link";
     }
   }
@@ -275,8 +333,8 @@ const char *opaque_difference(Snapshot &old, Snapshot &now)
 
 const char *attach(Depsgraph &graph, Snapshot &s)
 {
-  if (graph.has_animated_visibility)
-    return "animated_visibility";
+  if (s.probe->has_animated_visibility && !graph.has_animated_visibility)
+    return "visibility_state";
   if (graph.id_nodes.size() != s.rows.size()) {
     for (IDNode *node : graph.id_nodes) {
       if (s.expired())

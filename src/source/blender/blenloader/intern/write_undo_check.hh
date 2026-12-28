@@ -21,7 +21,7 @@ static const char *compare_files(const MemFile &actual, const MemFile &serial, u
     {
       return "sharing";
     }
-    if (memcmp(a->buf, b->buf, a->size)) {
+    if (a->buf != b->buf && memcmp(a->buf, b->buf, a->size)) {
       return "bytes";
     }
     a = static_cast<const MemFileChunk *>(a->next);
@@ -130,6 +130,7 @@ static bool write_checked(Main *main, MemFile *previous, MemFile *current, int f
     MemFile serial{};
     /* Replay the counters already advanced by the first pass, including
      * embedded IDs. Never advance them a second time. */
+    const double oracle_start = BLI_time_now_seconds();
     serial_replay = true;
     const bool ok = write_once(main, previous, &serial, flags);
     serial_replay = false;
@@ -165,6 +166,8 @@ static bool write_checked(Main *main, MemFile *previous, MemFile *current, int f
       restore_future(previous, after);
     }
     BLO_memfile_free(&serial);
+    std::fprintf(stderr, "UNDO_PROFILE writer_oracle ms=%.3f\n",
+                 (BLI_time_now_seconds() - oracle_start) * 1000);
   }
   if (success && !probing && enabled("MIXAR_UNDO_PROFILE")) {
     BLO_memfile_profile_step(*current);
@@ -229,6 +232,15 @@ static bool live_file(Main *main,
   const bool ok = write_checked(main, source, out, flags);
   probing = false;
   live_probe = nullptr;
+  if (enabled("MIXAR_UNDO_PROFILE")) {
+    std::fprintf(stderr,
+                 "UNDO_PROFILE probe_pinned_bytes=%zu pinned_blocks=%zu fragment_hits=%zu "
+                 "pin_layout_miss_bytes=%zu\n",
+                 fast.pinned_bytes, fast.pinned_blocks, fast.fragments, fast.compared_bytes);
+  }
+  if (fast.skipped_owners && enabled("MIXAR_UNDO_PROFILE")) {
+    std::fprintf(stderr, "UNDO_PROFILE removed_owner_only=%zu\n", fast.skipped_owners);
+  }
   return ok;
 }
 

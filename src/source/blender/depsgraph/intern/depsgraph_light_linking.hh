@@ -278,6 +278,10 @@ class Cache {
   /* Set runtime light linking data on evaluated object. */
   void eval_runtime_data(Object &object_eval) const;
   /* MIXAR graph patch begin */
+  bool empty() const
+  {
+    return !has_light_linking();
+  }
   bool matches(const Cache &other) const
   {
     return light_emitter_data_map_.matches(other.light_emitter_data_map_) &&

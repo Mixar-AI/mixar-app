@@ -33,6 +33,9 @@ struct IdStream {
       const MemFileChunk *chunk = chunks[i];
       const int64_t off = at - starts[i];
       const int64_t take = std::min<int64_t>(n, int64_t(chunk->size) - off);
+      if (!chunk->buf || take <= 0) {
+        return false;
+      }
       memcpy(out, chunk->buf + off, size_t(take));
       out += take;
       at += take;

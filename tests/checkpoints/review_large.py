@@ -25,6 +25,11 @@ s+='''
 #define BLI_assert_msg(...) ((void)0)
 #define BLI_assert(...) ((void)0)
 namespace undo_encode {
+// No live comparison dictionary in the large-write fixture.
+bool omit_removed_payload(WriteData &, size_t) {return false;}
+bool skip_removed_copy(const WriteData &) {return false;}
+size_t removed_prefix(const WriteData &, size_t n) {return n;}
+bool borrow_pinned(WriteData &, const void *, size_t) {return false;}
 void *restored_file=nullptr;
 constexpr size_t restored_limit=0;
 struct Capture {

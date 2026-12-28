@@ -158,10 +158,11 @@ inline bool selection_delta(const char *a, const char *b, size_t offset, short m
  * Never cast unaligned stream data to an Object or chase a saved pointer. */
 template<typename Chunk>
 bool prove_translation(
-    const Chunk &a, const Chunk &b, Object &ob, Translation &out, size_t *bad = nullptr, short base_mask = 0)
+    const Chunk &a, const Chunk &b, Object &ob, Translation &out, size_t *bad = nullptr,
+    short base_mask = 0, bool reader_layer = false, uint64_t saved_key = 0)
 {
-  const char *x = dna_start(a, ob);
-  const char *y = dna_start(b, ob);
+  const char *x = id_start(a, ob.id, sizeof(Object), saved_key);
+  const char *y = id_start(b, ob.id, sizeof(Object), saved_key);
   if (out.object || !x || !y || a.size != b.size || x - a.buf != y - b.buf) {
     return false;
   }
@@ -226,6 +227,16 @@ bool prove_translation(
       }
       move.selection = true;
       memcpy(patched + offset, y + offset, sizeof(short));
+    }
+  }
+  /* Only the structural reader installs the complete destination layer.
+   * It resynchronizes local view from the new Base. A value edit cannot
+   * assume that writeback will run. */
+  if (reader_layer) {
+    constexpr size_t local = offsetof(Object, base_local_view_bits);
+    if (memcmp(x + local, y + local, sizeof(Object::base_local_view_bits))) {
+      memcpy(patched + local, y + local, sizeof(Object::base_local_view_bits));
+      move.selection = true;
     }
   }
   if (memcmp(patched, y, sizeof(patched))) {

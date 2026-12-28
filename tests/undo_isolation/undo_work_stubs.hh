@@ -207,8 +207,9 @@ inline void BLO_undo_release_live(MemFile *file, Vector<MemFileChunk> &headers)
 struct UndoOwnerMap {
   uint32_t owner = 7;
   uint32_t single_scene = 0, shared = 0;
+  int shared_by = 0, shared_name = 0, shared_type = 0, orphan_claims = 0;
 };
-enum { ID_OB, ID_LI, ID_IM, ID_SCE, ID_ME, ID_GR, ID_BR };
+enum { ID_OB, ID_LI, ID_IM, ID_SCE, ID_ME, ID_GR, ID_BR, ID_PA };
 enum {
   IDP_GROUP,
   IDP_STRING,
@@ -249,7 +250,7 @@ struct IDPropertyData {
   void *pointer = nullptr;
   Items<IDProperty> group;
   void *children_map = nullptr;
-  int value = 0;
+  int val = 0, val2 = 0;
 };
 struct IDProperty {
   IDProperty *next = nullptr;
@@ -257,7 +258,7 @@ struct IDProperty {
   char name[64] = {};
   struct IDPropertyUIData *ui_data = nullptr;
   IDPropertyData data;
-  int len = 0, type = IDP_INT, subtype = 0;
+  int len = 0, type = IDP_INT, subtype = 0, totallen = 0;
 };
 struct ID {
   void *next = nullptr, *prev = nullptr, *newid = nullptr, *orig_id = nullptr, *runtime = nullptr;
@@ -313,6 +314,7 @@ struct Object {
   float dloc[3]{}, scale[3]{}, dsize[3]{}, dscale[3]{}, rot[3]{}, drot[3]{};
   float quat[4]{}, dquat[4]{}, rotAxis[3]{}, drotAxis[3]{}, rotAngle{}, drotAngle{};
   short flag{}, base_flag{}, rotmode{};
+  unsigned short base_local_view_bits{};
   bool pose = false;
   int partype = PAROBJECT;
   Object *parent = nullptr;
@@ -329,7 +331,7 @@ struct Object {
 };
 #define ID_IS_LINKED(id) ((id)->linked)
 #define ELEM(v, a, b, c) ((v) == a || (v) == b || (v) == c)
-constexpr short BASE_HIDDEN = 256;
+constexpr short BASE_HIDDEN = 256, BASE_HOLDOUT = 1024, BASE_INDIRECT_ONLY = 2048;
 constexpr short BASE_ENABLED_VIEWPORT = 64, BASE_ENABLED_RENDER = 128, BASE_SELECTABLE = 4,
                 BASE_ENABLED_AND_MAYBE_VISIBLE_IN_VIEWPORT = 2,
                 BASE_ENABLED_AND_VISIBLE_IN_DEFAULT_VIEWPORT = 16;
@@ -353,6 +355,7 @@ struct UndoStep {
   const char *mixar_declined = nullptr;
   char mixar_detail[192] = {};
   bool skip = false, mixar_mode_barrier = false;
+  uint32_t mixar_author_uid = 7;
 };
 struct UndoStack {
   UndoStep steps[3];

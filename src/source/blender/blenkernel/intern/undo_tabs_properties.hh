@@ -6,6 +6,7 @@
 #include <unordered_map>
 
 #include "undo_tabs_property_blocks.hh"
+#include "undo_tabs_values.hh"
 
 namespace blender::undo_tabs {
 
@@ -34,8 +35,16 @@ struct PropertyPatch {
     }
   }
 
+#include "undo_tabs_property_values.hh"
+
   void publish(bool release)
   {
+    if (!numbers.empty()) {
+      for (const auto &item : numbers) {
+        memcpy(item.dst, item.bytes.data(), item.bytes.size());
+      }
+      return;
+    }
     /* Invalidate all RNA views owned by the original ID before any
      * substructure can disappear. IDP_FreeProperty_ex also runs Mixar's
      * address-keyed release hook for group, array and UI wrappers. */
@@ -58,7 +67,7 @@ struct PropertyPlan {
 
   const char *fail(const ID &id, const std::string &what)
   {
-    detail = std::string(id.name) + ": " + what;
+    detail = what + " id=" + id.name;
     return detail.c_str();
   }
 
@@ -169,11 +178,16 @@ struct PropertyPlan {
     return nullptr;
   }
 
-  const char *stage(ID &id, const PropertySlice &target, ViewLayer *layer = nullptr)
+  const char *stage(ID &id,
+                    const PropertySlice &before,
+                    const PropertySlice &target,
+                    ViewLayer *layer = nullptr)
   {
     auto patch = std::make_unique<PropertyPatch>(&id, layer);
-    if (const char *why = read(id, target, *patch)) {
-      return why;
+    if (!patch->numeric_only(before, target)) {
+      if (const char *why = read(id, target, *patch)) {
+        return why;
+      }
     }
     patches.push_back(std::move(patch));
     return nullptr;

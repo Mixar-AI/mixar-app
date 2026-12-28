@@ -31,14 +31,14 @@ struct Main {
 struct Depsgraph {
   Main *main = nullptr;
   bool ready = true;
-} graph;
+} graph, hidden_graph;
 bool BKE_view_layer_is_synced(ViewLayer &)
 {
   return true;
 }
-Depsgraph *BKE_scene_get_depsgraph(Scene *, ViewLayer *)
+Depsgraph *BKE_scene_get_depsgraph(Scene *scene, ViewLayer *layer)
 {
-  return &graph;
+  return layer == scene->view_layers.first() ? &graph : hidden_graph.main ? &hidden_graph : nullptr;
 }
 Main *DEG_get_bmain(Depsgraph *g)
 {
@@ -50,12 +50,14 @@ Scene *DEG_get_input_scene(Depsgraph *g)
 }
 ViewLayer *DEG_get_input_view_layer(Depsgraph *g)
 {
-  return DEG_get_input_scene(g)->view_layers.first();
+  return DEG_get_input_scene(g)->view_layers.first() + int(g == &hidden_graph);
 }
 bool DEG_is_evaluating(Depsgraph *)
 {
   return false;
 }
+bool relations_pending = false;
+bool DEG_relations_pending(const Depsgraph *) { return relations_pending; }
 bool DEG_is_fully_evaluated(Depsgraph *g)
 {
   return g->ready;
@@ -82,7 +84,7 @@ const IDTypeInfo *BKE_idtype_get_info_from_id(ID *id)
   info.struct_size = id->type == ID_OB  ? sizeof(Object) :
                      id->type == ID_SCE ? sizeof(Scene) :
                      id->type == ID_ME  ? sizeof(Mesh) :
-                                          sizeof(Image);
+                     id->type == ID_GR  ? sizeof(Collection) : sizeof(Image);
   return &info;
 }
 template<typename T> T id_cast(ID *id)
@@ -91,7 +93,6 @@ template<typename T> T id_cast(ID *id)
 }
 struct {
   const UndoOwnerMap *step_owners = nullptr;
-
   Set<uint32_t> restore;
   UndoTabReuse reuse;
   struct { void hold(ID &) {} } mesh_caches;
@@ -99,6 +100,7 @@ struct {
   Vector<MemFileChunk> headers;
   uint32_t tab = 69;
 } g_partial;
+#include "undo_decision_stub.hh"
 struct {
   struct Attribution {
     int serial;
@@ -136,10 +138,15 @@ void BKE_undo_tabs_partial_decoded(UndoStep *, bool ok)
 
 #include "undo_property_stubs.hh"
 namespace blender {
-Base *BKE_view_layer_base_find(ViewLayer *, Object *) { return nullptr; }
+Base *BKE_view_layer_base_find(ViewLayer *layer, Object *ob)
+{
+  if (layer->list)
+    for (Base &base : *layer->list) if (base.object == ob) return &base;
+  return nullptr;
+}
 struct DEGBaseChanges {
   DEGBaseChanges(ID *, ViewLayer *, const Vector<Base *> &, unsigned) {}
-  bool transform_restore = false;
+  bool transform_restore = false, complete_restore = false;
 };
 }
 #include "undo_tabs_transform.hh"
@@ -419,7 +426,7 @@ int main()
     assert(!BKE_undo_tabs_try_translation(&main, target, !to));
     assert(!strcmp("graph pending", target->mixar_declined));
     graph.ready = true;
-    scene.id.properties->data.value++;
+    scene.id.properties->data.val++;
     layer.system_properties = new IDProperty;
     layer.system_properties->type = IDP_GROUP;
     scene.id.recalc_after_undo_push = ID_RECALC_PARAMETERS | ID_RECALC_GEOMETRY |
@@ -455,7 +462,7 @@ int main()
     undo_tabs::bindings = {};
     assert(!tabs[1].id.recalc_after_undo_push && !tabs[1].id.properties);
     assert(!layer.system_properties);
-    assert(scene.id.properties->data.value == 0 && scene.r.xsch == 100 && scene.unit == 1);
+    assert(scene.id.properties->data.val == 0 && scene.r.xsch == 100 && scene.unit == 1);
     assert(!target->mixar_declined && target->mixar_last_translation);
     assert(tags == n + 2 && visits == 0);
     for (const auto &ob : objects) {

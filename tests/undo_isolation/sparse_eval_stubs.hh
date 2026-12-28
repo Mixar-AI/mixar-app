@@ -95,7 +95,7 @@ template<class T, class... Args> bool elem(T x, Args... args)
 
 enum class NodeType {
   OPERATION,
-  LAYER_COLLECTIONS,
+  LAYER_COLLECTIONS, SHADING,
   VISIBILITY,
   SYNCHRONIZATION,
   COPY_ON_EVAL,
@@ -106,7 +106,7 @@ enum class NodeType {
   BONE
 };
 enum class OperationCode {
-  NORMAL, MODIFIER,
+  NORMAL, MODIFIER, HIERARCHY, LIGHT_LINKING_UPDATE, SHADING, SHADING_DONE,
   OBJECT_FROM_LAYER_ENTRY,
   OBJECT_FROM_LAYER_EXIT,
   VIEW_LAYER_EVAL,
@@ -147,6 +147,7 @@ struct DynamicPaintModifierData : ModifierData {
 };
 struct Object : ID {
   ID &id = *this;
+  bool light_linking = false;
   struct Runtime {
     int local_collections_bits = 0;
   } data, *runtime = &data;
@@ -246,7 +247,8 @@ struct LayerCollection {
   Collection *collection = nullptr;
   int flag = 0, runtime_flag = 0, local_collections_bits = 0;
   struct List {
-    LayerCollection *first() const { return nullptr; }
+    LayerCollection *head = nullptr;
+    LayerCollection *first() const { return head; }
   } layer_collections;
 };
 struct ViewLayer {
@@ -280,15 +282,21 @@ enum {
   ID_RECALC_SYNC_TO_EVAL = 4,
   ID_RECALC_PARAMETERS = 8,
   ID_RECALC_HIERARCHY = 16,
+  ID_RECALC_EDITORS = 32, ID_RECALC_TAG_FOR_UNDO = 64,
   DAG_EVAL_VIEWPORT = 0,
   OB_MODE_OBJECT = 0,
   OB_MODE_PARTICLE_EDIT = 12
 };
 #define STREQ(a,b) ((a)==(b))
+inline bool BKE_animdata_id_is_animated(const ID *) { return true; }
 inline bool BKE_view_layer_is_synced(const ViewLayer &v) { return v.flag == 0; }
 using Main = int;
 #include "sparse_visibility_test.hh"
 struct Depsgraph {
+  struct {
+    bool active = false;
+    bool empty() const { return !active; }
+  } light_linking_cache;
   bool patch_visibility_cycle = false;
   std::mutex patch_visibility_mutex;
   std::unique_ptr<patch::Snapshot> patch_snapshot;

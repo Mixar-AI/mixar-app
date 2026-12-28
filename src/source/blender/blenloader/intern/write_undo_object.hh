@@ -4,14 +4,13 @@
 
 namespace undo_encode {
 
-/* Called only inside an audited range. Without property roots the only DATA
- * emitted by this callback are the two slot arrays. No generated addresses
- * or shared pins participate. Compare their contents even on untagged IDs. */
+/* Only accept the complete object and two slot arrays. Nested records
+ * require the full callback even when the inline header matches. */
 static bool reuse_object(const WriteData &wd, ID &id, Result &out, const bool probe)
 {
   const MemFileChunk *ref = out.reference;
   if (!ref || id.id_type() != ID_OB || id.properties || id.system_properties ||
-      !SYSTEM_SUPPORTS_WRITING_FILE_VERSION_1 ||
+      id.library_weak_reference || !SYSTEM_SUPPORTS_WRITING_FILE_VERSION_1 ||
       USER_DEVELOPER_TOOL_TEST(&U, write_legacy_blend_file_format) ||
       ref->size >= wd.buffer.max_size || ref->size > wd.buffer.chunk_size ||
       (ref->next && static_cast<const MemFileChunk *>(ref->next)->id_session_uid == id.session_uid))

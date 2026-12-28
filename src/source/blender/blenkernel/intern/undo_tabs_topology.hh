@@ -4,6 +4,8 @@
 
 #pragma once
 #include <algorithm>
+#include <unordered_map>
+#include <vector>
 
 /* Private implementation of undo_tabs_owner_map.cc. */
 
@@ -13,6 +15,30 @@
 namespace blender {
 
 #include "undo_tabs_projection.hh"
+
+/* Local to one owner-map build. Capture only after a trace miss, never
+ * across handlers or publication. The ownership traversal uses exactly
+ * the same read-only links, including references inside embedded IDs.
+ * User counts have different flags and retain their own occurrence walk. */
+struct UndoOwnerEdges {
+  struct Range {
+    size_t first, end;
+  };
+  std::unordered_map<ID *, Range> ranges;
+  std::vector<ID *> links;
+
+  template<class Visit> bool replay(ID *owner, Visit visit) const
+  {
+    const auto found = ranges.find(owner);
+    if (found == ranges.end()) {
+      return false;
+    }
+    for (size_t i = found->second.first; i < found->second.end; ++i) {
+      visit(links[i]);
+    }
+    return true;
+  }
+};
 
 /* One transient projection of the inputs of owner_map_walk and owner_map_claim_roots.
  * No ID pointers survive the call. Validate by equality, never a digest, timestamps,
@@ -29,9 +55,9 @@ class UndoTopology {
   UndoOwnerMap *previous_map_ = nullptr;
 
  public:
-  bool large_single_scene() const
+  bool large_document() const
   {
-    return words_.size() >= 8192 && owners_ && owners_->single_scene && !owners_->shared;
+    return words_.size() >= 8192 && owners_;
   }
 
   static bool links_present(ID *id, const Set<ID *> &present)
@@ -43,15 +69,41 @@ class UndoTopology {
            valid;
   }
 
+  /* Prove that IDP_foreach_property would emit no ID edges. Bound the
+   * walk on workers and defer arrays of groups and unrecognized types. */
+  static bool no_property_links(const IDProperty *prop, int depth = 0)
+  {
+    if (!prop) {
+      return true;
+    }
+    if (depth > 8) {
+      return false;
+    }
+    if (prop->type == IDP_GROUP) {
+      for (const IDProperty &child : prop->data.group) {
+        if (!no_property_links(&child, depth + 1)) {
+          return false;
+        }
+      }
+      return true;
+    }
+    const int type = prop->type == IDP_ARRAY ? int(prop->subtype) : int(prop->type);
+    return type == IDP_INT || type == IDP_FLOAT || type == IDP_DOUBLE || type == IDP_BOOLEAN ||
+           (prop->type == IDP_STRING);
+  }
+
   /* Equivalent to lib_query.cc plus mesh_foreach_id / object_foreach_id at the pin.
    * Only flatten the simple cases. Use the generic walker for overrides, animation,
-   * properties, modifiers etc. or whenever Main relations are in use. */
+   * linked properties, modifiers or when Main relations are in use. */
   template<bool users_only = false, typename Emit>
   static bool plain_links(ID *id, Emit emit, Vector<ID *> *users = nullptr)
   {
-    if (id->properties || id->system_properties || id->override_library) {
+    if (id->override_library) {
       return false;
     }
+    auto linked_properties = [&]() {
+      return !no_property_links(id->properties) || !no_property_links(id->system_properties);
+    };
     /* Both projections use these counted edges. The remaining calls to
      * emit (parent, track, texcomesh) affect reach only. Never emit a
      * partial result before deciding to use the generic walker. */
@@ -63,7 +115,7 @@ class UndoTopology {
     };
     if (id->id_type() == ID_ME) {
       const Mesh &me = *reinterpret_cast<Mesh *>(id);
-      if (me.adt) {
+      if (me.adt || linked_properties()) {
         return false;
       }
       if constexpr (!users_only) {
@@ -79,7 +131,8 @@ class UndoTopology {
       const Object &ob = *reinterpret_cast<Object *>(id);
       if (ob.adt || ob.pd || ob.pose || ob.rigidbody_constraint || ob.soft || ob.light_linking ||
           !ob.modifiers.is_empty() || !ob.greasepencil_modifiers.is_empty() ||
-          !ob.constraints.is_empty() || !ob.shader_fx.is_empty() || !ob.particlesystem.is_empty())
+          !ob.constraints.is_empty() || !ob.shader_fx.is_empty() || !ob.particlesystem.is_empty() ||
+          linked_properties())
       {
         return false;
       }
@@ -117,7 +170,8 @@ class UndoTopology {
                       Set<uint32_t> *in_edit = nullptr,
                       UndoWalkIDs *walk = nullptr,
                       UndoUserFold *users = nullptr,
-                      const std::vector<UndoPlainTrace> *projected = nullptr)
+                      const std::vector<UndoPlainTrace> *projected = nullptr,
+                      UndoOwnerEdges *edges = nullptr)
   {
     /* Only this transient cache owns the trace. Compare in place, replacing
      * differing words as we go. A hit does no trace allocation or writes. */
@@ -146,6 +200,13 @@ class UndoTopology {
     if (walk && words_.size() >= 8192) {
       walk->offsets.resize(words_.size() / 2, UINT32_MAX);
     }
+    auto check_name = [&](uint32_t uid, const ID *id) {
+      if (owners_ && owners_->shared) {
+        if (const auto *name = owners_->shared_name.lookup_ptr(uid)) {
+          same_names &= *name == id->name + 2;
+        }
+      }
+    };
     auto visit = [&](ID *id) {
       /* The same reverse-list, forward-ID order as MainAllIDsIterator.
        * gather_local_ids_to_write(undo) includes UI, globals and unused IDs. */
@@ -194,11 +255,7 @@ class UndoTopology {
       if (id->id_type() == ID_SCE) {
         put(BKE_undo_tab_scene_is_lane(reinterpret_cast<Scene *>(id)) ? 1u : 0u);
       }
-      if (owners_ && owners_->shared) {
-        if (const std::string *name = owners_->shared_name.lookup_ptr(uid)) {
-          same_names &= *name == id->name + 2;
-        }
-      }
+      check_name(uid, id);
       auto emit = [&](const void *pointer) {
         const ID *ref = static_cast<const ID *>(pointer);
         if (ref == nullptr || (ref->flag & ID_FLAG_EMBEDDED_DATA)) {
@@ -218,23 +275,44 @@ class UndoTopology {
       const bool count = users && !(id->tag & ID_TAG_NO_USER_REFCOUNT) && !ID_IS_LINKED(id);
       const bool plain = !bmain->relations && !ID_IS_LINKED(id) && !id->asset_data &&
                          plain_links(id, emit, count ? &users->counted : nullptr);
-      if (users && (!count || !plain)) {
+      /* These three callbacks have no INCLUDE_UI branch. Share the
+       * generic traversal, including user flags on loopback links. */
+      const bool fold = count && !plain && !bmain->relations &&
+                        (id->id_type() == ID_OB || id->id_type() == ID_ME ||
+                         id->id_type() == ID_GR);
+      if (users && (!count || (!plain && !fold))) {
         /* UI and generic users need INCLUDE_UI, which must never
          * contribute to tab ownership. Defer them to the exact fold. */
         users->other.append(id);
       }
       if (!plain) {
+        const bool record = edges && (!same || !owners_);
+        const size_t first = record ? edges->links.size() : 0;
         BKE_library_foreach_ID_link(
             bmain,
             id,
             [&](LibraryIDLinkCallbackData *data) -> int {
+              if (fold && *data->id_pointer) {
+                if (data->cb_flag & IDWALK_CB_USER) {
+                  users->counted.append(*data->id_pointer);
+                }
+                if (data->cb_flag & IDWALK_CB_USER_ONE) {
+                  users->ensured.append(*data->id_pointer);
+                }
+              }
               if (!(data->cb_flag & IDWALK_CB_LOOPBACK)) {
                 emit(*data->id_pointer);
+                if (record && *data->id_pointer) {
+                  edges->links.push_back(*data->id_pointer);
+                }
               }
               return IDWALK_RET_NOP;
             },
             nullptr,
             IDWALK_READONLY);
+        if (record) {
+          edges->ranges.emplace(id, UndoOwnerEdges::Range{first, edges->links.size()});
+        }
       }
       put(0u);
     };
@@ -248,6 +326,9 @@ class UndoTopology {
           visit(row.id);
           continue;
         }
+        /* A name change on a shared plain owner invalidates the author
+         * projection just as it does on the generic traversal. */
+        check_name(row.uid, row.id);
         if (row.edit && in_edit) {
           in_edit->add(row.edit);
         }

@@ -243,6 +243,84 @@ static void stable_row_checks()
   undo_tabs::TransformPlan plan;
   Object owner{};
   assert(plan.stable_rows());
+  {
+    /* Tag-only objects do not consume base entries. A large selection
+     * can still supply a complete set on a single synchronized layer. */
+    Main main;
+    Scene scene;
+    ViewLayer layer;
+    Bases bases;
+    Object objects[32]{};
+    scene.view_layers = {&layer, &layer + 1};
+    layer.list = &bases;
+    undo_tabs::TransformPlan move;
+    move.scene = &scene;
+    for (auto &ob : objects) {
+      bases.push_back({&ob});
+      undo_tabs::Translation entry;
+      entry.object = &ob;
+      move.moves.append(entry);
+    }
+    assert(!move.tag_selection(main, ID_RECALC_SELECT));
+    assert(move.tag_selection(main, ID_RECALC_SELECT, &layer));
+    move.selection.active.append({&layer, &bases[1]});
+    assert(move.tag_selection(main, move.scene_flags()));
+    move.selection.active.clear();
+    for (Base &base : bases) {
+      move.selection.toggle.append(&base);
+    }
+    move.moves[0].transform = true;
+    assert(move.tag_selection(main, move.scene_flags()));
+    Base foreign{&objects[0]};
+    move.selection.toggle.append(&foreign);
+    assert(!move.tag_selection(main, move.scene_flags()));
+    tags = 0;
+  }
+  for (bool array : {true, false}) {
+    IDProperty root, child;
+    int values[] = {5, 6};
+    root.type = IDP_GROUP;
+    root.len = 1;
+    root.data.group = {&child, &child + 1};
+    owner.id.properties = &root;
+    if (array) {
+      child.type = IDP_ARRAY;
+      child.subtype = IDP_INT;
+      child.len = 2;
+      child.data.pointer = values;
+    }
+    else {
+      child.type = IDP_DOUBLE;
+    }
+    int &number = array ? values[1] : child.data.val2;
+    auto run = [&](int n) {
+      number = n;
+      auto bytes = typed(root);
+      auto data = typed(child);
+      bytes.insert(bytes.end(), data.begin(), data.end());
+      if (array) {
+        data = encode(values);
+        bytes.insert(bytes.end(), data.begin(), data.end());
+      }
+      return bytes;
+    };
+    auto saved = run(10), live = run(20);
+    Chunk a{nullptr, 1, live.data(), live.size()}, b{nullptr, 1, saved.data(), saved.size()};
+    auto ac = undo_tabs::run_chunks(&a), bc = undo_tabs::run_chunks(&b);
+    IdStream sa(ac), sb(bc);
+    undo_tabs::PropertySlice x(sa, 32), y(sb, 32);
+    x.custom = y.custom = &root;
+    assert(x.locate_roots(0) && y.locate_roots(0));
+    undo_tabs::TransformPlan edit;
+    assert(!edit.properties.stage(owner.id, x, y) && edit.stable_rows() && number == 20);
+    undo_tabs::PropertyPatch bad(&owner.id);
+    saved[32 + offsetof(IDProperty, flag)] ^= 1;
+    assert(!bad.numeric_only(x, y));
+    saved[32 + offsetof(IDProperty, flag)] ^= 1;
+    edit.properties.patches.front()->publish(true);
+    assert(owner.id.properties == &root && number == 10 && !bad.numeric_only(x, y));
+    owner.id.properties = nullptr;
+  }
   plan.rename = &owner.id;
   assert(!plan.stable_rows());
   plan.rename = nullptr;

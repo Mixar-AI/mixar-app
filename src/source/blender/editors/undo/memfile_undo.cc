@@ -40,6 +40,7 @@
 #include "BKE_undo_sample.hh"
 
 #include "../depsgraph/DEG_depsgraph.hh"
+#include "../depsgraph/DEG_depsgraph_selection.hh"
 
 #include "WM_api.hh"
 #include "WM_stall_monitor.hh"
@@ -193,22 +194,12 @@ static void memfile_undosys_step_decode(
     use_old_bmain_data = false;
   }
   else if (undo_direction == STEP_REDO) {
-    /* The only time we should have to force a complete redo is when current step is tagged as a
-     * redo barrier.
-     * If previous step was not a memfile one should not matter here, current data in old bmain
-     * should still always be valid for unchanged data-blocks. */
     if (us_p->use_old_bmain_data == false) {
       use_old_bmain_data = false;
     }
   }
   else if (undo_direction == STEP_UNDO) {
-    /* Here we do not care whether current step is an undo barrier, since we are coming from
-     * 'the future' we can still re-use old data. However, if *next* undo step
-     * (i.e. the one immediately in the future, the one we are coming from)
-     * is a barrier, then we have to force a complete undo.
-     * Note that non-memfile undo steps **should** not be an issue anymore, since we handle
-     * fine-grained update flags now.
-     */
+    /* Undo crosses the next step's barrier. Redo crosses the target's. */
     UndoStep *us_next = us_p->next;
     if (us_next != nullptr) {
       if (us_next->use_old_bmain_data == false) {
@@ -226,21 +217,31 @@ static void memfile_undosys_step_decode(
   const char *inject = std::getenv("MIXAR_UNDO_FAIL_DECODE");
   const bool failing = inject && STREQ(inject, "1");
   if (use_old_bmain_data && !failing && BKE_undo_tabs_partial_tab() != UNDO_TAB_DOCUMENT) {
+    UndoProfile detail;
     ED_preview_kill_jobs_for_undo(CTX_wm_manager(C), bmain);
+    detail.mark("preview_jobs");
     Mixar_StallScope scope("undo", "translation proof");
-    BKE_undo_tabs_verify_live(bmain, us_p);
+    BKE_undo_tabs_verify_live(bmain, us_p, C);
+    detail.mark("capture_proof");
     sessions.begin(*bmain);
     phases.mark("live_capture");
-    bool stable_rows = false;
-    if (BKE_undo_tabs_try_translation(bmain, us_p, undo_direction == STEP_UNDO, &stable_rows)) {
+    bool stable_rows = false, cursor_only = false;
+    if (BKE_undo_tabs_try_translation(
+            bmain, us_p, undo_direction == STEP_UNDO, &stable_rows, &cursor_only))
+    {
       /* ID.us is deliberately absent from undo DNA, including user_clear(). */
       BKE_undo_tabs_finish_live_restore(C, bmain, false);
-      DEG_tag_on_visible_update(bmain, false);
-      ED_mesh_mirror_spatial_table_end(nullptr);
-      ED_mesh_mirror_topo_table_end(nullptr);
-      ED_editors_init_for_undo(bmain);
-      for (Scene &scene : bmain->scenes) {
-        memfile_release_auxiliary_graphs(scene);
+      if (!cursor_only) {
+        DEG_tag_on_visible_update(bmain, false);
+        ED_mesh_mirror_spatial_table_end(nullptr);
+        ED_mesh_mirror_topo_table_end(nullptr);
+        ED_editors_init_for_undo(bmain);
+        for (Scene &scene : bmain->scenes) {
+          memfile_release_auxiliary_graphs(scene);
+        }
+      }
+      else if (UndoProfile::enabled()) {
+        std::fprintf(stderr, "UNDO_PROFILE cursor_only=1\n");
       }
       phases.mark("in_place");
       BKE_undo_tabs_restore_users(bmain);
@@ -249,8 +250,10 @@ static void memfile_undosys_step_decode(
         links->check(*bmain);
       }
       memfile_mark_applied(us_p);
-      WM_event_add_notifier(
-          C, NC_SCENE | ND_LAYER_CONTENT | (stable_rows ? NS_LAYER_VALUES : 0), CTX_data_scene(C));
+      if (!cursor_only) {
+        WM_event_add_notifier(
+            C, NC_SCENE | ND_LAYER_CONTENT | (stable_rows ? NS_LAYER_VALUES : 0), CTX_data_scene(C));
+      }
       return;
     }
   }
@@ -332,9 +335,11 @@ static void memfile_undosys_step_decode(
     Mixar_StallScope scope("undo", "graph restore and tag");
     BKE_scene_undo_depsgraphs_restore(bmain, depsgraphs);
     phases.mark("editors_graph_restore");
+    if (BKE_undo_tabs_partial_tab() != UNDO_TAB_DOCUMENT && !BKE_undo_tabs_reference_reader()) {
+      DEG_undo_reader_layer(BKE_scene_get_depsgraph(CTX_data_scene(C), CTX_data_view_layer(C)));
+    }
 
-    /* We need to inform depsgraph about re-used old IDs that would be using newly read
-     * data-blocks, at least evaluated copies need to be updated... */
+    UndoRestoreProfile replay;
     ID *id = nullptr;
     FOREACH_MAIN_ID_BEGIN (bmain, id) {
       /* The callback's only effect is POSE_RECALC for an armature object's
@@ -350,6 +355,7 @@ static void memfile_undosys_step_decode(
         memfile_release_auxiliary_graphs(*id_cast<Scene *>(id));
       }
 
+      replay.note(*id);
       /* Foreign pushes can consume this tab's directional flags. Include
        * the components of each swapped owner and embedded ID. */
       const bool reread = (id->tag & ID_TAG_UNDO_OLD_ID_REREAD_IN_PLACE) != 0;

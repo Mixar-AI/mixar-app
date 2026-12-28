@@ -10,6 +10,7 @@ struct UndoTreeRecalc {
 };
 constexpr int BLO_CODE_DATA = 25;
 struct UndoProfile {
+  void mark(const char *) {}
   static bool enabled()
   {
     return true;
@@ -28,6 +29,7 @@ struct UndoTopology {
     }
     if (id->type == ID_ME) {
       auto &mesh = *reinterpret_cast<Mesh *>(id);
+      emit(mesh.key);
       for (int i = 0; i < mesh.totcol; ++i) {
         emit(mesh.mat[i]);
       }

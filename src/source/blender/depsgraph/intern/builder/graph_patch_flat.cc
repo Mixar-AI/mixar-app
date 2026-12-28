@@ -3,12 +3,14 @@
  * SPDX-License-Identifier: GPL-2.0-or-later */
 
 #include "graph_patch.hh"
+#include "graph_patch_boundary.hh"
 
 #include "ANIM_action.hh"
 #include "BKE_idprop.hh"
 #include "BKE_modifier.hh"
 #include "DNA_anim_types.h"
 #include "DNA_collection_types.h"
+#include "DNA_key_types.h"
 #include "DNA_layer_types.h"
 #include "DNA_modifier_types.h"
 #include "DNA_object_types.h"
@@ -41,8 +43,8 @@ template<class T> void append(std::string &out, const T &value)
 }
 
 /* Follow exactly the channelbags visited by build_animdata_action_targets.
- * The whitelist rules out nested RNA paths, visibility and property indirection. */
-bool transform_action(AnimData &adt, std::string &out, Snapshot &s)
+ * Accept only local transform, visibility and resolved shape value channels. */
+bool local_action(AnimData &adt, std::string &out, Snapshot &s, const Key *key)
 {
   if (!adt.drivers.is_empty() || !adt.nla_tracks.is_empty())
     return false;
@@ -68,7 +70,13 @@ bool transform_action(AnimData &adt, std::string &out, Snapshot &s)
         continue;
       for (FCurve *curve : channels->fcurves()) {
         const StringRefNull path = curve->rna_path();
-        if (!ELEM(path,
+        if (s.expired())
+          return false;
+        if (key) {
+          if (curve->array_index != 0 || !key_channel(key->block, path.c_str()))
+            return false;
+        }
+        else if (!ELEM(path,
                   "location",
                   "rotation_euler",
                   "rotation_quaternion",
@@ -77,8 +85,9 @@ bool transform_action(AnimData &adt, std::string &out, Snapshot &s)
                   "delta_location",
                   "delta_rotation_euler",
                   "delta_rotation_quaternion",
-                  "delta_scale") ||
-            s.expired())
+                  "delta_scale",
+                  "hide_viewport",
+                  "hide_render"))
           return false;
         append(out, curve->array_index);
         out.append(path.c_str(), path.size() + 1);
@@ -89,6 +98,15 @@ bool transform_action(AnimData &adt, std::string &out, Snapshot &s)
 }
 }  // namespace
 
+/* The action is an ordinary boundary input. The mesh owns the Key
+ * operations, including the links from its individual named blocks. */
+bool local_key(Key &key, Snapshot &s, std::string &channels)
+{
+  return !animation(key.adt) ||
+         (key.adt->action && !key.adt->action->id.lib && !key.adt->action->id.override_library &&
+          local_action(*key.adt, channels, s, &key));
+}
+
 bool stack_inputs(Object &ob, Snapshot &s, std::string &out);
 
 bool local_stack(Object &ob, Snapshot &s)
@@ -96,7 +114,7 @@ bool local_stack(Object &ob, Snapshot &s)
   /* Finish screening the action before publishing any stack links. */
   std::string out, channels;
   if (ob.adt && (!ob.adt->nla_tracks.is_empty() ||
-                 (ob.adt->action && !transform_action(*ob.adt, channels, s))))
+                 (ob.adt->action && !local_action(*ob.adt, channels, s, nullptr))))
     return false;
   if (!ob.modifiers.is_empty() || !ob.constraints.is_empty() ||
       (ob.adt && !ob.adt->drivers.is_empty()))
@@ -161,6 +179,7 @@ bool stack_changes(Snapshot &old, Snapshot &now, Plan &plan)
 const char *memberships(Snapshot &s)
 {
   Set<ID *> visited;
+
   for (auto [id, parent] : s.hierarchy) {
     if (!visited.add(id))
       continue;

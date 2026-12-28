@@ -184,7 +184,7 @@ def test_uninterrupted_history_walk(tmp_path, variant):
         assert log.count("MIXAR_DEG_EVAL stage=scene result=ok") == 42
         assert log.count("UNDO_PROFILE parallel_users=") == 42
         assert log.count("UNDO_USERS errors=0") == 42
-    assert log.count("UNDO_HISTORY_SNAPSHOT result=ok") >= 40
+    runpy.run_path(str(qa / "history_refresh.py"))["check"](proc.stderr)
     assert log.count("UNDO_OWNER_TRACE result=ok") >= 40
     checks = [line for line in log.splitlines() if line.startswith("MIXAR_UNDO_ENCODE ")]
     assert len(checks) >= 60 and all("result=ok " in line for line in checks)

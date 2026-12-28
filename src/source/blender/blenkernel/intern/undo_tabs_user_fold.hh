@@ -9,7 +9,7 @@ namespace blender {
  * Start from fake/virtual users even on a cache hit (user_clear is not
  * serialized). Apply counted occurrences only after initializing all IDs. */
 struct UndoUserFold {
-  Vector<ID *> counted, other;
+  Vector<ID *> counted, ensured, other;
 
   void begin(ID *id)
   {
@@ -27,6 +27,9 @@ struct UndoUserFold {
   {
     for (ID *target : counted) {
       id_us_plus_no_lib(target);
+    }
+    for (ID *target : ensured) {
+      id_us_ensure_real(target);
     }
     for (ID *owner : other) {
       BKE_library_foreach_ID_link(

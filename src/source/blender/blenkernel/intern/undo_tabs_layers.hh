@@ -74,7 +74,7 @@ static const char *plan_layers(Scene &scene,
     if (before.equals(after)) {
       continue;
     }
-    if (const char *why = plan.stage(scene.id, after, &layer)) {
+    if (const char *why = plan.stage(scene.id, before, after, &layer)) {
       return why;
     }
     edit = true;

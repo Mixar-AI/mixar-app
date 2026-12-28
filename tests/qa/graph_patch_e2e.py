@@ -25,6 +25,13 @@ PRUNING = runpy.run_path(str(Path(__file__).with_name("graph_patch_pruning.py"))
 ARRIVALS = runpy.run_path(str(Path(__file__).with_name("graph_patch_arrivals.py")))
 
 
+def press_relations(lines):
+    # A stable graph needs no call to the builder. Any requested update must patch.
+    for line in lines:
+        if "MIXAR_DEG result=" in line:
+            assert "result=patch " in line and "reason=ok " in line, line
+
+
 def options(args):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--binary")

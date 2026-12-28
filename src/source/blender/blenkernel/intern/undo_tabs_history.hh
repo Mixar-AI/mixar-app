@@ -36,8 +36,9 @@ size_t BKE_undo_step_tab_memory(const UndoStep *us, Set<const UndoOwnerMap *> &c
   const UndoOwnerMap *map = us->mixar_owners;
   if (map && counted.add(map)) {
     bytes += sizeof(*map) + undo_table_bytes(map->owner) + undo_table_bytes(map->shared_by) +
-             undo_table_bytes(map->shared_name) + undo_table_bytes(map->shared_type) +
-             undo_vector_bytes(map->shared_names) + map->nested_bytes;
+             undo_table_bytes(map->orphan_claims) + undo_table_bytes(map->shared_name) +
+             undo_table_bytes(map->shared_type) + undo_vector_bytes(map->shared_names) +
+             map->nested_bytes;
   }
   return bytes;
 }

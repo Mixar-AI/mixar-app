@@ -234,64 +234,17 @@ uint8_t restore_node(Depsgraph &g, Row &row)
   return state;
 }
 
-/* Expose just the new DAG to the stock backward pass. Boundary sources are already visible.
- * Install checked outgoing collection edges after visibility and before noop pruning. */
-void finish_append(Depsgraph &g, const Plan &plan)
-{
-  Set<IDNode *> created;
-  Vector<std::pair<OperationNode *, Node::Relations>> boundary;
-  for (IDNode *node : g.id_nodes)
-    created.add(node);
-  for (OperationNode *op : g.operations) {
-    auto external = [&](Relation *edge) {
-      return edge->from->type == NodeType::OPERATION &&
-             !created.contains(static_cast<OperationNode *>(edge->from)->owner->owner);
-    };
-    if (std::any_of(op->inlinks.begin(), op->inlinks.end(), external)) {
-      /* Keep the original input order across the temporary cut. In particular,
-       * a retained parent can precede a new local transform prerequisite. */
-      boundary.append_as(op, op->inlinks);
-      op->inlinks.remove_if(external);
-    }
-  }
-  const bool existing_cycle = g.patch_visibility_cycle;
-  deg_graph_flush_visibility_flags(&g);
-  g.patch_visibility_cycle |= existing_cycle;
-  /* The operation bit is sticky and also crosses NO_VISIBILITY_CHANGE.
-   * Close any newly exposed path into the retained DAG. Collection sinks
-   * are checked by boundary() to have this bit clear. */
-  Vector<OperationNode *> pending;
-  for (auto &[op, inputs] : boundary) {
-    op->inlinks = std::move(inputs);
-    if (op->flag & DEPSOP_FLAG_AFFECTS_VISIBILITY)
-      pending.append(op);
-  }
-  while (!pending.is_empty()) {
-    OperationNode *op = pending.pop_last();
-    if (op->owner->type == NodeType::SYNCHRONIZATION)
-      continue;
-    for (Relation *edge : op->inlinks) {
-      if (edge->from->type != NodeType::OPERATION)
-        continue;
-      auto *parent = static_cast<OperationNode *>(edge->from);
-      if (!(parent->flag & DEPSOP_FLAG_AFFECTS_VISIBILITY)) {
-        parent->flag |= DEPSOP_FLAG_AFFECTS_VISIBILITY;
-        pending.append(parent);
-      }
-    }
-  }
-  add_collection_geometry(g, plan);
-  deg_graph_remove_unused_noops(&g);
-}
-
 void add_nodes(Depsgraph &g,
                Snapshot &now,
                const Plan &plan,
                AppendNodes &nodes,
                DepsgraphBuilderCache &cache)
 {
+  install_units(g, now, plan);
   LayerCollection shallow{};
   for (Row *row : plan.added) {
+    if (row->shape.unit)
+      continue;
     if (row->shape.kind == Kind::Collection) {
       /* Non-null layer selects the shallow stock path. Membership has its own ledger. */
       shallow.collection = id_cast<Collection *>(row->id);
@@ -332,8 +285,11 @@ void add_nodes(Depsgraph &g,
   AppendRelations relations(g.bmain, &g, &cache);
   relations.resume_view_layer(g.scene, plan.retained_inputs);
   for (Row *row : plan.added) {
+    if (row->shape.unit)
+      continue;
     if (row->base >= 0) {
       relations.build_object_from_view_layer_base(id_cast<Object *>(row->id));
+      plan.view_slots[row->base] = plan.view->outlinks.last();
       row->old_base = row->base;
       row->flags = row->node->find_component(NodeType::OBJECT_FROM_LAYER)
                        ->find_operation(OperationCode::OBJECT_BASE_FLAGS);
@@ -353,7 +309,8 @@ void add_nodes(Depsgraph &g,
   }
   add_memberships(g, plan);
   for (Row *row : plan.added) {
-    relations.build_copy_on_write_relations(row->node);
+    if (!row->shape.unit)
+      relations.build_copy_on_write_relations(row->node);
   }
   for (Row *row : plan.added)
     if (row->shape.kind == Kind::Object && id_cast<Object *>(row->id)->adt)
@@ -365,6 +322,9 @@ void add_nodes(Depsgraph &g,
 void apply(Depsgraph &g, Snapshot &now, const Plan &plan)
 {
   const double start = BLI_time_now_seconds();
+  /* The node scan applied the stock predicate even to disabled bases.
+   * Animated stacks use the stock dynamic visibility pass. */
+  g.has_animated_visibility = now.probe->has_animated_visibility;
   exchange_physics(g, *now.probe);
   now.visibility = std::move(g.patch_snapshot->visibility);
   if (!plan.removed.is_empty())
@@ -435,9 +395,20 @@ void apply(Depsgraph &g, Snapshot &now, const Plan &plan)
     const double build_start = BLI_time_now_seconds();
     auto previous_ops = std::move(g.operations);
     add_nodes(g, now, plan, nodes, cache);
+    if (plan.view)
+      plan.view->outlinks = std::move(plan.view_slots);
+    publish_owners(plan);
     auto all_ids = std::move(g.id_nodes);
-    g.id_nodes.extend(all_ids.as_span().drop_front(retained));
-    finish_append(g, plan);
+    if (plan.refresh_visibility) {
+      g.id_nodes = std::move(all_ids);
+      previous_ops.extend(g.operations);
+      g.operations = std::move(previous_ops);
+      refresh_unit_visibility(g, now, plan);
+    }
+    else {
+      g.id_nodes.extend(all_ids.as_span().drop_front(retained));
+      finish_append(g, plan);
+    }
     for (IDNode *node : g.id_nodes) {
       if (!node->is_visible_on_build) {
         for (ComponentNode *component : node->components.values())
@@ -445,9 +416,11 @@ void apply(Depsgraph &g, Snapshot &now, const Plan &plan)
               {component, component->affects_visible_id, component->possibly_affects_visible_id});
       }
     }
-    g.id_nodes = std::move(all_ids);
-    previous_ops.extend(g.operations);
-    g.operations = std::move(previous_ops);
+    if (!plan.refresh_visibility) {
+      g.id_nodes = std::move(all_ids);
+      previous_ops.extend(g.operations);
+      g.operations = std::move(previous_ops);
+    }
     now.build_ms = (BLI_time_now_seconds() - build_start) * 1000 - now.cow_ms;
   }
   g.patch_touched = nullptr;
@@ -457,8 +430,8 @@ void apply(Depsgraph &g, Snapshot &now, const Plan &plan)
    * visibility seed. Otherwise at least the first cross-ID predecessor
    * would have been promoted, independent of sibling order. Checking
    * promoted owners also includes every adjacent dark predecessor. */
-  now.dynamic.armed = !g.patch_visibility_cycle;
-  const bool certified = g.patch_snapshot->dynamic.certified;
+  now.dynamic.armed = !g.has_animated_visibility && !g.patch_visibility_cycle;
+  const bool certified = !plan.refresh_visibility && g.patch_snapshot->dynamic.certified;
   IDNode *last = nullptr;
   for (auto [component, actual, possible] : now.visibility) {
     if ((possible || actual) && component->type != NodeType::SYNCHRONIZATION &&

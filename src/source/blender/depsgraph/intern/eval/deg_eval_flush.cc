@@ -80,6 +80,7 @@ using FlushQueue = std::deque<OperationNode *>;
 namespace {
 
 /* MIXAR sparse evaluation begin */
+#include "sparse_reader.inc"
 #include "sparse_flush_verify.inc"
 /* MIXAR sparse evaluation end */
 
@@ -161,6 +162,11 @@ inline void flush_handle_component_node(IDNode *id_node,
       op->flag |= DEPSOP_FLAG_NEEDS_UPDATE;
       if (!source->work.full) {
         source->work.add(op);
+        if (op->opcode == OperationCode::LIGHT_LINKING_UPDATE &&
+            comp_node->type == NodeType::SHADING)
+        {
+          reader_resume_shading(*source, op, queue);
+        }
       }
       /* MIXAR sparse evaluation end */
     }
@@ -209,6 +215,9 @@ inline OperationNode *flush_schedule_children(OperationNode *op_node,
       continue;
     }
     OperationNode *to_node = static_cast<OperationNode *>(rel->to);
+    if (reader_hierarchy_edge(*time, *op_node, *to_node)) {
+      continue;
+    }
     /* Always flush flushable flags, so children always know what happened
      * to their parents. */
     to_node->flag |= (op_node->flag & DEPSOP_FLAG_FLUSH);
@@ -401,6 +410,8 @@ void deg_graph_flush_updates(Depsgraph *graph)
   if (work.verify) {
     stock_flush_plan(graph);
   }
+  work.dense = false;
+  const bool reader = graph->time_source->layer.reader;
   sparse::prepare_layer(graph);
   const int64_t entry_count = graph->entry_tags.size();
   /* MIXAR sparse evaluation end */
@@ -452,7 +463,6 @@ void deg_graph_flush_updates(Depsgraph *graph)
     work.force_flush = false;
     return;
   }
-  /* Keep editor callbacks in graph order. Avoid sorting a dense fan-out. */
   if (work.full || modified.size() * 8 > graph->id_nodes.size()) {
     flush_editors_id_update(graph, &update_ctx, graph->id_nodes);
   }
@@ -462,8 +472,7 @@ void deg_graph_flush_updates(Depsgraph *graph)
     });
     flush_editors_id_update(graph, &update_ctx, modified);
   }
-  /* A callback may have tagged another operation after traversal. Stock evaluates that
-   * operation without doing another outward flush. */
+  /* An editor callback can tag more operations without a second flush. */
   if (!work.full && graph->entry_tags.size() != entry_count) {
     for (OperationNode *op : graph->entry_tags) {
       work.add(op);
@@ -473,10 +482,10 @@ void deg_graph_flush_updates(Depsgraph *graph)
       }
     }
   }
+  work.choose_scheduler(reader, modified.size(), graph->id_nodes.size(),
+                        graph->time_source->layer.deferred_shading.size());
   sparse::collect_pending_edges(graph->time_source);
   /* MIXAR sparse evaluation end */
-  /* Reset evaluation result tagged which is tagged for update to some state
-   * which is obvious to catch. */
   invalidate_tagged_evaluated_data(graph);
 }
 

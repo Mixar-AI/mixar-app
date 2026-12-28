@@ -310,7 +310,43 @@ int main()
   mixed = next;
   mixed.add(7, Kind::Opaque);
   rejection(old, mixed, "root_added");
+  for (bool insert : {true, false}) {
+    Snapshot smaller, larger;
+    smaller.add(1, Kind::Root, insert);
+    smaller.add(4, Kind::Opaque, insert);
+    larger.add(1, Kind::Root, !insert);
+    larger.add(2, Kind::Opaque, !insert).shape.unit = true;
+    larger.add(3, Kind::Opaque, !insert).shape.unit = true;
+    larger.add(4, Kind::Opaque, !insert);
+    Snapshot &before = insert ? smaller : larger, &after = insert ? larger : smaller;
+    Plan units;
+    assert(!difference(before, after, units));
+    assert(units.added.size() == (insert ? 2u : 0u));
+    assert(units.removed.size() == (insert ? 0u : 2u));
+    assert(after.find(4)->node == 4);
+    larger.find(3)->shape.unit = false;
+    rejection(before, after, insert ? "root_added" : "root_removed");
+  }
   mixed = next;
+  {
+    Snapshot crowded, retained;
+    crowded.add(1, Kind::Root, true);
+    retained.add(1, Kind::Root);
+    for (int id = 2; id < 1302; ++id)
+      crowded.add(id, Kind::Opaque, true).shape.retire = true;
+    for (int id = 1302; id < 1322; ++id)
+      crowded.add(id, Kind::Collection, true);
+    crowded.operations = 3000;
+    Plan detach;
+    assert(!difference(crowded, retained, detach));
+    assert(detach.removed.size() == 1320 && detach.added.is_empty());
+    auto reverse = crowded;
+    for (auto &row : reverse.rows)
+      row.node = 0;
+    rejection(retained, reverse, "root_added");
+    crowded.find(27)->shape.retire = false;
+    rejection(crowded, retained, "root_removed");
+  }
   mixed.index.erase(1);
   mixed.rows.erase(mixed.rows.begin());
   for (auto &[id, pos] : mixed.index)

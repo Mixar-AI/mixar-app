@@ -10,6 +10,7 @@
 #include "DNA_action_types.h"
 #include "DNA_anim_types.h"
 #include "DNA_mesh_types.h"
+#include "DNA_key_types.h"
 #include "DNA_object_types.h"
 #include "DNA_scene_types.h"
 
@@ -83,7 +84,7 @@ const char *close_owners(Snapshot &old, Snapshot &now, Plan &plan)
       return "key_owner";
     for (ComponentNode *component : source->node->components.values()) {
       work += component->operations.size();
-      if (work > old.operations / 2)
+      if (!plan.added.is_empty() && work > old.operations / 2)
         return "batch_cost";
       for (OperationNode *op : component->operations) {
         for (Relation *edge : op->outlinks) {
@@ -96,6 +97,22 @@ const char *close_owners(Snapshot &old, Snapshot &now, Plan &plan)
             continue;
           if (target->id_type == ID_GR && STREQ(edge->name, "Collection Geometry"))
             continue;
+          /* A disappearing shallow collection owns its hierarchy edges.
+           * No object callback binds the container. Detach only ordinary
+           * visible, non-cyclic incidences into visibility-neutral sinks. */
+          if (source->shape.kind == Kind::Collection && !source->shape.expanded &&
+              source->shape.visible && !now.find(source->id) &&
+              op->opcode == OperationCode::HIERARCHY &&
+              static_cast<OperationNode *>(edge->to)->opcode == OperationCode::HIERARCHY &&
+              !(static_cast<OperationNode *>(edge->to)->flag & DEPSOP_FLAG_AFFECTS_VISIBILITY) &&
+              ((target->id_type == ID_OB && !edge->flag &&
+                STREQ(edge->name, "Collection -> Object hierarchy")) ||
+               (target->id_type == ID_GR && edge->flag == RELATION_CHECK_BEFORE_ADD &&
+                STREQ(edge->name, "Collection hierarchy"))))
+          {
+            plan.departing_memberships.add(edge);
+            continue;
+          }
           if (!enqueue(target->id_orig))
             return "live_consumer";
         }
@@ -114,12 +131,36 @@ const char *close_owners(Snapshot &old, Snapshot &now, Plan &plan)
   return nullptr;
 }
 
+/* A unit is installed before direct users are built. Resolve only
+ * retained or explicitly arriving operations, never a replacement's
+ * old node. prepare_units also checks the incoming identity and cut. */
+IDNode *input_node(Snapshot &now, const Plan &plan, const Row &row)
+{
+  if (row.node || !plan.arriving.contains(row.shape.uid))
+    return row.node;
+  IDNode *node = now.probe->find_id_node(row.id);
+  return node && node->id_orig_session_uid == row.shape.uid ? node : nullptr;
+}
+
+bool mesh_safe(Snapshot &now, const Plan &plan, const ID *id)
+{
+  const Row *row = now.find(id);
+  if (!row || row->shape.variable())
+    return true;
+  if (id->id_type() != ID_ME)
+    return false;
+  const Mesh &mesh = *id_cast<const Mesh *>(id);
+  IDNode *node = input_node(now, plan, *row);
+  return !mesh.key && !animation(mesh.adt) && !mesh.texcomesh && !mesh.id.lib &&
+         !mesh.id.override_library && node && node->is_visible_on_build;
+}
+
 }  // namespace
 
 const char *preflight(Depsgraph &graph)
 {
-  if (graph.has_animated_visibility)
-    return "animated_visibility";
+  if (graph.patch_visibility_cycle && graph.has_animated_visibility)
+    return "visibility_cycle";
   if (!graph.scene_cow)
     return "scene_copy";
   if (!graph.sync_writeback_callbacks.is_empty())
@@ -155,43 +196,46 @@ const char *prepare(Depsgraph &graph, Snapshot &now, Plan &plan)
     now.blame(&graph.scene->id);
     return "visibility_root";
   }
+  plan.order_bases = old.bases.as_span() != now.bases.as_span();
   if (const char *error = property_changes(old, now))
     return error;
-  if (const char *error = difference(old, now, plan))
+  /* Scene undo reattaches by layer name. Callbacks capture index zero
+   * and scene_cow, never the original ViewLayer. The Scene row still has
+   * to match by address, session UID, inputs and residual operations. */
+  const bool relocated = graph.time_source->layer.reader && old.layer_name == now.layer_name &&
+                         scene && scene->id_cow == &graph.scene_cow->id &&
+                         scene->id_orig_session_uid == graph.scene->id.session_uid;
+  if (const char *error = difference(old, now, plan, relocated))
     return error;
   if (stack_changes(old, now, plan))
     return "local_stack";
-  if (const char *error = opaque_difference(old, now)) {
+  if (const char *error = opaque_difference(old, now, plan)) {
     return error;
   }
   if (const char *error = close_owners(old, now, plan))
     return error;
+  plan.order_bases |= !plan.added.is_empty() || !plan.removed.is_empty();
   if (!resolve_drivers(now))
     return "driver_operation";
   if (const char *error = plan_collections(old, now, plan))
     return error;
+  /* On a visibility cycle even otherwise independent output permutations
+   * can affect first visits. Only an unchanged adjacency is admissible. */
+  if (graph.patch_visibility_cycle && !plan.empty())
+    return "visibility_cycle";
   auto parent_safe = [&](const ID *id) {
     const Row *parent = now.find(id);
     if (!parent)
       return true;
     const Object &ob = *id_cast<const Object *>(id);
-    if (!ELEM(ob.type, OB_MESH, OB_EMPTY, OB_ARMATURE) ||
+    if (!ELEM(ob.type, OB_MESH, OB_EMPTY, OB_ARMATURE, OB_CAMERA, OB_LAMP) ||
         (ob.transflag & (OB_DUPLIVERTS | OB_DUPLIFACES | OB_DUPLIPARTS)))
       return false;
-    if (!parent->node)
+    IDNode *node = input_node(now, plan, *parent);
+    if (!node)
       return parent->shape.kind == Kind::Object;
-    ComponentNode *transform = parent->node->find_component(NodeType::TRANSFORM);
-    return parent->node->is_visible_on_build && transform && transform->get_exit_operation();
-  };
-  auto mesh_safe = [&](const ID *id) {
-    const Row *row = now.find(id);
-    if (!row || row->shape.variable())
-      return true;
-    if (id->id_type() != ID_ME)
-      return false;
-    const Mesh &mesh = *id_cast<const Mesh *>(id);
-    return !mesh.key && !animation(mesh.adt) && !mesh.texcomesh && !mesh.id.lib &&
-           !mesh.id.override_library && row->node && row->node->is_visible_on_build;
+    ComponentNode *transform = node->find_component(NodeType::TRANSFORM);
+    return node->is_visible_on_build && transform && transform->get_exit_operation();
   };
   EdgeCursors cursors;
   for (const Row *row : plan.removed) {
@@ -218,7 +262,7 @@ const char *prepare(Depsgraph &graph, Snapshot &now, Plan &plan)
     }
     if (row->shape.kind == Kind::Object && row->shape.data) {
       const ID *data = static_cast<const ID *>(row->shape.data);
-      if (!mesh_safe(data))
+      if (!mesh_safe(now, plan, data))
         return "opaque_mesh";
       if (now.find(data) && now.find(data)->node &&
           !collect_edges(old, *old.find(data), plan, cursors))
@@ -229,7 +273,7 @@ const char *prepare(Depsgraph &graph, Snapshot &now, Plan &plan)
     for (ComponentNode *component : row->node->components.values()) {
       for (OperationNode *op : component->operations) {
         for (Relation *edge : op->outlinks) {
-          if (plan.departing_geometry.contains(edge))
+          if (plan.departing_geometry.contains(edge) || plan.departing_memberships.contains(edge))
             continue;
           Row *consumer = now.find(static_cast<OperationNode *>(edge->to)->owner->owner->id_orig);
           if (consumer && consumer->node)
@@ -272,6 +316,16 @@ const char *prepare(Depsgraph &graph, Snapshot &now, Plan &plan)
     if (const StackInputs *stack = now.inputs.lookup_ptr(owner.id)) {
       if (!input(stack->group))
         return false;
+      if (stack->stock_group) {
+        const Row *group = now.find(stack->group);
+        if (!group || group->shape.kind != Kind::Opaque)
+          return false;
+        /* An arriving group participates in the same local visibility pass
+         * as its users. A retained group already needs a visible seed. */
+        if (!plan.arriving.contains(group->shape.uid) &&
+            (!group->node || !group->node->is_visible_on_build))
+          return false;
+      }
       for (Object *target : stack->targets) {
         Row *source = now.find(&target->id);
         if (!source || (source->node && !source->node->is_visible_on_build) ||
@@ -290,6 +344,9 @@ const char *prepare(Depsgraph &graph, Snapshot &now, Plan &plan)
       Row *mesh = now.find(static_cast<const ID *>(row->shape.data));
       if (!mesh || mesh->node || !mesh->shape.mesh_user)
         return "key_owner";
+      const auto *adt = id_cast<Key *>(row->id)->adt;
+      if (adt && adt->action && !input(&adt->action->id))
+        return "key_action";
     }
     if (row->shape.kind == Kind::Shader && !slots(row->shape))
       return "shader_input";
@@ -306,12 +363,14 @@ const char *prepare(Depsgraph &graph, Snapshot &now, Plan &plan)
       return "stack_boundary";
     if (ob->adt && ob->adt->action && !input(&ob->adt->action->id))
       return "action_input";
-    if (ob->data && !mesh_safe(ob->data))
+    if (ob->data && !mesh_safe(now, plan, ob->data))
       return "opaque_mesh";
     if (ob->data) {
       const Row *mesh = now.find(ob->data);
-      if (mesh && mesh->node && mesh->shape.count) {
-        ComponentNode *shading = mesh->node->find_component(NodeType::SHADING);
+      IDNode *node = mesh && mesh->shape.count ? input_node(now, plan, *mesh) : nullptr;
+      if (node) {
+        /* A transferred mesh already has its copy dependency too. */
+        ComponentNode *shading = node->find_component(NodeType::SHADING);
         OperationNode *op = shading ? shading->find_operation(OperationCode::SHADING) : nullptr;
         if (!op)
           return "material_edge";
@@ -327,7 +386,11 @@ const char *prepare(Depsgraph &graph, Snapshot &now, Plan &plan)
       return "material_input";
   }
   plan.culprit = nullptr;
-  return nullptr;
+  if (const char *error = plan_owners(old, now, plan))
+    return error;
+  if (graph.patch_visibility_cycle && !plan.owners.is_empty())
+    return "visibility_cycle";
+  return prepare_units(graph, now, plan);
 }
 
 }  // namespace blender::deg::patch

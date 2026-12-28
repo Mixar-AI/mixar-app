@@ -10,6 +10,13 @@ static void exercise_pages()
   using namespace blender::undo_encode;
   Main main;
   constexpr int n = 4096;
+  /* A weak reference is a barrier on history pushes but would be
+   * eligible in a standalone live range. It must not shift page zero. */
+  ID barrier{};
+  barrier.session_uid = n + 1;
+  barrier.type = ID_OB;
+  barrier.library_weak_reference = true;
+  main.ids.append(&barrier);
   std::vector<ID> items(n);
   std::vector<ImplicitSharingInfo> pins(n);
   for (int i = 0; i < n; ++i) {
@@ -74,6 +81,8 @@ static void exercise_pages()
   BLO_memfile_expand(&fourth);
   int i = 0;
   for (auto &chunk : third.chunks) {
+    if (chunk.id_session_uid == barrier.session_uid)
+      continue;
     assert(chunk.id_session_uid == uint(i + 1));
     int value;
     memcpy(&value, chunk.buf, sizeof(value));

@@ -43,6 +43,13 @@ set(SRC
   intern/builder/graph_patch_callback.cc
   intern/builder/graph_patch_collections.cc
   intern/builder/graph_patch.hh
+  intern/builder/graph_patch_certificate.hh
+  intern/builder/graph_patch_traversal.hh
+  intern/builder/graph_patch_producers.cc
+  intern/builder/graph_patch_order.cc
+  intern/builder/graph_patch_order.hh
+  intern/builder/graph_patch_seal.inc
+  intern/builder/graph_patch_units.cc
   intern/builder/graph_patch_diff.hh
   intern/builder/graph_patch_flat.cc
   intern/builder/graph_patch_inputs.cc

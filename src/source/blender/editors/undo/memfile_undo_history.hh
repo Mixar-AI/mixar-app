@@ -2,6 +2,46 @@
  * SPDX-License-Identifier: GPL-2.0-or-later */
 #pragma once
 
+/* Sample before component expansion and before relations replay. */
+struct UndoRestoreProfile {
+  const bool enabled = UndoProfile::enabled();
+  int retained = 0, swapped = 0, retained_geometry = 0, swapped_geometry = 0;
+  int created = 0, created_full = 0;
+  unsigned retained_mask = 0, swapped_mask = 0;
+
+  void note(const ID &id)
+  {
+    if (!enabled || id.id_type() != ID_OB || !id.recalc)
+      return;
+    if (id.tag & ID_TAG_UNDO_OLD_ID_REREAD_IN_PLACE) {
+      ++swapped;
+      swapped_geometry += bool(id.recalc & ID_RECALC_GEOMETRY);
+      swapped_mask |= id.recalc;
+    }
+    else if (BKE_undo_tabs_read_uid(id.session_uid)) {
+      /* A committed read still in Main without an old-address swap is an addition.
+       * direct_link_id_restore_recalc gives these IDs the full mask. */
+      ++created;
+      created_full += unsigned(id.recalc) == unsigned(ID_RECALC_ALL);
+    }
+    else {
+      ++retained;
+      retained_geometry += bool(id.recalc & ID_RECALC_GEOMETRY);
+      retained_mask |= id.recalc;
+    }
+  }
+  ~UndoRestoreProfile()
+  {
+    if (enabled)
+      std::fprintf(stderr,
+                   "UNDO_PROFILE retained_pending=%d swapped_pending=%d "
+                   "retained_mask=%u swapped_mask=%u retained_geometry=%d swapped_geometry=%d "
+                   "created_pending=%d created_full=%d\n",
+                   retained, swapped, retained_mask, swapped_mask, retained_geometry,
+                   swapped_geometry, created, created_full);
+  }
+};
+
 /* A partial restore changes only this tab's applied flags. Marking a foreign
  * sculpt stroke applied would cause that tab's redo to skip it. */
 static void memfile_mark_applied(UndoStep *us_p)

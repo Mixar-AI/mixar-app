@@ -1,6 +1,7 @@
 /* SPDX-FileCopyrightText: Adeveda Enterprises Private Limited
  * SPDX-License-Identifier: GPL-2.0-or-later */
 #pragma once
+#include "undo_tabs_finished_pose.hh"
 
 /* Included inside blender after the live comparison and reader proofs. */
 void BKE_undo_tabs_walk_restored_take(Main *main, UndoStep *us, Set<uint32_t> &&in_edit)
@@ -131,12 +132,68 @@ static bool mode_endpoints_match(UndoTabReuse &reuse)
   return true;
 }
 
-void BKE_undo_tabs_verify_live(Main *main, const UndoStep *target)
+void BKE_undo_tabs_verify_live(Main *main, const UndoStep *target, bContext *C)
 {
   auto &reuse = g_partial.reuse;
+  UndoProfile profile;
   undo_tabs_capture_live(main);
+  profile.mark("capture_snapshot");
+  if (C && CTX_data_scene(C) && CTX_data_scene(C)->id.session_uid == g_partial.tab) {
+    reuse.context_layer = CTX_data_view_layer(C);
+  }
+  /* A split reader can still retain independent locals on a suffix miss.
+   * Build complete indexes, never an aligned delta. No archive or linked
+   * reference may use this exception, even at the same numeric address. */
+  if (reuse.library_mismatch && !reuse.move_only && !reuse.to->pages &&
+      !g_partial.probe.pages && !std::getenv("MIXAR_UNDO_REREAD_ALL"))
+  {
+    auto index = std::make_unique<UndoTabReuse::Membership>();
+    if (index->a.build(g_partial.probe.chunks.first()) && index->b.build(reuse.to->chunks.first()) &&
+        index->a.compatible(index->b))
+    {
+      reuse.membership = std::move(index);
+      reuse.local_reader = true;
+    }
+  }
+  profile.mark("capture_context_indexes");
+  /* FileGlobal describes the active writer window. The per-tab reader keeps
+   * the displayed window and resolves its layer in the live Scene. */
+  static_assert(G_FLAG_ALL_READFILE == 0);
+  if (C && reuse.ready && (reuse.aligned || reuse.membership) && !reuse.relocated &&
+      !reuse.move_only && reuse.walk.sessions.is_empty() &&
+      BKE_undo_tabs_partial_decide(g_partial.tab, true) == UndoPartialDecision::Restore)
+  {
+    bool single_tab = true;
+    if (reuse.multi) {
+      for (const Scene &scene : main->scenes) {
+        if (scene.id.session_uid != g_partial.tab &&
+            BKE_undo_tabs_partial_decide(scene.id.session_uid, true) == UndoPartialDecision::Restore)
+        {
+          single_tab = false;
+          break;
+        }
+      }
+    }
+    if (single_tab && (!CTX_wm_window(C) || CTX_wm_window(C)->scene == CTX_data_scene(C))) {
+      for (Scene &scene : main->scenes) {
+        if (scene.id.session_uid != g_partial.tab ||
+            CTX_data_scene(C) != &scene || scene.set || !scene.master_collection ||
+            scene.id.override_library || ID_IS_LINKED(&scene.id))
+        {
+          continue;
+        }
+        for (ViewLayer &layer : scene.view_layers) {
+          if (&layer == reuse.context_layer && BKE_view_layer_is_synced(layer)) {
+            reuse.batch_scene = &scene;
+            reuse.batch_layer = &layer;
+          }
+        }
+      }
+    }
+  }
   const auto &before = undo_step_modes(g_partial.source);
   const auto &after = undo_step_modes(target);
+  profile.mark("capture_layer_modes");
   if (reuse.walk.sessions.is_empty() && before.is_empty() && after.is_empty()) {
     return;
   }
@@ -172,11 +229,18 @@ void BKE_undo_tabs_verify_live(Main *main, const UndoStep *target)
   /* Check exited or deleted sessions before following tool references.
    * A former edit object can still be another session's gravity target. */
   Set<uint32_t> exited;
+  int finished = 0;
   for (const auto *modes : {&before, &after}) {
     for (const uint32_t uid : modes->keys()) {
       if (!reuse.mode_reload.contains(uid) &&
           BKE_undo_tabs_partial_decide(uid, false) == UndoPartialDecision::Restore)
       {
+        if (undo_tabs_finished_pose(
+                reuse, main->objects, uid, before.lookup_default(uid, 0), after.contains(uid)))
+        {
+          ++finished;
+          continue;
+        }
         stable = false;
         exited.add(uid);
       }
@@ -297,6 +361,14 @@ void BKE_undo_tabs_verify_live(Main *main, const UndoStep *target)
   }
   stable = stable && mode_endpoints_match(reuse);
   reuse.session_ids = {};
+  if (UndoProfile::enabled()) {
+    std::fprintf(stderr,
+                 "UNDO_PROFILE mode_live=%lld mode_before=%lld mode_after=%lld "
+                 "mode_exited=%lld mode_finished=%d mode_blocked=%d\n",
+                 static_cast<long long>(reuse.walk.sessions.size()),
+                 static_cast<long long>(before.size()), static_cast<long long>(after.size()),
+                 static_cast<long long>(exited.size()), finished, int(!stable));
+  }
   if (!stable) {
     reuse.mode_blocked = true;
     if (reuse.ready) {

@@ -5,6 +5,23 @@
 #include "undo_work_stubs.hh"
 #include "undo_fixture_clock.hh"
 
+namespace blender {
+using IdChanges = std::vector<uint32_t>;
+static int comparisons;
+static bool step_is_memfile(const UndoStep *step)
+{
+  return step->type == BKE_UNDOSYS_TYPE_MEMFILE;
+}
+static IdChanges collect_id_changes(const UndoStack *stack, const Map<uint32_t, ID *> &)
+{
+  comparisons++;
+  return {stack->steps[1].mixar_author_uid};
+}
+#define STREQ(a, b) (!std::strcmp(a, b))
+#include "undo_tabs_shared_history.hh"
+#undef STREQ
+}  // namespace blender
+
 using namespace blender;
 int main()
 {
@@ -20,6 +37,49 @@ int main()
   const MemFile left{{a.data()}}, right{{b.data()}};
   UndoOwnerMap owners, different;
   UndoStack stack{{{&left, &owners}, {&left, &owners}, {&right, &owners}}};
+  {
+    auto history = stack;
+    ID id{3};
+    Map<uint32_t, ID *> watched;
+    watched.add_new(3, &id);
+    IdChanges scratch;
+    auto changes = [&] { return shared_changes(&history, watched, scratch).front(); };
+    const char *verify = std::getenv("MIXAR_UNDO_VERIFY");
+    const int checking = verify && !std::strcmp(verify, "1");
+    assert(changes() == 7 && changes() == 7 && comparisons == 1 + checking);
+    int scans = 0;
+    auto present = [&](uint64_t serial, const IdChanges &list) {
+      Set<uint32_t> found;
+      return shared_presence(list, serial, found, [&](auto &out) {
+        scans++;
+        out.add(3);
+      }).contains(3);
+    };
+    assert(present(1, shared_history->changes) && present(1, shared_history->changes));
+    assert(scans == 1 + checking);
+    assert(present(2, shared_history->changes) && present(2, scratch));
+    assert(scans == 3 + checking);
+    history.steps[1].mixar_author_uid++;
+    assert(changes() == 8 && comparisons == 2 + checking);
+    assert(present(2, shared_history->changes) && scans == 4 + checking);
+    id.name[2] = 'Z';
+    id.name[0] = 'O';
+    id.name[1] = 'B';
+    assert(changes() == 8 && comparisons == 3 + checking);
+    auto hit = [&](uint32_t key, const char *name) {
+      return partition_changes(&history, 1, [&](uint32_t uid, const std::string &record) {
+        return uid == key && record == name;
+      }) != nullptr;
+    };
+    assert(hit(3, "OBZ") == !checking && !hit(4, "OBZ") && !hit(3, "OBX"));
+    history.steps[2].mixar_serial++;
+    assert(!hit(3, "OBZ"));
+    assert(changes() == 8 && comparisons == 4 + checking);
+    history.steps[1].type++;
+    assert(!hit(3, "OBZ"));
+    assert(changes() == 8 && changes() == 8 && comparisons == 6 + checking);
+    shared_history.reset();
+  }
   auto prepare = [&](int from, int to) {
     stack.mixar_reuse_source = from < 0 ? nullptr : &stack.steps[from];
     UndoTabReuse reuse;
@@ -57,6 +117,40 @@ int main()
     assert(reuse.walk.candidates().size() == 1 && reuse.walk.candidates()[0].id == &id);
     assert(reuse.walk.untouched == 1);
     owners.single_scene = 0;
+  }
+  {
+    UndoOwnerMap shared;
+    shared.owner = UINT32_MAX;
+    shared.shared = 2;
+    auto copy = shared;
+    assert(undo_tabs_same_partition(&copy, &shared));
+    copy.orphan_claims++;
+    assert(!undo_tabs_same_partition(&copy, &shared));
+    copy = shared;
+    copy.shared_by++;
+    assert(!undo_tabs_same_partition(&copy, &shared));
+    uint64_t keys[][2] = {{0, 12}, {0, 18}, {0, 24}, {1, 18}, {0, 30}};
+    auto data = [&](int i) { return reinterpret_cast<char *>(keys[i]); };
+    Chunk live[] = {{live + 1, 1, data(0)}, {live + 2, 2, data(1)}, {nullptr, 3, data(2)}};
+    Chunk saved[] = {{saved + 1, 1, data(0)}, {saved + 2, 2, data(3)}, {nullptr, 3, data(2)}};
+    MemFile probe{{live}}, target{{saved}};
+    auto compare = [&]() {
+      UndoTabReuse reuse;
+      reuse.aligned = reuse.multi = true;
+      reuse.dictionary = &probe;
+      reuse.to = &target;
+      reuse.live_map = &shared;
+      reuse.shared_restore.add(1);
+      reuse.shared_restore.add(2);
+      reuse.compare_live(probe, 7);
+      return reuse;
+    };
+    auto reuse = compare();
+    assert(reuse.ready && reuse.changed.size() == 1 && reuse.changed.contains(2));
+    assert(reuse.try_reuse({1}, &shared, 7));
+    assert(!reuse.try_reuse({3}, &shared, 7));
+    saved[2].buf = data(4);
+    assert(!compare().ready);
   }
   moved[8] = 1;
   auto rebound = prepare(0, 2);

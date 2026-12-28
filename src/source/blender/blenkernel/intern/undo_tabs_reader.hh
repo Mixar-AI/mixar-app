@@ -5,92 +5,7 @@
 #pragma once
 
 /* Included inside namespace blender with the current partial restore state. */
-/* The material array is private DATA. Its elements, including null slots,
- * are ID keys. Read the array named by the owner, never follow a saved
- * pointer. Check every slot against this stream's UID index independently. */
-static bool undo_tabs_mesh_slots(const Mesh &mesh,
-                                 const IdStream &stream,
-                                 int64_t h,
-                                 const char *body,
-                                 const undo_tabs::Cursor &index,
-                                 WrittenBlock &array)
-{
-  decltype(Mesh::totcol) count;
-  uint64_t key;
-  memcpy(&count, body + offsetof(Mesh, totcol), sizeof(count));
-  memcpy(&key, body + offsetof(Mesh, mat), sizeof(key));
-  if (!key || count <= 0 || count != mesh.totcol || !mesh.mat) {
-    return false;
-  }
-  WrittenBlock block{};
-  bool found = false;
-  for (int64_t at = h + sizeof(Mesh); at < stream.size; at = block.data_at + block.len) {
-    if (!read_block(stream, h, at, block)) {
-      return false;
-    }
-    if (block.old != key) {
-      continue;
-    }
-    if (found || block.code != BLO_CODE_DATA || block.sdna || block.nr != 1 ||
-        block.len != int64_t(count) * 8)
-    {
-      return false;
-    }
-    found = true;
-    array = block;
-    for (int i = 0; i < count; ++i) {
-      const auto *ref = mesh.mat[i] ? index.find(mesh.mat[i]->id.session_uid) : nullptr;
-      uint64_t value;
-      if ((mesh.mat[i] && !ref) || !stream.read(block.data_at + int64_t(i) * 8, &value, 8) ||
-          value != (ref ? undo_tabs::Cursor::address(ref) : 0))
-      {
-        return false;
-      }
-    }
-  }
-  return found;
-}
-
-/* Even without a pin, each material slot can be proved by UID. Exclude
- * only the two allocation keys and the individually verified slots from
- * the full comparison. Preserve the entire raw header and private tail. */
-static bool undo_tabs_same_slots(const Mesh &mesh,
-                                 const UndoTabReuse::Membership &index,
-                                 const MemFileChunk &a,
-                                 const MemFileChunk &b,
-                                 int64_t h,
-                                 bool witnessed)
-{
-  using namespace undo_tabs;
-  const auto ac = run_chunks(&a), bc = run_chunks(&b);
-  const IdStream x(ac), y(bc);
-  WrittenBlock left{}, right{};
-  if (!undo_tabs_mesh_slots(mesh, x, h, a.buf + h, index.a, left) ||
-      !undo_tabs_mesh_slots(mesh, y, h, b.buf + h, index.b, right))
-  {
-    return false;
-  }
-  if (witnessed) {
-    return true;
-  }
-  uint64_t key;
-  memcpy(&key, a.buf + h + offsetof(Mesh, mat), sizeof(key));
-  if (key != uint64_t(mesh.mat) &&
-      !bindings.matches(mesh.id.session_uid, key, uint64_t(mesh.mat)))
-  {
-    return false;
-  }
-  const int64_t mat = h + offsetof(Mesh, mat);
-  const int64_t array_key = left.data_at - h + 8;
-  const int64_t end = left.data_at + left.len;
-  return x.size == y.size && left.data_at == right.data_at &&
-         ValuePlan::equal(x, y, 0, 8) &&
-         ValuePlan::equal(x, y, 16, h + recalc_begin - 16) &&
-         ValuePlan::equal(x, y, h + recalc_end, mat - h - recalc_end) &&
-         ValuePlan::equal(x, y, mat + 8, array_key - mat - 8) &&
-         ValuePlan::equal(x, y, array_key + 8, h - 16) &&
-         ValuePlan::equal(x, y, end, x.size - end);
-}
+#include "undo_tabs_reader_slots.hh"
 
 /* A batch can publish selection alongside Scene bases. Compare the full
  * Object and DATA, substituting only recalc, the two selection bits and
@@ -102,7 +17,7 @@ static bool undo_tabs_selection_only(ID &id,
 {
   using namespace undo_tabs;
   if (!selection || id.id_type() != ID_OB || id.asset_data || id.override_library ||
-      id_cast<Object *>(&id)->type != OB_MESH || id_cast<Object *>(&id)->mode)
+      id_cast<Object *>(&id)->mode)
   {
     return false;
   }
@@ -165,6 +80,27 @@ static bool undo_tabs_relocated_leaf(ID &id,
   const char *target = id_start(*b, id, size, Cursor::address(b));
   if (!body || !target || body - a->buf != target - b->buf) {
     return false;
+  }
+  /* A duplicated mesh and Key may both move on resurrection. The witness
+   * covers the mesh bytes and private DATA. Verify its sole external edge
+   * and the reciprocal owner in each address space, without following a
+   * file pointer. The Key payload still has its own reader decision. */
+  if (!object && witnessed && !slots && links == 1) {
+    const Key *key = reinterpret_cast<const Mesh *>(&id)->key;
+    if (!key || key->from != &id || !index.a.matches(key->id) || ID_IS_LINKED(&key->id) ||
+        key->id.override_library || ID_IS_OVERRIDE_LIBRARY_VIRTUAL(&key->id))
+      return false;
+    auto paired = [&](const Cursor &file) {
+      const auto *owner = file.find(id.session_uid), *partner = file.find(key->id.session_uid);
+      if (!owner || !partner)
+        return false;
+      const uint64_t m = Cursor::address(owner), k = Cursor::address(partner);
+      const char *me = id_start(*owner, id, sizeof(Mesh), m);
+      const char *ke = id_start(*partner, key->id, sizeof(Key), k);
+      return m != k && me && ke && !memcmp(me + offsetof(Mesh, key), &k, sizeof(k)) &&
+             !memcmp(ke + offsetof(Key, from), &m, sizeof(m));
+    };
+    return paired(index.a) && paired(index.b) && (!index.previous || paired(*index.previous));
   }
   if (slots || links != int(data != nullptr)) {
     if (!slots) {
@@ -266,68 +202,14 @@ static bool undo_tabs_same_tree(
   return false;
 }
 
-static bool undo_tabs_links_match(ID &id,
-                                  const UndoTabReuse::Membership &index,
-                                  const char **reason = nullptr,
-                                  const undo_tabs::Cursor *previous = nullptr)
-{
-  /* A previous restore may have allocated a new address for a referenced
-   * ID. Never carry a live link across a removal or a pointer rebind. */
-  bNodeTree *tree = id.id_type() == ID_NT ? reinterpret_cast<bNodeTree *>(&id) :
-                                           bke::node_tree_from_id(&id);
-  bool valid = true;
-  auto check = [&](const void *pointer) {
-    const auto *ref = static_cast<const ID *>(pointer);
-    if (ref && (!index.a.matches(*ref) || !index.b.matches(*ref) ||
-                (previous && !previous->matches(*ref))))
-    {
-      valid = false;
-      if (UndoProfile::enabled() && std::getenv("MIXAR_UNDO_TRACE_IDS")) {
-        std::fprintf(stderr,
-                     "UNDO_LINK %u %s -> %u %s live=%d target=%d previous=%d\n",
-                     id.session_uid, id.name, ref->session_uid, ref->name,
-                     int(index.a.matches(*ref)), int(index.b.matches(*ref)),
-                     int(!previous || previous->matches(*ref)));
-      }
-    }
-  };
-  const bool plain = !id.asset_data && UndoTopology::plain_links(&id, check);
-  if (!plain) {
-    BKE_library_foreach_ID_link(
-        nullptr,
-        &id,
-        [&](LibraryIDLinkCallbackData *data) -> int {
-          /* node.cc reports the tree's owner and each node's cached
-           * owner_tree. Neither is an external edge. Compare the trusted
-           * slot and its value BEFORE reading a UID. A stale cache can
-           * point to freed storage, or to an unrelated live tree. */
-          if (tree && data->self_id == &tree->id && (data->cb_flag & IDWALK_CB_LOOPBACK) &&
-              !(data->cb_flag & IDWALK_CB_OVERRIDE_LIBRARY_HIERARCHY_ROOT))
-          {
-            const ID *expected = data->id_pointer == &tree->owner_id ? &id : &tree->id;
-            const ID *ref = *data->id_pointer;
-            valid = !ref || ref == expected;
-            if (!valid && reason) {
-              *reason = data->id_pointer == &tree->owner_id ? "tree owner" : "node owner cache";
-            }
-            return valid ? IDWALK_RET_NOP : IDWALK_RET_STOP_ITER;
-          }
-          /* An owning embedded edge has no top-level run. Returning NOP
-           * still descends into that ID (lib_query.cc), so its *external*
-           * references must pass exactly the same two-index test. The
-           * collection parent list is rebuilt by after_liblink, including
-           * parents pointing at the Scene's embedded master collection. */
-          if (!(data->cb_flag & IDWALK_CB_EMBEDDED) &&
-              !(id.id_type() == ID_GR && (data->cb_flag & IDWALK_CB_LOOPBACK)))
-          {
-            check(*data->id_pointer);
-          }
-          return valid ? IDWALK_RET_NOP : IDWALK_RET_STOP_ITER;
-        },
-        nullptr,
-        IDWALK_READONLY | IDWALK_INCLUDE_UI);
-  }
-  return valid;
+#include "undo_tabs_reader_links.hh"
+#include "undo_tabs_layer_swap.hh"
+#include "undo_tabs_reader_preview.hh"
+
+namespace undo_tabs {
+static bool same_reader_output(const MemFileChunk &, const MemFileChunk &, ID &, size_t, bool);
+static bool project_owned(ID &, const UndoTabReuse::Runs &, size_t, size_t,
+                          UndoTabReuse::Projection &, const MemFile *);
 }
 
 bool BKE_undo_tabs_partial_try_reuse(ID &id,
@@ -377,6 +259,23 @@ bool BKE_undo_tabs_partial_try_reuse(ID &id,
   if (reader_refusal) {
     return refuse(reader_refusal);
   }
+  /* Only the batch provides a selection output. It can leave all layer
+   * addresses intact when cursor, tool links, bases and embedded DATA
+   * already match. Full reads still require native global remapping. */
+  if (selection && !reuse.membership && reuse.batch_scene && &reuse.batch_scene->id == &id)
+  {
+    const auto *pair = reuse.changed.lookup_ptr(id.session_uid);
+    if (!pair || (undo_tabs::same_except_tags(*pair->source, *pair->target, id, sizeof(Scene)) &&
+                  undo_tabs::same_tail(*pair)))
+    {
+      metadata_only = true;
+      reuse.reused++;
+      return true;
+    }
+    if (reuse.multi || !reuse.batch_scene->view_layers.is_single()) {
+      return refuse("layer content", pair);
+    }
+  }
   if (id.id_type() == ID_SCE || id.id_type() == ID_LI || ID_IS_LINKED(&id)) {
     return refuse("native preserve");
   }
@@ -384,8 +283,13 @@ bool BKE_undo_tabs_partial_try_reuse(ID &id,
     const auto &index = *reuse.membership;
     const bool limited = reuse.leaf_only.contains(id.session_uid);
     const bool witnessed = reuse.witnessed.contains(id.session_uid);
-    const bool leaf = !ID_IS_OVERRIDE_LIBRARY_VIRTUAL(&id) &&
+    const bool leaf = !reuse.library_mismatch && !ID_IS_OVERRIDE_LIBRARY_VIRTUAL(&id) &&
                       undo_tabs_relocated_leaf(id, index, witnessed || limited, selection);
+    if (reuse.library_mismatch && (id.override_library || ID_IS_OVERRIDE_LIBRARY_VIRTUAL(&id) ||
+                                   !index.a.matches(id) || !index.b.matches(id)))
+    {
+      return refuse("library dependency");
+    }
     bool proven = leaf || witnessed;
     if (!leaf) {
       const char *reason = "outgoing UID or address";
@@ -416,6 +320,11 @@ bool BKE_undo_tabs_partial_try_reuse(ID &id,
       {
         return refuse("ownership");
       }
+      /* A complete pair of post-read witnesses can prove the whole
+       * object even when private allocation keys no longer compare. */
+      if (id.id_type() == ID_OB && (!selection || !*selection))
+        reuse.equal_objects.add(id.session_uid);
+      reuse.kept_groups += id.id_type() == ID_NT;
       metadata_only = true;
       reuse.reused++;
       return true;
@@ -431,12 +340,56 @@ bool BKE_undo_tabs_partial_try_reuse(ID &id,
     return true;
   }
   UndoTabReuse::Runs runs{};
+  UndoTabReuse::Projection projected;
+  /* An orphan can change ownership without changing content. Keep the
+   * native swap and user accounting. The complete data and link proof
+   * only limits the extra component mask on that swap. */
+  auto metadata_result = [&]() {
+    if (!metadata_only && reuse.ready && reuse.membership && reuse.adjacent &&
+        !reuse.library_mismatch && !reuse.mode_blocked && !id.recalc_after_undo_push &&
+        !id.override_library && !ID_IS_OVERRIDE_LIBRARY_VIRTUAL(&id) &&
+        (id.id_type() == ID_ME || id.id_type() == ID_KE || id.id_type() == ID_CU_LEGACY) &&
+        reuse.membership->a.matches(id) && reuse.membership->b.matches(id))
+    {
+      reuse.equal_ids.add(id.session_uid);
+    }
+    return metadata_only || refuse("ownership");
+  };
   if (reuse.membership) {
     const auto &index = *reuse.membership;
     if (!index.a.matches(id) || !index.b.matches(id)) {
       return refuse("owner UID or address", reuse.changed.lookup_ptr(id.session_uid));
     }
     runs = {index.a.find(id.session_uid), index.b.find(id.session_uid)};
+    /* Project private allocations only after proving outgoing links in
+     * both populations. The batch selection pointer must outlive this call. */
+    if (!id.override_library && !ID_IS_OVERRIDE_LIBRARY_VIRTUAL(&id)) {
+      const auto *info = BKE_idtype_get_info_from_id(&id);
+      /* A constraint or automatic texture space may have written its cache
+       * back since the push. Check the complete live run before flattening
+       * DATA, and again after pairing private allocations below. */
+      if (info && reuse.adjacent && !tree_pending &&
+          (id.id_type() == ID_OB || id.id_type() == ID_CU_LEGACY || id.id_type() == ID_ME) &&
+          undo_tabs::same_reader_output(*runs.source, *runs.target, id, info->struct_size, true) &&
+          undo_tabs::same_tail(runs))
+      {
+        if (id.id_type() == ID_OB) {
+          reuse.equal_objects.add(id.session_uid);
+        }
+        metadata_only = reuse.try_reuse(id, g_partial.step_owners, g_partial.tab, true, true);
+        return metadata_result();
+      }
+      if (info && !index.a.equal_run(index.b, id.session_uid) &&
+          !(undo_tabs::same_except_tags(*runs.source, *runs.target, id, info->struct_size) &&
+            undo_tabs::same_tail(runs)) &&
+          /* Selection metadata has a complete cheap proof. Do not flatten
+           * a private stack just to copy two bits from the original run. */
+          !undo_tabs_selection_only(id, runs, selection) &&
+          undo_tabs::project_owned(id, runs, info->struct_size, 0, projected, reuse.to))
+      {
+        runs = projected.pair(id.session_uid);
+      }
+    }
   }
   else if (const auto *pair = reuse.changed.lookup_ptr(id.session_uid)) {
     runs = *pair;
@@ -455,8 +408,12 @@ bool BKE_undo_tabs_partial_try_reuse(ID &id,
     if (!type || !runs.source || !runs.target) {
       return refuse("missing run");
     }
+    const bool cache_equal = reuse.membership && reuse.adjacent && !projected.live.empty() &&
+                             undo_tabs::same_reader_output(
+                                 *runs.source, *runs.target, id, type->struct_size, true);
     if (tree_pending ||
-        !undo_tabs::same_except_tags(*runs.source, *runs.target, id, type->struct_size) ||
+        (!cache_equal && !undo_tabs::same_except_tags(
+                             *runs.source, *runs.target, id, type->struct_size)) ||
         !undo_tabs::same_tail(runs))
     {
       if (id.override_library || ID_IS_OVERRIDE_LIBRARY_VIRTUAL(&id)) {
@@ -465,13 +422,41 @@ bool BKE_undo_tabs_partial_try_reuse(ID &id,
       const bool proven = tree ?
                               tree_tags && undo_tabs_same_tree(
                                                runs, id, type->struct_size, *tree, *tree_tags) :
-                              undo_tabs_selection_only(id, runs, selection);
-      if (!proven)
+                              ((selection && *selection) || undo_tabs_selection_only(id, runs, selection));
+      if (proven && selection && *selection && !projected.live.empty()) {
+        /* Only the destination memfile outlives this projection. It has
+         * the same selection bits, even when its DATA keys differ. */
+        *selection = undo_tabs::id_start(*reuse.membership->b.find(id.session_uid),
+                                        id, sizeof(Object));
+        if (!*selection) {
+          return refuse("selection binding");
+        }
+      }
+      if (!proven && !undo_tabs::reader_preview(
+                         reuse, id, runs, type->struct_size, tree, tree_tags, !projected.live.empty()))
       {
+        /* Only after the membership reader verified all outgoing UID
+         * bindings. The ordinary reader still installs the entire body. */
+        if (reuse.membership && reuse.adjacent && !reuse.mode_blocked &&
+            !reuse.library_mismatch && id.id_type() == ID_OB && !id.asset_data &&
+            !id.recalc_after_undo_push && !id_cast<Object *>(&id)->mode)
+        {
+          undo_tabs::note_layer_swap(reuse, *id_cast<Object *>(&id), runs);
+        }
         return refuse("content", &runs);
       }
     }
   }
   metadata_only = reuse.try_reuse(id, g_partial.step_owners, g_partial.tab, true, true);
-  return metadata_only || refuse("ownership");
+  if (!metadata_only && !reuse.previews.empty() && reuse.previews.back().owner == &id) {
+    reuse.previews.pop_back();
+  }
+  if (metadata_only && reuse.membership && id.id_type() == ID_OB &&
+      !projected.live.empty() &&
+      undo_tabs::same_reader_output(*runs.source, *runs.target, id, sizeof(Object), reuse.adjacent) &&
+      undo_tabs::same_tail(runs))
+  {
+    reuse.equal_objects.add(id.session_uid);
+  }
+  return metadata_result();
 }

@@ -190,6 +190,8 @@ struct {int fileflags, filepath_last_blend;} G;
 auto BKE_workspace_active_screen_get(bScreen *s) {return s;}
 auto BKE_view_layer_find(Scene *s, const char *) {return s->view_layers.first();}
 auto CTX_wm_manager(bContext *c) {return c->wm;}
+Scene *CTX_data_scene(bContext *c) {return c->wm->windows.first()->scene;}
+ViewLayer *BKE_undo_tabs_batch_layer() {return nullptr;}
 auto CTX_wm_screen(bContext *c) {return c->wm->windows.first()->workspace_hook;}
 int refresh = 0;
 void BKE_screen_gizmo_tag_refresh(bScreen *) {++refresh;}
@@ -394,6 +396,7 @@ def test_cache_eviction_keeps_the_surviving_reader(tmp_path):
 #include <cassert>
 #include <vector>
 struct UndoStep {unsigned mixar_serial;};
+struct {int drops = 0; void reset() {++drops;}} shared_history;
 namespace undo_tabs {struct Bindings {unsigned serial, keys;} bindings;}
 struct Entry {struct Key {const UndoStep *a, *b;} key;};
 struct Cache : std::vector<Entry> {
@@ -412,6 +415,7 @@ int main() {
   }
   BKE_undo_tabs_step_caches_forget(&d2);
   BKE_undo_tabs_step_caches_forget(&d1);
+  assert(shared_history.drops == 2);
   assert(g_eq_cache.size()==1 && g_eq_cache[0].key.a==&p && g_eq_cache[0].key.b==&f);
   assert(undo_tabs::bindings.serial==1 && undo_tabs::bindings.keys==99);
   BKE_undo_tabs_step_caches_forget(&p);

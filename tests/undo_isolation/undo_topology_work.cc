@@ -61,17 +61,25 @@ void BKE_undo_owner_map_free(UndoOwnerMap *map)
   }
 }
 
-enum { ID_OB, ID_SCE, ID_ME, ID_BR, ID_WM, ID_WS };
+enum { ID_OB, ID_SCE, ID_ME, ID_BR, ID_WM, ID_WS, ID_GR };
 constexpr int ID_TAG_EXTRAUSER = 32, ID_TAG_EXTRAUSER_SET = 64, ID_TAG_NO_USER_REFCOUNT = 128;
 constexpr int IDWALK_CB_USER = 256, IDWALK_CB_USER_ONE = 512, IDWALK_INCLUDE_UI = 1024;
 #define ID_FAKE_USERS(id) ((id)->fake)
 #define ELEM(t, a, b, c) ((t) == a || (t) == b || (t) == c)
 constexpr int ID_FLAG_EMBEDDED_DATA = 1, ID_TAG_NO_MAIN = 2, IDTYPE_FLAGS_NO_MEMFILE_UNDO = 4;
 constexpr int IDWALK_CB_LOOPBACK = 8, IDWALK_READONLY = 16, IDWALK_RET_NOP = 0;
+enum { IDP_INT, IDP_FLOAT, IDP_DOUBLE, IDP_BOOLEAN, IDP_STRING, IDP_ARRAY, IDP_GROUP, IDP_ID };
+struct IDProperty {
+  int type = IDP_GROUP, subtype = 0;
+  struct {
+    std::vector<IDProperty> group;
+  } data;
+};
 struct ID {
   uint32_t session_uid = 0;
   int type = ID_OB, flag = 0, tag = 0;
-  bool asset_data = false, linked = false, properties = false, system_properties = false, override_library = false;
+  bool asset_data = false, linked = false, override_library = false;
+  IDProperty *properties = nullptr, *system_properties = nullptr;
   const char *name = "OBShared";
   ID *edge = nullptr;
   int us = 0, fake = 0, cb_flag = 0;
@@ -261,7 +269,16 @@ int main()
   miss();
   objects[12].id.linked = true;
   miss();
-  objects[20].id.properties = true;
+  IDProperty root;
+  auto &child = root.data.group.emplace_back().data.group.emplace_back();
+  child.type = IDP_ARRAY;
+  child.subtype = IDP_INT;
+  objects[20].id.properties = &root;
+  assert(UndoTopology::plain_links(&objects[20].id, [](void *) {}));
+  child.subtype = IDP_GROUP;
+  assert(!UndoTopology::plain_links(&objects[20].id, [](void *) {}));
+  child.type = IDP_ID;
+  assert(!UndoTopology::plain_links(&objects[20].id, [](void *) {}));
   objects[20].id.edge = &objects[10].id;
   calls = 0;
   miss();
@@ -270,6 +287,19 @@ int main()
   objects[0].id.name = "OBRenamed";
   miss();
   map.shared_name.name = "Renamed";
+  {
+    std::vector<UndoPlainTrace> rows;
+    for (ID *id : main.ids) {
+      rows.push_back(UndoPlainTrace::read<UndoTopology>(id, false));
+    }
+    assert(projection.large_document());
+    assert(projection.match(&main, nullptr, nullptr, nullptr, &rows) == &map);
+    BKE_undo_owner_map_free(&map);
+    objects[0].id.name = "OBChanged";
+    assert(!projection.match(&main, nullptr, nullptr, nullptr, &rows));
+    objects[0].id.name = "OBRenamed";
+    projection.remember(&map);
+  }
   std::swap(main.ids[3], main.ids[4]);
   miss();
   Set<ID *> present;
@@ -312,8 +342,8 @@ int main()
     objects[8].id.us = 999;
     UndoUserFold users;
     UndoOwnerMap *result = projection.match(&main, nullptr, nullptr, &users);
-    assert(main_visits == int(main.ids.size()) && calls == 7);
-    assert(users.other.size() == 4 && users.counted.size() == 4);
+    assert(main_visits == int(main.ids.size()) && calls == 6);
+    assert(users.other.size() == 3 && users.counted.size() == 5);
     assert(mesh.id.us == 3 && objects[0].id.us == 1 && s.id.us == 1);
     assert(objects[10].id.us == 2 && objects[8].id.us == 2);
     if (!i) {

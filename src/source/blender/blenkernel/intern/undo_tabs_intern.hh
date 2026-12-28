@@ -13,8 +13,10 @@
 
 #include <cstdint>
 #include <string>
+#include <utility>
 
 #include "BLI_map.hh"
+#include "BLI_set.hh"
 #include "BLI_vector.hh"
 
 namespace blender {
@@ -42,6 +44,8 @@ struct UndoOwnerMap {
   /** The tabs that reach each shared datablock (review 2026-09-30, finding 1:
    * sharing is judged per pressing tab, not across the document). */
   Map<uint32_t, Vector<uint32_t>> shared_by;
+  /** Shared orphan UID and tab whose private data the orphan walk reached. */
+  Set<std::pair<uint32_t, uint32_t>, 0> orphan_claims;
   /** Name of each LOCAL shared datablock, the ones a restore could change. */
   Map<uint32_t, std::string> shared_name;
   /** Its ID code (ID_OB, ID_MA, ...): a datablock gone from the live document has

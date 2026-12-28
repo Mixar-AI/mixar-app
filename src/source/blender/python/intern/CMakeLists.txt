@@ -71,6 +71,7 @@ set(SRC
   bpy_rna_ui.cc
   bpy_rna_wm.cc
   bpy_traceback.cc
+  bpy_undo.cc
   bpy_utils_previews.cc
   bpy_utils_units.cc
 
@@ -129,6 +130,7 @@ set(SRC
   ../BPY_extern_clog.hh
   ../BPY_extern_python.hh
   ../BPY_extern_run.hh
+  ../BPY_undo.hh
 )
 
 if(APPLE)

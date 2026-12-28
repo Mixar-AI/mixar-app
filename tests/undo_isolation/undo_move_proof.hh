@@ -58,6 +58,14 @@ static void relocation_checks(int h, auto block)
     const auto runs = reuse.changed.lookup(7);
     SelectionPlan plan;
     assert(same_scene_data(scene, runs, h, plan, 2) == expected);
+    {
+      UndoTabReuse aligned;
+      aligned.multi = aligned.aligned = true;
+      aligned.walk.entries = reuse.walk.entries;
+      aligned.changed.add(7, runs);
+      project_owners(aligned);
+      assert(aligned.changed.is_empty() == expected);
+    }
     assert(same_brush_input(reuse, scene.id, runs, h) == expected);
     reuse.walk.delta = reuse.walk.entries;
     assert(relocated_move(reuse, 7) == (expected && !object_changed));

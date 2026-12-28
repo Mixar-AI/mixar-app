@@ -20,13 +20,17 @@ static const char *plan_translation(Main &main, UndoTabReuse &reuse, TransformPl
   if (!reuse.ready || reuse.mode_blocked || (reuse.membership && !reuse.relocated)) {
     return reuse.ready && reuse.mode_blocked ? "mode session" : reuse.declined;
   }
-  if (!g_partial.restore.is_empty()) {
+  if (!g_partial.restore.is_empty() && !(reuse.multi && reuse.aligned)) {
     return "shared restore";
   }
   for (Scene &candidate : main.scenes) {
+    if (reuse.multi && candidate.id.session_uid != g_partial.tab &&
+        reuse.restores(candidate.id.session_uid, g_partial.tab))
+    {
+      return "multiple scene restore";
+    }
     if (candidate.id.session_uid == g_partial.tab) {
       plan.scene = &candidate;
-      break;
     }
   }
   if (!plan.scene) {
@@ -38,7 +42,8 @@ static const char *plan_translation(Main &main, UndoTabReuse &reuse, TransformPl
   {
     return "scene ownership";
   }
-  if (const char *why = graph_check(main, scene)) {
+  bool pending = false;
+  if (const char *why = graph_check(main, scene, reuse.context_layer, pending)) {
     return why;
   }
   const auto *first = reuse.from->chunks.first();
@@ -54,7 +59,7 @@ static const char *plan_translation(Main &main, UndoTabReuse &reuse, TransformPl
   bool edit = false;
   plan.kept = reuse.walk.untouched;
   for (const auto [uid, id] : reuse.walk.candidates()) {
-    if (BKE_undo_owner_map_lookup(reuse.live_map, uid) != g_partial.tab) {
+    if (!reuse.restores(uid, g_partial.tab)) {
       continue;
     }
     const auto *runs = reuse.changed.lookup_ptr(uid);
@@ -84,14 +89,18 @@ static const char *plan_translation(Main &main, UndoTabReuse &reuse, TransformPl
       if (!same_except_tags(*a, *b, *id, size) || !same_tail(*runs)) {
         return "library override";
       }
-      TransformPlan::Recalc recalc;
-      recalc.id = id;
-      recalc.read(y);
-      plan.recalc.append(recalc);
+      plan.track_recalc(*id, y);
+      continue;
+    }
+    Bindings::DirectKeys keys(bindings, reuse.projected.contains(uid) ? uid : 0);
+    /* A matched Scene has no property, layer or render patch. Keep its
+     * directional words without decoding and replacing private storage. */
+    if (id == &scene.id && same_except_tags(*a, *b, *id, size) && same_tail(*runs)) {
+      plan.scene_run = true;
+      plan.selection.read(y);
       ++plan.kept;
       continue;
     }
-    bool restore = false;
     if (reuse.patches_object(uid)) {
       Translation move;
       move.object = id_cast<Object *>(id);
@@ -103,7 +112,9 @@ static const char *plan_translation(Main &main, UndoTabReuse &reuse, TransformPl
       edit = true;
       continue;
     }
-    if (reuse.relocated || reuse.witnessed.contains(uid)) {
+    if (reuse.relocated || reuse.witnessed.contains(uid) ||
+        (id->id_type() == ID_GR && same_except_tags(*a, *b, *id, size) && same_tail(*runs)))
+    {
       if (reuse.relocated && id == &scene.id) {
         plan.scene_run = true;
         plan.selection.read(y);
@@ -114,11 +125,7 @@ static const char *plan_translation(Main &main, UndoTabReuse &reuse, TransformPl
         ++plan.kept;
         continue;
       }
-      TransformPlan::Recalc recalc;
-      recalc.id = id;
-      recalc.read(y);
-      plan.recalc.append(recalc);
-      ++plan.kept;
+      plan.track_recalc(*id, y);
       continue;
     }
     /* A local data rename can reorder Main even with identical links.
@@ -133,15 +140,13 @@ static const char *plan_translation(Main &main, UndoTabReuse &reuse, TransformPl
         !memcmp(x + recalc_end, y + recalc_end, a->size - header - recalc_end) &&
         same_tail(*runs) && plan.stage_name(main, *id, y))
     {
-      TransformPlan::Recalc recalc;
-      recalc.id = id;
-      recalc.read(y);
-      plan.recalc.append(recalc);
+      plan.track_recalc(*id, y, false);
       edit = true;
       continue;
     }
     StrippedRun left, right;
     UndoTabReuse::Runs clean{a, b};
+    bool property_edit = false;
     const bool slots = SlotPatch::changed(*id, x, y);
     if (slots || id->properties || id->system_properties || id == &scene.id ||
         memcmp(x + offsetof(ID, properties), y + offsetof(ID, properties), sizeof(void *)) ||
@@ -169,7 +174,7 @@ static const char *plan_translation(Main &main, UndoTabReuse &reuse, TransformPl
       {
         return plan.properties.fail(*id, "non-property DATA length");
       }
-      restore = !before.equals(after);
+      const bool restore = !before.equals(after);
       if (before.has_links || after.has_links) {
         PropertyPatch prior(id);
         if (const char *why = plan.properties.read(*id, before, prior)) {
@@ -177,17 +182,30 @@ static const char *plan_translation(Main &main, UndoTabReuse &reuse, TransformPl
         }
       }
       if (restore) {
-        if (const char *why = plan.properties.stage(*id, after)) {
+        if (const char *why = plan.properties.stage(*id, before, after)) {
           return why;
         }
-        edit = true;
       }
-      edit |= layer_edit;
+      property_edit = restore || layer_edit;
+      edit |= property_edit;
       clean = {left.link(), right.link()};
     }
     runs = &clean;
     if (id == &scene.id) {
-      if (!plan.render.prepare(x, y, left.head.data() + header, plan.reason)) {
+      auto &remapped = plan.scene_data;
+      char *masked = left.head.data() + header;
+      if (!reuse.projected.contains(uid) &&
+          (property_edit ||
+           memcmp(x + offsetof(Scene, r), y + offsetof(Scene, r), sizeof(RenderData))) &&
+          project_owned(*id, clean, size, reuse.walk.entries.size(), remapped, nullptr))
+      {
+        clean = remapped.pair(uid);
+        masked = remapped.live.data() + header;
+        x = masked;
+        y = remapped.saved.data() + header;
+      }
+      Bindings::DirectKeys direct(bindings, remapped.live.empty() ? bindings.direct_uid : uid);
+      if (!plan.render.prepare(x, y, masked, plan.reason)) {
         return plan.reason.c_str();
       }
       edit |= plan.render.changed;
@@ -197,9 +215,8 @@ static const char *plan_translation(Main &main, UndoTabReuse &reuse, TransformPl
           why && !same_scene_data(
                      scene, *runs, int(header), plan.selection, reuse.walk.entries.size()))
       {
-        return offset < 0 ?
-                   why :
-                   plan.properties.fail(*id, std::string(why) + " " + field_name(type, offset));
+        return plan.properties.fail(
+            *id, offset < 0 ? why : field_name(type, offset) + " (" + why + ")");
       }
       plan.scene_run = true;
       edit |= plan.selection.changed();
@@ -207,6 +224,15 @@ static const char *plan_translation(Main &main, UndoTabReuse &reuse, TransformPl
       continue;
     }
     if (id->id_type() != ID_OB) {
+      /* Resized property subtrees prevent whole-run pairing. Recheck
+       * private allocations after proving those subtrees independently. */
+      UndoTabReuse::Projection collection;
+      if (property_edit && id->id_type() == ID_GR && !reuse.projected.contains(uid) &&
+          project_owned(*id, clean, size, 0, collection, nullptr))
+      {
+        clean = collection.pair(uid);
+      }
+      Bindings::DirectKeys direct(bindings, collection.live.empty() ? bindings.direct_uid : uid);
       /* Evaluation between pushes can clear recalc bits without changing
        * content. Replay the same directional tags as direct_link_id_restore_recalc. */
       if (!same_except_tags(*runs->source, *runs->target, *id, info->struct_size) ||
@@ -216,11 +242,7 @@ static const char *plan_translation(Main &main, UndoTabReuse &reuse, TransformPl
           return plan.properties.fail(*id, data_difference(*runs, header));
         }
       }
-      TransformPlan::Recalc recalc;
-      recalc.id = id;
-      recalc.read(id_start(*runs->target, *id, info->struct_size));
-      plan.recalc.append(recalc);
-      plan.kept += !slots;
+      plan.track_recalc(*id, y, !slots);
       continue;
     }
     Object &object = *id_cast<Object *>(id);
@@ -232,8 +254,7 @@ static const char *plan_translation(Main &main, UndoTabReuse &reuse, TransformPl
     oa.size = ob.size = end;
     std::vector<char> scratch;
     if (!plan.structure.prepare(main, object, *runs, header, plan.properties, ob, scratch) ||
-        !prove_translation(oa, ob, object, move, &bad,
-                           plan.selection.allows_hide(object) ? hidden_base_flags : 0))
+        !plan.prove_move(oa, ob, object, move, bad, reuse.context_layer))
     {
       return plan.properties.fail(
           *id,
@@ -264,7 +285,7 @@ static const char *plan_translation(Main &main, UndoTabReuse &reuse, TransformPl
     {
       ++plan.kept;
     }
-    edit |= move.transform || move.selection || move.rays || move.visibility;
+    edit |= move.transform || move.rays || move.visibility;
     plan.moves.append(move);
   }
   for (const auto &change : plan.selection.restrictions) {
@@ -275,11 +296,22 @@ static const char *plan_translation(Main &main, UndoTabReuse &reuse, TransformPl
   if (verified != reuse.changed.size()) {
     return "missing live ID";
   }
+  if (pending && (!plan.stable_rows() || !plan.values.positions.empty() ||
+                  !reuse.walk.sessions.is_empty()))
+  {
+    return "graph pending";
+  }
+  if (reuse.multi && (plan.structure.changed() || plan.rename || plan.slots.size ||
+                      plan.values.reordered || !plan.visibility.is_empty())) {
+    return "tab structure";
+  }
   if (plan.slots.size && !plan.slots.validate(main, plan.properties)) {
     return "material slot users";
   }
-  if (!edit && plan.values.writes.empty() && plan.values.positions.empty()) {
-    return "no value edit";
+  plan.cursor_only = !edit && plan.values.writes.empty() && plan.values.positions.empty() &&
+                     plan.stable_rows() && plan.selection_unchanged(reuse.context_layer);
+  if (plan.cursor_only && plan.reload_image()) {
+    return "image source";
   }
   if (plan.values.reordered || plan.slots.size) {
     for (const char *key : {"materials", "material_slots", "active_material"}) {
@@ -292,65 +324,15 @@ static const char *plan_translation(Main &main, UndoTabReuse &reuse, TransformPl
 
 namespace blender {
 #include "undo_tabs_deferred.hh"
-/* A foreign memfile push consumes the directional tags of every tab.
- * Supply the affected components independently of those tags, including
- * when a script made the change without any tag. Never manufacture a
- * source reload, a time change or a particle reset. */
-unsigned int BKE_undo_tabs_restore_flags(const ID &id)
-{
-  const unsigned int base = ID_RECALC_SYNC_TO_EVAL | ID_RECALC_PARAMETERS;
-  switch (id.id_type()) {
-    case ID_OB:
-      return base | ID_RECALC_GEOMETRY | ID_RECALC_TRANSFORM | ID_RECALC_SHADING |
-             ID_RECALC_BASE_FLAGS;
-    case ID_ME:
-      return base | ID_RECALC_GEOMETRY | ID_RECALC_SHADING;
-    case ID_GR:
-    case ID_CU_LEGACY:
-    case ID_CV:
-    case ID_LT:
-    case ID_MB:
-    case ID_PT:
-    case ID_VO:
-    case ID_GP:
-      return base | ID_RECALC_GEOMETRY;
-    case ID_NT:
-      return base | ID_RECALC_SHADING | ID_RECALC_NTREE_OUTPUT;
-    case ID_MA:
-    case ID_LA:
-    case ID_WO:
-    case ID_TE:
-      return base | ID_RECALC_SHADING;
-    case ID_AC:
-      return base | ID_RECALC_ANIMATION;
-    default:
-      return base;
-  }
-}
-
-/* Key has no geometry component. Tag its owning geometry, which
- * propagates to every object using that data, even for a silent edit. */
-void BKE_undo_tabs_tag_key_owner(Main *main, ID &id)
-{
-  if (ID *owner = id_cast<Key *>(&id)->from) {
-    DEG_id_tag_update_ex(main, owner, ID_RECALC_GEOMETRY | ID_RECALC_SYNC_TO_EVAL);
-  }
-}
-
-void BKE_undo_tabs_record_data_address(uint32_t uid, uint64_t key, uint64_t address)
-{
-  auto &map = undo_tabs::bindings;
-  if (map.capture && map.pending.size() < 65536) {
-    map.pending.append({uid, key, address});
-  }
-}
+#include "undo_tabs_restore_tags.hh"
 
 bool BKE_undo_tabs_try_translation(Main *bmain, UndoStep *target, const bool is_undo,
-                                   bool *r_stable_rows = nullptr)
+                                   bool *r_stable_rows = nullptr, bool *r_cursor_only = nullptr)
 {
   undo_tabs::TransformPlan plan;
-  target->mixar_declined = undo_tabs::plan_translation(*bmain, g_partial.reuse, plan);
   auto &reuse = g_partial.reuse;
+  target->mixar_declined = reuse.color_changed ? "working color space" :
+                                               undo_tabs::plan_translation(*bmain, reuse, plan);
   if (target->mixar_declined && reuse.move_only) {
     reuse.declined = reuse.move_only;
     reuse.ready = false;
@@ -380,6 +362,22 @@ bool BKE_undo_tabs_try_translation(Main *bmain, UndoStep *target, const bool is_
     *r_stable_rows = plan.stable_rows();
     reuse.prepare_user_inventory(*r_stable_rows);
   }
+  if (r_cursor_only) {
+    *r_cursor_only = plan.cursor_only;
+  }
+  auto finish = [&] {
+    undo_tabs::restore_library_tags(*bmain, reuse.walk, is_undo, plan.cursor_only);
+    reuse.library_ids = {};
+    reuse.walk = {};
+    reuse.reused = plan.kept;
+    target->mixar_last_translation = true;
+    BKE_undo_tabs_partial_decoded(target, true);
+    return true;
+  };
+  if (plan.cursor_only) {
+    plan.advance(reuse);
+    return finish();
+  }
   Set<ID *> property_ids;
   for (const auto &patch : plan.properties.patches) {
     property_ids.add(patch->id);
@@ -389,7 +387,9 @@ bool BKE_undo_tabs_try_translation(Main *bmain, UndoStep *target, const bool is_
   ID *last_owner = nullptr;
   for (const auto &patch : plan.properties.patches) {
     patch->publish(patch->id != last_owner);
-    last_owner = patch->id;
+    if (patch->numbers.empty()) {
+      last_owner = patch->id;
+    }
   }
   if (plan.rename) {
     BKE_id_rename(*bmain, *plan.rename, plan.name);
@@ -408,6 +408,7 @@ bool BKE_undo_tabs_try_translation(Main *bmain, UndoStep *target, const bool is_
     /* As in setup_app_data, derive object base flags from the final layers. */
     BKE_scene_set_background(bmain, plan.scene);
   }
+  plan.sync_displayed(reuse.context_layer, sync_bases);
   plan.values.publish(*bmain);
   plan.structure.publish();
   if (plan.structure.changed() || plan.slots.size) {
@@ -444,7 +445,7 @@ bool BKE_undo_tabs_try_translation(Main *bmain, UndoStep *target, const bool is_
              (is_undo ? id.recalc_up_to_undo_push : tags.target_tags);
     id.recalc_up_to_undo_push = tags.target_tags;
     if (flags) {
-      if (&id != &plan.scene->id || !plan.tag_selection(*bmain, flags)) {
+      if (&id != &plan.scene->id || !plan.tag_selection(*bmain, flags, reuse.context_layer)) {
         DEG_id_tag_update_ex(bmain, &id, flags);
       }
       id.recalc_after_undo_push = 0;
@@ -486,13 +487,7 @@ bool BKE_undo_tabs_try_translation(Main *bmain, UndoStep *target, const bool is_
   if (plan.scene_run) {
     tag(plan.scene->id, plan.selection, plan.scene_flags());
   }
-  undo_tabs::restore_library_tags(*bmain, reuse.walk, is_undo);
-  reuse.library_ids = {};
-  reuse.walk = {};
-  g_partial.reuse.reused = plan.kept;
-  target->mixar_last_translation = true;
-  BKE_undo_tabs_partial_decoded(target, true);
-  return true;
+  return finish();
 }
 
 }  // namespace blender

@@ -42,6 +42,11 @@ constexpr int LIBRARY_FLAG_IS_ARCHIVE = 1, LIBRARY_FLAG_IS_EXTERNAL = 2;
 constexpr short ID_FLAG_LINKED_AND_PACKED = 16, ID_FLAG_FAKEUSER = 32;
 #define ID_IS_OVERRIDE_LIBRARY_VIRTUAL(id) ((id)->flag & 64)
 #define ID_IS_PACKED(id) (ID_IS_LINKED(id) && ((id)->flag & ID_FLAG_LINKED_AND_PACKED))
+struct NodesModifierData {
+  void *bakes = nullptr;
+  int bakes_num = 0;
+  int pad[10]{};
+};
 struct bNodeTreeInterfacePanel {
   void **items_array = nullptr;
   int items_num = 0;

@@ -7,8 +7,11 @@
 /* Private implementation of undo_tabs_partial.cc. */
 
 #include "undo_tabs_changes.hh"
+#include "undo_tabs_membership.hh"
 
 namespace blender {
+
+#include "undo_tabs_shared_history.hh"
 
 static void note_conflict(Map<uint32_t, std::string> &conflicts, const uint32_t uid, const std::string &name)
 {
@@ -23,7 +26,8 @@ static bool partial_validate(Main *bmain,
                              Set<uint32_t> *r_keep,
                              Set<uint32_t> *r_restore,
                              std::string *r_reason,
-                             const UndoOwnerMap **r_partition = nullptr)
+                             const UndoOwnerMap **r_partition = nullptr,
+                             std::unique_ptr<SharedMembership> *r_membership = nullptr)
 {
   const UndoOwnerMap *step_owners = target ? target->mixar_owners : nullptr;
   /* A memfile step written while per-tab undo was off carries no owner map.
@@ -72,6 +76,7 @@ static bool partial_validate(Main *bmain,
    * too, now or at the step (what two OTHER tabs share is none of this tab's
    * business; review 2026-09-30, finding 1). */
   Map<uint32_t, std::string> conflicts;
+  conflicts.reserve(std::max(live->shared_name.size(), step_owners->shared_name.size()));
   for (const UndoOwnerMap *map : {live, step_owners}) {
     for (const auto item : map->shared_name.items()) {
       const Vector<uint32_t> *tabs = map->shared_by.lookup_ptr(item.key);
@@ -79,6 +84,20 @@ static bool partial_validate(Main *bmain,
         note_conflict(conflicts, item.key, item.value);
       }
     }
+    if (same) {
+      break;
+    }
+  }
+  const IdChanges *cached = nullptr;
+  if (same) {
+    if (conflicts.is_empty()) {
+      return true;
+    }
+    cached = partition_changes(ustack, conflicts.size(), [&](uint32_t uid, const std::string &name) {
+      const auto *label = conflicts.lookup_ptr(uid);
+      const auto *type = live->shared_type.lookup_ptr(uid);
+      return label && type && *type == GS(name.c_str()) && *label == name.c_str() + 2;
+    });
   }
   /* Datablocks that changed hands since the step:
    * - one another tab reaches now that this tab reached at the step but no longer
@@ -92,7 +111,8 @@ static bool partial_validate(Main *bmain,
   Map<uint32_t, ID *> live_ids;
   std::string moved;
   int moved_count = 0;
-  {
+  if (!cached) {
+    live_ids.reserve(same ? conflicts.size() : live->owner.size());
     auto tabs_of = [&](const UndoOwnerMap *map, const uint32_t uid) -> Vector<uint32_t> {
       const uint32_t owner = BKE_undo_owner_map_lookup(map, uid);
       if (owner == UNDO_TAB_SHARED) {
@@ -106,7 +126,7 @@ static bool partial_validate(Main *bmain,
     };
     ID *id = nullptr;
     FOREACH_MAIN_ID_BEGIN (bmain, id) {
-      if (live == step_owners) {
+      if (same) {
         if (conflicts.contains(id->session_uid)) {
           live_ids.add(id->session_uid, id);
         }
@@ -114,8 +134,11 @@ static bool partial_validate(Main *bmain,
       }
       live_ids.add(id->session_uid, id);
       const uint32_t old_owner = BKE_undo_owner_map_lookup(step_owners, id->session_uid);
-      if (old_owner != UNDO_TAB_SHARED &&
-          old_owner == BKE_undo_owner_map_lookup(live, id->session_uid))
+      /* A shared destination has at least two owners. If this tab
+       * entered or left a local shared set, the conflict is already
+       * recorded above. Linked IDs have no local shared-name entry. */
+      if (old_owner == BKE_undo_owner_map_lookup(live, id->session_uid) &&
+          (old_owner != UNDO_TAB_SHARED || conflicts.contains(id->session_uid)))
       {
         continue;
       }
@@ -164,24 +187,26 @@ static bool partial_validate(Main *bmain,
    * another tab changed it since (deleted it there), restoring this tab would
    * take back that tab's delete (the invariant test, seed 10013: a tab's undo past
    * its share brought back the object the receiving tab had deleted). */
-  if (live != step_owners && g_memfile_get != nullptr) {
+  if (!same && g_memfile_get != nullptr) {
     Map<uint32_t, ID *> lost;
     Map<uint32_t, std::string> lost_names;
     const int target_index = step_index(ustack, target);
+    /* Only later steps with shared IDs can witness a foreign deletion. */
+    Vector<const UndoOwnerMap *> later_shared;
+    for (const UndoStep *us = target->next; us; us = us->next) {
+      if (us->mixar_owners && !us->mixar_owners->shared_by.is_empty()) {
+        later_shared.append(us->mixar_owners);
+      }
+    }
     for (const auto item : step_owners->owner.items()) {
       if (item.value != tab_uid || live_ids.contains(item.key)) {
         continue;
       }
-      int index = -1;
-      for (const UndoStep *us = ustack->steps.first_as<const UndoStep>(); us; us = us->next) {
-        index++;
-        if (index <= target_index || us->mixar_owners == nullptr) {
-          continue;
-        }
-        const Vector<uint32_t> *tabs = us->mixar_owners->shared_by.lookup_ptr(item.key);
+      for (const UndoOwnerMap *later : later_shared) {
+        const Vector<uint32_t> *tabs = later->shared_by.lookup_ptr(item.key);
         if (tabs != nullptr && tabs->size() > 1) {
           lost.add(item.key, nullptr);
-          const std::string *name = us->mixar_owners->shared_name.lookup_ptr(item.key);
+          const std::string *name = later->shared_name.lookup_ptr(item.key);
           lost_names.add(item.key, name ? *name : std::to_string(item.key));
           break;
         }
@@ -216,61 +241,72 @@ static bool partial_validate(Main *bmain,
   if (conflicts.is_empty()) {
     return true;
   }
-  /* A shared datablock that no longer exists cannot be kept (the restored
-   * datablocks of this tab may point at it), except an object: the collections
-   * that held it drop the missing entry, so it stays gone when another tab
-   * deleted it (the author rule below: the receiving tab of a link could not undo
-   * it because another tab had since deleted an unrelated object it shared). */
-  std::string gone;
-  for (const auto item : conflicts.items()) {
-    if (live_ids.contains(item.key)) {
-      continue;
-    }
-    const short *type = step_owners->shared_type.lookup_ptr(item.key);
-    if (type == nullptr || *type != ID_OB) {
-      gone += (gone.empty() ? "" : ", ") + item.value;
-    }
-  }
-  if (!gone.empty()) {
-    if (r_reason) {
-      *r_reason = fmt::format(fmt::runtime(RPT_("shared with another tab at that step and gone "
-                                                "since: {names} (Edit > Undo Whole Document "
-                                                "walks every tab)")),
-                              fmt::arg("names", gone));
-    }
-    return false;
-  }
   if (g_memfile_get == nullptr) {
     if (r_reason) {
       *r_reason = RPT_("shared with another tab (Edit > Undo Whole Document walks every tab)");
     }
     return false;
   }
-  /* The author rule (shared_fate): keep what nobody changed, restore what only
-   * this tab changed, refuse what another tab changed too. */
-  Map<uint32_t, ID *> watched;
-  Set<uint32_t> uids;
-  for (const auto item : conflicts.items()) {
-    watched.add(item.key, live_ids.lookup_default(item.key, nullptr));
-    uids.add(item.key);
+  const MemFile *file = g_memfile_get(target);
+  if (!file) {
+    if (r_reason) {
+      *r_reason = RPT_("could not open the undo step");
+    }
+    return false;
   }
-  const IdChanges changes = collect_id_changes(ustack, watched);
-  Set<uint32_t> at_target;
-  if (const MemFile *file = g_memfile_get(target)) {
-    for (const MemFileChunk &chunk : file->chunks) {
-      if (uids.contains(chunk.id_session_uid)) {
-        at_target.add(chunk.id_session_uid);
+  IdChanges scratch;
+  const IdChanges &changes = [&]() -> const IdChanges & {
+    if (cached) {
+      return *cached;
+    }
+    Map<uint32_t, ID *> watched;
+    for (const auto item : conflicts.items()) {
+      watched.add(item.key, live_ids.lookup_default(item.key, nullptr));
+    }
+    return shared_changes(ustack, watched, scratch);
+  }();
+  Set<uint32_t> presence;
+  const auto &at_target = shared_presence(
+      changes, target->mixar_serial, presence, [&](Set<uint32_t> &found) {
+        for (const MemFileChunk &chunk : file->chunks) {
+          if (conflicts.contains(chunk.id_session_uid)) {
+            found.add(chunk.id_session_uid);
+            if (found.size() == conflicts.size()) {
+              break;
+            }
+          }
+        }
+      });
+  /* A partition hit proves live presence, never a pointer for removal.
+   * Resolve actual slots whenever the file omits a watched ID. */
+  if (cached && at_target.size() != conflicts.size()) {
+    ID *id;
+    FOREACH_MAIN_ID_BEGIN (bmain, id) {
+      if (conflicts.contains(id->session_uid)) {
+        live_ids.add(id->session_uid, id);
       }
     }
+    FOREACH_MAIN_ID_END;
+    cached = nullptr;
   }
   const int lo = std::min(step_index(ustack, target),
                           step_index(ustack, BKE_undosys_tab_cursor(const_cast<UndoStack *>(ustack), tab_uid)));
   std::string refused;
-  int restored = 0;
+  std::string gone;
+  Set<uint32_t> keep, restore;
+  Set<ID *> removing;
+  Set<uint32_t> collections;
+  auto refuse = [&](const std::string &name, const char *why) {
+    refused += (refused.empty() ? "" : "; ") +
+               fmt::format(fmt::runtime(RPT_("{name} ({why})")),
+                           fmt::arg("name", name), fmt::arg("why", why));
+  };
   for (const auto item : conflicts.items()) {
     const char *why = "";
     const Vector<IdChange> *ch = changes.lookup_ptr(item.key);
-    const SharedFate fate = shared_fate(ustack, tab_uid, lo, ch, !at_target.contains(item.key), &why);
+    const bool present = cached || live_ids.contains(item.key);
+    const bool drops_id = present && !at_target.contains(item.key);
+    const SharedFate fate = shared_fate(ustack, tab_uid, lo, ch, &why, drops_id);
     if (CLOG_CHECK(&LOG, CLG_LEVEL_DEBUG)) {
       std::string list;
       for (const IdChange &c : (ch ? *ch : Vector<IdChange>())) {
@@ -282,27 +318,52 @@ static bool partial_validate(Main *bmain,
                  fate == SharedFate::Keep ? "keep" : fate == SharedFate::Restore ? "restore" : "refuse",
                  item.value.c_str(),
                  lo,
-                 int(live_ids.contains(item.key)),
+                 int(present),
                  list.c_str());
     }
     switch (fate) {
       case SharedFate::Keep:
-        if (r_keep != nullptr) {
-          r_keep->add(item.key);
+        /* A missing object can stay deleted: collections drop missing entries.
+         * Other missing dependencies must either be restored by their author
+         * or stop the walk before a restored owner loses its link. */
+        if (!present && step_owners->shared_type.lookup_default(item.key, 0) != ID_OB) {
+          gone += (gone.empty() ? "" : ", ") + item.value;
         }
+        keep.add(item.key);
         break;
       case SharedFate::Restore:
-        restored++;
-        if (r_restore != nullptr) {
-          r_restore->add(item.key);
+        restore.add(item.key);
+        if (drops_id) {
+          removing.add(live_ids.lookup(item.key));
+        }
+        if (live->shared_type.lookup_default(item.key, 0) == ID_GR) {
+          collections.add(item.key);
         }
         break;
       case SharedFate::Refuse:
-        refused += (refused.empty() ? "" : "; ") +
-                   fmt::format(fmt::runtime(RPT_("{name} ({why})")),
-                               fmt::arg("name", item.value),
-                               fmt::arg("why", why));
+        refuse(item.value, why);
         break;
+    }
+  }
+  if (!gone.empty()) {
+    if (r_reason) {
+      *r_reason = fmt::format(fmt::runtime(RPT_("shared with another tab at that step and gone "
+                                                "since: {names} (Edit > Undo Whole Document "
+                                                "walks every tab)")),
+                              fmt::arg("names", gone));
+    }
+    return false;
+  }
+  if (refused.empty() && (!removing.is_empty() || !collections.is_empty())) {
+    auto membership = std::make_unique<SharedMembership>();
+    if (const ID *blocked = membership->check(
+            *bmain, tab_uid, *live, *step_owners, keep, restore, collections, removing))
+    {
+      refuse(blocked->name + 2,
+             RPT_("this tab made it after that step and another tab uses it now"));
+    }
+    else if (r_membership) {
+      *r_membership = std::move(membership);
     }
   }
   if (!refused.empty()) {
@@ -317,8 +378,93 @@ static bool partial_validate(Main *bmain,
              "tab %u: %d shared datablock(s), %d restored with the tab, the rest kept",
              tab_uid,
              int(conflicts.size()),
-             restored);
+             int(restore.size()));
+  if (r_keep) {
+    *r_keep = std::move(keep);
+  }
+  if (r_restore) {
+    *r_restore = std::move(restore);
+  }
   return true;
+}
+
+bool BKE_undo_tabs_ids_owned(Main *bmain,
+                             const uint32_t tab_uid,
+                             const Span<ID *> ids,
+                             std::string *r_reason,
+                             const UndoStack *ustack,
+                             const UndoStep *target)
+{
+  const bool single = bmain && bmain->scenes.is_single() &&
+                      bmain->scenes.first()->id.session_uid == tab_uid &&
+                      !BKE_undo_tab_scene_is_lane(bmain->scenes.first());
+  UndoOwnerMap *live = single ? nullptr : BKE_undo_owner_map_build(bmain, nullptr);
+  Vector<ID *> shared;
+  if (live && !live->shared_by.is_empty()) {
+    for (ID *id : ids) {
+      if (id && live->shared_by.contains(id->session_uid)) {
+        shared.append(id);
+      }
+    }
+  }
+  const Set<uint32_t> shared_ok = BKE_undo_tabs_shared_ok(ustack, tab_uid, target, shared);
+  bool ok = true;
+  for (ID *id : ids) {
+    if (id == nullptr) {
+      if (r_reason) {
+        *r_reason = RPT_("a datablock that step edited no longer exists");
+      }
+      ok = false;
+      break;
+    }
+    const uint32_t owner = (GS(id->name) == ID_SCE) ?
+                               BKE_undo_tab_uid_for_scene(bmain, reinterpret_cast<Scene *>(id)) :
+                               BKE_undo_owner_map_lookup(live, id->session_uid);
+    /* The tab's own, or global (no tab reaches it): a Text in the editor, a
+     * Brush. Another tab's, or shared, is refused. */
+    if (owner == UNDO_TAB_SHARED && shared_ok.contains(id->session_uid)) {
+      continue; /* shared, and no other tab touched it since this tab's cursor */
+    }
+    if (owner != tab_uid && owner != UNDO_TAB_DOCUMENT) {
+      if (r_reason) {
+        *r_reason = fmt::format(fmt::runtime(owner == UNDO_TAB_SHARED ?
+                                                 RPT_("'{name}' is shared between tabs") :
+                                                 RPT_("'{name}' belongs to another tab")),
+                                fmt::arg("name", id->name + 2));
+      }
+      ok = false;
+      break;
+    }
+  }
+  BKE_undo_owner_map_free(live);
+  return ok;
+}
+
+Set<uint32_t> BKE_undo_tabs_shared_ok(const UndoStack *ustack,
+                                      const uint32_t tab_uid,
+                                      const UndoStep *target,
+                                      const Span<ID *> ids)
+{
+  Set<uint32_t> ok;
+  if (ustack == nullptr || target == nullptr || ids.is_empty()) {
+    return ok;
+  }
+  Map<uint32_t, ID *> watched;
+  for (ID *id : ids) {
+    if (id != nullptr) {
+      watched.add(id->session_uid, id);
+    }
+  }
+  const IdChanges changes = collect_id_changes(ustack, watched);
+  const int lo = std::min(step_index(ustack, target),
+                          step_index(ustack, BKE_undosys_tab_cursor(const_cast<UndoStack *>(ustack), tab_uid)));
+  for (const auto item : watched.items()) {
+    const char *why = "";
+    if (shared_fate(ustack, tab_uid, lo, changes.lookup_ptr(item.key), &why) != SharedFate::Refuse) {
+      ok.add(item.key);
+    }
+  }
+  return ok;
 }
 
 }  // namespace blender

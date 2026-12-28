@@ -397,6 +397,7 @@ def main():
                         help='Log the first differing member of each changed ID to stderr')
     parser.add_argument('--sequences', action='store_true',
                         help='Replay branching and shuffled structural edits against the reader')
+    parser.add_argument('--presses', action='store_true', help='Compare per-press reader and graph work')
     parser.add_argument('--modes', action='store_true', help='Compare mode bystanders to the reader')
     parser.add_argument('--inventory', action='store_true',
                         help='Check reader round trips for every RNA ID collection and modifier')
@@ -420,6 +421,14 @@ def main():
     with tempfile.TemporaryDirectory() as tmp:
         path = Path(tmp) / "coverage.mixar"
         build(path, args.objects)
+        if args.presses:
+            import runpy
+            from types import SimpleNamespace
+            if args.objects < 128:
+                parser.error('press work bounds need at least 128 objects')
+            module = runpy.run_path(str(Path(__file__).with_name("undo_reader_differential.py")))
+            module["presses"](SimpleNamespace(**globals()), path, out)
+            return
         if args.modes:
             import runpy
             from types import SimpleNamespace
@@ -474,4 +483,17 @@ def main():
 
 if __name__ == '__main__':
     import bpy
-    main()
+    if '--presses' in sys.argv and not bpy.app.background:
+        def timer():
+            try:
+                main()
+            except BaseException:
+                traceback.print_exc()
+                sys.stderr.flush()
+                os._exit(1)
+            sys.stdout.flush()
+            sys.stderr.flush()
+            os._exit(0)
+        bpy.app.timers.register(timer, persistent=True)
+    else:
+        main()

@@ -102,6 +102,7 @@ IGNORED_OPERATORS = frozenset({
     "mixar_byok.fetch_models_catalog",
     "mixar_byok.fetch_state",
     "mixar.agent_viewport_block",
+    "mixar.history_before_edit",
     "mixar.bubble_block_context_menu",
     "mixar.bubble_header_drag",
     # The tour modal: one long-running operator whose funnel is the

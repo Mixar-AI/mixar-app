@@ -31,6 +31,7 @@ static void note_base_changes(deg::Depsgraph *graph, uint flags, deg::eUpdateSou
     return;
   }
   layer.transform_restore |= base_changes->transform_restore;
+  layer.complete_restore |= base_changes->complete_restore;
   for (Base *base : base_changes->bases) {
     layer.changes.push_back(base);
   }

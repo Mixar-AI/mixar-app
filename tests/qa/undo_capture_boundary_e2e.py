@@ -7,6 +7,7 @@ The late schedule models a pending label until a history read or evaluation ends
 """
 
 import json
+import os
 from pathlib import Path
 from statistics import median
 import sys
@@ -318,6 +319,12 @@ def measure(writeback, profile=False, material=False):
                 if writeback:
                     handlers.remove(post)
     print("END_WALKS", flush=True)
+    if os.getenv("MIXAR_UNDO_GRAPH") == "verify":
+        from history_refresh import refresh
+        refresh("quiet")
+        walk(bpy.ops.ed.undo)
+        refresh("edit")
+        walk(bpy.ops.ed.redo)
     if not material:
         outliner(times)
     assert all(len(v) in (3, 10) for v in times.values())

@@ -22,6 +22,7 @@
 #include "BLI_time.hh"
 
 #include "BKE_global.hh"
+#include "BKE_undo_profile.hh"
 
 #include "DNA_modifier_types.h"
 #include "DNA_object_types.h"
@@ -143,7 +144,7 @@ void deg_task_run_func(TaskPool *pool, void *taskdata)
 
   /* MIXAR sparse evaluation begin */
   /* Schedule children. */
-  if (!state->graph->time_source->work.full &&
+  if (!state->graph->time_source->work.stock_schedule() &&
       operation_node->opcode == OperationCode::VIEW_LAYER_EVAL)
   {
     Ready ready;
@@ -222,7 +223,7 @@ void schedule_node(DepsgraphEvalState *state,
                    const FunctionRef<void(OperationNode *node)> schedule_fn)
 {
   /* MIXAR sparse evaluation begin. The next pass recounts non-copy children. */
-  if (!state->graph->time_source->work.full && state->stage == EvaluationStage::COPY_ON_EVAL &&
+  if (!state->graph->time_source->work.stock_schedule() && state->stage == EvaluationStage::COPY_ON_EVAL &&
       node->owner->type != NodeType::COPY_ON_EVAL)
   {
     return;
@@ -288,7 +289,7 @@ void schedule_children(DepsgraphEvalState *state,
     /* MIXAR sparse evaluation begin */
     /* Cyclic edges carry no pending count. Their ready targets are already roots or
      * released by a non-cyclic parent. Do not race a running target's flag clear. */
-    if (!state->graph->time_source->work.full && (rel->flag & RELATION_FLAG_CYCLIC)) {
+    if (!state->graph->time_source->work.stock_schedule() && (rel->flag & RELATION_FLAG_CYCLIC)) {
       continue;
     }
     /* MIXAR sparse evaluation end */
@@ -315,7 +316,7 @@ void evaluate_graph_threaded_stage(DepsgraphEvalState *state,
 
   /* MIXAR sparse evaluation begin */
   verify_stage(state);
-  if (state->graph->time_source->work.full) {
+  if (state->graph->time_source->work.stock_schedule()) {
     calculate_pending_parents_if_needed(state);
     schedule_graph(state, [&](OperationNode *node) {
       BLI_task_pool_push(task_pool, deg_task_run_func, node, false, nullptr);
@@ -415,6 +416,7 @@ void deg_evaluate_on_refresh(Depsgraph *graph)
 #endif
 
   graph->is_evaluating = true;
+  UndoProfile timing(sparse::enabled("MIXAR_DEG_EVAL_TRACE"));
   depsgraph_ensure_view_layer(graph);
 
   /* Set up evaluation state. */
@@ -447,8 +449,9 @@ void deg_evaluate_on_refresh(Depsgraph *graph)
 
   TaskPool *task_pool = deg_evaluate_task_pool_create(&state);
 
+  timing.mark("eval_setup");
   evaluate_graph_threaded_stage(&state, task_pool, EvaluationStage::COPY_ON_EVAL);
-
+  timing.mark("eval_copies");
   if (graph->has_animated_visibility || graph->need_update_nodes_visibility) {
     /* Update pending parents including only the ones which are affecting operations which are
      * affecting visibility. */
@@ -466,12 +469,12 @@ void deg_evaluate_on_refresh(Depsgraph *graph)
     state.need_update_pending_parents = true;
   }
 
+  timing.mark("eval_visibility");
   evaluate_graph_threaded_stage(&state, task_pool, EvaluationStage::THREADED_EVALUATION);
-
   BLI_task_pool_free(task_pool);
 
   evaluate_graph_single_threaded_if_needed(&state);
-
+  timing.mark("eval_execute");
   /* Finalize statistics gathering. This is because we only gather single
    * operation timing here, without aggregating anything to avoid any extra
    * synchronization. */

@@ -15,32 +15,33 @@ static bool decline(const char *reason, uint32_t uid)
   return false;
 }
 
-/* A cached instance expansion can contain a retired object even when the
- * direct children are byte-identical. Clear populated caches on BOTH reader
- * paths after rebuilding parent links. The blanket Main cache helper tags
- * every collection for geometry evaluation, including empty caches. */
-static void invalidate_collections(Main &main)
-{
-  for (Collection &collection : main.collections) {
-    if (collection.id.tag & ID_TAG_UNDO_OLD_ID_REREAD_IN_PLACE) {
-      BKE_collection_object_cache_free(&main, &collection, 0);
-    }
-    else if (collection.flag &
-             (COLLECTION_HAS_OBJECT_CACHE | COLLECTION_HAS_OBJECT_CACHE_INSTANCED))
-    {
-      BKE_collection_object_cache_free(&main, &collection, LIB_ID_CREATE_NO_DEG_TAG);
-    }
-  }
-}
+#include "readfile_undo_collections.hh"
+#include "readfile_undo_layers.hh"
 
 struct Change {
   const MemFileChunk *run;
   ID *original;
   uint32_t predecessor;
+  const void *key;
   ID *decoded = nullptr;
 };
 
-struct Batch {
+/* Mode sessions permit a narrower set of replacements. */
+struct SessionPolicy {
+  static constexpr bool shape_keys = false;
+  static constexpr bool multiple_layers = false;
+  static bool extra_type(int) { return false; }
+  static bool standalone_tree(int) { return false; }
+  static bool extra_object(int) { return false; }
+  static int metadata(const ID &, int recalc) { return recalc; }
+  static int identical(const ID &, int recalc) { return recalc; }
+  static bool disposable(const void *) { return false; }
+  static void detach(Main &) {}
+  static void sync(Main &) {}
+  static bool paired(const Vector<Change> &, const Vector<ID *> &, FileData *) { return true; }
+};
+
+template<typename Policy> struct Batch {
   Main &main;
   FileData *fd;
   Vector<Change> changes;
@@ -54,12 +55,22 @@ struct Batch {
   };
   Vector<Tags> tags;
 
-  Batch(Main &main, FileData *fd) : main(main), fd(fd) {}
+  Scene *active;
+  bool extended;
 
-  static bool supported(const ID &id)
+  Batch(Main &main, FileData *fd, Scene *active, bool extended)
+      : main(main), fd(fd), active(active), extended(extended)
   {
-    return ELEM(id.id_type(), ID_SCE, ID_GR, ID_ME, ID_OB, ID_MA) && !id.override_library &&
-           !id.asset_data && !ID_IS_LINKED(&id) && !ID_IS_OVERRIDE_LIBRARY_VIRTUAL(&id);
+  }
+
+  static bool supported(const ID &id, bool replacement = false)
+  {
+    const bool local_owner = Policy::multiple_layers && ELEM(id.id_type(), ID_OB, ID_GR);
+    return (ELEM(id.id_type(), ID_SCE, ID_GR, ID_ME, ID_OB, ID_MA) ||
+            Policy::extra_type(id.id_type())) &&
+           (!id.override_library || (replacement && local_owner)) &&
+           (!id.asset_data || local_owner) &&
+           !ID_IS_LINKED(&id) && !ID_IS_OVERRIDE_LIBRARY_VIRTUAL(&id);
   }
 
   /* Resolve saved keys, including resurrected owners at different live
@@ -75,6 +86,7 @@ struct Batch {
 
   bool plan(Span<ID *> ids, const MemFile &file)
   {
+    UndoProfile phases;
     /* One resolver for both staging and linking. The existing proof
      * already knows which live UIDs have no destination. */
     for (ID *id : ids) {
@@ -94,8 +106,9 @@ struct Batch {
         continue;
       }
       if (!supported(*id) || id->id_type() == ID_SCE ||
-          (id->id_type() == ID_ME && id_cast<Mesh *>(id)->key) ||
-          (id->id_type() == ID_OB && !ELEM(id_cast<Object *>(id)->type, OB_MESH, OB_EMPTY)))
+          (id->id_type() == ID_ME && id_cast<Mesh *>(id)->key && !Policy::shape_keys) ||
+          (id->id_type() == ID_OB && !ELEM(id_cast<Object *>(id)->type, OB_MESH, OB_EMPTY) &&
+           !Policy::extra_object(id_cast<Object *>(id)->type)))
       {
         return decline("unsupported removal", id->session_uid);
       }
@@ -107,6 +120,7 @@ struct Batch {
     const size_t dense = UndoRunReader::get(fd->file)->batch_size;
     fd->libmap->map.reserve(ids.size() + dense / 2);
     UndoRunReader cursor = *UndoRunReader::get(fd->file);
+    phases.mark("batch_index");
     uint32_t previous = 0;
     int previous_type = 0;
     for (const MemFileChunk &run : file.chunks) {
@@ -197,15 +211,31 @@ struct Batch {
           if (tree.live) {
             tags.append({tree.live, undo_tree_recalc(fd, tree), tree.up_to});
           }
-          if (metadata || recalc != int(id->recalc)) {
-            tags.append({id, recalc, uint(stored.recalc_up_to_undo_push), selection});
+          const int flags = metadata ? Policy::metadata(*id, recalc) :
+                                       Policy::identical(*id, recalc);
+          if (metadata || flags != int(id->recalc)) {
+            tags.append({id, flags, uint(stored.recalc_up_to_undo_push), selection});
           }
         }
         else {
           if (id && BKE_undo_tabs_mode_dependency(*id)) {
             return decline("mode replacement", uid);
           }
-          if (!supported(stored) || (id && !supported(*id))) {
+          if (!Policy::multiple_layers && extended && !active->view_layers.is_single() &&
+              (!id || ELEM(code, ID_SCE, ID_GR))) {
+            return decline("layer or collection replacement", uid);
+          }
+          const bool replace = id && bool(stored.override_library) == bool(id->override_library);
+          const bool accept = supported(stored, replace) && (!id || supported(*id, replace));
+          if (UndoProfile::enabled() && !accept) {
+            std::fprintf(stderr,
+                         "UNDO_PROFILE batch_owner=%.2s uid=%u asset=%d override=%d virtual=%d\n",
+                         stored.name, uid, int(stored.asset_data || (id && id->asset_data)),
+                         int(stored.override_library || (id && id->override_library)),
+                         int(ID_IS_OVERRIDE_LIBRARY_VIRTUAL(&stored) ||
+                             (id && ID_IS_OVERRIDE_LIBRARY_VIRTUAL(id))));
+          }
+          if (!accept) {
             return decline("unsupported changed owner", uid);
           }
           /* After a prior read the Scene can need restoring alongside a
@@ -224,14 +254,18 @@ struct Batch {
           if (head->code == ID_ME) {
             Key *key;
             memcpy(&key, body + offsetof(Mesh, key), sizeof(key));
-            if (key || (id && id_cast<Mesh *>(id)->key)) {
+            if ((key || (id && id_cast<Mesh *>(id)->key)) && !Policy::shape_keys) {
               return decline("shape key", uid);
             }
           }
           if (head->code == ID_OB) {
             decltype(Object::type) kind;
             memcpy(&kind, body + offsetof(Object, type), sizeof(kind));
-            if (!ELEM(kind, OB_MESH, OB_EMPTY) || (id && id_cast<Object *>(id)->type != kind)) {
+            if ((!ELEM(kind, OB_MESH, OB_EMPTY) && !Policy::extra_object(kind)) ||
+                (id && id_cast<Object *>(id)->type != kind)) {
+              if (UndoProfile::enabled()) {
+                std::fprintf(stderr, "UNDO_PROFILE batch_object=%d uid=%u\n", int(kind), uid);
+              }
               return decline("object type", uid);
             }
           }
@@ -239,17 +273,21 @@ struct Batch {
           if (id && !cursor.batch_lookup(uid)) {
             BKE_main_idmap_remove_id(fd->new_idmap_uid, id);
           }
-          changes.append({&run, id, predecessor});
+          changes.append({&run, id, predecessor, head->old});
           continue;
         }
       }
       else if (id) {
         foreign.append(id);
       }
+      else {
+        return decline("absent foreign owner", uid);
+      }
       if (id) {
         oldnewmap_lib_insert(fd, head->old, id, head->code);
       }
     }
+    phases.mark("batch_compare");
     if (changes.size() + removed.size() > 2048 || changes.is_empty()) {
       return decline("size", 0);
     }
@@ -270,7 +308,7 @@ struct Batch {
             nullptr,
             id,
             [&](LibraryIDLinkCallbackData *link) -> int {
-              valid &= !dropping.contains(*link->id_pointer);
+              valid &= !dropping.contains(*link->id_pointer) || Policy::disposable(link->id_pointer);
               return valid ? IDWALK_RET_NOP : IDWALK_RET_STOP_ITER;
             },
             nullptr,
@@ -280,7 +318,23 @@ struct Batch {
         }
       }
     }
+    phases.mark("batch_foreign");
     return true;
+  }
+
+  /* Direct linking allocated the override record. Its IDs are still
+   * keys. An in-place replacement must keep both external bindings.
+   * Undo never runs the file-load override resync. */
+  bool same_override(ID *live, ID *decoded) const
+  {
+    const auto *before = live ? live->override_library : nullptr;
+    const auto *after = decoded->override_library;
+    if (!before || !after)
+      return !before && !after;
+    return before->reference && ID_IS_LINKED(before->reference) && after->reference &&
+           before->reference == newlibadr(fd, decoded, true, after->reference) &&
+           before->hierarchy_root && after->hierarchy_root &&
+           before->hierarchy_root == newlibadr(fd, decoded, false, after->hierarchy_root);
   }
 
   bool stage(Main &incoming)
@@ -308,6 +362,9 @@ struct Batch {
         return decline("native read", item.run->id_session_uid);
       }
       ID *id = item.decoded;
+      if (!same_override(item.original, id)) {
+        return decline("override binding", id->session_uid);
+      }
       if (item.original &&
           bool(bke::node_tree_from_id(item.original)) != bool(bke::node_tree_from_id(id)))
       {
@@ -317,8 +374,9 @@ struct Batch {
       if (id->id_type() == ID_SCE) {
         Scene &scene = *id_cast<Scene *>(id);
         const auto &layers = scene.view_layers;
-        if (scene.set || !scene.master_collection || !layers.is_single() ||
-            !STREQ(layers.first()->name, main.scenes.first()->view_layers.first()->name))
+        if (item.original != &active->id || scene.set || !scene.master_collection ||
+            (!Policy::multiple_layers && !layers.is_single()) ||
+            !matching_layers(layers, active->view_layers))
         {
           return decline("scene or layer", id->session_uid);
         }
@@ -327,119 +385,29 @@ struct Batch {
         return decline("mode", id->session_uid);
       }
     }
-    return true;
+    return Policy::paired(changes, removed, fd) || decline("shape key ownership", 0);
   }
 
-  void publish(Main &incoming, Main &outgoing)
-  {
-    /* No retained pointer can follow a removal. The only exceptions to
-     * the ordinary ID traversal are collection runtime parent lists, which
-     * are rebuilt before we release outgoing. */
-    for (ID *id : removed) {
-      BKE_undo_tabs_partial_record(*id);
-      BKE_main_namemap_remove_id(main, *id);
-      BLI_remlink(which_libbase(&main, id->id_type()), id);
-      BLI_addtail(which_libbase(&outgoing, id->id_type()), id);
-    }
-    for (const Change &item : changes) {
-      if (ID *id = item.original) {
-        if (!STREQ(id->name, item.decoded->name)) {
-          BKE_main_namemap_remove_id(main, *id);
-        }
-        BLI_remlink(which_libbase(&main, id->id_type()), id);
-        BLI_addtail(which_libbase(&outgoing, id->id_type()), id);
-      }
-    }
-    /* Preserve the same caches as the complete reader, but register only
-     * the owners being replaced. The regular swap keeps embedded addresses. */
-    blo_cache_storage_init(fd, &outgoing);
-    for (const Change &item : changes) {
-      ID *id = item.decoded;
-      BKE_undo_tabs_partial_record(*id);
-      if (BKE_idtype_get_info_from_id(id)->foreach_cache) {
-        BKE_idtype_id_foreach_cache(id, blo_cache_storage_entry_restore_in_new, fd->cache_storage);
-      }
-      const bool register_name = !item.original || !STREQ(id->name, item.original->name);
-      if (ID *original = item.original) {
-        read_libblock_undo_restore_at_old_address(fd, &incoming, id, original);
-        if (original->id_type() == ID_SCE) {
-          auto &a = id_cast<Scene *>(original)->view_layers;
-          auto &b = id_cast<Scene *>(id)->view_layers;
-          std::swap(*a.first(), *b.first());
-          std::swap(a, b);
-        }
-      }
-      if (register_name) {
-        id = item.original ? item.original : id;
-        char name[MAX_ID_NAME - 2];
-        STRNCPY(name, id->name + 2);
-        const bool renamed = BKE_main_namemap_get_unique_name(main, *id, name);
-        BLI_assert(!renamed);
-        UNUSED_VARS_NDEBUG(renamed);
-      }
-    }
-    lib_link_all(fd, &incoming);
-    BLO_readfile_id_runtime_data_free_all(incoming);
-    bool trees = false;
-    for (const Change &item : changes) {
-      ID *id = item.original ? item.original : item.decoded;
-      trees |= bke::node_tree_from_id(id) != nullptr;
-      BKE_undo_tabs_batch_restored(*id);
-      BLI_remlink(which_libbase(&incoming, id->id_type()), id);
-      ListBaseT<ID> *lb = which_libbase(&main, id->id_type());
-      BLI_addtail(lb, id);
-      /* The target is in Main list order. A neighbour may have been
-       * skipped as foreign. Use a hint only for an already inserted ID. */
-      ID *hint = item.predecessor ? lookup(item.predecessor) : nullptr;
-      id_sort_by_name(lb, id, hint);
-    }
-    for (const auto &tag : tags) {
-      tag.id->recalc = tag.recalc;
-      if (tag.selection) {
-        Object *ob = id_cast<Object *>(tag.id);
-        memcpy(&ob->flag, tag.selection + offsetof(Object, flag), sizeof(ob->flag));
-        memcpy(&ob->base_flag, tag.selection + offsetof(Object, base_flag), sizeof(ob->base_flag));
-        tag.id->recalc |= ID_RECALC_SELECT | ID_RECALC_SYNC_TO_EVAL;
-      }
-      tag.id->recalc_up_to_undo_push = tag.up_to;
-      tag.id->recalc_after_undo_push = 0;
-    }
-    blo_cache_storage_old_bmain_clear(fd, &outgoing);
-    main.need_preview_render_restart |= incoming.need_preview_render_restart;
-    animrig::Slot::users_invalidate(main);
-    BKE_main_collections_parent_relations_rebuild(&main);
-    invalidate_collections(main);
-    if (trees) {
-      bke::node_tree_update_all_new(main);
-    }
-    for (const Change &item : changes) {
-      ID *id = item.original ? item.original : item.decoded;
-      id->tag &= ~ID_TAG_NEW;
-    }
-    BKE_collections_after_lib_link(&main);
-    BKE_scene_set_background(&main, main.scenes.first());
-    /* Final links are settled. The object-mode editor/graph restore
-     * changes runtime tags and UI, neither is an ownership edge. */
-    UndoProfile phase;
-    BKE_undo_tabs_restore_users(&main, true);
-    phase.mark("batch_users_owners");
-  }
+#include "readfile_undo_publish.hh"
 };
 }  // namespace undo_batch
 
-bool BLO_undo_read_batch(Main &main, MemFile &file, int direction, FunctionRef<void()> setup)
+template<typename Policy = undo_batch::SessionPolicy>
+static bool BLO_undo_read_batch(Main &main, MemFile &file, int direction, FunctionRef<void()> setup)
 {
   BLO_memfile_expand(&file);
   Span<ID *> dense;
-  const Span<ID *> ids = BKE_undo_tabs_batch_ids(dense);
-  if (!main.scenes.is_single()) {
-    return undo_batch::decline("scene count", 0);
-  }
-  if (!main.scenes.first()->view_layers.is_single() || main.scenes.first()->set) {
-    return undo_batch::decline("live layers or scene set", 0);
+  Scene *active = nullptr;
+  const Span<ID *> ids = BKE_undo_tabs_batch_ids(dense, active);
+  const bool extended = !main.scenes.is_single() || !main.scenes.first()->view_layers.is_single();
+  if (!extended) {
+    active = main.scenes.first();
   }
   if (ids.size() == 0 && dense.size() == 0) {
-    return undo_batch::decline("no single-tab proof", 0);
+    return undo_batch::decline("no live index", 0);
+  }
+  if (!active || active->set) {
+    return undo_batch::decline(active ? "scene set" : "active scene or layer proof", 0);
   }
   if (main.relations || main.id_map || main.split_mains || main.no_resync) {
     return undo_batch::decline(main.relations   ? "Main relations" :
@@ -449,6 +417,7 @@ bool BLO_undo_read_batch(Main &main, MemFile &file, int direction, FunctionRef<v
                                0);
   }
   UndoProfile profile;
+  UndoProfile setup_profile;
   BlendFileReadParams params{};
   params.undo_direction = direction;
   BlendFileReadReport reports{};
@@ -467,7 +436,8 @@ bool BLO_undo_read_batch(Main &main, MemFile &file, int direction, FunctionRef<v
   auto *cursor = UndoRunReader::get(fd->file);
   cursor->batch_ids = dense.data();
   cursor->batch_size = dense.size();
-  undo_batch::Batch batch(main, fd);
+  undo_batch::Batch<Policy> batch(main, fd, active, extended);
+  setup_profile.mark("batch_setup");
   const bool planned = batch.plan(ids, file);
   profile.mark("batch_plan");
   /* Native DATA length/error handlers expect the current split even for

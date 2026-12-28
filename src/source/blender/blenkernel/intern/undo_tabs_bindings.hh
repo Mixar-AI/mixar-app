@@ -3,6 +3,7 @@
 
 #pragma once
 #include <memory>
+#include "undo_tabs_delta.hh"
 
 namespace blender::undo_tabs {
 
@@ -113,6 +114,7 @@ struct Bindings {
     }
   }
 
+  HistoryRuns<MemFileChunk> history;
   uint64_t serial = 0;
   struct Preserve {
     uint64_t from = 0, to = 0;
@@ -122,9 +124,23 @@ struct Bindings {
   uint32_t scene = 0;
   bool capture = false;
 
+  /* A projected run already uses current writer keys. A previous read may
+   * have used the same integer for a different allocation. Never translate
+   * a projected key twice, or consult this mode outside its owner plan. */
+  uint32_t direct_uid = 0;
+  struct DirectKeys {
+    Bindings &map;
+    uint32_t previous;
+    DirectKeys(Bindings &map, uint32_t uid) : map(map), previous(map.direct_uid)
+    {
+      map.direct_uid = uid;
+    }
+    ~DirectKeys() { map.direct_uid = previous; }
+  };
+
   bool matches(uint32_t uid, uint64_t key, uint64_t live) const
   {
-    if (uid && key && !entries.is_empty()) {
+    if (uid && uid != direct_uid && key && !entries.is_empty()) {
       if (const auto *keys = entries.lookup_ptr(uid)) {
         if (const auto *address = keys->lookup_ptr(key)) {
           return *address == live;
@@ -142,3 +158,13 @@ struct Bindings {
 static Bindings bindings;
 
 }  // namespace blender::undo_tabs
+
+namespace blender {
+void BKE_undo_tabs_record_data_address(uint32_t uid, uint64_t key, uint64_t address)
+{
+  auto &map = undo_tabs::bindings;
+  if (map.capture && map.pending.size() < 65536) {
+    map.pending.append({uid, key, address});
+  }
+}
+}  // namespace blender

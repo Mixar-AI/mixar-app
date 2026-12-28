@@ -21,12 +21,13 @@ struct Encoder {
     wd.use_memfile = true;
     wd.buffer.max_size = source.buffer.max_size;
     wd.buffer.chunk_size = source.buffer.chunk_size;
-    wd.buffer.buf = MEM_new_array_uninitialized<uchar>(wd.buffer.max_size, __func__);
   }
 
   ~Encoder()
   {
-    MEM_delete(wd.buffer.buf);
+    if (wd.buffer.buf) {
+      MEM_delete(wd.buffer.buf);
+    }
   }
 
   void encode(ID &id, Result &out, const bool probe)
@@ -39,6 +40,10 @@ struct Encoder {
     const IDTypeInfo *type = BKE_idtype_get_info_from_id(&id);
     if (!type || !type->blend_write) {
       return;
+    }
+    /* A whole probe range can be satisfied by the predecessor. */
+    if (!wd.buffer.buf) {
+      wd.buffer.buf = MEM_new_array_uninitialized<uchar>(wd.buffer.max_size, __func__);
     }
     wd.validation_data.critical_error = false;
     wd.stable_address_ids.used_ids.clear_and_keep_capacity();
@@ -199,7 +204,45 @@ static bool enabled(const char *name)
 static void local_ids(WriteData &wd, const Vector<ID *> &ids)
 {
   UndoSample range_sample(UndoSample::Range);
+  Probe *fast = live_probe && live_probe->out == wd.mem.written_memfile ? live_probe : nullptr;
+  std::unique_ptr<Encoder> fragment;
   auto serial = [&](ID *id) {
+    /* Fragmented runs still contain ordinary objects. Recheck the complete
+     * normalized header and both slot arrays at their serial position.
+     * Do not skip a page, alter pin order or speculate across a callback. */
+    if (fast && !fast->headers.is_empty() && !wd.validation_data.critical_error &&
+        !wd.mem.reference_memfile->pages && write_ranges::audited(*id, true))
+    {
+      Result match;
+      match.direct = true;
+      match.reference = wd.mem.id_session_uid_mapping.lookup_default(id->session_uid, nullptr);
+      if (reuse_object(wd, *id, match, true) && fast->claim(wd, match)) {
+        if (measure) {
+          ++measure->reused_objects;
+        }
+        return;
+      }
+      /* Reuse the range encoder between short runs. Its private maps
+       * cannot be observed by a following unaudited callback. */
+      const auto *ref = match.reference;
+      const auto *next = ref ? static_cast<const MemFileChunk *>(ref->next) : nullptr;
+      if (ref && (!next || next->id_session_uid != id->session_uid)) {
+        if (!fragment) {
+          fragment = std::make_unique<Encoder>(wd);
+        }
+        Result candidate;
+        candidate.reference = match.reference;
+        candidate.direct = true;
+        fragment->encode(*id, candidate, true);
+        const bool ordered = OrderedPins::active(*fast->out) && OrderedPins::current->source;
+        if (candidate.valid && (ordered || probe_pins(candidate.pins, *wd.mem.reference_memfile)) &&
+            fast->claim(wd, candidate, ordered))
+        {
+          ++fast->fragments;
+          return;
+        }
+      }
+    }
     UndoSample serial_sample(UndoSample::Barrier);
     const double start = measure ? BLI_time_now_seconds() : 0;
     write_id(&wd, id);
@@ -215,7 +258,8 @@ static void local_ids(WriteData &wd, const Vector<ID *> &ids)
       }
     }
   };
-  if (!wd.use_memfile || ids.size() < write_ranges::minimum_file || stock() || wd.debug_dst ||
+  const int64_t minimum = fast ? 256 : write_ranges::minimum_file;
+  if (!wd.use_memfile || ids.size() < minimum || stock() || wd.debug_dst ||
       wd.buffer.used_len || !BLI_thread_is_main() || BLI_task_scheduler_num_threads() < 2)
   {
     for (ID *id : ids) {
@@ -227,7 +271,6 @@ static void local_ids(WriteData &wd, const Vector<ID *> &ids)
   /* Avoid repeated growth of the three large tables during ordered publication.
    * The previous step is only a capacity hint. Never retain it or trust its keys. */
   const MemFile *previous = wd.mem.reference_memfile;
-  Probe *fast = live_probe && live_probe->out == wd.mem.written_memfile ? live_probe : nullptr;
   if (fast) {
     fast->headers.resize(ids.size(), MemFileChunk{});
     if (previous->shared_storage && !OrderedPins::active(*fast->out)) {
@@ -371,8 +414,16 @@ static void local_ids(WriteData &wd, const Vector<ID *> &ids)
   };
   const double start = measure ? BLI_time_now_seconds() : 0;
   const char *policy = std::getenv("MIXAR_UNDO_WALK");
-  write_ranges::ordered(ids, batch, serial, fast && previous && previous->pages &&
-                                            !(policy && STREQ(policy, "0")));
+  /* A page is keyed by the first UID of a history-writer tile. A
+   * probe-only callback can join two history ranges, shifting every
+   * following tile and forcing ordinary() to expand the dictionary. */
+  const bool compact = fast && previous && previous->pages;
+  write_ranges::ordered(ids,
+                        batch,
+                        serial,
+                        compact && !(policy && STREQ(policy, "0")),
+                        fast && !compact ? write_ranges::grain / 2 : write_ranges::minimum_run,
+                        fast && !compact);
   if (measure) {
     measure->dispatch = BLI_time_now_seconds() - start - measure->parallel - measure->join -
                         measure->barriers - measure->cleanup;

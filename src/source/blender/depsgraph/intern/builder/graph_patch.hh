@@ -5,6 +5,7 @@
 #pragma once
 
 #include "graph_patch_diff.hh"
+#include "graph_patch_certificate.hh"
 
 #include "BLI_map.hh"
 #include "BLI_set.hh"
@@ -16,6 +17,7 @@
 namespace blender {
 struct AnimData;
 struct FCurve;
+struct Key;
 struct ID;
 struct Object;
 struct LayerCollection;
@@ -60,10 +62,14 @@ struct Row {
   bool checking = false, checked = false, instances_collection = false, no_adt = false;
   int retained_index = -1;
   CopyState copy = CopyState::Invalid;
+  /* Never inspect original DNA through a retired base. */
+  uint8_t opaque_inputs = 0;
+  uint16_t first_modifier = 0;
 };
 
 struct StackInputs {
   ID *group = nullptr;
+  bool stock_group = false;
   Vector<Object *> targets;
   int modifier_count = 0, before_data = 0;
 };
@@ -83,6 +89,14 @@ struct DynamicVisibility {
 };
 bool verify_visibility(Depsgraph &g);
 bool flush_dynamic_visibility(Depsgraph &g);
+
+/* A flat call omitted by the probe precedes the next stock output at offset.
+ * The same mesh can occur once per slot per object, including parallel edges. */
+struct OwnerVisit {
+  ID *source, *target, *user;
+  int offset;
+  bool operator==(const OwnerVisit &) const = default;
+};
 
 struct Snapshot {
   DynamicVisibility dynamic;
@@ -113,6 +127,7 @@ struct Snapshot {
   Vector<std::pair<ID *, ID *>> hierarchy;
   int64_t operations = 0;
   ViewLayer *layer = nullptr;
+  std::string layer_name;
   const char *mismatch = "-";
   Vector<Row> rows;
   Index index;
@@ -120,11 +135,16 @@ struct Snapshot {
   Vector<ID *> bases;
   Vector<int> residual_bases, member_rows, base_rows;
   Vector<std::pair<ID *, ID *>> memberships;
-  Vector<std::pair<ID *, int64_t>> records;
-  std::string certificate;
+  /* Stock layer traversal, including destinations also reached indirectly. */
+  Vector<std::pair<ID *, ID *>> layer_order;
+  Vector<OwnerVisit> visits;
+  Map<ID *, OwnerRecord> records;
+  Certificate certificate;
   std::string culprit;
   Vector<Binding> bindings;
-  Vector<ID *> protected_links;
+  Vector<std::pair<ID *, ID *>> protected_links;
+  Set<ID *> animated_stacks;
+  int sealed_shading = 0, stock_group_users = 0;
   struct BuildVisibility {
     ComponentNode *component;
     bool actual, possible;
@@ -151,9 +171,13 @@ struct Snapshot {
     base_rows.clear();
     residual_bases.clear();
     memberships.clear();
+    layer_order.clear();
+    visits.clear();
     records.clear();
     bindings.clear();
     protected_links.clear();
+    animated_stacks.clear_and_keep_capacity();
+    sealed_shading = stock_group_users = 0;
     visibility.clear();
     dynamic.changed.clear();
     dynamic.armed = dynamic.certified = false;
@@ -174,27 +198,65 @@ enum class LinkKind { Member, Geometry, Hierarchy };
 struct CollectionLink {
   Row *source, *target;
   LinkKind kind;
+  mutable Relation *edge = nullptr;
 };
 
+struct OrderedEdge {
+  Relation *live = nullptr;
+  const CollectionLink *link = nullptr;
+};
+struct LayerSequence {
+  Row *row;
+  bool incoming;
+  Vector<OrderedEdge> edges;
+};
 struct Plan {
   const Row *culprit = nullptr;
   Vector<const Row *> removed;
   Vector<Row *> added;
   Vector<Relation *> extra_edges;
   Set<OperationNode *> retained_shading;
-  Set<Relation *> departing_geometry;
+  Set<Relation *> departing_geometry, departing_memberships;
   Vector<const Row *> membership_changes;
   Vector<CollectionLink> links;
+  Vector<LayerSequence> sequences;
+  bool order_bases = false;
+  OperationNode *view = nullptr;
+  mutable Vector<Relation *> view_slots;
+  struct Owners {
+    Row *source;
+    Vector<OwnerVisit> visits;
+    int projected_size = -1;
+  };
+  Vector<Owners> owners;
+  Map<ID *, int> owner_indices;
+  Vector<OperationNode *> reorder;
+  struct Fanout {
+    Node *live;
+    Vector<Relation *> order;
+  };
+  Vector<Fanout> fanouts;
+  bool reorder_time = false;
   Vector<ID *> retained_inputs;
+  Set<uint32_t> arriving, departing;
+  Map<Node *, Node *> boundary;
+  Vector<OperationNode *> incoming_ops;
+  bool refresh_visibility = false;
   int replacements = 0;
   int mode_changes = 0;
   bool empty() const
   {
-    return added.is_empty() && removed.is_empty() && links.is_empty() && extra_edges.is_empty();
+    return !order_bases && owners.is_empty() && sequences.is_empty() &&
+           fanouts.is_empty() && added.is_empty() && removed.is_empty() && links.is_empty() &&
+           extra_edges.is_empty();
   }
 };
 
 const char *plan_collections(Snapshot &old, Snapshot &now, Plan &plan);
+const char *plan_layer_order(Snapshot &old, Snapshot &now, Plan &plan);
+void publish_layer_order(const Plan &plan);
+const char *plan_owners(Snapshot &old, Snapshot &now, Plan &plan);
+void publish_owners(const Plan &plan);
 void add_memberships(Depsgraph &g, const Plan &plan);
 void add_collection_geometry(Depsgraph &g, const Plan &plan);
 bool animation(const AnimData *adt);
@@ -204,10 +266,16 @@ void rebind_drivers(Snapshot &s);
 void exchange_physics(Depsgraph &a, Depsgraph &b);
 bool same_physics(const Depsgraph &a, const Depsgraph &b);
 bool local_stack(Object &ob, Snapshot &s);
+bool local_key(Key &key, Snapshot &s, std::string &channels);
 bool stack_changes(Snapshot &old, Snapshot &now, Plan &plan);
 const char *property_changes(Snapshot &old, Snapshot &now);
 const char *memberships(Snapshot &s);
-const char *opaque_difference(Snapshot &old, Snapshot &now);
+const char *opaque_difference(Snapshot &old, Snapshot &now, Plan &plan);
+const char *prepare_units(Depsgraph &graph, Snapshot &now, Plan &plan);
+void finish_append(Depsgraph &g, const Plan &plan);
+bool independent_output(const Relation &edge, const Snapshot &s);
+void refresh_unit_visibility(Depsgraph &graph, Snapshot &now, const Plan &plan);
+void install_units(Depsgraph &graph, Snapshot &now, const Plan &plan);
 const char *check_probe(Depsgraph &graph, Snapshot &s);
 const char *seal(Depsgraph &probe, Snapshot &s);
 const char *capture_with_audit(Depsgraph &graph, Snapshot &snapshot);

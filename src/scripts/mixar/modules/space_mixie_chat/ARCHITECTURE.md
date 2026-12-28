@@ -238,6 +238,7 @@ Key mechanics:
 
 - `undo_pre` / `redo_pre` → `_snapshot_all_scenes()` deep-copies every scene's chat collection.
 - `undo_post` / `redo_post` → `_finish_walk()` clears the saved snapshots before applying them. If `mixar_last_undo_restored` is false, it skips transcript writes, run repair and the all-tabs warning. A committed preload counts as a restore.
+- Compare the restored messages with the captured transcript before writing. Rebuilding an equal collection materializes unset defaults and changes the serialized Scene property layout on the next press.
 
 Snapshot covers everything: `sender`, `text`, `bubble_id`, all loader fields, content/ephemeral, attachments, todo_items, action_items, image_items.
 

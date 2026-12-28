@@ -179,6 +179,14 @@ def validate(lines, mode):
                             "arrival_return_base"}
     assert not required - updates.keys(), required - updates.keys()
     if mode == "verify":
+        for kind in ("opaque", "lights"):
+            for path, field in (("first", "unit_added"), ("last", "unit_removed")):
+                key = f"arrival_{path}_{kind}"
+                assert any(row["result"] == "patch" and int(row.get(field, 0)) >= 2
+                           for row in updates.get(key, [])), (key, updates.get(key))
+        shared = updates["arrival_shared_lights"]
+        assert any(row["result"] == "patch" and int(row["added"]) == 1 and
+                   int(row.get("unit_added", 0)) == 1 for row in shared), shared
         for kind, minimum in (("mesh", 2), ("material", 3), ("group", 4), ("image", 5), ("action", 3)):
             for path, count in (("first", minimum), ("shared", 1)):
                 key = f"arrival_{path}_{kind}"

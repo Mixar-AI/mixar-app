@@ -82,7 +82,8 @@ enum {
 struct ID {
   int type_code = ID_ME;
   uint session_uid = 0;
-  bool lib = false, override_library = false, asset_data = false;
+  bool lib = false, asset_data = false;
+  struct Override { ID *reference, *hierarchy_root; } *override_library = nullptr;
   unsigned recalc = 0, recalc_after_undo_push = 0, recalc_up_to_undo_push = 0;
   int flag = 0, tag = 0;
   char name[64] = "MEtest";
@@ -168,7 +169,9 @@ struct Collection {
 constexpr int ID_TAG_UNDO_OLD_ID_REREAD_IN_PLACE = 512;
 constexpr int COLLECTION_HAS_OBJECT_CACHE = 16, COLLECTION_HAS_OBJECT_CACHE_INSTANCED = 64;
 constexpr int LIB_ID_CREATE_NO_DEG_TAG = 256;
+constexpr int ID_RECALC_GEOMETRY = 4;
 struct Main {
+  Vector<Object> objects;
   Vector<Collection> collections;
   One<Scene> scenes;
   Vector<ID *> libraries;
@@ -180,7 +183,7 @@ namespace bke {
 void node_tree_update_all_new(Main &) {}
 }  // namespace bke
 Vector<ID *> ids, dense_ids;
-Span<ID *> BKE_undo_tabs_batch_ids(Span<ID *> &dense)
+Span<ID *> BKE_undo_tabs_batch_ids(Span<ID *> &dense, Scene *&)
 {
   dense = dense_ids;
   return ids;
@@ -252,10 +255,7 @@ struct BlendFileReadParams {
 };
 struct BlendFileReadReport {};
 struct UndoProfile {
-  static bool enabled()
-  {
-    return false;
-  }
+  static bool enabled() { return false; }
   void mark(const char *) {}
 };
 FileData *blo_filedata_from_memfile(MemFile *, BlendFileReadParams *, BlendFileReadReport *)
@@ -340,6 +340,7 @@ void BKE_main_namemap_remove_id(Main &, ID &)
 {
   ++removed_names;
 }
+void *newlibadr(FileData *, ID *, bool, void *key) { return key; }
 int ui_maps, link_maps;
 void oldnewmap_lib_insert(FileData *, const void *key, ID *id, int code)
 {
@@ -410,6 +411,7 @@ void read_libblock_undo_restore_at_old_address(FileData *fd, Main *in, ID *id, I
   BLI_addtail(&in->list, old);
   BLI_addtail(&fd->old_bmain->list, id);
 }
+#include "undo_swap_stubs.hh"
 void lib_link_all(FileData *, Main *) {}
 void BLO_readfile_id_runtime_data_free_all(Main &) {}
 void blo_cache_storage_init(FileData *, Main *) {}
@@ -434,10 +436,8 @@ void BKE_scene_set_background(Main *, Scene *) {}
 void BKE_undo_tabs_restore_users(Main *, bool batch) { assert(batch); }
 #include "intern/readfile_undo_batch.hh"
 }  // namespace blender
-
 using namespace blender;
-int main()
-{
+int main() {
   constexpr int n = 60000;
   Main main;
   main.collections.resize(243);

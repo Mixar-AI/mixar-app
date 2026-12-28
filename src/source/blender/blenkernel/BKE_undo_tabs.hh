@@ -10,14 +10,10 @@
  * Mixar: per-tab undo (design M1).
  *
  * A scene tab is a Blender Scene with its own chat session; worker lanes are
- * throwaway scenes tagged ``agentlane:*`` that belong to a tab. Every undo
- * step is tagged with the tab whose scene the window showed when the step
- * was pushed, and every memfile step carries an *owner map*: each ID's
- * ``session_uid`` -> the tab that reaches it. A datablock reachable from two
- * tabs is SHARED; one reachable from no tab is GLOBAL (absent from the map).
- *
- * M1 only records and exposes this (Undo History filtered per tab, a JSON
- * view for the harness); the restore is unchanged until M2.
+ * throwaway scenes tagged ``agentlane:*`` that belong to a tab. Memfile
+ * steps carry an owner map keyed by ID session UID. Each tab claims the
+ * IDs its scene reaches. Local roots outside the scenes also belong to
+ * the tabs they point into. Multiple tab claims make an ID shared.
  */
 
 #include <cstdint>
@@ -32,6 +28,7 @@ struct bContext;
 struct ID;
 struct Main;
 struct Scene;
+struct ViewLayer;
 struct UndoWalkIDs;
 struct UndoUserFold;
 struct UndoStack;
@@ -63,7 +60,7 @@ constexpr int UNDO_TAB_MIN_STEPS = 8;
 bool BKE_undo_tabs_enabled();
 bool BKE_undo_tabs_reference_reader();
 enum class UndoRereadTags { Components, Directional, IdenticalMesh };
-UndoRereadTags BKE_undo_tabs_reread_tags(const ID &id);
+UndoRereadTags BKE_undo_tabs_reread_tags(ID &id);
 /** Mandatory component tags even when an unrelated push consumed the edit tags. */
 unsigned int BKE_undo_tabs_restore_flags(const ID &id);
 void BKE_undo_tabs_tag_key_owner(Main *main, ID &id);
@@ -149,9 +146,9 @@ uint32_t BKE_undo_tabs_push_tab(bContext *C);
  * its owner map. ``C`` may lack a window (internal pushes): the tab is then
  * inherited from ``inherit_from`` when given. */
 void BKE_undo_step_tab_annotate(UndoStep *us, bContext *C, Main *bmain, const UndoStep *inherit_from);
-/** The owner map of the live document a step's reach is compared with (a step that
- * changes which tabs reach a datablock belongs to the tab that gained or lost it).
- * Refreshed after every walk; forgotten when the stack is cleared. */
+/** Live baseline for attributing collection links, unlinks and independent
+ * orphan claims. Gaining a parent through a shared child alone leaves the
+ * push with its author. Refresh after every walk and forget on stack clear. */
 void BKE_undo_tabs_live_owners_note(Main *bmain, UndoUserFold *users = nullptr);
 void BKE_undo_tabs_live_owners_forget();
 /** Free what #BKE_undo_step_tab_annotate attached. */
@@ -188,7 +185,11 @@ enum class UndoPartialDecision : int8_t {
  * chunks compared step by step, each change credited to the tab that pushed it:
  * a world HDRI copied into a new tab, a paint library node group, a material
  * another tab edits). Restore edits by this tab alone. Refuse conflicting or
- * unattributed changes and unsafe deletions, named in ``r_reason``. What two other tabs
+ * unattributed changes and unsafe deletions, named in ``r_reason``. A single
+ * author can remove members of restored shared collections and dependencies
+ * reached through those removals. Retained IDs may reference them only
+ * through disposable layer bases of the direct members.
+ * A retained active base always prevents removal. What two other tabs
  * share, a library-linked datablock, or a type memfile undo never writes (a
  * Brush) refuses nothing. Returns false without arming on a refusal. */
 bool BKE_undo_tabs_partial_begin(Main *bmain,
@@ -229,6 +230,8 @@ void BKE_undo_tabs_step_caches_forget(const UndoStep *step);
 /** The stack was cleared. Drop pending attribution for the old document. */
 void BKE_undo_tabs_walk_restored_forget();
 bool BKE_undo_tabs_partial_active();
+/** Committed reader population, including additions and removals. */
+bool BKE_undo_tabs_read_uid(uint32_t uid);
 /** Final linked Main only. Include rescued references and UI users. */
 void BKE_undo_tabs_restore_users(Main *bmain, bool batch = false);
 /** Only plain local owners with every outgoing reference in the new Main. */
@@ -236,14 +239,20 @@ bool BKE_undo_tabs_links_present(ID *id, const Set<ID *> &present);
 uint32_t BKE_undo_tabs_partial_tab();
 /** Attribute actual reads and deletions, never queries made by editor or name checks. */
 void BKE_undo_tabs_partial_record(const ID &id);
-Span<ID *> BKE_undo_tabs_batch_ids(Span<ID *> &dense);
+Span<ID *> BKE_undo_tabs_batch_ids(Span<ID *> &dense, Scene *&active);
+ViewLayer *BKE_undo_tabs_batch_layer();
 bool BKE_undo_tabs_batch_absent(uint32_t uid);
 void BKE_undo_tabs_batch_cancel();
+void BKE_undo_tabs_batch_release_views(Span<ID *> originals);
 void BKE_undo_tabs_batch_restored(ID &id);
 void BKE_undo_tabs_record_data_address(uint32_t uid, uint64_t key, uint64_t address);
 /** Only ID lists mixing restored and foreign names can need collision checks. */
 void BKE_undo_tabs_partial_note_kept(short type);
 bool BKE_undo_tabs_partial_has_kept(short type);
+/** Drop only validated derived users before rescue. Finish layer sync after lib-link. */
+bool BKE_undo_tabs_disposable_base(const void *slot);
+void BKE_undo_tabs_detach_removed_bases(Main &main, bool live_batch = false);
+void BKE_undo_tabs_sync_shared_layers(Main &main);
 struct UndoTreeRecalc {
   ID *live = nullptr;
   unsigned int recalc = 0, up_to = 0;
@@ -255,6 +264,8 @@ bool BKE_undo_tabs_partial_try_reuse(ID &id, const ID &stored, bool &metadata_on
                                      UndoTreeRecalc *tree = nullptr,
                                      const char *reader_refusal = nullptr,
                                      const char **batch_selection = nullptr);
+/** Filter historical visibility tags only after the complete live reuse proof. */
+int BKE_undo_tabs_retained_recalc(const ID &id, int flags);
 /** Mark the current decode as complete before allowing a subsequent reuse. */
 void BKE_undo_tabs_partial_decoded(UndoStep *step, bool success);
 struct Object;
@@ -264,9 +275,9 @@ bool BKE_undo_tabs_mode_preserved(const ID &id);
 bool BKE_undo_tabs_mode_dependency(const ID &id);
 bool BKE_undo_tabs_partial_source_valid();
 /** Validate before modifying any transform. False leaves the reader path intact. */
-void BKE_undo_tabs_verify_live(Main *bmain, const UndoStep *target);
+void BKE_undo_tabs_verify_live(Main *bmain, const UndoStep *target, bContext *C);
 bool BKE_undo_tabs_try_translation(Main *bmain, UndoStep *target, bool is_undo,
-                                   bool *r_stable_rows);
+                                   bool *r_stable_rows, bool *r_cursor_only);
 /** The reader's per-ID question. ``has_live`` = a datablock with that
  * session_uid exists in the old Main. */
 UndoPartialDecision BKE_undo_tabs_partial_decide(uint32_t session_uid, bool has_live);

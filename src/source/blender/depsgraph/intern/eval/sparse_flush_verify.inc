@@ -92,11 +92,16 @@ void find_inert_bases(Depsgraph *graph, std::unordered_set<IDNode *> &inert)
     }
     IDNode *id = it->second;
     const Base &base = *originals.at(id);
-    if (!id->has_base || !deg_eval_copy_is_expanded(id->id_cow) || old.flag != base.flag ||
-        old.flag_from_collection != base.flag_from_collection ||
-        old.flag_legacy != base.flag_legacy || old.local_view_bits != base.local_view_bits ||
-        old.local_collections_bits != base.local_collections_bits ||
-        old.object->flag != base.object->flag || old.object->mode == OB_MODE_PARTICLE_EDIT)
+    const bool fresh_scene = graph->time_source->layer.reader_filtered;
+    if (!id->has_base || !deg_eval_copy_is_expanded(id->id_cow) ||
+        (!fresh_scene && (old.flag != base.flag ||
+                          old.flag_from_collection != base.flag_from_collection ||
+                          old.flag_legacy != base.flag_legacy ||
+                          old.local_view_bits != base.local_view_bits ||
+                          old.local_collections_bits != base.local_collections_bits)) ||
+        old.object->flag != base.object->flag ||
+        old.object->visibility_flag != base.object->visibility_flag ||
+        old.object->mode == OB_MODE_PARTICLE_EDIT)
     {
       continue;
     }
@@ -132,6 +137,10 @@ bool verify_flush(Depsgraph *graph)
     const bool actual = op->flag & DEPSOP_FLAG_NEEDS_UPDATE;
     const bool expected = it != work.stock.end();
     if (actual == expected && (!actual || !((op->flag ^ it->second) & DEPSOP_FLAG_FLUSH))) {
+      continue;
+    }
+    if (expected && !actual && inert.contains(op->owner->owner) && reader_shading_only(graph, *op)) {
+      work.inert.insert(op);
       continue;
     }
     if (expected && inert.contains(op->owner->owner) &&

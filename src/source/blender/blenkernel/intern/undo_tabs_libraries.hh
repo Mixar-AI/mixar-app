@@ -61,28 +61,16 @@ static bool empty_library(const MemFileChunk *c)
          !lib.id.asset_data;
 }
 
-/* write_libraries follows all local IDs and precedes DNA1. Locate just
- * that suffix in the fresh probe, including the never-undo placeholders. */
-static const MemFileChunk *library_suffix(const MemFile &file, int64_t count)
+/* A split/join can reorder placeholders. The reader retains these IDs by
+ * UID within their library, independent of placeholder position. Require
+ * the same library order and packed runs (which can share storage). */
+static const MemFileChunk *next_library_run(const MemFileChunk *run)
 {
-  const MemFileChunk *first = nullptr;
-  uint32_t uid = 0;
-  for (const MemFileChunk *c = file.chunks.last(); c;
-       c = static_cast<const MemFileChunk *>(c->prev))
-  {
-    if (c->id_session_uid != uid) {
-      if (!count) {
-        return first;
-      }
-      uid = c->id_session_uid;
-      if (!uid) {
-        return nullptr;
-      }
-      --count;
-    }
-    first = c;
-  }
-  return nullptr;
+  const uint32_t uid = run->id_session_uid;
+  do {
+    run = Cursor::next(run);
+  } while (run && run->id_session_uid == uid);
+  return run;
 }
 
 /* The regular reader keeps the live body, even for a brush edited since
@@ -145,22 +133,57 @@ static const char *check_libraries(Main &main,
       return "linked identity";
     }
   }
-  auto *live = library_suffix(probe, expected.size());
+  const MemFileChunk *first = nullptr;
+  if (const char *why = library_target(main, probe, first)) {
+    return why;
+  }
+  Map<uint32_t, const MemFileChunk *> runs;
+  const Library *group = nullptr;
+  const MemFileChunk *ordered = first;
+  while (first && first->id_session_uid) {
+    const uint32_t uid = first->id_session_uid;
+    ID *id = expected.lookup_default(uid, nullptr);
+    if (!id || !first->buf || !runs.add(uid, first)) {
+      return "unexpected or duplicate live library UID";
+    }
+    if (id->id_type() == ID_LI) {
+      group = reinterpret_cast<Library *>(id);
+    }
+    else if (!group || id->lib != group) {
+      return "live library group";
+    }
+    first = next_library_run(first);
+  }
+  if (!first || runs.size() != expected.size()) {
+    return "incomplete live libraries";
+  }
   const Library *owner = nullptr, *parent = nullptr;
   while (target && target->id_session_uid) {
     const uint32_t uid = target->id_session_uid;
     ID *id = expected.lookup_default(uid, nullptr);
-    if (!id || !live || live->id_session_uid != uid || !live->buf || !target->buf ||
-        !same_tail({live, target}))
-    {
-      return "library runs";
+    const auto *live = runs.lookup_default(uid, nullptr);
+    if (!id || !live || !target->buf) {
+      return "missing or duplicate saved library UID";
+    }
+    if (id->id_type() == ID_LI || ID_IS_PACKED(id)) {
+      while (ordered && ordered->id_session_uid && ordered != live) {
+        const ID *prior = expected.lookup_default(ordered->id_session_uid, nullptr);
+        if (prior) {
+          return "library or archive order";
+        }
+        ordered = next_library_run(ordered);
+      }
+      if (ordered != live) {
+        return "library order";
+      }
+      ordered = next_library_run(ordered);
     }
     expected.remove(uid);
     reuse.library_ids.append(id);
     if (id->id_type() == ID_LI) {
       owner = reinterpret_cast<Library *>(id);
       const bool archive = owner->flag & LIBRARY_FLAG_IS_ARCHIVE;
-      if (!same_except_tags(*live, *target, *id, sizeof(Library)) ||
+      if (!same_library_body(*id, {live, target}, sizeof(Library)) ||
           (owner->packedfile && !library_pin(*owner->packedfile, *reuse.to)) ||
           (archive && (!parent || owner->archive_parent_library != parent || owner->packedfile)))
       {
@@ -180,12 +203,30 @@ static const char *check_libraries(Main &main,
         return "linked ownership";
       }
       if (owner->flag & LIBRARY_FLAG_IS_ARCHIVE) {
-        /* Archive members are full ID runs. A matching deep_hash alone
-         * does not establish unchanged data or unchanged dependencies. */
+        /* A foreign node tree follows the split reader's Keep decision.
+         * Its body is never installed, even if its private layout changed.
+         * Still require the identical outer ID and archive binding. */
         const auto *type = BKE_idtype_get_info_from_idcode(id->id_type());
         if (!ID_IS_PACKED(id) || (id->flag & ID_FLAG_FAKEUSER) || id->library_weak_reference ||
-            !type || !same_except_tags(*live, *target, *id, type->struct_size))
+            !type)
         {
+          return "packed linked data";
+        }
+        if (id->id_type() == ID_NT && reuse.aligned && !reuse.brush &&
+            BKE_undo_tabs_partial_decide(uid, true) == UndoPartialDecision::Keep)
+        {
+          const auto *a = id_start(*live, *id, type->struct_size);
+          const auto *b = id_start(*target, *id, type->struct_size);
+          if (!a || !b || a - live->buf != b - target->buf ||
+              memcmp(a, b, recalc_begin) ||
+              memcmp(a + recalc_end, b + recalc_end, sizeof(ID) - recalc_end))
+          {
+            return "packed tree identity";
+          }
+          target = next_library_run(target);
+          continue;
+        }
+        if (!same_library_body(*id, {live, target}, type->struct_size, reuse.to)) {
           return "packed linked data";
         }
         if (BKE_undo_owner_map_lookup(reuse.live_map, uid) == g_partial.tab &&
@@ -203,18 +244,14 @@ static const char *check_libraries(Main &main,
           reuse.walk.packed.append({id, tags.target_recalc, tags.target_tags});
         }
       }
-      else if (ID_IS_PACKED(id) || !same_placeholder(*live, *target, *id)) {
+      else if (ID_IS_PACKED(id) || !same_tail({live, target}) ||
+               !same_placeholder(*live, *target, *id)) {
         return "link placeholder";
       }
     }
-    do {
-      live = Cursor::next(live);
-    } while (live && live->id_session_uid == uid);
-    do {
-      target = Cursor::next(target);
-    } while (target && target->id_session_uid == uid);
+    target = next_library_run(target);
   }
-  return expected.is_empty() && live && !live->id_session_uid && target ? nullptr : "library set";
+  return expected.is_empty() && target ? nullptr : "library set";
 }
 
 /* A linked brush is excluded from undo. The ordinary reader retains

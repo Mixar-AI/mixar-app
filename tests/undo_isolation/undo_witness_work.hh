@@ -105,3 +105,47 @@
   bindings = {};
   assert(large.expired());
 }
+/* A layered original changed allocation on the previous read. A selection
+ * delta belongs to the swap, but an actual channel or private edit must not. */
+{
+  Object prior{ID(65)}, current{ID(65)};
+  auto history_bytes = block(ID_OB, prior);
+  auto destination_bytes = history_bytes;
+  destination_bytes[h + offsetof(Object, flag)] ^= OB_SELECT;
+  auto captured = block(ID_OB, current), encoded = captured;
+  Chunk history{nullptr, 65, history_bytes.data(), history_bytes.size()};
+  Chunk destination{nullptr, 65, destination_bytes.data(), destination_bytes.size()};
+  Chunk post{nullptr, 65, captured.data(), captured.size()};
+  Chunk fresh{nullptr, 65, encoded.data(), encoded.size()};
+  MemFile previous{{&history}}, next{{&destination}}, probe{{&fresh}};
+  bindings.scene = 7;
+  auto file = std::make_shared<MemFile>();
+  file->chunks.head = &post;
+  bindings.merge(file, 1);
+  auto compare = [&]() {
+    reuse = {};
+    reuse.adjacent = true;
+    reuse.dictionary = &previous;
+    reuse.from = &probe;
+    reuse.to = &next;
+    reuse.source_map = reuse.live_map = &map;
+    reuse.walk.entries.push_back({65, &current.id});
+    reuse.membership = std::make_unique<UndoTabReuse::Membership>();
+    assert(reuse.membership->a.build(&fresh) && reuse.membership->b.build(&destination));
+    reuse.changed.add(65, {&fresh, &destination});
+    compare_restored(reuse);
+    return reuse.paired_layers.contains(65);
+  };
+  assert(compare() && reuse.witnessed.is_empty() && reuse.history_identical.is_empty());
+  encoded[h + offsetof(Object, loc)] ^= 1;
+  assert(!compare());
+  encoded[h + offsetof(Object, loc)] ^= 1;
+  Chunk private_edit{nullptr, 65, "x", 1};
+  fresh.next = &private_edit;
+  assert(!compare());
+  fresh.next = nullptr;
+  destination.buf = history.buf;
+  assert(!compare() && reuse.witnessed.contains(65) && reuse.history_identical.contains(65));
+  bindings = {};
+  reuse = {};
+}

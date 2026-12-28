@@ -473,3 +473,26 @@ def run(api, path, out, seed):
         (out / 'review.json').write_text(json.dumps(results, indent=2))
     if any("error" in row for row in results.values()):
         raise RuntimeError(f"Undo differential failed. See {out / 'review.json'}")
+
+
+def presses(api, path, out):
+    import runpy
+    suite = runpy.run_path(str(api.Path(__file__).with_name("undo_press_cases.py")))
+    results = {}
+    for shape in ("linked", "linked_single", "packed", "shared", "local"):
+        fixture = suite["fixture"](api, path, shape)
+        for reference in ("1", "0"):
+            with environment(MIXAR_UNDO_REFERENCE=reference, MIXAR_UNDO_SERIAL=reference):
+                suite["reopen"](api, fixture)
+                rows, work = suite["walk"](api, shape, reference == "0")
+            if reference == "1":
+                expected = rows
+            else:
+                results[shape] = work
+                (out / "presses.json").write_text(api.json.dumps(results, indent=2))
+                assert len(rows) == len(expected)
+                for i, (left, right) in enumerate(zip(expected, rows)):
+                    for key in left.keys() | right.keys():
+                        assert left[key] == right[key], (shape, i, key, left[key], right[key])
+                suite["check_work"](work)
+    print("UNDO_PRESSES_OK", flush=True)

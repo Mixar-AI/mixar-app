@@ -21,7 +21,7 @@ def test_native_work(tmp_path, source):
     if not compiler:
         pytest.skip("C++ compiler unavailable")
     binary = tmp_path / "undo_work"
-    subprocess.run([compiler, "-std=c++20", "-Wall", "-Werror", "-I", str(BKE), "-I", str(ROOT / "blenloader"),
+    subprocess.run([compiler, "-std=c++20", "-Wall", "-Wsign-compare", "-Werror", "-I", str(BKE), "-I", str(ROOT / "blenloader"),
                     str(Path(__file__).with_name(source)), "-o", str(binary)], check=True)
     if source == "undo_load_work.cc":
         import os

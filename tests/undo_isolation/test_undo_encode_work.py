@@ -32,6 +32,7 @@ def test_ordered_worker_publication(tmp_path):
     plain = subprocess.run([str(binary)], env=dict(os.environ, MIXAR_UNDO_SERIAL="0",
                            MIXAR_UNDO_VERIFY="0", MIXAR_UNDO_PROFILE="1"),
                            stderr=subprocess.PIPE, text=True, check=True)
+    assert "fragment_hits=9" in plain.stderr
     assert plain.stderr.count("fixture_live_encode_60k") == 5
     assert plain.stderr.count("fixture_internal_pre_60k") == 1
     assert plain.stderr.count("off_main=60000") == 5

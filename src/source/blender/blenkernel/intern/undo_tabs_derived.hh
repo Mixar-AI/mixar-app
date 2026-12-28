@@ -91,6 +91,8 @@ static bool reader_cache(const std::string &type, const std::string &member)
       {"bNode", {"*typeinfo", "*runtime"}},
       {"bNodeTreeInterface", {"*runtime"}},
       {"IDPropertyData", {"*children_map"}},
+      {"AssetMetaData", {"*local_type_info"}},
+      {"bNodeSocketValueMenu", {"*enum_items", "runtime_flag"}},
       {"bNodeTree", {"*typeinfo", "*runtime"}},
       {"bNodeSocket", {"*typeinfo", "*runtime"}},
       {"PreviewImage", {"*runtime"}},

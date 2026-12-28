@@ -3,23 +3,43 @@
 #pragma once
 
 /* Included inside blender::undo_tabs. */
-/* mesh_blend_read_data clears AUTO_EVALUATED. The active graph writes
+/* The mesh and curve readers clear AUTO_EVALUATED. The active graph writes
  * it back to the original after the post-read capture. Only skip that
  * one bit, with AUTO enabled on both sides. Bounds and manual mode still
  * compare byte for byte, as do all blocks following the mesh. */
 static bool same_reader_output(const MemFileChunk &post,
                                const MemFileChunk &live,
-                               const ID &id,
-                               size_t size)
+                               ID &id,
+                               size_t size,
+                               bool indexed)
 {
-  if (id.id_type() != ID_ME) {
-    return same_except_tags(post, live, id, size);
+  if (id.id_type() == ID_OB) {
+    /* Constraints write constinv back after the reader witness is taken.
+     * Require all user channels and all private DATA to remain identical. */
+    if (same_except_tags(post, live, id, size))
+      return true;
+    if (!indexed)
+      return false;
+    Translation delta;
+    Object &ob = *reinterpret_cast<Object *>(&id);
+    return prove_translation(post, live, ob, delta) && !delta.transform && !delta.selection &&
+           !delta.visibility && !delta.rays && !delta.rename;
+  }
+  if (id.id_type() != ID_ME && id.id_type() != ID_CU_LEGACY) {
+    return indexed && (id.id_type() == ID_NT || id.id_type() == ID_KE) &&
+           same_except_tags(post, live, id, size);
   }
   const char *x = id_start(post, id, size), *y = id_start(live, id, size);
   if (!x || !y || post.size != live.size || x - post.buf != y - live.buf) {
     return false;
   }
-  constexpr size_t flag = offsetof(Mesh, texspace_flag);
+  static_assert(int(CU_TEXSPACE_FLAG_AUTO) == int(ME_TEXSPACE_FLAG_AUTO) &&
+                int(CU_TEXSPACE_FLAG_AUTO_EVALUATED) == int(ME_TEXSPACE_FLAG_AUTO_EVALUATED));
+  const size_t flag = id.id_type() == ID_ME ? offsetof(Mesh, texspace_flag) :
+                                              offsetof(Curve, texspace_flag);
+  if (size <= flag) {
+    return false;
+  }
   const size_t h = size_t(x - post.buf);
   const int delta = x[flag] ^ y[flag];
   return (!delta || (delta == ME_TEXSPACE_FLAG_AUTO_EVALUATED &&
@@ -36,14 +56,32 @@ static bool same_reader_output(const MemFileChunk &post,
  * need not equal its live address, but each pair must agree internally. */
 static void compare_restored(UndoTabReuse &reuse, Main *main = nullptr)
 {
-  if (bindings.after.is_empty() || reuse.changed.is_empty() || reuse.dictionary->pages ||
+  const bool history = reuse.membership && reuse.adjacent;
+  if ((!history && bindings.after.is_empty()) || reuse.changed.is_empty() || reuse.dictionary->pages ||
       reuse.from->pages || reuse.to->pages)
   {
     return;
   }
+  UndoProfile source;
   Cursor previous;
-  if (!previous.build(reuse.dictionary->chunks.first(), reuse.walk.entries.size() * 2)) {
+  const auto *first = reuse.dictionary->chunks.first();
+  reuse.history_index_hit = reuse.adjacent &&
+                            bindings.history.take(reuse.source_serial, first, previous);
+  if (!reuse.history_index_hit && !previous.build(first, reuse.walk.entries.size() * 2)) {
     return;
+  }
+  source.mark("witness_source_index");
+  /* A fresh encode can differ from the source step purely because
+   * evaluation has run. Stock tests the two immutable memfiles. */
+  if (history) {
+    for (const auto entry : reuse.changed.items()) {
+      if (previous.equal_run(reuse.membership->b, entry.key)) {
+        reuse.history_identical.add(entry.key);
+      }
+    }
+    if (bindings.after.is_empty()) {
+      return;
+    }
   }
   /* The aligned delta can omit foreign links. Require the complete
    * previous suffix against the same fresh encode, including packed pins
@@ -97,7 +135,9 @@ static void compare_restored(UndoTabReuse &reuse, Main *main = nullptr)
       continue;
     }
     const auto *post = entry->post;
-    if (id->id_type() != ID_OB && id->id_type() != ID_ME) {
+    if (id->id_type() != ID_OB && id->id_type() != ID_ME &&
+        !(history && (id->id_type() == ID_NT || id->id_type() == ID_KE ||
+                      id->id_type() == ID_CU_LEGACY))) {
       continue;
     }
     /* A carried pin may predate a channel-only restore. Even if both
@@ -115,6 +155,25 @@ static void compare_restored(UndoTabReuse &reuse, Main *main = nullptr)
           channels_equal = false;
           break;
         }
+      }
+    }
+    /* An original can acquire new private modifier addresses on restore
+     * and lose its selection on the next duplicate. No cross-file pointer
+     * substitution is needed for a reader swap. Prove each pair in its own
+     * address space, and require identical live and destination channels. */
+    if (history && stable && channels_equal && id->id_type() == ID_OB) {
+      Object &ob = *reinterpret_cast<Object *>(id);
+      Translation prior, current;
+      auto layer = [&](const MemFileChunk *a, const MemFileChunk *b,
+                       Translation &delta, uint64_t key) {
+        return prove_translation(*a, *b, ob, delta, nullptr, short(-1), true, key) &&
+               !delta.transform && !delta.rename && !delta.visibility && !delta.rays &&
+               same_tail({a, b});
+      };
+      if (layer(saved, pair->target, prior, Cursor::address(saved)) &&
+          layer(post, pair->source, current, 0) && (prior.selection || current.selection))
+      {
+        reuse.paired_layers.add(uid);
       }
     }
     /* A move after a reader swap has two different modifier list heads.
@@ -135,11 +194,16 @@ static void compare_restored(UndoTabReuse &reuse, Main *main = nullptr)
         continue;
       }
     }
-    const size_t size = id->id_type() == ID_OB ? sizeof(Object) : sizeof(Mesh);
+    const auto *info = BKE_idtype_get_info_from_idcode(id->id_type());
+    if (!info) {
+      continue;
+    }
+    const size_t size = id->id_type() == ID_ME ? sizeof(Mesh) : size_t(info->struct_size);
     if (channels_equal &&
         same_except_tags(*saved, *pair->target, *id, size, Cursor::address(saved)) &&
         same_tail({saved, pair->target}) &&
-        same_reader_output(*post, *pair->source, *id, size) && same_tail({post, pair->source}))
+        same_reader_output(*post, *pair->source, *id, size, bool(reuse.membership)) &&
+        same_tail({post, pair->source}))
     {
       /* A collision requires an independent proof of each outgoing slot. */
       if (stable) {

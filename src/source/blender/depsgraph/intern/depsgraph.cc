@@ -277,6 +277,11 @@ void Depsgraph::clear_all_nodes()
 
 ID *Depsgraph::get_cow_id(const ID *id_orig) const
 {
+  /* MIXAR graph patch begin. Only probe callbacks borrow the live Scene.
+   * The probe owns and destroys its own Scene shell, even on refusal. */
+  if (UNLIKELY(patch_scene_binding && id_orig == &scene->id))
+    return patch_scene_binding;
+  /* MIXAR graph patch end */
   IDNode *id_node = find_id_node(id_orig);
   if (id_node == nullptr) {
     /* This function is used from places where we expect ID to be either

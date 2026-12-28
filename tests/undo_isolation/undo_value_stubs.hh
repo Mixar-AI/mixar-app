@@ -16,10 +16,13 @@ enum {
   SOCK_FLOAT,
   SOCK_RGBA
 };
+constexpr int PRV_RENDERING = 4;
+struct PreviewImage { short changed_timestamp[2]{}, flag[2]{}; void *rect = nullptr; };
 struct Material {
   ID id{44, 0, false, ID_MA};
   float r = 0, g = 0, b = 0, a = 0, roughness = 0, metallic = 0;
   int mode = 0;
+  PreviewImage *preview = nullptr;
 };
 struct ImplicitSharingInfo {
   mutable int users = 1;
@@ -50,6 +53,7 @@ struct Mesh {
   void tag_positions_changed() { dirty++; }
   int totcol = 0;
   Material **mat = nullptr;
+  struct Key *key = nullptr;
 };
 constexpr int BKE_MESH_BATCH_DIRTY_ALL = 0;
 void BKE_mesh_batch_cache_dirty_tag(Mesh *mesh, int) { ++mesh->dirty; }
@@ -65,6 +69,7 @@ struct Light {
   /* The compatibility value is overwritten on the writer copy. */
   ID id{45, 0, false, ID_LA};
   float r = 0, g = 0, b = 0, energy_deprecated = 0, energy = 0;
+  PreviewImage *preview = nullptr;
 };
 struct Camera {
   ID id{46, 0, false, ID_CA};
@@ -73,7 +78,12 @@ struct Camera {
 struct World {
   ID id{47, 0, false, ID_WO};
   float horr = 0, horg = 0, horb = 0;
+  PreviewImage *preview = nullptr;
 };
+PreviewImage *BKE_previewimg_id_get(ID *id)
+{
+  return id->type == ID_LA ? reinterpret_cast<Light *>(id)->preview : nullptr;
+}
 struct CurveProfilePoint { int x; };
 struct CurveProfile {
   int path_len;
@@ -128,6 +138,8 @@ struct bNodeTree {
   ID id{900};
   Items<bNode> nodes;
   ID *owner_id = nullptr;
+  int nested_node_refs_num = 0;
+  void *nested_node_refs = nullptr;
   bNodeTreeInterface tree_interface{};
 };
 static bNodeTree *test_tree = nullptr;

@@ -2,6 +2,7 @@
  *
  * SPDX-License-Identifier: GPL-2.0-or-later */
 
+#include "BKE_anim_data.hh"
 #include "BKE_layer.hh"
 #include "BKE_object_types.hh"
 #include "DNA_anim_types.h"
@@ -13,6 +14,7 @@
 #include "intern/depsgraph_registry.hh"
 #include "sparse_binding.hh"
 #include <unordered_map>
+#include <unordered_set>
 
 namespace blender::deg::sparse {
 
@@ -25,8 +27,7 @@ bool can_bind(Depsgraph *graph)
   return graph->is_active && graph->mode == DAG_EVAL_VIEWPORT &&
          !graph->is_render_pipeline_depsgraph && !graph->scene->set && graph->scene_cow &&
          graph->view_layer && graph->view_layer->runtime &&
-         BKE_view_layer_is_synced(*graph->view_layer) &&
-         get_all_registered_graphs(graph->bmain).size() == 1;
+         BKE_view_layer_is_synced(*graph->view_layer);
 }
 
 uint64_t generation(ViewLayer *layer)
@@ -72,6 +73,9 @@ bool local_base_branch(OperationNode *entry)
 bool index_edges(Depsgraph *graph, Layer &layer)
 {
   IDNode *scene = graph->find_id_node(&graph->scene->id);
+  if (!scene) {
+    return false;
+  }
   ComponentNode *component = scene->find_component(NodeType::LAYER_COLLECTIONS);
   layer.source = component ? component->find_operation(OperationCode::VIEW_LAYER_EVAL) : nullptr;
   if (!layer.source) {
@@ -164,27 +168,81 @@ bool unchanged_layer(Depsgraph *graph, const Layer &layer)
  * callbacks and may change the active object without an ordinary object pick. */
 bool prepare_delta(Depsgraph *graph, Layer &layer)
 {
-  constexpr uint allowed = ID_RECALC_SELECT | ID_RECALC_BASE_FLAGS | ID_RECALC_SYNC_TO_EVAL |
-                           ID_RECALC_PARAMETERS;
-  if (!layer.tags || (layer.tags & ~allowed) || graph->scene->adt ||
-      (graph->scene_cow->id.recalc & ~allowed))
+  const uint allowed = ID_RECALC_SELECT | ID_RECALC_BASE_FLAGS | ID_RECALC_SYNC_TO_EVAL |
+                       ID_RECALC_PARAMETERS |
+                       (layer.complete_restore ? uint(ID_RECALC_TAG_FOR_UNDO | ID_RECALC_EDITORS) : 0u);
+  if (!layer.tags || (layer.tags & ~allowed) || (graph->scene_cow->id.recalc & ~allowed) ||
+      (graph->scene->adt && (!layer.complete_restore ||
+                             BKE_animdata_id_is_animated(&graph->scene->id))))
   {
     return false;
   }
-  for (OperationNode *entry : graph->entry_tags) {
-    ID *owner = entry->owner->owner->id_orig;
-    if (owner == &graph->scene->id) {
-      continue;
-    }
-    /* A mixed flush may filter the layer fan-out only when every other
-     * entry still gets its ordinary base branch. Check bindings before
-     * following original bases, which can be replaced by a resync. */
-    if (!layer.transform_restore || layer.unknown || !unchanged_layer(graph, layer) ||
-        std::none_of(layer.changes.begin(), layer.changes.end(), [&](Base *base) {
-          return reinterpret_cast<ID *>(base->object) == owner;
-        }))
-    {
+  if (layer.complete_restore) {
+    if (layer.unknown || !unchanged_layer(graph, layer)) {
       return false;
+    }
+    /* Selection and transform tags share a flush with directional tags.
+     * Keep every independent entry. Only objects with bases can need an
+     * additional edge from this layer. Never follow a stale back-pointer. */
+    std::unordered_set<Base *> covered(layer.changes.begin(), layer.changes.end());
+    auto include = [&](IDNode *node) {
+      Base *base = node->mixar_base;
+      if (!node->mixar_edge || !base || !base->base_orig ||
+          reinterpret_cast<ID *>(base->object) != node->id_cow ||
+          reinterpret_cast<ID *>(base->base_orig->object) != node->id_orig)
+      {
+        return false;
+      }
+      if (covered.insert(base->base_orig).second) {
+        layer.changes.push_back(base->base_orig);
+      }
+      return true;
+    };
+    for (OperationNode *entry : graph->entry_tags) {
+      IDNode *node = entry->owner->owner;
+      if (node->id_orig != &graph->scene->id && node->id_type == ID_OB && node->has_base &&
+          !include(node))
+      {
+        return false;
+      }
+    }
+    /* Another layer's active graph can have written different flags to
+     * the same originals. Keep those callbacks even on an unchanged Base. */
+    if (get_all_registered_graphs(graph->bmain).size() != 1 ||
+        !graph->scene->view_layers.is_single())
+    {
+      for (const Binding &row : layer.objects) {
+        IDNode *node = row.node;
+        Base *old = node->mixar_base;
+        if (!old || !old->base_orig || !deg_eval_copy_is_expanded(node->id_cow)) {
+          return false;
+        }
+        Base &base = *old->base_orig;
+        if ((!same_inputs(*old, base) || old->object->flag != base.object->flag ||
+             base.object->base_flag != base.flag || old->object->base_flag != base.flag ||
+             base.object->base_local_view_bits != base.local_view_bits ||
+             old->object->base_local_view_bits != base.local_view_bits ||
+             old->object->runtime->local_collections_bits != base.local_collections_bits) &&
+            !include(node))
+        {
+          return false;
+        }
+      }
+    }
+  }
+  else {
+    for (OperationNode *entry : graph->entry_tags) {
+      ID *owner = entry->owner->owner->id_orig;
+      if (owner == &graph->scene->id) {
+        continue;
+      }
+      if (!layer.transform_restore || layer.unknown || !unchanged_layer(graph, layer) ||
+          std::none_of(layer.changes.begin(), layer.changes.end(), [&](Base *base) {
+            return reinterpret_cast<ID *>(base->object) == owner;
+          }))
+      {
+        return false;
+      }
     }
   }
   if (layer.unknown || !unchanged_layer(graph, layer)) {
@@ -227,17 +285,37 @@ bool prepare_delta(Depsgraph *graph, Layer &layer)
   return true;
 }
 
+#include "sparse_reader_bases.inc"
+
 /* On a patch the old evaluated scene still owns its bases. Read only those of
  * retained, live nodes. Their original back-pointers may already be dangling.
  * Fresh nodes have no prior binding. Compare every input used by BKE_base_eval_flags
  * and keep fresh, changed, or side-effecting bases on the ordinary evaluation path. */
 bool prepare_patch(Depsgraph *graph, Layer &layer)
 {
-  if (!layer.patch || graph->has_animated_visibility || layer.original != graph->view_layer ||
-      layer.runtime != graph->view_layer->runtime || !evaluated_bindings_valid(graph, layer) ||
-      !(layer.tags & ID_RECALC_HIERARCHY) || !index_edges(graph, layer))
+  /* A restore mixed with an unscoped Scene tag still needs the ordinary
+   * copy. Filter its local callbacks only after comparing every base. */
+  const bool compare = (layer.complete_restore && unchanged_layer(graph, layer) &&
+                        (!graph->scene->adt || !BKE_animdata_id_is_animated(&graph->scene->id)));
+  if (graph->has_animated_visibility || !deg_eval_copy_is_expanded(&graph->scene_cow->id) ||
+      (!compare && (!layer.patch || layer.original != graph->view_layer ||
+                    layer.runtime != graph->view_layer->runtime ||
+                    !evaluated_bindings_valid(graph, layer) ||
+                    !(layer.tags & ID_RECALC_HIERARCHY))) ||
+      !index_edges(graph, layer))
   {
     return false;
+  }
+  /* A complete in-place restore keeps every original base address. */
+  Base *prior = nullptr;
+  if (compare) {
+    ViewLayer *evaluated = graph->scene_cow->view_layers.first();
+    if (!evaluated || !evaluated->runtime || !BKE_view_layer_is_synced(*evaluated) ||
+        !STREQ(evaluated->name, graph->view_layer->name))
+    {
+      return false;
+    }
+    prior = evaluated->object_bases.first();
   }
   layer.edges = layer.always;
   Cursor cursor{&layer};
@@ -249,6 +327,14 @@ bool prepare_patch(Depsgraph *graph, Layer &layer)
       return false;
     }
     Base *old = node->mixar_base;
+    if (compare) {
+      if (!prior || prior->base_orig != &base) {
+        return false;
+      }
+      /* A new evaluated object must run its base callbacks. */
+      old = reinterpret_cast<ID *>(prior->object) == node->id_cow ? prior : nullptr;
+      prior = prior->next;
+    }
     if (!old || !same_inputs(*old, base) || node->id_cow != reinterpret_cast<ID *>(old->object) ||
         !node->is_enabled_on_eval || !deg_eval_copy_is_expanded(node->id_cow) ||
         node->id_cow->recalc || old->object->base_flag != base.flag ||
@@ -262,7 +348,7 @@ bool prepare_patch(Depsgraph *graph, Layer &layer)
       layer.edges.push_back(node->mixar_edge);
     }
   }
-  return true;
+  return !prior;
 }
 
 }  // namespace
@@ -271,19 +357,41 @@ void prepare_layer(Depsgraph *graph)
 {
   auto &layer = graph->time_source->layer;
   auto &work = graph->time_source->work;
+  layer.deferred_shading.clear();
   layer.input_tags = layer.tags;
   layer.targets.clear();
   layer.inplace = layer.filtered = false;
-  if (!work.full && layer.tags && (layer.bound || layer.patch) && can_bind(graph)) {
+  const bool single = layer.tags && get_all_registered_graphs(graph->bmain).size() == 1;
+  if (!work.full && layer.reader && can_bind(graph)) {
+    layer.filtered = prepare_reader_bases(graph, layer);
+  }
+  else if (!work.full && layer.tags && (layer.bound || layer.patch) && can_bind(graph) &&
+           (single || layer.complete_restore))
+  {
     layer.inplace = prepare_delta(graph, layer);
     layer.filtered = layer.inplace || prepare_patch(graph, layer);
+  }
+  if (!layer.filtered) {
+    layer.deferred_shading.clear();
   }
   if (layer.filtered && !layer.objects.empty()) {
     /* The stock fan-out sets the type bit even for an active-only change with no
      * object recalc bits. Keep it for update consumers. */
     DEG_graph_id_type_tag(reinterpret_cast<::blender::Depsgraph *>(graph), ID_OB);
   }
-  layer.patch = false;
+  if ((layer.tags || layer.reader) && enabled("MIXAR_DEG_EVAL_TRACE")) {
+    fprintf(stderr,
+            "MIXAR_DEG_EVAL layer=%s restore=%d bound=%d unknown=%d entries=%lld "
+            "targets=%zu always=%zu inputs=%u recalc=%u single=%d reader=%d clean=%zu\n",
+            layer.inplace ? "delta" : layer.filtered ? "patch" : "full",
+            int(layer.complete_restore), int(layer.bound), int(layer.unknown),
+            static_cast<long long>(graph->entry_tags.size()), layer.targets.size(),
+            layer.always.size(), layer.tags,
+            graph->scene_cow ? uint(graph->scene_cow->id.recalc) : 0u, int(single),
+            int(layer.reader), layer.deferred_shading.size());
+  }
+  layer.reader_filtered = layer.reader && layer.filtered;
+  layer.reader = layer.patch = false;
   if (!layer.inplace) {
     layer.reset_tags();
   }

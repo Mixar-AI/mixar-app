@@ -22,6 +22,7 @@ struct ValuePlan {
     std::vector<bNodeSocket *> sockets;
   };
   std::vector<Write> writes;
+  size_t preview_writes = 0;
   std::vector<PositionPatch> positions;
   std::vector<Tree> trees;
   Set<ID *> owners;
@@ -121,6 +122,22 @@ struct ValuePlan {
         default:
           return false;
       }
+    }
+    /* Undo serializes both preview generations. Restore them exactly,
+     * leaving pixels, dimensions and render restart flags to the reader. */
+    if (block.sdna == dna::sdna_struct_id_get<PreviewImage>()) {
+      PreviewImage *preview = BKE_previewimg_id_get(&owner);
+      const size_t before = writes.size();
+      if (!preview || ((preview->flag[0] | preview->flag[1]) & PRV_RENDERING) ||
+          !fields(block, *preview, a, b,
+                  {MIXAR_UNDO_VALUE(PreviewImage, changed_timestamp)}, owner.session_uid))
+      {
+        return false;
+      }
+      /* Generation counters are not shader inputs. Restore the saved
+       * values without adding synthetic shading or geometry tags. */
+      preview_writes += writes.size() - before;
+      return true;
     }
     if (owner.id_type() == ID_OB) {
       Object &ob = *id_cast<Object *>(&owner);
@@ -249,7 +266,8 @@ struct ValuePlan {
           continue;
         }
         for (bNodeSocket &sock : node.inputs) {
-          if (!sock.default_value || uint64_t(sock.default_value) != block.old) {
+          if (!sock.default_value ||
+              !bindings.matches(owner.session_uid, block.old, uint64_t(sock.default_value))) {
             continue;
           }
           embedded.sockets.push_back(&sock);
@@ -260,14 +278,16 @@ struct ValuePlan {
                           *static_cast<bNodeSocketValueFloat *>(sock.default_value),
                           a,
                           b,
-                          {MIXAR_UNDO_VALUE(bNodeSocketValueFloat, value)});
+                          {MIXAR_UNDO_VALUE(bNodeSocketValueFloat, value)},
+                          owner.session_uid);
           }
           if (sock.type == SOCK_RGBA && !strcmp(sock.identifier, "Base Color")) {
             return fields(block,
                           *static_cast<bNodeSocketValueRGBA *>(sock.default_value),
                           a,
                           b,
-                          {MIXAR_UNDO_VALUE(bNodeSocketValueRGBA, value)});
+                          {MIXAR_UNDO_VALUE(bNodeSocketValueRGBA, value)},
+                          owner.session_uid);
           }
           return false;
         }
@@ -336,7 +356,8 @@ struct ValuePlan {
   bool stage(ID &owner,
              const UndoTabReuse::Runs &runs,
              int64_t header,
-             const UndoTabReuse *reuse = nullptr)
+             const UndoTabReuse *reuse = nullptr,
+             bool capture_tree = false)
   {
     if (owner.override_library || ID_IS_LINKED(&owner)) {
       return false;
@@ -348,7 +369,7 @@ struct ValuePlan {
     }
     Tree embedded;
     bNodeTree *tree = bke::node_tree_from_id(&owner);
-    const size_t initial = writes.size();
+    const size_t initial = writes.size() - preview_writes;
     WrittenBlock x{}, y{}, previous{};
     const size_t prior_positions = positions.size();
     bool tree_dirty = false;
@@ -406,10 +427,12 @@ struct ValuePlan {
         return false;
       }
     }
-    if (tree_dirty || !embedded.sockets.empty()) {
+    if (tree_dirty || !embedded.sockets.empty() || (capture_tree && embedded.tree)) {
       trees.push_back(std::move(embedded));
     }
-    if (tree_dirty || writes.size() != initial || positions.size() != prior_positions) {
+    if (tree_dirty || writes.size() - preview_writes != initial ||
+        positions.size() != prior_positions)
+    {
       owners.add(&owner);
     }
     return true;

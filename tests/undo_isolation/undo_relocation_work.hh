@@ -5,8 +5,7 @@
 {
   /* Embedded owners have no run for the tree. Descend anyway and reject
    * a missing external dependency, including on an address collision. */
-  for (int type : {int(ID_GR), int(ID_MA), int(ID_WO), int(ID_LA), int(ID_IM)}) {
-    Image owner;
+  auto check_owner = [&](auto owner, int type) {
     owner.id.type = type;
     owner.id.session_uid = 555555;
     auto raw = encode_id(owner);
@@ -28,6 +27,10 @@
     assert(BKE_undo_tabs_partial_try_reuse(owner.id, owner.id, metadata) && metadata);
     copy[32 + offsetof(ID, flag)] ^= 1;
     assert(!BKE_undo_tabs_partial_try_reuse(owner.id, owner.id, metadata));
+  };
+  check_owner(Collection{}, ID_GR);
+  for (int type : {int(ID_MA), int(ID_WO), int(ID_LA), int(ID_IM)}) {
+    check_owner(Image{}, type);
   }
 
   /* Exercise node.cc's two loopbacks and both external node edges. The
@@ -152,6 +155,48 @@
     assert(BKE_undo_tabs_partial_try_reuse(ob.id, ob.id, metadata, nullptr, nullptr, &selection));
     assert(metadata && selection == b.buf + 32 && !ob.base_flag);
     r.changed.remove(ob.id.session_uid);
+  }
+  {
+    Mesh mesh;
+    Key key;
+    mesh.key = &key;
+    key.from = &mesh.id;
+    auto me = encode_id(mesh), ke = encode_id(key), prior_me = me, prior_ke = ke;
+    const uint64_t m = 0x12300, k = 0x45600;
+    memcpy(prior_me.data() + 8, &m, 8);
+    memcpy(prior_me.data() + 32 + offsetof(Mesh, key), &k, 8);
+    memcpy(prior_ke.data() + 8, &k, 8);
+    memcpy(prior_ke.data() + 32 + offsetof(Key, from), &m, 8);
+    Chunk p{nullptr, key.id.session_uid, ke.data(), ke.size()};
+    Chunk q{nullptr, key.id.session_uid, prior_ke.data(), prior_ke.size()};
+    Chunk a{&p, mesh.id.session_uid, me.data(), me.size()};
+    Chunk b{&q, mesh.id.session_uid, prior_me.data(), prior_me.size()};
+    r.membership = std::make_unique<UndoTabReuse::Membership>();
+    assert(r.membership->a.build(&a) && r.membership->b.build(&b));
+    bool meta;
+    auto keep = [&]() { return BKE_undo_tabs_partial_try_reuse(mesh.id, mesh.id, meta) && meta; };
+    assert(!keep());
+    r.witnessed.add(mesh.id.session_uid);
+    assert(keep());
+    for (char *slot : {prior_me.data() + 32 + offsetof(Mesh, key),
+                       prior_ke.data() + 32 + offsetof(Key, from), prior_ke.data() + 8}) {
+      *slot ^= 1;
+      assert(!keep());
+      *slot ^= 1;
+    }
+    key.from = nullptr;
+    assert(!keep());
+    key.from = &mesh.id;
+    r.witnessed = {};
+    r.leaf_only.add(mesh.id.session_uid);
+    auto third = prior_ke;
+    Chunk t{nullptr, key.id.session_uid, third.data(), third.size()};
+    Chunk v{&t, mesh.id.session_uid, prior_me.data(), prior_me.size()};
+    r.membership->previous = std::make_unique<undo_tabs::Cursor>();
+    assert(r.membership->previous->build(&v) && keep());
+    third[32 + offsetof(Key, from)] ^= 1;
+    assert(!keep());
+    r.leaf_only = {};
   }
   /* A witness proves bytes only. Keep the owner through a relocated
    * material array, but still reject a replaced material. */

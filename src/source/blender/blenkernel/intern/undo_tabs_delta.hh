@@ -180,4 +180,31 @@ template<typename Chunk> struct RunIndex {
   }
 };
 
+/* The last committed destination becomes the next source in either direction.
+ * Borrow only immutable, materialized history runs. Step retirement or a push
+ * drops the whole index before any chain can be spliced or re-encoded. */
+template<class Chunk> struct HistoryRuns {
+  RunIndex<Chunk> index;
+  const Chunk *head = nullptr;
+  uint64_t serial = 0;
+
+  void remember(uint64_t step, const Chunk *first, RunIndex<Chunk> &&runs)
+  {
+    *this = {};
+    if (step && first && runs.dense.size() + size_t(runs.runs.size()) <= 65536) {
+      index = std::move(runs);
+      head = first;
+      serial = step;
+    }
+  }
+  bool take(uint64_t step, const Chunk *first, RunIndex<Chunk> &out)
+  {
+    const bool hit = step && step == serial && head == first;
+    if (hit)
+      out = std::move(index);
+    *this = {};
+    return hit;
+  }
+};
+
 }  // namespace blender::undo_tabs

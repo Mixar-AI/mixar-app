@@ -67,19 +67,29 @@ def _stable_value(value):
     return None
 
 
-def _modifier_properties(mod):
-    props = {}
+def _modifier_fields(mod, schemas):
+    """Reuse only the type's writable names within this capture. Values vary by owner."""
     try:
-        rna_props = getattr(getattr(mod, "bl_rna", None), "properties", None)
+        rna = getattr(mod, "bl_rna", None)
+        kind = getattr(rna, "identifier", None)
+        if kind and kind in schemas:
+            return schemas[kind]
+        rna_props = getattr(rna, "properties", None)
         if rna_props:
             names = [p.identifier for p in rna_props if not getattr(p, "is_readonly", False)]
         else:
             names = [n for n in vars(mod) if not n.startswith("_")]
+        fields = sorted(set(names) - {"name", "type", "rna_type", "id_data"})
+        if kind and rna_props:
+            schemas[kind] = fields
+        return fields
     except Exception:
-        names = []
-    for name in sorted(set(names)):
-        if name in {"name", "type", "rna_type", "id_data"}:
-            continue
+        return ()
+
+
+def _modifier_properties(mod, schemas):
+    props = {}
+    for name in _modifier_fields(mod, schemas):
         try:
             stable = _stable_value(getattr(mod, name))
         except Exception:
@@ -91,22 +101,22 @@ def _modifier_properties(mod):
     return props
 
 
-def _modifier_sig(mod):
+def _modifier_sig(mod, schemas):
     try:
         return {
             "name": getattr(mod, "name", ""),
             "type": getattr(mod, "type", ""),
-            "properties": _modifier_properties(mod),
+            "properties": _modifier_properties(mod, schemas),
         }
     except Exception:
         return None
 
 
-def _modifier_sigs(o):
+def _modifier_sigs(o, schemas):
     out = []
     try:
         for mod in getattr(o, "modifiers", []) or []:
-            sig = _modifier_sig(mod)
+            sig = _modifier_sig(mod, schemas)
             if sig is not None:
                 out.append(sig)
     except Exception:
@@ -114,7 +124,7 @@ def _modifier_sigs(o):
     return out
 
 
-def _obj_sig(o):
+def _obj_sig(o, schemas=None):
     try:
         loc = tuple(round(float(v), 5) for v in o.location)
         rot = tuple(round(float(v), 5) for v in o.rotation_euler)
@@ -122,7 +132,7 @@ def _obj_sig(o):
         mats = len(getattr(o, "material_slots", []) or [])
         return {"type": o.type, "loc": loc, "rot": rot, "scale": scl,
                 "materials": mats, "mesh": _mesh_counts(o),
-                "modifiers": _modifier_sigs(o)}
+                "modifiers": _modifier_sigs(o, {} if schemas is None else schemas)}
     except Exception:
         return None
 
@@ -138,9 +148,10 @@ def _mat_node_count(m):
 def snapshot_scene(scene) -> dict:
     objs = {}
     mats = {}
+    schemas = {}
     try:
         for o in getattr(scene, "objects", []) or []:
-            objs[o.name] = _obj_sig(o)
+            objs[o.name] = _obj_sig(o, schemas)
             for slot in getattr(o, "material_slots", []) or []:
                 m = getattr(slot, "material", None)
                 if m is not None and getattr(m, "name", None):

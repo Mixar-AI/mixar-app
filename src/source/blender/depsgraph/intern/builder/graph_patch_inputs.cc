@@ -6,19 +6,22 @@
 
 #include "ANIM_action.hh"
 #include "BKE_collection.hh"
+#include "DNA_object_force_types.h"
 #include "graph_patch_scan.hh"
+#include "graph_patch_traversal.hh"
 namespace blender::deg::patch {
 bool Scan::simple(Object &ob)
 {
   if (!ELEM(ob.type, OB_MESH, OB_EMPTY, OB_CURVES_LEGACY) ||
       !ob.greasepencil_modifiers.is_empty() || !ob.shader_fx.is_empty() ||
-      !ob.particlesystem.is_empty() || ob.pd || ob.soft || ob.rigidbody_object ||
+      !ob.particlesystem.is_empty() || (ob.pd && ob.pd->forcefield != PFIELD_NULL) ||
+      ob.soft || ob.rigidbody_object ||
       ob.rigidbody_constraint || ob.pose || ob.track ||
       (ob.light_linking &&
        (ob.light_linking->receiver_collection || ob.light_linking->blocker_collection)) ||
       (ob.instance_collection && ob.type != OB_EMPTY) ||
       (ob.transflag & (OB_DUPLIVERTS | OB_DUPLIFACES | OB_DUPLIPARTS)) ||
-      ob.partype != PAROBJECT || !plain(ob.id))
+      (ob.parent && ob.partype != PAROBJECT) || !plain(ob.id))
     return false;
   if (ob.type == OB_EMPTY)
     return !ob.data && !ob.totcol &&
@@ -38,11 +41,16 @@ bool Scan::simple(Object &ob)
     Mesh &me = *id_cast<Mesh *>(ob.data);
     if (animation(me.adt) ||
         (me.key &&
-         (animation(me.key->adt) || !plain(me.key->id) || has_links(me.key->id.properties) ||
+         (!plain(me.key->id) || has_links(me.key->id.properties) ||
           has_links(me.key->id.system_properties))) ||
         me.texcomesh || !plain(me.id) ||
         !valid(me.mat, me.totcol))
       return false;
+    if (me.key && animation(me.key->adt)) {
+      std::string channels;
+      if (!local_key(*me.key, s, channels))
+        return false;
+    }
   }
   return (!ob.adt && ob.modifiers.is_empty() && ob.constraints.is_empty()) || local_stack(ob, s);
 }
@@ -55,7 +63,7 @@ void Scan::material(Material &ma)
     error = "budget";
     return;
   }
-  if (animation(ma.adt) || !plain(ma.id) || !shader_supported(ma.nodetree)) {
+  if (pinned(ma.id) || animation(ma.adt) || !plain(ma.id) || !shader_supported(ma.nodetree)) {
     if (error)
       return;
     if (!s.first_complex)
@@ -89,10 +97,18 @@ void Scan::action(bAction &act)
 
 void Scan::image(ID &id)
 {
-  if (!s.find(&id)) {
-    push(id, Kind::Image);
-    properties(id);
+  if (s.find(&id))
+    return;
+  /* A shared image can lose its last residual tree while still appearing
+   * in a direct tree. Keep the same certificate as for a pinned group. */
+  if (pinned(id)) {
+    residual_roots.append(&id);
+    DepsgraphNodeBuilder::build_id(&id);
+    drain();
+    return;
   }
+  push(id, Kind::Image);
+  properties(id);
 }
 
 /* build_object_data_geometry_datablock does not walk material slots until an object uses it. */
@@ -111,6 +127,20 @@ void Scan::mesh(Mesh &me, bool user)
       std::string &names = s.stacks.lookup_or_add_default(&key->id);
       for (const KeyBlock &block : key->block)
         names.append(block.name).push_back(0);
+      if (animation(key->adt)) {
+        std::string channels;
+        if (!local_key(*key, s, channels)) {
+          error = "key_action";
+          return;
+        }
+        const size_t size = channels.size();
+        names.append(channels);
+        names.append(reinterpret_cast<const char *>(&size), sizeof(size));
+        action(*key->adt->action);
+      }
+      else {
+        names.append(sizeof(size_t), '\0');
+      }
     }
   }
   if (user && s.rows[i].shape.kind == Kind::Mesh && !s.rows[i].shape.mesh_user) {
@@ -166,7 +196,9 @@ void Scan::target(ID &id)
     default:
       break;
   }
-  if (!error && ELEM(id.id_type(), ID_NT, ID_ME)) {
+  /* Property roots use the same dispatch as both stock builders. Keep
+   * non-flat owners and their recursive dependencies in the certificate. */
+  if (!error && ELEM(id.id_type(), ID_NT, ID_ME, ID_WO, ID_LA, ID_CA)) {
     if (!s.first_complex)
       s.first_complex = &id;
     residual_roots.append(&id);
@@ -211,26 +243,6 @@ bool acyclic_collections(Snapshot &s)
   return true;
 }
 
-class Relations final : public DepsgraphRelationBuilder {
- public:
-  Snapshot &snapshot;
-  Relations(Depsgraph &probe, DepsgraphBuilderCache &cache, Snapshot &s)
-      : DepsgraphRelationBuilder(probe.bmain, &probe, &cache), snapshot(s)
-  {
-  }
-  void build_idproperties(IDProperty *prop) override
-  {
-    if (prop && !snapshot.flat_properties.contains(prop))
-      DepsgraphRelationBuilder::build_idproperties(prop);
-  }
-  void build_object_instance_collection(Object *ob) override
-  {
-    if (!snapshot.instances.contains(&ob->id))
-      DepsgraphRelationBuilder::build_object_instance_collection(ob);
-  }
-  void build_view_layer_collections(ViewLayer *) override {}
-};
-
 }  // namespace
 
 const char *capture(Depsgraph &graph, Snapshot &s)
@@ -247,8 +259,11 @@ const char *capture(Depsgraph &graph, Snapshot &s)
   if (s.expired())
     return "budget";
   s.layer = &layer;
+  s.layer_name = layer.name;
   s.probe = std::make_unique<Depsgraph>(&main, &scene, &layer, graph.mode);
   Depsgraph &probe = *s.probe;
+  if (graph.patch_snapshot && graph.scene_cow)
+    probe.patch_scene_binding = &graph.scene_cow->id;
   DepsgraphBuilderCache cache;
   Scan nodes(probe, cache, s, graph.patch_snapshot.get());
   nodes.begin_build();
@@ -258,9 +273,6 @@ const char *capture(Depsgraph &graph, Snapshot &s)
   nodes.drain();
   if (nodes.error)
     return nodes.error;
-  if (probe.has_animated_visibility) {
-    return "animated_visibility";
-  }
   s.rows.first().shape.data = scene.world;
   s.rows.first().shape.parent = scene.camera;
   if (s.expired())
@@ -287,14 +299,16 @@ const char *capture(Depsgraph &graph, Snapshot &s)
     return reason;
   if (s.expired())
     return "budget";
-  /* The node pass already applied Blender's base predicate and completed
-   * indirect upgrades. The residual graph is usually much smaller than the
-   * layer. Replay its direct users in original base order. */
+  /* Only residual bases have flag operations in the probe. */
   for (IDNode *node : probe.id_nodes) {
     if (node->has_base) {
       Row *row = s.find(node->id_orig);
-      if (!row || row->base < 0 || s.bases[row->base] != node->id_orig)
+      if (!row || row->base < 0 || row->base >= s.bases.size() ||
+          s.bases[row->base] != node->id_orig) {
+        s.blame(node->id_orig);
+        s.mismatch = !row ? "untracked" : row->base < 0 ? "indirect" : "ordinal";
         return "residual_base";
+      }
       s.residual_bases.append(row->base);
     }
   }
@@ -304,6 +318,10 @@ const char *capture(Depsgraph &graph, Snapshot &s)
   probe.patch_probe = &s;
   relations.begin_build();
   relations.build_view_layer(&scene, &layer, DEG_ID_LINKED_DIRECTLY);
+  if (s.expired())
+    return "budget";
+  if (!relations.ordered_groups())
+    return "group_order";
   for (Object *ob : nodes.indirect) {
     if (s.expired())
       return "budget";

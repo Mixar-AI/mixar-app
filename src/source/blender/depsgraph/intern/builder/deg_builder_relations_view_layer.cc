@@ -105,10 +105,20 @@ void DepsgraphRelationBuilder::build_view_layer(Scene *scene,
   if (patch::Snapshot *probe = graph_->patch_probe; probe && scene == graph_->scene &&
                                                    view_layer == probe->layer)
   {
-    for (int index : probe->residual_bases) {
+    /* Capture already sorted the bases with flag operations. A flat base
+     * still contributes visits, but has no node to resolve in this graph. */
+    int residual = 0;
+    for (int index : probe->bases.index_range()) {
       if (probe->expired())
         return;
-      build_object_from_view_layer_base(id_cast<Object *>(probe->bases[index]));
+      Object *object = id_cast<Object *>(probe->bases[index]);
+      if (residual < probe->residual_bases.size() && probe->residual_bases[residual] == index) {
+        ++residual;
+        build_object_from_view_layer_base(object);
+      }
+      else {
+        build_object(object);
+      }
     }
   }
   else

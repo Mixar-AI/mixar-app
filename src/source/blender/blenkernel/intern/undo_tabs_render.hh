@@ -44,10 +44,12 @@ static std::string data_difference(const UndoTabReuse::Runs &runs, int64_t heade
       return "DATA header " + std::to_string(at);
     }
     /* The reader already reports a relocated owner. Show its first payload difference. */
-    if (((at || !reader) && x.old != y.old) || x.len != y.len || x.sdna != y.sdna ||
-        x.nr != y.nr || x.code != y.code)
-    {
-      return "block header " + std::to_string(at) + " SDNA " + std::to_string(x.sdna);
+    if (x.len != y.len || x.sdna != y.sdna || x.nr != y.nr || x.code != y.code) {
+      return "block layout at " + std::to_string(at) + " SDNA " + std::to_string(x.sdna) +
+             "/" + std::to_string(y.sdna);
+    }
+    if ((at || !reader) && x.old != y.old) {
+      return "unpaired allocation at " + std::to_string(at) + " SDNA " + std::to_string(x.sdna);
     }
     for (int64_t i = 0; i < x.len;) {
       char p[512], q[512];
@@ -72,6 +74,9 @@ static std::string data_difference(const UndoTabReuse::Runs &runs, int64_t heade
             if (channel) {
               continue;
             }
+          }
+          if (!x.sdna) {
+            return "DATA byte " + std::to_string(x.data_at + off);
           }
           return field_name(x.sdna, x.nr > 1 && x.len >= x.nr ? off % (x.len / x.nr) : off);
         }

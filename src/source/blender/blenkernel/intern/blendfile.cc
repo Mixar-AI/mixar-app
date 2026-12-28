@@ -922,10 +922,10 @@ void BKE_undo_tabs_finish_live_restore(bContext *C, Main *bmain, const bool batc
   bmain->recovered = (G.fileflags & G_FILE_RECOVER_READ) != 0;
   STRNCPY(G.filepath_last_blend, bmain->filepath);
   if (batch) {
-    /* The batch requires exactly one scene and one view layer. A value
-     * patch proves unchanged camera, layer membership and local-view bits. */
-    Scene *scene = bmain->scenes.first();
-    wm_data_consistency_ensure(CTX_wm_manager(C), scene, scene->view_layers.first());
+    /* Multi-layer batches preserve the verified active scene and layer. */
+    ViewLayer *layer = BKE_undo_tabs_batch_layer();
+    Scene *scene = layer ? CTX_data_scene(C) : bmain->scenes.first();
+    wm_data_consistency_ensure(CTX_wm_manager(C), scene, layer ? layer : scene->view_layers.first());
     IMB_colormanagement_check_file_config(bmain);
   }
   if (bScreen *screen = CTX_wm_screen(C)) {

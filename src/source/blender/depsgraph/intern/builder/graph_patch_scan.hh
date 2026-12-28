@@ -81,6 +81,16 @@ class Scan final : public DepsgraphNodeBuilder, public PropertyWalk {
   void action(bAction &act);
   void image(ID &id);
 
+  /* A still reachable input can lose its last indirect caller. Keep
+   * using the stock builder for that input so both certificates describe
+   * the same boundary. Never seed a dependency absent from today's walk. */
+  bool pinned(ID &id) const
+  {
+    const int i = previous ? previous->index.find(&id) : -1;
+    return i >= 0 && previous->rows[i].shape.kind == Kind::Opaque &&
+           previous->rows[i].shape.uid == id.session_uid;
+  }
+
   bool shader_supported(bNodeTree *tree, int depth = 0)
   {
     if (!tree || s.find(&tree->id) || checked.contains(tree)) {
@@ -133,6 +143,12 @@ class Scan final : public DepsgraphNodeBuilder, public PropertyWalk {
   {
     if (!tree || s.find(&tree->id))
       return;
+    if (pinned(tree->id)) {
+      residual_roots.append(&tree->id);
+      DepsgraphNodeBuilder::build_id(&tree->id);
+      drain();
+      return;
+    }
     const int index = push(tree->id, Kind::Shader);
     properties(tree->id);
     const int start = s.slots.size();
@@ -205,9 +221,9 @@ class Scan final : public DepsgraphNodeBuilder, public PropertyWalk {
      * execution time. Keep the same grammar across a mode switch. */
     if (row || depth > 128 ||
         (ob.parent &&
-         (!ELEM(ob.parent->type, OB_MESH, OB_EMPTY, OB_ARMATURE) ||
+         (!ELEM(ob.parent->type, OB_MESH, OB_EMPTY, OB_ARMATURE, OB_CAMERA, OB_LAMP) ||
           (ob.parent->transflag & (OB_DUPLIVERTS | OB_DUPLIFACES | OB_DUPLIPARTS)))) ||
-        !simple(ob))
+        (ob.type == OB_EMPTY && pinned(ob.id)) || !simple(ob))
     {
       if (s.expired()) {
         error = "budget";
@@ -238,8 +254,23 @@ class Scan final : public DepsgraphNodeBuilder, public PropertyWalk {
                         s.inputs.contains(&ob.id);
     if (inputs) {
       ID *group = s.inputs.lookup(&ob.id).group;
-      if (group && !s.find(group))
-        push(*group, Kind::GeometryTree);
+      if (group && !s.find(group)) {
+        if (s.inputs.lookup(&ob.id).stock_group || pinned(*group)) {
+          /* Match build_object_modifiers. Keep the group and everything
+           * only it reaches in the ordered stock certificate. The copy,
+           * its data and its action stay in the append/remove plan. */
+          const bool parent_visible = is_parent_collection_visible_;
+          is_parent_collection_visible_ = false;
+          residual_roots.append(group);
+          build_id(group);
+          is_parent_collection_visible_ = parent_visible;
+          drain();
+          if (error)
+            return -1;
+        }
+        else
+          push(*group, Kind::GeometryTree);
+      }
       const int count = s.inputs.lookup(&ob.id).before_data;
       const int mods = s.inputs.lookup(&ob.id).modifier_count;
       const bool saved = is_parent_collection_visible_;
@@ -405,17 +436,14 @@ class Scan final : public DepsgraphNodeBuilder, public PropertyWalk {
     if ((no_adt || !animation(ob->adt)) &&
         !cache_->animated_property_storage_map_.contains(&ob->id))
       return false;
-    const bool animated = DepsgraphNodeBuilder::is_object_visibility_animated(ob);
-    if (animated)
-      s.blame(&ob->id);
-    return animated;
+    return DepsgraphNodeBuilder::is_object_visibility_animated(ob);
   }
 
   bool is_modifier_visibility_animated(const Object *ob, const ModifierData *md) override
   {
     const bool animated = DepsgraphNodeBuilder::is_modifier_visibility_animated(ob, md);
     if (animated)
-      s.blame(&ob->id);
+      s.animated_stacks.add(const_cast<ID *>(&ob->id));
     return animated;
   }
 

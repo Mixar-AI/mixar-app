@@ -8,7 +8,7 @@
 /* Included by undo_tabs_partial.cc inside namespace blender. */
 namespace undo_tabs {
 #include "undo_tabs_derived.hh"
-#include "undo_tabs_libraries.hh"
+static bool library_pin(const PackedFile &file, const MemFile &target);
 
 /* write_file_handle flushes immediately after FileGlobal. REND contains
  * render queue hints, not undo data. BHead.old here is a stack address. */
@@ -30,26 +30,31 @@ static bool global_block(const MemFile &file, FileGlobal &value)
   return false;
 }
 
-static const char *check_globals(const MemFile &live, const MemFile &target)
+static const char *check_globals(const MemFile &live, const MemFile &target, bool &color_changed)
 {
   FileGlobal a{}, b{};
   if (!global_block(live, a) || !global_block(target, b)) {
     return "missing FileGlobal";
   }
-  if (!STREQ(a.colorspace_scene_linear_name, b.colorspace_scene_linear_name) ||
-      memcmp(a.colorspace_scene_linear_to_xyz,
-             b.colorspace_scene_linear_to_xyz,
-             sizeof(a.colorspace_scene_linear_to_xyz)))
+  /* The split reader applies working space and converts linked data in
+   * IMB_colormanagement_undo_read_post. Its per-ID proofs remain valid. */
+  color_changed = !STREQ(a.colorspace_scene_linear_name, b.colorspace_scene_linear_name) ||
+                  memcmp(a.colorspace_scene_linear_to_xyz,
+                         b.colorspace_scene_linear_to_xyz,
+                         sizeof(a.colorspace_scene_linear_to_xyz));
+  /* Undo restores G.fileflags and the path after setup. G.f is runtime-only.
+   * The active writer window can differ from the tab being walked. Its screen,
+   * Scene and private layer keys never select the per-tab restore population. */
+  const char *profile = std::getenv("MIXAR_UNDO_PROFILE");
+  if (profile && STREQ(profile, "1") &&
+      (a.globalf != b.globalf || a.fileflags != b.fileflags || a.curscreen != b.curscreen ||
+       a.curscene != b.curscene || a.cur_view_layer != b.cur_view_layer))
   {
-    return "working color space";
-  }
-  /* The reader retains the window manager, screen, path and runtime flags.
-   * Never bypass the reader if it might switch scenes or layers. */
-  if (a.globalf != b.globalf || a.fileflags != b.fileflags || a.curscene != b.curscene ||
-      (a.cur_view_layer != b.cur_view_layer &&
-       !bindings.scene_key(uint64_t(b.cur_view_layer), a.cur_view_layer)))
-  {
-    return "FileGlobal";
+    std::fprintf(stderr,
+                 "UNDO_PROFILE global_delta globalf=%x fileflags=%x screen=%d scene=%d layer=%d\n",
+                 unsigned(a.globalf ^ b.globalf), unsigned(a.fileflags ^ b.fileflags),
+                 int(a.curscreen != b.curscreen), int(a.curscene != b.curscene),
+                 int(a.cur_view_layer != b.cur_view_layer));
   }
   /* The native file ends with the constant DNA1 payload and ENDB. Unlike
    * the prefix these have stable addresses. Reject unknown trailing data. */
@@ -71,6 +76,8 @@ static const char *check_globals(const MemFile &live, const MemFile &target)
 
 #include "undo_tabs_relocation.hh"
 #include "undo_tabs_relocated_move.hh"
+#include "undo_tabs_owned.hh"
+#include "undo_tabs_libraries.hh"
 
 /* Compare complete runs even when the restored subset pinned an array
  * that a full run writes inline. Require paired allocation keys witnessed
@@ -259,6 +266,7 @@ static void undo_tabs_capture_live(Main *main)
     reuse.declined = "reference reader";
     return;
   }
+  UndoProfile phase;
   bool reader_only = false;
   const MemFileChunk *libraries = nullptr;
   if (const char *reason = undo_tabs::library_target(*main, *reuse.to, libraries)) {
@@ -285,6 +293,7 @@ static void undo_tabs_capture_live(Main *main)
       libraries = nullptr;
     }
   }
+  phase.mark("capture_libraries");
   MemFile &probe = g_partial.probe;
   if (!BLO_undo_capture_live(
           main, reuse.to, &probe, g_partial.headers, reuse.walk.writer_ids, reuse.walk.linked_ids))
@@ -292,7 +301,8 @@ static void undo_tabs_capture_live(Main *main)
     reuse.declined = "live encode failed";
     return;
   }
-  if (const char *reason = undo_tabs::check_globals(probe, *reuse.to)) {
+  phase.mark("capture_encode");
+  if (const char *reason = undo_tabs::check_globals(probe, *reuse.to, reuse.color_changed)) {
     reuse.declined = reason;
     return;
   }
@@ -300,6 +310,7 @@ static void undo_tabs_capture_live(Main *main)
                                          undo_tabs::check_libraries(*main, reuse, probe, libraries))
   {
     reuse.declined = reason;
+    reuse.library_mismatch = true;
     return;
   }
   reuse.libraries_verified = libraries != nullptr && !reuse.brush;
@@ -345,7 +356,7 @@ static void undo_tabs_capture_live(Main *main)
       reuse.start_batch_index();
       for (const auto [uid, id] : reuse.walk.entries) {
         reuse.index_live(uid, id);
-        if (BKE_undo_owner_map_lookup(reuse.live_map, uid) == g_partial.tab &&
+        if (reuse.restores(uid, g_partial.tab) &&
             index.a.matches(*id) && index.b.find(uid) &&
             !index.a.equal_run(index.b, uid))
         {
@@ -369,8 +380,11 @@ static void undo_tabs_capture_live(Main *main)
       reuse.declined = reuse.move_only;
       return;
     }
+    phase.mark("capture_indexes");
     undo_tabs::compare_restored(reuse, main);
+    phase.mark("capture_witnesses");
     Vector<uint32_t> equal;
+    undo_tabs::project_owners(reuse);
     for (const auto &pair : reuse.changed.values()) {
       int code;
       if (pair.source->size < 32 || reuse.witnessed.contains(pair.source->id_session_uid) ||
@@ -383,7 +397,23 @@ static void undo_tabs_capture_live(Main *main)
       if (const IDTypeInfo *type = BKE_idtype_get_info_from_idcode(short(code))) {
         uint64_t len;
         memcpy(&len, pair.source->buf + 16, 8);
-        undo_tabs::canonicalize_data(pair, len == size_t(type->struct_size) ? 32 : 24);
+        const int header = len == size_t(type->struct_size) ? 32 : 24;
+        /* The recalc words are directional. A tag-only delta needs
+         * neither an SDNA walk nor a projection of private allocations. */
+        if (reuse.membership && pair.source->size == pair.target->size &&
+            pair.source->size >= size_t(header) + sizeof(ID) &&
+            !memcmp(pair.source->buf, pair.target->buf, header + undo_tabs::recalc_begin))
+        {
+          const size_t end = header + undo_tabs::recalc_end;
+          if (!memcmp(pair.source->buf + end, pair.target->buf + end, pair.source->size - end) &&
+              undo_tabs::same_tail(pair))
+          {
+            continue;
+          }
+        }
+        if (!reuse.projected.contains(pair.source->id_session_uid)) {
+          undo_tabs::canonicalize_data(pair, header);
+        }
         /* Eliminate cache-only differences for both consumers. This is
          * exact, including recalc, ID flags and the entire private tail. */
         if (code != ID_SCE && pair.source->size == pair.target->size &&
@@ -397,5 +427,6 @@ static void undo_tabs_capture_live(Main *main)
     for (uint32_t uid : equal) {
       reuse.changed.remove(uid);
     }
+    phase.mark("capture_projection");
   }
 }

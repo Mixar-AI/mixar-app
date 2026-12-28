@@ -2,13 +2,14 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 """Post callbacks must distinguish a late refusal from a committed tab preload."""
 from types import SimpleNamespace
-from unittest.mock import Mock, call
+from unittest.mock import Mock
 
 import pytest
 
 from mixar.bootstrap import analytics_module
 from mixar.modules.common.agent_execution import bindings, document
 from mixar.modules.operation_history.core import capture_service as history
+from mixar.modules.operation_history.ui.operators.restore import before_edit
 from mixar.modules.space_mixie_chat.core import undo_guard as chat
 
 
@@ -77,11 +78,24 @@ def test_refusal_discards_snapshots_without_run_repair_or_notice(monkeypatch, ta
 
 
 @pytest.mark.parametrize("post", [history._on_undo, history._on_redo])
-def test_refusal_preserves_history_and_pending_edits(monkeypatch, tabs, post):
+@pytest.mark.parametrize("early", [False, True], ids=["quiet", "before-edit"])
+def test_refusal_preserves_history_and_pending_edits(monkeypatch, tabs, post, early):
     shown, other, wm = tabs
     prime, append = Mock(), Mock()
     monkeypatch.setattr(history, "get_scene_history_id", lambda scene: scene.name)
-    monkeypatch.setattr(history, "_live_tabs", lambda: {22: other})
+    timers = Mock()
+    registered = set()
+    timers.is_registered.side_effect = registered.__contains__
+    timers.register.side_effect = lambda fn, **kw: registered.add(fn)
+    monkeypatch.setattr(history.bpy, "app", SimpleNamespace(timers=timers), raising=False)
+    monkeypatch.setattr(history, "_restore_keys", set())
+    monkeypatch.setattr(history, "_restore_deadline", 0.0)
+    monkeypatch.setattr(history, "_restore_all", False)
+    monkeypatch.setattr(history, "_dirty_context_scene", False)
+    now = 1.0
+    monkeypatch.setattr(history, "time", SimpleNamespace(monotonic=lambda: now))
+    live = Mock(return_value={11: shown, 22: other})
+    monkeypatch.setattr(history, "_live_tabs", live)
     monkeypatch.setattr(history, "_prime_scene_baseline", prime)
     monkeypatch.setattr(history, "get_session_manager", Mock())
     monkeypatch.setattr(history, "should_capture", lambda *_: True)
@@ -95,11 +109,34 @@ def test_refusal_preserves_history_and_pending_edits(monkeypatch, tabs, post):
     assert history._dirty_scene_deadlines == {11: 1, 22: 2}
     prime.assert_not_called()
     append.assert_not_called()
+    assert not history.restore_pending() and not registered
+    live.assert_not_called()
     wm.mixar_last_undo_restored = True
     post(shown)
-    assert prime.call_args_list == [call(shown)]
     append.assert_called_once()
     assert history._dirty_scene_names == {22}
+    assert history._dirty_scene_deadlines == {22: 2}
+    assert registered == {history._restore_tick, history._watch_input}
+    now += history._RESTORE_QUIET_SECONDS / 2
+    post(shown)
+    assert append.call_count == 2
+    assert timers.register.call_count == 2
+    assert history._restore_keys == {11} and not history._restore_all
+    now += history._RESTORE_QUIET_SECONDS * 0.75
+    assert history._restore_tick() == pytest.approx(history._RESTORE_QUIET_SECONDS * 0.25)
+    live.assert_not_called()
+    prime.assert_not_called()
+    assert history._prev == {11: "a", 22: "b"}
+    if early:
+        before_edit(SimpleNamespace(type="G", value="PRESS"))
+        prime.assert_called_once_with(shown)
+    now += 1
+    assert history._restore_tick() is None
+    assert not history.restore_pending()
+    live.assert_called_once_with()
+    prime.assert_called_once_with(shown)
+    assert history._dirty_scene_names == {22}
+    assert history._dirty_scene_deadlines == {22: 2}
 
 
 def test_refusal_leaves_recent_output_available_for_real_undo(monkeypatch, tabs):

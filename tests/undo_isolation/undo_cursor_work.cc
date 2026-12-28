@@ -117,6 +117,17 @@ int main()
   kept.append(&source, &destination, &nodes[142]);
   kept.flush();
   assert(!source.first_ && !source.last() && nodes[142].prev == &nodes.back());
+  {
+    MemFileChunk tail{nullptr, "cd", 2, true, true, 3};
+    MemFileChunk head{&tail, "xab", 3, false, true, 3};
+    UndoRunReader reader{};
+    reader.chunk = &head;
+    reader.pos = 1;
+    assert(reader.contains_data(3, 4, "abcd"));
+    assert(!reader.contains_data(3, 4, "abce") && !reader.contains_data(3, 5));
+    tail.id_session_uid = 4;
+    assert(!reader.contains_data(3, 4) && reader.pos == 1 && reader.chunk == &head);
+  }
   struct Record {
     BHead head;
     Object ob;

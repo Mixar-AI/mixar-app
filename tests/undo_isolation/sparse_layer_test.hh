@@ -130,6 +130,65 @@ void layer_test()
     assert(layer.inplace == covered && !layer.transform_restore);
     assert(x.trace.size() == (covered ? 5 : 3 * objects + 2));
   }
+  /* A complete restore keeps extra dirty owners and repairs writeback
+   * differences left by another graph without flushing every base. */
+  for (int count : {1, 2}) {
+    graph_count = count;
+    if (count == 2) {
+      bases[23].object->base_flag ^= 1;
+    }
+    auto *base = &bases[11];
+    base->flag ^= 1;
+    blender::DEGBaseChanges scope(&scene.id, g.view_layer, {&base, 1}, activation);
+    scope.transform_restore = scope.complete_restore = true;
+    notify(activation);
+    x.tag(8 * 13);
+    update(layer.tags);
+    assert(layer.inplace && !layer.complete_restore);
+    assert(x.trace.size() == size_t(count == 1 ? 8 : 11));
+    assert(evaluated[11].flag == base->flag);
+    assert(bases[23].object->base_flag == bases[23].flag);
+  }
+  /* An independent scene tag requires a normal copy, including all
+   * non-base data. Only changed and independently dirty branches run. */
+  {
+    blender::DEGBaseChanges scope(&scene.id, g.view_layer, {}, activation);
+    scope.transform_restore = scope.complete_restore = true;
+    notify(activation);
+  }
+  for (int i = 0; i < objects; ++i) {
+    evaluated[i].next = i + 1 < objects ? &evaluated[i + 1] : nullptr;
+  }
+  scene.property = 71;
+  bases[22].flag ^= 1;
+  notify(ID_RECALC_SYNC_TO_EVAL);
+  assert(layer.complete_restore && layer.unknown);
+  x.tag(8 * 13);
+  update(layer.tags);
+  assert(!layer.inplace && layer.filtered && copy.property == 71 && x.trace.size() == 8);
+  assert(evaluated[22].flag == bases[22].flag);
+  /* A batch can rebuild all nodes while preserving the evaluated list.
+   * A stale correspondence must retain the full fan-out. */
+  for (bool valid : {true, false}) {
+    for (int i = 0; i < objects; ++i) {
+      evaluated[i].next = i + 1 < objects ? &evaluated[i + 1] : nullptr;
+      x.ids[i + 1].mixar_base = nullptr;
+    }
+    if (!valid) {
+      evaluated[7].base_orig = nullptr;
+    }
+    evaluated[5].object = nullptr;
+    bases[23].object->base_flag ^= 1;
+    layer.bound = false;
+    layer.source = nullptr;
+    layer.reader = true;
+    update(ID_RECALC_HIERARCHY | ID_RECALC_BASE_FLAGS);
+    assert(!layer.reader && !layer.inplace && layer.filtered == valid);
+    assert(x.trace.size() == size_t(valid ? 8 : 3 * objects + 2));
+    assert(bases[23].object->base_flag == bases[23].flag);
+  }
+#include "sparse_reader_test.hh"
+  graph_count = 1;
   rna::graph = &g;
   rna::PointerRNA ptr{&scene.id, g.view_layer};
   g.view_layer->basact = nullptr;

@@ -18,6 +18,7 @@
 #include "DNA_node_types.h"
 #include "DNA_object_force_types.h"
 #include "DNA_object_types.h"
+#include "NOD_dependencies.hh"
 
 namespace blender::deg::patch {
 namespace {
@@ -45,9 +46,9 @@ struct Inputs : StackRecord {
   }
 };
 
-/* A fresh geometry modifier has only group I/O. No scene, time, bake
- * or external data dependencies can originate inside these two nodes. */
-bool passthrough(NodesModifierData &md)
+/* A copied modifier joins a shared stock-built group at its output.
+ * Screen the modifier's own settings separately from the group graph. */
+bool local_geometry(NodesModifierData &md, Inputs &in)
 {
   bNodeTree *tree = md.node_group;
   if (md.bakes_num || has_links(md.settings_legacy.properties))
@@ -57,10 +58,6 @@ bool passthrough(NodesModifierData &md)
   if (tree->type != NTREE_GEOMETRY || animation(tree->adt) || tree->id.lib ||
       tree->id.override_library || !tree->id.session_uid || ID_MISSING(tree))
     return false;
-  for (const bNode *node : tree->all_nodes())
-    if (node->id ||
-        (!node->is_type("NodeGroupInput"_ustr) && !node->is_type("NodeGroupOutput"_ustr)))
-      return false;
   bool independent = true;
   BKE_library_foreach_ID_link(
       nullptr,
@@ -74,7 +71,13 @@ bool passthrough(NodesModifierData &md)
       },
       nullptr,
       IDWALK_READONLY);
-  return independent;
+  const auto deps = nodes::gather_eval_dependencies_recursive(*tree);
+  if (!group_boundary(deps, [](const ID &id) { return id.id_type() == ID_MA; }))
+    return false;
+  in.links.stock_group = !independent || !local_dependencies(deps);
+  in.value(in.links.stock_group);
+  in.value(deps.needs_own_transform);
+  return true;
 }
 
 /* Only accept modifier builders that consume their inputs and don't create
@@ -85,6 +88,7 @@ bool modifiers(Object &ob, Inputs &in)
     return true;
   if (ob.type != OB_MESH)
     return false;
+  bool geometry = false, check_empty_links = false;
   for (ModifierData &md : ob.modifiers) {
     if (has_links(md.system_properties))
       return false;
@@ -99,10 +103,28 @@ bool modifiers(Object &ob, Inputs &in)
       case eModifierType_Screw:
       case eModifierType_SimpleDeform:
         break;
+      case eModifierType_Displace: {
+        const auto &displace = reinterpret_cast<DisplaceModifierData &>(md);
+        if (displace.texture || displace.map_object)
+          return false;
+        /* Global-axis displacement depends on the owner's transform. */
+        in.value(displace.direction);
+        in.value(displace.space);
+        break;
+      }
+      case eModifierType_Wave: {
+        const auto &wave = reinterpret_cast<WaveModifierData &>(md);
+        /* The time source is always present. No texture, mapping or
+         * center dependency can cross this owner boundary. */
+        if (wave.texture || wave.map_object || wave.objectcenter)
+          return false;
+        break;
+      }
       case eModifierType_Nodes: {
         auto &nodes = reinterpret_cast<NodesModifierData &>(md);
-        if (BLI_listbase_count(&ob.modifiers) != 1 || !passthrough(nodes))
+        if (geometry || !local_geometry(nodes, in))
           return false;
+        geometry = true;
         if (nodes.node_group)
           in.links.group = &nodes.node_group->id;
         break;
@@ -148,7 +170,7 @@ bool modifiers(Object &ob, Inputs &in)
         /* Without these callbacks a modifier contributes just its named
          * stack operation. Simulation and particle stacks are screened by
          * Scan::simple and by the link walk below. */
-        if (!type || type->update_depsgraph || type->depends_on_time || type->foreach_ID_link ||
+        if (!type || type->update_depsgraph || type->depends_on_time ||
             ELEM(md.type,
                  eModifierType_Collision,
                  eModifierType_ParticleSystem,
@@ -158,6 +180,7 @@ bool modifiers(Object &ob, Inputs &in)
                  eModifierType_Softbody,
                  eModifierType_Nodes))
           return false;
+        check_empty_links |= type->foreach_ID_link != nullptr;
         break;
       }
     }
@@ -168,8 +191,9 @@ bool modifiers(Object &ob, Inputs &in)
         static_cast<Inputs *>(data)->link(*id);
       },
       &in);
-  /* Object-valued modifier sockets can request arbitrary geometry masks. */
-  return in.valid && (!in.links.group || in.links.targets.is_empty());
+  /* Object-valued modifier sockets can request arbitrary geometry masks.
+   * A generic link callback is harmless only if it found no actual ID. */
+  return in.valid && (!(geometry || check_empty_links) || in.links.targets.is_empty());
 }
 
 bool constraints(Object &ob, Inputs &in)
@@ -290,6 +314,7 @@ bool stack_inputs(Object &ob, Snapshot &s, std::string &out)
     for (FCurve &curve : ob.adt->drivers)
       s.bindings.append({&ob.id, &curve, i++});
   }
+  s.stock_group_users += in.links.stock_group;
   if (in.links.group || !in.links.targets.is_empty())
     s.inputs.add_new(&ob.id, std::move(in.links));
   for (auto [id, flags] : in.flags)

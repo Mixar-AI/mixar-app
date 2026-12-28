@@ -5,6 +5,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <unordered_map>
 #include <vector>
 
 namespace blender {
@@ -49,7 +50,12 @@ struct Layer {
   bool unknown = false;
   bool selection_only = true;
   bool transform_restore = false;
+  bool complete_restore = false;
   bool patch = false;
+  bool reader = false;
+  bool reader_filtered = false;
+  /* Clean reader candidates and the flush flags deferred at their hierarchy edge. */
+  std::unordered_map<IDNode *, int> deferred_shading;
   bool bound = false;
   bool remapped = false;
   bool reference = false;
@@ -63,6 +69,7 @@ struct Layer {
     source = nullptr;
     bound = remapped = false;
     unknown = true;
+    deferred_shading.clear();
     objects.clear();
     changes.clear();
     always.clear();
@@ -73,7 +80,7 @@ struct Layer {
   void reset_tags()
   {
     tags = 0;
-    transform_restore = false;
+    transform_restore = complete_restore = false;
     unknown = false;
     selection_only = true;
     changes.clear();

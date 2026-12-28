@@ -19,7 +19,7 @@ def test_object_chunk_needs_both_live_slot_arrays(tmp_path):
 #define USER_DEVELOPER_TOOL_TEST(a,b) false
 constexpr int ID_OB=11, BLO_CODE_DATA=19, OB_MODE_EDIT=1;
 struct ID {
-  int session_uid=7, properties=0, system_properties=0;
+  int session_uid=7, properties=0, system_properties=0, library_weak_reference=0;
   int recalc_up_to_undo_push=0, recalc_after_undo_push=0;
   int id_type() const {return ID_OB;}
 };
@@ -80,6 +80,7 @@ int main(){
   ob.id.recalc_up_to_undo_push=3;assert(!matches() && matches(false));
   ob.id.recalc_up_to_undo_push=0;
   ob.id.properties=1;assert(!matches());ob.id.properties=0;
+  ob.id.library_weak_reference=1;assert(!matches());ob.id.library_weak_reference=0;
   ref.next=&ref;assert(!matches());ref.next=nullptr;
   --ref.size;assert(!matches());++ref.size;
   undo_encode::Result r{&ref,false};

@@ -124,12 +124,15 @@ def burst():
         print("HEADLESS_BURST_MS", round(elapsed * 1000, 2), flush=True)
         print("HEADLESS_MEDIAN_MS", {k: round(median(v), 2) for k, v in times.items()}, flush=True)
         if verify:
+            from history_refresh import refresh
+            refresh("quiet")
             # Undo plus redo ends at the starting pose. Also force an intermediate
             # reader so a stale copy left over from the pushes cannot pass.
             walk(bpy.ops.ed.undo)
             graph = ctx.evaluated_depsgraph_get()
             last = bpy.data.objects[names[-1]].evaluated_get(graph)
             assert last.matrix_world == before_last and last.location.x == initial[last.name]
+            refresh("edit")
             walk(bpy.ops.ed.redo)
             graph = ctx.evaluated_depsgraph_get()
             last = bpy.data.objects[names[-1]].evaluated_get(graph)

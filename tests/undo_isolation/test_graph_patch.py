@@ -174,18 +174,21 @@ def test_arrival_matrix_requires_shared_mesh_and_first_use():
     records = arrivals["records"]()
     for kind in ("mesh", "opaque", "image", "group", "material", "action", "driver", "key"):
         assert {f"arrival_first_{kind}", f"arrival_shared_{kind}"} <= records
+    records.update({"arrival_last_opaque", "arrival_last_lights"})
     records.update({"arrival_first_base", "arrival_swap", "arrival_last_base", "arrival_return_base"})
     lines = []
     for name in sorted(records):
         result = ("full reason=visibility_root added=0" if name.endswith("_base") else
                   "patch reason=ok added=1" if "_shared_" in name else "patch reason=ok added=6")
+        result += (" unit_added=1" if name == "arrival_shared_lights" else " unit_added=2")
+        result += " unit_removed=2"
         lines += ["PATCH_CASE " + name, "MIXAR_DEG result=" + result, "PATCH_TIME " + name + " 1"]
     validate = arrivals["validate"]
     validate(lines, "verify")
     for missing in ("arrival_first_action", "arrival_shared_driver", "arrival_reuse_image"):
         with pytest.raises(AssertionError):
             validate([line for line in lines if missing not in line], "verify")
-    for field in ("result=patch", "added=1", "added=6"):
+    for field in ("result=patch", "added=1", "added=6", "unit_added=1", "unit_added=2", "unit_removed=2"):
         with pytest.raises(AssertionError):
             validate([line.replace(field, "result=full" if field.startswith("result") else "added=0")
                       for line in lines], "verify")
@@ -252,7 +255,7 @@ def test_operator_census_rejects_missed_edits_and_persistent_refusals():
                 record(prefix + name, ok if name in operators["LOCAL"] else full)
     validate(lines, opts)
     for name, row in (("instance_external", full), ("nested_remove", full), ("link_data", ""),
-                      ("nodes", full), ("undo_nodes", full), ("redo_nodes", full),
+                      ("link_data", full), ("nodes", full), ("undo_nodes", full), ("redo_nodes", full),
                       ("paste", ok.replace("noop=0", "noop=1")), ("neighbor_rigid", full),
                       ("neighbor_particle", full), ("member_hide", ok.replace("verify", "initial")),
                       ("redo_paste", full), ("undo_armature", full.replace("identity", "mismatch"))):

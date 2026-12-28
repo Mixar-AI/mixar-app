@@ -13,9 +13,11 @@ constexpr int PTCACHE_SIMULATION_VALID = 4, PTCACHE_FLAG_INFO_DIRTY = 1 << 14;
 struct FileGlobal {
   char colorspace_scene_linear_name[64]{};
   float colorspace_scene_linear_to_xyz[3][3]{};
-  void *curscene{}, *cur_view_layer{};
+  void *curscreen{}, *curscene{}, *cur_view_layer{};
   int globalf{}, fileflags{};
 };
+constexpr int CU_TEXSPACE_FLAG_AUTO = 1, CU_TEXSPACE_FLAG_AUTO_EVALUATED = 2;
+struct Curve { ID id; char texspace_flag; };
 constexpr int ME_TEXSPACE_FLAG_AUTO = 1, ME_TEXSPACE_FLAG_AUTO_EVALUATED = 2;
 struct Mesh {
   ID id;
@@ -25,6 +27,8 @@ struct Mesh {
 };
 struct bNodeTree {
   ID id;
+  int nested_node_refs_num = 0;
+  void *nested_node_refs = nullptr;
   bNodeTreeInterface tree_interface;
 };
 namespace bke {
@@ -33,8 +37,9 @@ bNodeTree *node_tree_from_id(ID *)
   return nullptr;
 }
 }  // namespace bke
-constexpr int ID_AC = 16;
+constexpr int ID_AC = 16, ID_KE = 11, ID_CU_LEGACY = 101;
 constexpr int ID_NT = 9, ID_MA = 10, ID_LA = 12, ID_CA = 13, ID_WO = 14, ID_LS = 15;
+struct UndoProfile { void mark(const char *) {} };
 struct Main {
   Items<Object> objects{};
   Items<Library> libraries{};
@@ -42,11 +47,13 @@ struct Main {
 };
 struct {
   UndoTabReuse reuse;
+  Set<uint32_t> restore;
   MemFile probe{};
   Vector<MemFileChunk> headers;
   const UndoOwnerMap *step_owners = nullptr;
   uint32_t tab = 7;
 } g_partial;
+#include "undo_decision_stub.hh"
 static int calls;
 static bool success;
 bool BLO_undo_capture_live(
@@ -64,7 +71,7 @@ bool BKE_view_layer_is_synced(const ViewLayer &)
 bool struct_is_id(int type)
 {
   return type == 1 || type == 4 || type == int(sizeof(Scene)) ||
-         type == int(sizeof(Object)) || type == int(sizeof(Mesh));
+         type == int(sizeof(Object)) || type == int(sizeof(Mesh)) || type == int(sizeof(bNodeTree));
 }
 namespace undo_tabs {
 std::string field_name(int, size_t) { return {}; }
@@ -78,11 +85,23 @@ const std::vector<int> &pointer_offsets(int type, bool links = false)
   static const std::vector<int> weak{offsetof(AssetWeakReference, asset_library_identifier),
                                      offsetof(AssetWeakReference, relative_asset_identifier)};
   static const std::vector<int> none;
-  static const std::vector<int> scene_data{offsetof(Scene, ed)}, scene_links{offsetof(Scene, camera)};
+  static const std::vector<int> scene_data{
+      offsetof(Scene, ed), offsetof(Scene, id) + offsetof(ID, properties),
+      offsetof(Scene, r) + offsetof(RenderData, views),
+      offsetof(Scene, r) + offsetof(RenderData, views) + 8};
+  static const std::vector<int> scene_links{offsetof(Scene, camera)};
   static const std::vector<int> active{offsetof(ViewLayer, basact)}, object{offsetof(Base, object)};
   static const std::vector<int> property{
+      offsetof(IDProperty, next), offsetof(IDProperty, ui_data),
+      offsetof(IDProperty, data) + offsetof(IDPropertyData, group),
+      offsetof(IDProperty, data) + offsetof(IDPropertyData, group) + 8,
       offsetof(IDProperty, data) + offsetof(IDPropertyData, pointer)};
   static const std::vector<int> single{0}, both{0, 8};
+  if (type == int(sizeof(bNodeTree))) {
+    static const std::vector<int> tree{offsetof(bNodeTree, nested_node_refs),
+                                       offsetof(bNodeTree, tree_interface)};
+    return links ? none : tree;
+  }
   if (type == dna::sdna_struct_id_get<IDProperty>()) {
     return links ? none : property;
   }
@@ -128,6 +147,7 @@ int DNA_struct_find_index_without_alias(const SDNA *dna, const std::string &name
 #include "undo_data_pairs.hh"
 #include "undo_move_proof.hh"
 #include "undo_array_proof.hh"
+#include "undo_owned_work.hh"
 
 using namespace blender;
 int main()
@@ -195,6 +215,28 @@ int main()
       memcpy(&got, new_flags.data() + h, 4);
       assert(got == (value & ~(PTCACHE_SIMULATION_VALID | PTCACHE_FLAG_INFO_DIRTY)));
     }
+    {
+      Object ob{ID(88)};
+      auto a = block(ID_OB, ob), b = a;
+      Chunk post{nullptr, 88, a.data(), a.size()}, live{nullptr, 88, b.data(), b.size()};
+      b[h + offsetof(Object, constinv)] ^= 1;
+      assert(same_reader_output(post, live, ob.id, sizeof(Object), true));
+      assert(!same_reader_output(post, live, ob.id, sizeof(Object), false));
+      b[h + offsetof(Object, loc)] ^= 1;
+      assert(!same_reader_output(post, live, ob.id, sizeof(Object), true));
+    }
+    for (int kind : {ID_KE, ID_NT, ID_CU_LEGACY}) {
+      Curve owner{ID(88, 0, false, kind), CU_TEXSPACE_FLAG_AUTO};
+      auto a = block(kind, owner), b = a;
+      Chunk post{nullptr, 88, a.data(), a.size()}, live{nullptr, 88, b.data(), b.size()};
+      b[h + offsetof(ID, recalc)] ^= 1;
+      assert(same_reader_output(post, live, owner.id, sizeof(owner), true));
+      b[h + offsetof(Curve, texspace_flag)] ^= CU_TEXSPACE_FLAG_AUTO_EVALUATED;
+      assert(same_reader_output(post, live, owner.id, sizeof(owner), true) ==
+             (kind == ID_CU_LEGACY));
+      b[h + offsetof(Curve, texspace_flag)] ^= CU_TEXSPACE_FLAG_AUTO;
+      assert(!same_reader_output(post, live, owner.id, sizeof(owner), true));
+    }
     data_pair_checks(h, block);
     interior_checks(h, block);
     FileGlobal fg;
@@ -245,9 +287,21 @@ int main()
     {
       fresh[h + offset] ^= 1;
       check();
-      assert(!reuse.ready && STREQ(reuse.declined, "working color space"));
+      assert(reuse.ready && reuse.color_changed && reuse.try_reuse(mat, &map, 7));
       fresh[h + offset] ^= 1;
     }
+    bool color_changed = true;
+    /* Global writer context and session flags are independent of ID payloads. */
+    for (const auto offset : {offsetof(FileGlobal, globalf), offsetof(FileGlobal, fileflags),
+                              offsetof(FileGlobal, curscreen), offsetof(FileGlobal, curscene),
+                              offsetof(FileGlobal, cur_view_layer)})
+    {
+      fresh[h + offset] ^= 1;
+      assert(!check_globals(main.file, saved, color_changed) && !color_changed);
+    }
+    tail.buf = "DNA2";
+    assert(STREQ(check_globals(main.file, saved, color_changed), "memfile schema"));
+    tail.buf = "DNA1";
     // Even two identical saved files may have both these live deltas.
     dirty[h + offsetof(ID, flag) + 1] = 2;
     changed[h] = 7;
@@ -407,6 +461,7 @@ int main()
     array_checks(h, block);
     clean_mesh_checks(h, block);
     brush_gate_checks(block);
+    owned_checks(h, block);
     (void)prove_selection;
   }
 }

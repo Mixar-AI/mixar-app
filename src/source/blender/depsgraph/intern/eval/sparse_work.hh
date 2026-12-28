@@ -3,7 +3,9 @@
  * SPDX-License-Identifier: GPL-2.0-or-later */
 #pragma once
 
+#include <algorithm>
 #include <atomic>
+#include <cstdio>
 #include <cstdint>
 #include <cstdlib>
 #include <memory>
@@ -34,6 +36,23 @@ template<class Op, class Id> struct Work {
   bool rebuild_recalc = false;
   bool indexed = false;
   bool full = false;
+  bool dense = false;
+
+  bool stock_schedule() const { return full || dense; }
+
+  /* Count distinct flushed owners. A hierarchy walk can reach almost every
+   * object while omitting all its shading work. Keep that sparse. */
+  void choose_scheduler(bool reader, size_t modified, size_t owners, size_t deferred)
+  {
+    const size_t active = modified - std::min(modified, deferred);
+    dense = reader && !full && owners >= 512 && active * 4 >= owners * 3;
+    if (dense) {
+      reseed = clear_all = true;
+      if (enabled("MIXAR_DEG_EVAL_TRACE"))
+        std::fprintf(stderr, "MIXAR_DEG_EVAL scheduler=stock modified=%zu owners=%zu\n",
+                     modified, owners);
+    }
+  }
   bool force_flush = false;
   bool verify = false;
   bool visibility_stable = false;

@@ -22,6 +22,23 @@ DELTA_CASES = {"selection", "active", "untagged", "nested_property", "click_oper
 MIXED_CASES = {"active_collection", "active_property", "active_second_layer"}
 
 
+def press_evaluation(lines, kind):
+    # Count executed owners over all refreshes, including deferred work.
+    counts = []
+    for line in lines:
+        if "MIXAR_DEG_EVAL evaluated_ids=" in line:
+            counts.append(int(line.split("evaluated_ids=")[1].split()[0]))
+        if "MIXAR_DEG_EVAL " in line:
+            assert "result=mismatch" not in line and "result=invalid" not in line, line
+    if kind == "noop":
+        assert all(count == 0 for count in counts), (kind, counts)
+        return 0
+    limit = {"material": 32, "move": 72, "selection": 16, "active": 12,
+             "owned": 12, "property": 24, "fresh": 24, "batch": 96, "reader": 96}[kind]
+    assert counts and 0 < sum(counts) <= limit, (kind, counts)
+    return sum(counts)
+
+
 def compare(reference, actual):
     if not reference or len(reference) != len(actual):
         raise AssertionError(f"checkpoint count {len(reference)} vs {len(actual)}")

@@ -63,7 +63,7 @@ bool compare_arrays()
     if (!array) {
       /* Unknown raw arrays compare byte for byte. A recycled key
        * could change the meaning of an unchanged pointer slot. */
-      if (!block.sdna) {
+      if (!block.sdna && (!data.moved.is_empty() || !ids.moved.is_empty())) {
         for (int64_t i = 0; i + 8 <= block.len; i += 8) {
           const auto key = read_value<uint64_t>(x.data() + block.data_at + i);
           if (data.rebound(key) || ids.rebound(key)) {

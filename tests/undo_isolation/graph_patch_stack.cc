@@ -44,6 +44,41 @@ struct Owner {
 
 int main()
 {
+  struct List {
+    bool empty = true;
+    bool is_empty() const { return empty; }
+    std::vector<ID *> entries;
+    const auto &values() const { return entries; }
+  };
+  struct Dependencies {
+    List ids, objects_info;
+    bool needs_own_transform, needs_active_camera, needs_scene_render_params, time_dependent;
+  } deps{};
+  int accepted = local_dependencies(deps);
+  for (bool *flag : {&deps.needs_own_transform, &deps.needs_active_camera,
+                     &deps.needs_scene_render_params, &deps.time_dependent}) {
+    *flag = true;
+    accepted += local_dependencies(deps);
+    *flag = false;
+  }
+  deps.ids.empty = false;
+  accepted += local_dependencies(deps);
+  assert(accepted == 1);
+  ID material{1}, mesh{2};
+  auto boundary = [&] { return group_boundary(deps, [&](ID &id) { return &id == &material; }); };
+  deps.ids.entries = {&material};
+  deps.needs_own_transform = true;
+  assert(boundary());
+  deps.ids.entries.push_back(&mesh);
+  assert(!boundary());
+  deps.ids.entries.pop_back();
+  for (bool *flag : {&deps.needs_active_camera, &deps.needs_scene_render_params, &deps.time_dependent}) {
+    *flag = true;
+    assert(!boundary());
+    *flag = false;
+  }
+  deps.objects_info.empty = false;
+  assert(!boundary());
   int tree, other;
   assert(group_link_safe(&tree, nullptr, false));
   assert(group_link_safe(&tree, &tree, true));

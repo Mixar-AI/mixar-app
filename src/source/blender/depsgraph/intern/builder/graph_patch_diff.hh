@@ -140,7 +140,7 @@ struct Shape {
   const void *collection = nullptr;
   int first = 0, count = 0;
 
-  bool locked = false;
+  bool locked = false, unit = false, retire = false;
   int attributes = 0;
   uint32_t mode = 0;
   const void *deep = nullptr;
@@ -295,7 +295,7 @@ template<class State, class Plan> const char *batch_cost(const State &old, State
   int64_t cost = 0;
   auto charge = [&](const auto *row) {
     cost += (row->shape.kind == Kind::Object ? 32 : 8) + row->shape.count;
-    if (cost > old.operations) {
+    if (!plan.added.is_empty() && cost > old.operations) {
       plan.culprit = row;
       return true;
     }
@@ -325,11 +325,11 @@ template<class State, class Plan> const char *batch_cost(const State &old, State
   return nullptr;
 }
 
-template<class State, class Plan> const char *difference(const State &old, State &now, Plan &plan)
+template<class State, class Plan> const char *difference(
+    const State &old, State &now, Plan &plan, bool relocated_layer = false)
 {
-  if (old.layer != now.layer) {
+  if (old.layer != now.layer && !relocated_layer)
     return "layer";
-  }
   int64_t scanned = 0;
   size_t cursor = 0;
   for (const auto &before : old.rows) {
@@ -344,7 +344,7 @@ template<class State, class Plan> const char *difference(const State &old, State
                       &now.rows[cursor] :
                       now.find(before.id);
     if (!after) {
-      if (!before.shape.variable()) {
+      if (!before.shape.variable() && !before.shape.unit && !before.shape.retire) {
         return "root_removed";
       }
       plan.removed.append(&before);
@@ -381,7 +381,7 @@ template<class State, class Plan> const char *difference(const State &old, State
     if ((++scanned & 511) == 0 && now.expired())
       return "budget";
     if (!after.node) {
-      if (!after.shape.variable()) {
+      if (!after.shape.variable() && !after.shape.unit) {
         plan.culprit = &after;
         return "root_added";
       }

@@ -14,6 +14,12 @@ struct Probe {
   const Vector<ID *> *ids = nullptr;
   const Vector<ID *> *linked_ids = nullptr;
   int64_t used = 0;
+  Map<uint32_t, bool> audit_owners;
+  bool owners_indexed = false;
+  uint32_t absent_uid = 0, resume_uid = 0;
+  const MemFileChunk *resume = nullptr;
+  size_t pinned_blocks = 0, fragments = 0, compared_bytes = 0;
+  size_t skipped_owners = 0, pinned_bytes = 0;
 
   Probe(Vector<MemFileChunk> &headers, MemFile *out) : headers(headers), out(out) {}
 

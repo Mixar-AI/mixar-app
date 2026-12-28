@@ -111,6 +111,16 @@ int main()
 {
   using namespace blender;
   {
+    /* An all-hit range never needs a writer buffer. */
+    WriteData source{};
+    int allocated = 0;
+    for (int i = 0; i < 32; ++i) {
+      undo_encode::Encoder encoder(source);
+      allocated += encoder.wd.buffer.buf != nullptr;
+    }
+    assert(allocated == 0);
+  }
+  {
     ImplicitSharingInfo a, b;
     const UndoPin pins[] = {{1, &a, &a, 16}, {2, &b, &b, 8}};
     MemFile base{}, same{}, short_file{}, collision{};
@@ -186,6 +196,12 @@ int main()
     if (i < 50) {
       scene.ids.append(&id);
     }
+  }
+  for (ID id : {ids.front(), ids.back()}) {
+    id.library_weak_reference = true;
+    assert(!write_ranges::audited(id) && write_ranges::audited(id, true));
+    id.override_library = true;
+    assert(!write_ranges::audited(id, true));
   }
   IDProperty prop;
   prop.type = IDP_GROUP;
@@ -336,6 +352,31 @@ int main()
   }
   assert(value == int(!undo_encode::enabled("MIXAR_UNDO_VERIFY") && !undo_encode::enabled("MIXAR_UNDO_SERIAL"))); /* A verification mismatch retains the serial output. */
   BLO_memfile_free(&checked);
+  if (!undo_encode::enabled("MIXAR_UNDO_SERIAL")) {
+    /* Short independent runs can use workers on a probe only. */
+    corrupt = false;
+    Main split;
+    std::vector<ID> items(585);
+    for (int i = 0; i < int(items.size()); ++i) {
+      items[i].type = i % 192 == 191 ? ID_MA : ID_OB;
+      items[i].session_uid = i + 1;
+      split.ids.append(&items[i]);
+    }
+    MemFile previous{}, fresh{};
+    int start = batches;
+    write_file_handle(&split, nullptr, "", nullptr, &previous, 0, false, nullptr, nullptr);
+    assert(batches == start);
+    assert(undo_encode::live_file(&split, &previous, &fresh, 0, headers));
+    assert(batches == start + 3);
+    /* Nine trailing objects share a private encoder after the last barrier. */
+    assert(headers.size() == int64_t(items.size()) && headers[581].buf && !headers[582].buf);
+    for (const auto &chunk : fresh.chunks) {
+      assert(chunk.is_identical);
+    }
+    undo_encode::Probe::unlink(&fresh, headers);
+    BLO_memfile_free(&fresh);
+    BLO_memfile_free(&previous);
+  }
   if (std::getenv("MIXAR_UNDO_PROFILE")) {
     corrupt = false;
     exercise_pages();

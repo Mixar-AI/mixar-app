@@ -50,6 +50,7 @@
 #include "DNA_collection_types.h"
 #include "DNA_constraint_types.h"
 #include "DNA_key_types.h"
+#include "DNA_curve_types.h"
 #include "DNA_curveprofile_types.h"
 #include "DNA_light_types.h"
 #include "DNA_material_types.h"
@@ -79,6 +80,7 @@
 #include "BKE_global.hh"
 #include "BKE_idprop.hh"
 #include "BKE_idtype.hh"
+#include "BKE_key.hh"
 #include "BKE_layer.hh"
 #include "BKE_lib_id.hh"
 #include "BKE_lib_query.hh"
@@ -90,11 +92,15 @@
 #include "BKE_object.hh"
 #include "BKE_object_types.hh"
 #include "BKE_paint.hh"
+#include "BKE_preview_image.hh"
 #include "BKE_scene.hh"
 #include "BKE_undo_system.hh"
 #include "DEG_depsgraph_selection.hh"
 #include "BKE_undo_profile.hh"
 #include "BKE_undo_tabs.hh"
+#ifdef WITH_PYTHON
+#  include "BPY_undo.hh"
+#endif
 #include "BKE_wm_runtime.hh"
 
 #include "DEG_depsgraph.hh"
@@ -131,10 +137,7 @@ static const std::vector<int> &pointer_offsets(const int type, bool id_links = f
          * Never admit the latter through a DATA binding. */
         if (!p.name.startswith("**")) {
           const int to = DNA_struct_find_index_without_alias(sdna, p.member_type_name);
-          if (p.member_type_name == "ID" ||
-              (to >= 0 && sdna->structs[to]->members_num &&
-               sdna->types[sdna->structs[to]->members[0].type_index] == "ID"))
-          {
+          if (p.member_type_name == "ID" || (to >= 0 && struct_is_id(to))) {
             result[index + sdna->structs.size()].push_back(int(p.offset));
             continue;
           }
@@ -161,6 +164,7 @@ namespace blender {
 struct PartialState {
   bool active = false;
   bool decoded = false;
+  bool indexed_reader = false;
   UndoTabReuse reuse;
   undo_tabs::MeshCacheHolds mesh_caches;
   MemFile probe{};
@@ -175,6 +179,7 @@ struct PartialState {
   /** Shared datablocks only this tab changed since the step: restored (the author
    * takes back its own change, which the other tab sees, as sharing means). */
   Set<uint32_t> restore;
+  std::unique_ptr<SharedMembership> membership;
   /** What the reader re-read in this restore (decided Restore). */
   Set<uint32_t> reread;
   Map<short, int> counts;
@@ -187,9 +192,42 @@ static PartialState g_partial;
 
 static WalkRestored g_walk_restored;
 #include "undo_tabs_restored.hh"
+#include "undo_tabs_membership_reader.hh"
+
+/* Mirror the embedded swaps. Only cached wrappers need the interpreter.
+ * The ordinary release at the swap still invalidates uncached sub-views
+ * and any wrapper created by another wrapper's finalizer. */
+void BKE_undo_tabs_batch_release_views(Span<ID *> originals)
+{
+#ifdef WITH_PYTHON
+  Vector<ID *> cached;
+  auto collect = [&](ID *id) {
+    if (id->py_instance)
+      cached.append(id);
+  };
+  for (ID *id : originals) {
+    if (bNodeTree *tree = bke::node_tree_from_id(id))
+      collect(&tree->id);
+    if (id->id_type() == ID_SCE) {
+      if (Collection *master = id_cast<Scene *>(id)->master_collection)
+        collect(&master->id);
+    }
+    collect(id);
+  }
+  if (!cached.is_empty())
+    BPY_undo_release_views(cached);
+  if (UndoProfile::enabled())
+    std::fprintf(stderr, "UNDO_PROFILE swap_cached_views=%lld\n",
+                 static_cast<long long>(cached.size()));
+#else
+  UNUSED_VARS(originals);
+#endif
+}
 
 void BKE_undo_tabs_walk_restored_free(UndoStep *us)
 {
+  shared_history.reset();
+  undo_tabs::bindings.history = {};
   if (us != nullptr && us->mixar_walk_restored != nullptr) {
     WalkRestored *info = static_cast<WalkRestored *>(us->mixar_walk_restored);
     if (us->mixar_abandoned && !info->authors.is_empty()) {
@@ -224,6 +262,7 @@ void BKE_undo_tabs_step_caches_forget(const UndoStep *step)
   if (!step) {
     return;
   }
+  shared_history.reset();
   forget_comparisons(step);
   if (undo_tabs::bindings.serial == step->mixar_serial) {
     undo_tabs::bindings = {};
@@ -236,6 +275,7 @@ bool BKE_undo_tabs_partial_check(Main *bmain,
                                  const UndoStep *target,
                                  std::string *r_reason)
 {
+  UndoProfile profile;
   /* Recompute live ownership after handlers, even on this shortcut. */
   if (target && target->mixar_owners && target->mixar_owners->single_scene == tab_uid &&
       bmain && bmain->scenes.is_single() && bmain->scenes.first()->id.session_uid == tab_uid &&
@@ -246,12 +286,16 @@ bool BKE_undo_tabs_partial_check(Main *bmain,
       later = later->next;
     }
     if (!later) {
+      profile.mark("preflight_single");
       return true;
     }
   }
+  profile.mark("preflight_route");
   UndoOwnerMap *live = BKE_undo_owner_map_build(bmain, nullptr);
+  profile.mark("preflight_map");
   const bool ok = partial_validate(bmain, ustack, tab_uid, target, live, nullptr, nullptr, r_reason);
   BKE_undo_owner_map_free(live);
+  profile.mark("preflight_conflicts");
   return ok;
 }
 
@@ -267,8 +311,11 @@ bool BKE_undo_tabs_partial_begin(Main *bmain,
   UndoWalkIDs walk;
   UndoOwnerMap *live = BKE_undo_owner_map_build(bmain, nullptr, nullptr, allow_reuse ? &walk : nullptr);
   Set<uint32_t> keep, restore;
+  std::unique_ptr<SharedMembership> membership;
   const UndoOwnerMap *partition = nullptr;
-  if (!partial_validate(bmain, ustack, tab_uid, target, live, &keep, &restore, r_reason, &partition)) {
+  if (!partial_validate(
+          bmain, ustack, tab_uid, target, live, &keep, &restore, r_reason, &partition, &membership))
+  {
     BKE_undo_owner_map_free(live);
     return false;
   }
@@ -276,7 +323,8 @@ bool BKE_undo_tabs_partial_begin(Main *bmain,
   auto &bindings = undo_tabs::bindings;
   const bool returning = ustack->mixar_reuse_tab == UNDO_TAB_DOCUMENT &&
                          bindings.after.is_empty() && bindings.serial == target->mixar_serial;
-  if (!allow_reuse || !ustack->mixar_reuse_source || bindings.scene != tab_uid ||
+  if ((membership && partition != live) || !allow_reuse || !ustack->mixar_reuse_source ||
+      bindings.scene != tab_uid ||
       (!returning && (ustack->mixar_reuse_tab != tab_uid ||
                       bindings.serial != ustack->mixar_reuse_source->mixar_serial))) {
     bindings = {};
@@ -289,12 +337,18 @@ bool BKE_undo_tabs_partial_begin(Main *bmain,
       !bmain->use_memfile_full_barrier) {
     g_partial.reuse.declined = ustack->mixar_reuse_source ? "live topology" : "no source";
     const UndoStep *source = ustack->mixar_reuse_source;
-    if (source && (source->mixar_owners == live || undo_tabs_live_matches(live) ||
+    if (source && (undo_tabs_live_matches(live) ||
                    (live->single_scene == tab_uid && source->mixar_owners &&
-                    source->mixar_owners->single_scene == tab_uid))) {
+                    source->mixar_owners->single_scene == tab_uid) ||
+                   undo_tabs_same_partition(source->mixar_owners, live))) {
       g_partial.reuse.walk = std::move(walk);
       auto get = probe_getter(source, target, partition, live, tab_uid, bmain);
       g_partial.reuse.prepare(*ustack, target, live, tab_uid, get, partition);
+      auto &reuse = g_partial.reuse;
+      reuse.multi = !bmain->scenes.is_single();
+      if (reuse.multi) {
+        reuse.shared_restore = restore;
+      }
       g_partial.source = source;
     }
   }
@@ -304,87 +358,9 @@ bool BKE_undo_tabs_partial_begin(Main *bmain,
   phase.mark("index_delta");
   g_partial.keep = std::move(keep);
   g_partial.restore = std::move(restore);
+  g_partial.membership = std::move(membership);
   CLOG_DEBUG(&LOG, "partial restore armed for tab %u", tab_uid);
   return true;
-}
-
-bool BKE_undo_tabs_ids_owned(Main *bmain,
-                             const uint32_t tab_uid,
-                             const Span<ID *> ids,
-                             std::string *r_reason,
-                             const UndoStack *ustack,
-                             const UndoStep *target)
-{
-  const bool single = bmain && bmain->scenes.is_single() &&
-                      bmain->scenes.first()->id.session_uid == tab_uid &&
-                      !BKE_undo_tab_scene_is_lane(bmain->scenes.first());
-  UndoOwnerMap *live = single ? nullptr : BKE_undo_owner_map_build(bmain, nullptr);
-  Vector<ID *> shared;
-  if (live && !live->shared_by.is_empty()) {
-    for (ID *id : ids) {
-      if (id && live->shared_by.contains(id->session_uid)) {
-        shared.append(id);
-      }
-    }
-  }
-  const Set<uint32_t> shared_ok = BKE_undo_tabs_shared_ok(ustack, tab_uid, target, shared);
-  bool ok = true;
-  for (ID *id : ids) {
-    if (id == nullptr) {
-      if (r_reason) {
-        *r_reason = RPT_("a datablock that step edited no longer exists");
-      }
-      ok = false;
-      break;
-    }
-    const uint32_t owner = (GS(id->name) == ID_SCE) ?
-                               BKE_undo_tab_uid_for_scene(bmain, reinterpret_cast<Scene *>(id)) :
-                               BKE_undo_owner_map_lookup(live, id->session_uid);
-    /* The tab's own, or global (no tab reaches it): a Text in the editor, a
-     * Brush. Another tab's, or shared, is refused. */
-    if (owner == UNDO_TAB_SHARED && shared_ok.contains(id->session_uid)) {
-      continue; /* shared, and no other tab touched it since this tab's cursor */
-    }
-    if (owner != tab_uid && owner != UNDO_TAB_DOCUMENT) {
-      if (r_reason) {
-        *r_reason = fmt::format(fmt::runtime(owner == UNDO_TAB_SHARED ?
-                                                 RPT_("'{name}' is shared between tabs") :
-                                                 RPT_("'{name}' belongs to another tab")),
-                                fmt::arg("name", id->name + 2));
-      }
-      ok = false;
-      break;
-    }
-  }
-  BKE_undo_owner_map_free(live);
-  return ok;
-}
-
-Set<uint32_t> BKE_undo_tabs_shared_ok(const UndoStack *ustack,
-                                      const uint32_t tab_uid,
-                                      const UndoStep *target,
-                                      const Span<ID *> ids)
-{
-  Set<uint32_t> ok;
-  if (ustack == nullptr || target == nullptr || ids.is_empty()) {
-    return ok;
-  }
-  Map<uint32_t, ID *> watched;
-  for (ID *id : ids) {
-    if (id != nullptr) {
-      watched.add(id->session_uid, id);
-    }
-  }
-  const IdChanges changes = collect_id_changes(ustack, watched);
-  const int lo = std::min(step_index(ustack, target),
-                          step_index(ustack, BKE_undosys_tab_cursor(const_cast<UndoStack *>(ustack), tab_uid)));
-  for (const auto item : watched.items()) {
-    const char *why = "";
-    if (shared_fate(ustack, tab_uid, lo, changes.lookup_ptr(item.key), false, &why) != SharedFate::Refuse) {
-      ok.add(item.key);
-    }
-  }
-  return ok;
 }
 
 void BKE_undo_tabs_whole_document_begin()
@@ -425,24 +401,15 @@ UndoPartialDecision BKE_undo_tabs_partial_decide(const uint32_t session_uid, con
   if (!g_partial.active || g_partial.whole) {
     return UndoPartialDecision::Restore;
   }
-  /* A shared datablock only this tab changed since the step: the tab's to restore. */
-  if (g_partial.restore.contains(session_uid)) {
+  if (tab_restores(session_uid,
+                   g_partial.tab,
+                   *g_partial.live_owners,
+                   *g_partial.step_owners,
+                   g_partial.keep,
+                   g_partial.restore))
+  {
     return UndoPartialDecision::Restore;
   }
-  /* A shared datablock nobody changed since the step: exactly as it is live. */
-  if (g_partial.keep.contains(session_uid)) {
-    return has_live ? UndoPartialDecision::Keep : UndoPartialDecision::Skip;
-  }
-  const uint32_t at_step = BKE_undo_owner_map_lookup(g_partial.step_owners, session_uid);
-  const uint32_t now = g_partial.live_owners == g_partial.step_owners ?
-                           at_step :
-                           BKE_undo_owner_map_lookup(g_partial.live_owners, session_uid);
-  /* The tab's own datablock, at the step or now: the normal undo paths. */
-  if (at_step == g_partial.tab || now == g_partial.tab) {
-    return UndoPartialDecision::Restore;
-  }
-  /* Everything else stays exactly as it is now; what is not live anymore is
-   * not brought back on this tab's behalf (a worker lane among them). */
   return has_live ? UndoPartialDecision::Keep : UndoPartialDecision::Skip;
 }
 
@@ -457,6 +424,7 @@ bool BKE_undo_tabs_partial_has_kept(const short type)
 }
 
 #include "undo_tabs_reader.hh"
+#include "undo_tabs_retained.hh"
 #include "undo_tabs_proof.hh"
 
 #include "undo_tabs_modes.hh"
@@ -464,18 +432,54 @@ bool BKE_undo_tabs_partial_has_kept(const short type)
 void BKE_undo_tabs_partial_decoded(UndoStep *step, const bool success)
 {
   if (g_partial.active && !g_partial.whole) {
+    if (success) {
+      if (g_partial.membership && g_partial.live_owners != g_partial.step_owners) {
+        shared_history.reset();
+      }
+      undo_tabs::publish_previews(g_partial.reuse, g_partial.reread);
+    }
     undo_tabs::bindings.finish_reader(success, g_partial.reread);
     undo_tabs::bindings.scene = g_partial.tab;
     undo_tabs::bindings.serial = success ? step->mixar_serial : 0;
     g_partial.decoded = success;
     step->mixar_last_reused = g_partial.reuse.reused;
     undo_tabs_record_counts(*step);
+    if (!step->mixar_last_translation) {
+      /* Publication consumed the last selection and preview bytes.
+       * No live runs need to overlap graph restore or the next witness. */
+      auto &reuse = g_partial.reuse;
+      g_partial.indexed_reader = reuse.multi && reuse.membership && reuse.ready &&
+                                 !reuse.mode_blocked;
+      reuse.from = nullptr;
+      reuse.changed = {};
+      if (success && reuse.adjacent && reuse.ready && reuse.membership && !reuse.to->pages &&
+          reuse.target_serial == uint64_t(step->mixar_serial))
+      {
+        undo_tabs::bindings.history.remember(
+            reuse.target_serial, reuse.to->chunks.first(), std::move(reuse.membership->b));
+      }
+      reuse.membership.reset();
+      reuse.projections.clear();
+      reuse.batch = {};
+      std::vector<ID *>().swap(reuse.batch_dense);
+      if (g_partial.probe.probe_arena) {
+        UndoProfile timer;
+        BLO_undo_release_live(&g_partial.probe, g_partial.headers);
+        g_partial.headers = {};
+        timer.mark("live_release");
+      }
+    }
   }
 }
 
 bool BKE_undo_tabs_partial_source_valid()
 {
-  return g_partial.decoded && (g_partial.live_owners == g_partial.step_owners ||
+  /* A completed shared collection read may seed the next comparison.
+   * The next multi-scene proof must match the new live partition against
+   * both steps and verify every UID and address before publishing. */
+  const bool shared_read = g_partial.membership && !g_partial.membership->scenes.is_empty();
+  return g_partial.decoded && (shared_read || g_partial.indexed_reader ||
+                               g_partial.live_owners == g_partial.step_owners ||
                                (g_partial.live_owners->single_scene == g_partial.tab &&
                                 g_partial.step_owners->single_scene == g_partial.tab));
 }

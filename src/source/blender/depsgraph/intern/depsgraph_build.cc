@@ -29,6 +29,7 @@
 
 #include "DEG_depsgraph.hh"
 #include "DEG_depsgraph_build.hh"
+#include "DEG_depsgraph_selection.hh"
 #include "DEG_depsgraph_debug.hh"
 
 #include "builder/deg_builder_relations.h"
@@ -48,6 +49,7 @@
 #include "intern/node/deg_node_component.hh"
 #include "intern/node/deg_node_id.hh"
 #include "intern/node/deg_node_operation.hh"
+#include "intern/node/deg_node_time.hh"
 
 #include "intern/depsgraph_registry.hh"
 #include "intern/depsgraph_relation.hh"
@@ -349,6 +351,19 @@ void DEG_graph_tag_relations_update(Depsgraph *graph)
   }
 }
 
+bool DEG_relations_pending(const Depsgraph *graph)
+{
+  return reinterpret_cast<const deg::Depsgraph *>(graph)->need_update_relations;
+}
+
+void DEG_undo_reader_layer(Depsgraph *graph)
+{
+  auto *g = reinterpret_cast<deg::Depsgraph *>(graph);
+  if (g && g->need_update_relations && g->time_source) {
+    g->time_source->layer.reader = true;
+  }
+}
+
 void DEG_graph_relations_update(Depsgraph *graph)
 {
   deg::Depsgraph *deg_graph = reinterpret_cast<deg::Depsgraph *>(graph);
@@ -361,11 +376,16 @@ void DEG_graph_relations_update(Depsgraph *graph)
     ++graph_stats::relation_passes;
   }
   /* MIXAR graph patch begin */
-  if (deg::patch::update(*deg_graph)) {
-    return;
+  /* A builder can replace the time source. Carry only the request for a
+   * fresh comparison, never nodes, edges or pointers to retired bases. */
+  const bool reader = deg_graph->time_source && deg_graph->time_source->layer.reader;
+  if (!deg::patch::update(*deg_graph)) {
+    DEG_graph_build_from_view_layer(graph);
+  }
+  if (reader && deg_graph->time_source) {
+    deg_graph->time_source->layer.reader = true;
   }
   /* MIXAR graph patch end */
-  DEG_graph_build_from_view_layer(graph);
 }
 
 void DEG_relations_tag_update(Main *bmain)

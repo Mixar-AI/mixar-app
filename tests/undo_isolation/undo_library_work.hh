@@ -10,6 +10,9 @@ static void sculpt_binding_checks(int h, auto block)
   auto &dna = *const_cast<SDNA *>(DNA_sdna_current_get());
   static SDNA::Struct paint{5, 0, {}}, weak{6, 0, {}};
   dna.structs.resize(7);
+  dna.types.resize(7);
+  dna.types[5] = "Sculpt";
+  dna.types[6] = "AssetWeakReference";
   dna.types_size.resize(7);
   dna.structs[5] = &paint;
   dna.structs[6] = &weak;
@@ -182,6 +185,19 @@ static void library_checks(int h, auto block)
   reset();
   verify(true);
   verify(true, true);
+  /* Placeholder order within a library does not change UID resolution. */
+  std::swap(live[3].buf, live[4].buf);
+  std::swap(live[3].id_session_uid, live[4].id_session_uid);
+  verify(true);
+  verify(true, true);
+  live[4].id_session_uid = live[3].id_session_uid;
+  verify(false);
+  live[3] = saved[3];
+  live[4] = saved[4];
+  live[3].prev = &live[2];
+  live[3].next = &live[4];
+  live[4].prev = &live[3];
+  live[4].next = &live[5];
   auto changed = ref;
   live[3].buf = changed.data();
   changed[h + offsetof(ID, recalc_up_to_undo_push)] ^= 1;
@@ -295,6 +311,57 @@ static void library_checks(int h, auto block)
   packed.id.flag |= ID_FLAG_FAKEUSER;
   verify(false);
   packed.id.flag &= ~ID_FLAG_FAKEUSER;
+  /* A packed member has a complete typed body. Pair only its own DATA
+   * and keep a changed payload distinguishable from a moved allocation. */
+  auto &dna = *const_cast<SDNA *>(DNA_sdna_current_get());
+  static SDNA::Struct layout{7, 0, {}};
+  const int type = sizeof(Object);
+  dna.structs.resize(type + 1);
+  dna.structs[type] = &layout;
+  dna.types.resize(8);
+  dna.types[7] = "Object";
+  dna.types_size.resize(8);
+  dna.types_size[7] = sizeof(Object);
+  undo_tabs::pair_offsets = {offsetof(Object, modifier)};
+  int other_value = value;
+  auto other_data = block(BLO_CODE_DATA, other_value);
+  packed.modifier = &value;
+  auto old_body = block(ID_OB, packed);
+  packed.modifier = &other_value;
+  auto new_body = block(ID_OB, packed);
+  for (auto *buf : {&old_body, &new_body}) {
+    memcpy(buf->data() + (h == 32 ? 4 : 16), &type, 4);
+  }
+  saved[6].buf = old_body.data();
+  live[6].buf = new_body.data();
+  live[7].buf = other_data.data();
+  verify(true);
+  other_data[h] ^= 1;
+  verify(false);
+  other_data[h] ^= 1;
+  undo_tabs::pair_offsets.clear();
+  live[6].buf = saved[6].buf = body.data();
+  live[7].buf = data.data();
+  packed.modifier = nullptr;
+  /* Only a foreign Keep can skip a packed tree body. Shared restores and
+   * the walking owner must still detect an edit. */
+  packed.id.type = ID_NT;
+  auto tree = block(ID_NT, packed);
+  saved[6].buf = live[6].buf = tree.data();
+  live[7].buf = extra.data();
+  auto accepts = [&] {
+    reuse.library_ids.clear();
+    return !undo_tabs::check_libraries(main, reuse, main.file, &saved[2]);
+  };
+  assert(!accepts());
+  map.owner = 8;
+  assert(accepts());
+  g_partial.restore.add(packed.id.session_uid);
+  assert(!accepts());
+  g_partial.restore.clear();
+  map.owner = 7;
+  live[7].buf = data.data();
+  assert(accepts());
   archive.archive_parent_library = nullptr;
   verify(false);
   g_partial = {};

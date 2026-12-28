@@ -134,7 +134,8 @@ static bool owner_map_type_is_never_undone(const ID *id)
  * settings use that brush, and walked through they became "shared" and refused
  * undo in every tab painting with it (review 2026-10-01, R4); what they point at
  * is owned by whoever reaches it directly, else global. */
-static void owner_map_walk(Main *bmain, ID *root, FunctionRef<void(const ID *)> visit)
+static void owner_map_walk(Main *bmain, ID *root, const UndoOwnerEdges &edges,
+                           FunctionRef<void(const ID *)> visit)
 {
   Set<const ID *> seen;
   Vector<ID *> todo;
@@ -144,12 +145,12 @@ static void owner_map_walk(Main *bmain, ID *root, FunctionRef<void(const ID *)> 
     ID *id = todo.pop_last();
     auto follow = [&](void *pointer) {
       ID *ref = static_cast<ID *>(pointer);
-      if (!ref) {
+      /* Ownership is reachability. Each root was recorded by its caller. */
+      if (!ref || !seen.add(ref)) {
         return;
       }
       visit(ref);
-      if (!(ref->flag & ID_FLAG_EMBEDDED_DATA) && !owner_map_type_is_never_undone(ref) &&
-          seen.add(ref))
+      if (!(ref->flag & ID_FLAG_EMBEDDED_DATA) && !owner_map_type_is_never_undone(ref))
       {
         todo.append(ref);
       }
@@ -157,6 +158,9 @@ static void owner_map_walk(Main *bmain, ID *root, FunctionRef<void(const ID *)> 
     if (!bmain->relations && !ID_IS_LINKED(id) && !id->asset_data &&
         UndoTopology::plain_links(id, follow))
     {
+      continue;
+    }
+    if (edges.replay(id, follow)) {
       continue;
     }
     BKE_library_foreach_ID_link(
@@ -267,6 +271,7 @@ struct RootWalk {
   Vector<const ID *> unowned;
   Set<const ID *> seen;
   Vector<uint32_t> tabs;
+  Vector<uint32_t> via_shared;
 };
 
 static void root_walk_note(RootWalk *w, const ID *id)
@@ -275,9 +280,7 @@ static void root_walk_note(RootWalk *w, const ID *id)
   if (owner == UNDO_TAB_SHARED) {
     if (const Vector<uint32_t> *tabs = w->map->shared_by.lookup_ptr(id->session_uid)) {
       for (const uint32_t tab : *tabs) {
-        if (!w->tabs.contains(tab)) {
-          w->tabs.append(tab);
-        }
+        w->via_shared.append_non_duplicates(tab);
       }
     }
   }
@@ -286,9 +289,7 @@ static void root_walk_note(RootWalk *w, const ID *id)
      * (kept as it is by every tab's walk, as the lane's datablocks are). */
   }
   else if (owner != UNDO_TAB_DOCUMENT) {
-    if (!w->tabs.contains(owner)) {
-      w->tabs.append(owner);
-    }
+    w->tabs.append_non_duplicates(owner);
   }
   else if (w->seen.add(id)) {
     w->unowned.append(id);
@@ -302,7 +303,7 @@ static void root_walk_note(RootWalk *w, const ID *id)
  * would keep a live pointer to a tab datablock the walk frees. One pointing
  * into two tabs is shared, and refuses their restores. What reaches no tab
  * stays global. */
-static void owner_map_claim_roots(Main *bmain, UndoOwnerMap *map)
+static void owner_map_claim_roots(Main *bmain, UndoOwnerMap *map, const UndoOwnerEdges &edges)
 {
   ID *id = nullptr;
   FOREACH_MAIN_ID_BEGIN (bmain, id) {
@@ -319,11 +320,17 @@ static void owner_map_claim_roots(Main *bmain, UndoOwnerMap *map)
     RootWalk walk{map};
     walk.unowned.append(id);
     walk.seen.add(id);
-    owner_map_walk(bmain, id, [&](const ID *ref) {
+    owner_map_walk(bmain, id, edges, [&](const ID *ref) {
       if (ref->session_uid != 0) {
         root_walk_note(&walk, ref);
       }
     });
+    /* Only a path into a tab's own data proves an independent claim. A root
+     * that merely follows a newly shared parent inherits its owners too. */
+    const int64_t private_count = walk.tabs.size();
+    for (const uint32_t tab : walk.via_shared) {
+      walk.tabs.append_non_duplicates(tab);
+    }
     if (walk.tabs.is_empty()) {
       continue; /* global: reaches no tab */
     }
@@ -332,6 +339,11 @@ static void owner_map_claim_roots(Main *bmain, UndoOwnerMap *map)
     for (const ID *found : walk.unowned) {
       for (const uint32_t tab : walk.tabs) {
         owner_map_record(map, found, tab);
+      }
+      if (private_count && walk.tabs.size() > 1 && map->shared_by.contains(found->session_uid)) {
+        for (int64_t i = 0; i < private_count; i++) {
+          map->orphan_claims.add({found->session_uid, walk.tabs[i]});
+        }
       }
     }
   }
@@ -351,13 +363,14 @@ UndoOwnerMap *BKE_undo_owner_map_build(Main *bmain, double *r_ms,
                                       UndoUserFold *users)
 {
   const double t0 = BLI_time_now_seconds();
+  UndoOwnerEdges edges;
   if (bmain != nullptr) {
     const char *policy = std::getenv("MIXAR_UNDO_PAGES");
     std::vector<UndoPlainTrace> rows;
     Vector<ID *> ids;
     const char *verify = std::getenv("MIXAR_UNDO_VERIFY");
     const bool checking = verify && STREQ(verify, "1");
-    if (!users && !bmain->relations && g_undo_topology.large_single_scene() &&
+    if (!users && !bmain->relations && g_undo_topology.large_document() &&
         !(policy && STREQ(policy, "0")) && undo_inventory(bmain, ids))
     {
       rows.resize(ids.size());
@@ -377,7 +390,7 @@ UndoOwnerMap *BKE_undo_owner_map_build(Main *bmain, double *r_ms,
       }
     }
     if (UndoOwnerMap *hit = g_undo_topology.match(
-            bmain, in_edit, walk, users, rows.empty() ? nullptr : &rows)) {
+            bmain, in_edit, walk, users, rows.empty() ? nullptr : &rows, &edges)) {
       if (r_ms) {
         *r_ms = (BLI_time_now_seconds() - t0) * 1000.0;
       }
@@ -397,16 +410,16 @@ UndoOwnerMap *BKE_undo_owner_map_build(Main *bmain, double *r_ms,
         continue;
       }
       owner_map_record(map, &scene.id, tab);
-      owner_map_walk(bmain, &scene.id, [&](const ID *id) { owner_map_record(map, id, tab); });
+      owner_map_walk(bmain, &scene.id, edges, [&](const ID *id) { owner_map_record(map, id, tab); });
     }
     for (Scene &scene : bmain->scenes) {
       if (!BKE_undo_tab_scene_is_lane(&scene)) {
         continue;
       }
       owner_map_record_lane(map, &scene.id);
-      owner_map_walk(bmain, &scene.id, [&](const ID *id) { owner_map_record_lane(map, id); });
+      owner_map_walk(bmain, &scene.id, edges, [&](const ID *id) { owner_map_record_lane(map, id); });
     }
-    owner_map_claim_roots(bmain, map);
+    owner_map_claim_roots(bmain, map, edges);
     if (bmain->scenes.is_single() && !BKE_undo_tab_scene_is_lane(bmain->scenes.first())) {
       map->single_scene = bmain->scenes.first()->id.session_uid;
     }

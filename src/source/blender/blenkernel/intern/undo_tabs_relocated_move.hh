@@ -38,8 +38,9 @@ struct MoveComparison : RunComparison {
 
 #include "undo_tabs_move_bases.hh"
 #include "undo_tabs_move_arrays.hh"
+#include "undo_tabs_owned_fields.hh"
 
-  bool prepare(const WrittenBlock &block, int64_t at)
+  bool prepare(const WrittenBlock &block, int64_t at, bool project = false)
   {
     const auto type = block.sdna;
     char *a = x.data() + at;
@@ -61,7 +62,7 @@ struct MoveComparison : RunComparison {
         copy(field.offset, field.size);
       }
     }
-    if (at != blocks[0].data_at && struct_is_id(type) &&
+    if (!project && at != blocks[0].data_at && struct_is_id(type) &&
         memcmp(a + recalc_begin, b + recalc_begin, recalc_end - recalc_begin))
     {
       ID *live = nullptr;
@@ -97,7 +98,7 @@ struct MoveComparison : RunComparison {
         copy(offsetof(ToolSettings, particle) + off, 8);
       }
     }
-    if (type == dna::sdna_struct_id_get<Object>()) {
+    if (!project && type == dna::sdna_struct_id_get<Object>()) {
       if (at != blocks[0].data_at || owner.id_type() != ID_OB) {
         return false;
       }
@@ -121,6 +122,20 @@ struct MoveComparison : RunComparison {
           copy(field.offset, field.size);
         }
       }
+    }
+    /* A changed active key needs its own live list proof in prove_selection.
+     * Translate the saved key to the same allocation in the live stream. */
+    if (project && type == dna::sdna_struct_id_get<ViewLayer>()) {
+      constexpr int off = offsetof(ViewLayer, basact);
+      const uint64_t key = read_value<uint64_t>(a + off);
+      if (key) {
+        const auto *mapped = data.keys.lookup_ptr(key);
+        if (!mapped) {
+          return false;
+        }
+        memcpy(a + off, mapped, 8);
+      }
+      handled.append(off);
     }
     if (toggles && type == dna::sdna_struct_id_get<ViewLayer>() && !active(block, a, b)) {
       return false;
@@ -150,14 +165,8 @@ struct MoveComparison : RunComparison {
         return false;
       }
     }
-    if (type == dna::sdna_struct_id_get<IDProperty>() &&
-        read_value<decltype(IDProperty::type)>(a + offsetof(IDProperty, type)) == IDP_ID)
-    {
-      constexpr int off = offsetof(IDProperty, data) + offsetof(IDPropertyData, pointer);
-      if (!pointer(at + off, ids)) {
-        return false;
-      }
-      handled.append(off);
+    if (!owned_fields(type, at)) {
+      return false;
     }
     if (type == dna::sdna_struct_id_get<bNodeTree>() ||
         type == dna::sdna_struct_id_get<bNodeTreeInterfacePanel>())
@@ -166,9 +175,9 @@ struct MoveComparison : RunComparison {
                                 at + offsetof(bNodeTree, tree_interface) +
                                     offsetof(bNodeTreeInterface, root_panel) :
                                 at;
-      if (!array(panel + offsetof(bNodeTreeInterfacePanel, items_array),
-                 read_value<int>(x.data() + panel + offsetof(bNodeTreeInterfacePanel, items_num)),
-                 data))
+      const int count = read_value<int>(x.data() + panel + offsetof(bNodeTreeInterfacePanel, items_num));
+      if (count != read_value<int>(y.data() + panel + offsetof(bNodeTreeInterfacePanel, items_num)) ||
+          !array(panel + offsetof(bNodeTreeInterfacePanel, items_array), count, data))
       {
         return false;
       }
@@ -305,9 +314,12 @@ static bool relocated_move(UndoTabReuse &reuse, uint32_t tab)
   DataPairs ids;
   if (reuse.membership) {
     const auto &index = *reuse.membership;
-    if (!undo_tabs_same_partition(reuse.live_map, g_partial.step_owners)) {
+    /* partial_validate interns an equal target as the live partition.
+     * A move can neither create nor remove an owned ID. */
+    if (reuse.live_map != g_partial.step_owners) {
       return false;
     }
+    bool movement = false;
     for (const auto [uid, id] : reuse.walk.entries) {
       if (BKE_undo_owner_map_lookup(reuse.live_map, uid) != tab) {
         continue;
@@ -315,6 +327,21 @@ static bool relocated_move(UndoTabReuse &reuse, uint32_t tab)
       const auto *target = index.b.find(uid);
       if (!index.a.matches(*id) || !target) {
         return false;
+      }
+      /* A successful move requires at least one changed channel. Check
+       * before pairing the Scene's bases, even for a reordered population. */
+      if (!movement && id->id_type() == ID_OB && reuse.changed.contains(uid)) {
+        const char *a = id_start(*index.a.find(uid), *id, sizeof(Object));
+        const char *b = id_start(*target, *id, sizeof(Object), Cursor::address(target));
+        if (!a || !b) {
+          return false;
+        }
+        for (const Field field : channels) {
+          if (memcmp(a + field.offset, b + field.offset, field.size)) {
+            movement = true;
+            break;
+          }
+        }
       }
       if (!index.b.matches(*id)) {
         const auto *info = BKE_idtype_get_info_from_idcode(id->id_type());
@@ -325,9 +352,35 @@ static bool relocated_move(UndoTabReuse &reuse, uint32_t tab)
         }
       }
     }
-    if (ids.keys.is_empty()) {
+    if (!movement || ids.keys.is_empty()) {
       return false;
     }
+  }
+  else if (reuse.aligned && delta.empty()) {
+    /* Do not build a private allocation map for a structural change
+     * that cannot satisfy the required nonempty transform set. */
+    bool movement = false;
+    for (const auto &runs : reuse.changed.values()) {
+      const auto *a = runs.source, *b = runs.target;
+      if (!a || !b || a->size < 32 || b->size < 32)
+        return false;
+      if (read_value<int>(a->buf) != ID_OB)
+        continue;
+      const size_t h = read_value<uint64_t>(a->buf + 16) == sizeof(Object) ? 32 : 24;
+      if (a->size < h + sizeof(Object) || b->size < h + sizeof(Object))
+        return false;
+      for (const Field field : channels) {
+        const size_t off = h + field.offset;
+        if (memcmp(a->buf + off, b->buf + off, field.size)) {
+          movement = true;
+          break;
+        }
+      }
+      if (movement)
+        break;
+    }
+    if (!movement)
+      return false;
   }
   bool observe = false;
   Set<uint32_t> moves;
@@ -359,6 +412,7 @@ static bool relocated_move(UndoTabReuse &reuse, uint32_t tab)
       case ID_ME:
       case ID_CA:
       case ID_LS:
+      case ID_PA:
       case ID_WO:
       case ID_LA:
       case ID_MA:

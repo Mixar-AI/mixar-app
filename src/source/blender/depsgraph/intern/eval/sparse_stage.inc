@@ -6,7 +6,7 @@
 Span<OperationNode *> stage_nodes(DepsgraphEvalState *state)
 {
   auto &work = state->graph->time_source->work;
-  if (work.full) {
+  if (work.stock_schedule()) {
     return state->graph->operations;
   }
   auto &list = state->stage == EvaluationStage::COPY_ON_EVAL ? work.copies : work.dirty;
@@ -166,7 +166,7 @@ void finish_work(DepsgraphEvalState *state)
     graph->need_update_nodes_visibility = true;
     work.visibility_stable = work.direct_dag = false;
   }
-  if (!work.full) {
+  if (!work.stock_schedule()) {
     work.finish([](OperationNode *op) { return op->flag & DEPSOP_FLAG_NEEDS_UPDATE; },
                 [](OperationNode *op) {
                   return !op->owner->affects_visible_id &&

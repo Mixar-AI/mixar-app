@@ -98,7 +98,12 @@ struct RunComparison {
       const auto *pin = pins->sharing_info_by_address_id.lookup_ptr(p.old);
       const bool shared = p.code == BLO_CODE_DATA && !p.sdna && p.nr == 1 && p.len > 128 * 1024 &&
                           pin && pin->sharing_info && uint64_t(pin->data) == p.old &&
-                          pins->size_by_address_id.lookup_default(p.old, 0) == size_t(p.len);
+                          (pins->size_by_address_id.lookup_default(p.old, 0) == size_t(p.len) ||
+                           (b.chunks[0]->size >= size_t(h) + sizeof(Mesh) &&
+                            read_value<int>(b.chunks[0]->buf) == ID_ME &&
+                            undo_encode::face_sentinel<Mesh>(
+                                b.chunks[0]->buf + h, sizeof(Mesh), p.old, size_t(p.len),
+                                pins->size_by_address_id.lookup_default(p.old, SIZE_MAX))));
       const size_t start = x.size();
       const size_t n = size_t(h) + (shared ? 0 : size_t(p.len));
       if (n > undo_encode::run_limit() - start) {
@@ -137,7 +142,8 @@ struct RunComparison {
   bool load(const UndoTabReuse::Runs &runs,
             int h,
             size_t scene_ids = 0,
-            const MemFile *target = nullptr)
+            const MemFile *target = nullptr,
+            bool project_mesh = false)
   {
     if (!runs.source || !runs.target || (h != 24 && h != 32) ||
         runs.source->id_session_uid != runs.target->id_session_uid)
@@ -150,21 +156,37 @@ struct RunComparison {
     if (a.size != b.size || a.size < h) {
       return false;
     }
-    if (size_t(a.size) > undo_encode::run_limit(scene_ids)) {
-      if (!target || !compact(a, b, h, *target)) {
+    const bool large = size_t(a.size) > undo_encode::run_limit(scene_ids);
+    /* Medium meshes also contain inline shared arrays. Keep those chunks
+     * out of both scratch vectors. An unsuccessful compact comparison
+     * below the normal cap still gets the exact byte comparison. */
+    const bool pinned = project_mesh && a.size > 128 * 1024;
+    if (!(target && (large || pinned) && compact(a, b, h, *target))) {
+      if (large) {
         return false;
       }
-    }
-    else {
-      x.resize(size_t(a.size));
-      y.resize(size_t(b.size));
-      if (!a.read(0, x.data(), a.size) || !b.read(0, y.data(), b.size)) {
+      /* A failed compaction may already have appended a prefix. Refill
+       * without first zeroing two full buffers of private DNA. */
+      auto flatten = [](const IdStream &stream, std::vector<char> &out) {
+        out.clear();
+        out.reserve(size_t(stream.size));
+        for (const MemFileChunk *chunk : stream.chunks) {
+          if (!chunk->buf || !chunk->size || chunk->size > size_t(stream.size) - out.size()) {
+            return false;
+          }
+          out.insert(out.end(), chunk->buf, chunk->buf + chunk->size);
+        }
+        return out.size() == size_t(stream.size);
+      };
+      if (!flatten(a, x) || !flatten(b, y)) {
         return false;
       }
     }
     const int64_t size = int64_t(x.size());
     /* Decode the flat copies once. Only the address can differ in a header. */
-    const int64_t estimate = size / 80;
+    /* Only a Scene has a known population of many small Base records.
+     * A single large mesh or key payload is still just one allocation. */
+    const int64_t estimate = scene_ids ? size / 80 : std::min<int64_t>(size / 80, 4096);
     if (estimate > 1024) {
       blocks.reserve(estimate);
       data.keys.reserve(estimate);
@@ -231,7 +253,7 @@ struct RunComparison {
     return true;
   }
 
-  template<typename Prepare, typename Finish> bool compare(Prepare prepare, Finish finish)
+  template<typename Prepare> bool visit(Prepare prepare)
   {
     const SDNA &dna = *DNA_sdna_current_get();
     /* Bases have no arrays, embedded tags or other planning side effects
@@ -307,6 +329,11 @@ struct RunComparison {
     if (!skipped.is_empty()) {
       std::fprintf(stderr, "UNDO_BASES result=ok count=%d\n", int(skipped.size()));
     }
-    return finish() && x == y;
+    return true;
+  }
+
+  template<typename Prepare, typename Finish> bool compare(Prepare prepare, Finish finish)
+  {
+    return visit(prepare) && finish() && x == y;
   }
 };

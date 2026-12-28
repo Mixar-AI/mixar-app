@@ -42,6 +42,7 @@
 #include "DNA_constraint_types.h"
 #include "DNA_fileglobal_types.h"
 #include "DNA_genfile.h"
+#include "DNA_curve_types.h"
 #include "DNA_key_types.h"
 #include "DNA_layer_types.h"
 #include "DNA_mesh_types.h"
@@ -132,6 +133,7 @@
 #include "readfile_image_undo.hh"
 #include "BKE_undo_profile.hh"
 #include "readfile_undo_cursor.hh"
+#include "readfile_undo_pinned.hh"
 #include "versioning_common.hh"
 
 namespace blender {
@@ -735,6 +737,11 @@ static BHeadN *get_bhead(FileData *fd)
     if (!fd->is_eof) {
       std::optional<BHead> bhead_opt = BLO_readfile_read_bhead(fd->file,
                                                                fd->blender_header.bhead_type());
+      while (bhead_opt && (fd->flags & FD_FLAGS_IS_MEMFILE) &&
+             skip_pinned_mesh_data(fd, *bhead_opt))
+      {
+        bhead_opt = BLO_readfile_read_bhead(fd->file, fd->blender_header.bhead_type());
+      }
       BHead *bhead = nullptr;
       if (!bhead_opt.has_value()) {
         fd->is_eof = true;
@@ -3162,13 +3169,22 @@ static bool direct_link_id(FileData *fd,
   return success;
 }
 
+#include "readfile_undo_blocks.hh"
+
 /* Read all data associated with a datablock into datamap. */
 static BHead *read_data_into_datamap(FileData *fd,
                                      BHead *bhead,
                                      const char *allocname,
                                      const int id_type_index)
 {
-  bhead = blo_bhead_next(fd, bhead);
+  auto *batch = (fd->flags & FD_FLAGS_IS_MEMFILE) ? UndoRunReader::get(fd->file) : nullptr;
+  auto next_block = [&]() {
+    if (batch && batch->batch_size && batch->direct_headers && !BHEADN_FROM_BHEAD(bhead)->next) {
+      read_batch_data(*batch, fd, allocname, id_type_index);
+    }
+    return blo_bhead_next(fd, bhead);
+  };
+  bhead = next_block();
 
   while (bhead && bhead->code == BLO_CODE_DATA) {
     int64_t alloc_len = 0;
@@ -3183,7 +3199,7 @@ static BHead *read_data_into_datamap(FileData *fd,
       }
     }
 
-    bhead = blo_bhead_next(fd, bhead);
+    bhead = next_block();
   }
 
   return bhead;
@@ -3976,7 +3992,8 @@ static void read_undo_kept_runs(FileData *fd, Main *main, UndoRunReader &cursor)
       break;
     }
     if (metadata) {
-      live->recalc = direct_link_id_restore_recalc(fd, &stored, live, true);
+      live->recalc = BKE_undo_tabs_retained_recalc(
+          *live, direct_link_id_restore_recalc(fd, &stored, live, true));
       live->recalc_up_to_undo_push = stored.recalc_up_to_undo_push;
     }
     read_libblock_undo_restore_identical(
@@ -4203,7 +4220,8 @@ static bool read_libblock_undo_restore(
           tree.live->recalc_after_undo_push = 0;
         }
         if (metadata_only) {
-          id_old->recalc = direct_link_id_restore_recalc(fd, id, id_old, true);
+          id_old->recalc = BKE_undo_tabs_retained_recalc(
+              *id_old, direct_link_id_restore_recalc(fd, id, id_old, true));
           id_old->recalc_up_to_undo_push = id->recalc_up_to_undo_push;
         }
         read_libblock_undo_restore_identical(fd, main, id, id_old, bhead, id_tag);
@@ -4403,7 +4421,18 @@ static BHead *read_libblock(FileData *fd,
   /* Read datablock contents.
    * Use convenient malloc name for debugging and better memory link prints. */
   const void *id_address_old = bhead->old;
+  auto *mesh_cursor = id_type_index == INDEX_ID_ME && (fd->flags & FD_FLAGS_IS_MEMFILE) ?
+                          UndoRunReader::get(fd->file) : nullptr;
+  if (mesh_cursor) {
+    ++mesh_cursor->decoded_meshes;
+    mesh_cursor->reading_mesh = true;
+    mesh_cursor->mesh_body = id;
+  }
   bhead = read_data_into_datamap(fd, bhead, blockname, id_type_index);
+  if (mesh_cursor) {
+    mesh_cursor->reading_mesh = false;
+    mesh_cursor->mesh_body = nullptr;
+  }
   const bool success = direct_link_id(fd, main, id_tag, id_read_tags, id, id_old);
   ViewLayer *fresh = nullptr, *retained = nullptr;
   const void *layer_key = nullptr;
@@ -4411,10 +4440,23 @@ static BHead *read_libblock(FileData *fd,
    * Only an existing Scene can retain the original view layer. */
   if (success && do_partial_undo && (id_old || ELEM(idcode, ID_ME, ID_OB)) &&
       !ID_IS_LINKED(id) && (!id_old || !ID_IS_LINKED(id_old)) && UndoRunReader::get(fd->file)) {
+    Map<const void *, ViewLayer *> staged_layers;
     if (id_old && idcode == ID_SCE) {
       auto &a = id_cast<Scene *>(id)->view_layers;
       auto &b = id_cast<Scene *>(id_old)->view_layers;
-      if (a.is_single() && b.is_single() && STREQ(a.first()->name, b.first()->name)) {
+      if (defer_swap) {
+        /* Batch publication retains every layer after checking the ordered
+         * names. A declined batch discards its pending address bindings. */
+        ViewLayer *old = b.first();
+        for (ViewLayer &layer : a) {
+          if (!old || !STREQ(layer.name, old->name)) {
+            break;
+          }
+          staged_layers.add_new(&layer, old);
+          old = old->next;
+        }
+      }
+      else if (a.is_single() && b.is_single() && STREQ(a.first()->name, b.first()->name)) {
         fresh = a.first();
         retained = b.first();
       }
@@ -4427,8 +4469,13 @@ static BHead *read_libblock(FileData *fd,
             layer_key = pair.key;
           }
         }
-        BKE_undo_tabs_record_data_address(id->session_uid, uint64_t(pair.key),
-            uint64_t(pair.key == layer_key ? retained : pair.value.newp));
+        const void *address = pair.key == layer_key ? retained : pair.value.newp;
+        if (!staged_layers.is_empty()) {
+          if (ViewLayer *layer = staged_layers.lookup_default(address, nullptr)) {
+            address = layer;
+          }
+        }
+        BKE_undo_tabs_record_data_address(id->session_uid, uint64_t(pair.key), uint64_t(address));
       }
     }
   }
@@ -4897,6 +4944,7 @@ static void lib_link_all(FileData *fd, Main *bmain)
 }
 
 #include "readfile_undo_batch.hh"
+#include "readfile_undo_structural.hh"
 
 /**
  * Checks to perform after `lib_link_all`.
@@ -5358,6 +5406,7 @@ BlendFileData *blo_read_file_internal(FileData *fd, const char *filepath)
   {
     const bool needs_rescue = read_undo_partial_keep_foreign_leftovers(fd);
     if (needs_rescue) {
+      BKE_undo_tabs_detach_removed_bases(*fd->bmain);
       read_undo_partial_rescue_kept_references(fd);
     }
   }
@@ -5620,6 +5669,9 @@ BlendFileData *blo_read_file_internal(FileData *fd, const char *filepath)
 
     UndoProfile sync(is_undo);
     BKE_collections_after_lib_link(bfd->main);
+    if (is_undo) {
+      BKE_undo_tabs_sync_shared_layers(*bfd->main);
+    }
     sync.mark("collection_sync");
 
     /* Make all relative paths, relative to the open blend file. */

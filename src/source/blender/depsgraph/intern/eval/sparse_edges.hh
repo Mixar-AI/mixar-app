@@ -12,7 +12,7 @@ namespace blender::deg::sparse {
 inline Span<Relation *> outgoing(TimeSourceNode *time, OperationNode *op)
 {
   const auto &layer = time->layer;
-  if (op == layer.source && layer.filtered && !time->work.full) {
+  if (op == layer.source && layer.filtered && !time->work.stock_schedule()) {
     return Span<Relation *>(layer.edges.data(), int64_t(layer.edges.size()));
   }
   return op->outlinks;
@@ -21,7 +21,7 @@ inline Span<Relation *> outgoing(TimeSourceNode *time, OperationNode *op)
 inline void collect_pending_edges(TimeSourceNode *time)
 {
   auto &layer = time->layer;
-  if (!layer.filtered || time->work.full) {
+  if (!layer.filtered || time->work.stock_schedule()) {
     return;
   }
   layer.edges.clear();

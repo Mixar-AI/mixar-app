@@ -12,6 +12,7 @@ import subprocess
 import tempfile
 
 import graph_metrics
+import history_refresh
 import run
 
 HERE = Path(__file__).resolve().parent
@@ -124,7 +125,8 @@ def measure(binary, scene, mode, folder, burst=False, reader=False, bystander=No
             if not reader:
                 assert log.count("MIXAR_DEG_EVAL stage=scene result=ok") >= 40
             assert "INTERMEDIATE_READER_OK" in log
-            assert "UNDO_HISTORY_SNAPSHOT result=ok" in log and "UNDO_OWNER_TRACE result=ok" in log
+            history_refresh.check(log)
+            assert "UNDO_OWNER_TRACE result=ok" in log
             assert all("result=ok" in line for line in log.splitlines() if line.startswith("MIXAR_UNDO_ENCODE "))
         for key in ("undo", "redo"):
             assert "post_callbacks" in data[key], data[key]
@@ -171,9 +173,8 @@ def measure(binary, scene, mode, folder, burst=False, reader=False, bystander=No
         assert checks and all("result=ok " in line + " " for line in checks), checks
         assert "MIXAR_OUTLINER_UNCHANGED " in log and "MIXAR_OUTLINER_PATCH " in log
         assert re.search(r"shared_headers=[1-9]", log)
-        if "BEGIN_VALUES" in log:
-            assert "UNDO_HISTORY_SNAPSHOT result=ok" in log
-            assert "result=mismatch" not in log
+        history_refresh.check(log)
+        assert "result=mismatch" not in log
     return data
 
 

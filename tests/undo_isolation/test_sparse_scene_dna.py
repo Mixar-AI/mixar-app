@@ -41,7 +41,8 @@ def test_real_scene_dna(tmp_path):
         "-Wl,-dead_strip", f"-L{archives}", "-lbf_dna", "-lbf_dna_blenlib", "-lbf_blenlib",
         "-lbf_intern_guardedalloc", "-lbf_intern_clog", "-lextern_xxhash",
         lib / "fmt/lib/libfmt.a", lib / "tbb/lib/libtbb.dylib", f"-Wl,-rpath,{lib}/tbb/lib",
-        "-framework", "CoreFoundation", "-o", binary,
+        # The prebuilt macOS Blender archives use libc++ even with a GCC fixture.
+        "-framework", "CoreFoundation", "-lc++", "-o", binary,
     ], check=True)
     result = subprocess.run([binary], capture_output=True, text=True)
     assert result.returncode == 0, result.stderr

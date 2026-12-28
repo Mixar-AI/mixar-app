@@ -8,6 +8,27 @@
 
 namespace blender::deg::patch {
 
+template<class Dependencies> bool local_dependencies(const Dependencies &deps)
+{
+  return deps.ids.is_empty() && deps.objects_info.is_empty() && !deps.needs_own_transform &&
+         !deps.needs_active_camera && !deps.needs_scene_render_params && !deps.time_dependent;
+}
+
+/* MOD_nodes passes materials as handles. Everything else in the
+ * dependency query must be confined to the new owner and its group.
+ * The stock builders, not this test, own the group's recursive closure. */
+template<class Dependencies, class IsMaterial>
+bool group_boundary(const Dependencies &deps, IsMaterial material)
+{
+  if (!deps.objects_info.is_empty() || deps.needs_active_camera ||
+      deps.needs_scene_render_params || deps.time_dependent)
+    return false;
+  for (auto *id : deps.ids.values())
+    if (!id || !material(*id))
+      return false;
+  return true;
+}
+
 inline bool group_link_safe(const void *tree, const void *target, bool loopback)
 {
   return !target || (loopback && target == tree);

@@ -96,6 +96,9 @@
 /* Allow writefile to use deprecated functionality (for forward compatibility code). */
 #define DNA_DEPRECATED_ALLOW
 
+#include "BKE_modifier.hh"
+#include "DNA_anim_types.h"
+#include "DNA_modifier_types.h"
 #include "DNA_collection_types.h"
 #include "DNA_fileglobal_types.h"
 #include "DNA_genfile.h"
@@ -169,6 +172,7 @@
 #include "BLI_memarena.hh"
 #include "undo_header_pages.hh"
 #include "write_undo_array.hh"
+#include "undo_pinned_data.hh"
 #include "write_undo_oracle.hh"
 #include "write_undo_diff.hh"
 
@@ -586,6 +590,8 @@ static WriteData *writedata_new(WriteWrap *ww)
 }
 
 #include "write_undo_capture.hh"
+#include "write_undo_removed.hh"
+#include "write_undo_pinned.hh"
 
 static void writedata_do_write(WriteData *wd, const void *mem, const size_t memlen)
 {
@@ -704,6 +710,9 @@ static void mywrite(WriteData *wd, const void *adr, size_t len)
         wd->buffer.used_len = 0;
       }
 
+      if (wd->use_memfile && undo_encode::borrow_pinned(*wd, adr, len)) {
+        return;
+      }
       /* The buffer flush above and every other call still own their copy.
        * Keep the exact serial chunk boundaries, also for a short last frame. */
       WriteWrap *wrap = wd->ww;
@@ -887,8 +896,7 @@ static void mywrite_id_begin(WriteData *wd, ID *id)
       }
       /* Else, no existing memchunk found, i.e. this is supposed to be a new ID. */
     }
-    /* Otherwise, we try with the current memchunk in any case, whether it is matching current
-     * ID's session_uid or not. */
+    undo_encode::note_probe_owner(*wd, *id);
   }
 }
 
@@ -925,7 +933,10 @@ static void mywrite_id_end(WriteData *wd, ID * /*id*/)
      * `WriteDataStableAddressIDs::next_id_hint` are kept, to ensure generated address ids are
      * never re-used in another ID (not strictly necessary, but can helps with debugging etc.).
      */
-    if (undo_encode::Capture::current && &undo_encode::Capture::current->writer == wd) {
+    if ((undo_encode::Capture::current && &undo_encode::Capture::current->writer == wd) ||
+        (undo_encode::live_probe && undo_encode::live_probe->out == wd->mem.written_memfile &&
+         wd->stable_address_ids.pointer_map.size() < 1024))
+    {
       wd->stable_address_ids.pointer_map.clear_and_keep_capacity();
     }
     else {
@@ -1630,7 +1641,17 @@ static void write_id(WriteData *wd, ID *id)
         wd->ww->face_bytes = (size_t(mesh.faces_num) + 1) * sizeof(int);
       }
     }
-    id_type->blend_write(&writer, id_buffer.get(), id);
+    if (wd->use_memfile && undo_encode::owner_only(*wd)) {
+      if (id->id_type() == ID_OB) {
+        writer.write_id_struct(id, id_cast<Object *>(id_buffer.get()));
+      }
+      else {
+        writer.write_id_struct(id, id_cast<Mesh *>(id_buffer.get()));
+      }
+    }
+    else {
+      id_type->blend_write(&writer, id_buffer.get(), id);
+    }
     if (wd->ww) {
       wd->ww->packed_id = false;
       wd->ww->geometry_id = false;
@@ -1647,6 +1668,7 @@ static void write_id(WriteData *wd, ID *id)
   mywrite_id_end(wd, id);
 }
 
+#include "write_undo_inline.hh"
 #include "write_ranges.hh"
 #include "write_undo_object.hh"
 #include "write_undo_parallel.hh"

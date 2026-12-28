@@ -31,7 +31,8 @@ class Baseline:
     def __init__(self, scene, snapshot):
         self.snapshot = snapshot
         self.token, owners = snapshot("history", scene.session_uid)
-        self.details = {obj.session_uid: scene_diff._obj_sig(obj) for obj in owners}
+        schemas = {}
+        self.details = {obj.session_uid: scene_diff._obj_sig(obj, schemas) for obj in owners}
         self.overlay = {}
         self.pending = {}
         self.broad = False
@@ -49,6 +50,7 @@ class Baseline:
         self.broad = True
         seen = False
         changed = False
+        schemas = {}
         for index, update in enumerate(graph.updates):
             if index >= _MAX_WAVE:
                 return True
@@ -74,7 +76,7 @@ class Baseline:
             if not update.is_updated_transform:
                 return True
             if row[-1] or obj.modifiers:
-                sig = scene_diff._obj_sig(obj)
+                sig = scene_diff._obj_sig(obj, schemas)
                 if sig is None:
                     return True
                 self.pending[name] = dict(sig, type=row[1])
@@ -88,21 +90,26 @@ class Baseline:
         self.broad = previously_broad or not seen
         return changed or not seen
 
-    def drain(self, scene):
+    def drain(self, scene, *, compare=True):
         if self.broad or not self.pending or self.frame != getattr(scene, "frame_current_final", None):
             after = Baseline(scene, self.snapshot)
+            if not compare:
+                return after, None
             return after, scene_diff.diff_snapshots(self._side(after), after._side(self, self.overlay))
 
         before, after = {}, {}
         for name, current in self.pending.items():
             base = _decode(self.snapshot("row", 0, self.token, name), self.details)
-            before[name] = self.overlay.get(name, base)
-            after[name] = current
-            if after[name] == base:
+            if compare:
+                before[name] = self.overlay.get(name, base)
+                after[name] = current
+            if current == base:
                 self.overlay.pop(name, None)
             else:
-                self.overlay[name] = after[name]
+                self.overlay[name] = current
         self.pending.clear()
+        if not compare:
+            return self, None
         return self, scene_diff.diff_snapshots({"objects": before}, {"objects": after})
 
     def _side(self, other, forced=()):
@@ -126,10 +133,10 @@ def prime(scene, app):
     return scene_diff.snapshot_scene(scene)
 
 
-def capture(scene, app, before):
+def capture(scene, app, before, *, compare=True):
     if isinstance(before, Baseline):
-        return before.drain(scene)
+        return before.drain(scene, compare=compare)
     after = prime(scene, app)
-    if before is None or isinstance(after, Baseline):
+    if not compare or before is None or isinstance(after, Baseline):
         return after, None
     return after, scene_diff.diff_snapshots(before, after)

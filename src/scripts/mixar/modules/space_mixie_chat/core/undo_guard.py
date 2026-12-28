@@ -158,6 +158,10 @@ def _restore_single_scene(scene, snapshot):
     if not scene or not hasattr(scene, 'mixie_chat_messages'):
         return
 
+    # Recreating an equal transcript allocates every unset RNA default and
+    # changes the Scene property stream seen by the next undo capture.
+    if _snapshot_single_scene(scene) == snapshot:
+        return
     scene.mixie_chat_messages.clear()
 
     for msg_data in snapshot:

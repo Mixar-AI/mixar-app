@@ -3,6 +3,8 @@
  * SPDX-License-Identifier: GPL-2.0-or-later */
 #include "graph_patch.hh"
 
+#include <algorithm>
+
 #include "intern/depsgraph_relation.hh"
 #include "intern/node/deg_node_component.hh"
 #include "intern/node/deg_node_id.hh"
@@ -200,16 +202,26 @@ class Ledger {
 };
 void connect(Depsgraph &g, const CollectionLink &link)
 {
-  g.add_new_relation(endpoint(link.source->node, link.kind, true),
-                     endpoint(link.target->node, link.kind, false),
-                     label(link.kind),
-                     flags(link.kind));
+  OperationNode *sink = endpoint(link.target->node, link.kind, false);
+  link.edge = g.add_new_relation(endpoint(link.source->node, link.kind, true),
+                     sink, label(link.kind), flags(link.kind));
+  /* Stock builds layer membership before the copy pass. A retained
+   * hierarchy already has its copy prerequisite, including on objects
+   * reached by the residual builder. Keep it after the new memberships. */
+  if ((!link.target->rebuilding || link.target->shape.unit) && link.kind != LinkKind::Geometry) {
+    restore_slot_order(
+        sink->inlinks,
+        [&](Relation *edge) { return STREQ(edge->name, label(link.kind)); },
+        [](Relation *edge) { return STREQ(edge->name, "Copy-on-Eval Dependency"); });
+  }
 }
 }  // namespace
 
 const char *plan_collections(Snapshot &old, Snapshot &now, Plan &plan)
 {
-  return Ledger(old, now, plan).prepare();
+  if (const char *reason = Ledger(old, now, plan).prepare())
+    return reason;
+  return plan_layer_order(old, now, plan);
 }
 
 void add_memberships(Depsgraph &g, const Plan &plan)
@@ -224,5 +236,6 @@ void add_collection_geometry(Depsgraph &g, const Plan &plan)
   for (const CollectionLink &link : plan.links)
     if (!link.target->rebuilding)
       connect(g, link);
+  publish_layer_order(plan);
 }
 }  // namespace blender::deg::patch

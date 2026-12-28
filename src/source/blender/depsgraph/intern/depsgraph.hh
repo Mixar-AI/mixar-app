@@ -107,6 +107,7 @@ struct Depsgraph {
   Set<ComponentNode *> *patch_touched = nullptr;
   std::unique_ptr<patch::History> patch_history;
   patch::Snapshot *patch_probe = nullptr;
+  ID *patch_scene_binding = nullptr;
   std::mutex patch_visibility_mutex;
   bool patch_visibility_cycle = false;
   /* MIXAR graph patch end */

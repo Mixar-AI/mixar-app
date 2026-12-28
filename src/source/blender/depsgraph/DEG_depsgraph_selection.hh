@@ -6,7 +6,12 @@
 #include "BLI_span.hh"
 
 namespace blender {
+struct Depsgraph;
 struct ID;
+bool DEG_relations_pending(const Depsgraph *graph);
+/* Compare the retained evaluated layer with the linked viewport after graph restoration. */
+void DEG_undo_reader_layer(Depsgraph *graph);
+
 struct Base;
 struct ViewLayer;
 
@@ -18,6 +23,8 @@ struct DEGBaseChanges {
   Span<Base *> bases;
   unsigned int flags;
   bool transform_restore = false;
+  /* The undo plan compared all layer inputs, even on a mixed flush. */
+  bool complete_restore = false;
   DEGBaseChanges(ID *scene, ViewLayer *layer, Span<Base *> bases, unsigned int flags);
   ~DEGBaseChanges();
   DEGBaseChanges(const DEGBaseChanges &) = delete;

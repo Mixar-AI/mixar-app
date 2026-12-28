@@ -290,7 +290,9 @@ static void ed_undo_step_pre(bContext *C,
   /* undo during jobs are running can easily lead to freeing data using by jobs,
    * or they can just lead to freezing job in some other cases */
   UndoProfile timing;
+  UndoProfile preview;
   ED_preview_kill_jobs_for_undo(wm, bmain);
+  preview.mark("stop_preview");
   WM_jobs_kill_all(wm);
   timing.mark("stop_jobs");
 
