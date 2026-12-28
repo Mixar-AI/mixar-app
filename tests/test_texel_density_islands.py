@@ -21,8 +21,6 @@ import pytest
 # The texel density package imports this; the root conftest does not stub it.
 sys.modules.setdefault("bpy_extras.mesh_utils", MagicMock(name="bpy_extras.mesh_utils"))
 
-import bpy  # noqa: E402
-
 from mixar.modules.texel_density.texel import utils  # noqa: E402
 
 LIMIT = 0.0001
@@ -33,7 +31,7 @@ class _Items(list):
 
     def foreach_get(self, name, out):
         values = [getattr(item, name) for item in self]
-        out[:] = [x for value in values for x in (value if name == "uv" else [value])]
+        out[:] = [x for value in values for x in (value if name == "vector" else [value])]
 
 
 class _Mesh:
@@ -47,7 +45,8 @@ class _Mesh:
         self.loops = _Items(NS(vertex_index=vertex) for vertex, _uv in corners)
         self.polygons = _Items(NS(loop_start=start, loop_total=len(face), select=False)
                                for start, face in zip(starts, faces))
-        layer = NS(data=_Items(NS(uv=uv) for _vertex, uv in corners))
+        self.attributes = {".corner_vert": NS(data=_Items(NS(value=v) for v, _ in corners))}
+        layer = NS(uv=_Items(NS(vector=uv) for _vertex, uv in corners))
         self.uv_layers = MagicMock(active=layer)
 
 
@@ -140,9 +139,10 @@ def _select_operator(monkeypatch):
     spec = importlib.util.spec_from_file_location(
         "mixar.modules.texel_density.texel._islands_test", path)
     module = importlib.util.module_from_spec(spec)
-    # Other tests swap the stub and reload modules: use the ones imported here.
-    monkeypatch.setitem(sys.modules, "bpy", bpy)
-    monkeypatch.setattr(bpy.types, "Operator", type("Operator", (), {}))
+    # Keep the shared bpy stub intact across imports and pytest versions.
+    fake = MagicMock()
+    fake.types.Operator = object
+    monkeypatch.setitem(sys.modules, "bpy", fake)
     spec.loader.exec_module(module)
     monkeypatch.setattr(module, "utils", utils)
     return module

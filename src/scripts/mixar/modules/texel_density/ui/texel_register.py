@@ -82,6 +82,7 @@ def register():
 
 
 def unregister():
+    props.clear_runtime()
     for cls in reversed(classes):
         bpy.utils.unregister_class(cls)
 
