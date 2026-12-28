@@ -474,6 +474,10 @@ class ScriptExecutor(SceneStateMixin, HandlerCleanupMixin, TurnMixin):
 
         # Capture scene state after execution and detect changes
         if before_state is not None:
+            # Hidden tabs may not evaluate a depsgraph after direct RNA edits.
+            graphs = sys.modules.get("mixar.modules.scene_graph.core.store")
+            if graphs and tool_name != "scene_graph_query" and "targets" not in before_state:
+                graphs.mark_graphs_dirty()
             changes = script_changes(self, before_state)
             result.created_objects = changes["created"]
             result.modified_objects = changes["modified"]

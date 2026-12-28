@@ -6,7 +6,7 @@
 
 Follows the Mixar handler pattern: the depsgraph handler does the cheapest
 possible work -- mark the updated scene's graph dirty. The actual rebuild
-happens lazily when a tool next queries that scene. Filtered to OBJECT updates
+happens lazily when a tool next queries that scene. Filtered to OBJECT and COLLECTION updates
 so material-only edits (and the store's own Scene-property write) don't dirty it.
 """
 
@@ -19,11 +19,11 @@ from .store import clear_registry, mark_scene_dirty
 @persistent
 def _on_depsgraph(scene, depsgraph):
     try:
-        if not depsgraph.id_type_updated('OBJECT'):
-            return
-    except Exception:  # noqa: BLE001 - never break the depsgraph callback
-        pass
-    mark_scene_dirty(scene)
+        changed = depsgraph.id_type_updated('OBJECT') or depsgraph.id_type_updated('COLLECTION')
+    except Exception:  # noqa: BLE001 - rebuild when ID tags are unavailable
+        changed = True
+    if changed:
+        mark_scene_dirty(scene)
 
 
 @persistent
@@ -44,6 +44,7 @@ def register():
 
 
 def unregister():
+    clear_registry()
     for handler_list, fn in _HANDLERS:
         if fn in handler_list:
             handler_list.remove(fn)
