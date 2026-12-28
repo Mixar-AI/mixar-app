@@ -13,6 +13,7 @@
  */
 
 #include "mixie_draw_moodboard_intern.hh"
+#include "mixie_moodboard_graph_geometry.hh"
 
 namespace blender::ed::mixie {
 
@@ -41,14 +42,14 @@ void mixie_draw_moodboard_selected_media_labels(const bContext * /*C*/,
       const rctf *rect = cache->outputs.lookup_ptr(media_id);
       if (image && rect && !moodboard_media_rename_is_active(scene, media_id)) {
         rcti projected;
-        moodboard_view_rect_to_region(v2d, region, *rect, &projected);
+        const rctf bounds = moodboard_media_header_bounds(&media, *rect);
+        moodboard_view_rect_to_region(v2d, region, bounds, &projected);
+        const bool has_views = moodboard_media_has_result_views(&media);
+        moodboard_fit_media_header(projected, has_views);
         rctf card;
         BLI_rctf_rcti_copy(&card, &projected);
-        moodboard_draw_card_title(image->id.name + 2,
-                                  card,
-                                  true,
-                                  moodboard_media_card_actions_width(
-                                      moodboard_media_has_result_views(&media)));
+        moodboard_draw_card_title(
+            image->id.name + 2, card, true, moodboard_media_card_actions_width(has_views));
       }
     }
     RNA_property_collection_next(&iter);

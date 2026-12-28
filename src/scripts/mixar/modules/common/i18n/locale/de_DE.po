@@ -11533,35 +11533,8 @@ msgstr ""
 msgid "Content of the text box"
 msgstr "Inhalt der Textbox"
 
-msgid "Added text box (double-click to edit)"
-msgstr "Textbox hinzugefügt (zum Bearbeiten doppelklicken)"
-
 msgid "Added text box to moodboard"
 msgstr "Textbox zum Moodboard hinzugefügt"
-
-msgid "Edit Text Box"
-msgstr "Textbox bearbeiten"
-
-msgid "Edit the text directly — type to replace, Enter to confirm, Esc to cancel"
-msgstr "Bearbeitet den Text direkt – tippen zum Ersetzen, Enter zum Bestätigen, Esc zum Abbrechen"
-
-msgid "Index of the text box to edit"
-msgstr "Index der zu bearbeitenden Textbox"
-
-msgid "New text content (set to edit non-interactively)"
-msgstr "Neuer Textinhalt (setzen, um nicht interaktiv zu bearbeiten)"
-
-msgid "No text box selected"
-msgstr "Keine Textbox ausgewählt"
-
-msgid "Text updated"
-msgstr "Text aktualisiert"
-
-msgid "Invalid text box index"
-msgstr "Ungültiger Textbox-Index"
-
-msgid "Text box updated"
-msgstr "Textbox aktualisiert"
 
 msgid "Delete Selected"
 msgstr "Auswahl löschen"
@@ -11598,6 +11571,9 @@ msgstr "Aktualisiert die Formatierungseigenschaften der ausgewählten Textbox"
 
 msgid "Index of the text box to update"
 msgstr "Index der zu aktualisierenden Textbox"
+
+msgid "No text box selected"
+msgstr "Keine Textbox ausgewählt"
 
 msgid "Texture Edit"
 msgstr "Texturbearbeitung"
@@ -11653,11 +11629,11 @@ msgstr "Rotieren"
 msgid "Rotate selected images and text boxes interactively (R)"
 msgstr "Dreht ausgewählte Bilder und Textboxen interaktiv (R)"
 
-msgid "Rotated {count} item(s)"
-msgstr "{count} Element(e) gedreht"
-
 msgid "Rotation cancelled"
 msgstr "Drehung abgebrochen"
+
+msgid "Rotated {count} item(s)"
+msgstr "{count} Element(e) gedreht"
 
 msgid "No items selected to rotate"
 msgstr "Keine Elemente zum Drehen ausgewählt"
@@ -11665,11 +11641,11 @@ msgstr "Keine Elemente zum Drehen ausgewählt"
 msgid "Scale selected images and text boxes interactively (S)"
 msgstr "Skaliert ausgewählte Bilder und Textboxen interaktiv (S)"
 
-msgid "Scaled {count} item(s)"
-msgstr "{count} Element(e) skaliert"
-
 msgid "Scale cancelled"
 msgstr "Skalierung abgebrochen"
+
+msgid "Scaled {count} item(s)"
+msgstr "{count} Element(e) skaliert"
 
 msgid "No items selected to scale"
 msgstr "Keine Elemente zum Skalieren ausgewählt"
@@ -12991,11 +12967,23 @@ msgstr "Exportiert die Punktfarbe mit diesem Namen"
 msgid "Do not export vertex color"
 msgstr "Exportiert keine Punktfarbe"
 
+msgid "Vertex Color Name"
+msgstr "Name der Punktfarbe"
+
+msgid "Name of vertex color to export"
+msgstr ""
+
 msgid "Export All Vertex Colors"
 msgstr "Alle Punktfarben exportieren"
 
 msgid "Export Active Vertex Color When No Material"
 msgstr "Aktive Punktfarbe ohne Material exportieren"
+
+msgid "Point Clouds"
+msgstr ""
+
+msgid "Export point clouds"
+msgstr ""
 
 msgid "Export all materials used by included objects"
 msgstr "Exportiert alle von einbezogenen Objekten verwendeten Materialien"
@@ -13045,11 +13033,38 @@ msgstr "Exportiert keine Bilder"
 msgid "Image Quality"
 msgstr "Bildqualität"
 
-msgid "Create WebP"
-msgstr "WebP erstellen"
+msgid "Create Compressed Images"
+msgstr ""
 
-msgid "WebP Fallback"
-msgstr "WebP-Fallback"
+msgid "Creates compressed textures (WebP or KTX2)for every texture. For already compressed textures, nothing happens"
+msgstr ""
+
+msgid "Compressed Images Type"
+msgstr ""
+
+msgid "WebP"
+msgstr ""
+
+msgid "Use WebP format for compressed textures"
+msgstr ""
+
+msgid "KTX2"
+msgstr ""
+
+msgid "Use KTX2 format with BasisU supercompression for compressed textures"
+msgstr ""
+
+msgid "Zstandard Compression"
+msgstr ""
+
+msgid "Zstandard Compression Level"
+msgstr ""
+
+msgid "Compressed Images Fallback"
+msgstr ""
+
+msgid "For all compressed textures (WebP or KTX2), create a PNG fallback texture"
+msgstr ""
 
 msgid "Unused Images"
 msgstr "Ungenutzte Bilder"
@@ -13110,6 +13125,12 @@ msgstr "Roh (veraltet)"
 
 msgid "Blender lighting strengths with no conversion"
 msgstr "Blender-Lichtstärken ohne Umrechnung"
+
+msgid "Meshopt Compression"
+msgstr ""
+
+msgid "Meshopt Extension"
+msgstr ""
 
 msgid "Draco Mesh Compression"
 msgstr "Draco-Maschenkomprimierung"
@@ -13741,6 +13762,9 @@ msgstr "Aktuelle Ebene deaktivieren"
 msgid "Image Atlas:"
 msgstr "Bildatlas:"
 
+msgid "Bake failed: {error}"
+msgstr "Backen fehlgeschlagen: {error}"
+
 msgid "Should be in edit mode!"
 msgstr "Muss im Bearbeitungsmodus sein!"
 
@@ -13758,6 +13782,9 @@ msgstr "Maschenmodifikatoren funktionieren derzeit nicht mit einem Korbobjekt!"
 
 msgid "Invalid cage object, the cage mesh must have the same number of faces as the active object!"
 msgstr "Ungültiges Korbobjekt – die Korbmasche muss dieselbe Anzahl an Flächen haben wie das aktive Objekt!"
+
+msgid "Connect a shader to the Surface input on the active Material Output node and try again."
+msgstr ""
 
 msgid "Failed to load CAVITY node library!"
 msgstr "CAVITY-Knotenbibliothek konnte nicht geladen werden!"
@@ -14254,9 +14281,6 @@ msgstr "Ungültige Einschränkung der Export-Back-Ziele"
 msgid "No valid objects to bake!"
 msgstr "Keine gültigen Objekte zum Backen!"
 
-msgid "Bake failed: {error}"
-msgstr "Backen fehlgeschlagen: {error}"
-
 msgid "This node has no channel!"
 msgstr "Dieser Knoten hat keinen Kanal!"
 
@@ -14710,6 +14734,12 @@ msgstr "Nichts tun"
 msgid "Sort By Channel Order"
 msgstr "Nach Kanalreihenfolge sortieren"
 
+msgid "Green"
+msgstr "Grün"
+
+msgid "Blue"
+msgstr "Blau"
+
 msgid "Convert Image to Image Atlas"
 msgstr "Bild in Bildatlas umwandeln"
 
@@ -14833,9 +14863,6 @@ msgstr ""
 
 msgid "TIFF"
 msgstr "TIFF"
-
-msgid "WebP"
-msgstr ""
 
 msgid "Copy Image Path To Clipboard"
 msgstr "Bildpfad in Zwischenablage kopieren"
@@ -15556,9 +15583,6 @@ msgstr "Überschreibungswert"
 
 msgid "Override value for this channel"
 msgstr "Überschreibungswert für diesen Kanal"
-
-msgid "Vertex Color Name"
-msgstr "Name der Punktfarbe"
 
 msgid "Channel override vertex color name"
 msgstr "Name der Punktfarbe für die Kanalüberschreibung"
@@ -18127,14 +18151,8 @@ msgstr "Rot"
 msgid "Use red channel only"
 msgstr "Verwendet nur den Rotkanal"
 
-msgid "Green"
-msgstr "Grün"
-
 msgid "Use green channel only"
 msgstr "Verwendet nur den Grünkanal"
-
-msgid "Blue"
-msgstr "Blau"
 
 msgid "Use blue channel only"
 msgstr "Verwendet nur den Blaukanal"
@@ -21459,6 +21477,9 @@ msgstr "Der Server ist nicht erreichbar. Bitte prüfen Sie Ihre Verbindung und v
 msgid "Connection to the server was lost. The agent may still be working — press Abort to cancel."
 msgstr "Die Verbindung zum Server wurde unterbrochen. Der Agent arbeitet möglicherweise noch – drücken Sie zum Stoppen auf „Abbrechen“."
 
+msgid "This chat could not be continued, so I started a new one. The old chat is in History."
+msgstr ""
+
 msgid "Couldn't send the retry. Check your connection and wait for any current turn to finish, then click Retry failed tasks again."
 msgstr "Der erneute Versuch konnte nicht gesendet werden. Prüfen Sie Ihre Verbindung, warten Sie, bis die aktuelle Runde abgeschlossen ist, und klicken Sie dann erneut auf „Fehlgeschlagene Aufgaben wiederholen“."
 
@@ -21680,9 +21701,6 @@ msgstr "Die Aufgabe *läuft noch* – beim Fortsetzen wird wiedergegeben, was Si
 
 msgid "Resume task"
 msgstr "Aufgabe fortsetzen"
-
-msgid "This chat could not be continued, so I started a new one. The old chat is in History."
-msgstr ""
 
 msgid "AllToolsets"
 msgstr ""
@@ -28151,6 +28169,21 @@ msgstr "Wählt ein Bild auf dem Moodboard aus und verschiebt es"
 
 msgid "Extend selection instead of deselecting everything first"
 msgstr "Auswahl ausweiten, anstatt zuerst alles abzuwählen"
+
+msgid "Invalid text box index"
+msgstr "Ungültiger Textbox-Index"
+
+msgid "Edit Text Box"
+msgstr "Textbox bearbeiten"
+
+msgid "Edit the text directly — type to replace, Enter to confirm, Esc to cancel"
+msgstr "Bearbeitet den Text direkt – tippen zum Ersetzen, Enter zum Bestätigen, Esc zum Abbrechen"
+
+msgid "Index of the text box to edit"
+msgstr "Index der zu bearbeitenden Textbox"
+
+msgid "New text content (set to edit non-interactively)"
+msgstr "Neuer Textinhalt (setzen, um nicht interaktiv zu bearbeiten)"
 
 msgid "Nothing selected to frame"
 msgstr "Nichts zum Einpassen ausgewählt"

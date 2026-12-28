@@ -11533,35 +11533,8 @@ msgstr "Szövegdoboz hozzáadása a Moodboardhoz ({shortcut})"
 msgid "Content of the text box"
 msgstr "A szövegdoboz tartalma"
 
-msgid "Added text box (double-click to edit)"
-msgstr "Szövegdoboz hozzáadva (dupla kattintás a szerkesztéshez)"
-
 msgid "Added text box to moodboard"
 msgstr "Szövegdoboz hozzáadva a Moodboardhoz"
-
-msgid "Edit Text Box"
-msgstr "Szövegdoboz szerkesztése"
-
-msgid "Edit the text directly — type to replace, Enter to confirm, Esc to cancel"
-msgstr "A szöveg közvetlen szerkesztése — gépelés a cseréhez, Enter a megerősítéshez, Esc a megszakításhoz"
-
-msgid "Index of the text box to edit"
-msgstr "A szerkesztendő szövegdoboz indexe"
-
-msgid "New text content (set to edit non-interactively)"
-msgstr "Új szövegtartalom (nem interaktív szerkesztéshez)"
-
-msgid "No text box selected"
-msgstr "Nincs kijelölt szövegdoboz"
-
-msgid "Text updated"
-msgstr "A szöveg frissítve"
-
-msgid "Invalid text box index"
-msgstr "Érvénytelen szövegdoboz-index"
-
-msgid "Text box updated"
-msgstr "A szövegdoboz frissítve"
 
 msgid "Delete Selected"
 msgstr "Kijelöltek törlése"
@@ -11598,6 +11571,9 @@ msgstr "A kijelölt szövegdoboz formázási tulajdonságainak frissítése"
 
 msgid "Index of the text box to update"
 msgstr "A frissítendő szövegdoboz indexe"
+
+msgid "No text box selected"
+msgstr "Nincs kijelölt szövegdoboz"
 
 msgid "Texture Edit"
 msgstr "Textúraszerkesztés"
@@ -11653,11 +11629,11 @@ msgstr "Forgatás"
 msgid "Rotate selected images and text boxes interactively (R)"
 msgstr "A kijelölt képek és szövegdobozok interaktív forgatása (R)"
 
-msgid "Rotated {count} item(s)"
-msgstr "{count} elem forgatva"
-
 msgid "Rotation cancelled"
 msgstr "A forgatás megszakítva"
+
+msgid "Rotated {count} item(s)"
+msgstr "{count} elem forgatva"
 
 msgid "No items selected to rotate"
 msgstr "Nincs forgatandó elem kijelölve"
@@ -11665,11 +11641,11 @@ msgstr "Nincs forgatandó elem kijelölve"
 msgid "Scale selected images and text boxes interactively (S)"
 msgstr "A kijelölt képek és szövegdobozok interaktív méretezése (S)"
 
-msgid "Scaled {count} item(s)"
-msgstr "{count} elem méretezve"
-
 msgid "Scale cancelled"
 msgstr "A méretezés megszakítva"
+
+msgid "Scaled {count} item(s)"
+msgstr "{count} elem méretezve"
 
 msgid "No items selected to scale"
 msgstr "Nincs méretezendő elem kijelölve"
@@ -12991,11 +12967,23 @@ msgstr "Az ilyen nevű csúcspontszín exportálása"
 msgid "Do not export vertex color"
 msgstr "A csúcspontszín ne legyen exportálva"
 
+msgid "Vertex Color Name"
+msgstr "Csúcspontszín neve"
+
+msgid "Name of vertex color to export"
+msgstr ""
+
 msgid "Export All Vertex Colors"
 msgstr "Minden csúcspontszín exportálása"
 
 msgid "Export Active Vertex Color When No Material"
 msgstr "Az aktív csúcspontszín exportálása, ha nincs anyag"
+
+msgid "Point Clouds"
+msgstr ""
+
+msgid "Export point clouds"
+msgstr ""
 
 msgid "Export all materials used by included objects"
 msgstr "A bevont objektumok összes anyagának exportálása"
@@ -13045,11 +13033,38 @@ msgstr "A képek ne legyenek exportálva"
 msgid "Image Quality"
 msgstr "Képminőség"
 
-msgid "Create WebP"
-msgstr "WebP létrehozása"
+msgid "Create Compressed Images"
+msgstr ""
 
-msgid "WebP Fallback"
-msgstr "WebP-tartalék"
+msgid "Creates compressed textures (WebP or KTX2)for every texture. For already compressed textures, nothing happens"
+msgstr ""
+
+msgid "Compressed Images Type"
+msgstr ""
+
+msgid "WebP"
+msgstr ""
+
+msgid "Use WebP format for compressed textures"
+msgstr ""
+
+msgid "KTX2"
+msgstr ""
+
+msgid "Use KTX2 format with BasisU supercompression for compressed textures"
+msgstr ""
+
+msgid "Zstandard Compression"
+msgstr ""
+
+msgid "Zstandard Compression Level"
+msgstr ""
+
+msgid "Compressed Images Fallback"
+msgstr ""
+
+msgid "For all compressed textures (WebP or KTX2), create a PNG fallback texture"
+msgstr ""
 
 msgid "Unused Images"
 msgstr "Nem használt képek"
@@ -13110,6 +13125,12 @@ msgstr "Nyers (elavult)"
 
 msgid "Blender lighting strengths with no conversion"
 msgstr "Blender megvilágítási erősségek átalakítás nélkül"
+
+msgid "Meshopt Compression"
+msgstr ""
+
+msgid "Meshopt Extension"
+msgstr ""
 
 msgid "Draco Mesh Compression"
 msgstr "Draco-térhálótömörítés"
@@ -13741,6 +13762,9 @@ msgstr "A jelenlegi réteg kikapcsolása"
 msgid "Image Atlas:"
 msgstr "Képatlasz:"
 
+msgid "Bake failed: {error}"
+msgstr "A sütés nem sikerült: {error}"
+
 msgid "Should be in edit mode!"
 msgstr "Szerkesztő módban kell lennie!"
 
@@ -13758,6 +13782,9 @@ msgstr "A térháló módosítói egyelőre nem működnek ketrecobjektummal!"
 
 msgid "Invalid cage object, the cage mesh must have the same number of faces as the active object!"
 msgstr "Érvénytelen ketrecobjektum: a ketrec térhálójának ugyanannyi oldallapja kell legyen, mint az aktív objektumnak!"
+
+msgid "Connect a shader to the Surface input on the active Material Output node and try again."
+msgstr ""
 
 msgid "Failed to load CAVITY node library!"
 msgstr "A CAVITY csomópontkönyvtár betöltése nem sikerült!"
@@ -14254,9 +14281,6 @@ msgstr "Érvénytelen exportálási sütési cél korlátozás"
 msgid "No valid objects to bake!"
 msgstr "Nincs érvényes objektum a sütéshez!"
 
-msgid "Bake failed: {error}"
-msgstr "A sütés nem sikerült: {error}"
-
 msgid "This node has no channel!"
 msgstr "Ennek a csomópontnak nincs csatornája!"
 
@@ -14710,6 +14734,12 @@ msgstr "Semmittevés"
 msgid "Sort By Channel Order"
 msgstr "Rendezés csatornasorrend szerint"
 
+msgid "Green"
+msgstr "Zöld"
+
+msgid "Blue"
+msgstr "Kék"
+
 msgid "Convert Image to Image Atlas"
 msgstr "Kép átalakítása képatlasszá"
 
@@ -14832,9 +14862,6 @@ msgid "Radiance HDR"
 msgstr ""
 
 msgid "TIFF"
-msgstr ""
-
-msgid "WebP"
 msgstr ""
 
 msgid "Copy Image Path To Clipboard"
@@ -15556,9 +15583,6 @@ msgstr "Felülíró érték"
 
 msgid "Override value for this channel"
 msgstr "Felülíró érték ehhez a csatornához"
-
-msgid "Vertex Color Name"
-msgstr "Csúcspontszín neve"
 
 msgid "Channel override vertex color name"
 msgstr "A csatornafelülírás csúcspontszínének neve"
@@ -18127,14 +18151,8 @@ msgstr "Vörös"
 msgid "Use red channel only"
 msgstr "Csak a vörös csatorna használata"
 
-msgid "Green"
-msgstr "Zöld"
-
 msgid "Use green channel only"
 msgstr "Csak a zöld csatorna használata"
-
-msgid "Blue"
-msgstr "Kék"
 
 msgid "Use blue channel only"
 msgstr "Csak a kék csatorna használata"
@@ -21459,6 +21477,9 @@ msgstr "A kiszolgáló nem érhető el. Kérjük, ellenőrizze a kapcsolatot, é
 msgid "Connection to the server was lost. The agent may still be working — press Abort to cancel."
 msgstr "A kapcsolat a kiszolgálóval megszakadt. Az ügynök még dolgozhat — a megszakításhoz nyomja meg a Megszakítást."
 
+msgid "This chat could not be continued, so I started a new one. The old chat is in History."
+msgstr ""
+
 msgid "Couldn't send the retry. Check your connection and wait for any current turn to finish, then click Retry failed tasks again."
 msgstr "Az újrapróbálás nem küldhető el. Ellenőrizze a kapcsolatot, várja meg a jelenlegi forduló végét, majd kattintson újra a Sikertelen feladatok újrapróbálása gombra."
 
@@ -21680,9 +21701,6 @@ msgstr "A feladat *még mindig fut* — a folytatás lejátssza, amit kihagyott,
 
 msgid "Resume task"
 msgstr "Feladat folytatása"
-
-msgid "This chat could not be continued, so I started a new one. The old chat is in History."
-msgstr ""
 
 msgid "AllToolsets"
 msgstr ""
@@ -28151,6 +28169,21 @@ msgstr "Kép kijelölése és mozgatása a moodboardon"
 
 msgid "Extend selection instead of deselecting everything first"
 msgstr "A kijelölés bővítése ahelyett, hogy előbb minden kijelölés megszűnne"
+
+msgid "Invalid text box index"
+msgstr "Érvénytelen szövegdoboz-index"
+
+msgid "Edit Text Box"
+msgstr "Szövegdoboz szerkesztése"
+
+msgid "Edit the text directly — type to replace, Enter to confirm, Esc to cancel"
+msgstr "A szöveg közvetlen szerkesztése — gépelés a cseréhez, Enter a megerősítéshez, Esc a megszakításhoz"
+
+msgid "Index of the text box to edit"
+msgstr "A szerkesztendő szövegdoboz indexe"
+
+msgid "New text content (set to edit non-interactively)"
+msgstr "Új szövegtartalom (nem interaktív szerkesztéshez)"
 
 msgid "Nothing selected to frame"
 msgstr "Nincs kijelölés, amit keretezni lehetne"

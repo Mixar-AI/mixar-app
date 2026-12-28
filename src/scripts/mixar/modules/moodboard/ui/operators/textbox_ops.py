@@ -6,167 +6,20 @@
 """
 Moodboard Text Box Operators
 
-Operators for editing and deleting text boxes in the moodboard (adding one
-lives in ``textbox_add_ops.py``).
+Formatting and deletion. Inline editing uses the native canvas text layout.
 """
 
 import bpy
 from bpy.types import Operator
-from bpy.props import IntProperty, StringProperty
+from bpy.props import IntProperty
 
 from mixar.modules.common.i18n import rpt_
 from ...core.canvas_context import redraw_moodboard_canvases
 from ...core.image_lifecycle import release_moodboard_image_entry
-from ...constants import TEXTBOX_NAVIGATION_EVENTS
-
-
-# Caret glyph appended to the text box while it is being edited, so there is
-# clear visual feedback that typing is active.  Stripped on confirm/cancel.
-_CARET = "|"
-
-# Inline text-edit state, kept at module scope so it survives invoke->modal
-# regardless of whether the operator instance is preserved.  ``value`` is the
-# real (caret-free) text; the drawn text box shows ``value + _CARET``.  Only one
-# text box is edited at a time.
-_EDIT = {"index": -1, "value": "", "original": "", "select_all": True, "armed": False}
 
 
 def _tag_moodboard_redraw():
     redraw_moodboard_canvases()
-
-
-class MIXIE_OT_moodboard_edit_textbox(Operator):
-    """Edit text box content inline: type to replace, Enter to confirm, Esc to cancel"""
-
-    bl_idname = "mixie.moodboard_edit_textbox"
-    bl_label = "Edit Text Box"
-    bl_description = "Edit the text directly — type to replace, Enter to confirm, Esc to cancel"
-    bl_options = {'REGISTER', 'UNDO'}
-
-    index: IntProperty(
-        name="Index",
-        description="Index of the text box to edit",
-        default=-1
-    )
-
-    text: StringProperty(
-        name="Text",
-        description="New text content (set to edit non-interactively)",
-        default="",
-        maxlen=1024,
-        options={'SKIP_SAVE'},
-    )
-
-    def _resolve_index(self, scene):
-        if self.index != -1:
-            return self.index
-        for i, textbox in enumerate(scene.mixie_moodboard_textboxes):
-            if textbox.selected:
-                return i
-        return -1
-
-    def invoke(self, context, event):
-        scene = context.scene
-
-        idx = self._resolve_index(scene)
-        if idx == -1 or idx >= len(scene.mixie_moodboard_textboxes):
-            self.report({'WARNING'}, "No text box selected")
-            return {'CANCELLED'}
-
-        # Non-interactive call (text supplied): set and finish, no modal.
-        if self.text:
-            scene.mixie_moodboard_textboxes[idx].text = self.text
-            _tag_moodboard_redraw()
-            return {'FINISHED'}
-
-        # Edit state lives at module scope (see _EDIT) rather than on self, so it
-        # survives invoke->modal even when this operator is started from the C++
-        # double-click handler (which may not preserve instance attributes).
-        target = scene.mixie_moodboard_textboxes[idx]
-        _EDIT["index"] = idx
-        _EDIT["value"] = target.text
-        _EDIT["original"] = target.text
-        _EDIT["select_all"] = True  # whole text is "selected" — first key replaces it
-        _EDIT["armed"] = False  # click-to-finish arms only after the mouse moves
-
-        # Edit only this text box, and show a caret so it's clearly editable.
-        for tb in scene.mixie_moodboard_textboxes:
-            tb.selected = False
-        target.selected = True
-        target.text = _EDIT["value"] + _CARET
-
-        _tag_moodboard_redraw()
-        context.window_manager.modal_handler_add(self)
-        return {'RUNNING_MODAL'}
-
-    def modal(self, context, event):
-        boxes = context.scene.mixie_moodboard_textboxes
-        idx = _EDIT["index"]
-        if not (0 <= idx < len(boxes)):
-            return {'CANCELLED'}
-        tb = boxes[idx]
-        if event.type in TEXTBOX_NAVIGATION_EVENTS:
-            return {'PASS_THROUGH'}
-
-        # Arm click-to-finish only after the mouse moves, so the double-click
-        # that started editing can't immediately confirm it.
-        if event.type == 'MOUSEMOVE':
-            _EDIT["armed"] = True
-            return {'RUNNING_MODAL'}
-
-        # Confirm: Enter/Tab, or a click once armed — strip the caret, keep value.
-        if (event.type in {'RET', 'NUMPAD_ENTER', 'TAB'} and event.value == 'PRESS') or \
-           (event.type == 'LEFTMOUSE' and event.value == 'PRESS' and _EDIT["armed"]):
-            tb.text = _EDIT["value"]
-            _tag_moodboard_redraw()
-            self.report({'INFO'}, "Text updated")
-            return {'FINISHED'}
-
-        # Cancel: restore the original text.
-        if event.type == 'ESC' and event.value == 'PRESS':
-            tb.text = _EDIT["original"]
-            _tag_moodboard_redraw()
-            return {'CANCELLED'}
-
-        if event.value != 'PRESS':
-            return {'RUNNING_MODAL'}
-
-        # Backspace: clear on first stroke (text was "selected"), else trim one.
-        if event.type == 'BACK_SPACE':
-            _EDIT["value"] = "" if _EDIT["select_all"] else _EDIT["value"][:-1]
-            _EDIT["select_all"] = False
-        # Paste text from the system clipboard (Ctrl/Cmd+V) into the box.
-        elif event.type == 'V' and (event.ctrl or event.oskey):
-            pasted = context.window_manager.clipboard or ""
-            if not pasted:
-                return {'RUNNING_MODAL'}
-            _EDIT["value"] = pasted if _EDIT["select_all"] else (_EDIT["value"] + pasted)
-            _EDIT["select_all"] = False
-        else:
-            # Printable character: replace the selection on the first key, else append.
-            ch = event.unicode
-            if not (ch and ch.isprintable()) or len(_EDIT["value"]) >= 1023:
-                return {'RUNNING_MODAL'}
-            _EDIT["value"] = ch if _EDIT["select_all"] else (_EDIT["value"] + ch)
-            _EDIT["select_all"] = False
-
-        # Reflect the edit with a trailing caret.
-        tb.text = _EDIT["value"] + _CARET
-        _tag_moodboard_redraw()
-        return {'RUNNING_MODAL'}
-
-    def execute(self, context):
-        scene = context.scene
-
-        idx = self._resolve_index(scene)
-        if idx == -1 or idx >= len(scene.mixie_moodboard_textboxes):
-            self.report({'WARNING'}, "Invalid text box index")
-            return {'CANCELLED'}
-
-        scene.mixie_moodboard_textboxes[idx].text = self.text
-        _tag_moodboard_redraw()
-        self.report({'INFO'}, "Text box updated")
-        return {'FINISHED'}
 
 
 class MIXIE_OT_moodboard_delete(Operator):
@@ -353,7 +206,6 @@ class MIXIE_OT_moodboard_update_textbox_properties(Operator):
 
 
 classes = (
-    MIXIE_OT_moodboard_edit_textbox,
     MIXIE_OT_moodboard_update_textbox_properties,
     MIXIE_OT_moodboard_delete,
 )

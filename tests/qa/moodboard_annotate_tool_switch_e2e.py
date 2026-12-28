@@ -71,7 +71,8 @@ result={'x':drawer.x+x,'y':drawer.y+y}
     # runs the same edit operator.
     qa.press('RIGHTMOUSE')
     qa.click(popup=True, op='MIXIE_OT_moodboard_edit_textbox')
-    qa.wait(f"{BOXES}[-1].text.endswith('|')", timeout=4)
+    qa.wait("any(op.bl_idname == 'MIXIE_OT_moodboard_edit_textbox' "
+            "for op in drv.main_window().modal_operators)", timeout=4)
     qa.cmd('type', text='Annotate is off')
     qa.press('RET')
     qa.wait(f"{BOXES}[-1].text == 'Annotate is off'", timeout=4)

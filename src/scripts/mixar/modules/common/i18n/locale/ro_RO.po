@@ -11533,35 +11533,8 @@ msgstr "Adaugă o casetă de text pe Moodboard ({shortcut})"
 msgid "Content of the text box"
 msgstr "Conținutul casetei de text"
 
-msgid "Added text box (double-click to edit)"
-msgstr "Casetă de text adăugată (dublu clic pentru editare)"
-
 msgid "Added text box to moodboard"
 msgstr "Casetă de text adăugată pe Moodboard"
-
-msgid "Edit Text Box"
-msgstr "Editare casetă de text"
-
-msgid "Edit the text directly — type to replace, Enter to confirm, Esc to cancel"
-msgstr "Editați textul direct — tastați pentru a înlocui, Enter pentru confirmare, Esc pentru anulare"
-
-msgid "Index of the text box to edit"
-msgstr "Indexul casetei de text de editat"
-
-msgid "New text content (set to edit non-interactively)"
-msgstr "Conținut text nou (setat pentru editare neinteractivă)"
-
-msgid "No text box selected"
-msgstr "Nicio casetă de text selectată"
-
-msgid "Text updated"
-msgstr "Text actualizat"
-
-msgid "Invalid text box index"
-msgstr "Index de casetă de text nevalid"
-
-msgid "Text box updated"
-msgstr "Casetă de text actualizată"
 
 msgid "Delete Selected"
 msgstr "Ștergere selectate"
@@ -11598,6 +11571,9 @@ msgstr "Actualizează proprietățile de formatare ale casetei de text selectate
 
 msgid "Index of the text box to update"
 msgstr "Indexul casetei de text de actualizat"
+
+msgid "No text box selected"
+msgstr "Nicio casetă de text selectată"
 
 msgid "Texture Edit"
 msgstr "Editare textură"
@@ -11653,11 +11629,11 @@ msgstr "Rotație"
 msgid "Rotate selected images and text boxes interactively (R)"
 msgstr "Rotește interactiv imaginile și casetele de text selectate (R)"
 
-msgid "Rotated {count} item(s)"
-msgstr "Elemente rotite: {count}"
-
 msgid "Rotation cancelled"
 msgstr "Rotație anulată"
+
+msgid "Rotated {count} item(s)"
+msgstr "Elemente rotite: {count}"
 
 msgid "No items selected to rotate"
 msgstr "Niciun element selectat de rotit"
@@ -11665,11 +11641,11 @@ msgstr "Niciun element selectat de rotit"
 msgid "Scale selected images and text boxes interactively (S)"
 msgstr "Scalează interactiv imaginile și casetele de text selectate (S)"
 
-msgid "Scaled {count} item(s)"
-msgstr "Elemente scalate: {count}"
-
 msgid "Scale cancelled"
 msgstr "Scară anulată"
+
+msgid "Scaled {count} item(s)"
+msgstr "Elemente scalate: {count}"
 
 msgid "No items selected to scale"
 msgstr "Niciun element selectat de scalat"
@@ -12991,11 +12967,23 @@ msgstr "Exportă culoarea de vârf cu acest nume"
 msgid "Do not export vertex color"
 msgstr "Nu exporta culoarea de vârf"
 
+msgid "Vertex Color Name"
+msgstr "Nume culoare de vârf"
+
+msgid "Name of vertex color to export"
+msgstr ""
+
 msgid "Export All Vertex Colors"
 msgstr "Exportare toate culorile de vârf"
 
 msgid "Export Active Vertex Color When No Material"
 msgstr "Exportare culoare de vârf activă când nu există material"
+
+msgid "Point Clouds"
+msgstr ""
+
+msgid "Export point clouds"
+msgstr ""
 
 msgid "Export all materials used by included objects"
 msgstr "Exportă toate materialele folosite de obiectele incluse"
@@ -13045,11 +13033,38 @@ msgstr "Nu exporta imaginile"
 msgid "Image Quality"
 msgstr "Calitate imagine"
 
-msgid "Create WebP"
-msgstr "Creare WebP"
+msgid "Create Compressed Images"
+msgstr ""
 
-msgid "WebP Fallback"
-msgstr "Rezervă WebP"
+msgid "Creates compressed textures (WebP or KTX2)for every texture. For already compressed textures, nothing happens"
+msgstr ""
+
+msgid "Compressed Images Type"
+msgstr ""
+
+msgid "WebP"
+msgstr ""
+
+msgid "Use WebP format for compressed textures"
+msgstr ""
+
+msgid "KTX2"
+msgstr ""
+
+msgid "Use KTX2 format with BasisU supercompression for compressed textures"
+msgstr ""
+
+msgid "Zstandard Compression"
+msgstr ""
+
+msgid "Zstandard Compression Level"
+msgstr ""
+
+msgid "Compressed Images Fallback"
+msgstr ""
+
+msgid "For all compressed textures (WebP or KTX2), create a PNG fallback texture"
+msgstr ""
 
 msgid "Unused Images"
 msgstr "Imagini nefolosite"
@@ -13110,6 +13125,12 @@ msgstr "Brut (învechit)"
 
 msgid "Blender lighting strengths with no conversion"
 msgstr "Intensitățile de iluminare Blender, fără conversie"
+
+msgid "Meshopt Compression"
+msgstr ""
+
+msgid "Meshopt Extension"
+msgstr ""
 
 msgid "Draco Mesh Compression"
 msgstr "Comprimare plasă Draco"
@@ -13741,6 +13762,9 @@ msgstr "Dezactivare strat curent"
 msgid "Image Atlas:"
 msgstr "Atlas de imagini:"
 
+msgid "Bake failed: {error}"
+msgstr "Coacerea a eșuat: {error}"
+
 msgid "Should be in edit mode!"
 msgstr "Trebuie să fie în modul Editare!"
 
@@ -13758,6 +13782,9 @@ msgstr "Modificatorii plasei nu funcționează deocamdată cu obiectul cușcă!"
 
 msgid "Invalid cage object, the cage mesh must have the same number of faces as the active object!"
 msgstr "Obiect cușcă nevalid, plasa cuștii trebuie să aibă același număr de fețe ca obiectul activ!"
+
+msgid "Connect a shader to the Surface input on the active Material Output node and try again."
+msgstr ""
 
 msgid "Failed to load CAVITY node library!"
 msgstr "Nu s-a putut încărca biblioteca de noduri CAVITY!"
@@ -14254,9 +14281,6 @@ msgstr "Restricție nevalidă a țintei de coacere la export"
 msgid "No valid objects to bake!"
 msgstr "Niciun obiect valid de copt!"
 
-msgid "Bake failed: {error}"
-msgstr "Coacerea a eșuat: {error}"
-
 msgid "This node has no channel!"
 msgstr "Acest nod nu are canal!"
 
@@ -14710,6 +14734,12 @@ msgstr "Nu face nimic"
 msgid "Sort By Channel Order"
 msgstr "Sortare după ordinea canalelor"
 
+msgid "Green"
+msgstr "Verde"
+
+msgid "Blue"
+msgstr "Albastru"
+
 msgid "Convert Image to Image Atlas"
 msgstr "Convertire imagine în atlas de imagini"
 
@@ -14832,9 +14862,6 @@ msgid "Radiance HDR"
 msgstr ""
 
 msgid "TIFF"
-msgstr ""
-
-msgid "WebP"
 msgstr ""
 
 msgid "Copy Image Path To Clipboard"
@@ -15556,9 +15583,6 @@ msgstr "Valoare suprascriere"
 
 msgid "Override value for this channel"
 msgstr "Valoarea de suprascriere pentru acest canal"
-
-msgid "Vertex Color Name"
-msgstr "Nume culoare de vârf"
 
 msgid "Channel override vertex color name"
 msgstr "Numele culorii de vârf de suprascriere a canalului"
@@ -18127,14 +18151,8 @@ msgstr "Roșu"
 msgid "Use red channel only"
 msgstr "Folosire doar canalul roșu"
 
-msgid "Green"
-msgstr "Verde"
-
 msgid "Use green channel only"
 msgstr "Folosire doar canalul verde"
-
-msgid "Blue"
-msgstr "Albastru"
 
 msgid "Use blue channel only"
 msgstr "Folosire doar canalul albastru"
@@ -21459,6 +21477,9 @@ msgstr "Serverul nu a putut fi contactat. Verificați conexiunea și încercați
 msgid "Connection to the server was lost. The agent may still be working — press Abort to cancel."
 msgstr "Conexiunea cu serverul s-a pierdut. Agentul poate lucra în continuare — apăsați Întrerupere pentru a anula."
 
+msgid "This chat could not be continued, so I started a new one. The old chat is in History."
+msgstr ""
+
 msgid "Couldn't send the retry. Check your connection and wait for any current turn to finish, then click Retry failed tasks again."
 msgstr "Reîncercarea nu a putut fi trimisă. Verificați conexiunea și așteptați să se încheie tura curentă, apoi faceți clic din nou pe Reîncercare sarcini eșuate."
 
@@ -21680,9 +21701,6 @@ msgstr "Sarcina *încă rulează* — reluarea va reda ce ați ratat și o va ur
 
 msgid "Resume task"
 msgstr "Reluare sarcină"
-
-msgid "This chat could not be continued, so I started a new one. The old chat is in History."
-msgstr ""
 
 msgid "AllToolsets"
 msgstr ""
@@ -28151,6 +28169,21 @@ msgstr "Selectează și mută o imagine pe Moodboard"
 
 msgid "Extend selection instead of deselecting everything first"
 msgstr "Extinde selecția în loc să deselecteze totul întâi"
+
+msgid "Invalid text box index"
+msgstr "Index de casetă de text nevalid"
+
+msgid "Edit Text Box"
+msgstr "Editare casetă de text"
+
+msgid "Edit the text directly — type to replace, Enter to confirm, Esc to cancel"
+msgstr "Editați textul direct — tastați pentru a înlocui, Enter pentru confirmare, Esc pentru anulare"
+
+msgid "Index of the text box to edit"
+msgstr "Indexul casetei de text de editat"
+
+msgid "New text content (set to edit non-interactively)"
+msgstr "Conținut text nou (setat pentru editare neinteractivă)"
 
 msgid "Nothing selected to frame"
 msgstr "Nimic selectat de încadrat"

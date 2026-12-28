@@ -25,6 +25,21 @@ struct MoodboardFirstUseLayout {
   bool arrow = false;
 };
 
+bool moodboard_has_non_action_content(Scene *scene)
+{
+  PointerRNA ptr = RNA_id_pointer_create(&scene->id);
+  for (const char *name : {"mixie_moodboard_images", "mixie_moodboard_textboxes",
+                           "mixie_moodboard_frames", "mixie_moodboard_groups",
+                           "mixie_moodboard_asset_nodes", "mixie_moodboard_links",
+                           "mixie_moodboard_annotations"}) {
+    PropertyRNA *prop = RNA_struct_find_property(&ptr, name);
+    if (prop && RNA_property_collection_length(&ptr, prop)) {
+      return true;
+    }
+  }
+  return false;
+}
+
 static bool is_first_use(Scene *scene)
 {
   PointerRNA ptr = RNA_id_pointer_create(&scene->id);
@@ -34,16 +49,9 @@ static bool is_first_use(Scene *scene)
   }
   /* Content also hides the guide immediately, before the history timer runs.
    * A cancelled modal preview returns to the guide without recording a use. */
-  for (const char *name : {"mixie_moodboard_images", "mixie_moodboard_textboxes",
-                           "mixie_moodboard_frames", "mixie_moodboard_groups",
-                           "mixie_moodboard_action_nodes", "mixie_moodboard_asset_nodes",
-                           "mixie_moodboard_links", "mixie_moodboard_annotations"}) {
-    PropertyRNA *prop = RNA_struct_find_property(&ptr, name);
-    if (prop && RNA_property_collection_length(&ptr, prop)) {
-      return false;
-    }
-  }
-  return true;
+  PropertyRNA *actions = RNA_struct_find_property(&ptr, "mixie_moodboard_action_nodes");
+  return !(actions && RNA_property_collection_length(&ptr, actions)) &&
+         !moodboard_has_non_action_content(scene);
 }
 
 static bool first_shortcut(ARegion *region, rcti &anchor, std::string &title, int &icon)

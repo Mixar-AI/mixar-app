@@ -11533,35 +11533,8 @@ msgstr ""
 msgid "Content of the text box"
 msgstr "Conteúdo da caixa de texto"
 
-msgid "Added text box (double-click to edit)"
-msgstr "Caixa de texto adicionada (clique duas vezes para editar)"
-
 msgid "Added text box to moodboard"
 msgstr "Caixa de texto adicionada ao moodboard"
-
-msgid "Edit Text Box"
-msgstr "Editar caixa de texto"
-
-msgid "Edit the text directly — type to replace, Enter to confirm, Esc to cancel"
-msgstr "Edita o texto diretamente — digite para substituir, Enter para confirmar, Esc para cancelar"
-
-msgid "Index of the text box to edit"
-msgstr "Índice da caixa de texto a editar"
-
-msgid "New text content (set to edit non-interactively)"
-msgstr "Novo conteúdo do texto (defina para editar de forma não interativa)"
-
-msgid "No text box selected"
-msgstr "Nenhuma caixa de texto selecionada"
-
-msgid "Text updated"
-msgstr "Texto atualizado"
-
-msgid "Invalid text box index"
-msgstr "Índice de caixa de texto inválido"
-
-msgid "Text box updated"
-msgstr "Caixa de texto atualizada"
 
 msgid "Delete Selected"
 msgstr "Apagar selecionados"
@@ -11598,6 +11571,9 @@ msgstr "Atualiza as propriedades de formatação da caixa de texto selecionada"
 
 msgid "Index of the text box to update"
 msgstr "Índice da caixa de texto a atualizar"
+
+msgid "No text box selected"
+msgstr "Nenhuma caixa de texto selecionada"
 
 msgid "Texture Edit"
 msgstr "Edição de textura"
@@ -11653,11 +11629,11 @@ msgstr "Rotacionar"
 msgid "Rotate selected images and text boxes interactively (R)"
 msgstr "Rotaciona interativamente as imagens e caixas de texto selecionadas (R)"
 
-msgid "Rotated {count} item(s)"
-msgstr "{count} item(ns) rotacionado(s)"
-
 msgid "Rotation cancelled"
 msgstr "Rotação cancelada"
+
+msgid "Rotated {count} item(s)"
+msgstr "{count} item(ns) rotacionado(s)"
 
 msgid "No items selected to rotate"
 msgstr "Nenhum item selecionado para rotacionar"
@@ -11665,11 +11641,11 @@ msgstr "Nenhum item selecionado para rotacionar"
 msgid "Scale selected images and text boxes interactively (S)"
 msgstr "Dimensiona interativamente as imagens e caixas de texto selecionadas (S)"
 
-msgid "Scaled {count} item(s)"
-msgstr "{count} item(ns) dimensionado(s)"
-
 msgid "Scale cancelled"
 msgstr "Dimensionamento cancelado"
+
+msgid "Scaled {count} item(s)"
+msgstr "{count} item(ns) dimensionado(s)"
 
 msgid "No items selected to scale"
 msgstr "Nenhum item selecionado para dimensionar"
@@ -12991,11 +12967,23 @@ msgstr "Exporta a cor dos vértices com este nome"
 msgid "Do not export vertex color"
 msgstr "Não exporta a cor dos vértices"
 
+msgid "Vertex Color Name"
+msgstr "Nome da cor dos vértices"
+
+msgid "Name of vertex color to export"
+msgstr ""
+
 msgid "Export All Vertex Colors"
 msgstr "Exportar todas as cores dos vértices"
 
 msgid "Export Active Vertex Color When No Material"
 msgstr "Exportar cor dos vértices ativa sem material"
+
+msgid "Point Clouds"
+msgstr ""
+
+msgid "Export point clouds"
+msgstr ""
 
 msgid "Export all materials used by included objects"
 msgstr "Exporta todos os materiais usados pelos objetos incluídos"
@@ -13045,11 +13033,38 @@ msgstr "Não exporta imagens"
 msgid "Image Quality"
 msgstr "Qualidade da imagem"
 
-msgid "Create WebP"
-msgstr "Criar WebP"
+msgid "Create Compressed Images"
+msgstr ""
 
-msgid "WebP Fallback"
-msgstr "WebP de reserva"
+msgid "Creates compressed textures (WebP or KTX2)for every texture. For already compressed textures, nothing happens"
+msgstr ""
+
+msgid "Compressed Images Type"
+msgstr ""
+
+msgid "WebP"
+msgstr ""
+
+msgid "Use WebP format for compressed textures"
+msgstr ""
+
+msgid "KTX2"
+msgstr ""
+
+msgid "Use KTX2 format with BasisU supercompression for compressed textures"
+msgstr ""
+
+msgid "Zstandard Compression"
+msgstr ""
+
+msgid "Zstandard Compression Level"
+msgstr ""
+
+msgid "Compressed Images Fallback"
+msgstr ""
+
+msgid "For all compressed textures (WebP or KTX2), create a PNG fallback texture"
+msgstr ""
 
 msgid "Unused Images"
 msgstr "Imagens não usadas"
@@ -13110,6 +13125,12 @@ msgstr "Bruto (obsoleto)"
 
 msgid "Blender lighting strengths with no conversion"
 msgstr "Intensidades de iluminação do Blender sem conversão"
+
+msgid "Meshopt Compression"
+msgstr ""
+
+msgid "Meshopt Extension"
+msgstr ""
 
 msgid "Draco Mesh Compression"
 msgstr "Compressão de malha Draco"
@@ -13741,6 +13762,9 @@ msgstr "Desabilitar camada atual"
 msgid "Image Atlas:"
 msgstr "Atlas de imagem:"
 
+msgid "Bake failed: {error}"
+msgstr "Falha ao gerar e gravar: {error}"
+
 msgid "Should be in edit mode!"
 msgstr "É necessário estar no modo de edição!"
 
@@ -13758,6 +13782,9 @@ msgstr "Por enquanto, os modificadores de malha não funcionam com objeto de gai
 
 msgid "Invalid cage object, the cage mesh must have the same number of faces as the active object!"
 msgstr "Objeto de gaiola inválido: a malha da gaiola precisa ter o mesmo número de faces que o objeto ativo!"
+
+msgid "Connect a shader to the Surface input on the active Material Output node and try again."
+msgstr ""
 
 msgid "Failed to load CAVITY node library!"
 msgstr "Falha ao carregar a biblioteca de nós CAVITY!"
@@ -14254,9 +14281,6 @@ msgstr "Restrição de alvo de exportação para gerar e gravar inválida"
 msgid "No valid objects to bake!"
 msgstr "Nenhum objeto válido para gerar e gravar!"
 
-msgid "Bake failed: {error}"
-msgstr "Falha ao gerar e gravar: {error}"
-
 msgid "This node has no channel!"
 msgstr "Este nó não tem canal!"
 
@@ -14710,6 +14734,12 @@ msgstr "Não fazer nada"
 msgid "Sort By Channel Order"
 msgstr "Ordenar pela ordem dos canais"
 
+msgid "Green"
+msgstr "Verde"
+
+msgid "Blue"
+msgstr "Azul"
+
 msgid "Convert Image to Image Atlas"
 msgstr "Converter imagem em atlas de imagem"
 
@@ -14832,9 +14862,6 @@ msgid "Radiance HDR"
 msgstr ""
 
 msgid "TIFF"
-msgstr ""
-
-msgid "WebP"
 msgstr ""
 
 msgid "Copy Image Path To Clipboard"
@@ -15556,9 +15583,6 @@ msgstr "Valor de substituição"
 
 msgid "Override value for this channel"
 msgstr "Valor de substituição para este canal"
-
-msgid "Vertex Color Name"
-msgstr "Nome da cor dos vértices"
 
 msgid "Channel override vertex color name"
 msgstr "Nome da cor dos vértices de substituição do canal"
@@ -18127,14 +18151,8 @@ msgstr "Vermelho"
 msgid "Use red channel only"
 msgstr "Usa somente o canal vermelho"
 
-msgid "Green"
-msgstr "Verde"
-
 msgid "Use green channel only"
 msgstr "Usa somente o canal verde"
-
-msgid "Blue"
-msgstr "Azul"
 
 msgid "Use blue channel only"
 msgstr "Usa somente o canal azul"
@@ -21459,6 +21477,9 @@ msgstr "Não foi possível acessar o servidor. Verifique sua conexão e tente no
 msgid "Connection to the server was lost. The agent may still be working — press Abort to cancel."
 msgstr "A conexão com o servidor foi perdida. O agente ainda pode estar trabalhando — pressione Abortar para cancelar."
 
+msgid "This chat could not be continued, so I started a new one. The old chat is in History."
+msgstr ""
+
 msgid "Couldn't send the retry. Check your connection and wait for any current turn to finish, then click Retry failed tasks again."
 msgstr "Não foi possível enviar a nova tentativa. Verifique sua conexão e aguarde o término de qualquer turno em andamento; depois, clique novamente em Repetir tarefas com falha."
 
@@ -21680,9 +21701,6 @@ msgstr "A tarefa *ainda está em execução* — retomar reproduzirá o que voc�
 
 msgid "Resume task"
 msgstr "Retomar tarefa"
-
-msgid "This chat could not be continued, so I started a new one. The old chat is in History."
-msgstr ""
 
 msgid "AllToolsets"
 msgstr ""
@@ -28151,6 +28169,21 @@ msgstr "Seleciona e move uma imagem no Moodboard"
 
 msgid "Extend selection instead of deselecting everything first"
 msgstr "Estender a seleção ao invés de de-selecionar tudo primeiramente."
+
+msgid "Invalid text box index"
+msgstr "Índice de caixa de texto inválido"
+
+msgid "Edit Text Box"
+msgstr "Editar caixa de texto"
+
+msgid "Edit the text directly — type to replace, Enter to confirm, Esc to cancel"
+msgstr "Edita o texto diretamente — digite para substituir, Enter para confirmar, Esc para cancelar"
+
+msgid "Index of the text box to edit"
+msgstr "Índice da caixa de texto a editar"
+
+msgid "New text content (set to edit non-interactively)"
+msgstr "Novo conteúdo do texto (defina para editar de forma não interativa)"
 
 msgid "Nothing selected to frame"
 msgstr "Nada selecionado para enquadrar"

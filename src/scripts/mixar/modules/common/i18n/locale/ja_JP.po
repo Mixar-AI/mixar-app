@@ -11533,35 +11533,8 @@ msgstr ""
 msgid "Content of the text box"
 msgstr "テキストボックスの内容"
 
-msgid "Added text box (double-click to edit)"
-msgstr "テキストボックスを追加しました (ダブルクリックで編集)"
-
 msgid "Added text box to moodboard"
 msgstr "ムードボードにテキストボックスを追加しました"
-
-msgid "Edit Text Box"
-msgstr "テキストボックスを編集"
-
-msgid "Edit the text directly — type to replace, Enter to confirm, Esc to cancel"
-msgstr "テキストを直接編集します — 入力で置換、Enterで確定、Escでキャンセル"
-
-msgid "Index of the text box to edit"
-msgstr "編集するテキストボックスのインデックス"
-
-msgid "New text content (set to edit non-interactively)"
-msgstr "新しいテキスト内容 (設定すると非対話的に編集)"
-
-msgid "No text box selected"
-msgstr "テキストボックスが選択されていません"
-
-msgid "Text updated"
-msgstr "テキストを更新しました"
-
-msgid "Invalid text box index"
-msgstr "テキストボックスのインデックスが無効です"
-
-msgid "Text box updated"
-msgstr "テキストボックスを更新しました"
 
 msgid "Delete Selected"
 msgstr "選択項目を削除"
@@ -11598,6 +11571,9 @@ msgstr "選択したテキストボックスの書式プロパティを更新し
 
 msgid "Index of the text box to update"
 msgstr "更新するテキストボックスのインデックス"
+
+msgid "No text box selected"
+msgstr "テキストボックスが選択されていません"
 
 msgid "Texture Edit"
 msgstr "テクスチャ編集"
@@ -11653,11 +11629,11 @@ msgstr "回転"
 msgid "Rotate selected images and text boxes interactively (R)"
 msgstr "選択した画像とテキストボックスをインタラクティブに回転します (R)"
 
-msgid "Rotated {count} item(s)"
-msgstr "{count}個の項目を回転しました"
-
 msgid "Rotation cancelled"
 msgstr "回転をキャンセルしました"
+
+msgid "Rotated {count} item(s)"
+msgstr "{count}個の項目を回転しました"
 
 msgid "No items selected to rotate"
 msgstr "回転する項目が選択されていません"
@@ -11665,11 +11641,11 @@ msgstr "回転する項目が選択されていません"
 msgid "Scale selected images and text boxes interactively (S)"
 msgstr "選択した画像とテキストボックスをインタラクティブにスケールします (S)"
 
-msgid "Scaled {count} item(s)"
-msgstr "{count}個の項目をスケールしました"
-
 msgid "Scale cancelled"
 msgstr "スケールをキャンセルしました"
+
+msgid "Scaled {count} item(s)"
+msgstr "{count}個の項目をスケールしました"
 
 msgid "No items selected to scale"
 msgstr "スケールする項目が選択されていません"
@@ -12991,11 +12967,23 @@ msgstr "この名前の頂点カラーをエクスポートします"
 msgid "Do not export vertex color"
 msgstr "頂点カラーをエクスポートしません"
 
+msgid "Vertex Color Name"
+msgstr "頂点カラー名"
+
+msgid "Name of vertex color to export"
+msgstr ""
+
 msgid "Export All Vertex Colors"
 msgstr "全頂点カラーをエクスポート"
 
 msgid "Export Active Vertex Color When No Material"
 msgstr "マテリアルがない時アクティブ頂点カラーをエクスポート"
+
+msgid "Point Clouds"
+msgstr ""
+
+msgid "Export point clouds"
+msgstr ""
 
 msgid "Export all materials used by included objects"
 msgstr "含むオブジェクトで使用中の全マテリアルをエクスポートします"
@@ -13045,11 +13033,38 @@ msgstr "画像をエクスポートしません"
 msgid "Image Quality"
 msgstr "画質"
 
-msgid "Create WebP"
-msgstr "WebPを作成"
+msgid "Create Compressed Images"
+msgstr ""
 
-msgid "WebP Fallback"
-msgstr "WebPの代替"
+msgid "Creates compressed textures (WebP or KTX2)for every texture. For already compressed textures, nothing happens"
+msgstr ""
+
+msgid "Compressed Images Type"
+msgstr ""
+
+msgid "WebP"
+msgstr ""
+
+msgid "Use WebP format for compressed textures"
+msgstr ""
+
+msgid "KTX2"
+msgstr ""
+
+msgid "Use KTX2 format with BasisU supercompression for compressed textures"
+msgstr ""
+
+msgid "Zstandard Compression"
+msgstr ""
+
+msgid "Zstandard Compression Level"
+msgstr ""
+
+msgid "Compressed Images Fallback"
+msgstr ""
+
+msgid "For all compressed textures (WebP or KTX2), create a PNG fallback texture"
+msgstr ""
 
 msgid "Unused Images"
 msgstr "未使用画像"
@@ -13110,6 +13125,12 @@ msgstr "Raw（廃止予定）"
 
 msgid "Blender lighting strengths with no conversion"
 msgstr "未変換の Blender の光の強さ"
+
+msgid "Meshopt Compression"
+msgstr ""
+
+msgid "Meshopt Extension"
+msgstr ""
 
 msgid "Draco Mesh Compression"
 msgstr "Dracoメッシュ圧縮"
@@ -13741,6 +13762,9 @@ msgstr "現在のレイヤーを無効化"
 msgid "Image Atlas:"
 msgstr "画像アトラス:"
 
+msgid "Bake failed: {error}"
+msgstr "ベイクに失敗しました: {error}"
+
 msgid "Should be in edit mode!"
 msgstr "編集モードである必要があります！"
 
@@ -13758,6 +13782,9 @@ msgstr "現在、メッシュモディファイアーはケージオブジェク
 
 msgid "Invalid cage object, the cage mesh must have the same number of faces as the active object!"
 msgstr "無効なケージオブジェクトです。ケージメッシュはアクティブオブジェクトと同じ面数である必要があります！"
+
+msgid "Connect a shader to the Surface input on the active Material Output node and try again."
+msgstr ""
 
 msgid "Failed to load CAVITY node library!"
 msgstr "CAVITYノードライブラリの読み込みに失敗しました！"
@@ -14258,9 +14285,6 @@ msgstr "エクスポートベイクのターゲット制限が無効です"
 msgid "No valid objects to bake!"
 msgstr "ベイクできる有効なオブジェクトがありません！"
 
-msgid "Bake failed: {error}"
-msgstr "ベイクに失敗しました: {error}"
-
 msgid "This node has no channel!"
 msgstr "このノードにはチャンネルがありません！"
 
@@ -14714,6 +14738,12 @@ msgstr "何もしない"
 msgid "Sort By Channel Order"
 msgstr "チャンネル順で並べ替え"
 
+msgid "Green"
+msgstr "緑"
+
+msgid "Blue"
+msgstr "青"
+
 msgid "Convert Image to Image Atlas"
 msgstr "画像を画像アトラスに変換"
 
@@ -14837,9 +14867,6 @@ msgstr ""
 
 msgid "TIFF"
 msgstr "TIFF"
-
-msgid "WebP"
-msgstr ""
 
 msgid "Copy Image Path To Clipboard"
 msgstr "画像パスをクリップボードにコピー"
@@ -15560,9 +15587,6 @@ msgstr "オーバーライド値"
 
 msgid "Override value for this channel"
 msgstr "このチャンネルのオーバーライド値"
-
-msgid "Vertex Color Name"
-msgstr "頂点カラー名"
 
 msgid "Channel override vertex color name"
 msgstr "チャンネルのオーバーライド用頂点カラー名"
@@ -18131,14 +18155,8 @@ msgstr "赤"
 msgid "Use red channel only"
 msgstr "赤チャンネルのみを使用します"
 
-msgid "Green"
-msgstr "緑"
-
 msgid "Use green channel only"
 msgstr "緑チャンネルのみを使用します"
-
-msgid "Blue"
-msgstr "青"
 
 msgid "Use blue channel only"
 msgstr "青チャンネルのみを使用します"
@@ -21463,6 +21481,9 @@ msgstr "サーバーに接続できませんでした。接続を確認して、
 msgid "Connection to the server was lost. The agent may still be working — press Abort to cancel."
 msgstr "サーバーとの接続が切断されました。エージェントがまだ作業中の可能性があります — キャンセルするには「中止」を押してください。"
 
+msgid "This chat could not be continued, so I started a new one. The old chat is in History."
+msgstr ""
+
 msgid "Couldn't send the retry. Check your connection and wait for any current turn to finish, then click Retry failed tasks again."
 msgstr "再試行を送信できませんでした。接続を確認し、現在のターンが終了するのを待ってから、もう一度「失敗したタスクを再試行」をクリックしてください。"
 
@@ -21684,9 +21705,6 @@ msgstr "タスクは*まだ実行中*です — 再開すると見逃した内�
 
 msgid "Resume task"
 msgstr "タスクを再開"
-
-msgid "This chat could not be continued, so I started a new one. The old chat is in History."
-msgstr ""
 
 msgid "AllToolsets"
 msgstr ""
@@ -28155,6 +28173,21 @@ msgstr "ムードボード上の画像を選択して移動します"
 
 msgid "Extend selection instead of deselecting everything first"
 msgstr "最初の選択をすべて解除する代わりに，拡張選択します"
+
+msgid "Invalid text box index"
+msgstr "テキストボックスのインデックスが無効です"
+
+msgid "Edit Text Box"
+msgstr "テキストボックスを編集"
+
+msgid "Edit the text directly — type to replace, Enter to confirm, Esc to cancel"
+msgstr "テキストを直接編集します — 入力で置換、Enterで確定、Escでキャンセル"
+
+msgid "Index of the text box to edit"
+msgstr "編集するテキストボックスのインデックス"
+
+msgid "New text content (set to edit non-interactively)"
+msgstr "新しいテキスト内容 (設定すると非対話的に編集)"
 
 msgid "Nothing selected to frame"
 msgstr "フレームインする選択物がありません"

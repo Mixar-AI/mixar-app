@@ -11533,35 +11533,8 @@ msgstr "Tilføj en tekstboks til moodboardet ({shortcut})"
 msgid "Content of the text box"
 msgstr "Tekstboksens indhold"
 
-msgid "Added text box (double-click to edit)"
-msgstr "Tilføjede tekstboks (dobbeltklik for at redigere)"
-
 msgid "Added text box to moodboard"
 msgstr "Tilføjede tekstboks til moodboardet"
-
-msgid "Edit Text Box"
-msgstr "Redigér tekstboks"
-
-msgid "Edit the text directly — type to replace, Enter to confirm, Esc to cancel"
-msgstr "Redigér teksten direkte — skriv for at erstatte, Enter bekræfter, Esc annullerer"
-
-msgid "Index of the text box to edit"
-msgstr "Indeks for tekstboksen, der skal redigeres"
-
-msgid "New text content (set to edit non-interactively)"
-msgstr "Nyt tekstindhold (angives for at redigere uden interaktion)"
-
-msgid "No text box selected"
-msgstr "Ingen tekstboks valgt"
-
-msgid "Text updated"
-msgstr "Tekst opdateret"
-
-msgid "Invalid text box index"
-msgstr "Ugyldigt tekstboksindeks"
-
-msgid "Text box updated"
-msgstr "Tekstboks opdateret"
 
 msgid "Delete Selected"
 msgstr "Slet valgte"
@@ -11598,6 +11571,9 @@ msgstr "Opdatér formateringsegenskaber for den valgte tekstboks"
 
 msgid "Index of the text box to update"
 msgstr "Indeks for tekstboksen, der skal opdateres"
+
+msgid "No text box selected"
+msgstr "Ingen tekstboks valgt"
 
 msgid "Texture Edit"
 msgstr "Teksturredigering"
@@ -11653,11 +11629,11 @@ msgstr "Rotér"
 msgid "Rotate selected images and text boxes interactively (R)"
 msgstr "Rotér valgte billeder og tekstbokse interaktivt (R)"
 
-msgid "Rotated {count} item(s)"
-msgstr "Roterede {count} elementer"
-
 msgid "Rotation cancelled"
 msgstr "Rotation annulleret"
+
+msgid "Rotated {count} item(s)"
+msgstr "Roterede {count} elementer"
 
 msgid "No items selected to rotate"
 msgstr "Ingen elementer valgt at rotere"
@@ -11665,11 +11641,11 @@ msgstr "Ingen elementer valgt at rotere"
 msgid "Scale selected images and text boxes interactively (S)"
 msgstr "Skalér valgte billeder og tekstbokse interaktivt (S)"
 
-msgid "Scaled {count} item(s)"
-msgstr "Skalerede {count} elementer"
-
 msgid "Scale cancelled"
 msgstr "Skalering annulleret"
+
+msgid "Scaled {count} item(s)"
+msgstr "Skalerede {count} elementer"
 
 msgid "No items selected to scale"
 msgstr "Ingen elementer valgt at skalere"
@@ -12991,11 +12967,23 @@ msgstr "Eksportér vertexfarve med dette navn"
 msgid "Do not export vertex color"
 msgstr "Eksportér ikke vertexfarve"
 
+msgid "Vertex Color Name"
+msgstr "Navn på vertexfarve"
+
+msgid "Name of vertex color to export"
+msgstr ""
+
 msgid "Export All Vertex Colors"
 msgstr "Eksportér alle vertexfarver"
 
 msgid "Export Active Vertex Color When No Material"
 msgstr "Eksportér aktiv vertexfarve, når der ikke er et materiale"
+
+msgid "Point Clouds"
+msgstr ""
+
+msgid "Export point clouds"
+msgstr ""
 
 msgid "Export all materials used by included objects"
 msgstr "Eksportér alle materialer, som de medtagne objekter bruger"
@@ -13045,11 +13033,38 @@ msgstr "Eksportér ikke billeder"
 msgid "Image Quality"
 msgstr "Billedkvalitet"
 
-msgid "Create WebP"
-msgstr "Opret WebP"
+msgid "Create Compressed Images"
+msgstr ""
 
-msgid "WebP Fallback"
-msgstr "WebP-reserve"
+msgid "Creates compressed textures (WebP or KTX2)for every texture. For already compressed textures, nothing happens"
+msgstr ""
+
+msgid "Compressed Images Type"
+msgstr ""
+
+msgid "WebP"
+msgstr ""
+
+msgid "Use WebP format for compressed textures"
+msgstr ""
+
+msgid "KTX2"
+msgstr ""
+
+msgid "Use KTX2 format with BasisU supercompression for compressed textures"
+msgstr ""
+
+msgid "Zstandard Compression"
+msgstr ""
+
+msgid "Zstandard Compression Level"
+msgstr ""
+
+msgid "Compressed Images Fallback"
+msgstr ""
+
+msgid "For all compressed textures (WebP or KTX2), create a PNG fallback texture"
+msgstr ""
 
 msgid "Unused Images"
 msgstr "Ubrugte billeder"
@@ -13110,6 +13125,12 @@ msgstr "Rå (forældet)"
 
 msgid "Blender lighting strengths with no conversion"
 msgstr "Blender-lysstyrker uden konvertering"
+
+msgid "Meshopt Compression"
+msgstr ""
+
+msgid "Meshopt Extension"
+msgstr ""
 
 msgid "Draco Mesh Compression"
 msgstr "Draco-maskekomprimering"
@@ -13741,6 +13762,9 @@ msgstr "Deaktivér aktuelt lag"
 msgid "Image Atlas:"
 msgstr "Billedatlas:"
 
+msgid "Bake failed: {error}"
+msgstr "Bagning mislykkedes: {error}"
+
 msgid "Should be in edit mode!"
 msgstr "Skal være i redigeringstilstand!"
 
@@ -13758,6 +13782,9 @@ msgstr "Maskemodifikatorer virker ikke med burobjekt indtil videre!"
 
 msgid "Invalid cage object, the cage mesh must have the same number of faces as the active object!"
 msgstr "Ugyldigt burobjekt, buets maske skal have samme antal flader som det aktive objekt!"
+
+msgid "Connect a shader to the Surface input on the active Material Output node and try again."
+msgstr ""
 
 msgid "Failed to load CAVITY node library!"
 msgstr "Kunne ikke indlæse CAVITY-nodebiblioteket!"
@@ -14254,9 +14281,6 @@ msgstr "Ugyldig begrænsning af eksportbagemål"
 msgid "No valid objects to bake!"
 msgstr "Ingen gyldige objekter at bage!"
 
-msgid "Bake failed: {error}"
-msgstr "Bagning mislykkedes: {error}"
-
 msgid "This node has no channel!"
 msgstr "Denne node har ingen kanal!"
 
@@ -14710,6 +14734,12 @@ msgstr "Gør ingenting"
 msgid "Sort By Channel Order"
 msgstr "Sortér efter kanalrækkefølge"
 
+msgid "Green"
+msgstr "Grøn"
+
+msgid "Blue"
+msgstr "Blå"
+
 msgid "Convert Image to Image Atlas"
 msgstr "Konvertér billede til billedatlas"
 
@@ -14832,9 +14862,6 @@ msgid "Radiance HDR"
 msgstr ""
 
 msgid "TIFF"
-msgstr ""
-
-msgid "WebP"
 msgstr ""
 
 msgid "Copy Image Path To Clipboard"
@@ -15556,9 +15583,6 @@ msgstr "Tilsidesæt værdi"
 
 msgid "Override value for this channel"
 msgstr "Tilsidesættelsesværdi for denne kanal"
-
-msgid "Vertex Color Name"
-msgstr "Navn på vertexfarve"
 
 msgid "Channel override vertex color name"
 msgstr "Navn på vertexfarve til kanaltilsidesættelse"
@@ -18127,14 +18151,8 @@ msgstr "Rød"
 msgid "Use red channel only"
 msgstr "Brug kun den røde kanal"
 
-msgid "Green"
-msgstr "Grøn"
-
 msgid "Use green channel only"
 msgstr "Brug kun den grønne kanal"
-
-msgid "Blue"
-msgstr "Blå"
 
 msgid "Use blue channel only"
 msgstr "Brug kun den blå kanal"
@@ -21459,6 +21477,9 @@ msgstr "Kunne ikke nå serveren. Tjek din forbindelse, og prøv igen."
 msgid "Connection to the server was lost. The agent may still be working — press Abort to cancel."
 msgstr "Forbindelsen til serveren blev afbrudt. Agenten arbejder måske stadig — tryk på Afbryd for at annullere."
 
+msgid "This chat could not be continued, so I started a new one. The old chat is in History."
+msgstr ""
+
 msgid "Couldn't send the retry. Check your connection and wait for any current turn to finish, then click Retry failed tasks again."
 msgstr "Kunne ikke sende forsøget igen. Tjek din forbindelse, og vent på, at den aktuelle tur er færdig, og klik derefter på Prøv mislykkede opgaver igen."
 
@@ -21680,9 +21701,6 @@ msgstr "Opgaven *kører stadig* — genoptagelse afspiller det, du gik glip af, 
 
 msgid "Resume task"
 msgstr "Genoptag opgave"
-
-msgid "This chat could not be continued, so I started a new one. The old chat is in History."
-msgstr ""
 
 msgid "AllToolsets"
 msgstr ""
@@ -28151,6 +28169,21 @@ msgstr "Vælg og flyt et billede på moodboardet"
 
 msgid "Extend selection instead of deselecting everything first"
 msgstr "Udvid markeringen i stedet for først at fravælge alt"
+
+msgid "Invalid text box index"
+msgstr "Ugyldigt tekstboksindeks"
+
+msgid "Edit Text Box"
+msgstr "Redigér tekstboks"
+
+msgid "Edit the text directly — type to replace, Enter to confirm, Esc to cancel"
+msgstr "Redigér teksten direkte — skriv for at erstatte, Enter bekræfter, Esc annullerer"
+
+msgid "Index of the text box to edit"
+msgstr "Indeks for tekstboksen, der skal redigeres"
+
+msgid "New text content (set to edit non-interactively)"
+msgstr "Nyt tekstindhold (angives for at redigere uden interaktion)"
 
 msgid "Nothing selected to frame"
 msgstr "Intet valgt at indramme"

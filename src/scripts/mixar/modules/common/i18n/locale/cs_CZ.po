@@ -11533,35 +11533,8 @@ msgstr ""
 msgid "Content of the text box"
 msgstr "Obsah textového pole"
 
-msgid "Added text box (double-click to edit)"
-msgstr "Přidáno textové pole (dvojklikem upravíte)"
-
 msgid "Added text box to moodboard"
 msgstr "Na moodboard přidáno textové pole"
-
-msgid "Edit Text Box"
-msgstr "Upravit textové pole"
-
-msgid "Edit the text directly — type to replace, Enter to confirm, Esc to cancel"
-msgstr "Upraví text přímo — psaním nahradíte, Enter potvrdí, Esc zruší"
-
-msgid "Index of the text box to edit"
-msgstr "Index textového pole k úpravě"
-
-msgid "New text content (set to edit non-interactively)"
-msgstr "Nový textový obsah (nastavte pro neinteraktivní úpravu)"
-
-msgid "No text box selected"
-msgstr "Není vybráno žádné textové pole"
-
-msgid "Text updated"
-msgstr "Text aktualizován"
-
-msgid "Invalid text box index"
-msgstr "Neplatný index textového pole"
-
-msgid "Text box updated"
-msgstr "Textové pole aktualizováno"
 
 msgid "Delete Selected"
 msgstr "Smazat vybrané"
@@ -11598,6 +11571,9 @@ msgstr "Aktualizuje vlastnosti formátování vybraného textového pole"
 
 msgid "Index of the text box to update"
 msgstr "Index textového pole k aktualizaci"
+
+msgid "No text box selected"
+msgstr "Není vybráno žádné textové pole"
 
 msgid "Texture Edit"
 msgstr "Úprava textury"
@@ -11653,11 +11629,11 @@ msgstr "Otočit"
 msgid "Rotate selected images and text boxes interactively (R)"
 msgstr "Interaktivně otočí vybrané obrázky a textová pole (R)"
 
-msgid "Rotated {count} item(s)"
-msgstr "Otočeno položek: {count}"
-
 msgid "Rotation cancelled"
 msgstr "Otočení zrušeno"
+
+msgid "Rotated {count} item(s)"
+msgstr "Otočeno položek: {count}"
 
 msgid "No items selected to rotate"
 msgstr "Nejsou vybrány žádné položky k otočení"
@@ -11665,11 +11641,11 @@ msgstr "Nejsou vybrány žádné položky k otočení"
 msgid "Scale selected images and text boxes interactively (S)"
 msgstr "Interaktivně změní velikost vybraných obrázků a textových polí (S)"
 
-msgid "Scaled {count} item(s)"
-msgstr "Změněna velikost položek: {count}"
-
 msgid "Scale cancelled"
 msgstr "Změna velikosti zrušena"
+
+msgid "Scaled {count} item(s)"
+msgstr "Změněna velikost položek: {count}"
 
 msgid "No items selected to scale"
 msgstr "Nejsou vybrány žádné položky ke změně velikosti"
@@ -12991,11 +12967,23 @@ msgstr "Exportuje vertex barvu s tímto názvem"
 msgid "Do not export vertex color"
 msgstr "Neexportuje vertex barvu"
 
+msgid "Vertex Color Name"
+msgstr "Název vertex barvy"
+
+msgid "Name of vertex color to export"
+msgstr ""
+
 msgid "Export All Vertex Colors"
 msgstr "Exportovat všechny vertex barvy"
 
 msgid "Export Active Vertex Color When No Material"
 msgstr "Exportovat aktivní vertex barvu, pokud chybí materiál"
+
+msgid "Point Clouds"
+msgstr ""
+
+msgid "Export point clouds"
+msgstr ""
 
 msgid "Export all materials used by included objects"
 msgstr "Exportovat všechny materiály použité zahrnutými objekty"
@@ -13045,11 +13033,38 @@ msgstr "Neexportuje obrázky"
 msgid "Image Quality"
 msgstr "Kvalita obrázku"
 
-msgid "Create WebP"
-msgstr "Vytvořit WebP"
+msgid "Create Compressed Images"
+msgstr ""
 
-msgid "WebP Fallback"
-msgstr "Záložní WebP"
+msgid "Creates compressed textures (WebP or KTX2)for every texture. For already compressed textures, nothing happens"
+msgstr ""
+
+msgid "Compressed Images Type"
+msgstr ""
+
+msgid "WebP"
+msgstr ""
+
+msgid "Use WebP format for compressed textures"
+msgstr ""
+
+msgid "KTX2"
+msgstr ""
+
+msgid "Use KTX2 format with BasisU supercompression for compressed textures"
+msgstr ""
+
+msgid "Zstandard Compression"
+msgstr ""
+
+msgid "Zstandard Compression Level"
+msgstr ""
+
+msgid "Compressed Images Fallback"
+msgstr ""
+
+msgid "For all compressed textures (WebP or KTX2), create a PNG fallback texture"
+msgstr ""
 
 msgid "Unused Images"
 msgstr "Nepoužité obrázky"
@@ -13110,6 +13125,12 @@ msgstr "Surové (zastaralé)"
 
 msgid "Blender lighting strengths with no conversion"
 msgstr "Síly osvětlení Blenderu bez převodu"
+
+msgid "Meshopt Compression"
+msgstr ""
+
+msgid "Meshopt Extension"
+msgstr ""
 
 msgid "Draco Mesh Compression"
 msgstr "Komprese sítě Draco"
@@ -13741,6 +13762,9 @@ msgstr "Vypnout aktuální vrstvu"
 msgid "Image Atlas:"
 msgstr "Atlas obrázků:"
 
+msgid "Bake failed: {error}"
+msgstr "Zapékání selhalo: {error}"
+
 msgid "Should be in edit mode!"
 msgstr "Musí být v režimu úprav!"
 
@@ -13758,6 +13782,9 @@ msgstr "Modifikátory sítě zatím nefungují s objektem klece!"
 
 msgid "Invalid cage object, the cage mesh must have the same number of faces as the active object!"
 msgstr "Neplatný objekt klece, síť klece musí mít stejný počet ploch jako aktivní objekt!"
+
+msgid "Connect a shader to the Surface input on the active Material Output node and try again."
+msgstr ""
 
 msgid "Failed to load CAVITY node library!"
 msgstr "Nepodařilo se načíst knihovnu uzlů CAVITY!"
@@ -14254,9 +14281,6 @@ msgstr "Neplatné omezení cíle zapékání pro export"
 msgid "No valid objects to bake!"
 msgstr "Žádné platné objekty k zapečení!"
 
-msgid "Bake failed: {error}"
-msgstr "Zapékání selhalo: {error}"
-
 msgid "This node has no channel!"
 msgstr "Tento uzel nemá žádný kanál!"
 
@@ -14710,6 +14734,12 @@ msgstr "Nedělat nic"
 msgid "Sort By Channel Order"
 msgstr "Seřadit podle pořadí kanálů"
 
+msgid "Green"
+msgstr "Zelená"
+
+msgid "Blue"
+msgstr "Modrá"
+
 msgid "Convert Image to Image Atlas"
 msgstr "Převést obrázek na atlas obrázků"
 
@@ -14832,9 +14862,6 @@ msgid "Radiance HDR"
 msgstr ""
 
 msgid "TIFF"
-msgstr ""
-
-msgid "WebP"
 msgstr ""
 
 msgid "Copy Image Path To Clipboard"
@@ -15556,9 +15583,6 @@ msgstr "Přepisující hodnota"
 
 msgid "Override value for this channel"
 msgstr "Přepisující hodnota pro tento kanál"
-
-msgid "Vertex Color Name"
-msgstr "Název vertex barvy"
 
 msgid "Channel override vertex color name"
 msgstr "Název vertex barvy přepisující kanál"
@@ -18127,14 +18151,8 @@ msgstr "Červená"
 msgid "Use red channel only"
 msgstr "Použije pouze červený kanál"
 
-msgid "Green"
-msgstr "Zelená"
-
 msgid "Use green channel only"
 msgstr "Použije pouze zelený kanál"
-
-msgid "Blue"
-msgstr "Modrá"
 
 msgid "Use blue channel only"
 msgstr "Použije pouze modrý kanál"
@@ -21459,6 +21477,9 @@ msgstr "Nelze se spojit se serverem. Zkontrolujte připojení a zkuste to znovu.
 msgid "Connection to the server was lost. The agent may still be working — press Abort to cancel."
 msgstr "Spojení se serverem bylo ztraceno. Agent možná stále pracuje — ke zrušení stiskněte Přerušit."
 
+msgid "This chat could not be continued, so I started a new one. The old chat is in History."
+msgstr ""
+
 msgid "Couldn't send the retry. Check your connection and wait for any current turn to finish, then click Retry failed tasks again."
 msgstr "Opakování se nepodařilo odeslat. Zkontrolujte připojení, počkejte na dokončení aktuálního kola a poté znovu klikněte na Opakovat neúspěšné úlohy."
 
@@ -21680,9 +21701,6 @@ msgstr "Úloha *stále běží* — obnovení přehraje, co jste zmeškali, a bu
 
 msgid "Resume task"
 msgstr "Obnovit úlohu"
-
-msgid "This chat could not be continued, so I started a new one. The old chat is in History."
-msgstr ""
 
 msgid "AllToolsets"
 msgstr ""
@@ -28151,6 +28169,21 @@ msgstr "Vybere a přesune obrázek na moodboardu"
 
 msgid "Extend selection instead of deselecting everything first"
 msgstr "Rozšíří výběr, místo aby nejprve vše odznačil"
+
+msgid "Invalid text box index"
+msgstr "Neplatný index textového pole"
+
+msgid "Edit Text Box"
+msgstr "Upravit textové pole"
+
+msgid "Edit the text directly — type to replace, Enter to confirm, Esc to cancel"
+msgstr "Upraví text přímo — psaním nahradíte, Enter potvrdí, Esc zruší"
+
+msgid "Index of the text box to edit"
+msgstr "Index textového pole k úpravě"
+
+msgid "New text content (set to edit non-interactively)"
+msgstr "Nový textový obsah (nastavte pro neinteraktivní úpravu)"
 
 msgid "Nothing selected to frame"
 msgstr "Není vybráno nic, na co přizpůsobit pohled"

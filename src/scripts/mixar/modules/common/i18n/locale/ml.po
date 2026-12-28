@@ -11533,35 +11533,8 @@ msgstr "മൂഡ്ബോർഡിലേക്ക് ഒരു ടെക്സ�
 msgid "Content of the text box"
 msgstr "ടെക്സ്റ്റ് ബോക്സിന്റെ ഉള്ളടക്കം"
 
-msgid "Added text box (double-click to edit)"
-msgstr "ടെക്സ്റ്റ് ബോക്സ് ചേർത്തു (തിരുത്താൻ ഡബിൾ-ക്ലിക്ക്)"
-
 msgid "Added text box to moodboard"
 msgstr "മൂഡ്ബോർഡിലേക്ക് ടെക്സ്റ്റ് ബോക്സ് ചേർത്തു"
-
-msgid "Edit Text Box"
-msgstr "ടെക്സ്റ്റ് ബോക്സ് തിരുത്തുക"
-
-msgid "Edit the text directly — type to replace, Enter to confirm, Esc to cancel"
-msgstr "ടെക്സ്റ്റ് നേരിട്ട് തിരുത്തുക — മാറ്റിസ്ഥാപിക്കാൻ ടൈപ്പ് ചെയ്യുക, സ്ഥിരീകരിക്കാൻ Enter, റദ്ദാക്കാൻ Esc"
-
-msgid "Index of the text box to edit"
-msgstr "തിരുത്തേണ്ട ടെക്സ്റ്റ് ബോക്സിന്റെ സൂചിക"
-
-msgid "New text content (set to edit non-interactively)"
-msgstr "പുതിയ ടെക്സ്റ്റ് ഉള്ളടക്കം (ഇന്ററാക്റ്റീവ് അല്ലാതെ തിരുത്താൻ സജ്ജമാക്കുക)"
-
-msgid "No text box selected"
-msgstr "ടെക്സ്റ്റ് ബോക്സൊന്നും തിരഞ്ഞെടുത്തിട്ടില്ല"
-
-msgid "Text updated"
-msgstr "ടെക്സ്റ്റ് പുതുക്കി"
-
-msgid "Invalid text box index"
-msgstr "അസാധുവായ ടെക്സ്റ്റ് ബോക്സ് സൂചിക"
-
-msgid "Text box updated"
-msgstr "ടെക്സ്റ്റ് ബോക്സ് പുതുക്കി"
 
 msgid "Delete Selected"
 msgstr "തിരഞ്ഞെടുത്തത് ഇല്ലാതാക്കുക"
@@ -11598,6 +11571,9 @@ msgstr "തിരഞ്ഞെടുത്ത ടെക്സ്റ്റ് ബ�
 
 msgid "Index of the text box to update"
 msgstr "പുതുക്കേണ്ട ടെക്സ്റ്റ് ബോക്സിന്റെ സൂചിക"
+
+msgid "No text box selected"
+msgstr "ടെക്സ്റ്റ് ബോക്സൊന്നും തിരഞ്ഞെടുത്തിട്ടില്ല"
 
 msgid "Texture Edit"
 msgstr "ടെക്സ്ചർ തിരുത്തൽ"
@@ -11653,11 +11629,11 @@ msgstr "തിരിക്കുക"
 msgid "Rotate selected images and text boxes interactively (R)"
 msgstr "തിരഞ്ഞെടുത്ത ചിത്രങ്ങളും ടെക്സ്റ്റ് ബോക്സുകളും ഇന്ററാക്റ്റീവായി തിരിക്കുക (R)"
 
-msgid "Rotated {count} item(s)"
-msgstr "{count} ഇനം തിരിച്ചു"
-
 msgid "Rotation cancelled"
 msgstr "തിരിവ് റദ്ദാക്കി"
+
+msgid "Rotated {count} item(s)"
+msgstr "{count} ഇനം തിരിച്ചു"
 
 msgid "No items selected to rotate"
 msgstr "തിരിക്കാൻ ഇനങ്ങളൊന്നും തിരഞ്ഞെടുത്തിട്ടില്ല"
@@ -11665,11 +11641,11 @@ msgstr "തിരിക്കാൻ ഇനങ്ങളൊന്നും തി�
 msgid "Scale selected images and text boxes interactively (S)"
 msgstr "തിരഞ്ഞെടുത്ത ചിത്രങ്ങളും ടെക്സ്റ്റ് ബോക്സുകളും ഇന്ററാക്റ്റീവായി സ്കെയിൽ ചെയ്യുക (S)"
 
-msgid "Scaled {count} item(s)"
-msgstr "{count} ഇനം സ്കെയിൽ ചെയ്തു"
-
 msgid "Scale cancelled"
 msgstr "സ്കെയിൽ റദ്ദാക്കി"
+
+msgid "Scaled {count} item(s)"
+msgstr "{count} ഇനം സ്കെയിൽ ചെയ്തു"
 
 msgid "No items selected to scale"
 msgstr "സ്കെയിൽ ചെയ്യാൻ ഇനങ്ങളൊന്നും തിരഞ്ഞെടുത്തിട്ടില്ല"
@@ -12991,11 +12967,23 @@ msgstr "ഈ പേരുള്ള വെർട്ടെക്സ് കളർ �
 msgid "Do not export vertex color"
 msgstr "വെർട്ടെക്സ് കളർ എക്സ്പോർട്ട് ചെയ്യരുത്"
 
+msgid "Vertex Color Name"
+msgstr "വെർട്ടെക്സ് കളർ പേര്"
+
+msgid "Name of vertex color to export"
+msgstr ""
+
 msgid "Export All Vertex Colors"
 msgstr "എല്ലാ വെർട്ടെക്സ് കളറുകളും എക്സ്പോർട്ട് ചെയ്യുക"
 
 msgid "Export Active Vertex Color When No Material"
 msgstr "മെറ്റീരിയൽ ഇല്ലെങ്കിൽ സജീവ വെർട്ടെക്സ് കളർ എക്സ്പോർട്ട് ചെയ്യുക"
+
+msgid "Point Clouds"
+msgstr ""
+
+msgid "Export point clouds"
+msgstr ""
 
 msgid "Export all materials used by included objects"
 msgstr "ഉൾപ്പെടുത്തിയ ഒബ്ജക്റ്റുകൾ ഉപയോഗിക്കുന്ന എല്ലാ മെറ്റീരിയലുകളും എക്സ്പോർട്ട് ചെയ്യുക"
@@ -13045,11 +13033,38 @@ msgstr "ചിത്രങ്ങൾ എക്സ്പോർട്ട് ചെ�
 msgid "Image Quality"
 msgstr "ചിത്ര ഗുണനിലവാരം"
 
-msgid "Create WebP"
-msgstr "WebP സൃഷ്ടിക്കുക"
+msgid "Create Compressed Images"
+msgstr ""
 
-msgid "WebP Fallback"
-msgstr "WebP ഫാൾബാക്ക്"
+msgid "Creates compressed textures (WebP or KTX2)for every texture. For already compressed textures, nothing happens"
+msgstr ""
+
+msgid "Compressed Images Type"
+msgstr ""
+
+msgid "WebP"
+msgstr ""
+
+msgid "Use WebP format for compressed textures"
+msgstr ""
+
+msgid "KTX2"
+msgstr ""
+
+msgid "Use KTX2 format with BasisU supercompression for compressed textures"
+msgstr ""
+
+msgid "Zstandard Compression"
+msgstr ""
+
+msgid "Zstandard Compression Level"
+msgstr ""
+
+msgid "Compressed Images Fallback"
+msgstr ""
+
+msgid "For all compressed textures (WebP or KTX2), create a PNG fallback texture"
+msgstr ""
 
 msgid "Unused Images"
 msgstr "ഉപയോഗിക്കാത്ത ചിത്രങ്ങൾ"
@@ -13110,6 +13125,12 @@ msgstr "റോ (ഒഴിവാക്കിയത്)"
 
 msgid "Blender lighting strengths with no conversion"
 msgstr "പരിവർത്തനമില്ലാത്ത Blender ലൈറ്റിങ് ശക്തികൾ"
+
+msgid "Meshopt Compression"
+msgstr ""
+
+msgid "Meshopt Extension"
+msgstr ""
 
 msgid "Draco Mesh Compression"
 msgstr "Draco മെഷ് കംപ്രഷൻ"
@@ -13741,6 +13762,9 @@ msgstr "നിലവിലെ ലെയർ പ്രവർത്തനരഹി�
 msgid "Image Atlas:"
 msgstr "ഇമേജ് അറ്റ്ലസ്:"
 
+msgid "Bake failed: {error}"
+msgstr "ബേക്ക് പരാജയപ്പെട്ടു: {error}"
+
 msgid "Should be in edit mode!"
 msgstr "എഡിറ്റ് മോഡിലായിരിക്കണം!"
 
@@ -13758,6 +13782,9 @@ msgstr "മെഷ് മോഡിഫയറുകൾ ഇപ്പോൾ കേജ
 
 msgid "Invalid cage object, the cage mesh must have the same number of faces as the active object!"
 msgstr "അസാധുവായ കേജ് ഒബ്ജക്റ്റ്, കേജ് മെഷിന് സജീവ ഒബ്ജക്റ്റിന്റെ അതേ എണ്ണം ഫേസുകൾ ഉണ്ടായിരിക്കണം!"
+
+msgid "Connect a shader to the Surface input on the active Material Output node and try again."
+msgstr ""
 
 msgid "Failed to load CAVITY node library!"
 msgstr "CAVITY നോഡ് ലൈബ്രറി ലോഡ് ചെയ്യാൻ കഴിഞ്ഞില്ല!"
@@ -14254,9 +14281,6 @@ msgstr "അസാധുവായ എക്സ്പോർട്ട് ബേക�
 msgid "No valid objects to bake!"
 msgstr "ബേക്ക് ചെയ്യാൻ സാധുവായ ഒബ്ജക്റ്റുകളില്ല!"
 
-msgid "Bake failed: {error}"
-msgstr "ബേക്ക് പരാജയപ്പെട്ടു: {error}"
-
 msgid "This node has no channel!"
 msgstr "ഈ നോഡിന് ചാനലില്ല!"
 
@@ -14710,6 +14734,12 @@ msgstr "ഒന്നും ചെയ്യരുത്"
 msgid "Sort By Channel Order"
 msgstr "ചാനൽ ക്രമം അനുസരിച്ച് അടുക്കുക"
 
+msgid "Green"
+msgstr "പച്ച"
+
+msgid "Blue"
+msgstr "നീല"
+
 msgid "Convert Image to Image Atlas"
 msgstr "ചിത്രം ഇമേജ് അറ്റ്ലസിലേക്ക് പരിവർത്തനം ചെയ്യുക"
 
@@ -14832,9 +14862,6 @@ msgid "Radiance HDR"
 msgstr ""
 
 msgid "TIFF"
-msgstr ""
-
-msgid "WebP"
 msgstr ""
 
 msgid "Copy Image Path To Clipboard"
@@ -15556,9 +15583,6 @@ msgstr "ഓവർറൈഡ് വാല്യൂ"
 
 msgid "Override value for this channel"
 msgstr "ഈ ചാനലിന്റെ ഓവർറൈഡ് വാല്യൂ"
-
-msgid "Vertex Color Name"
-msgstr "വെർട്ടെക്സ് കളർ പേര്"
 
 msgid "Channel override vertex color name"
 msgstr "ചാനൽ ഓവർറൈഡ് വെർട്ടെക്സ് കളർ പേര്"
@@ -18127,14 +18151,8 @@ msgstr "ചുവപ്പ്"
 msgid "Use red channel only"
 msgstr "ചുവപ്പ് ചാനൽ മാത്രം ഉപയോഗിക്കുക"
 
-msgid "Green"
-msgstr "പച്ച"
-
 msgid "Use green channel only"
 msgstr "പച്ച ചാനൽ മാത്രം ഉപയോഗിക്കുക"
-
-msgid "Blue"
-msgstr "നീല"
 
 msgid "Use blue channel only"
 msgstr "നീല ചാനൽ മാത്രം ഉപയോഗിക്കുക"
@@ -21459,6 +21477,9 @@ msgstr "സെർവറിലെത്താനായില്ല. കണക്�
 msgid "Connection to the server was lost. The agent may still be working — press Abort to cancel."
 msgstr "സെർവറിലേക്കുള്ള കണക്ഷൻ നഷ്ടപ്പെട്ടു. ഏജന്റ് ഇപ്പോഴും പ്രവർത്തിച്ചേക്കാം — റദ്ദാക്കാൻ നിർത്തുക അമർത്തുക."
 
+msgid "This chat could not be continued, so I started a new one. The old chat is in History."
+msgstr ""
+
 msgid "Couldn't send the retry. Check your connection and wait for any current turn to finish, then click Retry failed tasks again."
 msgstr "വീണ്ടും ശ്രമം അയയ്ക്കാനായില്ല. കണക്ഷൻ പരിശോധിച്ച് നിലവിലെ ടേൺ പൂർത്തിയാകാൻ കാത്തിരുന്ന്, പരാജയപ്പെട്ട ടാസ്കുകൾ വീണ്ടും ശ്രമിക്കുക വീണ്ടും ക്ലിക്ക് ചെയ്യുക."
 
@@ -21680,9 +21701,6 @@ msgstr "ടാസ്ക് *ഇപ്പോഴും നടക്കുന്ന
 
 msgid "Resume task"
 msgstr "ടാസ്ക് തുടരുക"
-
-msgid "This chat could not be continued, so I started a new one. The old chat is in History."
-msgstr ""
 
 msgid "AllToolsets"
 msgstr ""
@@ -28151,6 +28169,21 @@ msgstr "മൂഡ്ബോർഡിലെ ഒരു ചിത്രം തിര
 
 msgid "Extend selection instead of deselecting everything first"
 msgstr "ആദ്യം എല്ലാം ഒഴിവാക്കാതെ തിരഞ്ഞെടുപ്പ് വിപുലീകരിക്കുക"
+
+msgid "Invalid text box index"
+msgstr "അസാധുവായ ടെക്സ്റ്റ് ബോക്സ് സൂചിക"
+
+msgid "Edit Text Box"
+msgstr "ടെക്സ്റ്റ് ബോക്സ് തിരുത്തുക"
+
+msgid "Edit the text directly — type to replace, Enter to confirm, Esc to cancel"
+msgstr "ടെക്സ്റ്റ് നേരിട്ട് തിരുത്തുക — മാറ്റിസ്ഥാപിക്കാൻ ടൈപ്പ് ചെയ്യുക, സ്ഥിരീകരിക്കാൻ Enter, റദ്ദാക്കാൻ Esc"
+
+msgid "Index of the text box to edit"
+msgstr "തിരുത്തേണ്ട ടെക്സ്റ്റ് ബോക്സിന്റെ സൂചിക"
+
+msgid "New text content (set to edit non-interactively)"
+msgstr "പുതിയ ടെക്സ്റ്റ് ഉള്ളടക്കം (ഇന്ററാക്റ്റീവ് അല്ലാതെ തിരുത്താൻ സജ്ജമാക്കുക)"
 
 msgid "Nothing selected to frame"
 msgstr "ഒതുക്കാൻ ഒന്നും തിരഞ്ഞെടുത്തിട്ടില്ല"

@@ -3440,6 +3440,25 @@ static int mixar_resize_border_px(HWND hwnd)
   return (scaled_border > 8) ? scaled_border : 8;
 }
 
+/* The island can move itself, e.g. growing upwards to show Rules or resizing
+ * from its left edge. Keep the new origin for the next host move. The drag
+ * path records its final offset once in Mixar_WindowEndDrag. */
+static void mixar_track_child_move(HWND hwnd, const WINDOWPOS *pos)
+{
+  if (!pos || (pos->flags & SWP_NOMOVE) || s_drag_states.count(hwnd)) {
+    return;
+  }
+  auto it = s_parent_tracks.find(hwnd);
+  if (it == s_parent_tracks.end() || it->second.mode != MIXAR_TRACK_RELATIVE_OFFSET) {
+    return;
+  }
+  RECT pr;
+  if (!IsIconic(hwnd) && !IsIconic(it->second.parent) && GetWindowRect(it->second.parent, &pr)) {
+    it->second.offset_x = pos->x - pr.left;
+    it->second.offset_y = pos->y - pr.top;
+  }
+}
+
 static LRESULT CALLBACK mixar_min_size_subclass_proc(
     HWND hwnd, UINT uMsg, WPARAM wParam, LPARAM lParam,
     UINT_PTR /*uIdSubclass*/, DWORD_PTR /*dwRefData*/)
@@ -3507,6 +3526,7 @@ static LRESULT CALLBACK mixar_min_size_subclass_proc(
     return 0;
   }
   else if (uMsg == WM_WINDOWPOSCHANGED) {
+    mixar_track_child_move(hwnd, reinterpret_cast<const WINDOWPOS *>(lParam));
     /* Every resize path lands here — Mixar_WindowForceSize, a user drag on the
      * island's resize border, GHOST's own setState. Rebuilding is a no-op
      * unless the size actually changed, so this cannot loop on the redraw
@@ -4142,18 +4162,18 @@ extern "C" void Mixar_WindowPositionAboveParent(void *child_handle,
   HWND parent = mixar_get_hwnd(parent_handle);
   if (!child || !parent) return;
 
-  float scale = mixar_get_dpi_scale_from_ghost(child_handle);
-
-  RECT pr;
-  if (!GetWindowRect(parent, &pr)) return;
-  RECT cr;
-  if (!GetWindowRect(child, &cr)) return;
-
-  int ch = cr.bottom - cr.top;
-  int x = pr.left + (int)(offset_x * scale);
-  int y = pr.top - ch - (int)(offset_y * scale);  /* above parent */
-  SetWindowPos(child, NULL, x, y, 0, 0,
-               SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
+  /* Keep the compact pill's requested margins (including the hat's negative
+   * x offset) on subsequent moves and resizes of the island. */
+  const float scale = mixar_get_dpi_scale_from_ghost(child_handle);
+  MixarParentTrackInfo placement{
+      child, parent, MIXAR_TRACK_ABOVE_TOP_LEFT, int(offset_x * scale), int(offset_y * scale), 0};
+  auto it = s_parent_tracks.find(child);
+  if (it != s_parent_tracks.end() && it->second.parent == parent &&
+      it->second.mode == MIXAR_TRACK_ABOVE_TOP_LEFT)
+  {
+    it->second = placement;
+  }
+  mixar_reposition_child(placement);
 }
 
 extern "C" void Mixar_WindowSnapToCentreBottom(void *window_handle, int margin_bottom)

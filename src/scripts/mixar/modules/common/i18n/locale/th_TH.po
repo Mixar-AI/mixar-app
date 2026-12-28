@@ -11533,35 +11533,8 @@ msgstr "เพิ่มกล่องข้อความลงในมู้
 msgid "Content of the text box"
 msgstr "เนื้อหาของกล่องข้อความ"
 
-msgid "Added text box (double-click to edit)"
-msgstr "เพิ่มกล่องข้อความแล้ว (ดับเบิลคลิกเพื่อแก้ไข)"
-
 msgid "Added text box to moodboard"
 msgstr "เพิ่มกล่องข้อความลงในมู้ดบอร์ดแล้ว"
-
-msgid "Edit Text Box"
-msgstr "แก้ไขกล่องข้อความ"
-
-msgid "Edit the text directly — type to replace, Enter to confirm, Esc to cancel"
-msgstr "แก้ไขข้อความโดยตรง — พิมพ์เพื่อแทนที่ กด Enter เพื่อยืนยัน กด Esc เพื่อยกเลิก"
-
-msgid "Index of the text box to edit"
-msgstr "ดัชนีของกล่องข้อความที่จะแก้ไข"
-
-msgid "New text content (set to edit non-interactively)"
-msgstr "เนื้อหาข้อความใหม่ (ตั้งค่าเพื่อแก้ไขแบบไม่โต้ตอบ)"
-
-msgid "No text box selected"
-msgstr "ไม่ได้เลือกกล่องข้อความ"
-
-msgid "Text updated"
-msgstr "อัปเดตข้อความแล้ว"
-
-msgid "Invalid text box index"
-msgstr "ดัชนีกล่องข้อความไม่ถูกต้อง"
-
-msgid "Text box updated"
-msgstr "อัปเดตกล่องข้อความแล้ว"
 
 msgid "Delete Selected"
 msgstr "ลบที่เลือก"
@@ -11598,6 +11571,9 @@ msgstr "อัปเดตคุณสมบัติการจัดรูป
 
 msgid "Index of the text box to update"
 msgstr "ดัชนีของกล่องข้อความที่จะอัปเดต"
+
+msgid "No text box selected"
+msgstr "ไม่ได้เลือกกล่องข้อความ"
 
 msgid "Texture Edit"
 msgstr "แก้ไขพื้นผิว"
@@ -11653,11 +11629,11 @@ msgstr "หมุน"
 msgid "Rotate selected images and text boxes interactively (R)"
 msgstr "หมุนภาพและกล่องข้อความที่ถูกเลือกแบบโต้ตอบ (R)"
 
-msgid "Rotated {count} item(s)"
-msgstr "หมุนแล้ว {count} รายการ"
-
 msgid "Rotation cancelled"
 msgstr "ยกเลิกการหมุนแล้ว"
+
+msgid "Rotated {count} item(s)"
+msgstr "หมุนแล้ว {count} รายการ"
 
 msgid "No items selected to rotate"
 msgstr "ไม่ได้เลือกรายการที่จะหมุน"
@@ -11665,11 +11641,11 @@ msgstr "ไม่ได้เลือกรายการที่จะหม
 msgid "Scale selected images and text boxes interactively (S)"
 msgstr "ปรับขนาดภาพและกล่องข้อความที่ถูกเลือกแบบโต้ตอบ (S)"
 
-msgid "Scaled {count} item(s)"
-msgstr "ปรับขนาดแล้ว {count} รายการ"
-
 msgid "Scale cancelled"
 msgstr "ยกเลิกการปรับขนาดแล้ว"
+
+msgid "Scaled {count} item(s)"
+msgstr "ปรับขนาดแล้ว {count} รายการ"
 
 msgid "No items selected to scale"
 msgstr "ไม่ได้เลือกรายการที่จะปรับขนาด"
@@ -12991,11 +12967,23 @@ msgstr "ส่งออกสีจุดยอดที่ใช้ชื่อ
 msgid "Do not export vertex color"
 msgstr "ไม่ส่งออกสีจุดยอด"
 
+msgid "Vertex Color Name"
+msgstr "ชื่อสีจุดยอด"
+
+msgid "Name of vertex color to export"
+msgstr ""
+
 msgid "Export All Vertex Colors"
 msgstr "ส่งออกสีจุดยอดทั้งหมด"
 
 msgid "Export Active Vertex Color When No Material"
 msgstr "ส่งออกสีจุดยอดที่ใช้งานเมื่อไม่มีวัสดุ"
+
+msgid "Point Clouds"
+msgstr ""
+
+msgid "Export point clouds"
+msgstr ""
 
 msgid "Export all materials used by included objects"
 msgstr "ส่งออกวัสดุทั้งหมดที่วัตถุที่รวมอยู่ใช้งาน"
@@ -13045,11 +13033,38 @@ msgstr "ไม่ส่งออกภาพ"
 msgid "Image Quality"
 msgstr "คุณภาพภาพ"
 
-msgid "Create WebP"
-msgstr "สร้าง WebP"
+msgid "Create Compressed Images"
+msgstr ""
 
-msgid "WebP Fallback"
-msgstr "WebP สำรอง"
+msgid "Creates compressed textures (WebP or KTX2)for every texture. For already compressed textures, nothing happens"
+msgstr ""
+
+msgid "Compressed Images Type"
+msgstr ""
+
+msgid "WebP"
+msgstr ""
+
+msgid "Use WebP format for compressed textures"
+msgstr ""
+
+msgid "KTX2"
+msgstr ""
+
+msgid "Use KTX2 format with BasisU supercompression for compressed textures"
+msgstr ""
+
+msgid "Zstandard Compression"
+msgstr ""
+
+msgid "Zstandard Compression Level"
+msgstr ""
+
+msgid "Compressed Images Fallback"
+msgstr ""
+
+msgid "For all compressed textures (WebP or KTX2), create a PNG fallback texture"
+msgstr ""
 
 msgid "Unused Images"
 msgstr "ภาพที่ไม่ได้ใช้"
@@ -13110,6 +13125,12 @@ msgstr "ดิบ (เลิกใช้แล้ว)"
 
 msgid "Blender lighting strengths with no conversion"
 msgstr "ความเข้มแสงของ Blender โดยไม่แปลงค่า"
+
+msgid "Meshopt Compression"
+msgstr ""
+
+msgid "Meshopt Extension"
+msgstr ""
 
 msgid "Draco Mesh Compression"
 msgstr "การบีบอัดเมช Draco"
@@ -13741,6 +13762,9 @@ msgstr "ปิดการใช้งานชั้นภาพปัจจุ
 msgid "Image Atlas:"
 msgstr "แอตลาสภาพ:"
 
+msgid "Bake failed: {error}"
+msgstr "อบไม่สำเร็จ: {error}"
+
 msgid "Should be in edit mode!"
 msgstr "ต้องอยู่ในโหมดแก้ไข!"
 
@@ -13758,6 +13782,9 @@ msgstr "มอดิฟายเออร์ของเมชยังใช้
 
 msgid "Invalid cage object, the cage mesh must have the same number of faces as the active object!"
 msgstr "วัตถุกรงไม่ถูกต้อง เมชกรงต้องมีจำนวนหน้าเท่ากับวัตถุที่ใช้งาน!"
+
+msgid "Connect a shader to the Surface input on the active Material Output node and try again."
+msgstr ""
 
 msgid "Failed to load CAVITY node library!"
 msgstr "โหลดคลังจุดต่อ CAVITY ไม่สำเร็จ!"
@@ -14254,9 +14281,6 @@ msgstr "ข้อจำกัดเป้าหมายการอบสำห
 msgid "No valid objects to bake!"
 msgstr "ไม่มีวัตถุที่ถูกต้องสำหรับอบ!"
 
-msgid "Bake failed: {error}"
-msgstr "อบไม่สำเร็จ: {error}"
-
 msgid "This node has no channel!"
 msgstr "จุดต่อนี้ไม่มีช่อง!"
 
@@ -14710,6 +14734,12 @@ msgstr "ไม่ทำอะไร"
 msgid "Sort By Channel Order"
 msgstr "เรียงตามลำดับช่อง"
 
+msgid "Green"
+msgstr "เขียว"
+
+msgid "Blue"
+msgstr "น้ำเงิน"
+
 msgid "Convert Image to Image Atlas"
 msgstr "แปลงภาพเป็นแอตลาสภาพ"
 
@@ -14832,9 +14862,6 @@ msgid "Radiance HDR"
 msgstr ""
 
 msgid "TIFF"
-msgstr ""
-
-msgid "WebP"
 msgstr ""
 
 msgid "Copy Image Path To Clipboard"
@@ -15556,9 +15583,6 @@ msgstr "ค่าแทนที่"
 
 msgid "Override value for this channel"
 msgstr "ค่าแทนที่สำหรับช่องนี้"
-
-msgid "Vertex Color Name"
-msgstr "ชื่อสีจุดยอด"
 
 msgid "Channel override vertex color name"
 msgstr "ชื่อสีจุดยอดที่ช่องใช้แทน"
@@ -18127,14 +18151,8 @@ msgstr "แดง"
 msgid "Use red channel only"
 msgstr "ใช้ช่องสีแดงเท่านั้น"
 
-msgid "Green"
-msgstr "เขียว"
-
 msgid "Use green channel only"
 msgstr "ใช้ช่องสีเขียวเท่านั้น"
-
-msgid "Blue"
-msgstr "น้ำเงิน"
 
 msgid "Use blue channel only"
 msgstr "ใช้ช่องสีน้ำเงินเท่านั้น"
@@ -21459,6 +21477,9 @@ msgstr "ไม่สามารถติดต่อเซิร์ฟเวอ
 msgid "Connection to the server was lost. The agent may still be working — press Abort to cancel."
 msgstr "การเชื่อมต่อกับเซิร์ฟเวอร์ขาดหาย เอเจนต์อาจยังทำงานอยู่ — กดปุ่มยุติเพื่อยกเลิก"
 
+msgid "This chat could not be continued, so I started a new one. The old chat is in History."
+msgstr ""
+
 msgid "Couldn't send the retry. Check your connection and wait for any current turn to finish, then click Retry failed tasks again."
 msgstr "ไม่สามารถส่งคำขอลองใหม่ได้ โปรดตรวจสอบการเชื่อมต่อและรอให้รอบปัจจุบันเสร็จสิ้น แล้วคลิก ลองงานที่ล้มเหลวใหม่ อีกครั้ง"
 
@@ -21680,9 +21701,6 @@ msgstr "งาน *ยังทำงานอยู่* — การทำต�
 
 msgid "Resume task"
 msgstr "ทำงานต่อ"
-
-msgid "This chat could not be continued, so I started a new one. The old chat is in History."
-msgstr ""
 
 msgid "AllToolsets"
 msgstr ""
@@ -28151,6 +28169,21 @@ msgstr "เลือกและย้ายภาพบนมู้ดบอร
 
 msgid "Extend selection instead of deselecting everything first"
 msgstr "ขยายสิ่งที่เลือกแทนการยกเลิกการเลือกทั้งหมดก่อน"
+
+msgid "Invalid text box index"
+msgstr "ดัชนีกล่องข้อความไม่ถูกต้อง"
+
+msgid "Edit Text Box"
+msgstr "แก้ไขกล่องข้อความ"
+
+msgid "Edit the text directly — type to replace, Enter to confirm, Esc to cancel"
+msgstr "แก้ไขข้อความโดยตรง — พิมพ์เพื่อแทนที่ กด Enter เพื่อยืนยัน กด Esc เพื่อยกเลิก"
+
+msgid "Index of the text box to edit"
+msgstr "ดัชนีของกล่องข้อความที่จะแก้ไข"
+
+msgid "New text content (set to edit non-interactively)"
+msgstr "เนื้อหาข้อความใหม่ (ตั้งค่าเพื่อแก้ไขแบบไม่โต้ตอบ)"
 
 msgid "Nothing selected to frame"
 msgstr "ไม่ได้เลือกอะไรที่จะจัดมุมมองให้พอดี"

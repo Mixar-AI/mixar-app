@@ -11533,35 +11533,8 @@ msgstr ""
 msgid "Content of the text box"
 msgstr "文字方塊的內容"
 
-msgid "Added text box (double-click to edit)"
-msgstr "已加入文字方塊（按兩下以編輯）"
-
 msgid "Added text box to moodboard"
 msgstr "已將文字方塊加入情緒板"
-
-msgid "Edit Text Box"
-msgstr "編輯文字方塊"
-
-msgid "Edit the text directly — type to replace, Enter to confirm, Esc to cancel"
-msgstr "直接編輯文字——輸入以取代，按 Enter 確認，按 Esc 取消"
-
-msgid "Index of the text box to edit"
-msgstr "要編輯的文字方塊索引"
-
-msgid "New text content (set to edit non-interactively)"
-msgstr "新的文字內容（設定後即以非互動方式編輯）"
-
-msgid "No text box selected"
-msgstr "未選取文字方塊"
-
-msgid "Text updated"
-msgstr "文字已更新"
-
-msgid "Invalid text box index"
-msgstr "無效的文字方塊索引"
-
-msgid "Text box updated"
-msgstr "文字方塊已更新"
 
 msgid "Delete Selected"
 msgstr "刪除所選"
@@ -11598,6 +11571,9 @@ msgstr "更新所選文字方塊的格式屬性"
 
 msgid "Index of the text box to update"
 msgstr "要更新的文字方塊索引"
+
+msgid "No text box selected"
+msgstr "未選取文字方塊"
 
 msgid "Texture Edit"
 msgstr "紋理編輯"
@@ -11653,11 +11629,11 @@ msgstr "旋轉"
 msgid "Rotate selected images and text boxes interactively (R)"
 msgstr "互動式旋轉所選影像與文字方塊 (R)"
 
-msgid "Rotated {count} item(s)"
-msgstr "已旋轉 {count} 個項目"
-
 msgid "Rotation cancelled"
 msgstr "已取消旋轉"
+
+msgid "Rotated {count} item(s)"
+msgstr "已旋轉 {count} 個項目"
 
 msgid "No items selected to rotate"
 msgstr "未選取要旋轉的項目"
@@ -11665,11 +11641,11 @@ msgstr "未選取要旋轉的項目"
 msgid "Scale selected images and text boxes interactively (S)"
 msgstr "互動式縮放所選影像與文字方塊 (S)"
 
-msgid "Scaled {count} item(s)"
-msgstr "已縮放 {count} 個項目"
-
 msgid "Scale cancelled"
 msgstr "已取消縮放"
+
+msgid "Scaled {count} item(s)"
+msgstr "已縮放 {count} 個項目"
 
 msgid "No items selected to scale"
 msgstr "未選取要縮放的項目"
@@ -12991,11 +12967,23 @@ msgstr "匯出此名稱的頂點色彩"
 msgid "Do not export vertex color"
 msgstr "不匯出頂點色彩"
 
+msgid "Vertex Color Name"
+msgstr "頂點色彩名稱"
+
+msgid "Name of vertex color to export"
+msgstr ""
+
 msgid "Export All Vertex Colors"
 msgstr "匯出所有頂點色彩"
 
 msgid "Export Active Vertex Color When No Material"
 msgstr "無材質時匯出作用中頂點色彩"
+
+msgid "Point Clouds"
+msgstr ""
+
+msgid "Export point clouds"
+msgstr ""
 
 msgid "Export all materials used by included objects"
 msgstr "匯出所含物體使用的所有材質"
@@ -13045,11 +13033,38 @@ msgstr "不匯出影像"
 msgid "Image Quality"
 msgstr "影像品質"
 
-msgid "Create WebP"
-msgstr "建立 WebP"
+msgid "Create Compressed Images"
+msgstr ""
 
-msgid "WebP Fallback"
-msgstr "WebP 後備"
+msgid "Creates compressed textures (WebP or KTX2)for every texture. For already compressed textures, nothing happens"
+msgstr ""
+
+msgid "Compressed Images Type"
+msgstr ""
+
+msgid "WebP"
+msgstr ""
+
+msgid "Use WebP format for compressed textures"
+msgstr ""
+
+msgid "KTX2"
+msgstr ""
+
+msgid "Use KTX2 format with BasisU supercompression for compressed textures"
+msgstr ""
+
+msgid "Zstandard Compression"
+msgstr ""
+
+msgid "Zstandard Compression Level"
+msgstr ""
+
+msgid "Compressed Images Fallback"
+msgstr ""
+
+msgid "For all compressed textures (WebP or KTX2), create a PNG fallback texture"
+msgstr ""
 
 msgid "Unused Images"
 msgstr "未使用的影像"
@@ -13110,6 +13125,12 @@ msgstr "Raw（已棄用）"
 
 msgid "Blender lighting strengths with no conversion"
 msgstr "不經轉換的 Blender 照明強度"
+
+msgid "Meshopt Compression"
+msgstr ""
+
+msgid "Meshopt Extension"
+msgstr ""
 
 msgid "Draco Mesh Compression"
 msgstr "Draco 網格壓縮"
@@ -13741,6 +13762,9 @@ msgstr "停用目前層"
 msgid "Image Atlas:"
 msgstr "影像圖集："
 
+msgid "Bake failed: {error}"
+msgstr "烘培失敗：{error}"
+
 msgid "Should be in edit mode!"
 msgstr "必須處於編輯模式！"
 
@@ -13758,6 +13782,9 @@ msgstr "網格修改器目前無法與籠體物體搭配使用！"
 
 msgid "Invalid cage object, the cage mesh must have the same number of faces as the active object!"
 msgstr "無效的籠體物體，籠體網格的面數必須與作用中物體相同！"
+
+msgid "Connect a shader to the Surface input on the active Material Output node and try again."
+msgstr ""
 
 msgid "Failed to load CAVITY node library!"
 msgstr "無法載入 CAVITY 節點藏庫！"
@@ -14254,9 +14281,6 @@ msgstr "無效的匯出烘培目標限制"
 msgid "No valid objects to bake!"
 msgstr "沒有可烘培的有效物體！"
 
-msgid "Bake failed: {error}"
-msgstr "烘培失敗：{error}"
-
 msgid "This node has no channel!"
 msgstr "此節點沒有通道！"
 
@@ -14710,6 +14734,12 @@ msgstr "不執行任何動作"
 msgid "Sort By Channel Order"
 msgstr "依通道順序排序"
 
+msgid "Green"
+msgstr "綠"
+
+msgid "Blue"
+msgstr "藍"
+
 msgid "Convert Image to Image Atlas"
 msgstr "將影像轉換為影像圖集"
 
@@ -14833,9 +14863,6 @@ msgstr ""
 
 msgid "TIFF"
 msgstr "TIFF"
-
-msgid "WebP"
-msgstr ""
 
 msgid "Copy Image Path To Clipboard"
 msgstr "複製影像路徑至剪貼簿"
@@ -15556,9 +15583,6 @@ msgstr "覆寫值"
 
 msgid "Override value for this channel"
 msgstr "此通道的覆寫值"
-
-msgid "Vertex Color Name"
-msgstr "頂點色彩名稱"
 
 msgid "Channel override vertex color name"
 msgstr "通道覆寫頂點色彩名稱"
@@ -18127,14 +18151,8 @@ msgstr "紅"
 msgid "Use red channel only"
 msgstr "僅使用紅色通道"
 
-msgid "Green"
-msgstr "綠"
-
 msgid "Use green channel only"
 msgstr "僅使用綠色通道"
-
-msgid "Blue"
-msgstr "藍"
 
 msgid "Use blue channel only"
 msgstr "僅使用藍色通道"
@@ -21459,6 +21477,9 @@ msgstr "無法連線至伺服器。請檢查網路連線後再試一次。"
 msgid "Connection to the server was lost. The agent may still be working — press Abort to cancel."
 msgstr "與伺服器的連線已中斷。智慧代理可能仍在工作，請按「中止」以取消。"
 
+msgid "This chat could not be continued, so I started a new one. The old chat is in History."
+msgstr ""
+
 msgid "Couldn't send the retry. Check your connection and wait for any current turn to finish, then click Retry failed tasks again."
 msgstr "無法傳送重試。請檢查連線並等待目前的回合完成，然後再次點擊「重試失敗的任務」。"
 
@@ -21680,9 +21701,6 @@ msgstr "任務*仍在執行中*。繼續後會重播你錯過的內容並即時�
 
 msgid "Resume task"
 msgstr "繼續任務"
-
-msgid "This chat could not be continued, so I started a new one. The old chat is in History."
-msgstr ""
 
 msgid "AllToolsets"
 msgstr ""
@@ -28151,6 +28169,21 @@ msgstr "選取並移動情緒板上的影像"
 
 msgid "Extend selection instead of deselecting everything first"
 msgstr "擴展選取，而不是先取消選取的每個東西"
+
+msgid "Invalid text box index"
+msgstr "無效的文字方塊索引"
+
+msgid "Edit Text Box"
+msgstr "編輯文字方塊"
+
+msgid "Edit the text directly — type to replace, Enter to confirm, Esc to cancel"
+msgstr "直接編輯文字——輸入以取代，按 Enter 確認，按 Esc 取消"
+
+msgid "Index of the text box to edit"
+msgstr "要編輯的文字方塊索引"
+
+msgid "New text content (set to edit non-interactively)"
+msgstr "新的文字內容（設定後即以非互動方式編輯）"
 
 msgid "Nothing selected to frame"
 msgstr "未選取任何可框顯的項目"

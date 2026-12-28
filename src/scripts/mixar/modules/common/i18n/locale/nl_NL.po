@@ -11533,35 +11533,8 @@ msgstr ""
 msgid "Content of the text box"
 msgstr "Inhoud van het tekstvak"
 
-msgid "Added text box (double-click to edit)"
-msgstr "Tekstvak toegevoegd (dubbelklik om te bewerken)"
-
 msgid "Added text box to moodboard"
 msgstr "Tekstvak aan moodboard toegevoegd"
-
-msgid "Edit Text Box"
-msgstr "Tekstvak bewerken"
-
-msgid "Edit the text directly — type to replace, Enter to confirm, Esc to cancel"
-msgstr "Bewerkt de tekst direct — typ om te vervangen, Enter om te bevestigen, Esc om te annuleren"
-
-msgid "Index of the text box to edit"
-msgstr "Index van het te bewerken tekstvak"
-
-msgid "New text content (set to edit non-interactively)"
-msgstr "Nieuwe tekstinhoud (instellen om niet-interactief te bewerken)"
-
-msgid "No text box selected"
-msgstr "Geen tekstvak geselecteerd"
-
-msgid "Text updated"
-msgstr "Tekst bijgewerkt"
-
-msgid "Invalid text box index"
-msgstr "Ongeldige tekstvakindex"
-
-msgid "Text box updated"
-msgstr "Tekstvak bijgewerkt"
 
 msgid "Delete Selected"
 msgstr "Selectie verwijderen"
@@ -11598,6 +11571,9 @@ msgstr "Werkt de opmaakeigenschappen van het geselecteerde tekstvak bij"
 
 msgid "Index of the text box to update"
 msgstr "Index van het bij te werken tekstvak"
+
+msgid "No text box selected"
+msgstr "Geen tekstvak geselecteerd"
 
 msgid "Texture Edit"
 msgstr "Textuur bewerken"
@@ -11653,11 +11629,11 @@ msgstr "Roteren"
 msgid "Rotate selected images and text boxes interactively (R)"
 msgstr "Roteert geselecteerde afbeeldingen en tekstvakken interactief (R)"
 
-msgid "Rotated {count} item(s)"
-msgstr "{count} item(s) geroteerd"
-
 msgid "Rotation cancelled"
 msgstr "Rotatie geannuleerd"
+
+msgid "Rotated {count} item(s)"
+msgstr "{count} item(s) geroteerd"
 
 msgid "No items selected to rotate"
 msgstr "Geen items geselecteerd om te roteren"
@@ -11665,11 +11641,11 @@ msgstr "Geen items geselecteerd om te roteren"
 msgid "Scale selected images and text boxes interactively (S)"
 msgstr "Schaalt geselecteerde afbeeldingen en tekstvakken interactief (S)"
 
-msgid "Scaled {count} item(s)"
-msgstr "{count} item(s) geschaald"
-
 msgid "Scale cancelled"
 msgstr "Schalen geannuleerd"
+
+msgid "Scaled {count} item(s)"
+msgstr "{count} item(s) geschaald"
 
 msgid "No items selected to scale"
 msgstr "Geen items geselecteerd om te schalen"
@@ -12991,11 +12967,23 @@ msgstr "Exporteert de puntkleur met deze naam"
 msgid "Do not export vertex color"
 msgstr "Exporteert geen puntkleur"
 
+msgid "Vertex Color Name"
+msgstr "Naam puntkleur"
+
+msgid "Name of vertex color to export"
+msgstr ""
+
 msgid "Export All Vertex Colors"
 msgstr "Alle puntkleuren exporteren"
 
 msgid "Export Active Vertex Color When No Material"
 msgstr "Actieve puntkleur exporteren zonder materiaal"
+
+msgid "Point Clouds"
+msgstr ""
+
+msgid "Export point clouds"
+msgstr ""
 
 msgid "Export all materials used by included objects"
 msgstr "Exporteert alle materialen die door de opgenomen objecten worden gebruikt"
@@ -13045,11 +13033,38 @@ msgstr "Exporteert geen afbeeldingen"
 msgid "Image Quality"
 msgstr "Afbeeldingskwaliteit"
 
-msgid "Create WebP"
-msgstr "WebP maken"
+msgid "Create Compressed Images"
+msgstr ""
 
-msgid "WebP Fallback"
-msgstr "WebP-terugvaloptie"
+msgid "Creates compressed textures (WebP or KTX2)for every texture. For already compressed textures, nothing happens"
+msgstr ""
+
+msgid "Compressed Images Type"
+msgstr ""
+
+msgid "WebP"
+msgstr ""
+
+msgid "Use WebP format for compressed textures"
+msgstr ""
+
+msgid "KTX2"
+msgstr ""
+
+msgid "Use KTX2 format with BasisU supercompression for compressed textures"
+msgstr ""
+
+msgid "Zstandard Compression"
+msgstr ""
+
+msgid "Zstandard Compression Level"
+msgstr ""
+
+msgid "Compressed Images Fallback"
+msgstr ""
+
+msgid "For all compressed textures (WebP or KTX2), create a PNG fallback texture"
+msgstr ""
 
 msgid "Unused Images"
 msgstr "Ongebruikte afbeeldingen"
@@ -13110,6 +13125,12 @@ msgstr "Ruw (verouderd)"
 
 msgid "Blender lighting strengths with no conversion"
 msgstr "Belichtingssterktes van Blender zonder conversie"
+
+msgid "Meshopt Compression"
+msgstr ""
+
+msgid "Meshopt Extension"
+msgstr ""
 
 msgid "Draco Mesh Compression"
 msgstr "Draco-meshcompressie"
@@ -13741,6 +13762,9 @@ msgstr "Huidige laag uitschakelen"
 msgid "Image Atlas:"
 msgstr "Afbeeldingsatlas:"
 
+msgid "Bake failed: {error}"
+msgstr "Bakken mislukt: {error}"
+
 msgid "Should be in edit mode!"
 msgstr "Moet in bewerkingsmodus zijn!"
 
@@ -13758,6 +13782,9 @@ msgstr "Meshaanpassers werken voorlopig niet met een kooiobject!"
 
 msgid "Invalid cage object, the cage mesh must have the same number of faces as the active object!"
 msgstr "Ongeldig kooiobject, de kooimesh moet hetzelfde aantal vlakken hebben als het actieve object!"
+
+msgid "Connect a shader to the Surface input on the active Material Output node and try again."
+msgstr ""
 
 msgid "Failed to load CAVITY node library!"
 msgstr "Laden van nodebibliotheek CAVITY mislukt!"
@@ -14254,9 +14281,6 @@ msgstr "Ongeldige beperking voor exportbakdoel"
 msgid "No valid objects to bake!"
 msgstr "Geen geldige objecten om te bakken!"
 
-msgid "Bake failed: {error}"
-msgstr "Bakken mislukt: {error}"
-
 msgid "This node has no channel!"
 msgstr "Deze node heeft geen kanaal!"
 
@@ -14710,6 +14734,12 @@ msgstr "Niets doen"
 msgid "Sort By Channel Order"
 msgstr "Sorteren op kanaalvolgorde"
 
+msgid "Green"
+msgstr "Groen"
+
+msgid "Blue"
+msgstr "Blauw"
+
 msgid "Convert Image to Image Atlas"
 msgstr "Afbeelding omzetten naar afbeeldingsatlas"
 
@@ -14832,9 +14862,6 @@ msgid "Radiance HDR"
 msgstr ""
 
 msgid "TIFF"
-msgstr ""
-
-msgid "WebP"
 msgstr ""
 
 msgid "Copy Image Path To Clipboard"
@@ -15556,9 +15583,6 @@ msgstr "Overschrijvingswaarde"
 
 msgid "Override value for this channel"
 msgstr "Overschrijvingswaarde voor dit kanaal"
-
-msgid "Vertex Color Name"
-msgstr "Naam puntkleur"
 
 msgid "Channel override vertex color name"
 msgstr "Naam van de puntkleur voor kanaaloverschrijving"
@@ -18127,14 +18151,8 @@ msgstr "Rood"
 msgid "Use red channel only"
 msgstr "Gebruikt alleen het rode kanaal"
 
-msgid "Green"
-msgstr "Groen"
-
 msgid "Use green channel only"
 msgstr "Gebruikt alleen het groene kanaal"
-
-msgid "Blue"
-msgstr "Blauw"
 
 msgid "Use blue channel only"
 msgstr "Gebruikt alleen het blauwe kanaal"
@@ -21459,6 +21477,9 @@ msgstr "Kan de server niet bereiken. Controleer uw verbinding en probeer het opn
 msgid "Connection to the server was lost. The agent may still be working — press Abort to cancel."
 msgstr "De verbinding met de server is verbroken. De agent werkt mogelijk nog — druk op Afbreken om te annuleren."
 
+msgid "This chat could not be continued, so I started a new one. The old chat is in History."
+msgstr ""
+
 msgid "Couldn't send the retry. Check your connection and wait for any current turn to finish, then click Retry failed tasks again."
 msgstr "Kon de nieuwe poging niet verzenden. Controleer uw verbinding en wacht tot de huidige beurt klaar is; klik daarna nogmaals op Mislukte taken opnieuw proberen."
 
@@ -21680,9 +21701,6 @@ msgstr "De taak *loopt nog* — bij hervatten wordt afgespeeld wat u hebt gemist
 
 msgid "Resume task"
 msgstr "Taak hervatten"
-
-msgid "This chat could not be continued, so I started a new one. The old chat is in History."
-msgstr ""
 
 msgid "AllToolsets"
 msgstr ""
@@ -28151,6 +28169,21 @@ msgstr "Selecteert en verplaatst een afbeelding op het moodboard"
 
 msgid "Extend selection instead of deselecting everything first"
 msgstr "Breidt de selectie uit in plaats van eerst alles te deselecteren"
+
+msgid "Invalid text box index"
+msgstr "Ongeldige tekstvakindex"
+
+msgid "Edit Text Box"
+msgstr "Tekstvak bewerken"
+
+msgid "Edit the text directly — type to replace, Enter to confirm, Esc to cancel"
+msgstr "Bewerkt de tekst direct — typ om te vervangen, Enter om te bevestigen, Esc om te annuleren"
+
+msgid "Index of the text box to edit"
+msgstr "Index van het te bewerken tekstvak"
+
+msgid "New text content (set to edit non-interactively)"
+msgstr "Nieuwe tekstinhoud (instellen om niet-interactief te bewerken)"
 
 msgid "Nothing selected to frame"
 msgstr "Niets geselecteerd om in beeld te brengen"

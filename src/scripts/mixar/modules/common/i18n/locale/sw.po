@@ -11533,35 +11533,8 @@ msgstr "Ongeza sanduku la maandishi kwenye ubao wa hisia ({shortcut})"
 msgid "Content of the text box"
 msgstr "Maudhui ya sanduku la maandishi"
 
-msgid "Added text box (double-click to edit)"
-msgstr "Sanduku la maandishi limeongezwa (bofya mara mbili kuhariri)"
-
 msgid "Added text box to moodboard"
 msgstr "Sanduku la maandishi limeongezwa kwenye ubao wa hisia"
-
-msgid "Edit Text Box"
-msgstr "Hariri Sanduku la Maandishi"
-
-msgid "Edit the text directly — type to replace, Enter to confirm, Esc to cancel"
-msgstr "Hariri maandishi moja kwa moja — andika kubadilisha, Enter kuthibitisha, Esc kughairi"
-
-msgid "Index of the text box to edit"
-msgstr "Fahirisi ya sanduku la maandishi la kuhariri"
-
-msgid "New text content (set to edit non-interactively)"
-msgstr "Maudhui mapya ya maandishi (weka ili kuhariri bila mwingiliano)"
-
-msgid "No text box selected"
-msgstr "Hakuna sanduku la maandishi lililochaguliwa"
-
-msgid "Text updated"
-msgstr "Maandishi yamesasishwa"
-
-msgid "Invalid text box index"
-msgstr "Fahirisi ya sanduku la maandishi si sahihi"
-
-msgid "Text box updated"
-msgstr "Sanduku la maandishi limesasishwa"
 
 msgid "Delete Selected"
 msgstr "Futa Yaliyochaguliwa"
@@ -11598,6 +11571,9 @@ msgstr "Sasisha sifa za umbizo la sanduku la maandishi lililochaguliwa"
 
 msgid "Index of the text box to update"
 msgstr "Fahirisi ya sanduku la maandishi la kusasisha"
+
+msgid "No text box selected"
+msgstr "Hakuna sanduku la maandishi lililochaguliwa"
 
 msgid "Texture Edit"
 msgstr "Hariri Muundo"
@@ -11653,11 +11629,11 @@ msgstr "Zungusha"
 msgid "Rotate selected images and text boxes interactively (R)"
 msgstr "Zungusha picha na visanduku vya maandishi vilivyochaguliwa kwa mwingiliano (R)"
 
-msgid "Rotated {count} item(s)"
-msgstr "Vipengee {count} vimezungushwa"
-
 msgid "Rotation cancelled"
 msgstr "Mzunguko umeghairiwa"
+
+msgid "Rotated {count} item(s)"
+msgstr "Vipengee {count} vimezungushwa"
 
 msgid "No items selected to rotate"
 msgstr "Hakuna vipengee vilivyochaguliwa vya kuzungusha"
@@ -11665,11 +11641,11 @@ msgstr "Hakuna vipengee vilivyochaguliwa vya kuzungusha"
 msgid "Scale selected images and text boxes interactively (S)"
 msgstr "Rekebisha ukubwa wa picha na visanduku vya maandishi vilivyochaguliwa kwa mwingiliano (S)"
 
-msgid "Scaled {count} item(s)"
-msgstr "Ukubwa wa vipengee {count} umerekebishwa"
-
 msgid "Scale cancelled"
 msgstr "Urekebishaji wa ukubwa umeghairiwa"
+
+msgid "Scaled {count} item(s)"
+msgstr "Ukubwa wa vipengee {count} umerekebishwa"
 
 msgid "No items selected to scale"
 msgstr "Hakuna vipengee vilivyochaguliwa vya kurekebisha ukubwa"
@@ -12991,11 +12967,23 @@ msgstr "Hamisha rangi ya kipeo yenye jina hili"
 msgid "Do not export vertex color"
 msgstr "Usihamishe rangi ya kipeo"
 
+msgid "Vertex Color Name"
+msgstr "Jina la Rangi ya Kipeo"
+
+msgid "Name of vertex color to export"
+msgstr ""
+
 msgid "Export All Vertex Colors"
 msgstr "Hamisha Rangi Zote za Kipeo"
 
 msgid "Export Active Vertex Color When No Material"
 msgstr "Hamisha Rangi ya Kipeo Inayotumika Ikiwa Hakuna Nyenzo"
+
+msgid "Point Clouds"
+msgstr ""
+
+msgid "Export point clouds"
+msgstr ""
 
 msgid "Export all materials used by included objects"
 msgstr "Hamisha nyenzo zote zinazotumiwa na vitu vilivyojumuishwa"
@@ -13045,11 +13033,38 @@ msgstr "Usihamishe picha"
 msgid "Image Quality"
 msgstr "Ubora wa Picha"
 
-msgid "Create WebP"
-msgstr "Unda WebP"
+msgid "Create Compressed Images"
+msgstr ""
 
-msgid "WebP Fallback"
-msgstr "Mbadala wa WebP"
+msgid "Creates compressed textures (WebP or KTX2)for every texture. For already compressed textures, nothing happens"
+msgstr ""
+
+msgid "Compressed Images Type"
+msgstr ""
+
+msgid "WebP"
+msgstr ""
+
+msgid "Use WebP format for compressed textures"
+msgstr ""
+
+msgid "KTX2"
+msgstr ""
+
+msgid "Use KTX2 format with BasisU supercompression for compressed textures"
+msgstr ""
+
+msgid "Zstandard Compression"
+msgstr ""
+
+msgid "Zstandard Compression Level"
+msgstr ""
+
+msgid "Compressed Images Fallback"
+msgstr ""
+
+msgid "For all compressed textures (WebP or KTX2), create a PNG fallback texture"
+msgstr ""
 
 msgid "Unused Images"
 msgstr "Picha Zisizotumiwa"
@@ -13110,6 +13125,12 @@ msgstr "Mbichi (Imeacha kutumika)"
 
 msgid "Blender lighting strengths with no conversion"
 msgstr "Nguvu za taa za Blender bila ubadilishaji"
+
+msgid "Meshopt Compression"
+msgstr ""
+
+msgid "Meshopt Extension"
+msgstr ""
 
 msgid "Draco Mesh Compression"
 msgstr "Mfinyazo wa Matundu wa Draco"
@@ -13741,6 +13762,9 @@ msgstr "Zima Tabaka la Sasa"
 msgid "Image Atlas:"
 msgstr "Atlasi ya Picha:"
 
+msgid "Bake failed: {error}"
+msgstr "Kuoka kumeshindwa: {error}"
+
 msgid "Should be in edit mode!"
 msgstr "Lazima iwe katika modi ya kuhariri!"
 
@@ -13758,6 +13782,9 @@ msgstr "Virekebishaji vya matundu havifanyi kazi na kitu cha kikasha kwa sasa!"
 
 msgid "Invalid cage object, the cage mesh must have the same number of faces as the active object!"
 msgstr "Kitu cha kikasha si sahihi, matundu ya kikasha lazima yawe na idadi sawa ya nyuso na kitu kinachotumika!"
+
+msgid "Connect a shader to the Surface input on the active Material Output node and try again."
+msgstr ""
 
 msgid "Failed to load CAVITY node library!"
 msgstr "Imeshindwa kupakia maktaba ya nodi ya CAVITY!"
@@ -14254,9 +14281,6 @@ msgstr "Kizuizi cha lengo la kuoka la uhamishaji si sahihi"
 msgid "No valid objects to bake!"
 msgstr "Hakuna vitu sahihi vya kuoka!"
 
-msgid "Bake failed: {error}"
-msgstr "Kuoka kumeshindwa: {error}"
-
 msgid "This node has no channel!"
 msgstr "Nodi hii haina chaneli!"
 
@@ -14710,6 +14734,12 @@ msgstr "Usifanye Kitu"
 msgid "Sort By Channel Order"
 msgstr "Panga kwa Mpangilio wa Chaneli"
 
+msgid "Green"
+msgstr "Kijani"
+
+msgid "Blue"
+msgstr "Bluu"
+
 msgid "Convert Image to Image Atlas"
 msgstr "Badilisha Picha kuwa Atlasi ya Picha"
 
@@ -14832,9 +14862,6 @@ msgid "Radiance HDR"
 msgstr ""
 
 msgid "TIFF"
-msgstr ""
-
-msgid "WebP"
 msgstr ""
 
 msgid "Copy Image Path To Clipboard"
@@ -15556,9 +15583,6 @@ msgstr "Batilisha Thamani"
 
 msgid "Override value for this channel"
 msgstr "Thamani ya batilisho kwa chaneli hii"
-
-msgid "Vertex Color Name"
-msgstr "Jina la Rangi ya Kipeo"
 
 msgid "Channel override vertex color name"
 msgstr "Jina la rangi ya kipeo ya batilisho la chaneli"
@@ -18127,14 +18151,8 @@ msgstr "Nyekundu"
 msgid "Use red channel only"
 msgstr "Tumia chaneli nyekundu tu"
 
-msgid "Green"
-msgstr "Kijani"
-
 msgid "Use green channel only"
 msgstr "Tumia chaneli ya kijani tu"
-
-msgid "Blue"
-msgstr "Bluu"
 
 msgid "Use blue channel only"
 msgstr "Tumia chaneli ya bluu tu"
@@ -21459,6 +21477,9 @@ msgstr "Haikuweza kufikia seva. Tafadhali angalia muunganisho na ujaribu tena."
 msgid "Connection to the server was lost. The agent may still be working — press Abort to cancel."
 msgstr "Muunganisho na seva umepotea. Wakala bado anaweza kufanya kazi — bonyeza Katiza kughairi."
 
+msgid "This chat could not be continued, so I started a new one. The old chat is in History."
+msgstr ""
+
 msgid "Couldn't send the retry. Check your connection and wait for any current turn to finish, then click Retry failed tasks again."
 msgstr "Haikuweza kutuma jaribio tena. Angalia muunganisho na usubiri zamu ya sasa imalizike, kisha bofya Jaribu tena kazi zilizoshindwa."
 
@@ -21680,9 +21701,6 @@ msgstr "Kazi *bado inaendelea* — kuiendeleza kutarudia ulichokosa na kuifuata 
 
 msgid "Resume task"
 msgstr "Endelea na kazi"
-
-msgid "This chat could not be continued, so I started a new one. The old chat is in History."
-msgstr ""
 
 msgid "AllToolsets"
 msgstr ""
@@ -28151,6 +28169,21 @@ msgstr "Chagua na usogeze taswira kwenye ubao wa hisia"
 
 msgid "Extend selection instead of deselecting everything first"
 msgstr "Ongeza uteuzi badala ya kutengua kila kitu kwanza"
+
+msgid "Invalid text box index"
+msgstr "Fahirisi ya sanduku la maandishi si sahihi"
+
+msgid "Edit Text Box"
+msgstr "Hariri Sanduku la Maandishi"
+
+msgid "Edit the text directly — type to replace, Enter to confirm, Esc to cancel"
+msgstr "Hariri maandishi moja kwa moja — andika kubadilisha, Enter kuthibitisha, Esc kughairi"
+
+msgid "Index of the text box to edit"
+msgstr "Fahirisi ya sanduku la maandishi la kuhariri"
+
+msgid "New text content (set to edit non-interactively)"
+msgstr "Maudhui mapya ya maandishi (weka ili kuhariri bila mwingiliano)"
 
 msgid "Nothing selected to frame"
 msgstr "Hakuna kilichochaguliwa cha kuweka katika mwonekano"

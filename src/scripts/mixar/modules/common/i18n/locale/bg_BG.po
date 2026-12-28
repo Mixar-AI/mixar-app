@@ -11533,35 +11533,8 @@ msgstr "Добавя текстово поле в мудборда ({shortcut})"
 msgid "Content of the text box"
 msgstr "Съдържание на текстовото поле"
 
-msgid "Added text box (double-click to edit)"
-msgstr "Добавено е текстово поле (двоен клик за редакция)"
-
 msgid "Added text box to moodboard"
 msgstr "Текстовото поле е добавено в мудборда"
-
-msgid "Edit Text Box"
-msgstr "Редактирай текстовото поле"
-
-msgid "Edit the text directly — type to replace, Enter to confirm, Esc to cancel"
-msgstr "Редактирайте текста директно — пишете, за да замените, Enter потвърждава, Esc отказва"
-
-msgid "Index of the text box to edit"
-msgstr "Индекс на текстовото поле за редакция"
-
-msgid "New text content (set to edit non-interactively)"
-msgstr "Ново текстово съдържание (задава се за неинтерактивна редакция)"
-
-msgid "No text box selected"
-msgstr "Няма избрано текстово поле"
-
-msgid "Text updated"
-msgstr "Текстът е обновен"
-
-msgid "Invalid text box index"
-msgstr "Невалиден индекс на текстово поле"
-
-msgid "Text box updated"
-msgstr "Текстовото поле е обновено"
 
 msgid "Delete Selected"
 msgstr "Изтрий избраното"
@@ -11598,6 +11571,9 @@ msgstr "Обновява свойствата за форматиране на �
 
 msgid "Index of the text box to update"
 msgstr "Индекс на текстовото поле за обновяване"
+
+msgid "No text box selected"
+msgstr "Няма избрано текстово поле"
 
 msgid "Texture Edit"
 msgstr "Редакция на текстура"
@@ -11653,11 +11629,11 @@ msgstr "Завърти"
 msgid "Rotate selected images and text boxes interactively (R)"
 msgstr "Завърта интерактивно избраните изображения и текстови полета (R)"
 
-msgid "Rotated {count} item(s)"
-msgstr "Завъртени елементи: {count}"
-
 msgid "Rotation cancelled"
 msgstr "Завъртането е отменено"
+
+msgid "Rotated {count} item(s)"
+msgstr "Завъртени елементи: {count}"
 
 msgid "No items selected to rotate"
 msgstr "Няма избрани елементи за завъртане"
@@ -11665,11 +11641,11 @@ msgstr "Няма избрани елементи за завъртане"
 msgid "Scale selected images and text boxes interactively (S)"
 msgstr "Мащабира интерактивно избраните изображения и текстови полета (S)"
 
-msgid "Scaled {count} item(s)"
-msgstr "Мащабирани елементи: {count}"
-
 msgid "Scale cancelled"
 msgstr "Мащабирането е отменено"
+
+msgid "Scaled {count} item(s)"
+msgstr "Мащабирани елементи: {count}"
 
 msgid "No items selected to scale"
 msgstr "Няма избрани елементи за мащабиране"
@@ -12991,11 +12967,23 @@ msgstr "Експортира цвета по върхове с това име"
 msgid "Do not export vertex color"
 msgstr "Не експортира цвят по върхове"
 
+msgid "Vertex Color Name"
+msgstr "Име на цвета по върхове"
+
+msgid "Name of vertex color to export"
+msgstr ""
+
 msgid "Export All Vertex Colors"
 msgstr "Експортирай всички цветове по върхове"
 
 msgid "Export Active Vertex Color When No Material"
 msgstr "Експортирай активния цвят по върхове, когато няма материал"
+
+msgid "Point Clouds"
+msgstr ""
+
+msgid "Export point clouds"
+msgstr ""
 
 msgid "Export all materials used by included objects"
 msgstr "Експортира всички материали, използвани от включените обекти"
@@ -13045,11 +13033,38 @@ msgstr "Без експорт на изображения"
 msgid "Image Quality"
 msgstr "Качество на изображението"
 
-msgid "Create WebP"
-msgstr "Създай WebP"
+msgid "Create Compressed Images"
+msgstr ""
 
-msgid "WebP Fallback"
-msgstr "Резервен WebP"
+msgid "Creates compressed textures (WebP or KTX2)for every texture. For already compressed textures, nothing happens"
+msgstr ""
+
+msgid "Compressed Images Type"
+msgstr ""
+
+msgid "WebP"
+msgstr ""
+
+msgid "Use WebP format for compressed textures"
+msgstr ""
+
+msgid "KTX2"
+msgstr ""
+
+msgid "Use KTX2 format with BasisU supercompression for compressed textures"
+msgstr ""
+
+msgid "Zstandard Compression"
+msgstr ""
+
+msgid "Zstandard Compression Level"
+msgstr ""
+
+msgid "Compressed Images Fallback"
+msgstr ""
+
+msgid "For all compressed textures (WebP or KTX2), create a PNG fallback texture"
+msgstr ""
 
 msgid "Unused Images"
 msgstr "Неизползвани изображения"
@@ -13110,6 +13125,12 @@ msgstr "Сурово (остаряло)"
 
 msgid "Blender lighting strengths with no conversion"
 msgstr "Силата на осветлението на Blender без преобразуване"
+
+msgid "Meshopt Compression"
+msgstr ""
+
+msgid "Meshopt Extension"
+msgstr ""
 
 msgid "Draco Mesh Compression"
 msgstr "Компресия на меш Draco"
@@ -13741,6 +13762,9 @@ msgstr "Изключи текущия слой"
 msgid "Image Atlas:"
 msgstr "Атлас на изображения:"
 
+msgid "Bake failed: {error}"
+msgstr "Изпичането е неуспешно: {error}"
+
 msgid "Should be in edit mode!"
 msgstr "Трябва да сте в режим на редакция!"
 
@@ -13758,6 +13782,9 @@ msgstr "Модификаторите на меша засега не работ�
 
 msgid "Invalid cage object, the cage mesh must have the same number of faces as the active object!"
 msgstr "Невалиден обект клетка: мешът клетка трябва да има същия брой лица като активния обект!"
+
+msgid "Connect a shader to the Surface input on the active Material Output node and try again."
+msgstr ""
 
 msgid "Failed to load CAVITY node library!"
 msgstr "Неуспешно зареждане на библиотеката с възли CAVITY!"
@@ -14254,9 +14281,6 @@ msgstr "Невалидно ограничение на целта за изпи�
 msgid "No valid objects to bake!"
 msgstr "Няма валидни обекти за изпичане!"
 
-msgid "Bake failed: {error}"
-msgstr "Изпичането е неуспешно: {error}"
-
 msgid "This node has no channel!"
 msgstr "Този възел няма канал!"
 
@@ -14710,6 +14734,12 @@ msgstr "Не прави нищо"
 msgid "Sort By Channel Order"
 msgstr "Сортирай по реда на каналите"
 
+msgid "Green"
+msgstr "Зелено"
+
+msgid "Blue"
+msgstr "Синьо"
+
 msgid "Convert Image to Image Atlas"
 msgstr "Преобразувай изображението в атлас"
 
@@ -14832,9 +14862,6 @@ msgid "Radiance HDR"
 msgstr ""
 
 msgid "TIFF"
-msgstr ""
-
-msgid "WebP"
 msgstr ""
 
 msgid "Copy Image Path To Clipboard"
@@ -15556,9 +15583,6 @@ msgstr "Заместваща стойност"
 
 msgid "Override value for this channel"
 msgstr "Заместваща стойност за този канал"
-
-msgid "Vertex Color Name"
-msgstr "Име на цвета по върхове"
 
 msgid "Channel override vertex color name"
 msgstr "Име на цвета по върхове за заместване на канала"
@@ -18127,14 +18151,8 @@ msgstr "Червено"
 msgid "Use red channel only"
 msgstr "Използва само червения канал"
 
-msgid "Green"
-msgstr "Зелено"
-
 msgid "Use green channel only"
 msgstr "Използва само зеления канал"
-
-msgid "Blue"
-msgstr "Синьо"
 
 msgid "Use blue channel only"
 msgstr "Използва само синия канал"
@@ -21459,6 +21477,9 @@ msgstr "Сървърът не е достъпен. Моля, проверете 
 msgid "Connection to the server was lost. The agent may still be working — press Abort to cancel."
 msgstr "Връзката със сървъра прекъсна. Агентът може още да работи — натиснете „Прекъсни“, за да откажете."
 
+msgid "This chat could not be continued, so I started a new one. The old chat is in History."
+msgstr ""
+
 msgid "Couldn't send the retry. Check your connection and wait for any current turn to finish, then click Retry failed tasks again."
 msgstr "Повторният опит не можа да се изпрати. Проверете връзката и изчакайте текущият ход да приключи, после отново натиснете „Повтори неуспешните задачи“."
 
@@ -21680,9 +21701,6 @@ msgstr "Задачата *още тече* — подновяването ще �
 
 msgid "Resume task"
 msgstr "Поднови задачата"
-
-msgid "This chat could not be continued, so I started a new one. The old chat is in History."
-msgstr ""
 
 msgid "AllToolsets"
 msgstr ""
@@ -28151,6 +28169,21 @@ msgstr "Избира и премества изображение на мудб�
 
 msgid "Extend selection instead of deselecting everything first"
 msgstr "Разширява избора, вместо първо да маха избора от всичко"
+
+msgid "Invalid text box index"
+msgstr "Невалиден индекс на текстово поле"
+
+msgid "Edit Text Box"
+msgstr "Редактирай текстовото поле"
+
+msgid "Edit the text directly — type to replace, Enter to confirm, Esc to cancel"
+msgstr "Редактирайте текста директно — пишете, за да замените, Enter потвърждава, Esc отказва"
+
+msgid "Index of the text box to edit"
+msgstr "Индекс на текстовото поле за редакция"
+
+msgid "New text content (set to edit non-interactively)"
+msgstr "Ново текстово съдържание (задава се за неинтерактивна редакция)"
 
 msgid "Nothing selected to frame"
 msgstr "Нищо не е избрано за показване в изгледа"

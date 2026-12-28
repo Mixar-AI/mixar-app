@@ -395,12 +395,15 @@ bool UI_mixar_region_active_but_is_draggable(ARegion *region);
 static void *g_bubble_ghostwin = nullptr;
 static void *g_pill_ghostwin = nullptr;
 static bool g_feedback_pill_hidden = false;
-/* One-shot: has this bubble already been grown to make room for a
- * conversation? Reset when the bubble window closes. */
+/* A transcript needs lasting space. An overlay in an empty chat borrows it. */
 #if defined(__APPLE__) || defined(_WIN32) || defined(__linux__)
 static void agent_bubble_request_resize(const bContext *C, int target_height, int height_floor);
+static AgentBubbleSize bubble_fit_to_host(int width, int height);
 #endif
+static int agent_bubble_pending_attachment_count(const bContext *C);
+static int agent_bubble_height_floor_for_attachments(int attachment_count);
 static bool g_bubble_grown_for_chat = false;
+static AgentBubbleOverlaySize g_bubble_overlay_size;
 static bool g_bubble_minimised = false;
 /* Delayed AppKit completions may outlive a restore or a newer collapse. */
 static uintptr_t g_bubble_motion_generation = 0;
@@ -1072,18 +1075,13 @@ static void agent_bubble_sync_chrome_sizes(const bContext *C);
  * card's border, gradient and panel stay one continuous drawing.
  * \{ */
 
-/**
- * Grow the bubble once, the first time a conversation exists, so the
- * transcript band has room. Layout pass, not draw — no writes while painting.
- */
 static void agent_bubble_island_region_layout(const bContext *C, ARegion * /*region*/)
 {
   const Scene *scene = CTX_data_scene(C);
   wmWindow *win = CTX_wm_window(C);
-  if (!scene || !win || !win->runtime->ghostwin) {
-    return;
-  }
-  if (agent_bubble_window_is_pill(C)) {
+  if (!scene || !win || !win->runtime->ghostwin || g_bubble_grown_for_chat ||
+      agent_bubble_window_is_pill(C))
+  {
     return;
   }
 
@@ -1092,28 +1090,25 @@ static void agent_bubble_island_region_layout(const bContext *C, ARegion * /*reg
   const bool has_conversation =
       messages && RNA_property_collection_length(&scene_ptr, messages) > 0;
 
-  /* Not while padded: the grow-once would drag the pad back to the island's
-   * default width. The latch stays unset so it still fires once the pad has
-   * been restored. */
+#if defined(__APPLE__) || defined(_WIN32) || defined(__linux__)
   const bool overlay_open = mixie_chat_rules_read_visible(CTX_wm_manager(C)) ||
                             mixie_chat_history_read_visible(CTX_wm_manager(C));
-  if ((has_conversation || overlay_open) && !g_bubble_grown_for_chat && !g_bubble_pad_active) {
-    g_bubble_grown_for_chat = true;
-#if defined(__APPLE__) || defined(_WIN32) || defined(__linux__)
-    const int floor = AGENT_BUBBLE_DEFAULT_HEIGHT + AGENT_BUBBLE_TRANSCRIPT_HEIGHT;
-    /* Logical units, like the floor. wmWindow::sizey holds physical pixels on Windows:
-     * at 200% scaling the 230 empty window reads 460 and never grew. */
+  if (!g_bubble_pad_active && (has_conversation || overlay_open != g_bubble_overlay_size.visible))
+  {
+    /* Use logical units even on HiDPI displays. Never resize during layout. */
     int width = 0, height = 0;
-    if (Mixar_WindowGetContentSize(win->runtime->ghostwin, &width, &height) && height < floor) {
-      agent_bubble_request_resize(C, floor, floor);
+    if (Mixar_WindowGetContentSize(win->runtime->ghostwin, &width, &height)) {
+      g_bubble_grown_for_chat = has_conversation;
+      const int floor = (has_conversation || overlay_open) ?
+                            AGENT_BUBBLE_DEFAULT_HEIGHT + AGENT_BUBBLE_TRANSCRIPT_HEIGHT :
+                            agent_bubble_height_floor_for_attachments(
+                                agent_bubble_pending_attachment_count(C));
+      const int target = g_bubble_overlay_size.request(
+          has_conversation, overlay_open, height, bubble_fit_to_host(width, floor).height);
+      agent_bubble_request_resize(C, target, floor);
     }
-#endif
   }
-
-  /* NO per-tab resizing: the window jumping sizes between tabs read as
-   * inconsistency. Panes adapt to the window instead — each computes its
-   * params strip first and gives the prompt box whatever remains (the pane
-   * kit's layout contract), and the user resizes if they want more room. */
+#endif
 }
 
 /* The transcript region's layout: the grow-once latch above, then the chat
@@ -1600,14 +1595,8 @@ static void bubble_set_min_content_size(void *ghostwin, const int min_height)
 #endif
 }
 
-/* A resize the footer's draw/layout callback asked for, applied later by
- * agent_bubble_footer_region_listener. Draw and layout callbacks must never
- * resize the OS window or re-run ED_screen_refresh themselves: that pass has
- * the bubble's framebuffer bound and is iterating area->regionbase, so a
- * refresh from inside it re-enters region init for the region on the stack,
- * recomputes every winrct under a viewport still set from the old rects, and
- * resizes the GL window mid-present — the nvoglv64 access violations
- * wm_draw.cc documents for this window. */
+/* A resize requested during layout runs from the footer listener. Resizing a
+ * bound framebuffer or refreshing the screen inside layout can crash the driver. */
 static int g_bubble_pending_resize_height = 0;
 static int g_bubble_pending_resize_floor = 0;
 
@@ -1764,21 +1753,18 @@ static void bubble_sync_wm_window_size(bContext *C,
   }
 }
 
-/* Called from the footer draw/layout pass: record the wanted size and wake
- * the event loop; the listener applies it. */
+/* A zero target cancels a pending resize when overlays change quickly. */
 static void agent_bubble_request_resize(const bContext *C, int target_height, int height_floor)
 {
   g_bubble_pending_resize_height = target_height;
   g_bubble_pending_resize_floor = height_floor;
-  /* Only appends to the WM notifier queue — safe from a draw callback. */
-  WM_event_add_notifier(C, NC_SPACE | ND_SPACE_AGENT_BUBBLE, nullptr);
+  if (target_height > 0) {
+    WM_event_add_notifier(C, NC_SPACE | ND_SPACE_AGENT_BUBBLE, nullptr);
+  }
 }
 #endif
 
-/* Region listener: apply a resize the draw/layout pass asked for. Runs from
- * wm_event_do_notifiers — nothing bound, no region draw on the stack —
- * and only tags the screen; the same pass then refreshes it. Registered on
- * the island's TOOLS region, which replaced the footer it was written for. */
+/* Runs outside layout, with no region framebuffer bound. Tag for the next refresh. */
 static void agent_bubble_footer_region_listener(const wmRegionListenerParams *params)
 {
   agent_bubble_glass_region_listener(params);
@@ -1801,9 +1787,16 @@ static void agent_bubble_footer_region_listener(const wmRegionListenerParams *pa
   }
   /* The force-size takes logical units; wmWindow::sizex/sizey are physical on Windows. */
   int width = AGENT_BUBBLE_DEFAULT_WIDTH, height = 0;
-  Mixar_WindowGetContentSize(win->runtime->ghostwin, &width, &height);
+  if (!Mixar_WindowGetContentSize(win->runtime->ghostwin, &width, &height)) {
+    return;
+  }
+  const int requested = g_bubble_overlay_size.apply(target_height, height);
+  if (requested == height) {
+    bubble_set_min_content_size(win->runtime->ghostwin, height_floor);
+    return;
+  }
   bubble_apply_window_size(
-      nullptr, nullptr, win, win->runtime->ghostwin, width, std::max(target_height, height));
+      nullptr, nullptr, win, win->runtime->ghostwin, width, requested);
   bubble_set_min_content_size(win->runtime->ghostwin, height_floor);
 #else
   (void)params;
@@ -1834,9 +1827,7 @@ static int agent_bubble_pending_attachment_count(const bContext *C)
 static int agent_bubble_collapsed_height_for_current_attachments(const bContext *C)
 {
   int height = agent_bubble_height_floor_for_attachments(agent_bubble_pending_attachment_count(C));
-  /* Open and restore share this floor. Grow-once only fires once per
-   * process, so without the transcript delta here a minimised chat
-   * restored at the empty 190 px height and stayed there. */
+  /* Minimise and restore must retain the transcript even after the initial growth. */
   if (const Scene *scene = CTX_data_scene(C)) {
     PointerRNA scene_ptr = RNA_id_pointer_create(&const_cast<Scene *>(scene)->id);
     PropertyRNA *messages = RNA_struct_find_property(&scene_ptr, "mixie_chat_messages");
@@ -1846,9 +1837,6 @@ static int agent_bubble_collapsed_height_for_current_attachments(const bContext 
   }
   return height;
 }
-
-
-
 
 /* Resize the pill window AND keep Blender's wmWindow / area / region
  * dimensions in sync IMMEDIATELY (don't wait for the GHOST resize
@@ -2665,6 +2653,8 @@ void ED_agent_bubble_windows_closed()
   ++g_bubble_motion_generation;
   g_bubble_minimise_pending = false;
   g_bubble_grown_for_chat = false;
+  g_bubble_overlay_size = {};
+  g_bubble_pending_resize_height = 0;
   g_bubble_ghostwin = nullptr;
 #ifdef __linux__
   g_linux_transition_width = 0;
@@ -2708,6 +2698,8 @@ void ED_agent_bubble_window_freed(const void *ghostwin)
     ++g_bubble_motion_generation;
     g_bubble_minimise_pending = false;
     g_bubble_grown_for_chat = false;
+    g_bubble_overlay_size = {};
+    g_bubble_pending_resize_height = 0;
     g_bubble_seat_valid = false;
     g_bubble_ghostwin = nullptr;
 #ifdef __linux__
@@ -3233,6 +3225,8 @@ static wmOperatorStatus agent_bubble_show_window_exec(bContext *C, wmOperator *o
   g_bubble_ghostwin = win->runtime->ghostwin;
   g_bubble_minimised = false;
   g_bubble_grown_for_chat = false;
+  g_bubble_overlay_size = {};
+  g_bubble_pending_resize_height = 0;
   /* Below this floor the island can no longer draw usable controls. Enforce
    * its usable size in the window manager itself, before interactive resizing. */
   Mixar_WindowSetCustomDecoration(
@@ -4454,6 +4448,8 @@ static wmOperatorStatus linux_bubble_set_minimised(bContext *C, bool minimised)
     g_pill_ghostwin = nullptr;
     g_feedback_pill_hidden = false;
     g_bubble_grown_for_chat = false;
+    g_bubble_overlay_size = {};
+    g_bubble_pending_resize_height = 0;
     Mixar_WindowSetCustomDecoration(g_bubble_ghostwin, AGENT_BUBBLE_MIN_WIDTH,
                                    AGENT_BUBBLE_DEFAULT_HEIGHT, AGENT_BUBBLE_CORNER_RADIUS);
     g_linux_transition_width = std::max(g_linux_bubble_width, AGENT_BUBBLE_MIN_WIDTH);

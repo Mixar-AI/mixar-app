@@ -54,13 +54,11 @@ def test_both_drag_operators_move_through_the_shared_capture():
     # Esc puts the whole set back, not just the card that was grabbed.
     assert "moodboard_drag_set_restore(&scene_ptr, data->drag)" in graph
 
-    # The media drag carries the cards AND any selected frame. It keeps its own
-    # image/text-box arrays because those also drive resizing, which cards do
-    # not share.
-    assert "MOODBOARD_DRAG_NODES | MOODBOARD_DRAG_FRAMES" in media
-    assert "&move_data->node_drag)" in media
-    assert "moodboard_drag_set_apply(&scene_ptr, move_data->node_drag" in media
-    assert "moodboard_drag_set_restore(&scene_ptr, move_data->node_drag)" in media
+    # Whichever kind starts a move, use exactly the same set, without the
+    # former 256-item image/text limit. Only resizing needs a separate snapshot.
+    assert "moodboard_drag_set_capture(&scene_ptr, MOODBOARD_DRAG_ALL, &move_data->drag)" in media
+    assert "moodboard_drag_set_apply(&scene_ptr, move_data->drag" in media
+    assert "moodboard_drag_set_restore(&scene_ptr, move_data->drag)" in media
 
 
 def test_pressing_a_selected_card_keeps_the_selection():

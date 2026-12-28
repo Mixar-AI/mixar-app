@@ -11533,35 +11533,8 @@ msgstr "Dodaje tekstni okvir na moodboard ({shortcut})"
 msgid "Content of the text box"
 msgstr "Sadržaj tekstnog okvira"
 
-msgid "Added text box (double-click to edit)"
-msgstr "Dodan je tekstni okvir (dvaput kliknite za uređivanje)"
-
 msgid "Added text box to moodboard"
 msgstr "Tekstni okvir je dodan na moodboard"
-
-msgid "Edit Text Box"
-msgstr "Uredi tekstni okvir"
-
-msgid "Edit the text directly — type to replace, Enter to confirm, Esc to cancel"
-msgstr "Uređujte tekst izravno — tipkajte za zamjenu, Enter za potvrdu, Esc za odustajanje"
-
-msgid "Index of the text box to edit"
-msgstr "Indeks tekstnog okvira koji se uređuje"
-
-msgid "New text content (set to edit non-interactively)"
-msgstr "Novi tekstualni sadržaj (postavite za neinteraktivno uređivanje)"
-
-msgid "No text box selected"
-msgstr "Nije odabran tekstni okvir"
-
-msgid "Text updated"
-msgstr "Tekst je ažuriran"
-
-msgid "Invalid text box index"
-msgstr "Nevaljani indeks tekstnog okvira"
-
-msgid "Text box updated"
-msgstr "Tekstni okvir je ažuriran"
 
 msgid "Delete Selected"
 msgstr "Obriši odabrano"
@@ -11598,6 +11571,9 @@ msgstr "Ažurira svojstva oblikovanja odabranog tekstnog okvira"
 
 msgid "Index of the text box to update"
 msgstr "Indeks tekstnog okvira koji se ažurira"
+
+msgid "No text box selected"
+msgstr "Nije odabran tekstni okvir"
 
 msgid "Texture Edit"
 msgstr "Uređivanje teksture"
@@ -11653,11 +11629,11 @@ msgstr "Rotiranje"
 msgid "Rotate selected images and text boxes interactively (R)"
 msgstr "Interaktivno rotira odabrane slike i tekstne okvire (R)"
 
-msgid "Rotated {count} item(s)"
-msgstr "Rotirane stavke: {count}"
-
 msgid "Rotation cancelled"
 msgstr "Rotiranje je otkazano"
+
+msgid "Rotated {count} item(s)"
+msgstr "Rotirane stavke: {count}"
 
 msgid "No items selected to rotate"
 msgstr "Nisu odabrane stavke za rotiranje"
@@ -11665,11 +11641,11 @@ msgstr "Nisu odabrane stavke za rotiranje"
 msgid "Scale selected images and text boxes interactively (S)"
 msgstr "Interaktivno skalira odabrane slike i tekstne okvire (S)"
 
-msgid "Scaled {count} item(s)"
-msgstr "Skalirane stavke: {count}"
-
 msgid "Scale cancelled"
 msgstr "Skaliranje je otkazano"
+
+msgid "Scaled {count} item(s)"
+msgstr "Skalirane stavke: {count}"
 
 msgid "No items selected to scale"
 msgstr "Nisu odabrane stavke za skaliranje"
@@ -12991,11 +12967,23 @@ msgstr "Izvozi boju vrha s ovim imenom"
 msgid "Do not export vertex color"
 msgstr "Ne izvozi boju vrha"
 
+msgid "Vertex Color Name"
+msgstr "Ime boje vrha"
+
+msgid "Name of vertex color to export"
+msgstr ""
+
 msgid "Export All Vertex Colors"
 msgstr "Izvezi sve boje vrhova"
 
 msgid "Export Active Vertex Color When No Material"
 msgstr "Izvezi aktivnu boju vrha kad nema materijala"
+
+msgid "Point Clouds"
+msgstr ""
+
+msgid "Export point clouds"
+msgstr ""
 
 msgid "Export all materials used by included objects"
 msgstr "Izvozi sve materijale koje koriste uključeni objekti"
@@ -13045,11 +13033,38 @@ msgstr "Ne izvozi slike"
 msgid "Image Quality"
 msgstr "Kvaliteta slike"
 
-msgid "Create WebP"
-msgstr "Stvori WebP"
+msgid "Create Compressed Images"
+msgstr ""
 
-msgid "WebP Fallback"
-msgstr "WebP zamjena"
+msgid "Creates compressed textures (WebP or KTX2)for every texture. For already compressed textures, nothing happens"
+msgstr ""
+
+msgid "Compressed Images Type"
+msgstr ""
+
+msgid "WebP"
+msgstr ""
+
+msgid "Use WebP format for compressed textures"
+msgstr ""
+
+msgid "KTX2"
+msgstr ""
+
+msgid "Use KTX2 format with BasisU supercompression for compressed textures"
+msgstr ""
+
+msgid "Zstandard Compression"
+msgstr ""
+
+msgid "Zstandard Compression Level"
+msgstr ""
+
+msgid "Compressed Images Fallback"
+msgstr ""
+
+msgid "For all compressed textures (WebP or KTX2), create a PNG fallback texture"
+msgstr ""
 
 msgid "Unused Images"
 msgstr "Nekorištene slike"
@@ -13110,6 +13125,12 @@ msgstr "Sirovo (zastarjelo)"
 
 msgid "Blender lighting strengths with no conversion"
 msgstr "Jačine Blenderova osvjetljenja bez pretvorbe"
+
+msgid "Meshopt Compression"
+msgstr ""
+
+msgid "Meshopt Extension"
+msgstr ""
 
 msgid "Draco Mesh Compression"
 msgstr "Draco sažimanje mreže"
@@ -13741,6 +13762,9 @@ msgstr "Onemogući trenutačni sloj"
 msgid "Image Atlas:"
 msgstr "Atlas slika:"
 
+msgid "Bake failed: {error}"
+msgstr "Pečenje nije uspjelo: {error}"
+
 msgid "Should be in edit mode!"
 msgstr "Treba biti u načinu uređivanja!"
 
@@ -13758,6 +13782,9 @@ msgstr "Modifikatori mreže zasad ne rade s objektom kaveza!"
 
 msgid "Invalid cage object, the cage mesh must have the same number of faces as the active object!"
 msgstr "Nevaljani objekt kaveza, mreža kaveza mora imati isti broj lica kao aktivni objekt!"
+
+msgid "Connect a shader to the Surface input on the active Material Output node and try again."
+msgstr ""
 
 msgid "Failed to load CAVITY node library!"
 msgstr "Učitavanje biblioteke čvorova CAVITY nije uspjelo!"
@@ -14254,9 +14281,6 @@ msgstr "Nevaljano ograničenje cilja pečenja izvoza"
 msgid "No valid objects to bake!"
 msgstr "Nema valjanih objekata za pečenje!"
 
-msgid "Bake failed: {error}"
-msgstr "Pečenje nije uspjelo: {error}"
-
 msgid "This node has no channel!"
 msgstr "Ovaj čvor nema kanal!"
 
@@ -14710,6 +14734,12 @@ msgstr "Ne radi ništa"
 msgid "Sort By Channel Order"
 msgstr "Sortiraj po redoslijedu kanala"
 
+msgid "Green"
+msgstr "Zelena"
+
+msgid "Blue"
+msgstr "Plava"
+
 msgid "Convert Image to Image Atlas"
 msgstr "Pretvori sliku u atlas slika"
 
@@ -14832,9 +14862,6 @@ msgid "Radiance HDR"
 msgstr ""
 
 msgid "TIFF"
-msgstr ""
-
-msgid "WebP"
 msgstr ""
 
 msgid "Copy Image Path To Clipboard"
@@ -15556,9 +15583,6 @@ msgstr "Vrijednost nadjačavanja"
 
 msgid "Override value for this channel"
 msgstr "Vrijednost nadjačavanja za ovaj kanal"
-
-msgid "Vertex Color Name"
-msgstr "Ime boje vrha"
 
 msgid "Channel override vertex color name"
 msgstr "Ime boje vrha za nadjačavanje kanala"
@@ -18127,14 +18151,8 @@ msgstr "Crvena"
 msgid "Use red channel only"
 msgstr "Koristi samo crveni kanal"
 
-msgid "Green"
-msgstr "Zelena"
-
 msgid "Use green channel only"
 msgstr "Koristi samo zeleni kanal"
-
-msgid "Blue"
-msgstr "Plava"
 
 msgid "Use blue channel only"
 msgstr "Koristi samo plavi kanal"
@@ -21459,6 +21477,9 @@ msgstr "Poslužitelju se nije bilo moguće javiti. Provjerite vezu i pokušajte 
 msgid "Connection to the server was lost. The agent may still be working — press Abort to cancel."
 msgstr "Veza s poslužiteljem je prekinuta. Agent možda još radi — pritisnite Prekini za odustajanje."
 
+msgid "This chat could not be continued, so I started a new one. The old chat is in History."
+msgstr ""
+
 msgid "Couldn't send the retry. Check your connection and wait for any current turn to finish, then click Retry failed tasks again."
 msgstr "Ponovni pokušaj nije bilo moguće poslati. Provjerite vezu i pričekajte da trenutačni potez završi, pa ponovno kliknite Pokušaj ponovno neuspjele zadatke."
 
@@ -21680,9 +21701,6 @@ msgstr "Zadatak *još traje* — nastavak će ponoviti propušteno i pratiti ga 
 
 msgid "Resume task"
 msgstr "Nastavi zadatak"
-
-msgid "This chat could not be continued, so I started a new one. The old chat is in History."
-msgstr ""
 
 msgid "AllToolsets"
 msgstr ""
@@ -28151,6 +28169,21 @@ msgstr "Odabire i pomiče sliku na Moodboardu"
 
 msgid "Extend selection instead of deselecting everything first"
 msgstr "Proširi odabir umjesto da se prvo sve poništi"
+
+msgid "Invalid text box index"
+msgstr "Nevaljani indeks tekstnog okvira"
+
+msgid "Edit Text Box"
+msgstr "Uredi tekstni okvir"
+
+msgid "Edit the text directly — type to replace, Enter to confirm, Esc to cancel"
+msgstr "Uređujte tekst izravno — tipkajte za zamjenu, Enter za potvrdu, Esc za odustajanje"
+
+msgid "Index of the text box to edit"
+msgstr "Indeks tekstnog okvira koji se uređuje"
+
+msgid "New text content (set to edit non-interactively)"
+msgstr "Novi tekstualni sadržaj (postavite za neinteraktivno uređivanje)"
 
 msgid "Nothing selected to frame"
 msgstr "Ništa nije odabrano za uokvirivanje"

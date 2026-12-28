@@ -11533,35 +11533,8 @@ msgstr "Na Moodboard doda besedilno polje ({shortcut})"
 msgid "Content of the text box"
 msgstr "Vsebina besedilnega polja"
 
-msgid "Added text box (double-click to edit)"
-msgstr "Besedilno polje je dodano (za urejanje dvokliknite)"
-
 msgid "Added text box to moodboard"
 msgstr "Besedilno polje je dodano na Moodboard"
-
-msgid "Edit Text Box"
-msgstr "Uredi besedilno polje"
-
-msgid "Edit the text directly — type to replace, Enter to confirm, Esc to cancel"
-msgstr "Besedilo uredite neposredno — tipkajte za zamenjavo, Enter za potrditev, Esc za preklic"
-
-msgid "Index of the text box to edit"
-msgstr "Indeks besedilnega polja za urejanje"
-
-msgid "New text content (set to edit non-interactively)"
-msgstr "Nova besedilna vsebina (nastavite za neinteraktivno urejanje)"
-
-msgid "No text box selected"
-msgstr "Nobeno besedilno polje ni izbrano"
-
-msgid "Text updated"
-msgstr "Besedilo je posodobljeno"
-
-msgid "Invalid text box index"
-msgstr "Neveljaven indeks besedilnega polja"
-
-msgid "Text box updated"
-msgstr "Besedilno polje je posodobljeno"
 
 msgid "Delete Selected"
 msgstr "Izbriši izbrano"
@@ -11598,6 +11571,9 @@ msgstr "Posodobi lastnosti oblikovanja izbranega besedilnega polja"
 
 msgid "Index of the text box to update"
 msgstr "Indeks besedilnega polja za posodobitev"
+
+msgid "No text box selected"
+msgstr "Nobeno besedilno polje ni izbrano"
 
 msgid "Texture Edit"
 msgstr "Urejanje teksture"
@@ -11653,11 +11629,11 @@ msgstr "Rotiraj"
 msgid "Rotate selected images and text boxes interactively (R)"
 msgstr "Izbrane slike in besedilna polja interaktivno rotira (R)"
 
-msgid "Rotated {count} item(s)"
-msgstr "Rotiranih elementov: {count}"
-
 msgid "Rotation cancelled"
 msgstr "Rotacija je preklicana"
+
+msgid "Rotated {count} item(s)"
+msgstr "Rotiranih elementov: {count}"
 
 msgid "No items selected to rotate"
 msgstr "Noben element ni izbran za rotacijo"
@@ -11665,11 +11641,11 @@ msgstr "Noben element ni izbran za rotacijo"
 msgid "Scale selected images and text boxes interactively (S)"
 msgstr "Izbrane slike in besedilna polja interaktivno skalira (S)"
 
-msgid "Scaled {count} item(s)"
-msgstr "Skaliranih elementov: {count}"
-
 msgid "Scale cancelled"
 msgstr "Skaliranje je preklicano"
+
+msgid "Scaled {count} item(s)"
+msgstr "Skaliranih elementov: {count}"
 
 msgid "No items selected to scale"
 msgstr "Noben element ni izbran za skaliranje"
@@ -12991,11 +12967,23 @@ msgstr "Izvozi barvo oglišča s tem imenom"
 msgid "Do not export vertex color"
 msgstr "Ne izvozi barve oglišča"
 
+msgid "Vertex Color Name"
+msgstr "Ime barve oglišča"
+
+msgid "Name of vertex color to export"
+msgstr ""
+
 msgid "Export All Vertex Colors"
 msgstr "Izvozi vse barve oglišč"
 
 msgid "Export Active Vertex Color When No Material"
 msgstr "Izvozi aktivno barvo oglišča, ko ni materiala"
+
+msgid "Point Clouds"
+msgstr ""
+
+msgid "Export point clouds"
+msgstr ""
 
 msgid "Export all materials used by included objects"
 msgstr "Izvozi vse materiale, ki jih uporabljajo vključeni predmeti"
@@ -13045,11 +13033,38 @@ msgstr "Ne izvozi slik"
 msgid "Image Quality"
 msgstr "Kakovost slike"
 
-msgid "Create WebP"
-msgstr "Ustvari WebP"
+msgid "Create Compressed Images"
+msgstr ""
 
-msgid "WebP Fallback"
-msgstr "Rezerva za WebP"
+msgid "Creates compressed textures (WebP or KTX2)for every texture. For already compressed textures, nothing happens"
+msgstr ""
+
+msgid "Compressed Images Type"
+msgstr ""
+
+msgid "WebP"
+msgstr "WebP"
+
+msgid "Use WebP format for compressed textures"
+msgstr ""
+
+msgid "KTX2"
+msgstr ""
+
+msgid "Use KTX2 format with BasisU supercompression for compressed textures"
+msgstr ""
+
+msgid "Zstandard Compression"
+msgstr ""
+
+msgid "Zstandard Compression Level"
+msgstr ""
+
+msgid "Compressed Images Fallback"
+msgstr ""
+
+msgid "For all compressed textures (WebP or KTX2), create a PNG fallback texture"
+msgstr ""
 
 msgid "Unused Images"
 msgstr "Neuporabljene slike"
@@ -13110,6 +13125,12 @@ msgstr "Surovo (zastarelo)"
 
 msgid "Blender lighting strengths with no conversion"
 msgstr "Moči osvetlitve Blender brez pretvorbe"
+
+msgid "Meshopt Compression"
+msgstr ""
+
+msgid "Meshopt Extension"
+msgstr ""
 
 msgid "Draco Mesh Compression"
 msgstr "Stiskanje mreže Draco"
@@ -13741,6 +13762,9 @@ msgstr "Onemogoči trenutno plast"
 msgid "Image Atlas:"
 msgstr "Slikovni atlas:"
 
+msgid "Bake failed: {error}"
+msgstr "Peka ni uspela: {error}"
+
 msgid "Should be in edit mode!"
 msgstr "Morate biti v načinu urejanja!"
 
@@ -13758,6 +13782,9 @@ msgstr "Modifikatorji mreže za zdaj ne delujejo s predmetom kletke!"
 
 msgid "Invalid cage object, the cage mesh must have the same number of faces as the active object!"
 msgstr "Neveljaven predmet kletke, mreža kletke mora imeti enako število lic kot aktivni predmet!"
+
+msgid "Connect a shader to the Surface input on the active Material Output node and try again."
+msgstr ""
 
 msgid "Failed to load CAVITY node library!"
 msgstr "Knjižnice vozlišč CAVITY ni bilo mogoče naložiti!"
@@ -14254,9 +14281,6 @@ msgstr "Neveljavna omejitev tarče peke pri izvozu"
 msgid "No valid objects to bake!"
 msgstr "Ni veljavnih predmetov za peko!"
 
-msgid "Bake failed: {error}"
-msgstr "Peka ni uspela: {error}"
-
 msgid "This node has no channel!"
 msgstr "To vozlišče nima kanala!"
 
@@ -14710,6 +14734,12 @@ msgstr "Ne naredi nič"
 msgid "Sort By Channel Order"
 msgstr "Razvrsti po vrstnem redu kanalov"
 
+msgid "Green"
+msgstr "Zelena"
+
+msgid "Blue"
+msgstr "Modra"
+
 msgid "Convert Image to Image Atlas"
 msgstr "Pretvori sliko v slikovni atlas"
 
@@ -14833,9 +14863,6 @@ msgstr "Radiance HDR"
 
 msgid "TIFF"
 msgstr "TIFF"
-
-msgid "WebP"
-msgstr "WebP"
 
 msgid "Copy Image Path To Clipboard"
 msgstr "Kopiraj pot slike v odložišče"
@@ -15556,9 +15583,6 @@ msgstr "Vrednost povozitve"
 
 msgid "Override value for this channel"
 msgstr "Vrednost povozitve za ta kanal"
-
-msgid "Vertex Color Name"
-msgstr "Ime barve oglišča"
 
 msgid "Channel override vertex color name"
 msgstr "Ime barve oglišč za povozitev kanala"
@@ -18127,14 +18151,8 @@ msgstr "Rdeča"
 msgid "Use red channel only"
 msgstr "Uporabi samo rdeči kanal"
 
-msgid "Green"
-msgstr "Zelena"
-
 msgid "Use green channel only"
 msgstr "Uporabi samo zeleni kanal"
-
-msgid "Blue"
-msgstr "Modra"
 
 msgid "Use blue channel only"
 msgstr "Uporabi samo modri kanal"
@@ -21459,6 +21477,9 @@ msgstr "Strežnika ni bilo mogoče doseči. Preverite povezavo in poskusite znov
 msgid "Connection to the server was lost. The agent may still be working — press Abort to cancel."
 msgstr "Povezava s strežnikom je bila prekinjena. Agent morda še dela — za preklic pritisnite Prekini."
 
+msgid "This chat could not be continued, so I started a new one. The old chat is in History."
+msgstr ""
+
 msgid "Couldn't send the retry. Check your connection and wait for any current turn to finish, then click Retry failed tasks again."
 msgstr "Ponovnega poskusa ni bilo mogoče poslati. Preverite povezavo in počakajte, da se trenutna poteza konča, nato znova kliknite Znova zaženi neuspešna opravila."
 
@@ -21680,9 +21701,6 @@ msgstr "Naloga *še teče* — nadaljevanje predvaja, kar ste zamudili, in ji sl
 
 msgid "Resume task"
 msgstr "Nadaljuj nalogo"
-
-msgid "This chat could not be continued, so I started a new one. The old chat is in History."
-msgstr ""
 
 msgid "AllToolsets"
 msgstr ""
@@ -28151,6 +28169,21 @@ msgstr "Izbere in premakne sliko na Moodboardu"
 
 msgid "Extend selection instead of deselecting everything first"
 msgstr "Razširi izbor, namesto da najprej prekliče izbor vsega"
+
+msgid "Invalid text box index"
+msgstr "Neveljaven indeks besedilnega polja"
+
+msgid "Edit Text Box"
+msgstr "Uredi besedilno polje"
+
+msgid "Edit the text directly — type to replace, Enter to confirm, Esc to cancel"
+msgstr "Besedilo uredite neposredno — tipkajte za zamenjavo, Enter za potrditev, Esc za preklic"
+
+msgid "Index of the text box to edit"
+msgstr "Indeks besedilnega polja za urejanje"
+
+msgid "New text content (set to edit non-interactively)"
+msgstr "Nova besedilna vsebina (nastavite za neinteraktivno urejanje)"
 
 msgid "Nothing selected to frame"
 msgstr "Nič ni izbrano za uokvirjanje"

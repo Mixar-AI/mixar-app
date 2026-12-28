@@ -9,6 +9,8 @@ from unittest.mock import MagicMock
 import pytest
 
 from mixar.modules.common.utils import topbar_layout as bar
+from mixar.modules.director.ui.headers import director_header
+from mixar.modules.space_mixie_chat.constants import SOUND_FEEDBACK_WIDTHS
 from mixar.modules.workflow.core import zen_toolbar_layout as tiers
 from mixar.modules.workflow.ui.headers import mode_filter_header as header
 
@@ -114,7 +116,7 @@ def test_zen_header_collapses_menus_on_narrow_windows(monkeypatch, width, collap
     editor_menus = MagicMock()
     types = SimpleNamespace(TOPBAR_MT_editor_menus=editor_menus,
                             MIXAR_MT_editor_menus_collapsed=object())
-    monkeypatch.setattr(header.bpy, "types", types)
+    monkeypatch.setattr(header, "bpy", SimpleNamespace(types=types))
     monkeypatch.setattr(header, "_draw_mode_slider", MagicMock())
     layout = MagicMock()
     context = SimpleNamespace(
@@ -182,3 +184,38 @@ def test_engine_keeps_full_selectors_only_beside_a_whole_account_label():
             if bar.engine_full_selectors(width, units):
                 email = "x" * int(round((units - bar.PROFILE_BASE_UNITS) / bar.PROFILE_CHAR_UNITS))
                 assert bar.profile_pill(email, width, engine=True, selectors=True)[1] == email
+
+
+@pytest.mark.parametrize("scale,compact", [(1.0, False), (1.5, False), (2.0, True)])
+@pytest.mark.parametrize("directing", [False, True])
+def test_engine_cinema_button_keeps_its_action_at_high_dpi(scale, compact, directing):
+    layout = MagicMock()
+    context = SimpleNamespace(
+        area=SimpleNamespace(width=1280), region=SimpleNamespace(alignment="RIGHT"),
+        workspace=SimpleNamespace(name="Layout"),
+        preferences=SimpleNamespace(system=SimpleNamespace(ui_scale=scale)),
+        scene=SimpleNamespace(mixar_director=SimpleNamespace(is_directing=directing)),
+    )
+    director_header.draw_director_entry(SimpleNamespace(layout=layout), context)
+    op = "mixar.director_finish" if directing else "mixar.director_enter"
+    if compact:
+        layout.operator.assert_called_once_with(op, text="", icon="CINEMA_REEL", depress=directing)
+        layout.row.assert_not_called()
+    else:
+        row = layout.row.return_value
+        row.operator.assert_called_once_with(op, text="Cinema Mode", icon="CINEMA_REEL")
+        row.mixar_topbar_element.assert_called_once_with(kind="CINEMA_PILL", active=directing)
+
+
+@pytest.mark.parametrize("engine,width,fits", [
+    (False, 650, False), (False, 1024, True),
+    (True, 1024, False), (True, 1512, True),
+    (True, 1800, False), (True, 2000, True),
+])
+def test_sound_confirmation_only_expands_with_room_for_the_entire_hold(engine, width, fits):
+    guest = bar.full_account_units(False, "")
+    selectors = engine and bar.engine_full_selectors(width, guest)
+    assert bar.show_sound_toggle(width, engine=engine)
+    units, _ = bar.profile_pill("Guest", width, engine=engine, selectors=selectors)
+    assert bar.sound_feedback_fits(
+        width, units, SOUND_FEEDBACK_WIDTHS, engine=engine, selectors=selectors) is fits

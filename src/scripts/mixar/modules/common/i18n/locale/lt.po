@@ -11533,35 +11533,8 @@ msgstr "Prideda teksto lauką į nuotaikų lentą ({shortcut})"
 msgid "Content of the text box"
 msgstr "Teksto lauko turinys"
 
-msgid "Added text box (double-click to edit)"
-msgstr "Pridėtas teksto laukas (dukart spustelėkite, kad redaguotumėte)"
-
 msgid "Added text box to moodboard"
 msgstr "Teksto laukas pridėtas į nuotaikų lentą"
-
-msgid "Edit Text Box"
-msgstr "Redaguoti teksto lauką"
-
-msgid "Edit the text directly — type to replace, Enter to confirm, Esc to cancel"
-msgstr "Redaguoja tekstą tiesiogiai — rašykite, kad pakeistumėte, Enter patvirtina, Esc atšaukia"
-
-msgid "Index of the text box to edit"
-msgstr "Redaguojamo teksto lauko indeksas"
-
-msgid "New text content (set to edit non-interactively)"
-msgstr "Naujas teksto turinys (nustatykite neredaguojant interaktyviai)"
-
-msgid "No text box selected"
-msgstr "Nepasirinktas teksto laukas"
-
-msgid "Text updated"
-msgstr "Tekstas atnaujintas"
-
-msgid "Invalid text box index"
-msgstr "Netinkamas teksto lauko indeksas"
-
-msgid "Text box updated"
-msgstr "Teksto laukas atnaujintas"
 
 msgid "Delete Selected"
 msgstr "Ištrinti pasirinktus"
@@ -11598,6 +11571,9 @@ msgstr "Atnaujina pasirinkto teksto lauko formatavimo ypatybes"
 
 msgid "Index of the text box to update"
 msgstr "Atnaujinamo teksto lauko indeksas"
+
+msgid "No text box selected"
+msgstr "Nepasirinktas teksto laukas"
 
 msgid "Texture Edit"
 msgstr "Tekstūros redagavimas"
@@ -11653,11 +11629,11 @@ msgstr "Sukti"
 msgid "Rotate selected images and text boxes interactively (R)"
 msgstr "Interaktyviai suka pasirinktus paveikslus ir teksto laukus (R)"
 
-msgid "Rotated {count} item(s)"
-msgstr "Pasukta elementų: {count}"
-
 msgid "Rotation cancelled"
 msgstr "Sukimas atšauktas"
+
+msgid "Rotated {count} item(s)"
+msgstr "Pasukta elementų: {count}"
 
 msgid "No items selected to rotate"
 msgstr "Nėra elementų, kuriuos būtų galima sukti"
@@ -11665,11 +11641,11 @@ msgstr "Nėra elementų, kuriuos būtų galima sukti"
 msgid "Scale selected images and text boxes interactively (S)"
 msgstr "Interaktyviai keičia pasirinktų paveikslų ir teksto laukų mastelį (S)"
 
-msgid "Scaled {count} item(s)"
-msgstr "Pakeistas mastelis elementų: {count}"
-
 msgid "Scale cancelled"
 msgstr "Mastelio keitimas atšauktas"
+
+msgid "Scaled {count} item(s)"
+msgstr "Pakeistas mastelis elementų: {count}"
 
 msgid "No items selected to scale"
 msgstr "Nėra elementų, kurių mastelį būtų galima keisti"
@@ -12991,11 +12967,23 @@ msgstr "Eksportuoja viršūnių spalvą šiuo pavadinimu"
 msgid "Do not export vertex color"
 msgstr "Neeksportuoti viršūnių spalvos"
 
+msgid "Vertex Color Name"
+msgstr "Viršūnių spalvos pavadinimas"
+
+msgid "Name of vertex color to export"
+msgstr ""
+
 msgid "Export All Vertex Colors"
 msgstr "Eksportuoti visas viršūnių spalvas"
 
 msgid "Export Active Vertex Color When No Material"
 msgstr "Eksportuoti aktyvią viršūnių spalvą, kai nėra medžiagos"
+
+msgid "Point Clouds"
+msgstr ""
+
+msgid "Export point clouds"
+msgstr ""
 
 msgid "Export all materials used by included objects"
 msgstr "Eksportuoja visas įtrauktų objektų naudojamas medžiagas"
@@ -13045,11 +13033,38 @@ msgstr "Neeksportuoti paveikslų"
 msgid "Image Quality"
 msgstr "Paveikslo kokybė"
 
-msgid "Create WebP"
-msgstr "Kurti WebP"
+msgid "Create Compressed Images"
+msgstr ""
 
-msgid "WebP Fallback"
-msgstr "WebP atsarginis variantas"
+msgid "Creates compressed textures (WebP or KTX2)for every texture. For already compressed textures, nothing happens"
+msgstr ""
+
+msgid "Compressed Images Type"
+msgstr ""
+
+msgid "WebP"
+msgstr "WebP"
+
+msgid "Use WebP format for compressed textures"
+msgstr ""
+
+msgid "KTX2"
+msgstr ""
+
+msgid "Use KTX2 format with BasisU supercompression for compressed textures"
+msgstr ""
+
+msgid "Zstandard Compression"
+msgstr ""
+
+msgid "Zstandard Compression Level"
+msgstr ""
+
+msgid "Compressed Images Fallback"
+msgstr ""
+
+msgid "For all compressed textures (WebP or KTX2), create a PNG fallback texture"
+msgstr ""
 
 msgid "Unused Images"
 msgstr "Nenaudojami paveikslai"
@@ -13110,6 +13125,12 @@ msgstr "Neapdorotas (pasenęs)"
 
 msgid "Blender lighting strengths with no conversion"
 msgstr "„Blender“ apšvietimo stiprumai be konvertavimo"
+
+msgid "Meshopt Compression"
+msgstr ""
+
+msgid "Meshopt Extension"
+msgstr ""
 
 msgid "Draco Mesh Compression"
 msgstr "Draco tinklo glaudinimas"
@@ -13741,6 +13762,9 @@ msgstr "Išjungti dabartinį sluoksnį"
 msgid "Image Atlas:"
 msgstr "Paveikslų atlasas:"
 
+msgid "Bake failed: {error}"
+msgstr "Kepimas nepavyko: {error}"
+
 msgid "Should be in edit mode!"
 msgstr "Turi būti redagavimo veiksenoje!"
 
@@ -13758,6 +13782,9 @@ msgstr "Tinklo keitikliai kol kas neveikia su narvo objektu!"
 
 msgid "Invalid cage object, the cage mesh must have the same number of faces as the active object!"
 msgstr "Netinkamas narvo objektas: narvo tinklas turi turėti tiek pat veidų, kiek aktyvus objektas!"
+
+msgid "Connect a shader to the Surface input on the active Material Output node and try again."
+msgstr ""
 
 msgid "Failed to load CAVITY node library!"
 msgstr "Nepavyko įkelti CAVITY mazgų bibliotekos!"
@@ -14254,9 +14281,6 @@ msgstr "Netinkamas eksporto kepimo tikslo apribojimas"
 msgid "No valid objects to bake!"
 msgstr "Nėra tinkamų objektų kepti!"
 
-msgid "Bake failed: {error}"
-msgstr "Kepimas nepavyko: {error}"
-
 msgid "This node has no channel!"
 msgstr "Šis mazgas neturi kanalo!"
 
@@ -14710,6 +14734,12 @@ msgstr "Nieko nedaryti"
 msgid "Sort By Channel Order"
 msgstr "Rikiuoti pagal kanalų tvarką"
 
+msgid "Green"
+msgstr "Žalia/-s"
+
+msgid "Blue"
+msgstr "Mėlyna/-s"
+
 msgid "Convert Image to Image Atlas"
 msgstr "Konvertuoti paveikslą į paveikslų atlasą"
 
@@ -14833,9 +14863,6 @@ msgstr "Radiance HDR"
 
 msgid "TIFF"
 msgstr "„TIFF“"
-
-msgid "WebP"
-msgstr "WebP"
 
 msgid "Copy Image Path To Clipboard"
 msgstr "Kopijuoti paveikslo kelią į iškarpinę"
@@ -15556,9 +15583,6 @@ msgstr "Pakeitimo reikšmė"
 
 msgid "Override value for this channel"
 msgstr "Šio kanalo pakeitimo reikšmė"
-
-msgid "Vertex Color Name"
-msgstr "Viršūnių spalvos pavadinimas"
 
 msgid "Channel override vertex color name"
 msgstr "Kanalo pakeitimo viršūnių spalvos pavadinimas"
@@ -18127,14 +18151,8 @@ msgstr "Raudona/-s"
 msgid "Use red channel only"
 msgstr "Naudoti tik raudoną kanalą"
 
-msgid "Green"
-msgstr "Žalia/-s"
-
 msgid "Use green channel only"
 msgstr "Naudoti tik žalią kanalą"
-
-msgid "Blue"
-msgstr "Mėlyna/-s"
 
 msgid "Use blue channel only"
 msgstr "Naudoti tik mėlyną kanalą"
@@ -21459,6 +21477,9 @@ msgstr "Nepavyko pasiekti serverio. Patikrinkite ryšį ir bandykite dar kartą.
 msgid "Connection to the server was lost. The agent may still be working — press Abort to cancel."
 msgstr "Ryšys su serveriu nutrūko. Agentas vis dar gali dirbti — paspauskite Nutraukti, kad atšauktumėte."
 
+msgid "This chat could not be continued, so I started a new one. The old chat is in History."
+msgstr ""
+
 msgid "Couldn't send the retry. Check your connection and wait for any current turn to finish, then click Retry failed tasks again."
 msgstr "Nepavyko išsiųsti bandymo iš naujo. Patikrinkite ryšį ir palaukite, kol baigsis dabartinis ėjimas, tada dar kartą spustelėkite Bandyti nepavykusias užduotis."
 
@@ -21680,9 +21701,6 @@ msgstr "Užduotis *vis dar vyksta* — tęsiant bus parodyta tai, ką praleidote
 
 msgid "Resume task"
 msgstr "Tęsti užduotį"
-
-msgid "This chat could not be continued, so I started a new one. The old chat is in History."
-msgstr ""
 
 msgid "AllToolsets"
 msgstr ""
@@ -28151,6 +28169,21 @@ msgstr "Pasirenka ir perkelia paveikslą nuotaikų lentoje"
 
 msgid "Extend selection instead of deselecting everything first"
 msgstr "Išplečia pasirinkimą, užuot pirmiausia nuėmus viską"
+
+msgid "Invalid text box index"
+msgstr "Netinkamas teksto lauko indeksas"
+
+msgid "Edit Text Box"
+msgstr "Redaguoti teksto lauką"
+
+msgid "Edit the text directly — type to replace, Enter to confirm, Esc to cancel"
+msgstr "Redaguoja tekstą tiesiogiai — rašykite, kad pakeistumėte, Enter patvirtina, Esc atšaukia"
+
+msgid "Index of the text box to edit"
+msgstr "Redaguojamo teksto lauko indeksas"
+
+msgid "New text content (set to edit non-interactively)"
+msgstr "Naujas teksto turinys (nustatykite neredaguojant interaktyviai)"
 
 msgid "Nothing selected to frame"
 msgstr "Nėra ką įrėminti"

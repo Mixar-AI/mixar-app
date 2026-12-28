@@ -11533,35 +11533,8 @@ msgstr "Мудбордко текст кутучасын кошот ({shortcut})
 msgid "Content of the text box"
 msgstr "Текст кутучасынын мазмуну"
 
-msgid "Added text box (double-click to edit)"
-msgstr "Текст кутучасы кошулду (оңдоо үчүн эки жолу чыкылдатыңыз)"
-
 msgid "Added text box to moodboard"
 msgstr "Мудбордко текст кутучасы кошулду"
-
-msgid "Edit Text Box"
-msgstr "Текст кутучасын оңдоо"
-
-msgid "Edit the text directly — type to replace, Enter to confirm, Esc to cancel"
-msgstr "Текстти түз оңдоңуз — алмаштыруу үчүн териңиз, ырастоо үчүн Enter, жокко чыгаруу үчүн Esc"
-
-msgid "Index of the text box to edit"
-msgstr "Оңдоло турган текст кутучасынын индекси"
-
-msgid "New text content (set to edit non-interactively)"
-msgstr "Жаңы текст мазмуну (интерактивдүү эмес оңдоо үчүн коюлат)"
-
-msgid "No text box selected"
-msgstr "Текст кутучасы тандалган жок"
-
-msgid "Text updated"
-msgstr "Текст жаңыртылды"
-
-msgid "Invalid text box index"
-msgstr "Текст кутучасынын индекси жараксыз"
-
-msgid "Text box updated"
-msgstr "Текст кутучасы жаңыртылды"
 
 msgid "Delete Selected"
 msgstr "Тандалганды өчүрүү"
@@ -11598,6 +11571,9 @@ msgstr "Тандалган текст кутучасынын форматтоо 
 
 msgid "Index of the text box to update"
 msgstr "Жаңыртыла турган текст кутучасынын индекси"
+
+msgid "No text box selected"
+msgstr "Текст кутучасы тандалган жок"
 
 msgid "Texture Edit"
 msgstr "Текстураны оңдоо"
@@ -11653,11 +11629,11 @@ msgstr "Айлантуу"
 msgid "Rotate selected images and text boxes interactively (R)"
 msgstr "Тандалган сүрөттөрдү жана текст кутучаларын интерактивдүү айлантат (R)"
 
-msgid "Rotated {count} item(s)"
-msgstr "{count} элемент айлантылды"
-
 msgid "Rotation cancelled"
 msgstr "Айлантуу жокко чыгарылды"
+
+msgid "Rotated {count} item(s)"
+msgstr "{count} элемент айлантылды"
 
 msgid "No items selected to rotate"
 msgstr "Айлантуу үчүн элемент тандалган жок"
@@ -11665,11 +11641,11 @@ msgstr "Айлантуу үчүн элемент тандалган жок"
 msgid "Scale selected images and text boxes interactively (S)"
 msgstr "Тандалган сүрөттөрдү жана текст кутучаларын интерактивдүү масштабдайт (S)"
 
-msgid "Scaled {count} item(s)"
-msgstr "{count} элемент масштабдалды"
-
 msgid "Scale cancelled"
 msgstr "Масштаб жокко чыгарылды"
+
+msgid "Scaled {count} item(s)"
+msgstr "{count} элемент масштабдалды"
 
 msgid "No items selected to scale"
 msgstr "Масштабдоо үчүн элемент тандалган жок"
@@ -12991,11 +12967,23 @@ msgstr "Ушул аттагы чоку түсүн экспорттойт"
 msgid "Do not export vertex color"
 msgstr "Чоку түсүн экспорттобоо"
 
+msgid "Vertex Color Name"
+msgstr "Чоку түсүнүн аты"
+
+msgid "Name of vertex color to export"
+msgstr ""
+
 msgid "Export All Vertex Colors"
 msgstr "Бардык чоку түстөрүн экспорттоо"
 
 msgid "Export Active Vertex Color When No Material"
 msgstr "Материал жокто активдүү чоку түсүн экспорттоо"
+
+msgid "Point Clouds"
+msgstr ""
+
+msgid "Export point clouds"
+msgstr ""
 
 msgid "Export all materials used by included objects"
 msgstr "Киргизилген объекттер колдонгон бардык материалдарды экспорттойт"
@@ -13045,11 +13033,38 @@ msgstr "Сүрөттөрдү экспорттобоо"
 msgid "Image Quality"
 msgstr "Сүрөт сапаты"
 
-msgid "Create WebP"
-msgstr "WebP түзүү"
+msgid "Create Compressed Images"
+msgstr ""
 
-msgid "WebP Fallback"
-msgstr "WebP камдык варианты"
+msgid "Creates compressed textures (WebP or KTX2)for every texture. For already compressed textures, nothing happens"
+msgstr ""
+
+msgid "Compressed Images Type"
+msgstr ""
+
+msgid "WebP"
+msgstr ""
+
+msgid "Use WebP format for compressed textures"
+msgstr ""
+
+msgid "KTX2"
+msgstr ""
+
+msgid "Use KTX2 format with BasisU supercompression for compressed textures"
+msgstr ""
+
+msgid "Zstandard Compression"
+msgstr ""
+
+msgid "Zstandard Compression Level"
+msgstr ""
+
+msgid "Compressed Images Fallback"
+msgstr ""
+
+msgid "For all compressed textures (WebP or KTX2), create a PNG fallback texture"
+msgstr ""
 
 msgid "Unused Images"
 msgstr "Колдонулбаган сүрөттөр"
@@ -13110,6 +13125,12 @@ msgstr "Чийки (эскирген)"
 
 msgid "Blender lighting strengths with no conversion"
 msgstr "Которуусуз Blender жарык күчтөрү"
+
+msgid "Meshopt Compression"
+msgstr ""
+
+msgid "Meshopt Extension"
+msgstr ""
 
 msgid "Draco Mesh Compression"
 msgstr "Draco политор кысуусу"
@@ -13741,6 +13762,9 @@ msgstr "Учурдагы катты өчүрүү"
 msgid "Image Atlas:"
 msgstr "Сүрөт атласы:"
 
+msgid "Bake failed: {error}"
+msgstr "Бышыруу ишке ашкан жок: {error}"
+
 msgid "Should be in edit mode!"
 msgstr "Оңдоо режиминде болушу керек!"
 
@@ -13758,6 +13782,9 @@ msgstr "Политор модификаторлору азырынча капа�
 
 msgid "Invalid cage object, the cage mesh must have the same number of faces as the active object!"
 msgstr "Капас объектиси жараксыз, капас политорунда активдүү объект менен бирдей сандагы каптал болушу керек!"
+
+msgid "Connect a shader to the Surface input on the active Material Output node and try again."
+msgstr ""
 
 msgid "Failed to load CAVITY node library!"
 msgstr "CAVITY түйүн китепканасын жүктөө ишке ашкан жок!"
@@ -14254,9 +14281,6 @@ msgstr "Экспорт бышыруу максатынын чектөөсү жа
 msgid "No valid objects to bake!"
 msgstr "Бышыра турган жарактуу объект жок!"
 
-msgid "Bake failed: {error}"
-msgstr "Бышыруу ишке ашкан жок: {error}"
-
 msgid "This node has no channel!"
 msgstr "Бул түйүндө канал жок!"
 
@@ -14710,6 +14734,12 @@ msgstr "Эч нерсе кылбоо"
 msgid "Sort By Channel Order"
 msgstr "Канал тартиби боюнча иреттөө"
 
+msgid "Green"
+msgstr "Жашыл"
+
+msgid "Blue"
+msgstr "Көк"
+
 msgid "Convert Image to Image Atlas"
 msgstr "Сүрөттү сүрөт атласына которуу"
 
@@ -14832,9 +14862,6 @@ msgid "Radiance HDR"
 msgstr ""
 
 msgid "TIFF"
-msgstr ""
-
-msgid "WebP"
 msgstr ""
 
 msgid "Copy Image Path To Clipboard"
@@ -15556,9 +15583,6 @@ msgstr "Маанини алмаштыруу"
 
 msgid "Override value for this channel"
 msgstr "Бул канал үчүн алмаштыруу мааниси"
-
-msgid "Vertex Color Name"
-msgstr "Чоку түсүнүн аты"
 
 msgid "Channel override vertex color name"
 msgstr "Канал алмаштыруусунун чоку түсүнүн аты"
@@ -18127,14 +18151,8 @@ msgstr "Кызыл"
 msgid "Use red channel only"
 msgstr "Кызыл канал гана"
 
-msgid "Green"
-msgstr "Жашыл"
-
 msgid "Use green channel only"
 msgstr "Жашыл канал гана"
-
-msgid "Blue"
-msgstr "Көк"
 
 msgid "Use blue channel only"
 msgstr "Көк канал гана"
@@ -21459,6 +21477,9 @@ msgstr "Серверге жеткен жок. Туташууңузду текш�
 msgid "Connection to the server was lost. The agent may still be working — press Abort to cancel."
 msgstr "Сервер менен туташуу үзүлдү. Агент али иштеп жатышы мүмкүн — жокко чыгаруу үчүн Токтотуу баскычын басыңыз."
 
+msgid "This chat could not be continued, so I started a new one. The old chat is in History."
+msgstr ""
+
 msgid "Couldn't send the retry. Check your connection and wait for any current turn to finish, then click Retry failed tasks again."
 msgstr "Кайра аракет жөнөтүлгөн жок. Туташууңузду текшерип, учурдагы кайрылуу бүткөнүн күтүңүз, анан ишке ашпаган иштерди кайра аракет кылыңыз."
 
@@ -21680,9 +21701,6 @@ msgstr "Иш *али жүрүп жатат* — улантуу өткөрүп ж
 
 msgid "Resume task"
 msgstr "Ишти улантуу"
-
-msgid "This chat could not be continued, so I started a new one. The old chat is in History."
-msgstr ""
 
 msgid "AllToolsets"
 msgstr ""
@@ -28151,6 +28169,21 @@ msgstr "Мудборддогу сүрөттү тандап, ташыйт."
 
 msgid "Extend selection instead of deselecting everything first"
 msgstr "Адегенде баарын тандоодон чыгарбай, тандоону кеңейтет."
+
+msgid "Invalid text box index"
+msgstr "Текст кутучасынын индекси жараксыз"
+
+msgid "Edit Text Box"
+msgstr "Текст кутучасын оңдоо"
+
+msgid "Edit the text directly — type to replace, Enter to confirm, Esc to cancel"
+msgstr "Текстти түз оңдоңуз — алмаштыруу үчүн териңиз, ырастоо үчүн Enter, жокко чыгаруу үчүн Esc"
+
+msgid "Index of the text box to edit"
+msgstr "Оңдоло турган текст кутучасынын индекси"
+
+msgid "New text content (set to edit non-interactively)"
+msgstr "Жаңы текст мазмуну (интерактивдүү эмес оңдоо үчүн коюлат)"
 
 msgid "Nothing selected to frame"
 msgstr "Кадрга ала турган эч нерсе тандалган жок."

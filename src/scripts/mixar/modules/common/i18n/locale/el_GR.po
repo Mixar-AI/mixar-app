@@ -11533,35 +11533,8 @@ msgstr "Προσθέτει ένα πλαίσιο κειμένου στο Moodboa
 msgid "Content of the text box"
 msgstr "Περιεχόμενο του πλαισίου κειμένου"
 
-msgid "Added text box (double-click to edit)"
-msgstr "Προστέθηκε πλαίσιο κειμένου (διπλό κλικ για επεξεργασία)"
-
 msgid "Added text box to moodboard"
 msgstr "Προστέθηκε πλαίσιο κειμένου στο Moodboard"
-
-msgid "Edit Text Box"
-msgstr "Επεξεργασία πλαισίου κειμένου"
-
-msgid "Edit the text directly — type to replace, Enter to confirm, Esc to cancel"
-msgstr "Επεξεργαστείτε το κείμενο απευθείας — πληκτρολογήστε για αντικατάσταση, Enter για επιβεβαίωση, Esc για ακύρωση"
-
-msgid "Index of the text box to edit"
-msgstr "Δείκτης του πλαισίου κειμένου προς επεξεργασία"
-
-msgid "New text content (set to edit non-interactively)"
-msgstr "Νέο περιεχόμενο κειμένου (ορίζεται για μη διαδραστική επεξεργασία)"
-
-msgid "No text box selected"
-msgstr "Δεν έχει επιλεγεί πλαίσιο κειμένου"
-
-msgid "Text updated"
-msgstr "Το κείμενο ενημερώθηκε"
-
-msgid "Invalid text box index"
-msgstr "Μη έγκυρος δείκτης πλαισίου κειμένου"
-
-msgid "Text box updated"
-msgstr "Το πλαίσιο κειμένου ενημερώθηκε"
 
 msgid "Delete Selected"
 msgstr "Διαγραφή επιλεγμένων"
@@ -11598,6 +11571,9 @@ msgstr "Ενημερώνει τις ιδιότητες μορφοποίησης 
 
 msgid "Index of the text box to update"
 msgstr "Δείκτης του πλαισίου κειμένου προς ενημέρωση"
+
+msgid "No text box selected"
+msgstr "Δεν έχει επιλεγεί πλαίσιο κειμένου"
 
 msgid "Texture Edit"
 msgstr "Επεξεργασία υφής"
@@ -11653,11 +11629,11 @@ msgstr "Rotate"
 msgid "Rotate selected images and text boxes interactively (R)"
 msgstr "Περιστρέφει διαδραστικά τις επιλεγμένες εικόνες και τα πλαίσια κειμένου (R)"
 
-msgid "Rotated {count} item(s)"
-msgstr "Περιστράφηκαν στοιχεία: {count}"
-
 msgid "Rotation cancelled"
 msgstr "Η περιστροφή ακυρώθηκε"
+
+msgid "Rotated {count} item(s)"
+msgstr "Περιστράφηκαν στοιχεία: {count}"
 
 msgid "No items selected to rotate"
 msgstr "Δεν έχουν επιλεγεί στοιχεία για περιστροφή"
@@ -11665,11 +11641,11 @@ msgstr "Δεν έχουν επιλεγεί στοιχεία για περιστ�
 msgid "Scale selected images and text boxes interactively (S)"
 msgstr "Μεγεθύνει διαδραστικά τις επιλεγμένες εικόνες και τα πλαίσια κειμένου (S)"
 
-msgid "Scaled {count} item(s)"
-msgstr "Μεγεθύνθηκαν στοιχεία: {count}"
-
 msgid "Scale cancelled"
 msgstr "Η μεγέθυνση ακυρώθηκε"
+
+msgid "Scaled {count} item(s)"
+msgstr "Μεγεθύνθηκαν στοιχεία: {count}"
 
 msgid "No items selected to scale"
 msgstr "Δεν έχουν επιλεγεί στοιχεία για μεγέθυνση"
@@ -12991,11 +12967,23 @@ msgstr "Εξαγωγή χρώματος κορυφής με αυτό το όνο
 msgid "Do not export vertex color"
 msgstr "Να μην εξαχθεί χρώμα κορυφής"
 
+msgid "Vertex Color Name"
+msgstr "Όνομα χρώματος κορυφής"
+
+msgid "Name of vertex color to export"
+msgstr ""
+
 msgid "Export All Vertex Colors"
 msgstr "Εξαγωγή όλων των χρωμάτων κορυφών"
 
 msgid "Export Active Vertex Color When No Material"
 msgstr "Εξαγωγή ενεργού χρώματος κορυφής όταν δεν υπάρχει υλικό"
+
+msgid "Point Clouds"
+msgstr ""
+
+msgid "Export point clouds"
+msgstr ""
 
 msgid "Export all materials used by included objects"
 msgstr "Εξαγωγή όλων των υλικών που χρησιμοποιούν τα συμπεριλαμβανόμενα αντικείμενα"
@@ -13045,11 +13033,38 @@ msgstr "Να μην εξαχθούν εικόνες"
 msgid "Image Quality"
 msgstr "Ποιότητα εικόνας"
 
-msgid "Create WebP"
-msgstr "Δημιουργία WebP"
+msgid "Create Compressed Images"
+msgstr ""
 
-msgid "WebP Fallback"
-msgstr "Εναλλακτική WebP"
+msgid "Creates compressed textures (WebP or KTX2)for every texture. For already compressed textures, nothing happens"
+msgstr ""
+
+msgid "Compressed Images Type"
+msgstr ""
+
+msgid "WebP"
+msgstr "WebP"
+
+msgid "Use WebP format for compressed textures"
+msgstr ""
+
+msgid "KTX2"
+msgstr ""
+
+msgid "Use KTX2 format with BasisU supercompression for compressed textures"
+msgstr ""
+
+msgid "Zstandard Compression"
+msgstr ""
+
+msgid "Zstandard Compression Level"
+msgstr ""
+
+msgid "Compressed Images Fallback"
+msgstr ""
+
+msgid "For all compressed textures (WebP or KTX2), create a PNG fallback texture"
+msgstr ""
 
 msgid "Unused Images"
 msgstr "Αχρησιμοποίητες εικόνες"
@@ -13110,6 +13125,12 @@ msgstr "Ακατέργαστο (παρωχημένο)"
 
 msgid "Blender lighting strengths with no conversion"
 msgstr "Ισχύς φωτισμού Blender χωρίς μετατροπή"
+
+msgid "Meshopt Compression"
+msgstr ""
+
+msgid "Meshopt Extension"
+msgstr ""
 
 msgid "Draco Mesh Compression"
 msgstr "Συμπίεση πολυγώνων Draco"
@@ -13741,6 +13762,9 @@ msgstr "Απενεργοποίηση τρέχοντος στρώματος"
 msgid "Image Atlas:"
 msgstr "Άτλαντας εικόνας:"
 
+msgid "Bake failed: {error}"
+msgstr "Το φτιάξιμο απέτυχε: {error}"
+
 msgid "Should be in edit mode!"
 msgstr "Πρέπει να είστε σε κατάσταση επεξεργασίας!"
 
@@ -13758,6 +13782,9 @@ msgstr "Οι τροποποιητές πολυγώνων δεν λειτουργ
 
 msgid "Invalid cage object, the cage mesh must have the same number of faces as the active object!"
 msgstr "Μη έγκυρο αντικείμενο κλουβιού, τα πολύγωνα του κλουβιού πρέπει να έχουν τον ίδιο αριθμό όψεων με το ενεργό αντικείμενο!"
+
+msgid "Connect a shader to the Surface input on the active Material Output node and try again."
+msgstr ""
 
 msgid "Failed to load CAVITY node library!"
 msgstr "Αποτυχία φόρτωσης βιβλιοθήκης κόμβων CAVITY!"
@@ -14254,9 +14281,6 @@ msgstr "Μη έγκυρος περιορισμός στόχου φτιαξίμα
 msgid "No valid objects to bake!"
 msgstr "Δεν υπάρχουν έγκυρα αντικείμενα για φτιάξιμο!"
 
-msgid "Bake failed: {error}"
-msgstr "Το φτιάξιμο απέτυχε: {error}"
-
 msgid "This node has no channel!"
 msgstr "Αυτός ο κόμβος δεν έχει κανάλι!"
 
@@ -14710,6 +14734,12 @@ msgstr "Καμία ενέργεια"
 msgid "Sort By Channel Order"
 msgstr "Ταξινόμηση κατά σειρά καναλιού"
 
+msgid "Green"
+msgstr "Πράσινο"
+
+msgid "Blue"
+msgstr "Μπλε"
+
 msgid "Convert Image to Image Atlas"
 msgstr "Μετατροπή εικόνας σε άτλαντα εικόνας"
 
@@ -14833,9 +14863,6 @@ msgstr "Radiance HDR"
 
 msgid "TIFF"
 msgstr "TIFF"
-
-msgid "WebP"
-msgstr "WebP"
 
 msgid "Copy Image Path To Clipboard"
 msgstr "Αντιγραφή διαδρομής εικόνας στο πρόχειρο"
@@ -15556,9 +15583,6 @@ msgstr "Τιμή παράκαμψης"
 
 msgid "Override value for this channel"
 msgstr "Τιμή παράκαμψης για αυτό το κανάλι"
-
-msgid "Vertex Color Name"
-msgstr "Όνομα χρώματος κορυφής"
 
 msgid "Channel override vertex color name"
 msgstr "Όνομα χρώματος κορυφής παράκαμψης καναλιού"
@@ -18127,14 +18151,8 @@ msgstr "Κόκκινο"
 msgid "Use red channel only"
 msgstr "Χρήση μόνο του κόκκινου καναλιού."
 
-msgid "Green"
-msgstr "Πράσινο"
-
 msgid "Use green channel only"
 msgstr "Χρήση μόνο του πράσινου καναλιού."
-
-msgid "Blue"
-msgstr "Μπλε"
 
 msgid "Use blue channel only"
 msgstr "Χρήση μόνο του μπλε καναλιού."
@@ -21459,6 +21477,9 @@ msgstr "Δεν ήταν δυνατή η επικοινωνία με τον δι�
 msgid "Connection to the server was lost. The agent may still be working — press Abort to cancel."
 msgstr "Η σύνδεση με τον διακομιστή χάθηκε. Ο πράκτορας μπορεί ακόμη να εργάζεται — πατήστε Ματαίωση για ακύρωση."
 
+msgid "This chat could not be continued, so I started a new one. The old chat is in History."
+msgstr ""
+
 msgid "Couldn't send the retry. Check your connection and wait for any current turn to finish, then click Retry failed tasks again."
 msgstr "Δεν ήταν δυνατή η αποστολή της επανάληψης. Ελέγξτε τη σύνδεσή σας και περιμένετε να τελειώσει η τρέχουσα σειρά, έπειτα κάντε κλικ ξανά στην Επανάληψη αποτυχημένων εργασιών."
 
@@ -21680,9 +21701,6 @@ msgstr "Η εργασία *εκτελείται ακόμη* — η συνέχε�
 
 msgid "Resume task"
 msgstr "Συνέχεια εργασίας"
-
-msgid "This chat could not be continued, so I started a new one. The old chat is in History."
-msgstr ""
 
 msgid "AllToolsets"
 msgstr ""
@@ -28151,6 +28169,21 @@ msgstr "Επιλέγει και μετακινεί εικόνα στο Moodboard
 
 msgid "Extend selection instead of deselecting everything first"
 msgstr "Επέκταση της επιλογής αντί για αποεπιλογή των πάντων πρώτα"
+
+msgid "Invalid text box index"
+msgstr "Μη έγκυρος δείκτης πλαισίου κειμένου"
+
+msgid "Edit Text Box"
+msgstr "Επεξεργασία πλαισίου κειμένου"
+
+msgid "Edit the text directly — type to replace, Enter to confirm, Esc to cancel"
+msgstr "Επεξεργαστείτε το κείμενο απευθείας — πληκτρολογήστε για αντικατάσταση, Enter για επιβεβαίωση, Esc για ακύρωση"
+
+msgid "Index of the text box to edit"
+msgstr "Δείκτης του πλαισίου κειμένου προς επεξεργασία"
+
+msgid "New text content (set to edit non-interactively)"
+msgstr "Νέο περιεχόμενο κειμένου (ορίζεται για μη διαδραστική επεξεργασία)"
 
 msgid "Nothing selected to frame"
 msgstr "Δεν έχει επιλεγεί τίποτα για καδράρισμα"

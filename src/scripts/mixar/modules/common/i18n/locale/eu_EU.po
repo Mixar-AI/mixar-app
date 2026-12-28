@@ -11533,35 +11533,8 @@ msgstr "Gehitu testu-koadro bat moodboard-era ({shortcut})"
 msgid "Content of the text box"
 msgstr "Testu-koadroaren edukia"
 
-msgid "Added text box (double-click to edit)"
-msgstr "Testu-koadroa gehituta (egin klik bikoitza editatzeko)"
-
 msgid "Added text box to moodboard"
 msgstr "Testu-koadroa gehitu da moodboard-era"
-
-msgid "Edit Text Box"
-msgstr "Editatu testu-koadroa"
-
-msgid "Edit the text directly — type to replace, Enter to confirm, Esc to cancel"
-msgstr "Editatu testua zuzenean — idatzi ordezkatzeko, Enter berresteko, Esc uzteko"
-
-msgid "Index of the text box to edit"
-msgstr "Editatu beharreko testu-koadroaren indizea"
-
-msgid "New text content (set to edit non-interactively)"
-msgstr "Testu-eduki berria (ezarri interaktiboki ez editatzeko)"
-
-msgid "No text box selected"
-msgstr "Ez da testu-koadrorik hautatu"
-
-msgid "Text updated"
-msgstr "Testua eguneratuta"
-
-msgid "Invalid text box index"
-msgstr "Testu-koadroaren indize baliogabea"
-
-msgid "Text box updated"
-msgstr "Testu-koadroa eguneratuta"
 
 msgid "Delete Selected"
 msgstr "Ezabatu hautatutakoa"
@@ -11598,6 +11571,9 @@ msgstr "Eguneratu hautatutako testu-koadroaren formatu-propietateak"
 
 msgid "Index of the text box to update"
 msgstr "Eguneratu beharreko testu-koadroaren indizea"
+
+msgid "No text box selected"
+msgstr "Ez da testu-koadrorik hautatu"
 
 msgid "Texture Edit"
 msgstr "Testura-edizioa"
@@ -11653,11 +11629,11 @@ msgstr "Biratu"
 msgid "Rotate selected images and text boxes interactively (R)"
 msgstr "Biratu hautatutako irudiak eta testu-koadroak interaktiboki (R)"
 
-msgid "Rotated {count} item(s)"
-msgstr "{count} elementu biratu dira"
-
 msgid "Rotation cancelled"
 msgstr "Errotazioa bertan behera utzi da"
+
+msgid "Rotated {count} item(s)"
+msgstr "{count} elementu biratu dira"
 
 msgid "No items selected to rotate"
 msgstr "Ez dago biratzeko elementurik hautatuta"
@@ -11665,11 +11641,11 @@ msgstr "Ez dago biratzeko elementurik hautatuta"
 msgid "Scale selected images and text boxes interactively (S)"
 msgstr "Eskalatu hautatutako irudiak eta testu-koadroak interaktiboki (S)"
 
-msgid "Scaled {count} item(s)"
-msgstr "{count} elementu eskalatu dira"
-
 msgid "Scale cancelled"
 msgstr "Eskalatzea bertan behera utzi da"
+
+msgid "Scaled {count} item(s)"
+msgstr "{count} elementu eskalatu dira"
 
 msgid "No items selected to scale"
 msgstr "Ez dago eskalatzeko elementurik hautatuta"
@@ -12991,11 +12967,23 @@ msgstr "Esportatu izen hau duen erpin-kolorea"
 msgid "Do not export vertex color"
 msgstr "Ez esportatu erpin-kolorerik"
 
+msgid "Vertex Color Name"
+msgstr "Erpin-kolorearen izena"
+
+msgid "Name of vertex color to export"
+msgstr ""
+
 msgid "Export All Vertex Colors"
 msgstr "Esportatu erpin-kolore guztiak"
 
 msgid "Export Active Vertex Color When No Material"
 msgstr "Esportatu erpin-kolore aktiboa materialik ez dagoenean"
+
+msgid "Point Clouds"
+msgstr ""
+
+msgid "Export point clouds"
+msgstr ""
 
 msgid "Export all materials used by included objects"
 msgstr "Esportatu barne hartutako objektuek erabiltzen dituzten material guztiak"
@@ -13045,11 +13033,38 @@ msgstr "Ez esportatu irudirik"
 msgid "Image Quality"
 msgstr "Irudi-kalitatea"
 
-msgid "Create WebP"
-msgstr "Sortu WebP"
+msgid "Create Compressed Images"
+msgstr ""
 
-msgid "WebP Fallback"
-msgstr "WebP ordezkoa"
+msgid "Creates compressed textures (WebP or KTX2)for every texture. For already compressed textures, nothing happens"
+msgstr ""
+
+msgid "Compressed Images Type"
+msgstr ""
+
+msgid "WebP"
+msgstr "WebP"
+
+msgid "Use WebP format for compressed textures"
+msgstr ""
+
+msgid "KTX2"
+msgstr ""
+
+msgid "Use KTX2 format with BasisU supercompression for compressed textures"
+msgstr ""
+
+msgid "Zstandard Compression"
+msgstr ""
+
+msgid "Zstandard Compression Level"
+msgstr ""
+
+msgid "Compressed Images Fallback"
+msgstr ""
+
+msgid "For all compressed textures (WebP or KTX2), create a PNG fallback texture"
+msgstr ""
 
 msgid "Unused Images"
 msgstr "Erabili gabeko irudiak"
@@ -13110,6 +13125,12 @@ msgstr "Gordina (zaharkitua)"
 
 msgid "Blender lighting strengths with no conversion"
 msgstr "Blenderren argiztapen-indarrak bihurketarik gabe"
+
+msgid "Meshopt Compression"
+msgstr ""
+
+msgid "Meshopt Extension"
+msgstr ""
 
 msgid "Draco Mesh Compression"
 msgstr "Draco amaraun-konpresioa"
@@ -13741,6 +13762,9 @@ msgstr "Desgaitu uneko geruza"
 msgid "Image Atlas:"
 msgstr "Irudi-atlasa:"
 
+msgid "Bake failed: {error}"
+msgstr "Erretzeak huts egin du: {error}"
+
 msgid "Should be in edit mode!"
 msgstr "Editatu moduan egon behar du!"
 
@@ -13758,6 +13782,9 @@ msgstr "Amaraun-aldatzaileek ez dute oraingoz funtzionatzen kaiola-objektuarekin
 
 msgid "Invalid cage object, the cage mesh must have the same number of faces as the active object!"
 msgstr "Kaiola-objektu baliogabea; kaiola-amaraunak objektu aktiboaren aurpegi kopuru bera izan behar du!"
+
+msgid "Connect a shader to the Surface input on the active Material Output node and try again."
+msgstr ""
 
 msgid "Failed to load CAVITY node library!"
 msgstr "Ezin izan da CAVITY nodo-liburutegia kargatu!"
@@ -14254,9 +14281,6 @@ msgstr "Esportazio-erretzearen helburu-murrizketa baliogabea"
 msgid "No valid objects to bake!"
 msgstr "Ez dago erretzeko objektu baliozkorik!"
 
-msgid "Bake failed: {error}"
-msgstr "Erretzeak huts egin du: {error}"
-
 msgid "This node has no channel!"
 msgstr "Nodo honek ez du kanalik!"
 
@@ -14710,6 +14734,12 @@ msgstr "Ez egin ezer"
 msgid "Sort By Channel Order"
 msgstr "Ordenatu kanal-ordenaren arabera"
 
+msgid "Green"
+msgstr "Berdea"
+
+msgid "Blue"
+msgstr "Urdina"
+
 msgid "Convert Image to Image Atlas"
 msgstr "Bihurtu irudia irudi-atlas"
 
@@ -14833,9 +14863,6 @@ msgstr "Radiance HDR"
 
 msgid "TIFF"
 msgstr "TIFF"
-
-msgid "WebP"
-msgstr "WebP"
 
 msgid "Copy Image Path To Clipboard"
 msgstr "Kopiatu irudi-bidea arbelera"
@@ -15556,9 +15583,6 @@ msgstr "Gainidazketa-balioa"
 
 msgid "Override value for this channel"
 msgstr "Kanal honen gainidazketa-balioa"
-
-msgid "Vertex Color Name"
-msgstr "Erpin-kolorearen izena"
 
 msgid "Channel override vertex color name"
 msgstr "Kanal-gainidazketaren erpin-kolorearen izena"
@@ -18127,14 +18151,8 @@ msgstr "Gorria"
 msgid "Use red channel only"
 msgstr "Erabili kanal gorria soilik"
 
-msgid "Green"
-msgstr "Berdea"
-
 msgid "Use green channel only"
 msgstr "Erabili kanal berdea soilik"
-
-msgid "Blue"
-msgstr "Urdina"
 
 msgid "Use blue channel only"
 msgstr "Erabili kanal urdina soilik"
@@ -21459,6 +21477,9 @@ msgstr "Ezin izan da zerbitzarira iritsi. Egiaztatu konexioa eta saiatu berriro,
 msgid "Connection to the server was lost. The agent may still be working — press Abort to cancel."
 msgstr "Zerbitzarirako konexioa galdu da. Agentea lanean ari da agian oraindik — sakatu Abortatu uzteko."
 
+msgid "This chat could not be continued, so I started a new one. The old chat is in History."
+msgstr ""
+
 msgid "Couldn't send the retry. Check your connection and wait for any current turn to finish, then click Retry failed tasks again."
 msgstr "Ezin izan da saiakera berria bidali. Egiaztatu konexioa eta itxaron uneko txanda amaitu arte; gero, egin klik berriro Saiatu berriro huts egindako lanetan."
 
@@ -21680,9 +21701,6 @@ msgstr "Lana *abian dago oraindik* — berrekitean galdu duzuna errepikatuko da 
 
 msgid "Resume task"
 msgstr "Berrekin lana"
-
-msgid "This chat could not be continued, so I started a new one. The old chat is in History."
-msgstr ""
 
 msgid "AllToolsets"
 msgstr ""
@@ -28151,6 +28169,21 @@ msgstr "Hautatu eta mugitu irudi bat moodboard-ean"
 
 msgid "Extend selection instead of deselecting everything first"
 msgstr "Zabaldu hautaketa, lehenik guztia desautatu beharrean"
+
+msgid "Invalid text box index"
+msgstr "Testu-koadroaren indize baliogabea"
+
+msgid "Edit Text Box"
+msgstr "Editatu testu-koadroa"
+
+msgid "Edit the text directly — type to replace, Enter to confirm, Esc to cancel"
+msgstr "Editatu testua zuzenean — idatzi ordezkatzeko, Enter berresteko, Esc uzteko"
+
+msgid "Index of the text box to edit"
+msgstr "Editatu beharreko testu-koadroaren indizea"
+
+msgid "New text content (set to edit non-interactively)"
+msgstr "Testu-eduki berria (ezarri interaktiboki ez editatzeko)"
 
 msgid "Nothing selected to frame"
 msgstr "Ez dago ezer hautatuta enkoadratzeko"

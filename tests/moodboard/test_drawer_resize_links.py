@@ -83,3 +83,20 @@ def test_resize_preserves_right_edge_and_pixel_zoom():
     assert 'saved_cur.xmin = saved_cur.xmax -' in source
     assert 'float(region->winx) / float(previous_width)' in source
     assert 'drawer_region_size_pin' not in source
+
+
+def test_only_active_first_card_can_trade_framing_margins_for_its_controls():
+    # The live BOARD-106 replay checks actual card dimensions after a click.
+    editor = EDITOR / 'space_mixie'
+    zoom = (editor / 'mixie_moodboard_ops_zoom.cc').read_text(encoding='utf-8')
+    layout = (editor / 'mixie_moodboard_node_layout.cc').read_text(encoding='utf-8')
+    sole = zoom.split('static bool is_only_action(', 1)[1].split('\n}', 1)[0]
+    assert 'RNA_property_collection_length(&ptr, actions) != 1' in sole
+    assert '!moodboard_has_non_action_content(scene)' in sole
+    assert 'moodboard_node_owns_controls(' in sole
+    assert 'only_action && WM_window_get_active_scene(win) == scene' in zoom
+    minimum = layout.split('float moodboard_action_min_zoom(', 1)[1].split('\n}', 1)[0]
+    gate = layout.split('bool moodboard_node_controls_rect(', 1)[1]
+    assert 'moodboard_node_owns_controls(' in gate
+    for axis in ('width', 'height'):
+        assert f'controls_min_{axis}()' in minimum and f'controls_min_{axis}()' in gate

@@ -14423,44 +14423,8 @@ msgid "Content of the text box"
 msgstr "Sadržaj bloka teksta"
 
 # derived
-msgid "Added text box (double-click to edit)"
-msgstr "Dodat je blok teksta (dvoklik za uređivanje)"
-
-# derived
 msgid "Added text box to moodboard"
 msgstr "Blok teksta je dodat na mudbord"
-
-# derived
-msgid "Edit Text Box"
-msgstr "Uredi blok teksta"
-
-# derived
-msgid "Edit the text directly — type to replace, Enter to confirm, Esc to cancel"
-msgstr "Uredite tekst direktno — kucajte da zamenite, Enter za potvrdu, Esc za otkazivanje"
-
-# derived
-msgid "Index of the text box to edit"
-msgstr "Indeks bloka teksta za uređivanje"
-
-# derived
-msgid "New text content (set to edit non-interactively)"
-msgstr "Novi sadržaj teksta (postavljen za neupitno uređivanje)"
-
-# derived
-msgid "No text box selected"
-msgstr "Nije izabran blok teksta"
-
-# derived
-msgid "Text updated"
-msgstr "Tekst je osvežen"
-
-# derived
-msgid "Invalid text box index"
-msgstr "Pogrešan indeks bloka teksta"
-
-# derived
-msgid "Text box updated"
-msgstr "Blok teksta je osvežen"
 
 # derived
 msgid "Delete Selected"
@@ -14509,6 +14473,10 @@ msgstr "Osveži osobine oblikovanja izabranog bloka teksta"
 # derived
 msgid "Index of the text box to update"
 msgstr "Indeks bloka teksta za osvežavanje"
+
+# derived
+msgid "No text box selected"
+msgstr "Nije izabran blok teksta"
 
 # derived
 msgid "Texture Edit"
@@ -14582,12 +14550,12 @@ msgid "Rotate selected images and text boxes interactively (R)"
 msgstr "Interaktivno rotiraj izabrane slike i blokove teksta (R)"
 
 # derived
-msgid "Rotated {count} item(s)"
-msgstr "Rotirano stavki: {count}"
-
-# derived
 msgid "Rotation cancelled"
 msgstr "Rotiranje je otkazano"
+
+# derived
+msgid "Rotated {count} item(s)"
+msgstr "Rotirano stavki: {count}"
 
 # derived
 msgid "No items selected to rotate"
@@ -14598,12 +14566,12 @@ msgid "Scale selected images and text boxes interactively (S)"
 msgstr "Interaktivno uvećaj izabrane slike i blokove teksta (S)"
 
 # derived
-msgid "Scaled {count} item(s)"
-msgstr "Uvećano stavki: {count}"
-
-# derived
 msgid "Scale cancelled"
 msgstr "Uvećanje je otkazano"
+
+# derived
+msgid "Scaled {count} item(s)"
+msgstr "Uvećano stavki: {count}"
 
 # derived
 msgid "No items selected to scale"
@@ -16270,12 +16238,25 @@ msgid "Do not export vertex color"
 msgstr "Ne izvozi boju temena"
 
 # derived
+msgid "Vertex Color Name"
+msgstr "Ime boje temena"
+
+msgid "Name of vertex color to export"
+msgstr ""
+
+# derived
 msgid "Export All Vertex Colors"
 msgstr "Izvezi sve boje temena"
 
 # derived
 msgid "Export Active Vertex Color When No Material"
 msgstr "Izvezi aktivnu boju temena kada nema materijala"
+
+msgid "Point Clouds"
+msgstr ""
+
+msgid "Export point clouds"
+msgstr ""
 
 # derived
 msgid "Export all materials used by included objects"
@@ -16339,13 +16320,38 @@ msgstr "Ne izvozi slike"
 msgid "Image Quality"
 msgstr "Kvalitet slike"
 
-# derived
-msgid "Create WebP"
-msgstr "Napravi WebP"
+msgid "Create Compressed Images"
+msgstr ""
 
-# derived
-msgid "WebP Fallback"
-msgstr "WebP rezerva"
+msgid "Creates compressed textures (WebP or KTX2)for every texture. For already compressed textures, nothing happens"
+msgstr ""
+
+msgid "Compressed Images Type"
+msgstr ""
+
+msgid "WebP"
+msgstr ""
+
+msgid "Use WebP format for compressed textures"
+msgstr ""
+
+msgid "KTX2"
+msgstr ""
+
+msgid "Use KTX2 format with BasisU supercompression for compressed textures"
+msgstr ""
+
+msgid "Zstandard Compression"
+msgstr ""
+
+msgid "Zstandard Compression Level"
+msgstr ""
+
+msgid "Compressed Images Fallback"
+msgstr ""
+
+msgid "For all compressed textures (WebP or KTX2), create a PNG fallback texture"
+msgstr ""
 
 # derived
 msgid "Unused Images"
@@ -16425,6 +16431,12 @@ msgstr "Sirovo (zastarelo)"
 # derived
 msgid "Blender lighting strengths with no conversion"
 msgstr "Jačine osvetljenja Blender-a bez pretvaranja"
+
+msgid "Meshopt Compression"
+msgstr ""
+
+msgid "Meshopt Extension"
+msgstr ""
 
 # derived
 msgid "Draco Mesh Compression"
@@ -17234,6 +17246,10 @@ msgid "Image Atlas:"
 msgstr "Atlas slika:"
 
 # derived
+msgid "Bake failed: {error}"
+msgstr "Pečenje nije uspelo: {error}"
+
+# derived
 msgid "Should be in edit mode!"
 msgstr "Treba da budete u režimu uređivanja!"
 
@@ -17256,6 +17272,9 @@ msgstr "Modifikatori meša za sada ne rade sa objektom kaveza!"
 # derived
 msgid "Invalid cage object, the cage mesh must have the same number of faces as the active object!"
 msgstr "Pogrešan objekat kaveza, meš kaveza mora imati isti broj stranica kao aktivni objekat!"
+
+msgid "Connect a shader to the Surface input on the active Material Output node and try again."
+msgstr ""
 
 # derived
 msgid "Failed to load CAVITY node library!"
@@ -17909,10 +17928,6 @@ msgid "No valid objects to bake!"
 msgstr "Nema ispravnih objekata za pečenje!"
 
 # derived
-msgid "Bake failed: {error}"
-msgstr "Pečenje nije uspelo: {error}"
-
-# derived
 msgid "This node has no channel!"
 msgstr "Ovaj čvor nema kanal!"
 
@@ -18514,6 +18529,12 @@ msgstr "Ne radi ništa"
 msgid "Sort By Channel Order"
 msgstr "Poređaj po redosledu kanala"
 
+msgid "Green"
+msgstr "Zelena"
+
+msgid "Blue"
+msgstr "Plava"
+
 # derived
 msgid "Convert Image to Image Atlas"
 msgstr "Pretvori sliku u atlas slika"
@@ -18657,9 +18678,6 @@ msgid "Radiance HDR"
 msgstr ""
 
 msgid "TIFF"
-msgstr ""
-
-msgid "WebP"
 msgstr ""
 
 # derived
@@ -19592,10 +19610,6 @@ msgstr "Vrednost zamene"
 # derived
 msgid "Override value for this channel"
 msgstr "Vrednost zamene za ovaj kanal"
-
-# derived
-msgid "Vertex Color Name"
-msgstr "Ime boje temena"
 
 # derived
 msgid "Channel override vertex color name"
@@ -22947,15 +22961,9 @@ msgstr "Crvena"
 msgid "Use red channel only"
 msgstr "Koristi samo crveni kanal"
 
-msgid "Green"
-msgstr "Zelena"
-
 # derived
 msgid "Use green channel only"
 msgstr "Koristi samo zeleni kanal"
-
-msgid "Blue"
-msgstr "Plava"
 
 # derived
 msgid "Use blue channel only"
@@ -27088,6 +27096,9 @@ msgstr "Server nije dostupan. Proverite vezu i pokušajte ponovo."
 msgid "Connection to the server was lost. The agent may still be working — press Abort to cancel."
 msgstr "Veza sa serverom je prekinuta. Agent možda još radi — pritisnite Prekini da otkažete."
 
+msgid "This chat could not be continued, so I started a new one. The old chat is in History."
+msgstr ""
+
 # derived
 msgid "Couldn't send the retry. Check your connection and wait for any current turn to finish, then click Retry failed tasks again."
 msgstr "Nije bilo moguće poslati ponovni pokušaj. Proverite vezu i sačekajte da se tekući krug završi, pa ponovo kliknite Pokušaj ponovo neuspele zadatke."
@@ -27362,9 +27373,6 @@ msgstr "Zadatak *još radi* — nastavljanje će ponoviti ono što ste propustil
 # derived
 msgid "Resume task"
 msgstr "Nastavi zadatak"
-
-msgid "This chat could not be continued, so I started a new one. The old chat is in History."
-msgstr ""
 
 msgid "AllToolsets"
 msgstr ""
@@ -35346,6 +35354,26 @@ msgstr "Bira i pomera sliku na mudbordu"
 # derived
 msgid "Extend selection instead of deselecting everything first"
 msgstr "Proširuje izbor umesto da prvo poništi sve"
+
+# derived
+msgid "Invalid text box index"
+msgstr "Pogrešan indeks bloka teksta"
+
+# derived
+msgid "Edit Text Box"
+msgstr "Uredi blok teksta"
+
+# derived
+msgid "Edit the text directly — type to replace, Enter to confirm, Esc to cancel"
+msgstr "Uredite tekst direktno — kucajte da zamenite, Enter za potvrdu, Esc za otkazivanje"
+
+# derived
+msgid "Index of the text box to edit"
+msgstr "Indeks bloka teksta za uređivanje"
+
+# derived
+msgid "New text content (set to edit non-interactively)"
+msgstr "Novi sadržaj teksta (postavljen za neupitno uređivanje)"
 
 # derived
 msgid "Nothing selected to frame"

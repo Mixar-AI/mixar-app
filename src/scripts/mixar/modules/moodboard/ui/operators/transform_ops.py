@@ -62,47 +62,14 @@ def get_all_items_to_transform(scene):
     return image_indices, textbox_indices
 
 
-def calculate_selection_pivot(scene):
-    """
-    Calculate the center point of all items to be transformed.
-
-    Shared utility for rotate and scale operators.
-    """
-    positions = []
-
-    # Get all items to transform (including groups)
-    image_indices, textbox_indices = get_all_items_to_transform(scene)
-
-    for i in image_indices:
-        if i < len(scene.mixie_moodboard_images):
-            img = scene.mixie_moodboard_images[i]
-            positions.append((img.position_x, img.position_y))
-
-    for i in textbox_indices:
-        if i < len(scene.mixie_moodboard_textboxes):
-            tb = scene.mixie_moodboard_textboxes[i]
-            positions.append((tb.position_x, tb.position_y))
-
-    if not positions:
-        return 0.0, 0.0
-
-    avg_x = sum(p[0] for p in positions) / len(positions)
-    avg_y = sum(p[1] for p in positions) / len(positions)
-    return avg_x, avg_y
-
-
 def tag_mixie_redraw(context):
-    """Trigger redraw of MIXIE area. Uses cached area if available."""
-    # Try context.area first (most efficient in modal context)
-    if context.area and context.area.type == 'MIXIE':
-        context.area.tag_redraw()
-        return
-
-    # Fallback to searching areas
-    for area in context.screen.areas:
-        if area.type == 'MIXIE':
-            area.tag_redraw()
-            return
+    """Repaint the canvas during a drag without rendering the viewport."""
+    region = getattr(context, "region", None)
+    if region and (region.type == "TOOL_PROPS" or
+                   (region.type == "WINDOW" and context.area.type == "MIXIE")):
+        region.tag_redraw()
+    else:
+        redraw_moodboard_canvases()
 
 
 class MIXIE_OT_flip_horizontal(Operator):

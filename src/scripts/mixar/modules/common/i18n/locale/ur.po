@@ -11533,35 +11533,8 @@ msgstr "({shortcut}) ﮯﮨ ﺎﺗﺮﮐ ﻞﻣﺎﺷ ﺲﮐﺎﺑ ﭧﺴﮑﯿ�
 msgid "Content of the text box"
 msgstr "ﻝﻮﻤﺸﻣ ﺎﮐ ﺲﮐﺎﺑ ﭧﺴﮑﯿﭨ"
 
-msgid "Added text box (double-click to edit)"
-msgstr "(ﮏﻠﮐ ﻞﺑﮈ ﮯﯿﻟ ﮯﮐ ﻢﯿﻣﺮﺗ) ﺍﻮﮨ ﻞﻣﺎﺷ ﺲﮐﺎﺑ ﭧﺴﮑﯿﭨ"
-
 msgid "Added text box to moodboard"
 msgstr "ﺍﻮﮨ ﻞﻣﺎﺷ ﺲﮐﺎﺑ ﭧﺴﮑﯿﭨ ﮟﯿﻣ ﮈﺭﻮﺑ ﮈﻮﻣ"
-
-msgid "Edit Text Box"
-msgstr "ﮟﯾﺮﮐ ﻢﯿﻣﺮﺗ ﮟﯿﻣ ﺲﮐﺎﺑ ﭧﺴﮑﯿﭨ"
-
-msgid "Edit the text directly — type to replace, Enter to confirm, Esc to cancel"
-msgstr "Esc ﮯﯿﻟ ﮯﮐ ﺥﻮﺴﻨﻣ ،Enter ﮯﯿﻟ ﮯﮐ ﻖﯾﺪﺼﺗ ،ﮟﯾﺮﮐ ﭗﺋﺎﭨ ﮯﯿﻟ ﮯﮐ ﮯﻨﻟﺪﺑ — ﮯﮨ ﺎﺗﺮﮐ ﻢﯿﻣﺮﺗ ﺖﺳﺍﺭ ﮦﺍﺮﺑ ﻦﺘﻣ"
-
-msgid "Index of the text box to edit"
-msgstr "ﺲﮑﯾﮉﻧﺍ ﺎﮐ ﺲﮐﺎﺑ ﭧﺴﮑﯿﭨ ﮯﯿﻟ ﮯﮐ ﻢﯿﻣﺮﺗ"
-
-msgid "New text content (set to edit non-interactively)"
-msgstr "(ﮯﯿﻟ ﮯﮐ ﻢﯿﻣﺮﺗ ﯽﻠﻣﺎﻌﺗ ﺮﯿﻏ) ﻦﺘﻣ ﺎﯿﻧ"
-
-msgid "No text box selected"
-msgstr "ﮟﯿﮩﻧ ﺐﺨﺘﻨﻣ ﺲﮐﺎﺑ ﭧﺴﮑﯿﭨ ﯽﺋﻮﮐ"
-
-msgid "Text updated"
-msgstr "ﺎﯿﮔ ﻮﮨ ﭧﯾﮈ ﭖﺍ ﻦﺘﻣ"
-
-msgid "Invalid text box index"
-msgstr "ﺲﮑﯾﮉﻧﺍ ﺲﮐﺎﺑ ﭧﺴﮑﯿﭨ ﻂﻠﻏ"
-
-msgid "Text box updated"
-msgstr "ﺎﯿﮔ ﻮﮨ ﭧﯾﮈ ﭖﺍ ﺲﮐﺎﺑ ﭧﺴﮑﯿﭨ"
 
 msgid "Delete Selected"
 msgstr "ﮟﯾﺮﮐ ﻑﺬﺣ ﺐﺨﺘﻨﻣ"
@@ -11598,6 +11571,9 @@ msgstr "ﮯﮨ ﺎﺗﺮﮐ ﭧﯾﮈ ﭖﺍ ﺰﯿﭨﺮﭘﺍﺮﭘ ﮓﻨﭩ�
 
 msgid "Index of the text box to update"
 msgstr "ﺲﮑﯾﮉﻧﺍ ﺎﮐ ﺲﮐﺎﺑ ﭧﺴﮑﯿﭨ ﮯﯿﻟ ﮯﮐ ﭧﯾﮈ ﭖﺍ"
+
+msgid "No text box selected"
+msgstr "ﮟﯿﮩﻧ ﺐﺨﺘﻨﻣ ﺲﮐﺎﺑ ﭧﺴﮑﯿﭨ ﯽﺋﻮﮐ"
 
 msgid "Texture Edit"
 msgstr "ﻢﯿﻣﺮﺗ ﮟﯿﻣ ﺖﺧﺎﺳ"
@@ -11653,11 +11629,11 @@ msgstr "ﮟﯿﺋﺎﻤﮭﮔ"
 msgid "Rotate selected images and text boxes interactively (R)"
 msgstr "(R) ﮯﮨ ﺎﺗﺎﻤﮭﮔ ﺮﭘ ﺭﻮﻃ ﯽﻠﻣﺎﻌﺗ ﺲﮐﺎﺑ ﭧﺴﮑﯿﭨ ﺭﻭﺍ ﺮﯾﻭﺎﺼﺗ ﺐﺨﺘﻨﻣ"
 
-msgid "Rotated {count} item(s)"
-msgstr "{count} ﮯﺌﮔ ﮯﺋﺎﻤﮭﮔ ﻢﭩﺋﺁ"
-
 msgid "Rotation cancelled"
 msgstr "ﯽﺋﻮﮨ ﺥﻮﺴﻨﻣ ﺵﺩﺮﮔ"
+
+msgid "Rotated {count} item(s)"
+msgstr "{count} ﮯﺌﮔ ﮯﺋﺎﻤﮭﮔ ﻢﭩﺋﺁ"
 
 msgid "No items selected to rotate"
 msgstr "ﮟﯿﮩﻧ ﺐﺨﺘﻨﻣ ﻢﭩﺋﺁ ﯽﺋﻮﮐ ﮯﯿﻟ ﮯﮐ ﮯﻧﺎﻤﮭﮔ"
@@ -11665,11 +11641,11 @@ msgstr "ﮟﯿﮩﻧ ﺐﺨﺘﻨﻣ ﻢﭩﺋﺁ ﯽﺋﻮﮐ ﮯﯿﻟ ﮯﮐ 
 msgid "Scale selected images and text boxes interactively (S)"
 msgstr "(S) ﮯﮨ ﺎﺘﻟﺪﺑ ﮧﻧﺎﻤﯿﭘ ﺮﭘ ﺭﻮﻃ ﯽﻠﻣﺎﻌﺗ ﺲﮐﺎﺑ ﭧﺴﮑﯿﭨ ﺭﻭﺍ ﺮﯾﻭﺎﺼﺗ ﺐﺨﺘﻨﻣ"
 
-msgid "Scaled {count} item(s)"
-msgstr "{count} ﻻ﻿ﺪﺑ ﮧﻧﺎﻤﯿﭘ ﺎﮐ ﻢﭩﺋﺁ"
-
 msgid "Scale cancelled"
 msgstr "ﺍﻮﮨ ﺥﻮﺴﻨﻣ ﮧﻧﺎﻤﯿﭘ"
+
+msgid "Scaled {count} item(s)"
+msgstr "{count} ﻻ﻿ﺪﺑ ﮧﻧﺎﻤﯿﭘ ﺎﮐ ﻢﭩﺋﺁ"
 
 msgid "No items selected to scale"
 msgstr "ﮟﯿﮩﻧ ﺐﺨﺘﻨﻣ ﻢﭩﺋﺁ ﯽﺋﻮﮐ ﮯﯿﻟ ﮯﮐ ﮯﻨﻟﺪﺑ ﮧﻧﺎﻤﯿﭘ"
@@ -12991,11 +12967,23 @@ msgstr "ﮯﮨ ﺎﺗﺮﮐ ﺪﻣﺁﺮﺑ ﺮﻠﮐ ﺲﮑﯿﭨﺭﻭ ﮫﺗ�
 msgid "Do not export vertex color"
 msgstr "ﮟﯾﺮﮐ ﮧﻧ ﺪﻣﺁﺮﺑ ﮓﻧﺭ ﯼﺩﻮﻤﻋ"
 
+msgid "Vertex Color Name"
+msgstr "ﻡﺎﻧ ﺮﻠﮐ ﺲﮑﯿﭨﺭﻭ"
+
+msgid "Name of vertex color to export"
+msgstr ""
+
 msgid "Export All Vertex Colors"
 msgstr "ﮟﯾﺮﮐ ﺪﻣﺁﺮﺑ ﺮﻠﮐ ﺲﮑﯿﭨﺭﻭ ﻡﺎﻤﺗ"
 
 msgid "Export Active Vertex Color When No Material"
 msgstr "ﮟﯾﺮﮐ ﺪﻣﺁﺮﺑ ﺮﻠﮐ ﺲﮑﯿﭨﺭﻭ ﻝﺎﻌﻓ ﺮﭘ ﮯﻧﻮﮨ ﮧﻧ ﺩﺍﻮﻣ"
+
+msgid "Point Clouds"
+msgstr ""
+
+msgid "Export point clouds"
+msgstr ""
 
 msgid "Export all materials used by included objects"
 msgstr "ﮟﯾﺮﮐ ﺪﻣﺁﺮﺑ ﻮﮐ ﺩﺍﻮﻣ ﻡﺎﻤﺗ ﮯﻟﺍﻭ ﮯﻧﻮﮨ ﻝﺎﻤﻌﺘﺳﺍ ﮧﻌﯾﺭﺫ ﮯﮐ ءﺎﯿﺷﺍ ﻞﻣﺎﺷ"
@@ -13045,11 +13033,38 @@ msgstr "ﮟﯾﺮﮐ ﮧﻧ ﺪﻣﺁﺮﺑ ﺮﯾﻭﺎﺼﺗ"
 msgid "Image Quality"
 msgstr "ﺭﺎﯿﻌﻣ ﺎﮐ ﺮﯾﻮﺼﺗ"
 
-msgid "Create WebP"
-msgstr "WebP ﮟﯿﺋﺎﻨﺑ"
+msgid "Create Compressed Images"
+msgstr ""
 
-msgid "WebP Fallback"
-msgstr "WebP ﻝﺩﺎﺒﺘﻣ"
+msgid "Creates compressed textures (WebP or KTX2)for every texture. For already compressed textures, nothing happens"
+msgstr ""
+
+msgid "Compressed Images Type"
+msgstr ""
+
+msgid "WebP"
+msgstr ""
+
+msgid "Use WebP format for compressed textures"
+msgstr ""
+
+msgid "KTX2"
+msgstr ""
+
+msgid "Use KTX2 format with BasisU supercompression for compressed textures"
+msgstr ""
+
+msgid "Zstandard Compression"
+msgstr ""
+
+msgid "Zstandard Compression Level"
+msgstr ""
+
+msgid "Compressed Images Fallback"
+msgstr ""
+
+msgid "For all compressed textures (WebP or KTX2), create a PNG fallback texture"
+msgstr ""
 
 msgid "Unused Images"
 msgstr "ﺮﯾﻭﺎﺼﺗ ﮦﺪﺷ ﻝﺎﻤﻌﺘﺳﺍ ﺮﯿﻏ"
@@ -13110,6 +13125,12 @@ msgstr "(ﮦﺩﻮﺳﺮﻓ) ﻡﺎﺧ"
 
 msgid "Blender lighting strengths with no conversion"
 msgstr "ﮯﮐ ﯽﻠﯾﺪﺒﺗ ﯽﺴﮐ ﺮﯿﻐﺑ ﺖﻗﺎﻃ ﯽﮐ ﯽﻨﺷﻭﺭ ﺭﮉﻨﯿﻠﺑ"
+
+msgid "Meshopt Compression"
+msgstr ""
+
+msgid "Meshopt Extension"
+msgstr ""
 
 msgid "Draco Mesh Compression"
 msgstr "Draco ﻦﺸﯾﺮﭙﻤﮐ ﻝﺎﺟ"
@@ -13741,6 +13762,9 @@ msgstr "ﮟﯾﺮﮐ ﻝﺎﻌﻓ ﺮﯿﻏ ﮧﮩﺗ ﮦﺩﻮﺟﻮﻣ"
 msgid "Image Atlas:"
 msgstr ":ﺲﻠﭨﺍ ﺮﯾﻮﺼﺗ"
 
+msgid "Bake failed: {error}"
+msgstr "{error} :ﻡﺎﮐﺎﻧ ﺎﻧﺎﮑﭘ"
+
 msgid "Should be in edit mode!"
 msgstr "!ﮯﯿﮨﺎﭼ ﺎﻧﻮﮨ ﮟﯿﻣ ﮈﻮﻣ ﭦﮉﯾﺍ"
 
@@ -13758,6 +13782,9 @@ msgstr "!ﮯﺗﺮﮐ ﮟﯿﮩﻧ ﻡﺎﮐ ﮫﺗﺎﺳ ﮯﮐ ﺰﯿﭼ ﺞ�
 
 msgid "Invalid cage object, the cage mesh must have the same number of faces as the active object!"
 msgstr "!ﮟﯿﺌﮨﺎﭼ ﯽﻧﻮﮨ ﺰﺴﯿﻓ ﯽﻨﺘﺟ ﺰﯿﭼ ﻝﺎﻌﻓ ﮟﯿﻣ ﻝﺎﺟ ﺞﯿﮐ ،ﺰﯿﭼ ﺞﯿﮐ ﻂﻠﻏ"
+
+msgid "Connect a shader to the Surface input on the active Material Output node and try again."
+msgstr ""
 
 msgid "Failed to load CAVITY node library!"
 msgstr "CAVITY ﯽﮑﺳ ﻮﮨ ﮟﯿﮩﻧ ﮈﻮﻟ ﯼﺮﯾﺮﺒﺋﻻ﻿ ﮈﻮﻧ!"
@@ -14254,9 +14281,6 @@ msgstr "ﯼﺪﻨﺑﺎﭘ ﯽﮐ ﻑﺪﮨ ﮯﮐ ﮯﻧﺎﮑﭘ ﺪﻣﺁﺮ�
 msgid "No valid objects to bake!"
 msgstr "!ﮟﯿﮩﻧ ﺰﯿﭼ ﺖﺳﺭﺩ ﯽﺋﻮﮐ ﮯﯿﻟ ﮯﮐ ﮯﻧﺎﮑﭘ"
 
-msgid "Bake failed: {error}"
-msgstr "{error} :ﻡﺎﮐﺎﻧ ﺎﻧﺎﮑﭘ"
-
 msgid "This node has no channel!"
 msgstr "!ﮟﯿﮩﻧ ﻞﻨﯿﭼ ﯽﺋﻮﮐ ﺎﮐ ﮈﻮﻧ ﺱﺍ"
 
@@ -14710,6 +14734,12 @@ msgstr "ﮟﯾﺮﮐ ﮧﻧ ﮫﭽﮐ"
 msgid "Sort By Channel Order"
 msgstr "ﮟﯿﭩﻧﺎﮭﭼ ﮯﺳ ﺐﯿﺗﺮﺗ ﻞﻨﯿﭼ"
 
+msgid "Green"
+msgstr "ﺰﺒﺳ"
+
+msgid "Blue"
+msgstr "ﻼ﻿ﯿﻧ"
+
 msgid "Convert Image to Image Atlas"
 msgstr "ﮟﯿﻟﺪﺑ ﮟﯿﻣ ﺲﻠﭨﺍ ﺮﯾﻮﺼﺗ ﻮﮐ ﺮﯾﻮﺼﺗ"
 
@@ -14833,9 +14863,6 @@ msgstr ""
 
 msgid "TIFF"
 msgstr "ﺍﮍﮕﮭﺟ"
-
-msgid "WebP"
-msgstr ""
 
 msgid "Copy Image Path To Clipboard"
 msgstr "ﮟﯾﺮﮐ ﯽﭘﺎﮐ ﺮﭘ ﮈﺭﻮﺑ ﭗﻠﮐ ﮧﺘﺳﺍﺭ ﺎﮐ ﺮﯾﻮﺼﺗ"
@@ -15556,9 +15583,6 @@ msgstr "ﺭﺪﻗ ﮉﺋﺍﺭ ﺭﻭﻭﺍ"
 
 msgid "Override value for this channel"
 msgstr "ﺭﺪﻗ ﮉﺋﺍﺭ ﺭﻭﻭﺍ ﮯﯿﻟ ﮯﮐ ﻞﻨﯿﭼ ﺱﺍ"
-
-msgid "Vertex Color Name"
-msgstr "ﻡﺎﻧ ﺮﻠﮐ ﺲﮑﯿﭨﺭﻭ"
 
 msgid "Channel override vertex color name"
 msgstr "ﻡﺎﻧ ﺮﻠﮐ ﺲﮑﯿﭨﺭﻭ ﮉﺋﺍﺭ ﺭﻭﻭﺍ ﻞﻨﯿﭼ"
@@ -18127,14 +18151,8 @@ msgstr "ﺥﺮﺳ"
 msgid "Use red channel only"
 msgstr "ﮟﯾﺮﮐ ﻝﺎﻤﻌﺘﺳﺍ ﻞﻨﯿﭼ ﺥﺮﺳ ﻑﺮﺻ"
 
-msgid "Green"
-msgstr "ﺰﺒﺳ"
-
 msgid "Use green channel only"
 msgstr "ﮟﯾﺮﮐ ﻝﺎﻤﻌﺘﺳﺍ ﻞﻨﯿﭼ ﺰﺒﺳ ﻑﺮﺻ"
-
-msgid "Blue"
-msgstr "ﻼ﻿ﯿﻧ"
 
 msgid "Use blue channel only"
 msgstr "ﮟﯾﺮﮐ ﻝﺎﻤﻌﺘﺳﺍ ﻞﻨﯿﭼ ﻼ﻿ﯿﻧ ﻑﺮﺻ"
@@ -21459,6 +21477,9 @@ msgstr "۔ﮟﯾﺮﮐ ﺶﺷﻮﮐ ﮦﺭﺎﺑﻭﺩ ﺭﻭﺍ ﮟﯾﺮﮐ �
 msgid "Connection to the server was lost. The agent may still be working — press Abort to cancel."
 msgstr "۔ﮟﯿﺋﺎﺑﺩ ﻊﻄﻘﻨﻣ ﮯﯿﻟ ﮯﮐ ﮯﻧﺮﮐ ﺥﻮﺴﻨﻣ — ﮯﮨ ﺎﺘﮑﺳ ﻮﮨ ﺎﮨﺭ ﺮﮐ ﻡﺎﮐ ﯽﮭﺑ ﺏﺍ ﭧﻨﺠﯾﺍ ۔ﺎﯿﮔ ﭦﻮﭨ ﻦﺸﮑﻨﮐ ﮯﺳ ﺭﻭﺮﺳ"
 
+msgid "This chat could not be continued, so I started a new one. The old chat is in History."
+msgstr ""
+
 msgid "Couldn't send the retry. Check your connection and wait for any current turn to finish, then click Retry failed tasks again."
 msgstr "۔ﮟﯾﺮﮐ ﮏﻠﮐ ﺮﭘ ﮟﯿﺋﺎﻣﺯﺁ ﮦﺭﺎﺑﻭﺩ ﻡﺎﮐ ﻡﺎﮐﺎﻧ ﺮﮭﭘ ،ﮟﯾﺮﮐ ﺭﺎﻈﺘﻧﺍ ﺎﮐ ﮯﻧﻮﮨ ﻢﺘﺧ ﯼﺭﺎﺑ ﮦﺩﻮﺟﻮﻣ ﺭﻭﺍ ﮟﯾﺮﮐ ﮏﯿﭼ ﻦﺸﮑﻨﮐ ﺎﻨﭘﺍ ۔ﯽﮑﺳ ﺎﺟ ﯽﺠﯿﮭﺑ ﮟﯿﮩﻧ ﺶﺷﻮﮐ ﮦﺭﺎﺑﻭﺩ"
 
@@ -21680,9 +21701,6 @@ msgstr "۔ﺎﮔ ﮯﻠﭼ ﮫﺗﺎﺳ ﻮﯿﺋﻻ﻿ ﺮﮭﭘ ﺭﻭﺍ ﺎ�
 
 msgid "Resume task"
 msgstr "ﮟﯾﺮﮐ ﯼﺭﺎﺟ ﻡﺎﮐ"
-
-msgid "This chat could not be continued, so I started a new one. The old chat is in History."
-msgstr ""
 
 msgid "AllToolsets"
 msgstr ""
@@ -28151,6 +28169,21 @@ msgstr "۔ﮯﮨ ﺎﺗﺮﮐ ﻞﻘﺘﻨﻣ ﮯﮐ ﺮﮐ ﺐﺨﺘﻨﻣ ﺮ�
 
 msgid "Extend selection instead of deselecting everything first"
 msgstr "ﮟﯾﺩ ﺎﮬﮍﺑ ﻮﮐ ﺏﺎﺨﺘﻧﺍ ﮯﺋﺎﺠﺑ ﮯﮐ ﮯﻧﺮﮐ ﺐﺨﺘﻨﻣ ﺮﯿﻏ ﻮﮐ ﮯﺷ ﺮﮨ ﮯﻠﮩﭘ"
+
+msgid "Invalid text box index"
+msgstr "ﺲﮑﯾﮉﻧﺍ ﺲﮐﺎﺑ ﭧﺴﮑﯿﭨ ﻂﻠﻏ"
+
+msgid "Edit Text Box"
+msgstr "ﮟﯾﺮﮐ ﻢﯿﻣﺮﺗ ﮟﯿﻣ ﺲﮐﺎﺑ ﭧﺴﮑﯿﭨ"
+
+msgid "Edit the text directly — type to replace, Enter to confirm, Esc to cancel"
+msgstr "Esc ﮯﯿﻟ ﮯﮐ ﺥﻮﺴﻨﻣ ،Enter ﮯﯿﻟ ﮯﮐ ﻖﯾﺪﺼﺗ ،ﮟﯾﺮﮐ ﭗﺋﺎﭨ ﮯﯿﻟ ﮯﮐ ﮯﻨﻟﺪﺑ — ﮯﮨ ﺎﺗﺮﮐ ﻢﯿﻣﺮﺗ ﺖﺳﺍﺭ ﮦﺍﺮﺑ ﻦﺘﻣ"
+
+msgid "Index of the text box to edit"
+msgstr "ﺲﮑﯾﮉﻧﺍ ﺎﮐ ﺲﮐﺎﺑ ﭧﺴﮑﯿﭨ ﮯﯿﻟ ﮯﮐ ﻢﯿﻣﺮﺗ"
+
+msgid "New text content (set to edit non-interactively)"
+msgstr "(ﮯﯿﻟ ﮯﮐ ﻢﯿﻣﺮﺗ ﯽﻠﻣﺎﻌﺗ ﺮﯿﻏ) ﻦﺘﻣ ﺎﯿﻧ"
 
 msgid "Nothing selected to frame"
 msgstr "ﮟﯿﮩﻧ ﺐﺨﺘﻨﻣ ﮫﭽﮐ ﮯﯿﻟ ﮯﮐ ﮯﻧﻻ﻿ ﮟﯿﻣ ﺮﻈﻨﻣ"

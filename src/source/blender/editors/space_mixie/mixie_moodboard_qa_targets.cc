@@ -16,6 +16,7 @@
 #include <algorithm>
 #include <string>
 
+#include "BLI_map.hh"
 #include "BLI_rect.hh"
 
 #include "DNA_image_types.h"
@@ -35,7 +36,9 @@
 #include "../interface/interface_qa_inspect.hh"
 
 #include "mixie_intern.hh"
+#include "mixie_moodboard_graph_geometry.hh"
 #include "mixie_moodboard_node_layout.hh"
+#include "mixie_moodboard_textbox.hh"
 #include "mixie_moodboard_video_player.hh"
 
 /* Mixar 5.2 port: namespace wrap. */
@@ -59,6 +62,40 @@ bool canvas_rect_to_window(const ARegion *region, const rctf &canvas, rcti *r_wi
   r_win->ymin = region->winrct.ymin + int(std::min(y0, y1));
   r_win->ymax = region->winrct.ymin + int(std::max(y0, y1));
   return true;
+}
+
+static void add_resize_targets(const ARegion *region,
+                               const rctf &rect,
+                               const float degrees,
+                               const std::string &id,
+                               std::vector<MixarQATarget> &targets)
+{
+  static const char *corner_names[MOODBOARD_RESIZE_HANDLE_COUNT] = {
+      "bottom_left", "bottom_right", "top_right", "top_left"};
+  float handles[MOODBOARD_RESIZE_HANDLE_COUNT][2];
+  ed::mixie::moodboard_resize_handle_positions(rect, handles);
+  View2D *v2d = &const_cast<ARegion *>(region)->v2d;
+  const int radius = int(MOODBOARD_RESIZE_HANDLE_PX);
+  for (int i = 0; i < MOODBOARD_RESIZE_HANDLE_COUNT; i++) {
+    float x, y, hx, hy;
+    /* The hit test transforms the pointer into local axes. Transform the
+     * same corner out to the canvas for the harness. */
+    ed::mixie::moodboard_inverse_rotate_point(handles[i][0],
+                                              handles[i][1],
+                                              BLI_rctf_cent_x(&rect),
+                                              BLI_rctf_cent_y(&rect),
+                                              -degrees,
+                                              &x,
+                                              &y);
+    ui::view2d_view_to_region_fl(v2d, x, y, &hx, &hy);
+    MixarQATarget h;
+    h.surface = "moodboard_resize_handle";
+    h.text = id;
+    h.detail = corner_names[i];
+    const int cx = region->winrct.xmin + int(hx), cy = region->winrct.ymin + int(hy);
+    h.rect_win = {cx - radius, cx + radius, cy - radius, cy + radius};
+    targets.push_back(std::move(h));
+  }
 }
 
 void moodboard_qa_targets(const wmWindow *win,
@@ -109,7 +146,7 @@ void moodboard_qa_targets(const wmWindow *win,
     RNA_property_collection_end(&iter);
   }
 
-  blender::Set<std::string> media_title_ids;
+  blender::Map<std::string, rctf> media_titles;
   blender::Set<std::string> media_view_ids;
   if (PropertyRNA *images = RNA_struct_find_property(&scene_ptr, "mixie_moodboard_images")) {
     CollectionPropertyIterator iter{};
@@ -124,7 +161,9 @@ void moodboard_qa_targets(const wmWindow *win,
           (!embedded || RNA_property_string_length(&media, embedded) == 0) &&
           !ed::mixie::moodboard_media_rename_is_active(scene, id))
       {
-        media_title_ids.add(id);
+        if (const rctf *tile = cache.outputs.lookup_ptr(id)) {
+          media_titles.add_overwrite(id, ed::mixie::moodboard_media_header_bounds(&media, *tile));
+        }
         if (ed::mixie::moodboard_media_has_result_views(&media)) {
           media_view_ids.add(id);
         }
@@ -134,23 +173,50 @@ void moodboard_qa_targets(const wmWindow *win,
     RNA_property_collection_end(&iter);
   }
 
+  if (PropertyRNA *boxes = RNA_struct_find_property(&scene_ptr, "mixie_moodboard_textboxes")) {
+    int index = 0;
+    RNA_PROP_BEGIN (&scene_ptr, box, boxes) {
+      const rctf rect = ed::mixie::moodboard_textbox_rect(&box);
+      const float degrees = RNA_float_get(&box, "rotation");
+      const std::string id = "text:" + std::to_string(index++);
+      MixarQATarget target;
+      if (canvas_rect_to_window(region, ed::mixie::moodboard_rotated_bounds(rect, degrees),
+                                &target.rect_win))
+      {
+        target.surface = "moodboard_textbox";
+        target.text = id;
+        r_targets.push_back(std::move(target));
+        add_resize_targets(region, rect, degrees, id, r_targets);
+      }
+    }
+    RNA_PROP_END;
+  }
+
   for (const auto &item : cache.outputs.items()) {
     const std::string &node_id = item.key;
     const rctf &canvas_rect = item.value;
     const bool is_action = cache.action_nodes.contains(node_id);
 
+    const int *body = cache.body_index.lookup_ptr(node_id);
+    const float degrees = body ? cache.bodies[*body].rotation_deg : 0.0f;
+    const rctf visible_rect = ed::mixie::moodboard_rotated_bounds(canvas_rect, degrees);
+    add_resize_targets(region, canvas_rect, degrees, node_id, r_targets);
+
     MixarQATarget t;
-    if (canvas_rect_to_window(region, canvas_rect, &t.rect_win)) {
+    if (canvas_rect_to_window(region, visible_rect, &t.rect_win)) {
       t.surface = is_action ? "moodboard_node" : "moodboard_media";
       t.text = node_id;
       r_targets.push_back(std::move(t));
     }
-    if (is_action || asset_ids.contains(node_id) || media_title_ids.contains(node_id)) {
+    const rctf *media_title = media_titles.lookup_ptr(node_id);
+    if (is_action || asset_ids.contains(node_id) || media_title) {
       rcti card_pixels;
-      if (canvas_rect_to_window(region, canvas_rect, &card_pixels)) {
+      if (canvas_rect_to_window(region, media_title ? *media_title : canvas_rect, &card_pixels)) {
+        if (media_title) {
+          ed::mixie::moodboard_fit_media_header(card_pixels, media_view_ids.contains(node_id));
+        }
         rctf card;
         BLI_rctf_rcti_copy(&card, &card_pixels);
-        const bool media_title = media_title_ids.contains(node_id);
         const rctf title = ed::mixie::moodboard_node_title_rect(
             card,
             media_title ? ed::mixie::moodboard_media_card_actions_width(
@@ -179,37 +245,6 @@ void moodboard_qa_targets(const wmWindow *win,
         p.surface = "moodboard_preview";
         p.text = node_id;
         r_targets.push_back(std::move(p));
-      }
-    }
-
-    /* The four corner RESIZE handles, from the shared geometry unit the draw
-     * pass and the hit-test read -- so a harness drag starts exactly where a
-     * user's would. Exported for every node and every media tile in the cache:
-     * they are only PAINTED while selected, but a scenario clicks to select and
-     * then drags, and re-resolving targets between those two steps would be a
-     * round trip for nothing.
-     *
-     * `detail` names the corner, because that is the whole difference between
-     * the four: which one is anchored. */
-    {
-      static const char *corner_names[MOODBOARD_RESIZE_HANDLE_COUNT] = {
-          "bottom_left", "bottom_right", "top_right", "top_left"};
-      float handles[MOODBOARD_RESIZE_HANDLE_COUNT][2];
-      blender::ed::mixie::moodboard_resize_handle_positions(canvas_rect, handles);
-      View2D *hv2d = &const_cast<ARegion *>(region)->v2d;
-      const int radius = int(MOODBOARD_RESIZE_HANDLE_PX);
-      for (int i = 0; i < MOODBOARD_RESIZE_HANDLE_COUNT; i++) {
-        float hx, hy;
-        ui::view2d_view_to_region_fl(hv2d, handles[i][0], handles[i][1], &hx, &hy);
-        MixarQATarget h;
-        h.surface = "moodboard_resize_handle";
-        h.text = node_id;
-        h.detail = corner_names[i];
-        h.rect_win.xmin = region->winrct.xmin + int(hx) - radius;
-        h.rect_win.xmax = region->winrct.xmin + int(hx) + radius;
-        h.rect_win.ymin = region->winrct.ymin + int(hy) - radius;
-        h.rect_win.ymax = region->winrct.ymin + int(hy) + radius;
-        r_targets.push_back(std::move(h));
       }
     }
 

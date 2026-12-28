@@ -11533,35 +11533,8 @@ msgstr ""
 msgid "Content of the text box"
 msgstr "Isi kotak teks"
 
-msgid "Added text box (double-click to edit)"
-msgstr "Kotak teks ditambahkan (klik ganda untuk menyunting)"
-
 msgid "Added text box to moodboard"
 msgstr "Kotak teks ditambahkan ke moodboard"
-
-msgid "Edit Text Box"
-msgstr "Sunting Kotak Teks"
-
-msgid "Edit the text directly — type to replace, Enter to confirm, Esc to cancel"
-msgstr "Menyunting teks secara langsung — ketik untuk mengganti, Enter untuk mengonfirmasi, Esc untuk membatalkan"
-
-msgid "Index of the text box to edit"
-msgstr "Indeks kotak teks yang akan disunting"
-
-msgid "New text content (set to edit non-interactively)"
-msgstr "Isi teks baru (atur untuk menyunting secara non-interaktif)"
-
-msgid "No text box selected"
-msgstr "Tidak ada kotak teks terseleksi"
-
-msgid "Text updated"
-msgstr "Teks diperbarui"
-
-msgid "Invalid text box index"
-msgstr "Indeks kotak teks tidak valid"
-
-msgid "Text box updated"
-msgstr "Kotak teks diperbarui"
 
 msgid "Delete Selected"
 msgstr "Hapus Terseleksi"
@@ -11598,6 +11571,9 @@ msgstr "Memperbarui properti format kotak teks terseleksi"
 
 msgid "Index of the text box to update"
 msgstr "Indeks kotak teks yang akan diperbarui"
+
+msgid "No text box selected"
+msgstr "Tidak ada kotak teks terseleksi"
 
 msgid "Texture Edit"
 msgstr "Sunting Tekstur"
@@ -11653,11 +11629,11 @@ msgstr "Rotasi"
 msgid "Rotate selected images and text boxes interactively (R)"
 msgstr "Memutar gambar dan kotak teks terseleksi secara interaktif (R)"
 
-msgid "Rotated {count} item(s)"
-msgstr "{count} item diputar"
-
 msgid "Rotation cancelled"
 msgstr "Rotasi dibatalkan"
+
+msgid "Rotated {count} item(s)"
+msgstr "{count} item diputar"
 
 msgid "No items selected to rotate"
 msgstr "Tidak ada item terseleksi untuk diputar"
@@ -11665,11 +11641,11 @@ msgstr "Tidak ada item terseleksi untuk diputar"
 msgid "Scale selected images and text boxes interactively (S)"
 msgstr "Menskalakan gambar dan kotak teks terseleksi secara interaktif (S)"
 
-msgid "Scaled {count} item(s)"
-msgstr "{count} item diskalakan"
-
 msgid "Scale cancelled"
 msgstr "Penskalaan dibatalkan"
+
+msgid "Scaled {count} item(s)"
+msgstr "{count} item diskalakan"
 
 msgid "No items selected to scale"
 msgstr "Tidak ada item terseleksi untuk diskalakan"
@@ -12991,11 +12967,23 @@ msgstr "Mengekspor warna titik sudut dengan nama ini"
 msgid "Do not export vertex color"
 msgstr "Tidak mengekspor warna titik sudut"
 
+msgid "Vertex Color Name"
+msgstr "Nama Warna Titik Sudut"
+
+msgid "Name of vertex color to export"
+msgstr ""
+
 msgid "Export All Vertex Colors"
 msgstr "Ekspor Semua Warna Titik Sudut"
 
 msgid "Export Active Vertex Color When No Material"
 msgstr "Ekspor Warna Titik Sudut Aktif Jika Tanpa Bahan"
+
+msgid "Point Clouds"
+msgstr ""
+
+msgid "Export point clouds"
+msgstr ""
 
 msgid "Export all materials used by included objects"
 msgstr "Mengekspor semua bahan yang digunakan oleh objek yang disertakan"
@@ -13045,11 +13033,38 @@ msgstr "Tidak mengekspor gambar"
 msgid "Image Quality"
 msgstr "Kualitas Gambar"
 
-msgid "Create WebP"
-msgstr "Buat WebP"
+msgid "Create Compressed Images"
+msgstr ""
 
-msgid "WebP Fallback"
-msgstr "Cadangan WebP"
+msgid "Creates compressed textures (WebP or KTX2)for every texture. For already compressed textures, nothing happens"
+msgstr ""
+
+msgid "Compressed Images Type"
+msgstr ""
+
+msgid "WebP"
+msgstr ""
+
+msgid "Use WebP format for compressed textures"
+msgstr ""
+
+msgid "KTX2"
+msgstr ""
+
+msgid "Use KTX2 format with BasisU supercompression for compressed textures"
+msgstr ""
+
+msgid "Zstandard Compression"
+msgstr ""
+
+msgid "Zstandard Compression Level"
+msgstr ""
+
+msgid "Compressed Images Fallback"
+msgstr ""
+
+msgid "For all compressed textures (WebP or KTX2), create a PNG fallback texture"
+msgstr ""
 
 msgid "Unused Images"
 msgstr "Gambar Tak Terpakai"
@@ -13110,6 +13125,12 @@ msgstr "Mentah (Usang)"
 
 msgid "Blender lighting strengths with no conversion"
 msgstr "Kekuatan pencahayaan Blender tanpa konversi"
+
+msgid "Meshopt Compression"
+msgstr ""
+
+msgid "Meshopt Extension"
+msgstr ""
 
 msgid "Draco Mesh Compression"
 msgstr "Kompresi Jaring 3D Draco"
@@ -13741,6 +13762,9 @@ msgstr "Matikan Lapis Saat Ini"
 msgid "Image Atlas:"
 msgstr "Atlas Gambar:"
 
+msgid "Bake failed: {error}"
+msgstr "Pemanggangan gagal: {error}"
+
 msgid "Should be in edit mode!"
 msgstr "Harus dalam mode sunting!"
 
@@ -13758,6 +13782,9 @@ msgstr "Pengubah jaring 3D untuk saat ini tidak berfungsi dengan objek sangkar!"
 
 msgid "Invalid cage object, the cage mesh must have the same number of faces as the active object!"
 msgstr "Objek sangkar tidak valid, jaring 3D sangkar harus memiliki jumlah bidang yang sama dengan objek aktif!"
+
+msgid "Connect a shader to the Surface input on the active Material Output node and try again."
+msgstr ""
 
 msgid "Failed to load CAVITY node library!"
 msgstr "Gagal memuat perpustakaan simpul CAVITY!"
@@ -14254,9 +14281,6 @@ msgstr "Pembatasan sasaran panggang ekspor tidak valid"
 msgid "No valid objects to bake!"
 msgstr "Tidak ada objek yang valid untuk dipanggang!"
 
-msgid "Bake failed: {error}"
-msgstr "Pemanggangan gagal: {error}"
-
 msgid "This node has no channel!"
 msgstr "Simpul ini tidak memiliki saluran!"
 
@@ -14710,6 +14734,12 @@ msgstr "Tidak Melakukan Apa-apa"
 msgid "Sort By Channel Order"
 msgstr "Urutkan Menurut Urutan Saluran"
 
+msgid "Green"
+msgstr "Hijau (G)"
+
+msgid "Blue"
+msgstr "Biru (B)"
+
 msgid "Convert Image to Image Atlas"
 msgstr "Konversi Gambar ke Atlas Gambar"
 
@@ -14833,9 +14863,6 @@ msgstr ""
 
 msgid "TIFF"
 msgstr "TIFF"
-
-msgid "WebP"
-msgstr ""
 
 msgid "Copy Image Path To Clipboard"
 msgstr "Salin Jalur Gambar ke Papan Klip"
@@ -15556,9 +15583,6 @@ msgstr "Nilai Penimpaan"
 
 msgid "Override value for this channel"
 msgstr "Nilai penimpaan untuk saluran ini"
-
-msgid "Vertex Color Name"
-msgstr "Nama Warna Titik Sudut"
 
 msgid "Channel override vertex color name"
 msgstr "Nama warna titik sudut penimpaan saluran"
@@ -18127,14 +18151,8 @@ msgstr "Merah (R)"
 msgid "Use red channel only"
 msgstr "Hanya menggunakan saluran merah"
 
-msgid "Green"
-msgstr "Hijau (G)"
-
 msgid "Use green channel only"
 msgstr "Hanya menggunakan saluran hijau"
-
-msgid "Blue"
-msgstr "Biru (B)"
 
 msgid "Use blue channel only"
 msgstr "Hanya menggunakan saluran biru"
@@ -21459,6 +21477,9 @@ msgstr "Tidak dapat menjangkau server. Periksa koneksi Anda dan coba lagi."
 msgid "Connection to the server was lost. The agent may still be working — press Abort to cancel."
 msgstr "Koneksi ke server terputus. Agen mungkin masih bekerja — tekan Hentikan untuk membatalkan."
 
+msgid "This chat could not be continued, so I started a new one. The old chat is in History."
+msgstr ""
+
 msgid "Couldn't send the retry. Check your connection and wait for any current turn to finish, then click Retry failed tasks again."
 msgstr "Tidak dapat mengirim percobaan ulang. Periksa koneksi Anda dan tunggu hingga giliran saat ini selesai, lalu klik Coba ulang tugas yang gagal lagi."
 
@@ -21680,9 +21701,6 @@ msgstr "Tugas *masih berjalan* — melanjutkan akan memutar ulang apa yang Anda 
 
 msgid "Resume task"
 msgstr "Lanjutkan tugas"
-
-msgid "This chat could not be continued, so I started a new one. The old chat is in History."
-msgstr ""
 
 msgid "AllToolsets"
 msgstr ""
@@ -28151,6 +28169,21 @@ msgstr "Menyeleksi dan menggerakkan gambar di moodboard"
 
 msgid "Extend selection instead of deselecting everything first"
 msgstr "Memperluas seleksi alih-alih membatalkan seleksi semuanya terlebih dahulu"
+
+msgid "Invalid text box index"
+msgstr "Indeks kotak teks tidak valid"
+
+msgid "Edit Text Box"
+msgstr "Sunting Kotak Teks"
+
+msgid "Edit the text directly — type to replace, Enter to confirm, Esc to cancel"
+msgstr "Menyunting teks secara langsung — ketik untuk mengganti, Enter untuk mengonfirmasi, Esc untuk membatalkan"
+
+msgid "Index of the text box to edit"
+msgstr "Indeks kotak teks yang akan disunting"
+
+msgid "New text content (set to edit non-interactively)"
+msgstr "Isi teks baru (atur untuk menyunting secara non-interaktif)"
 
 msgid "Nothing selected to frame"
 msgstr "Tidak ada yang diseleksi untuk dibingkai"

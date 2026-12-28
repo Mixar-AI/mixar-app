@@ -11533,35 +11533,8 @@ msgstr ""
 msgid "Content of the text box"
 msgstr "Содержимое текстового поля"
 
-msgid "Added text box (double-click to edit)"
-msgstr "Добавлено текстовое поле (дважды щёлкните для редактирования)"
-
 msgid "Added text box to moodboard"
 msgstr "Текстовое поле добавлено на мудборд"
-
-msgid "Edit Text Box"
-msgstr "Редактировать текстовое поле"
-
-msgid "Edit the text directly — type to replace, Enter to confirm, Esc to cancel"
-msgstr "Редактирует текст напрямую — вводите текст для замены, Enter — подтвердить, Esc — отмена"
-
-msgid "Index of the text box to edit"
-msgstr "Индекс редактируемого текстового поля"
-
-msgid "New text content (set to edit non-interactively)"
-msgstr "Новое содержимое текста (задайте для неинтерактивного редактирования)"
-
-msgid "No text box selected"
-msgstr "Текстовое поле не выбрано"
-
-msgid "Text updated"
-msgstr "Текст обновлён"
-
-msgid "Invalid text box index"
-msgstr "Недопустимый индекс текстового поля"
-
-msgid "Text box updated"
-msgstr "Текстовое поле обновлено"
 
 msgid "Delete Selected"
 msgstr "Удалить выбранное"
@@ -11598,6 +11571,9 @@ msgstr "Обновляет свойства форматирования выб�
 
 msgid "Index of the text box to update"
 msgstr "Индекс обновляемого текстового поля"
+
+msgid "No text box selected"
+msgstr "Текстовое поле не выбрано"
 
 msgid "Texture Edit"
 msgstr "Редактирование текстур"
@@ -11653,11 +11629,11 @@ msgstr "Вращать"
 msgid "Rotate selected images and text boxes interactively (R)"
 msgstr "Интерактивно поворачивает выбранные изображения и текстовые поля (R)"
 
-msgid "Rotated {count} item(s)"
-msgstr "Повёрнуто элементов: {count}"
-
 msgid "Rotation cancelled"
 msgstr "Поворот отменён"
+
+msgid "Rotated {count} item(s)"
+msgstr "Повёрнуто элементов: {count}"
 
 msgid "No items selected to rotate"
 msgstr "Не выбраны элементы для поворота"
@@ -11665,11 +11641,11 @@ msgstr "Не выбраны элементы для поворота"
 msgid "Scale selected images and text boxes interactively (S)"
 msgstr "Интерактивно масштабирует выбранные изображения и текстовые поля (S)"
 
-msgid "Scaled {count} item(s)"
-msgstr "Масштабировано элементов: {count}"
-
 msgid "Scale cancelled"
 msgstr "Масштабирование отменено"
+
+msgid "Scaled {count} item(s)"
+msgstr "Масштабировано элементов: {count}"
 
 msgid "No items selected to scale"
 msgstr "Не выбраны элементы для масштабирования"
@@ -12991,11 +12967,23 @@ msgstr "Экспортировать цвета вершин с этим име�
 msgid "Do not export vertex color"
 msgstr "Не экспортировать цвета вершин"
 
+msgid "Vertex Color Name"
+msgstr "Имя цвета вершины"
+
+msgid "Name of vertex color to export"
+msgstr ""
+
 msgid "Export All Vertex Colors"
 msgstr "Экспортировать все цвета вершин"
 
 msgid "Export Active Vertex Color When No Material"
 msgstr "Экспортировать активный цвет вершины при отсутствии материала"
+
+msgid "Point Clouds"
+msgstr ""
+
+msgid "Export point clouds"
+msgstr ""
 
 msgid "Export all materials used by included objects"
 msgstr "Экспортировать все материалы, которые используются включёнными объектами"
@@ -13045,11 +13033,38 @@ msgstr "Не экспортировать изображения"
 msgid "Image Quality"
 msgstr "Качество изображения"
 
-msgid "Create WebP"
-msgstr "Создать WebP"
+msgid "Create Compressed Images"
+msgstr ""
 
-msgid "WebP Fallback"
-msgstr "WebP-резервный вариант"
+msgid "Creates compressed textures (WebP or KTX2)for every texture. For already compressed textures, nothing happens"
+msgstr ""
+
+msgid "Compressed Images Type"
+msgstr ""
+
+msgid "WebP"
+msgstr ""
+
+msgid "Use WebP format for compressed textures"
+msgstr ""
+
+msgid "KTX2"
+msgstr ""
+
+msgid "Use KTX2 format with BasisU supercompression for compressed textures"
+msgstr ""
+
+msgid "Zstandard Compression"
+msgstr ""
+
+msgid "Zstandard Compression Level"
+msgstr ""
+
+msgid "Compressed Images Fallback"
+msgstr ""
+
+msgid "For all compressed textures (WebP or KTX2), create a PNG fallback texture"
+msgstr ""
 
 msgid "Unused Images"
 msgstr "Неиспользованные изображения"
@@ -13110,6 +13125,12 @@ msgstr "Необработанное (устарело)"
 
 msgid "Blender lighting strengths with no conversion"
 msgstr "Интенсивность освещения Blender'а без преобразования"
+
+msgid "Meshopt Compression"
+msgstr ""
+
+msgid "Meshopt Extension"
+msgstr ""
 
 msgid "Draco Mesh Compression"
 msgstr "Сжатие меша с Draco"
@@ -13741,6 +13762,9 @@ msgstr "Отключить текущий слой"
 msgid "Image Atlas:"
 msgstr "Атлас изображений:"
 
+msgid "Bake failed: {error}"
+msgstr "Ошибка запекания: {error}"
+
 msgid "Should be in edit mode!"
 msgstr "Требуется режим редактирования!"
 
@@ -13758,6 +13782,9 @@ msgstr "Модификаторы меша пока не работают с об
 
 msgid "Invalid cage object, the cage mesh must have the same number of faces as the active object!"
 msgstr "Недопустимый объект-клетка: меш клетки должен иметь столько же граней, сколько активный объект!"
+
+msgid "Connect a shader to the Surface input on the active Material Output node and try again."
+msgstr ""
 
 msgid "Failed to load CAVITY node library!"
 msgstr "Не удалось загрузить библиотеку нод CAVITY!"
@@ -14254,9 +14281,6 @@ msgstr "Недопустимое ограничение целей запека�
 msgid "No valid objects to bake!"
 msgstr "Нет подходящих объектов для запекания!"
 
-msgid "Bake failed: {error}"
-msgstr "Ошибка запекания: {error}"
-
 msgid "This node has no channel!"
 msgstr "У этой ноды нет каналов!"
 
@@ -14710,6 +14734,12 @@ msgstr "Ничего не делать"
 msgid "Sort By Channel Order"
 msgstr "Сортировать по порядку каналов"
 
+msgid "Green"
+msgstr "Зелёный"
+
+msgid "Blue"
+msgstr "Синий"
+
 msgid "Convert Image to Image Atlas"
 msgstr "Преобразовать изображение в атлас изображений"
 
@@ -14833,9 +14863,6 @@ msgstr ""
 
 msgid "TIFF"
 msgstr "TIFF"
-
-msgid "WebP"
-msgstr ""
 
 msgid "Copy Image Path To Clipboard"
 msgstr "Копировать путь к изображению в буфер обмена"
@@ -15556,9 +15583,6 @@ msgstr "Значение переопределения"
 
 msgid "Override value for this channel"
 msgstr "Значение переопределения для этого канала"
-
-msgid "Vertex Color Name"
-msgstr "Имя цвета вершины"
 
 msgid "Channel override vertex color name"
 msgstr "Имя цвета вершин для переопределения канала"
@@ -18127,14 +18151,8 @@ msgstr "Красный"
 msgid "Use red channel only"
 msgstr "Использует только красный канал"
 
-msgid "Green"
-msgstr "Зелёный"
-
 msgid "Use green channel only"
 msgstr "Использует только зелёный канал"
-
-msgid "Blue"
-msgstr "Синий"
 
 msgid "Use blue channel only"
 msgstr "Использует только синий канал"
@@ -21459,6 +21477,9 @@ msgstr "Не удалось связаться с сервером. Провер
 msgid "Connection to the server was lost. The agent may still be working — press Abort to cancel."
 msgstr "Соединение с сервером потеряно. Агент, возможно, ещё работает — нажмите «Прервать», чтобы отменить."
 
+msgid "This chat could not be continued, so I started a new one. The old chat is in History."
+msgstr ""
+
 msgid "Couldn't send the retry. Check your connection and wait for any current turn to finish, then click Retry failed tasks again."
 msgstr "Не удалось отправить повтор. Проверьте подключение, дождитесь завершения текущего хода и снова нажмите «Повторить неудавшиеся задачи»."
 
@@ -21680,9 +21701,6 @@ msgstr "Задача *всё ещё выполняется* — при возо�
 
 msgid "Resume task"
 msgstr "Возобновить задачу"
-
-msgid "This chat could not be continued, so I started a new one. The old chat is in History."
-msgstr ""
 
 msgid "AllToolsets"
 msgstr ""
@@ -28151,6 +28169,21 @@ msgstr "Выделяет и перемещает изображение на м�
 
 msgid "Extend selection instead of deselecting everything first"
 msgstr "Расширить выделение вместо предварительного снятия выделения со всего"
+
+msgid "Invalid text box index"
+msgstr "Недопустимый индекс текстового поля"
+
+msgid "Edit Text Box"
+msgstr "Редактировать текстовое поле"
+
+msgid "Edit the text directly — type to replace, Enter to confirm, Esc to cancel"
+msgstr "Редактирует текст напрямую — вводите текст для замены, Enter — подтвердить, Esc — отмена"
+
+msgid "Index of the text box to edit"
+msgstr "Индекс редактируемого текстового поля"
+
+msgid "New text content (set to edit non-interactively)"
+msgstr "Новое содержимое текста (задайте для неинтерактивного редактирования)"
 
 msgid "Nothing selected to frame"
 msgstr "Нет выделения для кадрирования"

@@ -11533,35 +11533,8 @@ msgstr "Lisää tekstilaatikon tunnelmatauluun ({shortcut})."
 msgid "Content of the text box"
 msgstr "Tekstilaatikon sisältö."
 
-msgid "Added text box (double-click to edit)"
-msgstr "Tekstilaatikko lisätty (muokatkaa kaksoisnapsauttamalla)"
-
 msgid "Added text box to moodboard"
 msgstr "Tekstilaatikko lisättiin tunnelmatauluun."
-
-msgid "Edit Text Box"
-msgstr "Muokkaa tekstilaatikkoa"
-
-msgid "Edit the text directly — type to replace, Enter to confirm, Esc to cancel"
-msgstr "Muokatkaa tekstiä suoraan — kirjoittakaa korvataksenne, Enter vahvistaa, Esc peruu."
-
-msgid "Index of the text box to edit"
-msgstr "Muokattavan tekstilaatikon indeksi."
-
-msgid "New text content (set to edit non-interactively)"
-msgstr "Uusi tekstisisältö (asetetaan ei-interaktiivista muokkausta varten)."
-
-msgid "No text box selected"
-msgstr "Tekstilaatikkoa ei ole valittu."
-
-msgid "Text updated"
-msgstr "Teksti päivitetty"
-
-msgid "Invalid text box index"
-msgstr "Virheellinen tekstilaatikon indeksi."
-
-msgid "Text box updated"
-msgstr "Tekstilaatikko päivitetty"
 
 msgid "Delete Selected"
 msgstr "Poista valitut"
@@ -11598,6 +11571,9 @@ msgstr "Päivittää valitun tekstilaatikon muotoiluominaisuudet."
 
 msgid "Index of the text box to update"
 msgstr "Päivitettävän tekstilaatikon indeksi."
+
+msgid "No text box selected"
+msgstr "Tekstilaatikkoa ei ole valittu."
 
 msgid "Texture Edit"
 msgstr "Tekstuurin muokkaus"
@@ -11653,11 +11629,11 @@ msgstr "Kierrä"
 msgid "Rotate selected images and text boxes interactively (R)"
 msgstr "Kiertää valittuja kuvia ja tekstilaatikoita interaktiivisesti (R)."
 
-msgid "Rotated {count} item(s)"
-msgstr "Kierrettyjä kohteita: {count}"
-
 msgid "Rotation cancelled"
 msgstr "Kierto peruutettu"
+
+msgid "Rotated {count} item(s)"
+msgstr "Kierrettyjä kohteita: {count}"
 
 msgid "No items selected to rotate"
 msgstr "Kierrettäviä kohteita ei ole valittu."
@@ -11665,11 +11641,11 @@ msgstr "Kierrettäviä kohteita ei ole valittu."
 msgid "Scale selected images and text boxes interactively (S)"
 msgstr "Skaalaa valittuja kuvia ja tekstilaatikoita interaktiivisesti (S)."
 
-msgid "Scaled {count} item(s)"
-msgstr "Skaalattuja kohteita: {count}"
-
 msgid "Scale cancelled"
 msgstr "Skaalaus peruutettu"
+
+msgid "Scaled {count} item(s)"
+msgstr "Skaalattuja kohteita: {count}"
 
 msgid "No items selected to scale"
 msgstr "Skaalattavia kohteita ei ole valittu."
@@ -12991,11 +12967,23 @@ msgstr "Vie kärkiväri tällä nimellä"
 msgid "Do not export vertex color"
 msgstr "Älä vie kärkiväriä"
 
+msgid "Vertex Color Name"
+msgstr "Kärkivärin nimi"
+
+msgid "Name of vertex color to export"
+msgstr ""
+
 msgid "Export All Vertex Colors"
 msgstr "Vie kaikki kärkivärit"
 
 msgid "Export Active Vertex Color When No Material"
 msgstr "Vie aktiivinen kärkiväri, kun materiaalia ei ole"
+
+msgid "Point Clouds"
+msgstr ""
+
+msgid "Export point clouds"
+msgstr ""
 
 msgid "Export all materials used by included objects"
 msgstr "Vie kaikki mukaan otettujen objektien käyttämät materiaalit"
@@ -13045,11 +13033,38 @@ msgstr "Älä vie kuvia"
 msgid "Image Quality"
 msgstr "Kuvan laatu"
 
-msgid "Create WebP"
-msgstr "Luo WebP"
+msgid "Create Compressed Images"
+msgstr ""
 
-msgid "WebP Fallback"
-msgstr "WebP-vara"
+msgid "Creates compressed textures (WebP or KTX2)for every texture. For already compressed textures, nothing happens"
+msgstr ""
+
+msgid "Compressed Images Type"
+msgstr ""
+
+msgid "WebP"
+msgstr ""
+
+msgid "Use WebP format for compressed textures"
+msgstr ""
+
+msgid "KTX2"
+msgstr ""
+
+msgid "Use KTX2 format with BasisU supercompression for compressed textures"
+msgstr ""
+
+msgid "Zstandard Compression"
+msgstr ""
+
+msgid "Zstandard Compression Level"
+msgstr ""
+
+msgid "Compressed Images Fallback"
+msgstr ""
+
+msgid "For all compressed textures (WebP or KTX2), create a PNG fallback texture"
+msgstr ""
 
 msgid "Unused Images"
 msgstr "Käyttämättömät kuvat"
@@ -13110,6 +13125,12 @@ msgstr "Raaka (vanhentunut)"
 
 msgid "Blender lighting strengths with no conversion"
 msgstr "Blenderin valaistusvoimakkuudet ilman muunnosta"
+
+msgid "Meshopt Compression"
+msgstr ""
+
+msgid "Meshopt Extension"
+msgstr ""
 
 msgid "Draco Mesh Compression"
 msgstr "Draco-muodon pakkaus"
@@ -13741,6 +13762,9 @@ msgstr "Poista nykyinen taso käytöstä"
 msgid "Image Atlas:"
 msgstr "Kuva-atlas:"
 
+msgid "Bake failed: {error}"
+msgstr "Paisto epäonnistui: {error}"
+
 msgid "Should be in edit mode!"
 msgstr "Pitäisi olla muokkaustilassa!"
 
@@ -13758,6 +13782,9 @@ msgstr "Muodon muuntimet eivät toistaiseksi toimi häkkiobjektin kanssa!"
 
 msgid "Invalid cage object, the cage mesh must have the same number of faces as the active object!"
 msgstr "Virheellinen häkkiobjekti: häkkimuodolla täytyy olla sama määrä tahkoja kuin aktiivisella objektilla!"
+
+msgid "Connect a shader to the Surface input on the active Material Output node and try again."
+msgstr ""
 
 msgid "Failed to load CAVITY node library!"
 msgstr "CAVITY-noodikirjaston lataus epäonnistui!"
@@ -14254,9 +14281,6 @@ msgstr "Virheellinen vientipaiston kohderajoitus"
 msgid "No valid objects to bake!"
 msgstr "Ei kelvollisia paistettavia objekteja!"
 
-msgid "Bake failed: {error}"
-msgstr "Paisto epäonnistui: {error}"
-
 msgid "This node has no channel!"
 msgstr "Tällä noodilla ei ole kanavaa!"
 
@@ -14710,6 +14734,12 @@ msgstr "Älä tee mitään"
 msgid "Sort By Channel Order"
 msgstr "Lajittele kanavajärjestyksen mukaan"
 
+msgid "Green"
+msgstr "Vihreä"
+
+msgid "Blue"
+msgstr "Sininen"
+
 msgid "Convert Image to Image Atlas"
 msgstr "Muunna kuva kuva-atlakseksi"
 
@@ -14833,9 +14863,6 @@ msgstr ""
 
 msgid "TIFF"
 msgstr "TIFF"
-
-msgid "WebP"
-msgstr ""
 
 msgid "Copy Image Path To Clipboard"
 msgstr "Kopioi kuvan polku leikepöydälle"
@@ -15556,9 +15583,6 @@ msgstr "Ohitusarvo"
 
 msgid "Override value for this channel"
 msgstr "Tämän kanavan ohitusarvo"
-
-msgid "Vertex Color Name"
-msgstr "Kärkivärin nimi"
 
 msgid "Channel override vertex color name"
 msgstr "Kanavan ohituksen kärkivärin nimi"
@@ -18127,14 +18151,8 @@ msgstr "Punainen"
 msgid "Use red channel only"
 msgstr "Käytä vain punaista kanavaa"
 
-msgid "Green"
-msgstr "Vihreä"
-
 msgid "Use green channel only"
 msgstr "Käytä vain vihreää kanavaa"
-
-msgid "Blue"
-msgstr "Sininen"
 
 msgid "Use blue channel only"
 msgstr "Käytä vain sinistä kanavaa"
@@ -21459,6 +21477,9 @@ msgstr "Palvelimeen ei saatu yhteyttä. Tarkista yhteys ja yritä uudelleen."
 msgid "Connection to the server was lost. The agent may still be working — press Abort to cancel."
 msgstr "Yhteys palvelimeen katkesi. Agentti saattaa yhä työskennellä — paina Keskeytä peruaksesi."
 
+msgid "This chat could not be continued, so I started a new one. The old chat is in History."
+msgstr ""
+
 msgid "Couldn't send the retry. Check your connection and wait for any current turn to finish, then click Retry failed tasks again."
 msgstr "Uudelleenyritystä ei voitu lähettää. Tarkista yhteys ja odota, että nykyinen vuoro päättyy, ja napsauta sitten uudelleen Yritä epäonnistuneet tehtävät uudelleen."
 
@@ -21680,9 +21701,6 @@ msgstr "Tehtävä on *yhä käynnissä* — jatkaminen toistaa sen, mikä jäi n
 
 msgid "Resume task"
 msgstr "Jatka tehtävää"
-
-msgid "This chat could not be continued, so I started a new one. The old chat is in History."
-msgstr ""
 
 msgid "AllToolsets"
 msgstr ""
@@ -28151,6 +28169,21 @@ msgstr "Valitse ja siirrä kuva tunnelmataululla"
 
 msgid "Extend selection instead of deselecting everything first"
 msgstr "Laajenna valintaa sen sijaan, että poistaisit ensin kaiken valinnan"
+
+msgid "Invalid text box index"
+msgstr "Virheellinen tekstilaatikon indeksi."
+
+msgid "Edit Text Box"
+msgstr "Muokkaa tekstilaatikkoa"
+
+msgid "Edit the text directly — type to replace, Enter to confirm, Esc to cancel"
+msgstr "Muokatkaa tekstiä suoraan — kirjoittakaa korvataksenne, Enter vahvistaa, Esc peruu."
+
+msgid "Index of the text box to edit"
+msgstr "Muokattavan tekstilaatikon indeksi."
+
+msgid "New text content (set to edit non-interactively)"
+msgstr "Uusi tekstisisältö (asetetaan ei-interaktiivista muokkausta varten)."
 
 msgid "Nothing selected to frame"
 msgstr "Ei valintaa kehystettäväksi"

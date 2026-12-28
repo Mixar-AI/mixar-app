@@ -11533,35 +11533,8 @@ msgstr ""
 msgid "Content of the text box"
 msgstr "文本框的内容"
 
-msgid "Added text box (double-click to edit)"
-msgstr "已添加文本框（双击可编辑）"
-
 msgid "Added text box to moodboard"
 msgstr "已添加文本框到情绪板"
-
-msgid "Edit Text Box"
-msgstr "编辑文本框"
-
-msgid "Edit the text directly — type to replace, Enter to confirm, Esc to cancel"
-msgstr "直接编辑文本 — 输入以替换，按 Enter 确认，按 Esc 取消"
-
-msgid "Index of the text box to edit"
-msgstr "要编辑的文本框的编号"
-
-msgid "New text content (set to edit non-interactively)"
-msgstr "新的文本内容（设置后以非交互方式编辑）"
-
-msgid "No text box selected"
-msgstr "未选择文本框"
-
-msgid "Text updated"
-msgstr "文本已更新"
-
-msgid "Invalid text box index"
-msgstr "无效的文本框编号"
-
-msgid "Text box updated"
-msgstr "文本框已更新"
 
 msgid "Delete Selected"
 msgstr "删除所选"
@@ -11598,6 +11571,9 @@ msgstr "更新所选文本框的格式属性"
 
 msgid "Index of the text box to update"
 msgstr "要更新的文本框的编号"
+
+msgid "No text box selected"
+msgstr "未选择文本框"
 
 msgid "Texture Edit"
 msgstr "纹理编辑"
@@ -11653,11 +11629,11 @@ msgstr "旋转"
 msgid "Rotate selected images and text boxes interactively (R)"
 msgstr "交互式旋转选中的图像和文本框（R）"
 
-msgid "Rotated {count} item(s)"
-msgstr "已旋转 {count} 项"
-
 msgid "Rotation cancelled"
 msgstr "旋转已取消"
+
+msgid "Rotated {count} item(s)"
+msgstr "已旋转 {count} 项"
 
 msgid "No items selected to rotate"
 msgstr "未选择要旋转的项"
@@ -11665,11 +11641,11 @@ msgstr "未选择要旋转的项"
 msgid "Scale selected images and text boxes interactively (S)"
 msgstr "交互式缩放选中的图像和文本框（S）"
 
-msgid "Scaled {count} item(s)"
-msgstr "已缩放 {count} 项"
-
 msgid "Scale cancelled"
 msgstr "缩放已取消"
+
+msgid "Scaled {count} item(s)"
+msgstr "已缩放 {count} 项"
 
 msgid "No items selected to scale"
 msgstr "未选择要缩放的项"
@@ -12991,11 +12967,23 @@ msgstr "以此名称导出顶点颜色"
 msgid "Do not export vertex color"
 msgstr "不导出顶点颜色"
 
+msgid "Vertex Color Name"
+msgstr "顶点颜色名称"
+
+msgid "Name of vertex color to export"
+msgstr ""
+
 msgid "Export All Vertex Colors"
 msgstr "导出所有顶点色"
 
 msgid "Export Active Vertex Color When No Material"
 msgstr "无材质时导出活动顶点色"
+
+msgid "Point Clouds"
+msgstr ""
+
+msgid "Export point clouds"
+msgstr ""
 
 msgid "Export all materials used by included objects"
 msgstr "导出内含物体使用的所有材质"
@@ -13045,11 +13033,38 @@ msgstr "不导出图像"
 msgid "Image Quality"
 msgstr "图像品质"
 
-msgid "Create WebP"
-msgstr "创建WebP"
+msgid "Create Compressed Images"
+msgstr ""
 
-msgid "WebP Fallback"
-msgstr "WebP回退"
+msgid "Creates compressed textures (WebP or KTX2)for every texture. For already compressed textures, nothing happens"
+msgstr ""
+
+msgid "Compressed Images Type"
+msgstr ""
+
+msgid "WebP"
+msgstr ""
+
+msgid "Use WebP format for compressed textures"
+msgstr ""
+
+msgid "KTX2"
+msgstr ""
+
+msgid "Use KTX2 format with BasisU supercompression for compressed textures"
+msgstr ""
+
+msgid "Zstandard Compression"
+msgstr ""
+
+msgid "Zstandard Compression Level"
+msgstr ""
+
+msgid "Compressed Images Fallback"
+msgstr ""
+
+msgid "For all compressed textures (WebP or KTX2), create a PNG fallback texture"
+msgstr ""
 
 msgid "Unused Images"
 msgstr "未使用的图像"
@@ -13110,6 +13125,12 @@ msgstr "Raw (已弃用)"
 
 msgid "Blender lighting strengths with no conversion"
 msgstr "无需转换的Blender灯光强度"
+
+msgid "Meshopt Compression"
+msgstr ""
+
+msgid "Meshopt Extension"
+msgstr ""
 
 msgid "Draco Mesh Compression"
 msgstr "Draco网格压缩"
@@ -13741,6 +13762,9 @@ msgstr "禁用当前层"
 msgid "Image Atlas:"
 msgstr "图像图集："
 
+msgid "Bake failed: {error}"
+msgstr "烘焙失败：{error}"
+
 msgid "Should be in edit mode!"
 msgstr "必须处于编辑模式！"
 
@@ -13758,6 +13782,9 @@ msgstr "网格修改器目前无法与罩体物体一起使用！"
 
 msgid "Invalid cage object, the cage mesh must have the same number of faces as the active object!"
 msgstr "无效的罩体物体，罩体网格的面数必须与活动物体相同！"
+
+msgid "Connect a shader to the Surface input on the active Material Output node and try again."
+msgstr ""
 
 msgid "Failed to load CAVITY node library!"
 msgstr "无法加载 CAVITY 节点库！"
@@ -14254,9 +14281,6 @@ msgstr "无效的导出烘焙目标限制"
 msgid "No valid objects to bake!"
 msgstr "没有可烘焙的有效物体！"
 
-msgid "Bake failed: {error}"
-msgstr "烘焙失败：{error}"
-
 msgid "This node has no channel!"
 msgstr "此节点没有通道！"
 
@@ -14710,6 +14734,12 @@ msgstr "不执行任何操作"
 msgid "Sort By Channel Order"
 msgstr "按通道顺序排序"
 
+msgid "Green"
+msgstr "绿"
+
+msgid "Blue"
+msgstr "蓝"
+
 msgid "Convert Image to Image Atlas"
 msgstr "将图像转换为图像图集"
 
@@ -14833,9 +14863,6 @@ msgstr ""
 
 msgid "TIFF"
 msgstr "TIFF"
-
-msgid "WebP"
-msgstr ""
 
 msgid "Copy Image Path To Clipboard"
 msgstr "复制图像路径到剪贴板"
@@ -15556,9 +15583,6 @@ msgstr "覆盖值"
 
 msgid "Override value for this channel"
 msgstr "此通道的覆盖值"
-
-msgid "Vertex Color Name"
-msgstr "顶点颜色名称"
 
 msgid "Channel override vertex color name"
 msgstr "通道覆盖所用的顶点颜色名称"
@@ -18127,14 +18151,8 @@ msgstr "红"
 msgid "Use red channel only"
 msgstr "仅使用红色通道"
 
-msgid "Green"
-msgstr "绿"
-
 msgid "Use green channel only"
 msgstr "仅使用绿色通道"
-
-msgid "Blue"
-msgstr "蓝"
 
 msgid "Use blue channel only"
 msgstr "仅使用蓝色通道"
@@ -21459,6 +21477,9 @@ msgstr "无法连接到服务器。请检查网络连接后重试。"
 msgid "Connection to the server was lost. The agent may still be working — press Abort to cancel."
 msgstr "与服务器的连接已断开。智能体可能仍在工作——按“中止”可取消。"
 
+msgid "This chat could not be continued, so I started a new one. The old chat is in History."
+msgstr ""
+
 msgid "Couldn't send the retry. Check your connection and wait for any current turn to finish, then click Retry failed tasks again."
 msgstr "无法发送重试请求。请检查网络连接并等待当前轮次完成，然后再次单击“重试失败的任务”。"
 
@@ -21680,9 +21701,6 @@ msgstr "任务*仍在运行*——继续将回放您错过的内容并实时跟�
 
 msgid "Resume task"
 msgstr "继续任务"
-
-msgid "This chat could not be continued, so I started a new one. The old chat is in History."
-msgstr ""
 
 msgid "AllToolsets"
 msgstr ""
@@ -28151,6 +28169,21 @@ msgstr "在情绪板上选择并移动图像"
 
 msgid "Extend selection instead of deselecting everything first"
 msgstr "扩展选择, 而不是先取消选择"
+
+msgid "Invalid text box index"
+msgstr "无效的文本框编号"
+
+msgid "Edit Text Box"
+msgstr "编辑文本框"
+
+msgid "Edit the text directly — type to replace, Enter to confirm, Esc to cancel"
+msgstr "直接编辑文本 — 输入以替换，按 Enter 确认，按 Esc 取消"
+
+msgid "Index of the text box to edit"
+msgstr "要编辑的文本框的编号"
+
+msgid "New text content (set to edit non-interactively)"
+msgstr "新的文本内容（设置后以非交互方式编辑）"
 
 msgid "Nothing selected to frame"
 msgstr "未选中任何可框显的内容"

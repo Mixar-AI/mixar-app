@@ -20,6 +20,12 @@ rcti moodboard_canvas_controls_rect(const bContext *C);
 rcti moodboard_visible_canvas_rect(const ScrArea *area, ARegion *region);
 rcti moodboard_visible_canvas_rect(const bContext *C);
 
+/** Only the active node can own an inspector in a selection. */
+bool moodboard_node_owns_controls(PointerRNA *scene, PointerRNA *node);
+
+/** Minimum on-screen scale for the prompt and Generate on this card. */
+float moodboard_action_min_zoom(float width, float height);
+
 /** One visibility/ownership gate for both tile hints and editable controls. */
 bool moodboard_node_controls_rect(const bContext *C, View2D *v2d, PointerRNA *node, rcti *r_rect);
 /** Model picker and settings overlay entry; reserves their header row. */

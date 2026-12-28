@@ -11533,35 +11533,8 @@ msgstr ""
 msgid "Content of the text box"
 msgstr "Nội dung của hộp văn bản"
 
-msgid "Added text box (double-click to edit)"
-msgstr "Đã thêm hộp văn bản (bấm đúp để biên soạn)"
-
 msgid "Added text box to moodboard"
 msgstr "Đã thêm hộp văn bản vào bảng cảm hứng"
-
-msgid "Edit Text Box"
-msgstr "Biên Soạn Hộp Văn Bản"
-
-msgid "Edit the text directly — type to replace, Enter to confirm, Esc to cancel"
-msgstr "Biên soạn văn bản trực tiếp — gõ để thay thế, Enter để xác nhận, Esc để hủy"
-
-msgid "Index of the text box to edit"
-msgstr "Chỉ số của hộp văn bản cần biên soạn"
-
-msgid "New text content (set to edit non-interactively)"
-msgstr "Nội dung văn bản mới (đặt để biên soạn không tương tác)"
-
-msgid "No text box selected"
-msgstr "Chưa chọn hộp văn bản"
-
-msgid "Text updated"
-msgstr "Đã cập nhật văn bản"
-
-msgid "Invalid text box index"
-msgstr "Chỉ số hộp văn bản không hợp lệ"
-
-msgid "Text box updated"
-msgstr "Đã cập nhật hộp văn bản"
 
 msgid "Delete Selected"
 msgstr "Xóa Mục Đã Chọn"
@@ -11598,6 +11571,9 @@ msgstr "Cập nhật tính chất định dạng của hộp văn bản đã ch�
 
 msgid "Index of the text box to update"
 msgstr "Chỉ số của hộp văn bản cần cập nhật"
+
+msgid "No text box selected"
+msgstr "Chưa chọn hộp văn bản"
 
 msgid "Texture Edit"
 msgstr "Biên Soạn Chất Liệu"
@@ -11653,11 +11629,11 @@ msgstr "Xoay Chiều"
 msgid "Rotate selected images and text boxes interactively (R)"
 msgstr "Xoay chiều các hình ảnh và hộp văn bản đã chọn một cách tương tác (R)"
 
-msgid "Rotated {count} item(s)"
-msgstr "Đã xoay chiều {count} mục"
-
 msgid "Rotation cancelled"
 msgstr "Đã hủy xoay chiều"
+
+msgid "Rotated {count} item(s)"
+msgstr "Đã xoay chiều {count} mục"
 
 msgid "No items selected to rotate"
 msgstr "Chưa chọn mục nào để xoay chiều"
@@ -11665,11 +11641,11 @@ msgstr "Chưa chọn mục nào để xoay chiều"
 msgid "Scale selected images and text boxes interactively (S)"
 msgstr "Đổi tỷ lệ các hình ảnh và hộp văn bản đã chọn một cách tương tác (S)"
 
-msgid "Scaled {count} item(s)"
-msgstr "Đã đổi tỷ lệ {count} mục"
-
 msgid "Scale cancelled"
 msgstr "Đã hủy đổi tỷ lệ"
+
+msgid "Scaled {count} item(s)"
+msgstr "Đã đổi tỷ lệ {count} mục"
 
 msgid "No items selected to scale"
 msgstr "Chưa chọn mục nào để đổi tỷ lệ"
@@ -12991,11 +12967,23 @@ msgstr "Xuất màu điểm đỉnh với tên này"
 msgid "Do not export vertex color"
 msgstr "Không xuất khẩu màu điểm đỉnh"
 
+msgid "Vertex Color Name"
+msgstr "Tên Màu Điểm Đỉnh"
+
+msgid "Name of vertex color to export"
+msgstr ""
+
 msgid "Export All Vertex Colors"
 msgstr "Xuất Khẩu Toàn Bộ các Màu Điểm Đỉnh"
 
 msgid "Export Active Vertex Color When No Material"
 msgstr "Xuất Khẩu Màu Điểm Đỉnh Đang Hoạt Động Khi Không Có Nguyên Vật Liệu"
+
+msgid "Point Clouds"
+msgstr ""
+
+msgid "Export point clouds"
+msgstr ""
 
 msgid "Export all materials used by included objects"
 msgstr "Xuất Khẩu toàn bộ các nguyên vật liệu sử dụng bởi các đối tượng bao gồm"
@@ -13045,11 +13033,38 @@ msgstr "Không xuất khẩu hình ảnh"
 msgid "Image Quality"
 msgstr "Chất Lượng Hình Ảnh"
 
-msgid "Create WebP"
-msgstr "Tạo WebP"
+msgid "Create Compressed Images"
+msgstr ""
 
-msgid "WebP Fallback"
-msgstr "Định Dạng Dự Phòng Khi Dùng WebP"
+msgid "Creates compressed textures (WebP or KTX2)for every texture. For already compressed textures, nothing happens"
+msgstr ""
+
+msgid "Compressed Images Type"
+msgstr ""
+
+msgid "WebP"
+msgstr ""
+
+msgid "Use WebP format for compressed textures"
+msgstr ""
+
+msgid "KTX2"
+msgstr ""
+
+msgid "Use KTX2 format with BasisU supercompression for compressed textures"
+msgstr ""
+
+msgid "Zstandard Compression"
+msgstr ""
+
+msgid "Zstandard Compression Level"
+msgstr ""
+
+msgid "Compressed Images Fallback"
+msgstr ""
+
+msgid "For all compressed textures (WebP or KTX2), create a PNG fallback texture"
+msgstr ""
 
 msgid "Unused Images"
 msgstr "Hình Ảnh Chưa Sử Dụng"
@@ -13110,6 +13125,12 @@ msgstr "Ảnh Thô (Đã lỗi thời)"
 
 msgid "Blender lighting strengths with no conversion"
 msgstr "Cường độ chiếu sáng của Blender, không chuyển đổi"
+
+msgid "Meshopt Compression"
+msgstr ""
+
+msgid "Meshopt Extension"
+msgstr ""
 
 msgid "Draco Mesh Compression"
 msgstr "Nén Khung Lưới Dùng Draco"
@@ -13741,6 +13762,9 @@ msgstr "Tắt Tầng Lớp Hiện Tại"
 msgid "Image Atlas:"
 msgstr "Tập Bản Đồ Hình Ảnh:"
 
+msgid "Bake failed: {error}"
+msgstr "Nướng thất bại: {error}"
+
 msgid "Should be in edit mode!"
 msgstr "Phải ở chế độ biên soạn!"
 
@@ -13758,6 +13782,9 @@ msgstr "Bộ điều chỉnh khung lưới hiện chưa hoạt động với đ�
 
 msgid "Invalid cage object, the cage mesh must have the same number of faces as the active object!"
 msgstr "Đối tượng lồng không hợp lệ, khung lưới lồng phải có cùng số mặt với đối tượng đang hoạt động!"
+
+msgid "Connect a shader to the Surface input on the active Material Output node and try again."
+msgstr ""
 
 msgid "Failed to load CAVITY node library!"
 msgstr "Không thể nạp thư viện nút CAVITY!"
@@ -14254,9 +14281,6 @@ msgstr "Giới hạn mục tiêu nướng xuất khẩu không hợp lệ"
 msgid "No valid objects to bake!"
 msgstr "Không có đối tượng hợp lệ nào để nướng!"
 
-msgid "Bake failed: {error}"
-msgstr "Nướng thất bại: {error}"
-
 msgid "This node has no channel!"
 msgstr "Nút này không có kênh!"
 
@@ -14710,6 +14734,12 @@ msgstr "Không Làm Gì"
 msgid "Sort By Channel Order"
 msgstr "Sắp Xếp Theo Thứ Tự Kênh"
 
+msgid "Green"
+msgstr "Lục"
+
+msgid "Blue"
+msgstr "Lam"
+
 msgid "Convert Image to Image Atlas"
 msgstr "Chuyển Đổi Hình Ảnh Thành Tập Bản Đồ Hình Ảnh"
 
@@ -14833,9 +14863,6 @@ msgstr ""
 
 msgid "TIFF"
 msgstr "TIFF"
-
-msgid "WebP"
-msgstr ""
 
 msgid "Copy Image Path To Clipboard"
 msgstr "Sao Chép Đường Dẫn Hình Ảnh Vào Bảng Nhớ Tạm"
@@ -15556,9 +15583,6 @@ msgstr "Giá Trị Thay Thế"
 
 msgid "Override value for this channel"
 msgstr "Giá trị thay thế cho kênh này"
-
-msgid "Vertex Color Name"
-msgstr "Tên Màu Điểm Đỉnh"
 
 msgid "Channel override vertex color name"
 msgstr "Tên màu điểm đỉnh thay thế của kênh"
@@ -18127,14 +18151,8 @@ msgstr "Đỏ"
 msgid "Use red channel only"
 msgstr "Chỉ dùng kênh đỏ"
 
-msgid "Green"
-msgstr "Lục"
-
 msgid "Use green channel only"
 msgstr "Chỉ dùng kênh lục"
-
-msgid "Blue"
-msgstr "Lam"
 
 msgid "Use blue channel only"
 msgstr "Chỉ dùng kênh lam"
@@ -21459,6 +21477,9 @@ msgstr "Không thể kết nối tới máy chủ. Hãy kiểm tra kết nối v
 msgid "Connection to the server was lost. The agent may still be working — press Abort to cancel."
 msgstr "Mất kết nối tới máy chủ. Tác nhân có thể vẫn đang làm việc — hãy nhấn Hủy Bỏ để hủy."
 
+msgid "This chat could not be continued, so I started a new one. The old chat is in History."
+msgstr ""
+
 msgid "Couldn't send the retry. Check your connection and wait for any current turn to finish, then click Retry failed tasks again."
 msgstr "Không thể gửi yêu cầu thử lại. Hãy kiểm tra kết nối và chờ lượt hiện tại kết thúc, rồi bấm lại Thử lại các tác vụ thất bại."
 
@@ -21680,9 +21701,6 @@ msgstr "Tác vụ *vẫn đang chạy* — tiếp tục sẽ phát lại những
 
 msgid "Resume task"
 msgstr "Tiếp tục tác vụ"
-
-msgid "This chat could not be continued, so I started a new one. The old chat is in History."
-msgstr ""
 
 msgid "AllToolsets"
 msgstr ""
@@ -28151,6 +28169,21 @@ msgstr "Chọn và di chuyển một hình ảnh trên bảng cảm hứng"
 
 msgid "Extend selection instead of deselecting everything first"
 msgstr "Nới rộng vùng lựa chọn, thay vì trước nhất hủy các lựa chọn"
+
+msgid "Invalid text box index"
+msgstr "Chỉ số hộp văn bản không hợp lệ"
+
+msgid "Edit Text Box"
+msgstr "Biên Soạn Hộp Văn Bản"
+
+msgid "Edit the text directly — type to replace, Enter to confirm, Esc to cancel"
+msgstr "Biên soạn văn bản trực tiếp — gõ để thay thế, Enter để xác nhận, Esc để hủy"
+
+msgid "Index of the text box to edit"
+msgstr "Chỉ số của hộp văn bản cần biên soạn"
+
+msgid "New text content (set to edit non-interactively)"
+msgstr "Nội dung văn bản mới (đặt để biên soạn không tương tác)"
 
 msgid "Nothing selected to frame"
 msgstr "Không có gì được chọn để đóng khung"

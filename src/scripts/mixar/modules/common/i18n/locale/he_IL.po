@@ -11533,35 +11533,8 @@ msgstr "({shortcut}) הארשהה חולל טסקט תבית תפסוה"
 msgid "Content of the text box"
 msgstr "טסקטה תבית ןכות"
 
-msgid "Added text box (double-click to edit)"
-msgstr "(הכירעל הלופכ הציחל) טסקט תבית הפסונ"
-
 msgid "Added text box to moodboard"
 msgstr "הארשהה חולל טסקט תבית הפסונ"
-
-msgid "Edit Text Box"
-msgstr "טסקט תבית ךורע"
-
-msgid "Edit the text directly — type to replace, Enter to confirm, Esc to cancel"
-msgstr "לוטיבל Esc ,רושיאל Enter ,הפילחמ הדלקה — תורישי טסקטה תכירע"
-
-msgid "Index of the text box to edit"
-msgstr "הכירעל טסקטה תבית סקדניא"
-
-msgid "New text content (set to edit non-interactively)"
-msgstr "(תיביטקארטניא אל הכירעל רדגומ) שדח טסקט ןכות"
-
-msgid "No text box selected"
-msgstr "טסקט תבית הרחבנ אל"
-
-msgid "Text updated"
-msgstr "ןכדוע טסקטה"
-
-msgid "Invalid text box index"
-msgstr "ןיקת אל טסקט תבית סקדניא"
-
-msgid "Text box updated"
-msgstr "הנכדוע טסקטה תבית"
 
 msgid "Delete Selected"
 msgstr "םירחבנ קחמ"
@@ -11598,6 +11571,9 @@ msgstr "הרחבנש טסקטה תבית לש בוציעה ינייפאמ ןוכ
 
 msgid "Index of the text box to update"
 msgstr "ןוכדעל טסקטה תבית סקדניא"
+
+msgid "No text box selected"
+msgstr "טסקט תבית הרחבנ אל"
 
 msgid "Texture Edit"
 msgstr "םקרמ תכירע"
@@ -11653,11 +11629,11 @@ msgstr "בבוס"
 msgid "Rotate selected images and text boxes interactively (R)"
 msgstr "(R) ורחבנש טסקט תוביתו תונומת לש יביטקארטניא בוביס"
 
-msgid "Rotated {count} item(s)"
-msgstr "{count} :ובבוסש םיטירפ"
-
 msgid "Rotation cancelled"
 msgstr "לטוב בוביסה"
+
+msgid "Rotated {count} item(s)"
+msgstr "{count} :ובבוסש םיטירפ"
 
 msgid "No items selected to rotate"
 msgstr "בוביסל םיטירפ ורחבנ אל"
@@ -11665,11 +11641,11 @@ msgstr "בוביסל םיטירפ ורחבנ אל"
 msgid "Scale selected images and text boxes interactively (S)"
 msgstr "(S) ורחבנש טסקט תוביתו תונומת לש יביטקארטניא לדוג יוניש"
 
-msgid "Scaled {count} item(s)"
-msgstr "{count} :הנוש םלדוגש םיטירפ"
-
 msgid "Scale cancelled"
 msgstr "לטוב לדוגה יוניש"
+
+msgid "Scaled {count} item(s)"
+msgstr "{count} :הנוש םלדוגש םיטירפ"
 
 msgid "No items selected to scale"
 msgstr "לדוג יונישל םיטירפ ורחבנ אל"
@@ -12991,11 +12967,23 @@ msgstr "הז םשב דוקדוק עבצ אוציי"
 msgid "Do not export vertex color"
 msgstr "דוקדוק עבצ אצייל ןיא"
 
+msgid "Vertex Color Name"
+msgstr "דוקדוק עבצ םש"
+
+msgid "Name of vertex color to export"
+msgstr ""
+
 msgid "Export All Vertex Colors"
 msgstr "דוקדוקה יעבצ לכ תא אציי"
 
 msgid "Export Active Vertex Color When No Material"
 msgstr "רמוח ןיאשכ ליעפ דוקדוק עבצ אציי"
+
+msgid "Point Clouds"
+msgstr ""
+
+msgid "Export point clouds"
+msgstr ""
 
 msgid "Export all materials used by included objects"
 msgstr "םהב םישמתשמ םילולכ םיטקייבואש םירמוחה לכ אוציי"
@@ -13045,11 +13033,38 @@ msgstr "תונומת אצייל ןיא"
 msgid "Image Quality"
 msgstr "הנומת תוכיא"
 
-msgid "Create WebP"
-msgstr "WebP רוצ"
+msgid "Create Compressed Images"
+msgstr ""
 
-msgid "WebP Fallback"
-msgstr "WebP יוביג"
+msgid "Creates compressed textures (WebP or KTX2)for every texture. For already compressed textures, nothing happens"
+msgstr ""
+
+msgid "Compressed Images Type"
+msgstr ""
+
+msgid "WebP"
+msgstr ""
+
+msgid "Use WebP format for compressed textures"
+msgstr ""
+
+msgid "KTX2"
+msgstr ""
+
+msgid "Use KTX2 format with BasisU supercompression for compressed textures"
+msgstr ""
+
+msgid "Zstandard Compression"
+msgstr ""
+
+msgid "Zstandard Compression Level"
+msgstr ""
+
+msgid "Compressed Images Fallback"
+msgstr ""
+
+msgid "For all compressed textures (WebP or KTX2), create a PNG fallback texture"
+msgstr ""
 
 msgid "Unused Images"
 msgstr "שומישב אל תונומת"
@@ -13110,6 +13125,12 @@ msgstr "(ןשוימ) ימלוג"
 
 msgid "Blender lighting strengths with no conversion"
 msgstr "הרמה ילב Blender לש הרואתה תומצוע"
+
+msgid "Meshopt Compression"
+msgstr ""
+
+msgid "Meshopt Extension"
+msgstr ""
 
 msgid "Draco Mesh Compression"
 msgstr "Draco הרוצ תסיחד"
@@ -13741,6 +13762,9 @@ msgstr "תיחכונ הבכש תבשה"
 msgid "Image Atlas:"
 msgstr ":תונומת סלטא"
 
+msgid "Bake failed: {error}"
+msgstr "{error} :הלשכנ הייפא"
+
 msgid "Should be in edit mode!"
 msgstr "!הכירע בצמב תויהל ךירצ"
 
@@ -13758,6 +13782,9 @@ msgstr "!בולכ טקייבוא םע עגרכ םידבוע אל הרוצה ינ
 
 msgid "Invalid cage object, the cage mesh must have the same number of faces as the active object!"
 msgstr "!ליעפה טקייבואל ומכ תואפ רפסמ ותוא תויהל בייח בולכה לש הרוצל ,ןיקת אל בולכ טקייבוא"
+
+msgid "Connect a shader to the Surface input on the active Material Output node and try again."
+msgstr ""
 
 msgid "Failed to load CAVITY node library!"
 msgstr "!הלשכנ CAVITY םיתמצה תיירפס תניעט"
@@ -14254,9 +14281,6 @@ msgstr "הניקת הניא אוצייה תייפא דעי תלבגה"
 msgid "No valid objects to bake!"
 msgstr "!הייפאל םיניקת םיטקייבוא ןיא"
 
-msgid "Bake failed: {error}"
-msgstr "{error} :הלשכנ הייפא"
-
 msgid "This node has no channel!"
 msgstr "!ץורע ןיא הז תמוצל"
 
@@ -14710,6 +14734,12 @@ msgstr "רבד השעת לא"
 msgid "Sort By Channel Order"
 msgstr "םיצורע רדס יפל ןיימ"
 
+msgid "Green"
+msgstr "קורי"
+
+msgid "Blue"
+msgstr "לוחכ"
+
 msgid "Convert Image to Image Atlas"
 msgstr "תונומת סלטאל הנומת רמה"
 
@@ -14832,9 +14862,6 @@ msgid "Radiance HDR"
 msgstr ""
 
 msgid "TIFF"
-msgstr ""
-
-msgid "WebP"
 msgstr ""
 
 msgid "Copy Image Path To Clipboard"
@@ -15556,9 +15583,6 @@ msgstr "הסירד ךרע"
 
 msgid "Override value for this channel"
 msgstr "הז ץורעל הסירדה ךרע"
-
-msgid "Vertex Color Name"
-msgstr "דוקדוק עבצ םש"
 
 msgid "Channel override vertex color name"
 msgstr "ץורעה תסירדל דוקדוקה עבצ םש"
@@ -18127,14 +18151,8 @@ msgstr "םודא"
 msgid "Use red channel only"
 msgstr "דבלב םודאה ץורעב שומיש"
 
-msgid "Green"
-msgstr "קורי"
-
 msgid "Use green channel only"
 msgstr "דבלב קוריה ץורעב שומיש"
-
-msgid "Blue"
-msgstr "לוחכ"
 
 msgid "Use blue channel only"
 msgstr "דבלב לוחכה ץורעב שומיש"
@@ -21459,6 +21477,9 @@ msgstr ".בוש תוסנלו רוביחה תא קודבל אנ .תרשל עיג�
 msgid "Connection to the server was lost. The agent may still be working — press Abort to cancel."
 msgstr ".לוטיבל הריצע לע ץוחלל שי — דבוע ןיידע ןכוסהש ןכתיי .דבא תרשל רוביחה"
 
+msgid "This chat could not be continued, so I started a new one. The old chat is in History."
+msgstr ""
+
 msgid "Couldn't send the retry. Check your connection and wait for any current turn to finish, then click Retry failed tasks again."
 msgstr ".ולשכנש תומישמ לש רזוח ןויסינ לע בוש ץוחלל זאו ,יחכונה בבסה םויסל ןיתמהלו רוביחה תא קודבל אנ .רזוחה ןויסינה תא חולשל היה ןתינ אל"
 
@@ -21680,9 +21701,6 @@ msgstr ".יח רודישב הירחא בוקעיו ספסופש המ תא שדח
 
 msgid "Resume task"
 msgstr "המישמ שודיח"
-
-msgid "This chat could not be continued, so I started a new one. The old chat is in History."
-msgstr ""
 
 msgid "AllToolsets"
 msgstr ""
@@ -28151,6 +28169,21 @@ msgstr "הארשהה חולב הנומת זיזמו רחוב"
 
 msgid "Extend selection instead of deselecting everything first"
 msgstr "הריחבה לכ תא םדוק לטבל םוקמב הריחבה תא ביחרמ"
+
+msgid "Invalid text box index"
+msgstr "ןיקת אל טסקט תבית סקדניא"
+
+msgid "Edit Text Box"
+msgstr "טסקט תבית ךורע"
+
+msgid "Edit the text directly — type to replace, Enter to confirm, Esc to cancel"
+msgstr "לוטיבל Esc ,רושיאל Enter ,הפילחמ הדלקה — תורישי טסקטה תכירע"
+
+msgid "Index of the text box to edit"
+msgstr "הכירעל טסקטה תבית סקדניא"
+
+msgid "New text content (set to edit non-interactively)"
+msgstr "(תיביטקארטניא אל הכירעל רדגומ) שדח טסקט ןכות"
 
 msgid "Nothing selected to frame"
 msgstr "רוגסמל רבד רחבנ אל"

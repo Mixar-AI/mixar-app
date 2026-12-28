@@ -11533,35 +11533,8 @@ msgstr "மூட்போர்டில் உரைப் பெட்டி�
 msgid "Content of the text box"
 msgstr "உரைப் பெட்டியின் உள்ளடக்கம்"
 
-msgid "Added text box (double-click to edit)"
-msgstr "உரைப் பெட்டி சேர்க்கப்பட்டது (திருத்த இரட்டைச் சொடுக்கு)"
-
 msgid "Added text box to moodboard"
 msgstr "மூட்போர்டில் உரைப் பெட்டி சேர்க்கப்பட்டது"
-
-msgid "Edit Text Box"
-msgstr "உரைப் பெட்டியைத் தொகு"
-
-msgid "Edit the text directly — type to replace, Enter to confirm, Esc to cancel"
-msgstr "உரையை நேரடியாகத் திருத்தும் — மாற்ற தட்டச்சு செய்யவும், உறுதிப்படுத்த Enter, ரத்துசெய்ய Esc"
-
-msgid "Index of the text box to edit"
-msgstr "திருத்த வேண்டிய உரைப் பெட்டியின் குறியீடு"
-
-msgid "New text content (set to edit non-interactively)"
-msgstr "புதிய உரை உள்ளடக்கம் (ஊடாடாமல் திருத்த அமைக்கவும்)"
-
-msgid "No text box selected"
-msgstr "உரைப் பெட்டி எதுவும் தேர்ந்தெடுக்கப்படவில்லை"
-
-msgid "Text updated"
-msgstr "உரை புதுப்பிக்கப்பட்டது"
-
-msgid "Invalid text box index"
-msgstr "தவறான உரைப் பெட்டிக் குறியீடு"
-
-msgid "Text box updated"
-msgstr "உரைப் பெட்டி புதுப்பிக்கப்பட்டது"
 
 msgid "Delete Selected"
 msgstr "தேர்ந்தெடுத்ததை அழி"
@@ -11598,6 +11571,9 @@ msgstr "தேர்ந்தெடுத்த உரைப் பெட்ட�
 
 msgid "Index of the text box to update"
 msgstr "புதுப்பிக்க வேண்டிய உரைப் பெட்டியின் குறியீடு"
+
+msgid "No text box selected"
+msgstr "உரைப் பெட்டி எதுவும் தேர்ந்தெடுக்கப்படவில்லை"
 
 msgid "Texture Edit"
 msgstr "அமைப்புத் திருத்தம்"
@@ -11653,11 +11629,11 @@ msgstr "சுழற்றுங்கள்"
 msgid "Rotate selected images and text boxes interactively (R)"
 msgstr "தேர்ந்தெடுத்த படங்களையும் உரைப் பெட்டிகளையும் ஊடாடிச் சுழற்றும் (R)"
 
-msgid "Rotated {count} item(s)"
-msgstr "{count} உருப்படி சுழற்றப்பட்டது"
-
 msgid "Rotation cancelled"
 msgstr "சுழற்சி ரத்துசெய்யப்பட்டது"
+
+msgid "Rotated {count} item(s)"
+msgstr "{count} உருப்படி சுழற்றப்பட்டது"
 
 msgid "No items selected to rotate"
 msgstr "சுழற்ற உருப்படிகள் எதுவும் தேர்ந்தெடுக்கப்படவில்லை"
@@ -11665,11 +11641,11 @@ msgstr "சுழற்ற உருப்படிகள் எதுவும�
 msgid "Scale selected images and text boxes interactively (S)"
 msgstr "தேர்ந்தெடுத்த படங்களையும் உரைப் பெட்டிகளையும் ஊடாடி அளவிடும் (S)"
 
-msgid "Scaled {count} item(s)"
-msgstr "{count} உருப்படி அளவிடப்பட்டது"
-
 msgid "Scale cancelled"
 msgstr "அளவிடல் ரத்துசெய்யப்பட்டது"
+
+msgid "Scaled {count} item(s)"
+msgstr "{count} உருப்படி அளவிடப்பட்டது"
 
 msgid "No items selected to scale"
 msgstr "அளவிட உருப்படிகள் எதுவும் தேர்ந்தெடுக்கப்படவில்லை"
@@ -12991,11 +12967,23 @@ msgstr "இந்த பெயருடன் வெர்டெக்ச் வ
 msgid "Do not export vertex color"
 msgstr "வெர்டெக்ச் வண்ணத்தை ஏற்றுமதி செய்ய வேண்டாம்"
 
+msgid "Vertex Color Name"
+msgstr "வெர்டெக்ச் வண்ண பெயர்"
+
+msgid "Name of vertex color to export"
+msgstr ""
+
 msgid "Export All Vertex Colors"
 msgstr "அனைத்து வெர்டெக்ச் வண்ணங்களையும் ஏற்றுமதி செய்யுங்கள்"
 
 msgid "Export Active Vertex Color When No Material"
 msgstr "எந்த பொருளும் இல்லாதபோது செயலில் உள்ள வெர்டெக்ச் வண்ணத்தை ஏற்றுமதி செய்யுங்கள்"
+
+msgid "Point Clouds"
+msgstr ""
+
+msgid "Export point clouds"
+msgstr ""
 
 msgid "Export all materials used by included objects"
 msgstr "சேர்க்கப்பட்ட பொருள்களால் பயன்படுத்தப்படும் அனைத்து மூலப்பொருட்களையும் ஏற்றுமதி செய்யுங்கள்"
@@ -13045,11 +13033,38 @@ msgstr "படங்களை ஏற்றுமதி செய்ய வேண
 msgid "Image Quality"
 msgstr "பட தகுதி"
 
-msgid "Create WebP"
-msgstr "வலை உருவாக்கவும்"
+msgid "Create Compressed Images"
+msgstr ""
 
-msgid "WebP Fallback"
-msgstr "வலை குறைவடையும்"
+msgid "Creates compressed textures (WebP or KTX2)for every texture. For already compressed textures, nothing happens"
+msgstr ""
+
+msgid "Compressed Images Type"
+msgstr ""
+
+msgid "WebP"
+msgstr ""
+
+msgid "Use WebP format for compressed textures"
+msgstr ""
+
+msgid "KTX2"
+msgstr ""
+
+msgid "Use KTX2 format with BasisU supercompression for compressed textures"
+msgstr ""
+
+msgid "Zstandard Compression"
+msgstr ""
+
+msgid "Zstandard Compression Level"
+msgstr ""
+
+msgid "Compressed Images Fallback"
+msgstr ""
+
+msgid "For all compressed textures (WebP or KTX2), create a PNG fallback texture"
+msgstr ""
 
 msgid "Unused Images"
 msgstr "பயன்படுத்தப்படாத படங்கள்"
@@ -13110,6 +13125,12 @@ msgstr "மூல (நீக்கப்பட்டது)"
 
 msgid "Blender lighting strengths with no conversion"
 msgstr "எந்த மாற்றமும் இல்லாமல் கலப்பான் லைட்டிங் பலங்கள்"
+
+msgid "Meshopt Compression"
+msgstr ""
+
+msgid "Meshopt Extension"
+msgstr ""
 
 msgid "Draco Mesh Compression"
 msgstr "டிராக்கோ கண்ணி சுருக்கம்"
@@ -13741,6 +13762,9 @@ msgstr "நடப்பு அடுக்கை முடக்கு"
 msgid "Image Atlas:"
 msgstr "பட அட்லஸ்:"
 
+msgid "Bake failed: {error}"
+msgstr "சுட்டுதல் தோல்வி: {error}"
+
 msgid "Should be in edit mode!"
 msgstr "தொகு பயன்முறையில் இருக்க வேண்டும்!"
 
@@ -13758,6 +13782,9 @@ msgstr "கண்ணி மாற்றியமைப்பாளர்கள�
 
 msgid "Invalid cage object, the cage mesh must have the same number of faces as the active object!"
 msgstr "தவறான கூண்டுப் பொருள், கூண்டுக் கண்ணியில் செயலில் பொருளின் அதே எண்ணிக்கை முகங்கள் இருக்க வேண்டும்!"
+
+msgid "Connect a shader to the Surface input on the active Material Output node and try again."
+msgstr ""
 
 msgid "Failed to load CAVITY node library!"
 msgstr "CAVITY முனை நூலகத்தை ஏற்ற முடியவில்லை!"
@@ -14254,9 +14281,6 @@ msgstr "தவறான ஏற்றுமதிச் சுட்டு இல
 msgid "No valid objects to bake!"
 msgstr "சுட்ட செல்லுபடியாகும் பொருள்கள் இல்லை!"
 
-msgid "Bake failed: {error}"
-msgstr "சுட்டுதல் தோல்வி: {error}"
-
 msgid "This node has no channel!"
 msgstr "இந்த முனையில் சேனல் இல்லை!"
 
@@ -14710,6 +14734,12 @@ msgstr "ஒன்றும் செய்யாதே"
 msgid "Sort By Channel Order"
 msgstr "சேனல் வரிசையால் வரிசைப்படுத்து"
 
+msgid "Green"
+msgstr "பச்சை"
+
+msgid "Blue"
+msgstr "நீலம்"
+
 msgid "Convert Image to Image Atlas"
 msgstr "படத்தைப் பட அட்லஸாக மாற்று"
 
@@ -14833,9 +14863,6 @@ msgstr "Radiance HDR"
 
 msgid "TIFF"
 msgstr "டிஃப்"
-
-msgid "WebP"
-msgstr ""
 
 msgid "Copy Image Path To Clipboard"
 msgstr "படப் பாதையை இடைநிலைப் பலகைக்கு நகலெடு"
@@ -15556,9 +15583,6 @@ msgstr "மேலெழுதல் மதிப்பு"
 
 msgid "Override value for this channel"
 msgstr "இந்தச் சேனலுக்கான மேலெழுதல் மதிப்பு"
-
-msgid "Vertex Color Name"
-msgstr "வெர்டெக்ச் வண்ண பெயர்"
 
 msgid "Channel override vertex color name"
 msgstr "சேனல் மேலெழுதல் வெர்டெக்ச் நிறப் பெயர்"
@@ -18127,14 +18151,8 @@ msgstr "சிவப்பு"
 msgid "Use red channel only"
 msgstr "சிவப்பு சேனலை மட்டும் பயன்படுத்து"
 
-msgid "Green"
-msgstr "பச்சை"
-
 msgid "Use green channel only"
 msgstr "பச்சை சேனலை மட்டும் பயன்படுத்து"
-
-msgid "Blue"
-msgstr "நீலம்"
 
 msgid "Use blue channel only"
 msgstr "நீலச் சேனலை மட்டும் பயன்படுத்து"
@@ -21459,6 +21477,9 @@ msgstr "சேவையகத்தை அடைய முடியவில்�
 msgid "Connection to the server was lost. The agent may still be working — press Abort to cancel."
 msgstr "சேவையக இணைப்பு இழந்தது. முகவர் இன்னும் செயல்படலாம் — ரத்துசெய்ய கைவிடு என்பதை அழுத்தவும்."
 
+msgid "This chat could not be continued, so I started a new one. The old chat is in History."
+msgstr ""
+
 msgid "Couldn't send the retry. Check your connection and wait for any current turn to finish, then click Retry failed tasks again."
 msgstr "மறுமுயற்சியை அனுப்ப முடியவில்லை. இணைப்பைச் சரிபார்த்து, நடப்பு திருப்பம் முடியும் வரை காத்திருந்து, தோல்வியடைந்த பணிகளை மீண்டும் முயல என்பதை மீண்டும் சொடுக்கவும்."
 
@@ -21680,9 +21701,6 @@ msgstr "பணி *இன்னும் இயங்குகிறது* — 
 
 msgid "Resume task"
 msgstr "பணியைத் தொடர்"
-
-msgid "This chat could not be continued, so I started a new one. The old chat is in History."
-msgstr ""
 
 msgid "AllToolsets"
 msgstr ""
@@ -28151,6 +28169,21 @@ msgstr "மூட்போர்டில் ஒரு படத்தைத் 
 
 msgid "Extend selection instead of deselecting everything first"
 msgstr "முதலில் எல்லாவற்றையும் தேர்வு செய்வதற்குப் பதிலாக தேர்வை நீட்டிக்கவும்"
+
+msgid "Invalid text box index"
+msgstr "தவறான உரைப் பெட்டிக் குறியீடு"
+
+msgid "Edit Text Box"
+msgstr "உரைப் பெட்டியைத் தொகு"
+
+msgid "Edit the text directly — type to replace, Enter to confirm, Esc to cancel"
+msgstr "உரையை நேரடியாகத் திருத்தும் — மாற்ற தட்டச்சு செய்யவும், உறுதிப்படுத்த Enter, ரத்துசெய்ய Esc"
+
+msgid "Index of the text box to edit"
+msgstr "திருத்த வேண்டிய உரைப் பெட்டியின் குறியீடு"
+
+msgid "New text content (set to edit non-interactively)"
+msgstr "புதிய உரை உள்ளடக்கம் (ஊடாடாமல் திருத்த அமைக்கவும்)"
 
 msgid "Nothing selected to frame"
 msgstr "சட்டகப்படுத்த எதுவும் தேர்ந்தெடுக்கப்படவில்லை"
