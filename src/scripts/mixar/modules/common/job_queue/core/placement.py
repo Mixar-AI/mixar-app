@@ -221,10 +221,15 @@ def apply_placement(mesh_name, placement):
                 break
             root = root.parent
 
+        # A freshly centred standalone mesh already has its final location,
+        # but matrix_world can still contain the old bounding-box offset.
+        # Read its transform channels directly, without a second scene update.
+        standalone = root is mesh and mesh.parent is None
         scale = 1.0
         size = spec.get("size")
         if size:
-            corners = [mesh.matrix_world @ Vector(c) for c in mesh.bound_box]
+            transform = mesh.matrix_basis if standalone else mesh.matrix_world
+            corners = [transform @ Vector(c) for c in mesh.bound_box]
             longest = max(
                 max(c[i] for c in corners) - min(c[i] for c in corners)
                 for i in range(3)
@@ -236,7 +241,10 @@ def apply_placement(mesh_name, placement):
             spec["location"], spec.get("normal"), spec.get("rotation_z", 0.0),
             scale,
         )
-        root.matrix_world = Matrix(rows) @ root.matrix_world
+        if standalone:
+            mesh.matrix_world = Matrix(rows) @ mesh.matrix_basis
+        else:
+            root.matrix_world = Matrix(rows) @ root.matrix_world
         bpy.context.view_layer.update()
         mesh[_PLACED_PROP] = json.dumps(spec, separators=(",", ":"))
         logger.info(
