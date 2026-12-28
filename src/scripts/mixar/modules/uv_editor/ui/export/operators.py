@@ -38,8 +38,11 @@ class MIXAR_OT_export_uv_layout(Operator):
         # Get stored operator properties
         op_props = get_operator_properties(context, "uv.export_layout")
 
-        with context.temp_override(area=area):
-            # Invoke with stored properties to open file browser
+        # The stock add-on replaces size with the open image dimensions when
+        # invoked from an Image Editor. Use the window context for the file
+        # picker so the panel's explicit resolution survives without changing
+        # the editor's pinned image, selection or UVs.
+        with context.temp_override(area=None, region=None):
             bpy.ops.uv.export_layout(
                 'INVOKE_DEFAULT',
                 mode=op_props.mode,
