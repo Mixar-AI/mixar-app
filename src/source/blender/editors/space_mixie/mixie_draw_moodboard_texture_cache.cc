@@ -214,7 +214,11 @@ blender::gpu::Texture *mixie_moodboard_srgb_texture(Image *image, ImageUser *ima
    * cannot upload — node previews then drew nothing (a black tile). Convert
    * to display bytes once per decoded frame; the byte buffer lands on the
    * movie-cache ibuf, so a paused frame pays this exactly once. */
-  if (ibuf->byte_buffer.data == nullptr && ibuf->float_buffer.data != nullptr) {
+  /* Save clears the flag, so Flip may have rebuilt existing bytes without it. */
+  const bool restore_packed = image->alpha_mode == IMA_ALPHA_CHANNEL_PACKED &&
+                              !flag_is_set(ibuf->flags, ImBufFlags::AlphaChannelPacked);
+  if (ibuf->float_data() && (!ibuf->byte_data() || restore_packed)) {
+    ibuf->flags |= restore_packed ? ImBufFlags::AlphaChannelPacked : ImBufFlags::Zero;
     IMB_byte_from_float(ibuf);
   }
 
