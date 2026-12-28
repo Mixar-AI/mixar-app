@@ -23,7 +23,6 @@ import ast
 import functools
 import math
 import re
-import shutil
 import struct
 import subprocess
 import sys
@@ -31,6 +30,8 @@ import tempfile
 from pathlib import Path
 
 import pytest
+
+from native_ui_probe import compile_ui_probe
 
 ROOT = Path(__file__).resolve().parents[1]
 CPP = ROOT / "src/source/blender/editors/space_agent_bubble"
@@ -81,14 +82,8 @@ def _define(source: str, name: str) -> float:
 
 @functools.lru_cache(maxsize=None)
 def _harness(name: str) -> str:
-    cxx = shutil.which("c++") or shutil.which("clang++")
-    assert cxx, "need c++ or clang++ to run the shipped layout/motion headers"
     with tempfile.TemporaryDirectory(prefix="mixar-island-") as td:
-        binary = Path(td) / name
-        subprocess.check_call(
-            [cxx, "-std=c++17", "-O0", f"-I{CPP}", str(ROOT / f"tests/{name}.cc"), "-o", str(binary)],
-            cwd=str(ROOT),
-        )
+        binary = compile_ui_probe(Path(td) / name, [ROOT / f"tests/{name}.cc"], [CPP])
         return subprocess.check_output([str(binary)], text=True)
 
 

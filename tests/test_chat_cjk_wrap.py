@@ -10,9 +10,9 @@ pinned to the typographical mode at the source level.
 
 from pathlib import Path
 import re
-import shutil
 import subprocess
 
+from native_ui_probe import compile_ui_probe
 
 ROOT = Path(__file__).resolve().parents[1]
 CHAT = ROOT / "src/source/blender/editors/space_mixie_chat"
@@ -62,20 +62,12 @@ Vector<StringRef> BLF_string_wrap(int fontid, StringRef str, int width, BLFWrapM
 
 
 def _compile(tmp_path, name, body, extra=()):
-    compiler = shutil.which("c++") or shutil.which("clang++")
-    assert compiler
     for header, text in STUBS.items():
         (tmp_path / header).write_text(text)
     source = tmp_path / f"{name}.cc"
-    source.write_text(body)
-    binary = tmp_path / name
-    subprocess.run(
-        [compiler, "-std=c++17", "-I", str(tmp_path), "-I", str(CHAT), str(source),
-         str(CHAT / "mixie_chat_line_break.cc"), *[str(CHAT / e) for e in extra],
-         "-o", str(binary)],
-        check=True,
-    )
-    return binary
+    source.write_text(body, encoding="utf-8")
+    sources = [source, CHAT / "mixie_chat_line_break.cc", *(CHAT / e for e in extra)]
+    return compile_ui_probe(tmp_path / name, sources, [tmp_path, CHAT])
 
 
 def _units(tmp_path, cases):

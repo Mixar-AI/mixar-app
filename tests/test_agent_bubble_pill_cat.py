@@ -15,10 +15,11 @@ the cat QA target.
 from __future__ import annotations
 
 import functools
-import shutil
 import subprocess
 import tempfile
 from pathlib import Path
+
+from native_ui_probe import compile_ui_probe
 
 ROOT = Path(__file__).resolve().parents[1]
 CPP = ROOT / "src/source/blender/editors/space_agent_bubble"
@@ -56,22 +57,8 @@ def _parse_pose_line(line: str) -> dict[str, float]:
 @functools.lru_cache(maxsize=1)
 def pose_harness_output() -> str:
     """Compile and run the shipped pose header. Same function the painter calls."""
-    cxx = shutil.which("c++") or shutil.which("clang++")
-    assert cxx, "need c++ or clang++ to sample mixie_cat_eval_pose"
     with tempfile.TemporaryDirectory(prefix="mixie-pose-") as td:
-        binary = Path(td) / "pose_harness"
-        subprocess.check_call(
-            [
-                cxx,
-                "-std=c++17",
-                "-O0",
-                f"-I{CPP}",
-                str(HARNESS_SRC),
-                "-o",
-                str(binary),
-            ],
-            cwd=str(ROOT),
-        )
+        binary = compile_ui_probe(Path(td) / "pose_harness", [HARNESS_SRC], [CPP])
         return subprocess.check_output([str(binary)], text=True)
 
 

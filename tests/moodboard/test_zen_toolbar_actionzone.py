@@ -2,19 +2,15 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 """Run the real native edge policy; a covered fixed toolbar must not resize."""
 from pathlib import Path
-import shutil
 import subprocess
 
-import pytest
+from native_ui_probe import compile_ui_probe
 
 ROOT = Path(__file__).resolve().parents[2]
 
 
 def test_zen_fixed_toolbar_has_no_resize_sash(tmp_path):
-    compiler = shutil.which('clang++') or shutil.which('g++')
-    if not compiler:
-        pytest.skip('C++ compiler unavailable')
-    source = (ROOT / 'src/source/blender/editors/screen/area.cc').read_text()
+    source = (ROOT / 'src/source/blender/editors/screen/area.cc').read_text(encoding='utf-8')
     start = source.index('static bool region_azone_edge_poll(')
     end = source.index('\nstatic void region_azone_edge_init(', start)
     policy = source[start:end]
@@ -66,8 +62,6 @@ int main(){
 }
 '''
     path = tmp_path / 'edge_policy.cc'
-    path.write_text(program)
-    executable = tmp_path / 'edge_policy'
-    subprocess.run([compiler, '-std=c++17', str(path), '-o', str(executable)],
-                   check=True, capture_output=True, text=True)
+    path.write_text(program, encoding='utf-8')
+    executable = compile_ui_probe(tmp_path / 'edge_policy', [path], [], required=False)
     subprocess.run([str(executable)], check=True, capture_output=True, text=True)

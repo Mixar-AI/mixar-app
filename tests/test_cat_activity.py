@@ -4,16 +4,14 @@
 """Exercise production activity precedence and interrupted face transitions."""
 
 from pathlib import Path
-import shutil
 import subprocess
 
+from native_ui_probe import compile_ui_probe
 
 ROOT = Path(__file__).resolve().parents[1]
 
 
 def test_activity_and_pose_contract(tmp_path):
-    compiler = shutil.which('c++') or shutil.which('clang++')
-    assert compiler
     source = tmp_path/'cat.cc'
     source.write_text(r'''
 #include "agent_ui_cat_activity.hh"
@@ -217,11 +215,10 @@ int main() {
   }
 }
 ''')
-    binary = tmp_path/'cat'
-    subprocess.run([compiler, '-std=c++17',
-                    '-I', str(ROOT/'src/source/blender/editors/space_agent_bubble'),
-                    '-I', str(ROOT/'src/source/blender/editors/space_mixie'),
-                    str(source), '-o', str(binary)], check=True, capture_output=True)
+    binary = compile_ui_probe(tmp_path / "cat", [source], [
+        ROOT / "src/source/blender/editors/space_agent_bubble",
+        ROOT / "src/source/blender/editors/space_mixie",
+    ])
     subprocess.run([str(binary)], check=True, capture_output=True)
 
 
