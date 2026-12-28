@@ -393,6 +393,15 @@ bake_object_prep_mesh.py        # Mesh preparation
 ```
 
 #### ui/bake/operators/
+
+`bake_export_operators.py` saves channels and mesh maps through
+`core/bake/texture_export.py`. Each export uses a private settings scene
+with Standard colour management so the artist’s AgX look, exposure and
+render settings do not affect texture files. Batch exports reuse that scene
+and disambiguate channel names that would map to the same filename.
+The folder chooser starts without a filename so changing the destination
+never appends the original folder name.
+
 ```
 __init__.py
 bake_base_operator.py           # Base bake operator class
