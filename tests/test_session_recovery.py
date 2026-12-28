@@ -463,6 +463,8 @@ def test_the_passive_list_matches_the_native_autosave():
 # editing ones (an edit or a stroke in flight) do. A new modal fails here
 # until someone decides which it is.
 EDITING_MODALS = {
+    # An interactive Add owns a pending, undoable edit until it finishes or is cancelled.
+    "LAYERS_OT_add_custom_procedural_layer",
     # Drags and tools with an edit in flight.
     "MIXAR_OT_director_drag_keys", "MIXAR_OT_director_pick_track_target",
     "MIXAR_OT_director_drag_frame", "MIXAR_OT_director_drag_strip", "MIXAR_OT_director_scrub",
@@ -523,6 +525,7 @@ def test_every_mixar_modal_operator_is_classified():
     (["MIXAR_OT_credits_banner"], False),            # the banner of #1787
     (["MIXAR_OT_onboarding_tour", "MIXAR_OT_agent_viewport_block"], False),
     (["mixie.refresh_libraries"], False),
+    (["layers.add_custom_procedural_layer"], True),
     (["mixie.refresh_libraries", "TRANSFORM_OT_translate"], True),
     (["MIXAR_OT_credits_banner", "TRANSFORM_OT_translate"], True),   # a real drag
 ])

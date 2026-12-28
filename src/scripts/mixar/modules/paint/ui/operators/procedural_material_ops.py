@@ -21,6 +21,7 @@ from .....config.logging_config import get_logger
 from ...core.node.node_utils import get_active_mpaint_node
 from ...core.layer.ensure_procedural_channels import ensure_channels_for_procedural
 from ...procedural_materials import material_registry
+from ...procedural_materials.matgen_fetcher import start_script_load
 from ..utils.ui_refresh import request_ui_refresh
 from mixar.modules.common.i18n import rpt_
 
@@ -47,7 +48,74 @@ class LAYERS_OT_AddCustomProceduralLayer(Operator):
         default=False
     )
 
+    _timer = None
+    _job = None
+
+    @staticmethod
+    def _target(context, node):
+        """A delayed result belongs to the original document, object and layer."""
+        if not node or not context.active_object:
+            return None
+        tree = node.node_tree
+        mp = tree.mp
+        index = mp.active_layer_index
+        layer = mp.layers[index] if 0 <= index < len(mp.layers) else None
+        return (context.scene.session_uid, context.active_object.session_uid, tree.session_uid,
+                index, len(mp.layers), layer.as_pointer() if layer else None)
+
+    def invoke(self, context, event):
+        material = material_registry.get_material(self.material_id)
+        if not material or material.script or bpy.data.node_groups.get(material.node_group_name):
+            return self._apply(context, material_registry.get_node_group)
+        self._original = self._target(context, get_active_mpaint_node())
+        if self._original is None:
+            self.report({'ERROR'}, "No active Mixar Paint node found")
+            return {'CANCELLED'}
+        self._material = material
+        self._job = start_script_load(material)
+        wm = context.window_manager
+        self._timer = wm.event_timer_add(0.08, window=context.window)
+        wm.modal_handler_add(self)
+        return {'RUNNING_MODAL'}
+
+    def cancel(self, context):
+        if self._timer is not None:
+            context.window_manager.event_timer_remove(self._timer)
+            self._timer = None
+        if self._job is not None:
+            self._job.cancel()
+            self._job = None
+
+    def modal(self, context, event):
+        if event.type == 'ESC' and event.value == 'PRESS':
+            self.cancel(context)
+            return {'CANCELLED'}
+        if event.type != 'TIMER' or not self._job.done():
+            return {'PASS_THROUGH'}
+
+        job = self._job
+        self.cancel(context)
+        material = material_registry.get_material(self.material_id)
+        if (job.cancelled() or material is not self._material or
+                self._target(context, get_active_mpaint_node()) != self._original):
+            return {'CANCELLED'}
+        try:
+            script = job.result()
+        except Exception:
+            logger.exception("Failed to fetch material %s", self.material_id)
+            script = None
+        if not script:
+            self.report({'ERROR'}, rpt_("Could not load script for '{name}' — check your connection")
+                        .format(name=material.name))
+            return {'CANCELLED'}
+        material.script = script
+        return self._apply(context, material_registry.get_node_group)
+
     def execute(self, context):
+        # EXEC_DEFAULT callers build the next layer immediately from this result.
+        return self._apply(context, material_registry.get_node_group_blocking)
+
+    def _apply(self, context, get_group):
         """Create a new layer with custom procedural material or apply to existing.
 
         If apply_to_existing is True and there's an active Fill layer with
@@ -91,10 +159,7 @@ class LAYERS_OT_AddCustomProceduralLayer(Operator):
             # If it failed or was cancelled, fall through to create new layer
 
         try:
-            # Fetch script synchronously on first use (blocking, ~1-2s).
-            # get_node_group_blocking() returns the cached node group immediately
-            # on subsequent clicks.
-            node_group = material_registry.get_node_group_blocking(self.material_id)
+            node_group = get_group(self.material_id)
             if not node_group:
                 self.report(
                     {'ERROR'},

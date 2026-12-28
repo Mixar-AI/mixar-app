@@ -829,6 +829,14 @@ Procedural material registry. The library is served by the backend catalog
 scripts or thumbnails ship with the app. The user's own AI-generated materials
 are persisted in the user data dir by `matgen_persistence`.
 
+The library resolves local previews and downloads at most three thumbnails
+concurrently. One main-loop timer installs icons in short batches. A separate
+queue reads a selected material's script, credentials and network response so
+Add to Layer keeps accepting input even with a cold thumbnail cache. Escape,
+a changed target layer or object, and a replaced catalog entry discard the
+pending edit. Only the main thread runs the existing script sandbox and commits
+the layer. Programmatic `EXEC_DEFAULT` builds still return a completed layer.
+
 ### Contents
 - `material_registry.py` - registry + server catalog / script loading
 - `matgen_client.py`, `matgen_fetcher.py`, `matgen_persistence.py`, `matgen_queue.py` - MatGen catalog/script client, auth/cache helpers, persistence of generated materials, unified-queue job

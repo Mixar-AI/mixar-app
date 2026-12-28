@@ -9,8 +9,6 @@ Generation is handled by the unified generation queue.
 Catalog/script fetch functions run in daemon threads.
 """
 import queue
-import threading
-from typing import Optional
 
 try:
     import requests
@@ -124,7 +122,7 @@ def fetch_script_blocking(
 ) -> str | None:
     """Fetch a material script synchronously and return the script text.
 
-    Called on the main thread when the user clicks 'Add to Layer'.
+    Interactive adds call this from a material worker.
     Returns the script string on success, or None on any failure.
     """
     if requests is None:
