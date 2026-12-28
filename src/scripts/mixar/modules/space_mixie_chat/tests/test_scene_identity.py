@@ -30,6 +30,11 @@ class _PropScene:
         return self._props.get(key, default)
 
 
+@pytest.fixture(autouse=True)
+def use_live_bpy(live_bpy, monkeypatch):
+    monkeypatch.setattr(scene_identity, "bpy", live_bpy)
+
+
 @pytest.fixture
 def scenes(live_bpy, monkeypatch):
     monkeypatch.setenv("MIXAR_SCENES_DOSSIER_DIR", "0")
@@ -48,8 +53,18 @@ def test_the_copy_is_detached_and_the_original_kept(scenes):
     assert original.mixie_session_id == "sess-k" and len(original.mixie_chat_messages) == 1
     assert copy.mixie_session_id == "" and len(copy.mixie_chat_messages) == 0
     assert copy.mixie_chat_state == "IDLE" and copy.mixie_run_open is False
-    assert "mixie_ws_resume" not in copy and "mixar_scene_id" not in copy
+    assert "mixie_ws_resume" not in copy
+    assert scene_identity.dedupe_scene_ids([original, copy]) == ["Kitchen.001"]
+    assert "mixar_scene_id" not in copy
     assert other.mixie_session_id == "sess-r"
+
+
+def test_shared_chat_keeps_distinct_scene_ids(scenes):
+    original, other, _ = scenes
+    other._props["mixar_scene_id"] = "id-2"
+    assert scene_identity.dedupe_session_ids() == [other.name]
+    assert scene_identity.dedupe_scene_ids([original, other]) == []
+    assert other.get("mixar_scene_id") == "id-2"
 
 
 def test_the_bound_scene_wins_over_the_shorter_name(scenes):

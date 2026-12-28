@@ -17,7 +17,10 @@ import sys
 import threading
 import time
 from pathlib import Path
+from queue import Queue
 from types import SimpleNamespace
+
+import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
 SCRIPTS = ROOT / "src" / "scripts"
@@ -149,3 +152,76 @@ def test_one_failed_transfer_does_not_sink_the_batch(monkeypatch):
     apply_fn()
     assert done.wait(2.0)
     assert result.get("names") == "a, c"
+
+
+@pytest.mark.parametrize("origin", ["copy", "immediate copy", "deleted original"])
+def test_image_delivery_after_undo_in_a_full_copy(monkeypatch, origin):
+    from mixar.modules.common.job_queue.core import queue_download
+    from mixar.modules.common.job_queue.core.generic_jobs import SyncImageJob
+    from mixar.modules.common.job_queue.core.job import JobState
+    from mixar.modules.space_mixie_chat.core import scene_identity, undo_tab_guard
+
+    class Scene(dict):
+        def __init__(self, name, uid):
+            self.name, self.session_uid = name, uid
+            self.board = []
+
+    class Scenes(list):
+        def get(self, name):
+            return next((scene for scene in self if scene.name == name), None)
+
+    a, b = Scene("A", 11), Scene("B", 12)
+    a["mixar_scene_id"] = "original"
+    scenes = Scenes([a])
+    context = SimpleNamespace(scene=a, window_manager={})
+    monkeypatch.setattr(QM.bpy, "context", context)
+    monkeypatch.setattr(QM.bpy.data, "scenes", scenes, raising=False)
+    monkeypatch.setattr(queue_download.bpy.data, "scenes", scenes, raising=False)
+    queue = QM.FeatureQueue("image_gen")
+    monkeypatch.setattr(queue, "_notify_enqueue_toast", lambda job: None)
+    monkeypatch.setattr(queue, "_notify", lambda: None)
+    monkeypatch.setattr(queue, "_pump", lambda: None)
+    job = SyncImageJob()
+    assert queue.submit(job)
+
+    b.update(a)
+    scenes.append(b)
+    context.scene = b
+    if origin == "immediate copy":
+        job = SyncImageJob()
+        assert queue.submit(job)
+    scene_identity.dedupe_scene_ids(scenes)
+    saved = undo_tab_guard.snapshot_live_state(scenes)
+    b.update(a)  # Undo reads the Full Copy step from before deduplication.
+    undo_tab_guard.restore_live_state(scenes, saved, {})
+    if origin == "copy":
+        assert b.get("mixar_scene_id") is None  # Submission would clear a duplicate.
+        job = SyncImageJob()
+        assert queue.submit(job)
+    if origin == "deleted original":
+        scenes.remove(a)
+        b.name = "A"
+    else:
+        b.name, a.name = "Renamed", "B"
+        context.scene = a
+
+    callbacks = Queue()
+    image = SimpleNamespace(name="Picture")
+    monkeypatch.setattr(IR.bpy.data, "images", [image], raising=False)
+    monkeypatch.setattr(IR.bpy.app.timers, "register", lambda fn, **kw: callbacks.put(fn))
+    monkeypatch.setattr(IU, "download_image_to_tempfile", lambda *a, **kw: ("fake", 1))
+    monkeypatch.setattr(IU, "cleanup_temp_image", lambda path: None)
+    monkeypatch.setattr(IU, "load_image_from_file", lambda *a, **kw: image)
+    monkeypatch.setattr(IU, "add_image_to_moodboard",
+                        lambda img, prompt, *, scene, job_handle: scene.board.append(img))
+    job._image_urls = ["https://example.org/p.png"]
+    job.state = JobState.RUNNING_DOWNLOAD
+    done, errors = [], []
+    job.handle_result([], done.append, errors.append)
+    callbacks.get(timeout=5)()
+    assert a.board == []
+    if origin != "deleted original":
+        assert b.board == [image] and done == ["Picture"] and not errors
+    else:
+        assert b.board == [] and IR.bpy.data.images == []
+        assert not done and "no longer exists" in errors[0]

@@ -20,6 +20,22 @@ from mixar.modules.moodboard.core import scene_recon_imagegen_bridge as bridge
 from mixar.modules.moodboard.core import scene_recon_submission
 
 
+def test_refused_reconstruction_keeps_the_running_collection(monkeypatch):
+    from mixar.modules.moodboard.core import scene_importer, scene_recon_queue
+
+    a, b = SimpleNamespace(name="A"), SimpleNamespace(name="B")
+    enqueue = MagicMock(side_effect=[object(), None])
+    monkeypatch.setattr(scene_recon_queue, "enqueue_scene_recon_job", enqueue)
+    monkeypatch.setattr(scene_recon_submission, "on_prompt_error", MagicMock())
+    monkeypatch.setattr(scene_importer, "init_scene", MagicMock())
+
+    assert scene_recon_submission.submit_recon_job(a, None, b"image", True, 100)
+    scene_importer.init_scene.assert_called_once()
+    a.name = "Renamed"
+    assert not scene_recon_submission.submit_recon_job(b, None, b"image", True, 100)
+    scene_importer.init_scene.assert_called_once()
+
+
 @pytest.fixture
 def run(monkeypatch, tmp_path):
     """Download on the real worker thread; return the timer it registered."""

@@ -134,6 +134,6 @@ def run_video_upscale_node(context, node):
         video_input=video_input,
         limits=limits,
         graph_node_id=node.node_id,
-        on_imported=_result_hook(context.scene.name, node.node_id, 'VIDEO'),
+        on_imported=_result_hook(node.node_id, 'VIDEO'),
     )
     return job, params

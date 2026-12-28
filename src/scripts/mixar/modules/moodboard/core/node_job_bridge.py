@@ -6,6 +6,7 @@
 
 import bpy
 
+from mixar.modules.common.job_queue.core.queue_download import job_scene
 from mixar.modules.common.i18n import iface_, rpt_
 from mixar.modules.common.job_queue.core.job import JobState, RUNNING_STATES
 from .node_graph import action_node_by_id
@@ -134,7 +135,7 @@ def sync_graph_jobs(queue) -> None:
         node_id = str(getattr(job, "graph_node_id", "") or "")
         if not node_id:
             continue
-        scene = bpy.data.scenes.get(getattr(job, "scene_name", ""))
+        scene = job_scene(job)
         if scene is None:
             continue
         node = action_node_by_id(scene, node_id)

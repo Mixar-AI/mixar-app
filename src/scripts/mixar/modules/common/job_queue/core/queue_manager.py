@@ -46,7 +46,7 @@ from ..constants import (
 from .error_helpers import OUT_OF_CREDITS_MESSAGE, classify_error
 from .failure_info import apply_client_failure, failure_details, failure_message
 from .job import FAILED_BACKEND_STATUSES, Job, JobState, RUNNING_STATES, TERMINAL_STATES
-from .queue_download import DownloadMixin
+from .queue_download import DownloadMixin, job_scene
 
 logger = get_logger(__name__)
 
@@ -440,23 +440,26 @@ class FeatureQueue(DownloadMixin):
         job.origin = origin
         if ref:
             job.agent_ref = ref
-        # Stamp the originating scene (submit runs on the main thread) so the
-        # scene-flag listener targets the scene that started the job, not
-        # whatever is active when a later notification fires.
-        if not job.scene_name:
-            try:
-                scene = None
-                if ref and ref.get("session_id"):
-                    # An agent job belongs to its session's scene (parallel
-                    # scenes: never the tab the user happens to be viewing).
-                    from mixar.modules.common.agent_execution.document import scene_for_session
-                    scene = scene_for_session(str(ref.get("session_id") or ""), bpy)
+        # Manual jobs can outlive both the tab's name and its current chat.
+        try:
+            from mixar.modules.common.agent_execution.document import ensure_scene_id, scene_for_session
+
+            session_id = str((ref or {}).get("session_id") or "")
+            if job.scene_name:
+                scene = bpy.data.scenes.get(job.scene_name)
+            else:
+                scene = scene_for_session(session_id, bpy) if session_id else None
                 if scene is None:
                     scene = getattr(bpy.context, "scene", None)
                 if scene is not None:
                     job.scene_name = scene.name
-            except Exception:
-                pass
+            if not session_id and scene is not None:
+                # A Full Copy can submit before the scene cleanup timer runs.
+                from mixar.modules.space_mixie_chat.core.scene_identity import dedupe_scene_ids
+                dedupe_scene_ids(bpy.data.scenes)
+                job.scene_id = ensure_scene_id(scene) or ""
+        except Exception:
+            pass
         self._jobs.append(job)
         if batch is not None:
             batch.add(job)
@@ -477,6 +480,12 @@ class FeatureQueue(DownloadMixin):
             j.backend_job_id == job.backend_job_id for j in self._jobs
         ):
             return False
+        if job.scene_id and not (job.agent_ref or {}).get("session_id"):
+            from mixar.modules.common.agent_execution.document import SCENE_ID_PROP
+            job.recovered = True
+            named = bpy.data.scenes.get(job.scene_name)
+            if named is not None and not named.get(SCENE_ID_PROP) and job_scene(job) is None:
+                named[SCENE_ID_PROP] = job.scene_id
         job.feature_key = self.feature_key
         job.state = JobState.RUNNING_POLL
         job.poll_count = 0

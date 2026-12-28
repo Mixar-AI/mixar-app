@@ -12,6 +12,8 @@ feature reachable in-app.
 import types
 from pathlib import Path
 
+import pytest
+
 
 ROOT = Path(__file__).resolve().parents[2]
 MOODBOARD = ROOT / "src/scripts/mixar/modules/moodboard"
@@ -163,12 +165,47 @@ def test_catalog_schema_and_results_stay_inside_reusable_blocks():
     assert 'kind="image"' in execution
 
 
+@pytest.mark.parametrize("case", ["restored", "archiving", "deleted"])
+def test_asset_preview_waits_for_scene_restore(monkeypatch, case):
+    import bpy
+    from mixar.modules.asset_search.core import generation_library
+    from mixar.modules.moodboard.core.node_graph import create_asset_result
+
+    shown = "Studio"
+    previews, timers = [], []
+    monkeypatch.setattr(generation_library, "_archive_queue", [])
+
+    def generate():
+        if mesh.name not in bpy.data.objects:
+            raise ReferenceError("Object removed")
+        previews.append(shown)
+
+    mesh = types.SimpleNamespace(name="Hero", type="MESH", asset_generate_preview=generate)
+    monkeypatch.setattr(bpy.data, "objects", {"Hero": mesh})
+    monkeypatch.setattr(bpy.app.timers, "register", lambda fn, **kw: timers.append(fn))
+    node = types.SimpleNamespace(action_type="MODEL_3D")
+    create_asset_result(shown, node, "Hero")
+    assert node.preview_object is mesh and node.result_names == "Hero"
+    assert not previews
+
+    shown = "Other"
+    tick, = timers
+    if case == "archiving":
+        generation_library._archive_queue.append(object())
+        assert tick() == 0.25 and not previews
+        generation_library._archive_queue.clear()
+    if case == "deleted":
+        bpy.data.objects.clear()
+    assert tick() is None
+    assert previews == ([] if case == "deleted" else ["Other"])
+
+
 def test_queue_state_bridge_targets_originating_scene_and_node():
     bridge = _read(MOODBOARD / "core/node_job_bridge.py")
     job = _read(ROOT / "src/scripts/mixar/modules/common/job_queue/core/job.py")
 
     assert "graph_node_id: str" in job
-    assert 'bpy.data.scenes.get(getattr(job, "scene_name", ""))' in bridge
+    assert "scene = job_scene(job)" in bridge
     assert "action_node_by_id(scene, node_id)" in bridge
     assert "JobState.SUCCESS" in bridge
     assert "JobState.FAILED" in bridge

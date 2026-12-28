@@ -253,10 +253,10 @@ def import_file(filepath, file_type="GLB", import_options=None):
                 import_generated_video,
             )
 
+            # The queue has pinned the right scene. Another tab may own the old name.
             options = import_options or {}
             return import_generated_video(
                 filepath,
-                scene_name=options.get("scene_name", ""),
                 generation_prompt=options.get("generation_prompt", ""),
             )
 

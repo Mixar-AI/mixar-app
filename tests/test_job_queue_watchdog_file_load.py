@@ -13,6 +13,7 @@ job running forever: no reconcile, no REST fallback, no timeout.
 import sys
 from pathlib import Path
 from types import SimpleNamespace
+from unittest.mock import Mock
 
 import pytest
 
@@ -129,3 +130,60 @@ def test_watchdog_stops_after_a_file_load_with_nothing_running(timers, syncs):
     queue.submit(_SubmitJob(label="after"))
     timers.fire()
     assert syncs
+
+
+@pytest.fixture
+def late_download(monkeypatch, timers):
+    """Finish one worker after opening a file has cleared the queue."""
+    workers = Mock()
+
+    def start(module, job, begin):
+        queue = QM.get_queue("download")
+        queue._jobs.append(job)
+        monkeypatch.setattr(module.bpy.app, "timers", timers)
+        monkeypatch.setattr(module, "threading", workers)
+        begin()
+        timers.open_file()
+        queue.clear_all()
+        assert job.state == JobState.CANCELLED
+        workers.Thread.call_args.kwargs["target"]()
+        callback, = timers.entries
+        callback()
+        workers.Thread.return_value.start.assert_called_once()
+
+    return start
+
+
+def test_cancelled_lookdev_discards_textures_before_loading(late_download, tmp_path, monkeypatch):
+    from mixar.modules.moodboard.core import lookdev360_queue as lookdev, lookdev360_utils
+
+    paths = [tmp_path / name for name in ("mesh.obj", "albedo.png", "normal.png")]
+    for path in paths:
+        path.touch()
+    job = lookdev.Lookdev360Job(state=JobState.RUNNING_DOWNLOAD, stored_obj_path=str(paths[0]),
+                                _texture_urls={"basecolor": str(paths[1]), "normal": str(paths[2])})
+    monkeypatch.setattr(lookdev360_utils, "download_texture_to_tempfile", lambda url: url)
+    monkeypatch.setattr(lookdev360_utils, "load_texture_from_file", Mock())
+    monkeypatch.setattr(lookdev, "_apply_textures", Mock())
+    late_download(lookdev, job, lambda: job.handle_result([], pytest.fail, pytest.fail))
+    lookdev360_utils.load_texture_from_file.assert_not_called()
+    lookdev._apply_textures.assert_not_called()
+    assert not any(path.exists() for path in paths)
+
+
+@pytest.mark.parametrize("failed", [False, True])
+def test_cancelled_recon_ignores_late_object_and_stops_downloading(late_download, monkeypatch, failed):
+    from mixar.modules.common.api.services import scene_recon_service
+    from mixar.modules.moodboard.core import scene_recon_download_helpers as downloads
+    from mixar.modules.moodboard.core.scene_recon_queue import SceneReconJob
+
+    service = Mock()
+    service.download_glb_from_url.side_effect = [OSError("offline") if failed else b"glb"]
+    monkeypatch.setattr(scene_recon_service, "get_scene_recon_service", lambda: service)
+    monkeypatch.setattr(downloads, "MAX_CONCURRENT_DOWNLOADS", 1)
+    job = SceneReconJob(state=JobState.RUNNING_POLL, _on_object_ready=Mock(), _on_download_failed=Mock())
+    job._pending_objects = {i: {"index": i, "model_url": str(i)} for i in (0, 1)}
+    late_download(downloads, job, lambda: downloads.try_download_next(job))
+    job._on_object_ready.assert_not_called()
+    job._on_download_failed.assert_not_called()
+    assert not job._failed_objects and not job._downloaded_glbs

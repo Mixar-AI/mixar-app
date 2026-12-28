@@ -18,6 +18,7 @@ from mixar.config.logging_config import get_logger
 from mixar.modules.common.i18n import n_
 from .job import FAILED_BACKEND_STATUSES, TERMINAL_STATES, Job, JobState
 from .image_results import download_images_to_moodboard
+from .queue_download import _job_session_id
 from .helpers import extract_image_name, extract_image_urls, extract_svg_urls
 
 logger = get_logger(__name__)
@@ -250,7 +251,7 @@ class SyncImageJob(Job):
             base_name=self.base_name or self._server_image_name,
             scene_name=self.scene_name,
             should_apply=lambda: self.state == JobState.RUNNING_DOWNLOAD,
-            session_id=str((self.agent_ref or {}).get("session_id") or ""),
+            session_id=_job_session_id(self),
         )
         return True
 

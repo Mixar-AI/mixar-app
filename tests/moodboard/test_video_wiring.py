@@ -266,6 +266,34 @@ def test_video_generation_streams_selected_movies_and_imports_the_result():
     assert "place_new_moodboard_item" in media_import
 
 
+def test_video_lands_in_pinned_tab_when_another_tab_took_its_name(monkeypatch, tmp_path):
+    from types import SimpleNamespace as NS
+    from mixar.modules.common.job_queue.core import model_io
+    from mixar.modules.moodboard.core import media_import
+
+    class Board(list):
+        def add(self):
+            self.append(NS())
+            return self[-1]
+
+    origin = NS(name="Renamed", mixie_moodboard_images=Board())
+    other = NS(name="Old", mixie_moodboard_images=Board())
+    movie = NS(source="MOVIE", frame_duration=30)
+    images = NS(load=lambda *args, **kwargs: movie)
+    data = NS(objects=[], images=images, scenes={"Old": other, "Renamed": origin})
+    bpy = NS(data=data, context=NS(scene=origin))
+    monkeypatch.setattr(model_io, "bpy", bpy)
+    monkeypatch.setattr(media_import, "bpy", bpy)
+    monkeypatch.setattr(media_import, "_generated_video_directory", lambda: str(tmp_path))
+    monkeypatch.setattr(media_import, "place_new_moodboard_item", lambda *args: None)
+    monkeypatch.setattr(media_import, "mark_started", lambda scene: None)
+    source = tmp_path / "test.mp4"
+    source.write_bytes(b"video")
+    model_io.import_file(str(source), "VIDEO", {"scene_name": "Old"})
+    assert origin.mixie_moodboard_images[0].image is movie
+    assert not other.mixie_moodboard_images
+
+
 def test_every_video_gen_limit_lookup_passes_the_selected_model():
     """`video_gen` serves models whose reference ceilings differ by more than
     3x and `input_spec` is service-level, so a lookup that omits the model

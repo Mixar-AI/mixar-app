@@ -37,8 +37,6 @@ from ..constants import SessionState, is_internal_scene, is_lane_scene
 logger = get_logger(__name__)
 
 _last_scene_count: int = -1
-# Custom props that identify THIS scene's conversation and document identity.
-_COPIED_PROPS = ("mixie_ws_resume", "mixar_scene_id")
 #: Login identity the auth flow stamps on the scene it signed in from; a new
 #: scene inherits it, or the profile chip and credits read blank there.
 ACCOUNT_PROPS = ("mixie_chat_user_id", "mixie_chat_credits", "mixie_chat_model")
@@ -84,12 +82,12 @@ def detach_copy(scene, was: str) -> None:
                 setattr(scene, attr, value)
             except Exception:  # noqa: BLE001
                 pass
-    for key in _COPIED_PROPS:
-        try:
-            if key in scene:
-                del scene[key]
-        except Exception:  # noqa: BLE001
-            pass
+    # Two tabs can share a chat without sharing a scene ID.
+    try:
+        if "mixie_ws_resume" in scene:
+            del scene["mixie_ws_resume"]
+    except Exception:  # noqa: BLE001
+        pass
     _renew_context_files_id(scene)
     slog("tab.dedupe", scene, was=was)
     logger.info("Scene %r was a copy of the chat session %s: detached as a new chat", scene.name, was[:8])

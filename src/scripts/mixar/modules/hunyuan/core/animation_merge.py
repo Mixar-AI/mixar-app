@@ -314,11 +314,12 @@ def merge_hook(rig_job_id: str, rig_name: str = "", on_merged=None):
     """
     def _hook(job, object_names: str):
         import bpy
-        from mixar.modules.common.job_queue.core.queue_download import resolve_job_scene
+        from mixar.modules.common.job_queue.core.queue_download import job_scene
         from .animate_enqueue import show_armatures_in_front
 
-        session_id = str((getattr(job, "agent_ref", None) or {}).get("session_id") or "")
-        scene = resolve_job_scene(getattr(job, "scene_name", ""), session_id) or bpy.context.scene
+        scene = job_scene(job)
+        if scene is None:
+            return None
         names = [name.strip() for name in str(object_names or "").split(",") if name.strip()]
         imported = [obj for obj in (bpy.data.objects.get(name) for name in names) if obj]
         if not imported_clips(imported):

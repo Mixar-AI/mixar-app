@@ -159,11 +159,9 @@ that tab (seed 6, seen live). The values a scene had the instant before the
 walk are the truth; they are written back afterwards."""
 
 
-RAW_LIVE_PROPS = ("mixar_tab_order",)
-"""The drawer's tab order, a raw custom property on every tab's Scene and no
-undo step of its own: a tab's undo re-read its Scene from an older step and the
-tab jumped back to where it was before the user dragged it (review 2026-10-02).
-Layout, not document content; written back like the live props."""
+RAW_LIVE_PROPS = ("mixar_tab_order", "mixar_scene_id")
+"""Tab order and the ID assigned on first use have no undo step of their
+own. Older steps must preserve both for the drawer and pending jobs."""
 
 
 def snapshot_live_state(scenes: Iterable) -> dict[int, dict]:
@@ -184,8 +182,9 @@ def snapshot_live_state(scenes: Iterable) -> dict[int, dict]:
             try:
                 value = scene.get(key)
             except Exception:  # noqa: BLE001
-                value = None
-            if value is not None:
+                continue
+            # Undo must not give a detached copy its original's ID back.
+            if value is not None or key == "mixar_scene_id":
                 entry["raw:" + key] = value
         saved[uid] = entry
     return saved
@@ -228,7 +227,9 @@ def restore_live_state(scenes: Iterable, saved: dict[int, dict], saved_runs: dic
             if current == value:
                 continue
             try:
-                if raw:
+                if raw and value is None:
+                    del scene[prop[4:]]
+                elif raw:
                     scene[prop[4:]] = value
                 else:
                     setattr(scene, prop, value)

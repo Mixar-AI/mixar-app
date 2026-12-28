@@ -75,6 +75,7 @@ class Job:
     # scene rather than whatever scene happens to be active when a queue
     # notification fires (which strands the flag when the user switches scenes).
     scene_name: str = ""
+    scene_id: str = ""  # Persistent scene UUID for jobs without a chat session.
     id: str = field(default_factory=lambda: uuid.uuid4().hex)
     state: JobState = JobState.PENDING
     error: str = ""

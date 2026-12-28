@@ -14,6 +14,7 @@ stayed "Detecting views..." forever.
 
 import sys
 from pathlib import Path
+from queue import Queue
 from types import SimpleNamespace
 
 import pytest
@@ -51,8 +52,16 @@ def _sidebar():
     return SimpleNamespace(tab_scene_recon=tab)
 
 
+class _Tab(SimpleNamespace):
+    def get(self, key):
+        return vars(self).get(key)
+
+    def __setitem__(self, key, value):
+        vars(self)[key] = value
+
+
 def _tab(name):
-    return SimpleNamespace(
+    return _Tab(
         name=name, mixie_session_id="", mixie_moodboard_sidebar=_sidebar(),
     )
 
@@ -61,10 +70,10 @@ def _tab(name):
 def tabs(monkeypatch):
     """Job tab ``A`` is in the background; the window shows ``B``."""
     a, b = _tab("A"), _tab("B")
+    a.session_uid, b.session_uid = 11, 12
     scenes = _Scenes(a, b)
     bpy = queue_download.bpy
-    # The document window as _document_window() reads it: a non-temporary screen and a size.
-    window = SimpleNamespace(scene=b, screen=SimpleNamespace(areas=[], is_temporary=False), width=1, height=1)
+    window = _CountingWindow(b)
     monkeypatch.setattr(bpy.data, "scenes", scenes, raising=False)
     monkeypatch.setattr(bpy.context, "scene", b, raising=False)
     monkeypatch.setattr(bpy.context, "window", window, raising=False)
@@ -82,6 +91,162 @@ class _Queue:
 
     def has_active_work(self):
         return any(j.state == JobState.RUNNING_POLL for j in self.jobs)
+
+
+@pytest.fixture
+def manual_queue(tabs, monkeypatch):
+    from mixar.modules.common.job_queue.core import queue_manager
+
+    bpy = queue_download.bpy
+    monkeypatch.setattr(queue_manager, "bpy", bpy)
+    monkeypatch.setattr(bpy.context, "scene", tabs.a)
+    queue = queue_manager.FeatureQueue("image_gen")
+    monkeypatch.setattr(queue, "_notify_enqueue_toast", lambda job: None)
+    monkeypatch.setattr(queue, "_notify", lambda: None)
+    monkeypatch.setattr(queue, "_pump", lambda: None)
+    return queue
+
+
+@pytest.mark.parametrize("change", ["rename", "undo", "duplicate", "component"])
+def test_manual_image_follows_tab_through_download(tabs, manual_queue, monkeypatch, change):
+    from mixar.bootstrap import generation_catalog_cache
+    from mixar.modules.common import generation_params
+    from mixar.modules.common.job_queue.core import generic_jobs, image_results
+    from mixar.modules.common.utils import image_utils
+    from mixar.modules.moodboard.core import node_execution, node_job_bridge
+
+    bpy = queue_download.bpy
+    apply = Queue()
+    monkeypatch.setattr(image_results.bpy.app.timers, "register",
+                        lambda fn, **kw: apply.put(fn))
+    monkeypatch.setattr(image_utils, "download_image_to_tempfile", lambda *a, **kw: ("fake", 1))
+    monkeypatch.setattr(image_utils, "cleanup_temp_image", lambda path: None)
+    image = SimpleNamespace(name="Picture")
+    monkeypatch.setattr(image_utils, "load_image_from_file", lambda *a, **kw: image)
+    tabs.a.mixie_moodboard_images, tabs.b.mixie_moodboard_images = [], []
+
+    def add_image(img, prompt, *, scene, job_handle):
+        scene.mixie_moodboard_images.append(SimpleNamespace(
+            image=img, mixar_job_handle=job_handle, embedded_node_id=""))
+
+    monkeypatch.setattr(image_utils, "add_image_to_moodboard", add_image)
+    node = SimpleNamespace(node_id="card", action_type="IMAGE_GEN", prompt="sky",
+                           state="RUNNING", job_id="", error="", result_names="")
+    tabs.a.mixie_moodboard_action_nodes = [node]
+    tabs.b.mixie_moodboard_action_nodes = []
+    monkeypatch.setattr(node_job_bridge, "ensure_pulse_timer", lambda: None)
+    monkeypatch.setattr(node_job_bridge, "_redraw_mixie_areas", lambda: None)
+    monkeypatch.setattr(generation_catalog_cache, "get_model", lambda *a: {})
+    monkeypatch.setattr(generation_params, "resolve_service_key", lambda *a: "image_gen")
+    monkeypatch.setattr(generation_params, "resolve_model_slug", lambda *a: "model")
+    monkeypatch.setattr(node_execution, "input_media_items", lambda *a: [])
+    monkeypatch.setattr(node_execution, "collect_node_params", lambda node: {})
+    monkeypatch.setattr(node_execution, "ensure_graph_listener", lambda key: None)
+    monkeypatch.setattr(node_execution, "enqueue_generation", lambda **kw: generic_jobs.SyncImageJob(
+        graph_node_id=kw["graph_node_id"], _on_imported_hook=kw["on_imported"]))
+    job, _ = node_execution._run_image(bpy.context, node, None)
+    if change == "component":
+        from mixar.modules.moodboard.core.character_components import make_component_result_hook
+        job._on_images_added_hook = make_component_result_hook(
+            source_item_id="source", source_component_id="mask", component_name="Hat")
+    assert manual_queue.submit(job)
+    node.job_id = job.id
+    job._image_urls, job.state = ["https://example.org/p.png"], JobState.RUNNING_DOWNLOAD
+    done, errors = [], []
+    job.handle_result([], done.append, errors.append)
+    callback = apply.get(timeout=5)
+    if change == "undo":
+        from mixar.modules.space_mixie_chat.core import undo_tab_guard
+        saved = undo_tab_guard.snapshot_live_state(tabs.scenes)
+        del tabs.a.mixar_scene_id  # The previous step predates the first Generate.
+        undo_tab_guard.restore_live_state(tabs.scenes, saved, {})
+    else:
+        tabs.a.name, tabs.b.name = "Renamed", "A"
+        if change == "duplicate":
+            tabs.b.mixar_scene_id = tabs.a.mixar_scene_id
+        bpy.data.scenes = _Scenes(tabs.b, tabs.a)
+    bpy.context.scene = tabs.b
+    callback()
+    assert errors == []
+    item, = tabs.a.mixie_moodboard_images
+    assert item.image is node.preview_image is image
+    assert item.embedded_node_id == node.node_id
+    assert not tabs.b.mixie_moodboard_images
+    if change == "component":
+        assert (item.component_name, item.component_source_segment_id) == ("Hat", "mask")
+    assert done == ["Picture"]
+    job.state = JobState.SUCCESS
+    node_job_bridge.sync_graph_jobs(manual_queue)
+    assert (node.state, node.result_names) == ("SUCCESS", "Picture")
+    assert tabs.window.scene is tabs.b
+
+
+@pytest.mark.parametrize("cancel", [False, True])
+def test_world_import_and_card_stay_together_after_rename(tabs, manual_queue, monkeypatch, tmp_path, cancel):
+    from mixar.modules.moodboard.core import world_labs_importer, world_labs_queue as worlds
+    from mixar.modules.common.utils import undo
+
+    node = SimpleNamespace(node_id="card", action_type="WORLD_LABS", result_names="")
+    tabs.a.mixie_moodboard_action_nodes = [node]
+    job = worlds.WorldLabsJob(graph_node_id=node.node_id, state=JobState.RUNNING_DOWNLOAD)
+    assert manual_queue.submit(job)
+    files = [{"type": kind, "url": kind} for kind in ("SPZ", "GLB", "PANO")]
+    monkeypatch.setattr(worlds.tempfile, "tempdir", str(tmp_path))
+    monkeypatch.setattr(worlds, "_download_bytes", lambda url: b"fixture")
+    imports, steps, done = [], [], []
+
+    def import_world(*args, **kwargs):
+        imports.append(tabs.window.scene)
+        return ["Splat", "Collider"]
+
+    monkeypatch.setattr(world_labs_importer, "import_world_labs_world", import_world)
+    monkeypatch.setattr(worlds, "_import_pano_to_moodboard", lambda path: imports.append(tabs.window.scene))
+    monkeypatch.setattr(undo, "push_undo_step", lambda msg, scene: steps.append(scene))
+    callbacks = Queue()
+    monkeypatch.setattr(worlds.bpy.app.timers, "register", lambda fn, **kw: callbacks.put(fn))
+    job.handle_result(files, done.append, pytest.fail)
+    callback = callbacks.get(timeout=5)
+    if cancel:
+        manual_queue.cancel(job.id)
+    tabs.a.name = "Renamed"
+    queue_download.bpy.data.scenes = _Scenes(tabs.a, tabs.b)
+    callback()
+    assert not list(tmp_path.iterdir())
+    if cancel:
+        assert not (imports or steps or done or node.result_names)
+    else:
+        assert imports == [tabs.a, tabs.a] and steps == [tabs.a]
+        assert done == [node.result_names] == ["Splat, Collider"]
+    assert tabs.window.scene is tabs.b
+    assert tabs.window.view_layer == "Detail"
+
+
+def test_model_import_and_recovery_follow_scene_id_after_rename(tabs, manual_queue, monkeypatch, tmp_path):
+    from mixar.modules.common.job_queue.core.generic_jobs import AsyncGLBJob
+    from mixar.modules.session_recovery import jobs
+
+    bpy = queue_download.bpy
+    job = AsyncGLBJob(backend_job_id="model", state=JobState.RUNNING_DOWNLOAD)
+    assert manual_queue.submit(job)
+    record, = jobs.describe([job])
+    classes = {"AsyncGLBJob": AsyncGLBJob}
+    tabs.a.name, tabs.b.name = "Renamed", "A"
+    bpy.data.scenes = _Scenes(tabs.b, tabs.a)
+    restored = jobs.rebuild(record, classes)
+    assert queue_download.job_scene(restored) is tabs.a
+    seen = []
+    monkeypatch.setattr(queue_download, "_render_running", lambda: False)
+    monkeypatch.setattr(queue_download, "import_file", lambda *args: "Part")
+    monkeypatch.setattr(queue_download, "_request_save_point", lambda job: None)
+    job._on_imported_hook = lambda job, names: seen.append((names, tabs.window.scene))
+    manual_queue._finish_import(job, str(tmp_path / "test.glb"), "GLB")
+    assert seen == [("Part", tabs.a)]
+    assert tabs.window.scene is tabs.b
+    bpy.data.scenes.drop("Renamed")
+    assert queue_download.job_scene(job) is None
+    assert queue_download.job_scene(restored) is None
+    legacy = {"cls": "AsyncGLBJob", "scene_name": "A", "backend_job_id": "old"}
+    assert queue_download.job_scene(jobs.rebuild(legacy, classes)) is tabs.b
 
 
 _LISTENERS = [
@@ -263,6 +428,7 @@ class _CountingWindow:
 
     def __init__(self, scene):
         self._scene = scene
+        self.view_layer = "Detail"  # Only B has this layer.
         self.switches = 0
         self.screen = SimpleNamespace(areas=[], is_temporary=False)
         self.width = self.height = 1
@@ -275,16 +441,12 @@ class _CountingWindow:
     def scene(self, value):
         self.switches += 1
         self._scene = value
+        self.view_layer = "ViewLayer"
 
 
 @pytest.fixture
-def counting_window(tabs, monkeypatch):
-    bpy = queue_download.bpy
-    window = _CountingWindow(tabs.b)
-    monkeypatch.setattr(bpy.context, "window", window, raising=False)
-    monkeypatch.setattr(
-        bpy.context, "window_manager", SimpleNamespace(windows=[window]), raising=False)
-    return window
+def counting_window(tabs):
+    return tabs.window
 
 
 def test_scene_recon_imports_pin_the_job_tab_once_per_pass(tabs, counting_window, monkeypatch):
@@ -294,12 +456,12 @@ def test_scene_recon_imports_pin_the_job_tab_once_per_pass(tabs, counting_window
     monkeypatch.setattr(helpers, "snapshot_object_uids", lambda: set())
     monkeypatch.setattr(helpers, "new_object_names", lambda before: [])
     seen = []
-    job = SceneReconJob(scene_name="A")
+    job = SceneReconJob(scene_name="A", state=JobState.RUNNING_POLL, _active_downloads=1)
     job._on_object_ready = lambda glb, pose, obj_id, label: seen.append(
         (obj_id, counting_window.scene.name))
-    job._downloaded_glbs = {i: (b"glb", {}, f"obj{i}") for i in range(3)}
+    job._downloaded_glbs = {i: (b"glb", {}, f"obj{i}") for i in (1, 2)}
 
-    helpers.try_import_next(job)
+    helpers._handle_glb_download(job, b"glb", {}, 0, "obj0")
 
     assert seen == [(0, "A"), (1, "A"), (2, "A")]
     assert counting_window.switches == 2  # to A and back, once

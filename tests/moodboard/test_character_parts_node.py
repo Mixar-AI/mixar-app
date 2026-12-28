@@ -112,7 +112,8 @@ def test_submit_carries_node_identity_model_and_only_active_masks(monkeypatch):
 
 def test_import_has_owned_collection_and_restores_global_importer(monkeypatch):
     import bpy
-    from mixar.modules.moodboard.core import node_graph, scene_importer
+    from mixar.modules.common.job_queue.core import queue_download
+    from mixar.modules.moodboard.core import scene_importer
 
     class Objects(list):
         active = None
@@ -126,12 +127,13 @@ def test_import_has_owned_collection_and_restores_global_importer(monkeypatch):
     collection = NS(name='parts-collection', objects=['earlier-part'])
     collections = NS(get=lambda name: collection if name else None,
                      new=Mock(return_value=collection))
-    monkeypatch.setattr(bpy, 'data', NS(scenes=NS(get=lambda name: source_scene),
-                                       collections=collections))
+    source_scene.get = {'mixar_scene_id': 'id'}.get
+    monkeypatch.setattr(queue_download, 'bpy', bpy)
+    monkeypatch.setattr(bpy, 'data', NS(scenes=[source_scene], collections=collections))
     override = Mock(return_value=nullcontext())
     monkeypatch.setattr(bpy, 'context', NS(temp_override=override))
-    owner = NS(state='RUNNING', job_id='job1')
-    monkeypatch.setattr(node_graph, 'action_node_by_id', lambda *a: owner)
+    owner = NS(state='RUNNING', job_id='job1', node_id='parts', action_type='CHARACTER_PARTS')
+    source_scene.mixie_moodboard_action_nodes = [owner]
     before = {'unrelated': object()}
     monkeypatch.setattr(scene_importer, '_scene_state', before)
     imported = NS(name='part')
@@ -144,8 +146,10 @@ def test_import_has_owned_collection_and_restores_global_importer(monkeypatch):
         return imported
 
     monkeypatch.setattr(scene_importer, 'add_object', add)
-    job = NS(id='job1', backend_job_id='server-job1', state='RUNNING_DOWNLOAD')
-    ready, done = node_core._import_callbacks('origin', 42, 'parts', {'job': job})
+    job = NS(id='job1', backend_job_id='server-job1', state='RUNNING_DOWNLOAD',
+             scene_name='origin', scene_id='id')
+    ready, done = node_core._import_callbacks(42, 'parts', {'job': job})
+    source_scene.name = 'renamed'
     assert ready(b'glb', {}, 0) == [imported]
     assert scene_importer._scene_state is before
     assert source_scene.camera == 'unchanged-camera' and source_scene.objects == ['Cube']
@@ -153,11 +157,8 @@ def test_import_has_owned_collection_and_restores_global_importer(monkeypatch):
     source_scene.collection.children.link.assert_called_once_with(collection)
     assert objects.active is selected
     selected.select_set.assert_called_once_with(True, view_layer=view_layer)
-    create = Mock()
-    monkeypatch.setattr(node_graph, 'create_asset_result', create)
-    done(NS(), 'part')
-    assert create.call_args.args[0] is source_scene
-    assert create.call_args.args[2] == 'part'
+    done(job, 'part')
+    assert owner.result_names == 'part'
 
     monkeypatch.setattr(scene_importer, 'add_object', Mock(side_effect=ValueError('bad glb')))
     with pytest.raises(ValueError, match='bad glb'):
@@ -168,11 +169,13 @@ def test_import_has_owned_collection_and_restores_global_importer(monkeypatch):
 @pytest.mark.parametrize('change', ['cancelled', 'replaced-run', 'replaced-scene', 'failed', 'success'])
 def test_late_import_cannot_modify_cancelled_or_replaced_owner(monkeypatch, change):
     import bpy
+    from mixar.modules.common.job_queue.core import queue_download
     from mixar.modules.moodboard.core import node_graph
 
+    monkeypatch.setattr(queue_download, 'bpy', bpy)
     scene = NS(session_uid=42)
     node = NS(state='RUNNING', job_id='job1')
-    job = NS(id='job1', backend_job_id='server-job1', state='RUNNING_DOWNLOAD')
+    job = NS(id='job1', backend_job_id='server-job1', state='RUNNING_DOWNLOAD', scene_name='origin')
     if change == 'cancelled':
         job.state = 'CANCELLED'
     elif change == 'replaced-run':
@@ -184,7 +187,7 @@ def test_late_import_cannot_modify_cancelled_or_replaced_owner(monkeypatch, chan
     collections = Mock()
     monkeypatch.setattr(bpy, 'data', NS(scenes=NS(get=lambda name: scene), collections=collections))
     monkeypatch.setattr(node_graph, 'action_node_by_id', lambda *a: node)
-    ready, _ = node_core._import_callbacks('origin', 42, 'parts', {'job': job})
+    ready, _ = node_core._import_callbacks(42, 'parts', {'job': job})
     with pytest.raises(ValueError, match='no longer active'):
         ready(b'glb', {}, 0)
     collections.new.assert_not_called()

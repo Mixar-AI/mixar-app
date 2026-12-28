@@ -628,7 +628,19 @@ def create_asset_result(scene, action_node, object_names: str):
             objects[0] if objects else None,
         )
         if action_node.preview_object is not None:
-            action_node.preview_object.asset_generate_preview()
+            # Both scene restoration and the library render cancel icon previews.
+            def generate_preview(obj=action_node.preview_object):
+                from mixar.modules.asset_search.core.generation_library import archives_pending
+                from mixar.modules.common.render_coordinator.constants import RETRY_INTERVAL
+
+                if archives_pending():
+                    return RETRY_INTERVAL
+                try:
+                    obj.asset_generate_preview()
+                except (ReferenceError, RuntimeError):
+                    pass
+
+            bpy.app.timers.register(generate_preview, first_interval=0.0)
     except Exception:
         pass
     refresh_node_height(action_node)

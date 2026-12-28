@@ -212,6 +212,10 @@ def _clear_pending_archives(_unused, _extra=None):
         bpy.app.timers.unregister(_process_archive_queue)
 
 
+def archives_pending() -> bool:
+    return bool(_archive_queue)
+
+
 def _ensure_archive_timer() -> None:
     global _archive_timer_running
     if _archive_timer_running:
@@ -286,11 +290,27 @@ def _pick_mesh(object_names: str):
     return best
 
 
-def _save_job(job) -> None:
+def archive_recovered(job, filepath, file_type):
+    if not _is_qualifying(job):
+        return False
+    from mixar.modules.common.job_queue.core.queue_download import _pinned_scene, import_file
+    from mixar.modules.space_mixie_chat.core import export_reimport
+
+    before = export_reimport._snapshot()
+    temp = bpy.data.scenes.new("~Mixar Recovery")
+    try:
+        with _pinned_scene(temp.name):
+            return _save_job(job, import_file(filepath, file_type))
+    finally:
+        bpy.data.scenes.remove(temp)
+        export_reimport._remove_new(before)
+
+
+def _save_job(job, object_names=None):
     """Archive one succeeded generation's mesh into the Mixar library."""
     global _batch_dirty
     try:
-        mesh = _pick_mesh(job.imported_object_names or "")
+        mesh = _pick_mesh(object_names or job.imported_object_names or "")
         if mesh is None:
             logger.warning(
                 "[GenLibrary] No mesh to archive for job %s (%s)",
@@ -329,6 +349,7 @@ def _save_job(job) -> None:
                 bump_revision()
             except Exception as exc:  # noqa: BLE001
                 logger.debug("[GenLibrary] revision bump skipped: %s", exc)
+            return True
         else:
             logger.warning("[GenLibrary] Exporter declined job %s", job.id[:8])
     except Exception:
