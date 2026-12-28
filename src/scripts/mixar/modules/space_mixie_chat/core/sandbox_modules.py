@@ -28,6 +28,15 @@ Blocked capabilities:
 import builtins
 import types
 
+# Absolute: some suites load this file on its own, outside its package.
+from mixar.modules.space_mixie_chat.core.sandbox_denylist import (
+    DENIED_MODULE_ATTRS as _DENIED_ATTRS,
+    is_behind_a_door,
+)
+from mixar.modules.space_mixie_chat.core.sandbox_urllib import (  # noqa: F401 - used from here
+    RESTRICTED_URLLIB,
+    RestrictedUrllib,
+)
 
 # ---------------------------------------------------------------------------
 # Cross-package module leaks
@@ -93,16 +102,30 @@ _DENIED_SUBMODULES = frozenset({
     # The job features a restricted MCP connection's script may not submit
     # are held here while it runs; the script must not be able to lift them.
     "mixar.modules.common.job_queue.core.blocked_features",
+    # Only the user presses a toast's button or approves a publish. These drive
+    # the mouse for a connected app and can forget that they do. The game
+    # engine's own modules are refused by ``sandbox_denylist.ONE_DOOR_PACKAGES``.
+    "mixar.modules.common.ui_control",
+    "mixar.modules.common.notifications.ui",
 })
 
 # Open inside a denied package: takes choices only, never a path or module name.
 _OPEN_SUBMODULES = frozenset({"mixar.modules.plugin_import.core.agent_api"})
 
 
+# The sandbox itself, and the executor that runs it. Their helpers work on the
+# real objects (``_fetch`` below is a plain getattr), so none is a script's to
+# import. A prefix: a new ``sandbox_*.py`` is refused from the start.
+_OWN_MODULES = ("mixar.modules.space_mixie_chat.core.sandbox_",
+                "mixar.modules.space_mixie_chat.core.executor")
+
+
 def is_denied_module(name) -> bool:
     """True when ``name`` is a denied module or lives inside one."""
     if not isinstance(name, str):
         return False
+    if is_behind_a_door(name) or name.startswith(_OWN_MODULES):
+        return True
     denied, opened = (any(name == p or name.startswith(p + ".") for p in packages)
                       for packages in (_DENIED_SUBMODULES, _OPEN_SUBMODULES))
     return denied and not opened
@@ -157,31 +180,44 @@ def _denied_numpy_value(value):
         return tester[0]
     return None
 
-# Same-package ATTRIBUTES that are not safe for the same reason -- they run
-# Python from disk. `bpy.utils` is the live case: it is the module every agent
-# script already reaches through, and these turn it into an arbitrary-code
-# loader without leaving the `bpy` package.
-_DENIED_ATTRS = {
-    "bpy.utils": frozenset({
-        "execfile",
-        "load_scripts",
-        "load_scripts_extensions",
-        "modules_from_path",
-        "register_submodule_factory",
-        "keyconfig_set",   # execfile()s a keyconfig .py
-        "keyconfig_init",  # same, for the active preset
-    }),
-    # Writers of the app config: a script must not redirect where the bearer
-    # token goes (backend/frontend URLs). Reads (get_config, get_server_url,
-    # ...) stay available.
-    "mixar.config.config": frozenset({
-        "add_config", "_write_config_file", "_create_temp_file", "_config",
-        "_user_overrides", "_protected", "_protected_source", "_protected_get",
-        "set_ui_mode", "set_addon_projects_dir",
-    }),
-}
 
 _SAFE_MODULE_CACHE: dict = {}
+
+
+def _fetch(module, attr):
+    """``(value, "")``, or ``(None, why)`` when there is no such attribute.
+
+    Python's own AttributeError carries the module it searched as ``.obj``,
+    unwrapped, so the caller must raise a new one, outside any handler.
+    """
+    try:
+        return getattr(module, attr), ""
+    except AttributeError as exc:
+        return None, str(exc) or f"no attribute {attr!r}"
+
+
+def denied_attr_reason(module_name, attr) -> str:
+    """The error text for a name in ``DENIED_MODULE_ATTRS``."""
+    return f"{module_name}.{attr} is not available in the sandbox: it leads outside it."
+
+
+def _script_copy(real):
+    """A ``copy`` module for scripts: its writes go through the script's setattr.
+
+    ``copy.copy(x)`` sets whatever names ``x.__reduce_ex__`` lists, with the real
+    setattr, on whatever object it returns -- and a script can write that method.
+    A bound method is not taken apart: its owner would stay in the memo.
+    """
+    from importlib.util import module_from_spec
+
+    from mixar.modules.space_mixie_chat.core.sandbox_builtins import get_safe_builtins
+
+    own = module_from_spec(real.__spec__)
+    real.__spec__.loader.exec_module(own)
+    own.setattr = get_safe_builtins()["setattr"]
+    own._deepcopy_method = own._deepcopy_dispatch[types.MethodType] = own._deepcopy_atomic
+    own.dispatch_table = dict(own.dispatch_table)  # copyreg's own dict, which the app's copies read
+    return own
 
 
 def safe_module(module, root: str = None):
@@ -197,6 +233,12 @@ def safe_module(module, root: str = None):
     cached = _SAFE_MODULE_CACHE.get(key)
     if cached is not None:
         return cached
+    if name == "copy":
+        module = _script_copy(module)
+    own = {}  # names that a script gets our version of
+    if name == "functools":
+        from mixar.modules.space_mixie_chat.core.sandbox_functools import script_functions
+        own = script_functions()
 
     prefix = (root + ".") if root else "\0"
 
@@ -226,11 +268,10 @@ def safe_module(module, root: str = None):
                     f"{name}.{attr} is not available in the sandbox: private "
                     f"bpy helpers are not part of the sandboxed API."
                 )
+            if attr in own:
+                return own[attr]
             if attr in _DENIED_ATTRS.get(name, ()):
-                raise AttributeError(
-                    f"{name}.{attr} is not available in the sandbox: it runs "
-                    f"Python from outside the script."
-                )
+                raise AttributeError(denied_attr_reason(name, attr))
             # Refuse by NAME, before the fetch. A denied child should never be
             # imported at all, and several of these are lazy attributes whose
             # import has side effects (numpy resolves numpy.ctypeslib through
@@ -240,7 +281,12 @@ def safe_module(module, root: str = None):
                     f"{name}.{attr} is not available in the sandbox: it "
                     f"bridges out of Python."
                 )
-            value = getattr(module, attr)
+            value, missing = _fetch(module, attr)
+            if missing:
+                raise AttributeError(missing, name=attr)
+            if attr == "__all__" and name in _DENIED_ATTRS:
+                # `from functools import *` asks for each: one refusal fails it.
+                return [n for n in value if n in own or n not in _DENIED_ATTRS[name]]
             if root == "numpy":
                 denied = _denied_numpy_value(value)
                 if denied:
@@ -337,16 +383,24 @@ class RestrictedString:
         )
 
 
-def restricted_open(path, mode='r', *args, **kwargs):
-    """Restricted open(): read-only by default, writes limited to temp directory."""
+def restricted_open(path, mode='r', buffering=-1, encoding=None, errors=None, newline=None):
+    """Restricted open(): read-only by default, writes limited to temp directory.
+
+    No ``opener`` (nor ``closefd``): it answers with any descriptor the app has
+    open, whatever path was checked.
+    """
+    import os as _os
     import os.path as _osp
     import tempfile as _tf
 
-    mode_str = str(mode)
-    is_write = any(c in mode_str for c in ('w', 'a', 'x', '+'))
+    # Read once, into exact strs: the check below and the real open() must see
+    # the same path and mode, whatever a script's own object says when asked.
+    path = str.__str__(_os.fsdecode(path))
+    mode = str.__str__(str(mode))
+    is_write = any(c in mode for c in ('w', 'a', 'x', '+'))
 
     if is_write:
-        real = _osp.realpath(str(path))
+        real = _osp.realpath(path)
         # realpath the prefix too: on macOS /var is a symlink to /private/var, so a
         # realpath'd target never starts with the un-normalized gettempdir() -> blocked.
         temp_prefix = _osp.realpath(_tf.gettempdir())
@@ -358,143 +412,10 @@ def restricted_open(path, mode='r', *args, **kwargs):
                 f"Cannot write to: {path}"
             )
 
-    return builtins.open(path, mode, *args, **kwargs)
-
-
-def _close_quietly(resp):
-    try:
-        resp.close()
-    except Exception:
-        pass
-
-
-class _UrlResponse:
-    """read()-only wrapper over an HTTP response.
-
-    The raw response is captured in closures — NO instance attribute references it (so
-    ``response._resp`` etc. don't exist), and ``read`` is a plain function (no
-    ``__self__``/``__func__``). Combined with the AST validator blocking
-    ``__closure__``/``__self__``/``__func__``, a sandboxed script cannot reach the
-    underlying response (its ``headers`` / ``status`` / ``fp`` / socket). Any attribute
-    other than ``read`` falls through to ``__getattr__`` and is denied.
-    """
-
-    def __init__(self, resp):
-        self.read = lambda *a, **k: resp.read(*a, **k)
-        self.__close = lambda: _close_quietly(resp)  # name-mangled -> _UrlResponse__close
-
-    def __enter__(self):
-        return self
-
-    def __exit__(self, *exc):
-        self.__close()
-        return False
-
-    def __getattr__(self, name):
-        raise PermissionError("urllib response: only read() is available in the sandbox")
-
-
-def _allowed_asset_hosts():
-    """Hosts a sandboxed script may GET from (asset CDNs only). Env-overridable."""
-    import os
-    raw = os.environ.get("MIXAR_ASSET_HOSTS", "amazonaws.com,cloudflarestorage.com")
-    return tuple(h.strip().lower() for h in raw.split(",") if h.strip())
-
-
-class RestrictedUrllib:
-    """Restricted urllib: ONLY `urlopen(url)` GET to allowlisted asset hosts.
-
-    This is the only network egress available to sandboxed scripts (including the
-    agent's execute_bpy_script escape hatch), so the host allowlist is the security
-    boundary — keep it to asset CDNs (S3 / R2). Returns a read()-only response.
-    """
-
-    def __init__(self):
-        import urllib.request as _req
-        from urllib.parse import urlparse as _parse
-        self._urlopen = _req.urlopen
-        self._parse = _parse
-        self._allowed = _allowed_asset_hosts()
-
-    def _check_url(self, url):
-        """Shared transport + host gate for urlopen and prefetch."""
-        parsed = self._parse(str(url))
-        # Restrict the TRANSPORT first: urllib's default opener includes FileHandler, so
-        # a file:// URL whose hostname satisfies the allowlist (file://amazonaws.com/etc/
-        # passwd) would otherwise read local files. Only http/https are network egress.
-        if parsed.scheme not in ("http", "https"):
-            raise PermissionError(
-                f"urllib.urlopen: scheme '{parsed.scheme}' is not allowed (http/https only)"
-            )
-        host = (parsed.hostname or "").lower()
-        if not any(host == h or host.endswith("." + h) for h in self._allowed):
-            raise PermissionError(
-                f"urllib.urlopen: host '{host}' is not allowed (asset hosts only: "
-                f"{', '.join(self._allowed)})"
-            )
-
-    def urlopen(self, url, timeout=120):
-        self._check_url(url)
-        return _UrlResponse(self._urlopen(str(url), timeout=timeout))
-
-    def prefetch(self, urls, timeout=120):
-        """Concurrently GET a batch of allowlisted URLs into temp files.
-
-        Returns {url: local_path or None}. Bulk companion to urlopen: agent
-        scripts run on Blender's main thread, and downloading a texture/asset
-        set one-by-one froze the app past the backend tool timeout (the
-        terrain Patina apply pulls ~12 maps). The same scheme/host gate
-        applies per URL; a disallowed or failed URL maps to None instead of
-        raising, so one bad entry never voids the batch. Worker threads and
-        the real open() live HERE, outside the sandbox namespace — the script
-        only ever receives file paths in the temp directory.
-        """
-        import concurrent.futures as _futures
-        from mixar.modules.common.agent_execution import asset_cache
-
-        out = {}
-        allowed = []
-        seen = set()
-        for url in list(urls or [])[:32]:
-            u = str(url)
-            if u in seen:
-                continue
-            seen.add(u)
-            try:
-                self._check_url(u)
-                allowed.append(u)
-            except Exception:
-                out[u] = None
-
-        def _fetch(u):
-            try:
-                return u, asset_cache.download(u, opener=self._urlopen, timeout=timeout)
-            except Exception:
-                return u, None
-
-        if allowed:
-            workers = min(6, len(allowed))
-            with _futures.ThreadPoolExecutor(max_workers=workers) as pool:
-                for u, path in pool.map(_fetch, allowed):
-                    out[u] = path
-        return out
-
-    def cached_file(self, url):
-        """Nonblocking cache lookup for a prepared first-party asset script."""
-        from mixar.modules.common.agent_execution import asset_cache
-
-        self._check_url(url)
-        return asset_cache.cached_path(str(url))
-
-    def __getattr__(self, name):
-        raise AttributeError(
-            "urllib." + name + " is not available in the sandbox. "
-            "Allowed: urlopen(url) GET, prefetch(urls), cached_file(url) to asset hosts only"
-        )
+    return builtins.open(path, mode, buffering, encoding, errors, newline)
 
 
 # Singleton instances (created once at module load)
 RESTRICTED_TEMPFILE = RestrictedTempfile()
 RESTRICTED_BASE64 = RestrictedBase64()
 RESTRICTED_STRING = RestrictedString()
-RESTRICTED_URLLIB = RestrictedUrllib()

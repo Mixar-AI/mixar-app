@@ -14,6 +14,8 @@ import importlib.util
 from pathlib import Path
 import tempfile
 import io
+from types import SimpleNamespace
+import urllib.request
 
 import pytest
 from mixar.modules.common.agent_execution import asset_cache, asset_cache_directory
@@ -41,25 +43,31 @@ def isolated_cache(monkeypatch, tmp_path):
 _FakeResponse = io.BytesIO
 
 
-def _urllib_with_fake_transport(payloads):
-    mod = _load_sandbox_modules()
-    restricted = mod.RestrictedUrllib()
+@pytest.fixture
+def transport(monkeypatch):
+    """``transport(payloads)`` -> the urllib of a script. It has no opener to
+    assign, so the network is replaced where it is opened."""
 
-    def fake_urlopen(url, timeout=120):
-        if url in payloads:
-            return _FakeResponse(payloads[url])
-        raise OSError("connection refused")
+    def build(payloads):
+        def fake_open(url, timeout=120):
+            build.calls.append(url)
+            if url in payloads:
+                return _FakeResponse(payloads[url])
+            raise OSError("connection refused")
 
-    restricted._urlopen = fake_urlopen
-    return restricted
+        monkeypatch.setattr(urllib.request, "build_opener", lambda *_handlers: SimpleNamespace(open=fake_open))
+        return _load_sandbox_modules().RestrictedUrllib()
+
+    build.calls = []
+    return build
 
 
-def test_prefetch_downloads_allowed_urls_to_temp_paths():
+def test_prefetch_downloads_allowed_urls_to_temp_paths(transport):
     urls = [
         "https://bucket.s3.amazonaws.com/a.png",
         "https://bucket.s3.amazonaws.com/b.png",
     ]
-    restricted = _urllib_with_fake_transport({urls[0]: b"aaa", urls[1]: b"bbb"})
+    restricted = transport({urls[0]: b"aaa", urls[1]: b"bbb"})
 
     out = restricted.prefetch(urls)
 
@@ -72,9 +80,9 @@ def test_prefetch_downloads_allowed_urls_to_temp_paths():
             assert fh.read() == payload
 
 
-def test_prefetch_refuses_disallowed_hosts_and_schemes_per_url():
+def test_prefetch_refuses_disallowed_hosts_and_schemes_per_url(transport):
     good = "https://bucket.s3.amazonaws.com/ok.png"
-    restricted = _urllib_with_fake_transport({good: b"ok"})
+    restricted = transport({good: b"ok"})
 
     out = restricted.prefetch(
         [
@@ -89,10 +97,10 @@ def test_prefetch_refuses_disallowed_hosts_and_schemes_per_url():
     assert out["file://amazonaws.com/etc/passwd"] is None
 
 
-def test_prefetch_maps_failed_downloads_to_none_without_raising():
+def test_prefetch_maps_failed_downloads_to_none_without_raising(transport):
     good = "https://bucket.s3.amazonaws.com/ok.png"
     missing = "https://bucket.s3.amazonaws.com/missing.png"
-    restricted = _urllib_with_fake_transport({good: b"ok"})
+    restricted = transport({good: b"ok"})
 
     out = restricted.prefetch([good, missing])
 
@@ -100,28 +108,21 @@ def test_prefetch_maps_failed_downloads_to_none_without_raising():
     assert out[missing] is None
 
 
-def test_prefetch_caps_batch_and_dedupes():
+def test_prefetch_caps_batch_and_dedupes(transport):
     url = "https://bucket.s3.amazonaws.com/dup.png"
-    restricted = _urllib_with_fake_transport({url: b"x"})
-    calls = []
-    original = restricted._urlopen
-
-    def counting(u, timeout=120):
-        calls.append(u)
-        return original(u, timeout=timeout)
-
-    restricted._urlopen = counting
+    restricted = transport({url: b"x"})
 
     out = restricted.prefetch([url] * 50)
 
-    assert calls == [url]
+    assert transport.calls == [url]
     assert out[url] is not None
 
 
-def test_urlopen_gate_unchanged():
-    restricted = _urllib_with_fake_transport({})
+def test_urlopen_gate_unchanged(transport):
+    restricted = transport({})
     try:
         restricted.urlopen("https://evil.example.com/x")
         raise AssertionError("expected PermissionError")
     except PermissionError:
         pass
+    assert transport.calls == []

@@ -158,11 +158,9 @@ class SessionManager:
     def _sync_active_scene(scene, turn_active: bool) -> None:
         """Keep ``_active_scenes`` = scenes with an active turn OR an open run.
 
-        Background worker scripts of an open run arrive while the
-        orchestrator is idle; counting the run here is what lets
-        ``has_active_session`` accept them instead of refusing with
-        "Agent session not active".
-        """
+        Worker scripts of an open run arrive while the orchestrator is idle: counting the
+        run lets ``has_active_session`` accept them, not refuse "Agent session not active".
+        A scene with neither has settled: a game it made is offered to play."""
         active = turn_active or SessionManager.run_open(scene)
         session_id = getattr(scene, 'mixie_session_id', "") or ""
         key = session_id or scene.name
@@ -174,6 +172,9 @@ class SessionManager:
                     SessionManager._active_scenes.pop(name, None)
             if active:
                 SessionManager._active_scenes[scene.name] = key
+        if not active:
+            from .game_notice import turn_settled
+            turn_settled(scene)
 
     # ========================================================================
     # Run state (a backend run spans turns)

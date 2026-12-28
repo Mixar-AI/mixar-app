@@ -466,6 +466,9 @@ class TOPBAR_MT_file_export(Menu):
                 "wm.call_panel", text="Publish to Web…", icon='WORLD')
             props.name = "MIXAR_PT_web_publish"
             props.keep_open = True
+        if hasattr(bpy.types, "MIXAR_OT_game_play"):
+            self.layout.operator("mixar.game_play", text="Play Game in Browser", icon='PLAY')
+        if hasattr(bpy.types, "MIXAR_PT_web_publish") or hasattr(bpy.types, "MIXAR_OT_game_play"):
             self.layout.separator()
 
         # Add Blend file export at the top of the file formats

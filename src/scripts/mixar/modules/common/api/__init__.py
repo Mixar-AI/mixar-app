@@ -73,6 +73,7 @@ from .exceptions import (
     RateLimitError,
     ServerError,
     TimeoutError,
+    UserOnlyRequestError,
     ValidationError,
 )
 
@@ -131,6 +132,7 @@ __all__ = [
     "NotFoundError",
     "ValidationError",
     "ServerError",
+    "UserOnlyRequestError",
     "RateLimitError",
     # Constants
     "HTTPMethod",

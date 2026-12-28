@@ -32,7 +32,12 @@ def test_neutral_tools_are_read_only_and_not_the_render_gate_set(executor_module
         "_await_generation_image", "poll_generation", "get_all_queue_status",
         "list_scene_meshes", "list_rules", "list_moodboard_images",
         "get_paint_layer_stack", "get_paint_channels", "inspect_moodboard_image",
+        # The game engine's reads: its guide, the scene's game data, and the
+        # playtest / publish state. The tools that change game data are not here.
+        "game_guide", "game_status", "game_playtest_status", "game_publish_status",
     })
+    assert not {"game_configure", "game_set_entities", "game_setup_vehicle", "game_build",
+                "game_playtest", "game_publish"} & neutral
     # render_scene_* are safe during a render but WRITE data: never neutral.
     assert not {"render_scene_image", "render_scene_video"} & neutral
 

@@ -46,6 +46,7 @@ from ..constants import (
     CHAT_HISTORY_TITLE_MAXLEN,
     DEV_MODE,
     MAX_ARCHIVED_SESSIONS,
+    PLAY_NOTICE_PREFIX,
 )
 from .chat_serializer import restore_propgroup, snapshot_propgroup
 
@@ -384,7 +385,8 @@ def _sanitize_snapshot(snapshot: list) -> list:
         # entirely — action_items get stripped below, which would otherwise leave
         # a header promising clickable assets with nothing to click on restore.
         # (prefix == library_browse.LIBRARY_BUBBLE_PREFIX)
-        if (msg.get("bubble_id") or "").startswith("libbrowse:"):
+        # The same goes for "ready to play" without its Play game button.
+        if (msg.get("bubble_id") or "").startswith(("libbrowse:", PLAY_NOTICE_PREFIX)):
             continue
         content = msg.get("content") or ""
         if msg.get("loader_visible"):

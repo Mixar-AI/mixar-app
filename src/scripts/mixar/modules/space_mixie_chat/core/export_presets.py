@@ -107,6 +107,8 @@ PROFILES = {
         },
     },
 }
+# A browser game loads the same way a published scene does.
+PROFILES["web_game"] = PROFILES["web_publish"]
 
 _FAMILY = {"fbx": "fbx", "glb": "gltf", "gltf": "gltf", "obj": "obj",
            "usd": "usd", "usdc": "usd", "usda": "usd", "usdz": "usd", "stl": "stl"}

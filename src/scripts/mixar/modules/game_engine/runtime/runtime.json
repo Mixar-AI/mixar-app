@@ -1,0 +1,44 @@
+{
+  "engine": "0.1.0",
+  "three": "0.186.1",
+  "rapier": "0.17.3",
+  "files": {
+    "THIRD-PARTY-NOTICES.txt": {
+      "bytes": 19650,
+      "sha256": "bd2c418b1c011e3b20c0505fedbdf5868366e904be64e1b7d67fbdc3216c3481"
+    },
+    "draco_decoder.wasm": {
+      "bytes": 192420,
+      "sha256": "a680d927bed9cb864ddbd63521868891af2bfbe755092761b4837487618df8ac"
+    },
+    "draco_wasm_wrapper.js": {
+      "bytes": 58456,
+      "sha256": "8bb2952d2ba7d67e1414f8df819410cb0434a666be53f671fff75f68843d76f6"
+    },
+    "engine.js": {
+      "bytes": 311435,
+      "sha256": "d53da3fee57d841eb3c6f245b9da7a7dbd53fdb5d5ad71ad32c4a41f77fe2299"
+    },
+    "index.template.html": {
+      "bytes": 2098,
+      "sha256": "55070488022d8166c744667cda8daf9a57a4426cabcff16a728592676caa5afe"
+    },
+    "rapier.js": {
+      "bytes": 2406342,
+      "sha256": "0b2deaece310eccbba61b854e4c69325511b0a7608dd560b3c089cc6a598ccea"
+    },
+    "three.core.js": {
+      "bytes": 389591,
+      "sha256": "c001a388abbe69583ddd66e9dc18098df55fa81d06bcc5a5722efb6c7f522dc8"
+    },
+    "three.tsl.js": {
+      "bytes": 25647,
+      "sha256": "6c4b316ad54974d2b90c010a516203f516e8fabf1bedfcce3b3627c7823a7994"
+    },
+    "three.webgpu.js": {
+      "bytes": 720945,
+      "sha256": "db3c84e1485ce5d3d7604c56e97384aaef01c334c9d2640e73b358c83ddb5e5e"
+    }
+  },
+  "source_hash": "5fca96442d1ebda02811cb8521140f1e14b3566f6d3b39bcac0dce8b5c931758"
+}

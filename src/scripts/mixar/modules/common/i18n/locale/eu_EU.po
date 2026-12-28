@@ -5042,6 +5042,174 @@ msgstr "Mixar irteera"
 msgid "Output aspect ratio this camera frames for"
 msgstr "Kamera honek koadratzen duen irteerako aspektu-erlazioa"
 
+msgid "Your game was not saved as a zip"
+msgstr ""
+
+msgid "The file could not be written to your Downloads folder ({kind})."
+msgstr ""
+
+msgid "“{title}” is saved as a zip"
+msgstr ""
+
+msgid "It is in your Downloads folder."
+msgstr ""
+
+msgid "Blender is rendering or baking. Play the game when it has finished."
+msgstr ""
+
+msgid "Another app is controlling Mixar. Press Publish yourself once it has finished."
+msgstr ""
+
+msgid "Only you can approve a publish, not a script."
+msgstr ""
+
+msgid "A publish can only be approved in the Mixar window."
+msgstr ""
+
+msgid "This scene is not a game yet. Ask Mixie to make it playable, for example: “Make this a game where I shoot the ducks.”"
+msgstr ""
+
+msgid "The game is not ready: it has no player yet. Ask Mixie to finish it."
+msgstr ""
+
+msgid "The game is not ready: something in it still has to be fixed. Ask Mixie to finish it."
+msgstr ""
+
+msgid "The game engine's files are missing or damaged. Reinstall or update Mixar."
+msgstr ""
+
+msgid "Something went wrong while the game was being made. Ask Mixie to look into it."
+msgstr ""
+
+msgid "“{title}” is ready to play"
+msgstr ""
+
+msgid "It opens in your web browser."
+msgstr ""
+
+msgid "Play game"
+msgstr ""
+
+msgid "The game preview is not available in this version"
+msgstr ""
+
+msgid "The game is running at {url}"
+msgstr ""
+
+msgid "Your game could not be opened"
+msgstr ""
+
+msgid "The scene of this game is no longer open."
+msgstr ""
+
+msgid "Sign in to Mixar to publish a game."
+msgstr ""
+
+msgid "Publishing games is not available on this Mixar server yet."
+msgstr ""
+
+msgid "The game published from this scene is no longer there, or belongs to another account."
+msgstr ""
+
+msgid "Too many publishes in a short time. Try again later."
+msgstr ""
+
+msgid "The game host could not do that (HTTP {status})."
+msgstr ""
+
+msgid "The game host gave an answer Mixar does not understand."
+msgstr ""
+
+msgid "This scene has not been published yet."
+msgstr ""
+
+msgid "The built game is no longer on this computer. Build it again."
+msgstr ""
+
+msgid "A file could not be uploaded (HTTP {status})."
+msgstr ""
+
+msgid "Wait for the render to finish, then press Publish again."
+msgstr ""
+
+msgid "The publish stopped because of an internal error ({kind})."
+msgstr ""
+
+msgid "Mixar could not start the upload. Try again."
+msgstr ""
+
+msgid "It replaces the version that is online now. The link stays the same."
+msgstr ""
+
+msgid "It goes online. Anyone with the link can play it."
+msgstr ""
+
+msgid "The game changed since this was asked. The version you have now will be published."
+msgstr ""
+
+msgid "Publish “{title}” to the web?"
+msgstr ""
+
+msgid "Publish"
+msgstr ""
+
+msgid "Publishing “{title}”…"
+msgstr ""
+
+msgid "You can keep working."
+msgstr ""
+
+msgid "“{title}” is online"
+msgstr ""
+
+msgid "Anyone with the link can play it."
+msgstr ""
+
+msgid "Your game was not published"
+msgstr ""
+
+msgid "Your game is offline"
+msgstr ""
+
+msgid "Its link no longer works."
+msgstr ""
+
+msgid "Play Game in Browser"
+msgstr ""
+
+msgid "Build this scene's game if it changed and play it in the web browser"
+msgstr ""
+
+msgid "Play Game"
+msgstr ""
+
+msgid "Play the game that was just made in the web browser"
+msgstr ""
+
+msgid "There is no game waiting to be published"
+msgstr ""
+
+msgid "The game changed while you were being asked, so nothing was published. Press Publish again."
+msgstr ""
+
+msgid "Publish Game"
+msgstr ""
+
+msgid "Put your game online"
+msgstr ""
+
+msgid "Publish “{title}”?"
+msgstr ""
+
+msgid "Cancel Publishing"
+msgstr ""
+
+msgid "Do not publish, or stop the upload"
+msgstr ""
+
+msgid "Too late to cancel: the game is going online"
+msgstr ""
+
 msgid "Failed to export selected mesh(es): {error}"
 msgstr "Ezin izan da hautatutako amarauna esportatu: {error}"
 
@@ -21107,6 +21275,9 @@ msgstr "Aukeratu bozka bat iritzia bidali aurretik"
 
 msgid "Feedback is already being submitted"
 msgstr "Iritzia bidaltzen ari da jada"
+
+msgid "“{title}” is ready to play."
+msgstr ""
 
 msgid "Generation may still be running — check the Queue panel for status."
 msgstr "Sorkuntza abian egon daiteke oraindik — begiratu Ilara panela egoera ikusteko."

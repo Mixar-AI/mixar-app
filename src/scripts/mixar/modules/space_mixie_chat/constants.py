@@ -533,6 +533,7 @@ AGENT_UNDO_NEUTRAL_TOOLS = frozenset({
     "_await_generation_image", "poll_generation", "get_all_queue_status",
     "list_scene_meshes", "list_rules", "list_moodboard_images",
     "get_paint_layer_stack", "get_paint_channels", "inspect_moodboard_image",
+    "game_guide", "game_status", "game_playtest_status", "game_publish_status",
 })
 
 # The agent's verification render (``render_viewport``: the final render and
@@ -565,6 +566,8 @@ STREAMING_BATCH_LIMIT = 8
 # Used in chat_ops.py (creation) and slot_processor.py (cleanup).
 TEMP_PLACEHOLDER_PREFIX = "temp_placeholder_"
 LOCAL_NOTICE_PREFIX = "local-notice:"
+# The notice with the Play game button (core/game_notice.py).
+PLAY_NOTICE_PREFIX = LOCAL_NOTICE_PREFIX + "play-game:"
 
 
 def is_agent_reply(message) -> bool:

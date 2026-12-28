@@ -57,6 +57,7 @@ from .request_queue import (
 )
 from .response import APIResponse
 from .retry_policy import build_retry, rate_limit_message, retry_after_seconds
+from .user_only import refuse_agent_write
 
 
 _logger = get_logger(__name__)
@@ -316,6 +317,7 @@ class HTTPClient:
             method = method.value
 
         url = self._build_url(endpoint)
+        refuse_agent_write(method, url)
         request_headers = self._get_default_headers()
 
         if headers:
@@ -488,6 +490,14 @@ class HTTPClient:
         Returns:
             Request ID for tracking/cancellation
         """
+        if isinstance(method, HTTPMethod):
+            method_str = method.value
+        else:
+            method_str = method
+
+        url = self._build_url(endpoint)
+        refuse_agent_write(method_str, url)  # here: the request itself runs on another thread
+
         # Ensure API infrastructure is running
         _ensure_api_infrastructure()
 
@@ -507,12 +517,6 @@ class HTTPClient:
 
         # Prepare request parameters (captured for closure)
         # All serialization happens here on main thread
-        if isinstance(method, HTTPMethod):
-            method_str = method.value
-        else:
-            method_str = method
-
-        url = self._build_url(endpoint)
         request_headers = self._get_default_headers()
         if headers:
             request_headers.update(headers)

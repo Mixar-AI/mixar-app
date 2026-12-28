@@ -48,3 +48,17 @@ The Cinema Mode button uses Clash Grotesk Regular by Indian Type Foundry,
 obtained from [Fontshare](https://www.fontshare.com/fonts/clash-grotesk) under
 the [ITF Free Font License](LICENSES/LicenseRef-ITF-FFL.txt). The font is used
 for application UI only and is excluded from public source snapshots.
+
+### Browser game engine
+
+Mixar's built-in game engine (`game_runtime/`, built into `src/scripts/mixar/modules/game_engine/runtime/`) is copied into every game made with it, so it is distributed under the [MIT License](LICENSES/MIT.txt) rather than the GPL. It includes the work of others, and each game carries their notices in `THIRD-PARTY-NOTICES.txt`:
+
+- **[three.js](https://github.com/mrdoob/three.js)** — `three.core.js`, `three.webgpu.js`, `three.tsl.js` and the addons inside `engine.js`. Copyright 2010-2026 three.js authors, MIT License.
+- **[Rapier](https://github.com/dimforge/rapier.js)** — `rapier.js`, the physics engine by Dimforge, minified and otherwise unchanged. [Apache License 2.0](LICENSES/Apache-2.0.txt).
+- **[Draco](https://github.com/google/draco)** — `draco_wasm_wrapper.js` and `draco_decoder.wasm`, the mesh decoder by the Draco Authors, unchanged, as distributed with three.js. [Apache License 2.0](LICENSES/Apache-2.0.txt).
+- **["Realistic car"](https://git.patch.gg/patch/car.git)** — the vehicle model started from Patch's block at commit `96d732c`. Copyright (c) 2026 Patch, MIT License. That block in turn ported parts of:
+  - [Godot Advanced Vehicle](https://github.com/Dechode/Godot-Advanced-Vehicle) (the tyre model) — Copyright (c) 2021 Dechode, MIT License.
+  - [Godot Easy Vehicle Physics](https://github.com/DAShoe1/Godot-Easy-Vehicle-Physics) (gearbox, damping, anti-roll bars, driver aids) — Copyright (c) 2024 David Shoemaker, (c) 2021 Dechode, (c) 2024 Baron Wittman, MIT License.
+  - [folio-2025](https://github.com/brunosimon/folio-2025) (turning an upset car over) — Copyright (c) 2025 Bruno Simon, MIT License.
+
+No art, models or sounds from those projects are included.

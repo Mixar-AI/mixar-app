@@ -20,7 +20,7 @@ from ...core.turn_transport import cleanup_turn_handler
 from ...core.main_thread_executor import cleanup as flush_executor_queue
 from ...core.sketch_escape import escape_belongs_to_sketch
 from ...core.ui_utils import warn_archive_failed
-from ...constants import DEV_MODE, SessionState
+from ...constants import DEV_MODE, LOCAL_NOTICE_PREFIX, SessionState
 
 logger = get_logger(__name__)
 
@@ -439,6 +439,8 @@ class MIXIE_CHAT_OT_abort_session(Operator):
         try:
             messages = context.scene.mixie_chat_messages
             for msg in messages:
+                if (getattr(msg, 'bubble_id', '') or '').startswith(LOCAL_NOTICE_PREFIX):
+                    continue  # the app's own button (Play game) answers no prompt
                 if getattr(msg, 'action_items', None) and len(msg.action_items):
                     msg.action_items.clear()
                 if getattr(msg, 'input_type', ''):

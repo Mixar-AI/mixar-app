@@ -54,11 +54,16 @@ def denylist(monkeypatch):
 
 
 class _NativeMesh:
-    """An RNA struct built by bpy_rna.cc (``__module__`` is ``bpy.types``)."""
-    __module__ = "bpy.types"
+    """A Python wrapper that Blender ships (``__module__`` as in 5.3)."""
+    __module__ = "_bpy_types"
+
+    @classmethod
+    def bl_rna_get_subclass_py(cls, idname, default=None):  # every bpy_struct has it
+        return _PyOperator if idname == "WM_OT_context_set_value" else default
 
 
 class _NativeScene:
+    """An RNA struct built by bpy_rna.cc."""
     __module__ = "bpy.types"
 
 
@@ -77,16 +82,12 @@ class _PyOperator:
 
 
 class _OperatorBase:
-    """``bpy.types.Operator`` (shipped in ``bpy_types``)."""
-    __module__ = "bpy_types"
-
-    @classmethod
-    def bl_rna_get_subclass_py(cls, idname, default=None):
-        return _PyOperator if idname == "WM_OT_context_set_value" else default
+    """``bpy.types.Operator`` (shipped in ``_bpy_types``)."""
+    __module__ = "_bpy_types"
 
 
 class _MacroBase:
-    __module__ = "bpy_types"
+    __module__ = "_bpy_types"
 
 
 class _MixarPanel:
@@ -161,8 +162,24 @@ def test_the_denied_set_is_pinned(denylist):
         "text_editor", "text_editor_args", "animation_player",
         "tofile", "ctypes", "_ctypes",
         "bl_rna_get_subclass_py", "active_operator", "operators", "path_resolve",
+        "tb_frame", "f_back", "f_globals", "f_locals", "f_builtins",
+        "gi_frame", "cr_frame", "ag_frame", "gi_code", "cr_code", "ag_code", "_convert_",
+        "__wrapped__", "__defaults__", "__kwdefaults__",
+        "mixar_ui_enable", "mixar_ui_begin", "mixar_ui_event", "mixar_ui_end",
+        "mixar_ui_generation", "mixar_ui_pending", "mixar_ui_modal_count", "mixar_ui_capture",
     })
-    assert denylist.NATIVE_TYPE_MODULES == frozenset({"bpy.types", "bpy_types"})
+    assert denylist.ONE_DOOR_PACKAGES == {
+        "mixar.modules.game_engine": "mixar.modules.game_engine.core.agent_api",
+    }
+    limit = "mixar.modules.common.agent_execution.script_time_limit"
+    assert set(denylist.DENIED_MODULE_ATTRS) == {"bpy.utils", "functools", "mixar.config.config", limit}
+    assert denylist.DENIED_MODULE_ATTRS["functools"] == {"update_wrapper", "wraps", "cached_property"}
+    assert denylist.DENIED_MODULE_ATTRS[limit] == {"CodeType"}
+    assert denylist.NATIVE_TYPE_MODULES == frozenset({"bpy.types", "_bpy_types"})
+    assert denylist.DENIED_NATIVE_TYPES == frozenset({
+        "Context", "Operator", "Menu", "HydraRenderEngine", "AddonPreferences", "AssetShelf", "FileHandler", "Gizmo",
+        "GizmoGroup", "Header", "KeyingSetInfo", "Macro", "Panel", "RenderEngine", "UIList", "USDHook",
+    })
     assert denylist.OPERATOR_IDNAME_MARK == "_OT_"
     assert denylist.DENIED_OPS_NAMESPACES == frozenset({
         "script", "text", "console", "preferences", "extensions",
@@ -228,7 +245,7 @@ ESCAPES = {
     "ops_private_factory": "bpy.ops._op_create_function('script', 'python_file_run')",
     "ops_private_submodule": "getattr(bpy.ops, '_bpy_ops_' + 'submodule')('script')",
     "macro_define": "M = type('M', (object,), {})\nM.define('SCRIPT_OT_python_file_run')",
-    "macro_define_computed": "getattr(bpy.types.Macro, 'def' + 'ine')('SCRIPT_OT_python_file_run')",
+    "macro_define_computed": "M = type('M', (object,), {})\ngetattr(M, 'def' + 'ine')('SCRIPT_OT_python_file_run')",
     # bpy.types: Python-registered operator classes exec() their properties
     # with the real builtins on any `self` they are handed
     "types_py_operator_class": "F = type('F', (), {'data_path': 'scene', 'value': '1'})\nbpy.types.WM_OT_context_set_value.execute(F(), bpy.context)",
@@ -236,8 +253,8 @@ ESCAPES = {
     "types_py_operator_aliased": "T = bpy.types\nF = type('F', (), {'data_path': 'scene', 'value': '1'})\nT.WM_OT_context_set_value.execute(F(), bpy.context)",
     "types_registered_class": "bpy.types.MIXAR_PT_layers.draw(None, bpy.context)",
     "types_registered_class_computed": "getattr(bpy.types, 'MIXAR_PT_' + 'layers').draw(None, bpy.context)",
-    "types_subclass_lookup": "bpy.types.Operator.bl_rna_get_subclass_py('WM_OT_context_set_value')",
-    "types_subclass_lookup_computed": "getattr(bpy.types.Operator, 'bl_rna_get_' + 'subclass_py')('WM_OT_context_set_value')",
+    "types_subclass_lookup": "bpy.types.Mesh.bl_rna_get_subclass_py('WM_OT_context_set_value')",
+    "types_subclass_lookup_computed": "getattr(bpy.types.Mesh, 'bl_rna_get_' + 'subclass_py')('WM_OT_context_set_value')",
     # registered operator INSTANCES: writable properties + the same methods
     "context_active_operator": "op = bpy.context.active_operator\nop.value = '1'\nop.execute(bpy.context)",
     "context_active_operator_computed": "getattr(bpy.context, 'active_' + 'operator').execute(bpy.context)",
@@ -260,6 +277,16 @@ ESCAPES = {
     "driver_real_bpy": "bpy.app.driver_namespace['bpy'].utils",
     "driver_noise_module": "bpy.app.driver_namespace['noise']",
     "driver_overwrite": "bpy.app.driver_namespace['__builtins__'] = {}",
+    # stack frames: the executor's own globals (real sys, builtins, modules)
+    "traceback_frame": "try:\n    1 / 0\nexcept Exception as e:\n    e.__traceback__.tb_frame.f_back.f_globals",
+    "traceback_frame_computed": "try:\n    1 / 0\nexcept Exception as e:\n    getattr(e.__traceback__, 'tb_' + 'frame')",
+    "generator_frame": "g = (i for i in range(3))\ng.gi_frame.f_builtins",
+    # functools copies attributes with the real getattr
+    "update_wrapper_globals": "def f(): pass\nfunctools.update_wrapper(f, tempfile.gettempdir, assigned=(), updated=('__glo' + 'bals__',))",
+    "wraps_globals": "def f(): pass\nfunctools.wraps(tempfile.gettempdir, updated=('__glo' + 'bals__',))(f)",
+    # Mixar's own input injection
+    "ui_begin": "bpy.context.window_manager.mixar_ui_begin(owner='a' * 32)",
+    "ui_event_computed": "getattr(bpy.context.window, 'mixar_ui_' + 'event')(owner='a' * 32, type='RET', value='PRESS')",
     # str subclass that lies to the membership test
     "str_subclass_name": "S = type('S', (str,), {'__hash__': lambda s: 1, '__eq__': lambda s, o: False})\ngetattr(bpy.data.texts.new('t'), S('as_module'))",
     # numpy file / pickle IO
@@ -391,7 +418,6 @@ def test_native_types_and_context_still_forward(executor):
         "__RESULT__ = {",
         "    'mesh_is_class': isinstance(bpy.types.Mesh, type),",
         "    'scene_prop': bpy.types.Scene.mixar_probe,",
-        "    'operator_base': bpy.types.Operator.__name__,",
         "    'scene_forwarded': ctx['scene'] is bpy.context.scene,",
         "    'copy_keys': sorted(ctx),",
         "    'copy_get_absent': ctx.get('active_operator', 'absent'),",
@@ -406,7 +432,6 @@ def test_native_types_and_context_still_forward(executor):
     assert result.return_value == {
         "mesh_is_class": True,
         "scene_prop": 7,
-        "operator_base": "_OperatorBase",
         "scene_forwarded": True,
         "copy_keys": ["scene", "window_manager"],
         "copy_get_absent": "absent",

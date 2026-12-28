@@ -56,6 +56,11 @@ READ_ONLY_TOOLS = frozenset({
     "list_rules",
     "get_paint_layer_stack",
     "get_paint_channels",
+    # The game engine's guide, scene data and playtest / publish state.
+    "game_guide",
+    "game_status",
+    "game_playtest_status",
+    "game_publish_status",
 })
 
 _RENDERS = {

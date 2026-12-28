@@ -24,6 +24,7 @@ from .sandbox_denylist import (
     op_denial_reason,
     types_denial_reason,
 )
+from .sandbox_modules import is_denied_module
 
 logger = get_logger(__name__)
 
@@ -69,16 +70,42 @@ _FORMAT_FIELD_RE = re.compile(r"\{([^{}]*)\}")
 _FORMAT_ATTR_RE = re.compile(r"\.\s*(__\w+__)")
 
 
-class _SandboxASTValidator(ast.NodeVisitor):
+class _SandboxASTValidator:
     """Validates script AST for sandbox escape patterns.
 
-    Visits all AST nodes and collects violations for:
+    Walks all AST nodes in source order and collects violations for:
     - Attribute access to blocked dunder names
     - Blocked dunder names inside format-string replacement fields
+    - The statements that read an attribute with no Attribute node: ``match``
+      class patterns, ``from x import name`` and ``import x.name as y``
     """
 
     def __init__(self):
         self.violations: list[str] = []
+
+    def scan(self, tree: ast.AST, keep: bool = False) -> None:
+        """Check every node of ``tree``; unless ``keep``, take it apart on the way.
+
+        A loop, not a recursive visitor: ``1 + 1 + ...`` and ``x.a().b()...``
+        nest one level per term, and a script may be deeper than Python's
+        recursion limit. Each node is emptied once its children are queued,
+        because Python frees a nested tree recursively in C: one about 3,800
+        levels deep overflows the stack and takes the app down (macOS, 8 MB).
+        So a check may look at a node's descendants, never at its parents.
+
+        ``keep`` leaves the tree whole for a caller that goes on to compile
+        it: freeing it is then that caller's, as it was when it parsed again.
+        """
+        stack = [tree]
+        while stack:
+            node = stack.pop()
+            self._check_builtins_name(node)
+            check = getattr(self, f"visit_{type(node).__name__}", None)
+            if check is not None:
+                check(node)
+            stack.extend(reversed(list(ast.iter_child_nodes(node))))
+            if not keep:
+                node.__dict__.clear()
 
     def visit_Attribute(self, node: ast.Attribute) -> None:
         if node.attr in _BLOCKED_DUNDER_ATTRS:
@@ -95,7 +122,6 @@ class _SandboxASTValidator(ast.NodeVisitor):
             reason = _ops_chain_denial(node) or _types_chain_denial(node)
             if reason:
                 self.violations.append(f"Line {node.lineno}: {reason}")
-        self.generic_visit(node)
 
     def visit_Call(self, node: ast.Call) -> None:
         # bpy.ops.node.add_node(settings=[...]) eval()s each setting value.
@@ -114,18 +140,58 @@ class _SandboxASTValidator(ast.NodeVisitor):
                         f"{func.attr}({keyword.arg}=...) is blocked (sandbox "
                         f"restriction): the operator eval()s it"
                     )
-        self.generic_visit(node)
+
+    def visit_MatchClass(self, node: ast.MatchClass) -> None:
+        # `case object(__globals__=g)` reads the attribute in C.
+        for name in node.kwd_attrs:
+            self._check_name(node, name, "matching")
+        # `case P(g)` reads the names in P.__match_args__, which type() can
+        # build out of sight, for any subject P's metaclass calls its instance.
+        # No class is exempt: a script can rebind `str` as easily as `P`.
+        if node.patterns:
+            self.violations.append(
+                f"Line {node.lineno}: a positional class pattern is blocked "
+                f"(sandbox restriction): write `case str() as x`, not `case str(x)`"
+            )
+
+    def _check_builtins_name(self, node: ast.AST) -> None:
+        # The live dict of builtins: a script that changes or rebinds it brings
+        # its own __import__, and so chooses the object that the next
+        # `from x import name` reads from. Any field, not only Name.id:
+        # `case __builtins__:`, `import x as __builtins__`, `def`, `global`
+        # and `except ... as` hold the name as a plain string.
+        if not isinstance(node, (ast.Constant, ast.Attribute)):
+            for _field, value in ast.iter_fields(node):
+                if value == "__builtins__" or (
+                    isinstance(value, list) and "__builtins__" in value
+                ):
+                    self._check_name(node, "__builtins__", "using")
+
+    def visit_Import(self, node: ast.Import) -> None:
+        # `import a.b as c` reads `b` off whatever the import returned.
+        for alias in node.names:
+            for part in alias.name.split("."):
+                self._check_name(node, part, "importing")
 
     def visit_ImportFrom(self, node: ast.ImportFrom) -> None:
         # `from bpy.utils import execfile` binds the name without an
         # Attribute node.
         for alias in node.names:
-            if alias.name in DENIED_ATTR_NAMES:
+            self._check_name(node, alias.name, "importing")
+            # When the module's proxy refuses the name, the interpreter takes
+            # the real submodule from sys.modules instead.
+            if is_denied_module(f"{node.module}.{alias.name}"):
                 self.violations.append(
-                    f"Line {node.lineno}: importing '{alias.name}' is blocked "
-                    f"(sandbox restriction): it runs code outside the sandbox"
+                    f"Line {node.lineno}: '{node.module}.{alias.name}' is not "
+                    f"available in the sandbox"
                 )
-        self.generic_visit(node)
+
+    def _check_name(self, node: ast.AST, name: str, how: str) -> None:
+        if name in _BLOCKED_DUNDER_ATTRS or name in DENIED_ATTR_NAMES:
+            self.violations.append(
+                f"Line {node.lineno}: {how} '{name}' is blocked (sandbox "
+                f"restriction): it leads outside the sandbox"
+            )
 
     def visit_Constant(self, node: ast.Constant) -> None:
         if isinstance(node.value, str):
@@ -136,7 +202,6 @@ class _SandboxASTValidator(ast.NodeVisitor):
                             f"Line {node.lineno}: format string reaches "
                             f"'{attr}' (sandbox restriction)"
                         )
-        self.generic_visit(node)
 
 
 def _ops_chain_denial(node: ast.Attribute):
@@ -174,11 +239,25 @@ def _types_chain_denial(node: ast.Attribute):
 
 
 def validate_script_ast(script: str) -> Optional[str]:
-    return parse_checked(script)[1]
+    return parse_checked(script, keep=False)[1]
 
 
-def parse_checked(script):
-    """Return the checked tree and an optional denial, parsing the source once."""
+def _take_apart(tree) -> None:
+    """Empty every node of ``tree`` in a loop, so that freeing it cannot recurse."""
+    stack = [tree]
+    while stack:
+        node = stack.pop()
+        stack.extend(ast.iter_child_nodes(node))
+        node.__dict__.clear()
+
+
+def parse_checked(script, keep=True):
+    """Return the checked tree and an optional denial, parsing the source once.
+
+    The tree comes back whole only when the script passed and ``keep`` is set
+    (the executor rewrites and compiles it). A caller that wants the verdict
+    alone passes ``keep=False``: the tree is taken apart as it is checked,
+    however deep the script nests."""
     try:
         tree = ast.parse(script, filename="<agent_script>", mode='exec')
     except (SyntaxError, ValueError, RecursionError) as e:
@@ -186,18 +265,21 @@ def parse_checked(script):
 
     validator = _SandboxASTValidator()
     try:
-        validator.visit(tree)
+        validator.scan(tree, keep=keep)
     except RecursionError as exc:
+        _take_apart(tree)
         return None, str(exc)
 
     if validator.violations:
+        if keep:
+            _take_apart(tree)
         msg = "Script blocked by sandbox:\n" + "\n".join(
             f"  - {v}" for v in validator.violations
         )
         logger.warning(msg)
         return None, msg
 
-    return tree, None
+    return (tree if keep else None), None
 
 
 def proves_no_scene_writes(tree):
