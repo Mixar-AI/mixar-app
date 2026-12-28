@@ -14,12 +14,14 @@ on the window's main 3D View only (the viewport that hosts the drawer), so
 parallel scene tabs open from the same place in both modes.
 """
 
+import functools
+
 import bpy
 
 from mixar.config.logging_config import get_logger
 
 from ...constants import BASIC_WORKSPACE_NAME, ZEN_TRANSFORM_TOOL_IDS
-from ...core import viewport_guides, zen_toolbar_layout
+from ...core import viewport_guides, zen_tool_follow, zen_toolbar_layout
 from ..operators import zen_tool_toggle
 from . import zen_scene_controls
 from .zen_object_controls import draw_object_controls
@@ -210,6 +212,54 @@ def _tool_resolves(panel_cls, context):
     return _resolves
 
 
+def _activate_followed_tool(window_key, workspace_name, mode, idname):
+    """Timer body: activate ``idname`` for the context the draw decided on.
+
+    A tool cannot be set from inside a draw callback. By the time this runs
+    the window may have moved on again, so the workspace and mode are checked
+    and a stale request is dropped.
+    """
+    try:
+        for window in bpy.context.window_manager.windows:
+            if window.as_pointer() != window_key:
+                continue
+            if window.workspace.name != workspace_name:
+                break
+            area = next((a for a in window.screen.areas if a.type == "VIEW_3D"), None)
+            if area is None:
+                break
+            with bpy.context.temp_override(window=window, area=area):
+                if bpy.context.mode == mode:
+                    bpy.ops.wm.tool_set_by_id(name=idname, space_type="VIEW_3D")
+            break
+    except Exception as exc:  # noqa: BLE001 — a timer must never raise
+        _logger.debug("zen tool follow skipped: %s", exc)
+    return None
+
+
+def _follow_transform_tool(cls, context, active_idname):
+    """Carry the transform tool into a new mode or workspace (`zen_tool_follow`)."""
+    window = getattr(context, "window", None)
+    workspace = getattr(context, "workspace", None)
+    if window is None or workspace is None or active_idname is None:
+        return
+    try:
+        window_key = window.as_pointer()
+        mode = context.mode
+    except Exception:  # noqa: BLE001 — never raise from a draw callback
+        return
+    idname = zen_tool_follow.follow_target(
+        window_key, workspace.name, mode, active_idname, _tool_resolves(cls, context)
+    )
+    if idname is not None:
+        bpy.app.timers.register(
+            functools.partial(
+                _activate_followed_tool, window_key, workspace.name, mode, idname
+            ),
+            first_interval=0.0,
+        )
+
+
 def _zen_tool_top_gap(context, tool_count: int) -> float:
     """Separator factor that vertically centres `tool_count` buttons.
 
@@ -266,6 +316,7 @@ def _patched_tools_active_draw(self, context):
     # workspace, so a tool picked in Engine Mode (or from a keymap) is already
     # the way out by the time Zen Mode comes up.
     zen_tool_toggle.note_active_tool(active_idname)
+    _follow_transform_tool(cls, context, active_idname)
 
     if not _is_basic_workspace(context):
         if _original_tools_active_draw is not None:
@@ -382,6 +433,7 @@ def uninstall_view3d_header_filter():
     if tools_cls is not None and _original_tools_active_draw is not None:
         tools_cls.draw = _original_tools_active_draw
         _original_tools_active_draw = None
+    zen_tool_follow.forget()
 
 
 classes = ()
