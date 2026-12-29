@@ -10,6 +10,7 @@ import json
 import os
 import sys
 import zipfile
+from types import SimpleNamespace
 from unittest.mock import MagicMock
 
 import pytest
@@ -23,6 +24,7 @@ for _dep in ("keyring", "websocket", "requests", "jwt", "sentry_sdk"):
 
 from mixar.modules.space_mixie_chat.core import engine_connect as ec  # noqa: E402
 from mixar.modules.space_mixie_chat.core import engine_link  # noqa: E402
+from mixar.modules.space_mixie_chat.core import game_target  # noqa: E402
 
 
 @pytest.fixture(autouse=True)
@@ -91,20 +93,33 @@ def test_find_godot_takes_the_newest_supported(monkeypatch, tmp_path):
     assert ec.find_godot() is None
 
 
-def test_the_chip_names_the_chosen_editor(monkeypatch, tmp_path):
+def test_the_chip_names_the_target_and_its_editor(monkeypatch, tmp_path):
     monkeypatch.setattr(engine_link, "LINK_DIR", str(tmp_path))
     editors = [{"id": "godot-1", "engine": "godot", "project_name": "Ruins", "version": "4.7.2", "adapter_version": "0.2.1"},
                {"id": "godot-2", "engine": "godot", "project_name": "Arena", "version": "4.7.2", "adapter_version": "0.2.1"}]
     ec._set(connected=True, editors=editors, selected="godot-2", busy="", error="")
-    assert ec.chip_label() == "Godot · Arena"
-    assert ec.engine_context() == {"engine": "godot", "version": "4.7.2", "project_name": "Arena",
-                                   "adapter_version": "0.2.1"}
+    # Web is the default, whatever is linked; the agent still hears the link.
+    scene = SimpleNamespace(mixie_chat_game_target="web")
+    monkeypatch.setattr(game_target, "_scene", lambda s=None: s if s is not None else scene)
+    monkeypatch.setattr(game_target, "_redraw", lambda: None)
+    assert ec.chip_label() == "Web"
+    linked = {"engine": "godot", "version": "4.7.2", "project_name": "Arena", "adapter_version": "0.2.1"}
+    assert ec.engine_context() == {"target": "web", **linked}
+    assert game_target.set_target("Godot")["connected"] is True
+    assert ec.chip_label() == "Godot · Arena" and ec.engine_context() == {"target": "godot", **linked}
     ec.select("godot-1")
     assert ec.chip_label() == "Godot · Ruins" and engine_link.selected_id() == "godot-1"
+    # A target with no editor of its own is named, and says so to the agent.
+    assert game_target.set_target("unreal") == {"success": True, "target": "unreal", "connected": False,
+                                                "project_name": None}
+    assert ec.chip_label() == "Unreal" and ec.engine_context() == {"target": "unreal"}
+    assert game_target.set_target("defold")["success"] is False
+    assert scene.mixie_chat_game_target == "unreal"
+    scene.mixie_chat_game_target = "web"
     ec._set(busy="Downloading Godot 40%")
     assert ec.chip_label() == "Downloading Godot 40%"
     ec._set(busy="", connected=False, editors=[], selected="")
-    assert ec.chip_label() == "Connect engine" and ec.engine_context() is None
+    assert ec.chip_label() == "Web" and ec.engine_context() is None
 
 
 def test_the_pick_survives_only_while_its_editor_lives(monkeypatch, tmp_path):

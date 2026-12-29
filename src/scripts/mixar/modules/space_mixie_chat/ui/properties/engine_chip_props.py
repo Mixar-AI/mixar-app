@@ -53,6 +53,9 @@ def _tick():
 
 
 def register():
+    bpy.types.Scene.mixie_chat_game_target = StringProperty(
+        name="Game Target", description="Where this chat builds games: web, godot or unreal",
+        default="web")
     for name in ("mixar_engine_state", "mixar_engine_tab", "mixar_engine_tabs", "mixar_engine_rows"):
         setattr(WM, name, StringProperty(default="", options={'SKIP_SAVE'}))
     WM.mixar_engine_chip_name = StringProperty(
@@ -63,6 +66,8 @@ def register():
 
 
 def unregister():
+    if hasattr(bpy.types.Scene, "mixie_chat_game_target"):
+        del bpy.types.Scene.mixie_chat_game_target
     if bpy.app.timers.is_registered(_tick):
         bpy.app.timers.unregister(_tick)
     for name in ("mixar_engine_chip_name", "mixar_engine_state", "mixar_engine_tab",

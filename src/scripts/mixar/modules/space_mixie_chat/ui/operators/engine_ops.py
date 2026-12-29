@@ -131,10 +131,12 @@ class MIXAR_OT_engine_pick(bpy.types.Operator):
         return _connect_allowed()
 
     def execute(self, context):
-        from ...core import engine_connect
-        if self.editor:
+        from ...core import engine_connect, game_target
+        if self.engine.upper() == 'WEB':
+            game_target.set_target('web', context.scene)
+        elif self.editor:
             engine_connect.select(self.editor)
-            _refresh_chip(context)
+            game_target.set_target(self.engine, context.scene)
         return {'FINISHED'}
 
 
@@ -244,6 +246,8 @@ class MIXAR_OT_engine_connect_start(bpy.types.Operator):
             engine_connect.connect_async(folder, engine=engine, new_name=new_name)
         else:
             engine_connect.connect_async(folder, engine=engine)
+        from ...core import game_target
+        game_target.set_target(engine, context.scene)
         _refresh_chip(context)
         return {'FINISHED'}
 

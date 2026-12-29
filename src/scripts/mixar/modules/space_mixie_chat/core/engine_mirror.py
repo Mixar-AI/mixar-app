@@ -19,7 +19,7 @@ that tab as ``engine``.
 
 from __future__ import annotations
 
-from . import engine_connect
+from . import engine_connect, game_target
 
 RS, FS = "\x1e", "\x1f"
 STATE_PROPS = ("mixar_engine_chip_name", "mixar_engine_state", "mixar_engine_tab",
@@ -35,7 +35,8 @@ def chip_state(st: dict) -> str:
         return "BUSY"
     if st.get("error"):
         return "ERROR"
-    return "CONNECTED" if st.get("connected") else "OFF"
+    target = game_target.get()
+    return "CONNECTED" if target == "web" or game_target.editor_for(target, st) else "OFF"
 
 
 ENGINE_NAMES = {"godot": "Godot", "unreal": "Unreal"}
@@ -65,14 +66,16 @@ def _current_tab(st: dict) -> str:
     editor's, else Godot."""
     if st.get("busy") or st.get("error"):
         return (st.get("engine") or "godot").upper()
-    chosen = next((e for e in st.get("editors") or [] if e.get("id") == st.get("selected")), None)
-    return str(chosen.get("engine") if chosen else "godot").upper()
+    return game_target.get().upper()
 
 
 def build(st: dict | None = None) -> dict:
     """The mirror's five strings for ``st`` (default: the live state)."""
     st = st if st is not None else engine_connect.state()
-    tabs, rows = [], []
+    target = game_target.get()
+    # Web first: the default, with nothing to install or connect.
+    tabs = [_record("WEB", "Web", 1, "", "Your game runs in the browser. Nothing to connect.", "", "")]
+    rows = [_record("WEB", "model", "Browser game", "Mixar", int(target == "web"), 1, "", "web", "")]
     for engine in engine_connect.ENGINES:
         key = engine["key"].upper()
         if not engine["available"]:
@@ -88,7 +91,7 @@ def build(st: dict | None = None) -> dict:
                                                f"Link {editor.get('adapter_version')}" if editor.get("adapter_version") else "")
                                    if x)
             rows.append(_record(key, "model", editor.get("project_name") or "Untitled project", meta,
-                                int(editor.get("id") == st.get("selected")), 1, "", editor.get("id", ""), ""))
+                                int(engine["key"] == target and editor.get("id") == st.get("selected")), 1, "", editor.get("id", ""), ""))
         rows.append(_record(key, "footer", f"Connect {name}…", "", 0, int(not st.get("busy")), "", "connect", ""))
     return {
         "mixar_engine_chip_name": engine_connect.chip_label(st) if engine_connect.server_supports() else "",

@@ -329,6 +329,7 @@ class SocketConnection:
         from ...scene_render.constants import CALLBACKS_CAPABILITY as SCENE_RENDER_CALLBACKS_CAPABILITY
         from ...common.agent_execution.script_time_limit import CAPABILITY as SCRIPT_TIME_LIMIT_CAPABILITY
         from .engine_connect import ENGINE_LINK_CAPABILITY
+        from .game_target import CAPABILITY as GAME_TARGET_CAPABILITY
         from .engine_mcp import ENGINE_MCP_CAPABILITY
         from .machine_info import machine_block
 
@@ -399,6 +400,8 @@ class SocketConnection:
                 SCENE_RENDER_CALLBACKS_CAPABILITY,
                 # The game_* tools: this client builds, plays and publishes games.
                 GAME_ENGINE_CAPABILITY,
+                # set_game_target: the composer chip names what is being built.
+                GAME_TARGET_CAPABILITY,
                 # blender.execute_script frames may carry params["envelope"]
                 # (harness v3 task envelope); this client parses and carries
                 # it. Task ADMISSION on it is negotiated by later capabilities.

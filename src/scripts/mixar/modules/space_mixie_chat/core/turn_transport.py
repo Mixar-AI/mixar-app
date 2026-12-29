@@ -93,7 +93,7 @@ class TurnTransport:
             # without being told (backend context/engine.py).
             try:
                 from .engine_connect import engine_context
-                context = engine_context()
+                context = engine_context(scene)
                 if context:
                     payload['engine_context'] = context
             except Exception:  # noqa: BLE001 — the engine chip never blocks a send

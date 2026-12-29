@@ -6,6 +6,7 @@ contract between them (Python rows, C++ source, operators), outside Blender."""
 
 import os
 import sys
+from types import SimpleNamespace
 from unittest.mock import MagicMock
 
 _SRC_SCRIPTS = os.path.abspath(os.path.join(os.path.dirname(__file__), *([".."] * 4)))
@@ -19,6 +20,7 @@ import pytest  # noqa: E402
 
 from mixar.modules.space_mixie_chat.core import engine_connect as ec  # noqa: E402
 from mixar.modules.space_mixie_chat.core import engine_mirror as em  # noqa: E402
+from mixar.modules.space_mixie_chat.core import game_target  # noqa: E402
 
 ROOT = os.path.abspath(os.path.join(_SRC_SCRIPTS, "..", ".."))
 ISLAND = os.path.join(ROOT, "src", "source", "blender", "editors", "space_agent_bubble")
@@ -35,6 +37,14 @@ def _server_has_engine_tools():
     ec.set_server_capabilities([])
 
 
+@pytest.fixture(autouse=True)
+def scene(monkeypatch):
+    """The chat's scene, holding its game target."""
+    mine = SimpleNamespace(mixie_chat_game_target="godot")
+    monkeypatch.setattr(game_target, "_scene", lambda s=None: s if s is not None else mine)
+    return mine
+
+
 def _rows(mirror):
     return [r.split(em.FS) for r in mirror["mixar_engine_rows"].split(em.RS)]
 
@@ -46,7 +56,7 @@ def _tabs(mirror):
 def test_connected_editors_are_picks_and_the_chosen_one_is_current():
     m = em.build({"connected": True, "editors": EDITORS, "selected": "godot-2", "busy": "", "error": ""})
     assert m["mixar_engine_chip_name"] == "Godot · Arena" and m["mixar_engine_state"] == "CONNECTED"
-    picks = [r for r in _rows(m) if r[1] == "model"]
+    picks = [r for r in _rows(m) if r[1] == "model" and r[0] != "WEB"]
     assert [(r[2], r[3], r[4], r[7]) for r in picks] == [
         ("Ruins", "Godot 4.7.2 · Link 0.3.0", "0", "godot-1"),
         ("Arena", "Godot 4.7.2 · Link 0.3.0", "1", "godot-2")]
@@ -56,19 +66,30 @@ def test_connected_editors_are_picks_and_the_chosen_one_is_current():
     assert footer and footer[0][2] == "Connect Godot…" and footer[0][5] == "1"
 
 
+def test_web_is_the_first_tab_and_the_default(scene):
+    scene.mixie_chat_game_target = "web"
+    m = em.build({"connected": True, "editors": EDITORS, "selected": "godot-2", "busy": "", "error": ""})
+    assert m["mixar_engine_chip_name"] == "Web" and m["mixar_engine_state"] == "CONNECTED"
+    assert m["mixar_engine_tab"] == "WEB" and _tabs(m)[0][:3] == ["WEB", "Web", "1"]
+    # Only the Web row is current while the chat targets the web.
+    assert [(r[0], r[4], r[7]) for r in _rows(m) if r[1] == "model"] == [
+        ("WEB", "1", "web"), ("GODOT", "0", "godot-1"), ("GODOT", "0", "godot-2")]
+
+
 def test_nothing_connected_explains_the_connect():
     m = em.build({"connected": False, "editors": [], "selected": "", "busy": "", "error": ""})
-    assert m["mixar_engine_chip_name"] == "Connect engine" and m["mixar_engine_state"] == "OFF"
-    godot = _tabs(m)[0]
+    assert m["mixar_engine_chip_name"] == "Godot" and m["mixar_engine_state"] == "OFF"
+    godot = _tabs(m)[1]
     assert godot[0] == "GODOT" and godot[2] == "1" and "Connect Godot installs Mixar Link" in godot[4]
-    unreal, = _tabs(m)[1:]
+    unreal, = _tabs(m)[2:]
     assert unreal[0] == "UNREAL" and unreal[2] == "1" and "Unreal Engine 5.8+" in unreal[4]
     footers = [(r[0], r[2]) for r in _rows(m) if r[1] == "footer"]
     assert footers == [("GODOT", "Connect Godot…"), ("UNREAL", "Connect Unreal…")]
     assert m["mixar_engine_tab"] == "GODOT"
 
 
-def test_each_engine_lists_its_own_editors_and_opens_on_the_chosen_one():
+def test_each_engine_lists_its_own_editors_and_opens_on_the_chosen_one(scene):
+    scene.mixie_chat_game_target = "unreal"
     unreal = {"id": "unreal-9", "engine": "unreal", "project_name": "Arena3D",
               "version": "5.8.4-58902052+++UE5+Release-5.8", "adapter_version": "0.1.0"}
     m = em.build({"connected": True, "editors": EDITORS + [unreal], "selected": "unreal-9", "busy": "", "error": ""})
@@ -77,18 +98,18 @@ def test_each_engine_lists_its_own_editors_and_opens_on_the_chosen_one():
     assert picks["unreal-9"] == ("UNREAL", "Unreal 5.8.4 · Link 0.1.0", "1")
     assert picks["godot-1"][0] == "GODOT" and picks["godot-1"][2] == "0"
     # A connected engine's tab has no hint; the other still explains the connect.
-    assert _tabs(m)[1][4] == "" and _tabs(m)[0][4] == ""
+    assert _tabs(m)[1][4] == "" and _tabs(m)[2][4] == ""
 
 
 def test_an_unreal_connect_shows_on_the_unreal_tab_only():
     busy = em.build({"connected": False, "editors": [], "selected": "", "busy": "Opening Unreal", "error": "",
                      "engine": "unreal"})
     assert busy["mixar_engine_tab"] == "UNREAL"
-    godot, unreal = _tabs(busy)[:2]
+    godot, unreal = _tabs(busy)[1:3]
     assert unreal[4] == "Opening Unreal" and "Connect Godot installs" in godot[4]
     failed = em.build({"connected": False, "editors": [], "selected": "", "busy": "",
                        "error": "Unreal closed before it connected.", "engine": "unreal"})
-    assert "Could not connect: Unreal closed" in _tabs(failed)[1][4] and "Could not" not in _tabs(failed)[0][4]
+    assert "Could not connect: Unreal closed" in _tabs(failed)[2][4] and "Could not" not in _tabs(failed)[1][4]
 
 
 def test_progress_and_failure_show_on_chip_and_card():
@@ -96,7 +117,7 @@ def test_progress_and_failure_show_on_chip_and_card():
     assert busy["mixar_engine_state"] == "BUSY" and busy["mixar_engine_chip_name"] == "Downloading Godot 40%"
     assert [r for r in _rows(busy) if r[1] == "footer"][0][5] == "0"  # no second connect mid-way
     failed = em.build({"connected": False, "editors": [], "selected": "", "busy": "", "error": "Godot closed"})
-    assert failed["mixar_engine_state"] == "ERROR" and "Could not connect: Godot closed" in _tabs(failed)[0][4]
+    assert failed["mixar_engine_state"] == "ERROR" and "Could not connect: Godot closed" in _tabs(failed)[1][4]
 
 
 def test_the_cpp_card_reads_these_props_and_runs_these_operators():

@@ -154,22 +154,18 @@ def chip_label(st: dict | None = None) -> str:
     st = st or state()
     if st.get("busy"):
         return st["busy"]
-    chosen = next((e for e in st.get("editors") or [] if e["id"] == st.get("selected")), None)
-    if chosen:
-        return f"{chosen.get('engine', '').title()} · {chosen.get('project_name') or 'project'}"
-    return "Connect engine"
+    from . import game_target
+
+    return game_target.label(st)
 
 
-def engine_context() -> dict | None:
-    """Names only, for the agent: which engine and project are connected."""
+def engine_context(scene=None) -> dict | None:
+    """Names only, for the agent: the chat's game target and its editor."""
     if not server_supports():
         return None
-    st = state()
-    chosen = next((e for e in st.get("editors") or [] if e["id"] == st.get("selected")), None)
-    if not chosen:
-        return None
-    return {"engine": chosen.get("engine"), "version": chosen.get("version"),
-            "project_name": chosen.get("project_name"), "adapter_version": chosen.get("adapter_version")}
+    from . import game_target
+
+    return game_target.context(scene)
 
 
 # ---------------------------------------------------------------------------
