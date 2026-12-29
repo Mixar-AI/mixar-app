@@ -1,0 +1,17 @@
+{
+  "name": "mixar-game-runtime",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Mixar's built-in browser game engine runtime (three.js WebGPU + Rapier). Built into src/scripts/mixar/modules/game_engine/runtime by build.mjs.",
+  "type": "module",
+  "license": "MIT",
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "node --test \"test/**/*.test.mjs\""
+  },
+  "devDependencies": {
+    "@dimforge/rapier3d-compat": "0.17.3",
+    "esbuild": "0.25.11",
+    "three": "0.186.1"
+  }
+}

@@ -8,13 +8,19 @@ This module handles the creation and management of all input/output sockets
 for channels, including alpha, displacement, and vector displacement sockets.
 """
 
+import re
+
+from mixar.modules.common.i18n import rpt_
 from ...utils.constants import (
     LAYER_ALPHA_VIEWER,
     LAYER_VIEWER,
+    PARALLAX,
     channel_socket_input_bl_idnames,
     channel_socket_output_bl_idnames,
     io_suffix,
 )
+from ..element.update_fcurves import remap_channel_fcurves
+from ..io.input_outputs.input_outputs_layer_ios import save_input_paths
 from ..io.input_outputs.inputs import create_input, get_tree_inputs, remove_tree_input
 from ..io.arrangements.layer_arrangements import rearrange_layer_nodes, rearrange_mp_nodes
 from ..io.connections.layer_connections import reconnect_layer_nodes, reconnect_mp_nodes
@@ -23,6 +29,74 @@ from ..node.check_nodes import check_all_layer_channel_io_and_nodes, check_uv_no
 from ..node.create_nodes import check_new_node
 from ..node.node_utils import get_active_mpaint_node, remove_node
 from .normal_processing import check_start_end_root_ch_nodes
+
+
+def _private_action(tree):
+    ad = tree.animation_data
+    if ad and ad.action and ad.action.users > 1:
+        handle = ad.action_slot_handle
+        ad.action = ad.action.copy()
+        ad.action_slot_handle = handle
+
+
+def prepare_channel_edit(node, *, moving=False):
+    """Check the entire stack before editing any shared interfaces or actions."""
+    tree = node.node_tree
+    mp = tree.mp
+    for layer in mp.layers:
+        group = tree.nodes.get(layer.group_node)
+        if not group or group.type != 'GROUP' or not group.node_tree or not group.node_tree.mp.is_mpaint_layer_node:
+            return rpt_("Layer '{name}' not found").format(name=layer.name)
+        for owner in (layer, *layer.masks):
+            if len(owner.channels) != len(mp.channels):
+                return f"{layer.name} ({rpt_('Channels')} {len(owner.channels)} ≠ {len(mp.channels)})"
+
+    # Blender also updates animation on the group users when an interface changes.
+    _private_action(node.id_data)
+    if tree.users > 1:
+        node.node_tree = tree.copy()
+        tree = node.node_tree
+    _private_action(tree)
+    parallax = getattr(tree.nodes.get(PARALLAX), 'node_tree', None) if moving else None
+    depth = parallax and getattr(parallax.nodes.get('_depth_source_0'), 'node_tree', None)
+    for layer in tree.mp.layers:
+        group = tree.nodes[layer.group_node]
+        if group.node_tree.users > 1:
+            # The local depth instance must keep using the same layer.
+            instance = depth and depth.nodes.get(layer.depth_group_node)
+            if group.node_tree.users == 2 and getattr(instance, 'node_tree', None) == group.node_tree:
+                continue
+            group.node_tree = group.node_tree.copy()
+        _private_action(group.node_tree)
+
+
+def reindex_channel_ios(node, indices):
+    """Rename surviving inputs in place so Blender keeps their values and links."""
+    tree = node.node_tree
+    removing = None in indices.values()
+    drivers = save_input_paths(node) if removing else []
+    for layer in tree.mp.layers:
+        group = tree.nodes[layer.group_node]
+        if removing:
+            drivers.extend(save_input_paths(group, layer))
+        for socket in get_tree_inputs(group.node_tree):
+            match = re.fullmatch(r"\.channels\[(\d+)\]\.(\w+)", socket.name)
+            if match and int(match[1]) in indices:
+                index = indices[int(match[1])]
+                if index is None:
+                    remove_tree_input(group.node_tree, socket)
+                else:
+                    socket.name = f".channels[{index}].{match[2]}"
+
+    remap_channel_fcurves(tree.mp, indices)
+    if removing:
+        check_all_channel_ios(tree.mp)
+    for fc, group, name in drivers:
+        socket = group.inputs.get(name)
+        if socket:
+            fc.data_path = socket.path_from_id("default_value")
+        else:
+            group.id_data.animation_data.drivers.remove(fc)
 
 
 def _create_channel_input_output(group_tree, ch, valid_inputs, valid_outputs,

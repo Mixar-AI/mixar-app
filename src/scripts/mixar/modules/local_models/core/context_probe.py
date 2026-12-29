@@ -16,6 +16,7 @@ Worker thread only. Never raises.
 
 import json
 import re
+import urllib.error
 import urllib.parse
 import urllib.request
 from typing import Optional
@@ -43,6 +44,14 @@ def _fetch(url: str, api_key: Optional[str], body: Optional[dict] = None) -> Opt
     try:
         with urllib.request.urlopen(request, timeout=_TIMEOUT_S) as response:
             payload = json.loads(response.read(1_000_000) or b"null")
+    except urllib.error.HTTPError:
+        # The host answered. Its API may still match another provider.
+        return None
+    except urllib.error.URLError:
+        # Connection failure applies to every route on this same server.
+        # A closed loopback port on Windows can cost 2 s for each of five
+        # probes if the server stops after the initial reachability check.
+        raise
     except Exception:
         return None
     return payload if isinstance(payload, dict) else None
@@ -95,6 +104,8 @@ def context_window(base_url: str, model: str, api_key: Optional[str] = None) -> 
     for probe in (_llama_cpp, _lm_studio, _ollama, _vllm):
         try:
             window = probe(root, model, api_key)
+        except urllib.error.URLError:
+            return None
         except Exception:
             window = None
         if window:

@@ -17,7 +17,10 @@
 
 #include "BLI_math_color_c.hh"
 #include "BLI_math_vector_c.hh"
+#include "BLI_memory_utils.hh"
 #include "BLI_string.hh"
+#include "BLI_threads.hh"
+#include "BLI_time.hh"
 
 #include "BLT_translation.hh"
 
@@ -35,6 +38,7 @@
 #include "BKE_context.hh"
 #include "BKE_global.hh"
 #include "BKE_icons.hh"
+#include "BKE_main.hh"
 #include "BKE_paint.hh"
 #include "BKE_preview_image.hh"
 #include "BKE_studiolight.h"
@@ -48,6 +52,10 @@
 #include "ED_keyframes_keylist.hh"
 #include "ED_node.hh"
 #include "ED_render.hh"
+
+#ifdef WITH_PYTHON
+#  include "BPY_extern.hh"
+#endif
 
 #include "UI_interface_icons.hh"
 
@@ -1323,6 +1331,33 @@ bool icon_is_preview_deferred_loading(const int icon_id, const bool big)
   return false;
 }
 
+/* Graph handlers can run with a partially initialized job still on the stack. */
+static thread_local int preview_depth = 0;
+
+void stop_previews_before_delete(Main *bmain, const ID *id)
+{
+  if (!BLI_thread_is_main() || preview_depth) {
+    if (id) {
+      ED_preview_kill_jobs_for_id(bmain->wm.first(), id);
+    }
+    return;
+  }
+  wmWindowManager *wm = bmain->wm.first();
+  if (wm && WM_jobs_has_running(wm, nullptr, WM_JOB_TYPE_RENDER_PREVIEW)) {
+    /* Cycles needs the GIL to finish. */
+#ifdef WITH_PYTHON
+    BPy_BEGIN_ALLOW_THREADS;
+#endif
+    ED_preview_kill_jobs_for_undo(wm, bmain);
+#ifdef WITH_PYTHON
+    BPy_END_ALLOW_THREADS;
+#endif
+  }
+  if (bmain->need_preview_render_restart) {
+    bmain->last_preview_interruption = BLI_time_now_seconds();
+  }
+}
+
 /**
  * * Only call with valid pointer from icon_draw.
  * * Only called when icon has changed.
@@ -1356,6 +1391,8 @@ static void icon_set_image(const bContext *C,
   const bool delay = prv_img->rect[size] != nullptr;
   icon_create_rect(prv_img, size);
 
+  ++preview_depth;
+  BLI_SCOPED_DEFER([]() { --preview_depth; });
   if (use_job && (!id || BKE_previewimg_id_supports_jobs(id))) {
     /* Job (background) version */
     ED_preview_icon_job(C, prv_img, id, size, delay);

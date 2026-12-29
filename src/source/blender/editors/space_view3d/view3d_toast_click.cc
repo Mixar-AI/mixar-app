@@ -102,15 +102,18 @@ static int view3d_toast_ui_handler(bContext *C, const wmEvent *event, void * /*u
   }
 
   if (is_scroll) {
-    return toast_any_visible(C) && toast_call_mouse_op(C, event, "notification.toast_scroll") ?
-               WM_UI_HANDLER_BREAK : WM_UI_HANDLER_CONTINUE;
+    if (toast_any_visible(C) && toast_call_mouse_op(C, event, "notification.toast_scroll")) {
+      WM_paint_cursor_tag_redraw(CTX_wm_window(C), region);
+      return WM_UI_HANDLER_BREAK;
+    }
+    return WM_UI_HANDLER_CONTINUE;
   }
 
   if (is_move) {
     /* Hover feedback: only while toasts are on screen, never consumes. */
     if (toast_any_visible(C) &&
         toast_call_mouse_op(C, event, "notification.toast_hover")) {
-      ED_region_tag_redraw(region);
+      WM_paint_cursor_tag_redraw(CTX_wm_window(C), region);
     }
     return WM_UI_HANDLER_CONTINUE;
   }
@@ -119,7 +122,7 @@ static int view3d_toast_ui_handler(bContext *C, const wmEvent *event, void * /*u
    * to hit, and the Python operator call (a GIL acquisition that background
    * transfers and streaming threads compete for) ran on every viewport click. */
   if (toast_any_visible(C) && toast_call_mouse_op(C, event, "notification.toast_click")) {
-    ED_region_tag_redraw(region);
+    WM_paint_cursor_tag_redraw(CTX_wm_window(C), region);
     return WM_UI_HANDLER_BREAK;
   }
 

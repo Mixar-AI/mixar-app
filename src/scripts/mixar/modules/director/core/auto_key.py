@@ -94,8 +94,10 @@ def mark_captured(shot) -> None:
 
 
 def _reset(key=None, frame=None, sig=None) -> None:
+    # A pose already captured on another camera, frame or scene still needs
+    # a key here. Only suppress duplicates while watching this baseline.
     _watch.update(
-        {"key": key, "frame": frame, "sig": sig, "baseline": sig, "dirty": False}
+        key=key, frame=frame, sig=sig, baseline=sig, dirty=False, captured_sig=None
     )
 
 
@@ -155,8 +157,16 @@ def _playing() -> bool:
     return bool(getattr(screen, "is_animation_playing", False))
 
 
+def _window_resizing() -> bool:
+    """Whether this timer runs inside the OS resize callback, where macOS ends
+    the app on a viewport render (`scribble_mark/core/freeze.py`)."""
+    wm = getattr(getattr(bpy, "context", None), "window_manager", None)
+    return getattr(wm, "mixar_window_resizing", False) is True
+
+
 def _deferring() -> bool:
-    """A modal owns this move, or the animation is running.
+    """A modal owns this move, the animation is running, or a window is being
+    resized.
 
     NOT the same question as `_watchable_shot`: this one means "not yet",
     where that one means "nothing to watch". Only the CAPTURE waits on it —
@@ -166,7 +176,7 @@ def _deferring() -> bool:
     the pending move away, would lose the keyframe outright: drag the camera,
     hold still long enough for one debounce tick, let go, nothing keyed.
     """
-    return move_in_progress() or _playing()
+    return move_in_progress() or _playing() or _window_resizing()
 
 
 def _watchable_shot(scene):
@@ -272,4 +282,3 @@ def unregister() -> None:
     if bpy.app.timers.is_registered(_debounce_timer):
         bpy.app.timers.unregister(_debounce_timer)
     _reset()
-    _watch["captured_sig"] = None

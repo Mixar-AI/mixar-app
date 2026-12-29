@@ -6,8 +6,8 @@
 ``snapshot()`` runs on the main thread (it reads ``bpy``) and is cheap: a few
 property reads, no I/O. It is taken by the heartbeat and written to the session
 breadcrumb, so a crash found on the next launch carries the state of the session
-that crashed (versions, GPU and driver, Cycles device, open tabs, the last agent
-session / run id) rather than the state of the session that found it.
+that crashed (versions, GPU and driver, Cycles device, open tabs, how heavy the file
+is, the last agent session / run id) rather than the state of the session that found it.
 """
 
 from __future__ import annotations
@@ -141,12 +141,22 @@ def app_versions() -> dict:
     except Exception:  # noqa: BLE001
         pass
     try:
-        from ...analytics import capture
+        # From the module: ``analytics.capture`` is also a function of that name.
+        from ...analytics.capture import app_session_id
 
-        out["app_session_id"] = capture._app_session_id
+        out["app_session_id"] = app_session_id()
     except Exception:  # noqa: BLE001
         pass
     return out
+
+
+def _document(context) -> dict:
+    try:
+        from ...utils.scene_facts import live_facts
+
+        return live_facts(context)
+    except Exception:  # noqa: BLE001
+        return {}
 
 
 def snapshot(context) -> dict:
@@ -156,4 +166,5 @@ def snapshot(context) -> dict:
     data.update(_gpu())
     data.update(_cycles(context))
     data.update(_tabs_and_agent(context))
+    data.update(_document(context))
     return {key: value for key, value in data.items() if value is not None}

@@ -225,6 +225,9 @@ def test_bubble_is_a_queue_redraw_surface():
 def test_tag_redraw_reaches_bubble_regions_and_skips_other_editors(monkeypatch):
     bubble = _wire(_fake_area('AGENT_BUBBLE'))
     viewport = _wire(_fake_area('VIEW_3D'))
+    for region, kind in zip(viewport.regions, ('WINDOW', 'TOOL_PROPS')):
+        region.type = kind
+        region.width = 500
     outliner = _wire(_fake_area('OUTLINER'))
 
     fake_bpy = SimpleNamespace(
@@ -244,9 +247,9 @@ def test_tag_redraw_reaches_bubble_regions_and_skips_other_editors(monkeypatch):
 
     MIO.tag_redraw_queue_surfaces()
 
-    assert bubble.tagged and viewport.tagged
+    assert bubble.tagged and not viewport.tagged
     assert not outliner.tagged
     # The pill's label lives in the header REGION; tagging the area alone
     # left it static (same finding as the chat loader animation).
     assert all(r.tagged for r in bubble.regions)
-    assert not any(r.tagged for r in viewport.regions)
+    assert [r.tagged for r in viewport.regions] == [False, True]

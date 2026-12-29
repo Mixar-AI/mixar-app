@@ -48,9 +48,8 @@ from .beats import (
     A_PILL_ON_HOST,
     A_PILL_TOP_ON_HOST,
     A_PROPERTIES_EDITOR,
-    A_SCENES_BUTTON,
     A_SCENES_NEW,
-    A_SCENES_PANEL,
+    A_SCENES_TAB,
     A_TAB_3D,
     A_TAB_AGENT,
     A_TAB_IMAGE,
@@ -234,21 +233,14 @@ MIXAR_INTRO = Tour(
         # "Up in the top left is the scene drawer." 72.56 · "Every scene is
         # its own tab with its own Mixie agent." 75.00 · "So you can run
         # different tasks side by side…thereby bringing true parallelism."
-        # 78.73–85.02. The cursor clicks the Scene button, the drawer slides
-        # out, "+ New scene" is ringed, and the drawer closes again at the
-        # end of the line.
+        # 78.73–85.02. The scene tab rail on the viewport's left edge is
+        # always there: the cursor points at the scene's tab, then the green
+        # "+" that adds another. Nothing opens or closes.
         Beat("scenes", 72410, 86550, "half", PLACE_BOTTOM_RIGHT,
              label="Part 3 · Scenes and Cinema",
-             actions=(
-                 (74850, "scenes_drawer", {"open": True}),
-                 (85110, "scenes_drawer", {"open": False}),
-             ),
              overlays=(
-                 _cursor("scenes-cursor", A_SCENES_BUTTON, appear=72710, click=74850,
-                         disappear=75450),
-                 _scribble("scenes-ring", A_SCENES_BUTTON, appear=73230, disappear=74850),
-                 _scribble("scenes-panel-ring", A_SCENES_PANEL, appear=75350,
-                           disappear=78650),
+                 _cursor("scenes-cursor", A_SCENES_TAB, appear=72710, disappear=78650),
+                 _scribble("scenes-ring", A_SCENES_TAB, appear=73230, disappear=78650),
                  _cursor("scenes-new-cursor", A_SCENES_NEW, appear=78730, disappear=84900),
                  _scribble("scenes-new-ring", A_SCENES_NEW, appear=79050, disappear=84900),
              )),

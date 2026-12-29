@@ -126,9 +126,10 @@ def test_every_push_records_whether_a_selection_went_unsaved_before_it():
     # Stops at the last operator that pushed: only what ran since then counts.
     assert walk.index("OPTYPE_UNDO | OPTYPE_UNDO_GROUPED") < walk.index("ed_undo_is_node_selection_op")
     record = _undo_function(text, "static void ed_undo_note_pushed_step(")
-    # A freed step's address can come back: forget freed steps, and set the new step either way.
-    assert "remove_if" in record and "steps.add(ustack->step_active)" in record
-    assert "steps.remove(ustack->step_active)" in record
+    # A direct BKE push can free steps without an editor notification.
+    assert "step_active->mixar_unsaved_selection = ed_undo_selection_unsaved(wm)" in record
+    assert "us->mixar_unsaved_selection" in _undo_function(text, "static bool ed_undo_redo_loses_selection(")
+    assert "ed_undo_unsaved_selection_steps" not in text
 
 
 def test_adjust_last_operation_refuses_such_a_step_everywhere():

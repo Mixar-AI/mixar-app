@@ -22,7 +22,7 @@ _SRC_SCRIPTS = os.path.abspath(
 if _SRC_SCRIPTS not in sys.path:
     sys.path.insert(0, _SRC_SCRIPTS)
 
-for _dep in ("keyring", "keyring.errors", "websocket", "requests", "jwt",
+for _dep in ("keyring", "keyring.errors", "websocket", "requests", "requests.adapters", "jwt",
              "sentry_sdk", "bpy.utils.previews"):
     sys.modules.setdefault(_dep, MagicMock(name=_dep))
 

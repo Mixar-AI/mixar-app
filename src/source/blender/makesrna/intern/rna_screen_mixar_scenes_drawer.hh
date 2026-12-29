@@ -40,19 +40,19 @@ static void rna_def_area_mixar_scenes_drawer(StructRNA *srna)
   FunctionRNA *func = RNA_def_function(
       srna, "mixar_scenes_drawer_contains", "rna_Area_mixar_scenes_drawer_contains");
   RNA_def_function_ui_description(
-      func, "Test window pixel coordinates against the visible Scenes drawer panel");
+      func, "Test window pixel coordinates against the scene tab rail's tabs");
   for (const char *axis : {"x", "y"}) {
     PropertyRNA *parm = RNA_def_int(
         func, axis, 0, INT_MIN, INT_MAX, axis, "Window pixel coordinate", INT_MIN, INT_MAX);
     RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
   }
-  PropertyRNA *parm = RNA_def_boolean(func, "contains", false, "Contains", "Point is on the Scenes drawer");
+  PropertyRNA *parm = RNA_def_boolean(func, "contains", false, "Contains", "Point is on a scene tab or its add button");
   RNA_def_function_return(func, parm);
 
   func = RNA_def_function(srna, "mixar_scenes_drawer_hosts", "rna_Area_mixar_scenes_drawer_hosts");
   RNA_def_function_ui_description(
-      func, "This 3D View is the window's main one, which shows the Scenes drawer");
-  parm = RNA_def_boolean(func, "hosts", false, "Hosts", "The Scenes drawer lives in this area");
+      func, "This 3D View is the window's main one, which shows the scene tab rail");
+  parm = RNA_def_boolean(func, "hosts", false, "Hosts", "The scene tab rail lives in this area");
   RNA_def_function_return(func, parm);
 }
 #endif

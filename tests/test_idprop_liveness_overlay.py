@@ -160,3 +160,11 @@ def test_new_sources_are_built():
     cmake = _read(SRC / "python/generic/CMakeLists.txt")
     assert "  idprop_py_liveness.cc\n" in cmake
     assert "  idprop_py_liveness.hh\n" in cmake
+
+
+def test_evaluated_id_rejected_before_property_creation_or_replacement():
+    body = _body(_parts(), "static IDProperty *idp_from_DatablockPointer(")
+    guard = body.index("if (value && (value->tag & ID_TAG_COPIED_ON_EVAL))")
+    block = body[guard:body.index("\n  }", guard)]
+    assert "PyExc_ValueError" in block and "return nullptr;" in block
+    assert guard < min(body.index("IDP_AssignID("), body.index("bke::idprop::create("))

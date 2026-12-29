@@ -16,8 +16,18 @@ from mixar.modules.session_recovery import journal, runtime as rt
 jr = rt._state['journal']
 assert os.environ.get('MIXAR_QA') == '1' and not bpy.data.filepath and jr.seq == 0
 assert not rt._busy()
-for i in range(3):
-    assert rt.write_save_point(['timer'])
+def seed(rt=rt, jr=jr):
+    if jr.seq < 3:
+        if not rt.snapshots._queue:
+            rt.write_save_point(['timer'])
+        return .2
+bpy.app.timers.register(seed)
+result = True
+"""
+INSTALL = """
+import time, threading
+from mixar.modules.session_recovery import journal, runtime as rt
+jr = rt._state['journal']
 drv.rec_old = jr.data['save_points'][0]['file']
 drv.rec_remove = journal._remove
 drv.rec_checks = []
@@ -71,6 +81,8 @@ def run(qa):
     out = Path(os.environ["QA_SCENARIO_OUT"])
     out.mkdir(parents=True, exist_ok=True)
     qa.step("Write three native recovery files", qa.eval, PREPARE)
+    qa.wait("len(__import__('mixar.modules.session_recovery.runtime', fromlist=['_state'])._state['journal'].data['save_points']) == 3", timeout=20)
+    qa.eval(INSTALL)
     try:
         qa.wait("len(drv.rec_ticks) >= 5", timeout=3)
         elapsed = qa.step("Trigger recovery timer", qa.eval, ROTATE)

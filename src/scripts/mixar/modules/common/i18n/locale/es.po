@@ -25,6 +25,12 @@ msgstr "Índice activo del historial de la burbuja del agente"
 msgid "Active row in the floating bubble's chat history list"
 msgstr "Fila activa en la lista del historial del chat de la burbuja flotante"
 
+msgid "Lock Viewport While Agent Works"
+msgstr ""
+
+msgid "Show a glow and block viewport editing while the agent is working"
+msgstr ""
+
 msgid "Share Usage Data"
 msgstr "Compartir datos de uso"
 
@@ -173,6 +179,9 @@ msgstr "Tecla Espacio"
 msgid "Save New Preferences"
 msgstr "Guardar nuevas preferencias"
 
+msgid "Continue Without Importing"
+msgstr ""
+
 msgid "Continue"
 msgstr "Continua"
 
@@ -316,6 +325,9 @@ msgstr "Trabajando"
 
 msgid "Idle"
 msgstr "Inactivo"
+
+msgid "Feedback"
+msgstr ""
 
 msgid "Handwriting"
 msgstr "Escritura a mano"
@@ -953,6 +965,15 @@ msgstr ""
 "Deja pasar la navegación y toda entrada ajena a la vista; consume\n"
 "los clics y atajos de edición sobre el lienzo de la vista.\n"
 
+msgid "Toggle for the viewport halo and input block during agent runs."
+msgstr ""
+
+msgid "Shows a glow and blocks viewport editing while the agent works."
+msgstr ""
+
+msgid "When off, your edits can collide with the agent's."
+msgstr ""
+
 msgid "preview worker exited before rendering this asset"
 msgstr "el proceso de previsualización terminó antes de procesar este recurso"
 
@@ -1159,6 +1180,9 @@ msgstr "Buscar recursos"
 
 msgid "Search the trained asset index using text and/or an image"
 msgstr "Busca en el índice de recursos entrenado usando texto y/o una imagen"
+
+msgid "'{name}' is an imported AxF scan, not a picture, and is never uploaded. Pick an image to search with."
+msgstr ""
 
 msgid "Could not read the reference image — it has no usable pixel data. Re-save the image or search with a text prompt."
 msgstr "No se pudo leer la imagen de referencia — no tiene datos de píxeles utilizables. Vuelve a guardar la imagen o busca con un prompt de texto."
@@ -1455,6 +1479,480 @@ msgid "Mixar cannot use this computer's secure storage for your sign-in. Unlock 
 msgstr ""
 
 msgid "Mixar cannot save your sign-in securely. Enable and unlock a Secret Service keyring (such as GNOME Keyring or KWallet) in your desktop D-Bus session, check that its configuration is writable, then try Sign in again."
+msgstr ""
+
+msgid "the Surface output does not come straight from the AxF node"
+msgstr ""
+
+msgid "the Volume output"
+msgstr ""
+
+msgid "the Displacement output"
+msgstr ""
+
+msgid "another AxF node"
+msgstr ""
+
+msgid "linked {inputs} baked at default"
+msgstr ""
+
+msgid "Not carried: {items}"
+msgstr ""
+
+msgid "it predicts unseen angles better than the file's lobes"
+msgstr ""
+
+msgid "it does not lower the mean error at unseen angles"
+msgstr ""
+
+msgid "it does not lower the largest error at unseen angles"
+msgstr ""
+
+msgid "it predicts angles between the instrument's worse than the file's lobes"
+msgstr ""
+
+msgid "its lobes would reflect more light than they receive"
+msgstr ""
+
+msgid "WidthMM"
+msgstr ""
+
+msgid "HeightMM"
+msgstr ""
+
+msgid "Add EEVEE Fit"
+msgstr ""
+
+msgid "Car paints imported before the EEVEE fit show a rough preview in EEVEE. Fit the measured paint for EEVEE from the material's own data, in the background. Cycles is unchanged"
+msgstr ""
+
+msgid "All Materials"
+msgstr ""
+
+msgid "Every AxF car paint in the file instead of the active material"
+msgstr ""
+
+msgid "Every AxF car paint already has its EEVEE fit"
+msgstr ""
+
+msgid "Fitting {count} AxF car paint(s) for EEVEE in the background"
+msgstr ""
+
+msgid "AxF Map Placement"
+msgstr ""
+
+msgid "Place the AxF material's flakes, clear coat or texture along each object's UV map, rescaled per UV island to the scan's real size (follows curved parts, seams only where the UV map is cut), or back on the box projection used at import. Every mesh using the material gets its own real-size UV map"
+msgstr ""
+
+msgid "Mapping"
+msgstr "Mapeo"
+
+msgid "UV Map"
+msgstr "Mapa UV"
+
+msgid "Along each object's UV map, rescaled per island to the scan's real size"
+msgstr ""
+
+msgid "Box Projection"
+msgstr ""
+
+msgid "Projected from the dominant axis of the object's surface"
+msgstr ""
+
+msgid "Source UV map (empty: each object's active render UV map)"
+msgstr ""
+
+msgid "AxF maps placed by box projection"
+msgstr ""
+
+msgid "No mesh in the scene uses this material"
+msgstr ""
+
+msgid "AxF maps at real size on {n} objects: {uv} along their UV maps, {box} by box projection (no UV map or a stretched one)"
+msgstr ""
+
+msgid "original .axf kept in the .blend"
+msgstr ""
+
+msgid "original .axf not kept"
+msgstr ""
+
+msgid "Imported {name} ({kept})"
+msgstr ""
+
+msgid "; file vs device {mean:.2f} / {max:.2f} dE00"
+msgstr ""
+
+msgid "; lobes fit to device (unseen angles {mean:.2f} / {max:.2f})"
+msgstr ""
+
+msgid "; file lobes kept: {reason}"
+msgstr ""
+
+msgid "; flop darkened {pct:.0f}% ({geo} {before:.2f} -> {after:.2f} of the device)"
+msgstr ""
+
+msgid "; flop already matches the device"
+msgstr ""
+
+msgid "; already tileable"
+msgstr ""
+
+msgid "; made tileable (worst line {before:.1f}x -> {after:.1f}x the texture's own)"
+msgstr ""
+
+msgid "; maps at real size along the UV maps of {n} objects"
+msgstr ""
+
+msgid "no UV map"
+msgstr ""
+
+msgid "stretched UV map"
+msgstr ""
+
+msgid "; box projection on {names}"
+msgstr ""
+
+msgid "Import AxF Material"
+msgstr ""
+
+msgid "Import an X-Rite AxF material (car paint or SVBRDF) that renders the measured data exactly in Cycles"
+msgstr ""
+
+msgid "Keep Original File"
+msgstr ""
+
+msgid "Pack the original .axf into the .blend so it can be exported unchanged. The scan then travels with every copy of the .blend. Off: renders the same, cannot be exported back to .axf"
+msgstr ""
+
+msgid "Fit Lobes to Device"
+msgstr ""
+
+msgid "Car paints with device readings in the file: refit the specular lobes to those readings and render the refit when it predicts unseen angles better than the file's own lobes. Off: render the file as stored. Export always writes the original file"
+msgstr ""
+
+msgid "Match Flop Reading"
+msgstr ""
+
+msgid "Car paints with device readings in the file: darken the paint toward the flop (more than 24 degrees from the highlight) so it matches the instrument's flop reading, which the file's model shows too bright on metallics. Readings closer to the highlight are unchanged. Fitted to one reading, so approximate between angles. Export always writes the original file"
+msgstr ""
+
+msgid "Make Tileable"
+msgstr ""
+
+msgid "SVBRDF scans (interior leather, plastics, fabrics) that are plain crops: even out their slow brightness and relief drift and cover the break between repeats with matching texture from the same scan, so no line shows every tile. The tile keeps its size; about a fifth of the texels move. Off: the scan exactly as measured. Export always writes the original file"
+msgstr ""
+
+msgid "Assign to Selected"
+msgstr ""
+
+msgid "Assign the material to the selected meshes (scripts only; the import dialog never assigns)"
+msgstr ""
+
+msgid "Real Size Along UV Maps"
+msgstr ""
+
+msgid "Place the flakes, clear coat or texture along each selected mesh's UV map, every UV island rescaled to the scan's real size (works with CAD models in mm or cm and with islands at different densities). Meshes without a usable UV map get the box projection at real size instead. Off: box projection on every mesh. Only with Assign to Selected"
+msgstr ""
+
+msgid "Importing {name}…"
+msgstr ""
+
+msgid "AxF import failed: {error}"
+msgstr ""
+
+msgid "; added to the material list, not assigned"
+msgstr ""
+
+msgid "Export AxF Material"
+msgstr ""
+
+msgid "Write the active material's AxF file: the original byte for byte, or with the changes made on its AxF Car Paint node written into it"
+msgstr ""
+
+msgid "Export"
+msgstr "Exportar"
+
+msgid "Original (As Measured)"
+msgstr ""
+
+msgid "The imported file byte for byte; changes made on the node are not included"
+msgstr ""
+
+msgid "With My Edits"
+msgstr ""
+
+msgid "A new AxF with Tint, Flake Strength and Orange Peel written into its data; instrument readings and the vendor preview are removed"
+msgstr ""
+
+msgid "The node is as measured: the original file is exported"
+msgstr ""
+
+msgid "Changed on the node:"
+msgstr ""
+
+msgid "{name}: {value}"
+msgstr ""
+
+msgid "Cannot be written to AxF: {problem}"
+msgstr ""
+
+msgid "These changes will not be in the exported file"
+msgstr ""
+
+msgid "Cannot write these changes to AxF: {problems}"
+msgstr ""
+
+msgid "AxF export failed: {error}"
+msgstr ""
+
+msgid "Exported {name} with {edits}"
+msgstr ""
+
+msgid "; tint: {how}"
+msgstr ""
+
+msgid "Exported the original {name}; your changes on the node ({edits}) are not in it"
+msgstr ""
+
+msgid "Exported {name} (sha256 {digest})"
+msgstr ""
+
+msgid "Remove Embedded AxF Originals"
+msgstr ""
+
+msgid "Delete the original .axf scans packed into this .blend (for example before sharing it). AxF materials keep rendering exactly; they can no longer be exported to .axf"
+msgstr ""
+
+msgid "Remove embedded AxF originals?"
+msgstr ""
+
+msgid "AxF materials keep rendering; exporting them to .axf will need a re-import."
+msgstr ""
+
+msgid "Remove"
+msgstr "Eliminar"
+
+msgid "Removed {count} embedded .axf file(s); save to make it permanent"
+msgstr ""
+
+msgid "X-Rite AxF Material (.axf)"
+msgstr ""
+
+msgid "Reset to Scan Size"
+msgstr ""
+
+msgid "Set Map Scale back to 1.0: the flakes, clear coat and textures at the scan's measured size"
+msgstr ""
+
+msgid "AxF maps at the scan's size"
+msgstr ""
+
+msgid "Bake to Standard Material"
+msgstr ""
+
+msgid "Make a standard Principled material from this measured AxF material (a car paint with its clear coat, or a scanned texture as colour, specular, roughness and normal maps) and put it on the selected meshes, so glTF, FBX and USD export carry it. The AxF material is kept and can be switched back"
+msgstr ""
+
+msgid "Flake Maps"
+msgstr ""
+
+msgid "Car paints: add tiling flake maps (colour, metallic, roughness, normal) read through an \"AxF_Flakes\" UV map at the paint's real scale; off: a plain material"
+msgstr ""
+
+msgid "Selected Objects"
+msgstr "Objetos seleccionados"
+
+msgid "Change the selected meshes that use this material; off: every mesh in the file"
+msgstr ""
+
+msgid "Cannot bake: {error}"
+msgstr ""
+
+msgid "Baking a standard material from the AxF material…"
+msgstr ""
+
+msgid "Bake to Standard Material stopped"
+msgstr ""
+
+msgid "The AxF material was removed while fitting"
+msgstr ""
+
+msgid "Bake to Standard Material failed: {error}"
+msgstr ""
+
+msgid "{name} with texture maps on {slots} slot(s)"
+msgstr ""
+
+msgid "; {spec:.1f}% of texels brighter than a standard specular, {base:.1f}% than a standard colour, clipped"
+msgstr ""
+
+msgid "; anisotropic highlights baked as isotropic"
+msgstr ""
+
+msgid "{name} with flake maps on {slots} slot(s): {median:.1f} dE00 typical under a sharp light"
+msgstr ""
+
+msgid "{name} on {slots} slot(s), without flakes: re-import the .axf to bake flake maps"
+msgstr ""
+
+msgid "{name} on {slots} slot(s): {median:.1f} dE00 typical under a sharp light"
+msgstr ""
+
+msgid "; orange peel as the coat normal map"
+msgstr ""
+
+msgid "; Coat Reflection {value:.2f} baked as 1.00, the standard coat's maximum"
+msgstr ""
+
+msgid "Switch AxF / Standard"
+msgstr ""
+
+msgid "Swap the measured AxF material and its baked standard material on the selected meshes"
+msgstr ""
+
+msgid "{name} on {slots} slot(s)"
+msgstr ""
+
+msgid "Export Texture Set for Unreal"
+msgstr ""
+
+msgid "Write this baked material's values as texture maps in Unreal's conventions (base colour, ORM, specular, DirectX normals, clear coat) with a guide saying which pin, UV channel and texture setting each map takes, so nothing depends on Unreal's importers"
+msgstr ""
+
+msgid "Choose a folder for the texture set"
+msgstr ""
+
+msgid "Cannot export the texture set: {error}"
+msgstr ""
+
+msgid "Export Texture Set for Unreal failed: {error}"
+msgstr ""
+
+msgid "{count} maps and README.txt written to {folder}"
+msgstr ""
+
+msgid "AxF"
+msgstr ""
+
+msgid "Source: {name}"
+msgstr ""
+
+msgid "Original file kept in the .blend"
+msgstr ""
+
+msgid "Original file not kept"
+msgstr ""
+
+msgid "Made tileable at import (drift evened, seams covered)"
+msgstr ""
+
+msgid "Model vs Device Readings"
+msgstr ""
+
+msgid "File lobes: {mean:.2f} mean, {max:.2f} max dE00 (worst {geo})"
+msgstr ""
+
+msgid "Rendering device-fit lobes: {mean:.2f} mean, {max:.2f} max at unseen angles"
+msgstr ""
+
+msgid "Trade-off: worse at {geos}"
+msgstr ""
+
+msgid "Rendering the file's lobes: the refit was not used because {reason}"
+msgstr ""
+
+msgid "Flop matched: {geo} darkened {pct:.0f}%"
+msgstr ""
+
+msgid "{before:.2f} -> {after:.2f} of the device; none below {deg:.0f} deg"
+msgstr ""
+
+msgid "Fitted to one reading: approximate between angles"
+msgstr ""
+
+msgid "Map Placement"
+msgstr ""
+
+msgid "UV map with one measured scale: update for real size"
+msgstr ""
+
+msgid "Real size along UV maps"
+msgstr ""
+
+msgid "Update from UV Maps"
+msgstr ""
+
+msgid "Use Box Projection"
+msgstr ""
+
+msgid "Box projection at real size"
+msgstr ""
+
+msgid "Use UV Maps"
+msgstr ""
+
+msgid "Fitting for EEVEE…"
+msgstr ""
+
+msgid "Standard Material (for Export)"
+msgstr ""
+
+msgid "Use Standard"
+msgstr ""
+
+msgid "Map Scale"
+msgstr ""
+
+msgid "Flakes"
+msgstr ""
+
+msgid "Coat"
+msgstr ""
+
+msgid "Texture"
+msgstr "Textura"
+
+msgid "{kind}: {size} (scan size)"
+msgstr ""
+
+msgid "{kind}: {size} (scan {scan:.1f} mm)"
+msgstr ""
+
+msgid "Baked from {name}"
+msgstr ""
+
+msgid "Texture maps: \"AxF_Maps\" UV map"
+msgstr ""
+
+msgid "Specular as IOR {ior:.2f} x Specular Tint"
+msgstr ""
+
+msgid "Differs by {median:.1f} dE00 typical"
+msgstr ""
+
+msgid "{p90:.1f} at the 90th percentile"
+msgstr ""
+
+msgid "(under one sharp light)"
+msgstr ""
+
+msgid "No colour shift with angle"
+msgstr ""
+
+msgid "Flake maps: \"AxF_Flakes\" UV map"
+msgstr ""
+
+msgid "No flake maps (re-import the .axf to add them)"
+msgstr ""
+
+msgid "Orange peel: \"AxF_Coat\" UV map"
+msgstr ""
+
+msgid "Use AxF Material"
+msgstr ""
+
+msgid "Size of the AxF material's flakes, clear coat and textures relative to the scan (1.0 = the measured real size; 2.0 = twice as large). Applies to every object using the material and to Bake to Standard Material"
 msgstr ""
 
 msgid "Ready for input"
@@ -1918,9 +2416,6 @@ msgstr ""
 
 msgid "Couldn't save your API key"
 msgstr ""
-
-msgid "Remove"
-msgstr "Eliminar"
 
 msgid "Start the remove-confirmation flow"
 msgstr "Inicia el flujo de confirmación de eliminación"
@@ -5036,6 +5531,174 @@ msgstr "Salida de Mixar"
 msgid "Output aspect ratio this camera frames for"
 msgstr "Proporción de salida para la que encuadra esta cámara"
 
+msgid "Your game was not saved as a zip"
+msgstr ""
+
+msgid "The file could not be written to your Downloads folder ({kind})."
+msgstr ""
+
+msgid "“{title}” is saved as a zip"
+msgstr ""
+
+msgid "It is in your Downloads folder."
+msgstr ""
+
+msgid "Blender is rendering or baking. Play the game when it has finished."
+msgstr ""
+
+msgid "Another app is controlling Mixar. Press Publish yourself once it has finished."
+msgstr ""
+
+msgid "Only you can approve a publish, not a script."
+msgstr ""
+
+msgid "A publish can only be approved in the Mixar window."
+msgstr ""
+
+msgid "This scene is not a game yet. Ask Mixie to make it playable, for example: “Make this a game where I shoot the ducks.”"
+msgstr ""
+
+msgid "The game is not ready: it has no player yet. Ask Mixie to finish it."
+msgstr ""
+
+msgid "The game is not ready: something in it still has to be fixed. Ask Mixie to finish it."
+msgstr ""
+
+msgid "The game engine's files are missing or damaged. Reinstall or update Mixar."
+msgstr ""
+
+msgid "Something went wrong while the game was being made. Ask Mixie to look into it."
+msgstr ""
+
+msgid "“{title}” is ready to play"
+msgstr ""
+
+msgid "It opens in your web browser."
+msgstr ""
+
+msgid "Play game"
+msgstr ""
+
+msgid "The game preview is not available in this version"
+msgstr ""
+
+msgid "The game is running at {url}"
+msgstr ""
+
+msgid "Your game could not be opened"
+msgstr ""
+
+msgid "The scene of this game is no longer open."
+msgstr ""
+
+msgid "Sign in to Mixar to publish a game."
+msgstr ""
+
+msgid "Publishing games is not available on this Mixar server yet."
+msgstr ""
+
+msgid "The game published from this scene is no longer there, or belongs to another account."
+msgstr ""
+
+msgid "Too many publishes in a short time. Try again later."
+msgstr ""
+
+msgid "The game host could not do that (HTTP {status})."
+msgstr ""
+
+msgid "The game host gave an answer Mixar does not understand."
+msgstr ""
+
+msgid "This scene has not been published yet."
+msgstr ""
+
+msgid "The built game is no longer on this computer. Build it again."
+msgstr ""
+
+msgid "A file could not be uploaded (HTTP {status})."
+msgstr ""
+
+msgid "Wait for the render to finish, then press Publish again."
+msgstr ""
+
+msgid "The publish stopped because of an internal error ({kind})."
+msgstr ""
+
+msgid "Mixar could not start the upload. Try again."
+msgstr ""
+
+msgid "It replaces the version that is online now. The link stays the same."
+msgstr ""
+
+msgid "It goes online. Anyone with the link can play it."
+msgstr ""
+
+msgid "The game changed since this was asked. The version you have now will be published."
+msgstr ""
+
+msgid "Publish “{title}” to the web?"
+msgstr ""
+
+msgid "Publish"
+msgstr ""
+
+msgid "Publishing “{title}”…"
+msgstr ""
+
+msgid "You can keep working."
+msgstr ""
+
+msgid "“{title}” is online"
+msgstr ""
+
+msgid "Anyone with the link can play it."
+msgstr ""
+
+msgid "Your game was not published"
+msgstr ""
+
+msgid "Your game is offline"
+msgstr ""
+
+msgid "Its link no longer works."
+msgstr ""
+
+msgid "Play Game in Browser"
+msgstr ""
+
+msgid "Build this scene's game if it changed and play it in the web browser"
+msgstr ""
+
+msgid "Play Game"
+msgstr ""
+
+msgid "Play the game that was just made in the web browser"
+msgstr ""
+
+msgid "There is no game waiting to be published"
+msgstr ""
+
+msgid "The game changed while you were being asked, so nothing was published. Press Publish again."
+msgstr ""
+
+msgid "Publish Game"
+msgstr ""
+
+msgid "Put your game online"
+msgstr ""
+
+msgid "Publish “{title}”?"
+msgstr ""
+
+msgid "Cancel Publishing"
+msgstr ""
+
+msgid "Do not publish, or stop the upload"
+msgstr ""
+
+msgid "Too late to cancel: the game is going online"
+msgstr ""
+
 msgid "Failed to export selected mesh(es): {error}"
 msgstr "No se pudieron exportar las mallas seleccionadas: {error}"
 
@@ -6518,9 +7181,6 @@ msgstr "Se requieren tanto la máscara refinada como la máscara guía"
 msgid "SAM3 result does not overlap the original lasso"
 msgstr "El resultado de SAM3 no se superpone con el lazo original"
 
-msgid "Mask Result"
-msgstr ""
-
 msgid "Cannot decode media preview"
 msgstr "No se puede decodificar la previsualización del medio"
 
@@ -6851,6 +7511,12 @@ msgstr "Falló el refinamiento — no se usaron créditos, inténtalo de nuevo"
 msgid "Prompt refinement failed"
 msgstr "Falló el refinamiento del prompt"
 
+msgid "OK"
+msgstr "Aceptar"
+
+msgid "Failed after {attempts} attempts: {message}"
+msgstr "Falló después de {attempts} intentos: {message}"
+
 msgid "Label extraction failed"
 msgstr "Falló la extracción de etiquetas"
 
@@ -6904,12 +7570,6 @@ msgstr "Error desconocido"
 
 msgid "Job failed: {error}"
 msgstr "Falló el trabajo: {error}"
-
-msgid "OK"
-msgstr "Aceptar"
-
-msgid "Failed after {attempts} attempts: {message}"
-msgstr "Falló después de {attempts} intentos: {message}"
 
 msgid "No completed SceneGen objects were returned"
 msgstr "No se devolvió ningún objeto de SceneGen completado"
@@ -8104,9 +8764,6 @@ msgstr "Deseleccionar todo"
 
 msgid "Frame Selected (Numpad .)"
 msgstr "Encuadrar lo seleccionado (Numpad .)"
-
-msgid "Export"
-msgstr "Exportar"
 
 msgid "Delete"
 msgstr "Borrar"
@@ -11362,35 +12019,8 @@ msgstr ""
 msgid "Content of the text box"
 msgstr "Contenido del cuadro de texto"
 
-msgid "Added text box (double-click to edit)"
-msgstr "Cuadro de texto agregado (doble clic para editar)"
-
 msgid "Added text box to moodboard"
 msgstr "Cuadro de texto agregado al moodboard"
-
-msgid "Edit Text Box"
-msgstr "Editar cuadro de texto"
-
-msgid "Edit the text directly — type to replace, Enter to confirm, Esc to cancel"
-msgstr "Edita el texto directamente: escriba para reemplazar, Enter para confirmar, Esc para cancelar"
-
-msgid "Index of the text box to edit"
-msgstr "Identificador del cuadro de texto que se editará"
-
-msgid "New text content (set to edit non-interactively)"
-msgstr "Nuevo contenido de texto (defínalo para editar de forma no interactiva)"
-
-msgid "No text box selected"
-msgstr "Ningún cuadro de texto seleccionado"
-
-msgid "Text updated"
-msgstr "Texto actualizado"
-
-msgid "Invalid text box index"
-msgstr "Identificador de cuadro de texto inválido"
-
-msgid "Text box updated"
-msgstr "Cuadro de texto actualizado"
 
 msgid "Delete Selected"
 msgstr "Borrar seleccionado"
@@ -11427,6 +12057,9 @@ msgstr "Actualiza las propiedades de formato del cuadro de texto seleccionado"
 
 msgid "Index of the text box to update"
 msgstr "Identificador del cuadro de texto que se actualizará"
+
+msgid "No text box selected"
+msgstr "Ningún cuadro de texto seleccionado"
 
 msgid "Texture Edit"
 msgstr "Editar textura"
@@ -11482,11 +12115,11 @@ msgstr "Rotar"
 msgid "Rotate selected images and text boxes interactively (R)"
 msgstr "Rota de forma interactiva las imágenes y cuadros de texto seleccionados (R)"
 
-msgid "Rotated {count} item(s)"
-msgstr "Se rotaron {count} elemento(s)"
-
 msgid "Rotation cancelled"
 msgstr "Rotación cancelada"
+
+msgid "Rotated {count} item(s)"
+msgstr "Se rotaron {count} elemento(s)"
 
 msgid "No items selected to rotate"
 msgstr "No hay elementos seleccionados para rotar"
@@ -11494,11 +12127,11 @@ msgstr "No hay elementos seleccionados para rotar"
 msgid "Scale selected images and text boxes interactively (S)"
 msgstr "Escala de forma interactiva las imágenes y cuadros de texto seleccionados (S)"
 
-msgid "Scaled {count} item(s)"
-msgstr "Se escalaron {count} elemento(s)"
-
 msgid "Scale cancelled"
 msgstr "Escalado cancelado"
+
+msgid "Scaled {count} item(s)"
+msgstr "Se escalaron {count} elemento(s)"
 
 msgid "No items selected to scale"
 msgstr "No hay elementos seleccionados para escalar"
@@ -11797,6 +12430,12 @@ msgstr ""
 msgid "Mask generation failed"
 msgstr ""
 
+msgid "Layer '{name}' not found"
+msgstr "No se encontró la capa '{name}'"
+
+msgid "Channels"
+msgstr "Canales"
+
 msgid "Blend"
 msgstr "Fundido"
 
@@ -11955,9 +12594,6 @@ msgstr "Materiales"
 
 msgid "Show material lists"
 msgstr "Muestra las listas de materiales"
-
-msgid "Channels"
-msgstr "Canales"
 
 msgid "Show channel lists"
 msgstr "Muestra las listas de canales"
@@ -12496,9 +13132,6 @@ msgstr "Carpeta propia"
 msgid "Create a dir for each exported file"
 msgstr "Crear una carpeta para cada archivo exportado"
 
-msgid "Selected Objects"
-msgstr "Objetos seleccionados"
-
 msgid "Export selected and visible objects only"
 msgstr "Exportar sólo objetos seleccionados y visibles"
 
@@ -12820,11 +13453,23 @@ msgstr "Exportar colores de vértices con este nombre"
 msgid "Do not export vertex color"
 msgstr "No exportar colores de vértices"
 
+msgid "Vertex Color Name"
+msgstr "Nombre de color de vértices"
+
+msgid "Name of vertex color to export"
+msgstr ""
+
 msgid "Export All Vertex Colors"
 msgstr "Exportar todos los colores de vértices"
 
 msgid "Export Active Vertex Color When No Material"
 msgstr "Exportar color de vértices activo cuando no haya material"
+
+msgid "Point Clouds"
+msgstr ""
+
+msgid "Export point clouds"
+msgstr ""
 
 msgid "Export all materials used by included objects"
 msgstr "Exporta todos los materiales usados por los objetos incluidos"
@@ -12874,11 +13519,38 @@ msgstr "No exportar imágenes"
 msgid "Image Quality"
 msgstr "Calidad de imagen"
 
-msgid "Create WebP"
-msgstr "Crear WebP"
+msgid "Create Compressed Images"
+msgstr ""
 
-msgid "WebP Fallback"
-msgstr "Alternativa a WebP"
+msgid "Creates compressed textures (WebP or KTX2)for every texture. For already compressed textures, nothing happens"
+msgstr ""
+
+msgid "Compressed Images Type"
+msgstr ""
+
+msgid "WebP"
+msgstr ""
+
+msgid "Use WebP format for compressed textures"
+msgstr ""
+
+msgid "KTX2"
+msgstr ""
+
+msgid "Use KTX2 format with BasisU supercompression for compressed textures"
+msgstr ""
+
+msgid "Zstandard Compression"
+msgstr ""
+
+msgid "Zstandard Compression Level"
+msgstr ""
+
+msgid "Compressed Images Fallback"
+msgstr ""
+
+msgid "For all compressed textures (WebP or KTX2), create a PNG fallback texture"
+msgstr ""
 
 msgid "Unused Images"
 msgstr "Imágenes no usadas"
@@ -12939,6 +13611,12 @@ msgstr "Crudo (obsoleto)"
 
 msgid "Blender lighting strengths with no conversion"
 msgstr "Intensidades de iluminación de Blender sin conversión alguna"
+
+msgid "Meshopt Compression"
+msgstr ""
+
+msgid "Meshopt Extension"
+msgstr ""
 
 msgid "Draco Mesh Compression"
 msgstr "Comprimir malla con Draco"
@@ -13570,6 +14248,9 @@ msgstr "Deshabilitar capa actual"
 msgid "Image Atlas:"
 msgstr "Atlas de imágenes:"
 
+msgid "Bake failed: {error}"
+msgstr "Error en la captura: {error}"
+
 msgid "Should be in edit mode!"
 msgstr "¡Debe estar en Modo Edición!"
 
@@ -13587,6 +14268,9 @@ msgstr "¡Por ahora, los modificadores de malla no funcionan con un objeto jaula
 
 msgid "Invalid cage object, the cage mesh must have the same number of faces as the active object!"
 msgstr "¡Objeto jaula inválido: la malla de la jaula debe tener la misma cantidad de caras que el objeto activo!"
+
+msgid "Connect a shader to the Surface input on the active Material Output node and try again."
+msgstr ""
 
 msgid "Failed to load CAVITY node library!"
 msgstr "¡No se pudo cargar la biblioteca de nodos CAVITY!"
@@ -14083,9 +14767,6 @@ msgstr "Restricción de objetivo de captura de exportación inválida"
 msgid "No valid objects to bake!"
 msgstr "¡No hay objetos válidos para capturar!"
 
-msgid "Bake failed: {error}"
-msgstr "Error en la captura: {error}"
-
 msgid "This node has no channel!"
 msgstr "¡Este nodo no tiene canal!"
 
@@ -14250,9 +14931,6 @@ msgstr "Alterna la previsualización en la vista de una capa de textura capturad
 
 msgid "Name of the layer to preview (empty to disable preview)"
 msgstr "Nombre de la capa que se previsualizará (vacío para deshabilitar la previsualización)"
-
-msgid "Layer '{name}' not found"
-msgstr "No se encontró la capa '{name}'"
 
 msgid "Preview All Baked Channels"
 msgstr "Previsualizar todos los canales capturados"
@@ -14539,6 +15217,12 @@ msgstr "No hacer nada"
 msgid "Sort By Channel Order"
 msgstr "Ordenar por orden de canales"
 
+msgid "Green"
+msgstr "Verde"
+
+msgid "Blue"
+msgstr "Azul"
+
 msgid "Convert Image to Image Atlas"
 msgstr "Convertir imagen en atlas de imágenes"
 
@@ -14662,9 +15346,6 @@ msgstr ""
 
 msgid "TIFF"
 msgstr "TIFF"
-
-msgid "WebP"
-msgstr ""
 
 msgid "Copy Image Path To Clipboard"
 msgstr "Copiar ruta de imagen al portapapeles"
@@ -14863,6 +15544,12 @@ msgstr ""
 
 msgid "Relative Path:"
 msgstr "Ruta relativa:"
+
+msgid "Use {name}"
+msgstr "Usar {name}"
+
+msgid "No Images"
+msgstr "Sin imágenes"
 
 msgid "Open Image to Override Channel"
 msgstr "Abrir imagen para redefinir el canal"
@@ -15379,9 +16066,6 @@ msgstr "Valor de redefinición"
 
 msgid "Override value for this channel"
 msgstr "Valor de redefinición para este canal"
-
-msgid "Vertex Color Name"
-msgstr "Nombre de color de vértices"
 
 msgid "Channel override vertex color name"
 msgstr "Nombre del color de vértices de redefinición del canal"
@@ -16959,9 +17643,6 @@ msgstr "Tipo de coordenadas"
 msgid "Texture coordinate type"
 msgstr "Tipo de coordenadas de textura"
 
-msgid "UV Map"
-msgstr "Mapa UV"
-
 msgid "UV map to use for texture coordinates"
 msgstr "Mapa UV que se usará para las coordenadas de textura"
 
@@ -17370,17 +18051,17 @@ msgstr "Aplicar a una capa existente"
 msgid "Apply material to active Fill layer instead of creating new layer"
 msgstr "Aplica el material a la capa de relleno activa en lugar de crear una nueva capa"
 
-msgid "Material '{name}' not found in registry"
-msgstr "No se encontró el material '{name}' en el registro"
-
 msgid "No active Mixar Paint node found"
 msgstr "No se encontró ningún nodo de Mixar Paint activo"
 
-msgid "Applied material '{name}' to existing layer"
-msgstr "Se aplicó el material '{name}' a la capa existente"
-
 msgid "Could not load script for '{name}' — check your connection"
 msgstr "No se pudo cargar el script de '{name}'; compruebe su conexión"
+
+msgid "Material '{name}' not found in registry"
+msgstr "No se encontró el material '{name}' en el registro"
+
+msgid "Applied material '{name}' to existing layer"
+msgstr "Se aplicó el material '{name}' a la capa existente"
 
 msgid "Added procedural material layer: {name}"
 msgstr "Capa de material procedimental agregada: {name}"
@@ -17490,11 +18171,11 @@ msgstr "• Eliminará todos los modificadores de este canal"
 msgid "Channel data cannot be recovered after removal."
 msgstr "Los datos del canal no se pueden recuperar después de eliminarlo."
 
-msgid "Removed channel '{name}'"
-msgstr "Se eliminó el canal '{name}'"
-
 msgid "Failed to remove channel: {error}"
 msgstr "No se pudo eliminar el canal: {error}"
+
+msgid "Removed channel '{name}'"
+msgstr "Se eliminó el canal '{name}'"
 
 msgid "Short List"
 msgstr "Lista reducida"
@@ -17950,14 +18631,8 @@ msgstr "Rojo"
 msgid "Use red channel only"
 msgstr "Usa solo el canal rojo"
 
-msgid "Green"
-msgstr "Verde"
-
 msgid "Use green channel only"
 msgstr "Usa solo el canal verde"
-
-msgid "Blue"
-msgstr "Azul"
 
 msgid "Use blue channel only"
 msgstr "Usa solo el canal azul"
@@ -18984,12 +19659,6 @@ msgstr "Nombre de los segmentos del atlas UDIM"
 msgid "Name of UDIM Atlas"
 msgstr "Nombre del atlas UDIM"
 
-msgid "No Images"
-msgstr "Sin imágenes"
-
-msgid "Use {name}"
-msgstr "Usar {name}"
-
 msgid "Brush Texture Generation"
 msgstr "Generación de texturas de pincel"
 
@@ -19022,12 +19691,6 @@ msgstr "Ningún pincel seleccionado"
 
 msgid "Spacing"
 msgstr "Espaciado"
-
-msgid "Texture"
-msgstr "Textura"
-
-msgid "Mapping"
-msgstr "Mapeo"
 
 msgid "Offset"
 msgstr "Desplazamiento"
@@ -19785,14 +20448,80 @@ msgstr ""
 msgid "enable failed (may be incompatible with Blender 5.0)"
 msgstr "no se pudo habilitar (puede ser incompatible con Blender 5.0)"
 
-msgid "Bring add-ons and extensions from your existing Blender install into Mixar."
-msgstr "Traiga a Mixar los complementos y extensiones de su instalación existente de Blender."
+msgid "Blender settings import"
+msgstr ""
+
+msgid "Add-ons: {imported} imported, {already} already in Mixar, {enabled} enabled"
+msgstr ""
+
+msgid "Add-ons that did not work: {count}"
+msgstr ""
+
+msgid "Keymaps: nothing was customized in Blender {version}"
+msgstr ""
+
+msgid "Keymaps: {count} changes imported from Blender {version}"
+msgstr ""
+
+msgid "Shortcuts with no match in Mixar: {count}"
+msgstr ""
+
+msgid "Theme: colors that still exist imported from Blender {version}"
+msgstr ""
+
+msgid "Theme: imported from Blender {version}"
+msgstr ""
+
+msgid "Add-ons"
+msgstr ""
+
+msgid "Keymaps"
+msgstr ""
+
+msgid "Another import is still running"
+msgstr ""
+
+msgid "Choose what to import first"
+msgstr ""
+
+msgid "No Blender installation found to import from"
+msgstr ""
+
+msgid "No add-ons found in any Blender version"
+msgstr ""
+
+msgid "No saved Blender preferences found"
+msgstr ""
+
+msgid "The old preferences could not be read"
+msgstr ""
+
+msgid "No longer in the Blender folder"
+msgstr ""
+
+msgid "Bring your setup from Blender {versions}"
+msgstr ""
+
+msgid "Add-ons ({count})"
+msgstr ""
+
+msgid "Take keymaps and theme from:"
+msgstr ""
+
+msgid "Import and Continue"
+msgstr ""
+
+msgid "Bring your setup from the Blender versions on this computer into Mixar."
+msgstr ""
+
+msgid "Importing..."
+msgstr ""
+
+msgid "Import Previous Blender Settings"
+msgstr ""
 
 msgid "Scan for Blender Plugins"
 msgstr "Buscar plugins de Blender"
-
-msgid "Scan to list your installed Blender plugins."
-msgstr "Busque para ver la lista de sus plugins de Blender instalados."
 
 msgid "No user plugins found in Blender {version}."
 msgstr "No se encontraron plugins de usuario en Blender {version}."
@@ -19809,9 +20538,6 @@ msgstr "Habilitar tras importar:"
 msgid "All listed plugins are copied in; ticked ones are enabled."
 msgstr "Se copian todos los plugins de la lista; los marcados se habilitan."
 
-msgid "Import into Mixar"
-msgstr "Importar a Mixar"
-
 msgid "Imported"
 msgstr "Importado"
 
@@ -19824,8 +20550,8 @@ msgstr "Error al copiar"
 msgid "Enable failed"
 msgstr "Error al habilitar"
 
-msgid "Find your newest installed Blender version and list its user-installed add-ons and extensions"
-msgstr "Busca la versión más reciente de Blender instalada y lista los complementos y extensiones instalados por el usuario"
+msgid "List the user-installed add-ons and extensions of every Blender version on this computer"
+msgstr ""
 
 msgid "Plugin import state unavailable"
 msgstr "El estado de importación de plugins no está disponible"
@@ -19842,47 +20568,32 @@ msgstr "Seleccionar plugins"
 msgid "Tick or untick every plugin in the list"
 msgstr "Marca o desmarca todos los plugins de la lista"
 
-msgid "Import Plugins into Mixar"
-msgstr "Importar plugins a Mixar"
+msgid "Bring the ticked settings from the Blender versions on this computer into Mixar"
+msgstr ""
 
-msgid "Copy every listed plugin into Mixar and enable the ticked ones"
-msgstr "Copia todos los plugins de la lista a Mixar y habilita los marcados"
+msgid "Bring the ticked settings from your earlier Blender versions into Mixar in the background, and continue"
+msgstr ""
 
-msgid "Nothing scanned — run Scan first"
-msgstr "No se ha buscado nada; ejecute primero la búsqueda"
-
-msgid "No plugins found at the scanned location"
-msgstr "No se encontraron plugins en la ubicación analizada"
-
-msgid "Imported {imported}, already present {already_present}, failed {failed} · enabled {enabled}"
-msgstr "Importados {imported}, ya presentes {already_present}, con errores {failed} · habilitados {enabled}"
-
-msgid "Imported {imported}, already present {already_present}, failed {failed} · enabled {enabled}, {enable_failed} couldn't enable"
-msgstr "Importados {imported}, ya presentes {already_present}, con errores {failed} · habilitados {enabled}, {enable_failed} no se pudieron habilitar"
-
-msgid "Imported: {count}"
-msgstr "Importados: {count}"
-
-msgid "Already in Mixar: {count}"
-msgstr "Ya en Mixar: {count}"
-
-msgid "Enabled: {count}"
-msgstr "Habilitados: {count}"
-
-msgid "Failed to copy: {count}"
-msgstr "Error al copiar: {count}"
-
-msgid "Couldn't enable: {count}"
-msgstr "No se pudieron habilitar: {count}"
-
-msgid "Import from Blender"
-msgstr "Importar desde Blender"
-
-msgid "{count} found"
-msgstr "{count} encontrados"
+msgid "Previous Blender Settings"
+msgstr ""
 
 msgid "Enable this plugin in Mixar after importing it"
 msgstr "Habilita este plugin en Mixar después de importarlo"
+
+msgid "Import add-ons and extensions from every Blender version"
+msgstr ""
+
+msgid "Import your base keymap, its options and every shortcut you changed"
+msgstr ""
+
+msgid "Replace the interface colors with those of your Blender theme. Apply Mixar Forest under Themes brings the Mixar colors back"
+msgstr ""
+
+msgid "From"
+msgstr ""
+
+msgid "The Blender version keymaps and theme are taken from"
+msgstr ""
 
 msgid "Blender Version"
 msgstr "Versión de Blender"
@@ -19890,11 +20601,17 @@ msgstr "Versión de Blender"
 msgid "Source Path"
 msgstr "Ruta de origen"
 
-msgid "Show Blender Plugin Import"
-msgstr "Mostrar importación de plugins de Blender"
+msgid "Show Previous Blender Settings"
+msgstr ""
 
-msgid "Expand the Blender plugin import section"
-msgstr "Expande la sección de importación de plugins de Blender"
+msgid "Expand the section that imports previous Blender settings"
+msgstr ""
+
+msgid "Choose Add-ons"
+msgstr ""
+
+msgid "Pick which add-ons are enabled instead of taking all of them"
+msgstr ""
 
 msgid "Refer a Friend"
 msgstr ""
@@ -19998,32 +20715,176 @@ msgstr "Error en el procesamiento"
 msgid "Render Scene to Moodboard"
 msgstr "Procesar escena al moodboard"
 
-msgid "Draw a shape or circle what to change"
-msgstr "Dibuje una forma o encierre en un círculo lo que desea cambiar"
+msgid "Marked area"
+msgstr ""
 
-msgid "Type instructions"
-msgstr "Escriba instrucciones"
+msgid "Move here"
+msgstr ""
 
-msgid "Enter: send"
-msgstr "Enter: enviar"
+msgid "New outline"
+msgstr ""
 
-msgid "Done / Esc: preview"
-msgstr "Listo / Esc: previsualizar"
+msgid "Keep unchanged"
+msgstr ""
 
-msgid "Point to edit"
-msgstr "Señalar para editar"
+msgid "{number}. {comment}"
+msgstr ""
 
-msgid "Tab: Draw to build"
-msgstr "Tab: Dibujar para construir"
+msgid "Finish or discard viewport feedback in the original chat first."
+msgstr ""
 
-msgid "Ctrl/Cmd+Z: undo"
-msgstr "Ctrl/Cmd+Z: deshacer"
+msgid "Finish writing the note first."
+msgstr ""
 
-msgid "Draw to build"
-msgstr "Dibujar para construir"
+msgid "Feedback is waiting for the current task."
+msgstr ""
 
-msgid "Tab: Point to edit"
-msgstr "Tab: Señalar para editar"
+msgid "Could not prepare feedback. Free an attachment slot or retry."
+msgstr ""
+
+msgid "Drag to move the toolbar"
+msgstr ""
+
+msgid "Discard feedback"
+msgstr ""
+
+msgid "Stop dictation"
+msgstr ""
+
+msgid "Dictate a comment"
+msgstr ""
+
+msgid "Undo the last stroke"
+msgstr ""
+
+msgid "Undo the last mark"
+msgstr ""
+
+msgid "Mark an area"
+msgstr ""
+
+msgid "Draw new outline"
+msgstr ""
+
+msgid "Convert writing"
+msgstr ""
+
+msgid "Handwrite"
+msgstr ""
+
+msgid "Change target"
+msgstr ""
+
+msgid "Show current"
+msgstr ""
+
+msgid "Before"
+msgstr ""
+
+msgid "Adjust again"
+msgstr ""
+
+msgid "Clear previous targets"
+msgstr ""
+
+msgid "Mark"
+msgstr "Marcar"
+
+msgid "Keep"
+msgstr ""
+
+msgid "Outline"
+msgstr ""
+
+msgid "Comments ({count})"
+msgstr ""
+
+msgid "Comments"
+msgstr ""
+
+msgid "Send all"
+msgstr ""
+
+msgid "Whole view"
+msgstr ""
+
+msgid "Add a comment"
+msgstr ""
+
+msgid "Type a comment…"
+msgstr ""
+
+msgid "Comment {number}"
+msgstr ""
+
+msgid "Esc to cancel"
+msgstr ""
+
+msgid "Enter to save · Esc to cancel"
+msgstr ""
+
+msgid "Press Esc again to discard all feedback"
+msgstr ""
+
+msgid "Before · Select Show current to continue"
+msgstr ""
+
+msgid "Write in the box · Enter to convert · Esc to cancel"
+msgstr ""
+
+msgid "Point to the new target · Esc to cancel"
+msgstr ""
+
+msgid "Scene changed · Sending the picture without live targets"
+msgstr ""
+
+msgid "Preparing feedback · Esc to cancel"
+msgstr ""
+
+msgid "Tap or circle to add a comment"
+msgstr ""
+
+msgid "Drag from the object to its destination"
+msgstr ""
+
+msgid "Draw the new silhouette"
+msgstr ""
+
+msgid "Mark what should stay unchanged"
+msgstr ""
+
+msgid "Type for the whole view · Click or circle to start a comment"
+msgstr ""
+
+msgid "Type a comment or click elsewhere to move the pin"
+msgstr ""
+
+msgid "Saved · Orbit or zoom to mark another angle"
+msgstr ""
+
+msgid "Saved · Mark an area or send the whole view"
+msgstr ""
+
+msgid "Using previous targets"
+msgstr ""
+
+msgid "⌘ Enter to send"
+msgstr ""
+
+msgid "Ctrl Enter to send"
+msgstr ""
+
+msgid "Could not capture this angle. Try again."
+msgstr ""
+
+msgid "Position in scene"
+msgstr ""
+
+msgid "Viewport feedback"
+msgstr ""
+
+msgid "View {number}"
+msgstr ""
 
 msgid "{status} · release {key}: finish · Esc: cancel"
 msgstr "{status} · suelte {key}: terminar · Esc: cancelar"
@@ -20055,6 +20916,9 @@ msgstr "trazos más cortos del boceto descartados para ajustarse al presupuesto 
 msgid "sketch detail shed; still over budget"
 msgstr "detalle del boceto recortado; aún supera el presupuesto"
 
+msgid "Could not attach viewport feedback."
+msgstr ""
+
 msgid "Remove a reference to make room for the sketch preview."
 msgstr "Elimine una referencia para dejar espacio a la previsualización del boceto."
 
@@ -20085,83 +20949,56 @@ msgstr "no hay ninguna vista 3D abierta"
 msgid "the viewport could not be frozen"
 msgstr "no se pudo congelar la vista"
 
-msgid "Cannot sketch: {reason}"
-msgstr "No se puede bocetar: {reason}"
+msgid "Cannot open feedback: {reason}"
+msgstr ""
 
 msgid "Open a 3D viewport, then try again."
 msgstr ""
 
-msgid "Sketch Viewport"
-msgstr "Bocetar en la vista"
-
-msgid "Draw what to build or circle what to change on the 3D view. The Agent minimizes and shows your typed instructions. Enter sends; Escape or Done opens the drawing preview"
-msgstr "Dibuje lo que desea construir o encierre en un círculo lo que desea cambiar en la vista 3D. El agente se minimiza y muestra las instrucciones que escribe. Enter envía; Escape o Listo abre la previsualización del dibujo"
-
-msgid "Finish Sketch"
+msgid "Send this view to Mixie. Tap or circle a part to add a note"
 msgstr ""
 
-msgid "Finish sketching and show the drawing preview, keeping your instructions"
+msgid "Finish the current feedback or recording first"
 msgstr ""
 
-msgid "Undo Last Mark"
-msgstr "Deshacer última marca"
+msgid "Send or remove the current feedback preview first"
+msgstr ""
 
-msgid "Remove the most recent mark"
-msgstr "Elimina la marca más reciente"
+msgid "Remove an attachment to make room for feedback"
+msgstr ""
 
-msgid "Discard Sketch"
-msgstr "Descartar boceto"
+msgid "Choose a single 3D viewport in this scene"
+msgstr ""
 
-msgid "Remove the unsent drawing and its preview from this message"
-msgstr "Elimina de este mensaje el dibujo no enviado y su previsualización"
+msgid "Could not capture feedback: {error}"
+msgstr ""
 
-msgid "Cleared {count} mark(s)"
-msgstr "Se eliminaron {count} marca(s)"
+msgid "Feedback stopped: {error}"
+msgstr ""
 
-msgid "Mark the Viewport"
-msgstr "Marcar la vista"
+msgid "Could not prepare feedback preview"
+msgstr ""
 
-msgid "Freeze the viewport and draw marks on it for the agent"
-msgstr "Congela la vista y dibuja marcas sobre ella para el agente"
+msgid "Unlock the camera to navigate during feedback"
+msgstr ""
 
-msgid "No 3D viewport to mark"
-msgstr "No hay ninguna vista 3D que marcar"
+msgid "Finishing handwriting"
+msgstr ""
 
-msgid "Could not freeze the viewport"
-msgstr "No se pudo congelar la vista"
+msgid "Send these notes before adding more"
+msgstr ""
 
-msgid "Could not start the mark overlay"
-msgstr "No se pudo iniciar la superposición de marcas"
+msgid "Edit viewport feedback"
+msgstr ""
 
-msgid "Mark removed"
-msgstr "Marca eliminada"
+msgid "Finish speaking or writing first"
+msgstr ""
 
-msgid "Point to edit: your drawing shows where to make changes"
-msgstr "Señalar para editar: su dibujo indica dónde hacer los cambios"
+msgid "Point again to confirm the changed target"
+msgstr ""
 
-msgid "Draw to build: the agent will build what you drew"
-msgstr "Dibujar para construir: el agente construirá lo que dibujó"
-
-msgid "Only {count} marks per message"
-msgstr "Solo {count} marcas por mensaje"
-
-msgid "Viewport resized — could not re-freeze"
-msgstr "La vista cambió de tamaño: no se pudo volver a congelar"
-
-msgid "Viewport resized — frame re-captured"
-msgstr "La vista cambió de tamaño: fotograma recapturado"
-
-msgid "Auto detect"
-msgstr "Detección automática"
-
-msgid "Automatically detect from your drawing whether to build a shape or edit the places you marked"
-msgstr "Detecta automáticamente a partir de su dibujo si debe construir una forma o editar los lugares que marcó"
-
-msgid "Build the shape you draw — for example, sketch a chair to create a chair"
-msgstr "Construye la forma que dibuja; por ejemplo, bocete una silla para crear una silla"
-
-msgid "Circle an object or draw an arrow to show where to make a change. Describe the change in chat"
-msgstr "Encierre un objeto en un círculo o dibuje una flecha para indicar dónde hacer un cambio. Describa el cambio en el chat"
+msgid "Cancel feedback"
+msgstr ""
 
 msgid "Serial"
 msgstr "Número de serie"
@@ -20184,9 +21021,6 @@ msgstr "Cámara de la vista"
 msgid "Camera baked at the moment this mark's frame was frozen"
 msgstr "Cámara capturada en el momento en que se congeló el fotograma de esta marca"
 
-msgid "Mark"
-msgstr "Marcar"
-
 msgid "The serialized mark — region, gesture and resolved objects"
 msgstr "La marca serializada: región, gesto y objetos resueltos"
 
@@ -20204,24 +21038,6 @@ msgstr "Fotograma congelado"
 
 msgid "bpy.data.images name of the still the marks were drawn on"
 msgstr "Nombre en bpy.data.images de la imagen fija sobre la que se dibujaron las marcas"
-
-msgid "Stylus Marking"
-msgstr "Marcado con lápiz"
-
-msgid "Freeze the viewport and draw marks on it. The frozen frame is sent with your message, and each mark is resolved against the scene so the agent knows exactly what you pointed at"
-msgstr "Congela la vista y dibuja marcas sobre ella. El fotograma congelado se envía con su mensaje y cada marca se resuelve contra la escena para que el agente sepa exactamente qué señaló"
-
-msgid "Resolving Mark"
-msgstr "Resolviendo marca"
-
-msgid "True while a mark is being raycast against the scene"
-msgstr "Verdadero mientras se lanza un rayo desde una marca contra la escena"
-
-msgid "Use Drawing To"
-msgstr "Usar dibujo para"
-
-msgid "Draw to build creates the shape you sketch. Point to edit uses circles and arrows to show where your instructions apply"
-msgstr "Dibujar para construir crea la forma que boceta. Señalar para editar usa círculos y flechas para indicar dónde se aplican sus instrucciones"
 
 msgid "SyncImageJob"
 msgstr ""
@@ -20832,6 +21648,18 @@ msgstr "hace {count} d"
 msgid "Untitled chat"
 msgstr "Chat sin título"
 
+msgid "Checkpoints"
+msgstr "Puntos de control"
+
+msgid "No checkpoint was saved for this turn. You won’t be able to revert it."
+msgstr ""
+
+msgid "Message not sent"
+msgstr "Mensaje no enviado"
+
+msgid "Failed to send message"
+msgstr "No se pudo enviar el mensaje"
+
 msgid "Scene restored, but the conversation could not be rewound: {error}. The agent may still remember the undone turns."
 msgstr "Escena restaurada, pero no se pudo rebobinar la conversación: {error}. Es posible que el agente aún recuerde los turnos deshechos."
 
@@ -20861,9 +21689,6 @@ msgstr "El agente no está conectado"
 
 msgid "Failed to send input"
 msgstr "No se pudo enviar la respuesta"
-
-msgid "Failed to send message"
-msgstr "No se pudo enviar el mensaje"
 
 msgid "I created “{scene}”. You can open it from Scene tabs."
 msgstr ""
@@ -20942,6 +21767,9 @@ msgstr "Elija un voto antes de enviar sus comentarios"
 
 msgid "Feedback is already being submitted"
 msgstr "Ya se están enviando los comentarios"
+
+msgid "“{title}” is ready to play."
+msgstr ""
 
 msgid "Generation may still be running — check the Queue panel for status."
 msgstr "Es posible que la generación siga en curso; consulte el estado en el panel Cola."
@@ -21122,6 +21950,9 @@ msgstr "No se pudo conectar con el servidor. Revise su conexión y vuelva a inte
 
 msgid "Connection to the server was lost. The agent may still be working — press Abort to cancel."
 msgstr "Se perdió la conexión con el servidor. Es posible que el agente siga trabajando; presione Abortar para cancelar."
+
+msgid "This chat could not be continued, so I started a new one. The old chat is in History."
+msgstr ""
 
 msgid "Couldn't send the retry. Check your connection and wait for any current turn to finish, then click Retry failed tasks again."
 msgstr "No se pudo enviar el reintento. Revise su conexión y espere a que termine el turno actual; luego haga clic de nuevo en Reintentar tareas fallidas."
@@ -21344,6 +22175,9 @@ msgstr "La tarea *sigue en curso*: al reanudarla se reproducirá lo que se perdi
 
 msgid "Resume task"
 msgstr "Reanudar tarea"
+
+msgid "Could not save the chat to History"
+msgstr "No se pudo guardar el chat en el historial"
 
 msgid "AllToolsets"
 msgstr ""
@@ -21679,11 +22513,17 @@ msgstr "Envía el texto del atajo conservando el borrador principal del editor d
 msgid "Leave draft text, media, and viewport marks in the composer"
 msgstr ""
 
+msgid "Switch to Agent to send viewport feedback"
+msgstr ""
+
 msgid "Converting handwriting…"
 msgstr "Convirtiendo la escritura a mano…"
 
 msgid "Cannot send empty message"
 msgstr "No se puede enviar un mensaje vacío"
+
+msgid "Could not prepare viewport feedback"
+msgstr ""
 
 msgid "Message too long: {count} chars (max {max})"
 msgstr "Mensaje demasiado largo: {count} caracteres (máx. {max})"
@@ -21693,6 +22533,9 @@ msgstr "No conectado al servidor"
 
 msgid "WebSocket not ready — no connection ID"
 msgstr "WebSocket no está listo: no hay ID de conexión"
+
+msgid "Feedback queued with its screenshot"
+msgstr ""
 
 msgid "Add a message to send while Mixie works"
 msgstr ""
@@ -21908,9 +22751,6 @@ msgstr "¿Volver a aplicar este turno?"
 
 msgid "Reapply turns {first}–{last}?"
 msgstr "¿Volver a aplicar los turnos {first}–{last}?"
-
-msgid "Checkpoints"
-msgstr "Puntos de control"
 
 msgid "Revert or reapply turns of this chat"
 msgstr "Revierte o vuelve a aplicar turnos de este chat"
@@ -22223,9 +23063,6 @@ msgstr "Este chat ya está abierto"
 
 msgid "Chat not found in history"
 msgstr "No se encontró el chat en el historial"
-
-msgid "Could not save the current chat to History"
-msgstr "No se pudo guardar el chat actual en el historial"
 
 msgid "Reopened: {title}"
 msgstr "Reabierto: {title}"
@@ -22545,9 +23382,6 @@ msgstr ""
 msgid "Stop this scene's agent, save its chat to History and remove the scene"
 msgstr ""
 
-msgid "Track Scenes Drawer Open"
-msgstr ""
-
 msgid "Capture Screenshot"
 msgstr "Tomar captura de pantalla"
 
@@ -22629,17 +23463,14 @@ msgstr "Modo dev: desconectado"
 msgid "Disconnected from server"
 msgstr "Desconectado del servidor"
 
-msgid "Could not save the chat to History"
-msgstr "No se pudo guardar el chat en el historial"
+msgid "Started new chat session"
+msgstr "Se inició una nueva sesión de chat"
 
 msgid "New Chat"
 msgstr "Nuevo chat"
 
 msgid "Start a new chat (the current chat is saved to History)"
 msgstr "Inicia un chat nuevo (el chat actual se guarda en el historial)"
-
-msgid "Started new chat session"
-msgstr "Se inició una nueva sesión de chat"
 
 msgid "Cycle State"
 msgstr "Rotar estado"
@@ -23024,9 +23855,6 @@ msgstr ""
 
 msgid "The message box is full ({kb} KB). Shorten the draft, or send it and continue in the next message."
 msgstr ""
-
-msgid "Message not sent"
-msgstr "Mensaje no enviado"
 
 msgid "Enter a render prompt. Mixie will use the current scene's depth as the guide."
 msgstr "Escriba un prompt de procesamiento. Mixie usará la profundidad de la escena actual como guía."
@@ -23658,27 +24486,6 @@ msgstr ""
 msgid "Needs attention"
 msgstr ""
 
-msgid "Scenes Drawer"
-msgstr ""
-
-msgid "0 shut .. 1 open"
-msgstr ""
-
-msgid "Scenes Drawer Target"
-msgstr ""
-
-msgid "0 shut, 1 open"
-msgstr ""
-
-msgid "Scenes Drawer Width"
-msgstr ""
-
-msgid "Width chosen by dragging the grip (UI units)"
-msgstr ""
-
-msgid "Scenes Drawer Width Ready"
-msgstr ""
-
 msgid "Scene tabs need attention"
 msgstr ""
 
@@ -23898,11 +24705,11 @@ msgstr "Definir TD"
 msgid "Sets texel density for selected UV islands based on target value"
 msgstr "Define la densidad de téxeles de las islas UV seleccionadas según el valor objetivo"
 
-msgid "Density value is wrong"
-msgstr "El valor de densidad no es correcto"
-
 msgid "No IMAGE_EDITOR area found"
 msgstr "No se encontró ningún área IMAGE_EDITOR"
+
+msgid "Density value is wrong"
+msgstr "El valor de densidad no es correcto"
 
 msgid "Material Index"
 msgstr "Identificador de material"
@@ -25608,9 +26415,6 @@ msgstr ""
 msgid "Storage did not return an ETag"
 msgstr ""
 
-msgid "Shader texture preparation timed out"
-msgstr ""
-
 msgid "Preparing shader textures ({done}/{total})…"
 msgstr ""
 
@@ -25630,6 +26434,21 @@ msgid "{material}: publishing {channel} requires a single UV map"
 msgstr ""
 
 msgid "{material}: required UV map is missing on {object}"
+msgstr ""
+
+msgid "Uploading…"
+msgstr ""
+
+msgid "Finalizing…"
+msgstr ""
+
+msgid "Publish to Web"
+msgstr ""
+
+msgid "Publish failed"
+msgstr ""
+
+msgid "Open in Browser"
 msgstr ""
 
 msgid "Reserving your scene link…"
@@ -25668,9 +26487,6 @@ msgstr ""
 msgid "Upload failed after {attempts} attempts"
 msgstr ""
 
-msgid "Publish to Web"
-msgstr ""
-
 msgid "Publish this scene as an explorable 3D website with a shareable link"
 msgstr ""
 
@@ -25701,9 +26517,6 @@ msgstr ""
 msgid "Link copied to clipboard"
 msgstr ""
 
-msgid "Open in Browser"
-msgstr ""
-
 msgid "Open this scene's 3D website in your browser"
 msgstr ""
 
@@ -25717,12 +26530,6 @@ msgid "Scene unpublished"
 msgstr ""
 
 msgid "Dismiss the publish outcome"
-msgstr ""
-
-msgid "Uploading…"
-msgstr ""
-
-msgid "Finalizing…"
 msgstr ""
 
 msgid "Publish unavailable"
@@ -25747,9 +26554,6 @@ msgid "explorable 3D website of this scene."
 msgstr ""
 
 msgid "Publish cancelled"
-msgstr ""
-
-msgid "Publish failed"
 msgstr ""
 
 msgid "Live · v{revision}"
@@ -26040,6 +26844,12 @@ msgstr ""
 msgid "Hide or show the rig; the character keeps deforming"
 msgstr ""
 
+msgid "Import from Blender"
+msgstr ""
+
+msgid "Only local scenes are imported. Linked scenes are skipped"
+msgstr ""
+
 msgid "Switch Mixar into Zen Mode (minimal viewport + Agent Bubble + moodboard)"
 msgstr "Cambia Mixar al modo Zen (vista mínima + burbuja del agente + moodboard)"
 
@@ -26328,6 +27138,9 @@ msgstr ""
 msgid "File saved by newer Mixar version (%d.%d), some data may be lost"
 msgstr "Archivo guardado con una versión más reciente de Mixar (%d.%d); es posible que se pierdan algunos datos"
 
+msgid "could not decode the undo step"
+msgstr ""
+
 msgid "nothing to undo in this tab"
 msgstr ""
 
@@ -26341,6 +27154,12 @@ msgid "this tab is already at that step"
 msgstr ""
 
 msgid "the walk did not reach that step"
+msgstr ""
+
+msgid "could not open the undo step"
+msgstr ""
+
+msgid "a datablock that step edited no longer exists"
 msgstr ""
 
 msgid "another tab changed it since that step"
@@ -26364,19 +27183,16 @@ msgstr ""
 msgid "shared with another tab since that step and deleted there: {names} (Edit > Undo Whole Document walks every tab)"
 msgstr ""
 
-msgid "shared with another tab at that step and gone since: {names} (Edit > Undo Whole Document walks every tab)"
-msgstr ""
-
 msgid "shared with another tab (Edit > Undo Whole Document walks every tab)"
 msgstr ""
 
 msgid "{name} ({why})"
 msgstr ""
 
-msgid "shared with another tab: {names} (Edit > Undo Whole Document walks every tab)"
+msgid "shared with another tab at that step and gone since: {names} (Edit > Undo Whole Document walks every tab)"
 msgstr ""
 
-msgid "a datablock that step edited no longer exists"
+msgid "shared with another tab: {names} (Edit > Undo Whole Document walks every tab)"
 msgstr ""
 
 msgid "'{name}' is shared between tabs"
@@ -26411,6 +27227,9 @@ msgstr "La biblioteca '%s' fue creada con una versión futura de Mixar y contien
 
 msgid "LIB: Data refers to main .mixar file: '%s' from %s"
 msgstr "LIB: Los datos hacen referencia al archivo .mixar principal: '%s' desde %s"
+
+msgid "Failed to compile EEVEE engine shaders"
+msgstr ""
 
 msgid "Welcome, %s !"
 msgstr "¡Hola, %s!"
@@ -26486,9 +27305,6 @@ msgstr "Agrega una capa de pintura en el panel Capas para empezar a pintar"
 
 msgid "Missing%s%s%s detected!"
 msgstr "¡Faltan%s%s%s!"
-
-msgid "Start or stop dictating into the sketch draft"
-msgstr "Inicia o detiene el dictado en el borrador del boceto"
 
 msgid "Stop the running turn"
 msgstr "Detiene el turno en curso"
@@ -26652,8 +27468,8 @@ msgstr "Abrir cola"
 msgid "Select an item"
 msgstr ""
 
-msgid "Finish sketching or dictating before switching tabs"
-msgstr "Termina de bocetar o de dictar antes de cambiar de solapa"
+msgid "Finish feedback or dictation before switching tabs"
+msgstr ""
 
 msgid "Show the generation queue"
 msgstr "Muestra la cola de generación"
@@ -26754,15 +27570,6 @@ msgstr "Generando (%d)"
 msgid "Queued (%d)"
 msgstr "En cola (%d)"
 
-msgid "Type instructions..."
-msgstr "Escriba instrucciones..."
-
-msgid "{} · Enter to send"
-msgstr "{} · Enter para enviar"
-
-msgid "Sketch · Enter to send"
-msgstr "Boceto · Enter para enviar"
-
 msgid "Who answers the agent and which model. Click to change"
 msgstr ""
 
@@ -26835,12 +27642,6 @@ msgstr "Describa su escena aquí..."
 msgid "Mixie is working. Type here to steer it..."
 msgstr ""
 
-msgid "Draw or type instructions. Enter to send."
-msgstr "Dibuje o escriba instrucciones. Enter para enviar."
-
-msgid "Sketch ready. Add instructions, then Send."
-msgstr "Boceto listo. Agregue instrucciones y luego pulse Enviar."
-
 msgid "AI model"
 msgstr "Modelo de IA"
 
@@ -26910,8 +27711,8 @@ msgstr "Generación de mundos de splats gaussianos"
 msgid "Generation queue"
 msgstr "Cola de generación"
 
-msgid "Finish sketching before switching tabs"
-msgstr "Termina el boceto antes de cambiar de solapa"
+msgid "Finish feedback before switching tabs"
+msgstr ""
 
 msgid "Finish dictating before switching tabs"
 msgstr "Termina de dictar antes de cambiar de solapa"
@@ -26940,17 +27741,8 @@ msgstr ""
 msgid "Attach files or a folder the agent can use as context"
 msgstr ""
 
-msgid "Finish drawing and show the sketch preview in chat (Esc). Add instructions, then Send"
-msgstr "Termina de dibujar y muestra la previsualización del boceto en el chat (Esc). Agregue instrucciones y luego pulse Enviar"
-
-msgid "Draw what to build or circle what to change. Click Done to preview, then Send"
-msgstr "Dibuje lo que desea construir o encierre en un círculo lo que desea cambiar. Haga clic en Listo para previsualizar y luego en Enviar"
-
-msgid "Draw to build creates the shape you sketch. Point to edit shows where to apply your chat instructions. Tab switches while drawing"
-msgstr "Dibujar para construir crea la forma que boceta. Señalar para editar indica dónde aplicar sus instrucciones del chat. Tab alterna entre ambos mientras dibuja"
-
-msgid "Discard the unsent drawing and its preview"
-msgstr "Descarta el dibujo sin enviar y su previsualización"
+msgid "Send the current view or mark areas and send comments together"
+msgstr ""
 
 msgid "Stop dictating and insert the words (or release Option/Alt). Shift-click cancels"
 msgstr "Detiene el dictado e inserta las palabras (o suelte Option/Alt). Shift+clic cancela"
@@ -27065,9 +27857,6 @@ msgstr "Expandir"
 
 msgid "Tab Locked"
 msgstr "Solapa bloqueada"
-
-msgid "Tabs stay on this one while sketching or dictating"
-msgstr "Las solapas permanecen en esta mientras bocetas o dictas"
 
 msgid "Set Agent Bubble Background Colour"
 msgstr "Definir color de fondo de la burbuja del agente"
@@ -27854,6 +28643,21 @@ msgstr "Selecciona y mueve una imagen en el moodboard"
 
 msgid "Extend selection instead of deselecting everything first"
 msgstr "Extiende la selección, en vez de deseleccionar todo antes"
+
+msgid "Invalid text box index"
+msgstr "Identificador de cuadro de texto inválido"
+
+msgid "Edit Text Box"
+msgstr "Editar cuadro de texto"
+
+msgid "Edit the text directly — type to replace, Enter to confirm, Esc to cancel"
+msgstr "Edita el texto directamente: escriba para reemplazar, Enter para confirmar, Esc para cancelar"
+
+msgid "Index of the text box to edit"
+msgstr "Identificador del cuadro de texto que se editará"
+
+msgid "New text content (set to edit non-interactively)"
+msgstr "Nuevo contenido de texto (defínalo para editar de forma no interactiva)"
 
 msgid "Nothing selected to frame"
 msgstr "No hay nada seleccionado para encuadrar"
@@ -28788,85 +29592,25 @@ msgstr "Arrastrado"
 msgid "Edge Resize"
 msgstr "Redimensionar desde bordes"
 
-msgid "Update Scenes Drawer"
+msgid "Scene Tab Click"
 msgstr ""
 
-msgid "Advance the scenes drawer one step towards its target"
+msgid "Switch to, add, delete or rename a scene tab"
 msgstr ""
 
-msgid "Reveal Scenes Drawer"
+msgid "Scene Tab Hover"
 msgstr ""
 
-msgid "Slide out the scene tabs without toggling an open drawer"
+msgid "Track the pointer over the scene tabs"
 msgstr ""
 
-msgid "Optional ID session_uid of the scene card to bring into view"
+msgid "Scroll Scene Tabs"
 msgstr ""
 
-msgid "Toggle Scenes Drawer"
-msgstr ""
-
-msgid "Slide the scene tabs drawer in or out (Ctrl+`)"
-msgstr ""
-
-msgid "Set Scenes Drawer"
-msgstr ""
-
-msgid "Place the scenes drawer at an exact slide amount (scripting, QA)"
-msgstr ""
-
-msgid "Intent to settle on afterwards; negative leaves it alone"
-msgstr ""
-
-msgid "Refresh Scenes Drawer Thumbnails"
-msgstr ""
-
-msgid "Refresh the shown scene tab's card from the viewport (timer-driven)"
-msgstr ""
-
-msgid "Snapshot Scene Tab"
-msgstr ""
-
-msgid "Keep the viewport's last frame as the shown scene tab's card picture"
-msgstr ""
-
-msgid "Scenes Drawer Edge"
-msgstr ""
-
-msgid "Drag the panel's right edge to resize the scenes drawer"
-msgstr ""
-
-msgid "Scenes Drawer Click"
-msgstr ""
-
-msgid "Open, switch to, reorder or close a scene tab in the scenes drawer"
-msgstr ""
-
-msgid "Card"
-msgstr "Tarjeta"
-
-msgid "ID session_uid of the tab the press landed on"
-msgstr ""
-
-msgid "Scroll Scenes Drawer"
-msgstr ""
-
-msgid "Scroll the scene tab cards"
+msgid "Scroll the scene tabs"
 msgstr ""
 
 msgid "Wheel notches, positive scrolls down"
-msgstr ""
-
-msgid "Scenes Drawer Hover"
-msgstr ""
-
-msgid "Track the pointer over the scene cards"
-msgstr ""
-
-msgid "Select Scenes"
-msgstr ""
-
-msgid "Select all scenes, clear the selection or delete selected scenes"
 msgstr ""
 
 msgid "This workspace is no longer available"
@@ -28893,6 +29637,9 @@ msgstr ""
 msgid "Undo waits for the render or bake running in '{tab}' (undoing now would cancel it)"
 msgstr ""
 
+msgid "Could not restore the undo step"
+msgstr ""
+
 msgid "Unavailable while this tab's agent works"
 msgstr ""
 
@@ -28908,10 +29655,148 @@ msgstr ""
 msgid "Step the whole document back one step, every tab at once, as the classic undo did (the Undo entry walks only this tab)"
 msgstr ""
 
+msgid "Could not save the undo step"
+msgstr ""
+
 msgid "Image '%s' is not a movie"
 msgstr ""
 
 msgid "Image '%s' failed to decode movie frame %d"
+msgstr ""
+
+msgid "Layer Collection"
+msgstr ""
+
+msgid "Layer collection"
+msgstr ""
+
+msgid "Collection this layer collection is wrapping"
+msgstr ""
+
+msgid "Name of this layer collection (same as its collection one)"
+msgstr ""
+
+msgid "Children"
+msgstr ""
+
+msgid "Layer collection children"
+msgstr ""
+
+msgid "rna_LayerCollection_children_lookupint"
+msgstr ""
+
+msgid "rna_LayerCollection_children_lookupstring"
+msgstr ""
+
+msgid "Exclude from View Layer"
+msgstr ""
+
+msgid "Exclude from view layer"
+msgstr ""
+
+msgid "Holdout"
+msgstr ""
+
+msgid "Mask out objects in collection from view layer"
+msgstr ""
+
+msgid "Indirect Only"
+msgstr ""
+
+msgid "Objects in collection only contribute indirectly (through shadows and reflections) in the view layer"
+msgstr ""
+
+msgid "Hide in Viewport"
+msgstr ""
+
+msgid "Temporarily hide in viewport"
+msgstr ""
+
+msgid "Whether this collection is visible for the view layer, take into account the collection parent"
+msgstr ""
+
+msgid "Layer Objects"
+msgstr ""
+
+msgid "Collections of objects"
+msgstr ""
+
+msgid "Active object for this layer"
+msgstr ""
+
+msgid "rna_iterator_listbase_end"
+msgstr ""
+
+msgid "rna_ViewLayer_objects_get"
+msgstr ""
+
+msgid "All the selected objects of this layer"
+msgstr ""
+
+msgid "Object Base"
+msgstr ""
+
+msgid "An object instance in a View Layer (currently never exposed in Python API)"
+msgstr ""
+
+msgid "Object this base links to"
+msgstr ""
+
+msgid "Object base selection state"
+msgstr ""
+
+msgid "View layer"
+msgstr ""
+
+msgid "Root of collections hierarchy of this view layer, its 'collection' pointer property is the same as the scene's master collection"
+msgstr ""
+
+msgid "Active Layer Collection"
+msgstr ""
+
+msgid "Active layer collection in this view layer's hierarchy"
+msgstr ""
+
+msgid "Objects"
+msgstr ""
+
+msgid "All the objects in this layer"
+msgstr ""
+
+msgid "Enable or disable rendering of this View Layer"
+msgstr ""
+
+msgid "Has export collections"
+msgstr ""
+
+msgid "At least one Collection in this View Layer has an exporter"
+msgstr ""
+
+msgid "Freestyle"
+msgstr ""
+
+msgid "Render stylized strokes in this Layer"
+msgstr ""
+
+msgid "Freestyle Settings"
+msgstr ""
+
+msgid "Grease Pencil"
+msgstr ""
+
+msgid "Deliver Grease Pencil render result in a separate pass"
+msgstr ""
+
+msgid "Dependency Graph"
+msgstr ""
+
+msgid "Dependencies in the scene data"
+msgstr ""
+
+msgid "Viewport does not belong to an active window"
+msgstr ""
+
+msgid "Viewport has no active scene or view layer"
 msgstr ""
 
 msgid "Card drawing requires the active region's draw callback"
@@ -29135,6 +30020,9 @@ msgstr "Acento"
 
 msgid "Filled accent button, the one primary action"
 msgstr "Botón relleno de acento, la única acción principal"
+
+msgid "Card"
+msgstr "Tarjeta"
 
 msgid "Outlined neutral action button"
 msgstr "Botón de acción neutro con contorno"
@@ -30183,7 +31071,25 @@ msgstr "Radio de las esquinas de los elementos redondeados de la interfaz"
 msgid "Mixie Chat"
 msgstr "Mixie Chat"
 
+msgid "KeyMapItem not found in KeyMap '%s'"
+msgstr ""
+
+msgid "KeyMap not found in KeyConfig '%s'"
+msgstr ""
+
+msgid "KeyConfig not found, it cannot be removed"
+msgstr ""
+
 msgid "context \"window\" has no event state (popups need an interactive window)"
+msgstr ""
+
+msgid "KeyConfig has been removed, this reference is no longer valid"
+msgstr ""
+
+msgid "KeyMap has been removed, this reference is no longer valid"
+msgstr ""
+
+msgid "KeyMapItem has been removed, this reference is no longer valid"
 msgstr ""
 
 msgid "Double-click injection requires event simulation"
@@ -30197,6 +31103,12 @@ msgstr "Las rutas soltadas deben ser cadenas no vacías"
 
 msgid "Drop paths must be a nonempty JSON array"
 msgstr "Las rutas soltadas deben ser un array JSON no vacío"
+
+msgid "Draw Retention Statistics"
+msgstr ""
+
+msgid "Viewport sync counters as JSON"
+msgstr ""
 
 msgid "QA UI Dump"
 msgstr "Volcado de interfaz de QA"
@@ -30246,10 +31158,13 @@ msgstr ""
 msgid "UI text events require one UTF-8 character"
 msgstr ""
 
+msgid "Unable to read the frame"
+msgstr ""
+
 msgid "Wait for the window resize to finish"
 msgstr ""
 
-msgid "Unable to read window frame"
+msgid "The context's region is in another window"
 msgstr ""
 
 msgid "QA frame capture requires --enable-event-simulate"
@@ -30284,6 +31199,9 @@ msgstr "No se puede guardar el archivo de Mixar: no se puede escribir en la ruta
 
 msgid "Cannot save mixar file, path \"%s\" is a directory"
 msgstr "No se puede guardar el archivo de Mixar: la ruta \"%s\" es una carpeta"
+
+msgid "Failed to write blendfile"
+msgstr ""
 
 msgid "Mixar will start next time as it is now."
 msgstr "Mixar se iniciará la próxima vez tal como está ahora."
@@ -30377,3 +31295,6 @@ msgstr "Actualizar a la versión más reciente de macOS puede mejorar la compati
 msgctxt "WindowManager"
 msgid "Mixar will now close."
 msgstr "Mixar se cerrará ahora."
+
+msgid "Could not save new paint for image '%s'"
+msgstr ""

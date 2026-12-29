@@ -43,6 +43,10 @@ ENGINE_RIGHT_EXTRA_PX = 260.0
 """Engine-only right header content (measured): the scene/view-layer popover
 and the 180 px Cinema pill, with their gaps."""
 
+ENGINE_CINEMA_MIN_PX = 300.0
+"""Measured minimum for the full Cinema pill, scene popover and avatar
+including padding, once the sound button and account label have gone."""
+
 ENGINE_SELECTORS_PX = 300.0
 """Extra width of Engine's full scene + view-layer selectors over the popover."""
 
@@ -146,10 +150,22 @@ def engine_full_selectors(window_width, account_units):
             _account_budget_units(window_width, True, selectors=True) >= account_units)
 
 
+def engine_cinema_icon_only(window_width):
+    """Keep Cinema one click away when the full pill would clip the slider."""
+    return side_lane_px(window_width) < ENGINE_CINEMA_MIN_PX
+
+
 def show_sound_toggle(window_width, *, engine=False, logged_in=True):
     """False when even the smallest account button would reach the slider."""
     smallest = PROFILE_AVATAR_UNITS
     return _account_budget_units(window_width, engine) >= smallest
+
+
+def sound_feedback_fits(window_width, profile_units, widths, *, engine=False, selectors=False):
+    """Only animate the speaker if its full label fits beside the current account."""
+    closed, opened = widths
+    return profile_units + (opened - closed) <= _account_budget_units(
+        window_width, engine, selectors=selectors)
 
 
 def login_button(window_width, *, engine=False, sound=True, selectors=False):

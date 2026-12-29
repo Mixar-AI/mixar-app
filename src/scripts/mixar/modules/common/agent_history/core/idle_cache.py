@@ -7,6 +7,8 @@ All calls run under store's process and OS locks. A cold cache always goes
 through journal recovery; stat identities detect another process's writes,
 rotation, replacement, deletion and torn tails before a cached acknowledgement.
 """
+import os
+from stat import S_ISREG
 from collections import OrderedDict
 
 from ..constants import IDLE_CACHE_SESSIONS
@@ -19,7 +21,13 @@ def _identity(path):
         stat = path.stat()
     except FileNotFoundError:
         return None
-    return (stat.st_dev, stat.st_ino, stat.st_size, stat.st_mtime_ns, stat.st_ctime_ns)
+    change = stat.st_ctime_ns
+    if os.name == 'nt' and S_ISREG(stat.st_mode):
+        # Windows st_ctime is creation time, unchanged by an in-place
+        # overwrite with a restored mtime. Ask for NTFS ChangeTime instead.
+        from .windows_changes import file_change_time
+        change = file_change_time(path)
+    return (stat.st_dev, stat.st_ino, stat.st_size, stat.st_mtime_ns, change)
 
 
 def _signature(directory, tail):

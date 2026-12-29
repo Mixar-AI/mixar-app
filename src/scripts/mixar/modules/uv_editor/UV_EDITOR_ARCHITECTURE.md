@@ -575,36 +575,17 @@ class MIXAR_OT_mirror(Operator):
 
 ### Using operator_properties_last()
 
-For operators that should use their last-used settings:
+The Unwrap panel edits the projection operator's stored settings. A nested
+`EXEC_DEFAULT` call does not inherit these implicitly. Pass the displayed
+values explicitly. Cube, Cylinder and Sphere wrappers read their native UV
+settings. Camera, Normal and Planar receive scale and aspect correction from
+`mixar.project`. Planar also receives the axis and centering toggle. Correct
+Aspect multiplies the V scale by the image width divided by its height, read
+once per projection. With no image, the factor is one.
 
-```python
-from mixar.modules.uv_editor.common.uv_utils import (
-    poll_mixar_uv_mode,
-    with_uv_context,
-    get_operator_properties,
-)
-
-class MIXAR_OT_align_rotation(Operator):
-    """Align island rotation"""
-    bl_idname = "mixar.align_rotation"
-    bl_label = "Align Rotation"
-    bl_options = {'REGISTER', 'UNDO'}
-
-    @classmethod
-    def poll(cls, context):
-        return poll_mixar_uv_mode(context)
-
-    @with_uv_context
-    def execute(self, context, area):
-        op_props = get_operator_properties(context, "uv.align_rotation")
-        with context.temp_override(area=area):
-            bpy.ops.uv.align_rotation(
-                method=op_props.method,
-                axis=op_props.axis,
-                correct_aspect=op_props.correct_aspect
-            )
-        return {'FINISHED'}
-```
+Independent Image panel actions mark their button flags `SKIP_SAVE`. Each
+flip axis, inversion channel and Save Copy flag starts clear on the next click.
+The Resize section keeps persistent settings because it exposes them for editing.
 
 ### Legacy Pattern (Pre-Refactoring - Avoid)
 
@@ -669,7 +650,7 @@ class MIXAR_OT_snap_selected(Operator):
 | `mixar.copy_uvs`                 | `uv.copy`                  | Copy selected UVs                          |
 | `mixar.paste_uvs`                | `uv.paste`                 | Paste UVs                                   |
 | `mixar.reset_uvs`                | `uv.reset`                 | Reset UVs to default 0-1 space              |
-| `mixar.export_uv_layout`         | `uv.export_layout`         | Export UV layout with stored properties     |
+| `mixar.export_uv_layout`         | `uv.export_layout`         | Use the panel size even with an image open |
 
 ### UV Functions Panel
 

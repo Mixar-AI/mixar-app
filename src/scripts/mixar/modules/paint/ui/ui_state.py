@@ -41,15 +41,11 @@ def update_brush_value(self, context):
     if not brush:
         return
 
-    # Get unified paint settings
-    ups = image_paint.unified_paint_settings
+    color_owner = image_paint.unified_paint_settings if brush.use_unified_color else brush
     value = self.brush_value
 
     # Set brush color to grayscale (R=G=B=value)
-    if ups.use_unified_color:
-        ups.color = (value, value, value)
-    else:
-        brush.color = (value, value, value)
+    color_owner.color = (value, value, value)
 
     # Also save to per-channel storage
     try:
@@ -83,8 +79,8 @@ def update_active_channel_filter(self, context):
     if old_channel and old_channel != new_channel:
         values[old_channel] = self.brush_value
 
-    # Load value for new channel (default 1.0)
-    self.brush_value = values.get(new_channel, 1.0)
+    # Restore the slider without triggering the grayscale brush update.
+    self["brush_value"] = values.get(new_channel, 1.0)
 
     # Store and track
     self.channel_brush_values = json.dumps(values)

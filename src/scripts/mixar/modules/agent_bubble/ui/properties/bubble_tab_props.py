@@ -45,6 +45,9 @@ def _on_tab_changed(self, context):
     if mode and scene is not None and hasattr(scene, "mixie_chat_mode") \
             and scene.mixie_chat_mode != mode:
         scene.mixie_chat_mode = mode
+    if self.mixar_bubble_tab == 'GENERATIONS':
+        from ..operators.generations_pump import arm_if_active
+        arm_if_active(self)
     _redraw_bubbles(self, context)
 
 

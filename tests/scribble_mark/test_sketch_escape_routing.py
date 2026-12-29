@@ -28,13 +28,13 @@ def _event(type_="ESC", value="PRESS"):
 
 
 def _context(armed):
-    return SimpleNamespace(window_manager=SimpleNamespace(mixar_mark_armed=armed))
+    return SimpleNamespace(window_manager=SimpleNamespace(mixar_feedback_armed=armed))
 
 
 @pytest.fixture
 def armed_state(monkeypatch):
     monkeypatch.setattr(scribble_mode, "is_armed",
-                        lambda wm: bool(getattr(wm, "mixar_mark_armed", False)))
+                        lambda wm: bool(getattr(wm, "mixar_feedback_armed", False)))
 
 
 def test_escape_press_while_armed_belongs_to_sketch(armed_state):

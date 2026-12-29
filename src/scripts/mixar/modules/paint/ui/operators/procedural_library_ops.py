@@ -12,8 +12,6 @@ render as slim list cards. Thumbnails are downloaded from thumbnail_url in the
 background via material_preview_manager.
 """
 
-import os
-
 import bpy
 from bpy.props import EnumProperty, StringProperty
 from bpy.types import Operator
@@ -33,15 +31,6 @@ _MAX_LABEL_LEN   = 20
 def _short_name(name: str) -> str:
     title = name.title()
     return title if len(title) <= _MAX_LABEL_LEN else title[:_MAX_LABEL_LEN - 1] + "…"
-
-
-def _has_thumbnail(mat) -> bool:
-    """Return True if a local thumbnail file exists OR a preview is already cached."""
-    if mat.thumbnail_path and os.path.exists(mat.thumbnail_path):
-        return True
-    # Check if already loaded into the preview collection (downloaded from URL)
-    pcoll = material_preview_manager.get_preview_collection()
-    return mat.material_id in pcoll
 
 
 # ── AI Generate + Just Generated section ──────────────────────────────────────
@@ -102,7 +91,7 @@ def _draw_thumbnail_grid(layout, materials):
     for mat in materials:
         cell = grid.column(align=True)
 
-        icon_id = material_preview_manager.load_material_preview(mat)
+        icon_id = material_preview_manager.get_preview_collection()[mat.material_id].icon_id
 
         # Large thumbnail (non-clickable display)
         cell.template_icon(icon_value=icon_id, scale=_THUMBNAIL_SCALE)
@@ -122,14 +111,9 @@ def _draw_thumbnail_grid(layout, materials):
 
 
 def _draw_no_thumbnail_list(layout, materials):
-    """Slim card list for materials whose thumbnails haven't loaded yet.
-
-    Also triggers background downloads so thumbnails appear on the next redraw.
-    """
+    """Compact Add buttons for materials still loading."""
     col = layout.column(align=True)
     for mat in materials:
-        # Trigger background download (no-op if already in flight or cached)
-        material_preview_manager.load_material_preview(mat)
         row = col.row(align=True)
         row.scale_y = 1.2
         op = row.operator(
@@ -146,8 +130,10 @@ def _draw_category_section(layout, cat_name, mats):
     Materials with a local thumbnail (or cached preview) render as a grid.
     All other materials render as slim list cards below.
     """
-    with_thumb    = [m for m in mats if _has_thumbnail(m)]
-    without_thumb = [m for m in mats if not _has_thumbnail(m)]
+    with_thumb, without_thumb = [], []
+    for mat in mats:
+        icon = material_preview_manager.load_material_preview(mat)
+        (with_thumb if icon else without_thumb).append(mat)
 
     if not with_thumb and not without_thumb:
         return  # skip entirely if nothing to show
@@ -201,6 +187,7 @@ class LAYERS_OT_ProceduralMaterialLibraryPopup(Operator):
 
     def draw(self, context):
         layout = self.layout
+        layout.operator_context = 'INVOKE_DEFAULT'
         wm = context.window_manager
 
         # AI Generate section

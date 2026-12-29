@@ -132,7 +132,11 @@ class MIXIE_MT_moodboard_context_menu(Menu):
                     run.node_id = action_node.node_id
                     run.edit_before_run = False
                 if not finished:
-                    rename = layout.operator(
+                    # The default menu execution would submit an empty name
+                    # without ever opening the dialog that F2 shows.
+                    rename_row = layout.row()
+                    rename_row.operator_context = 'INVOKE_DEFAULT'
+                    rename = rename_row.operator(
                         "mixie.moodboard_rename_node",
                         text="Rename Node",
                         icon='FONT_DATA',

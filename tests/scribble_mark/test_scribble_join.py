@@ -321,13 +321,12 @@ class TestExtendMark:
 # The modal
 # =============================================================================
 
-def test_the_commit_joins_at_the_cap_instead_of_refusing():
-    text = (MODULE / "ui/operators/mark_draw_ops.py").read_text()
-    body = text[text.index("def _commit(self"):text.index("# -- context")]
-    cap = body[body.index(">= MAX_MARKS_PER_TURN"):body.index("rv3d = self._rv3d")]
-    assert "resolve.strokes_world(" in cap
-    assert "mark_store.join_newest(" in cap
-    assert "overlay.push_settled(strokes)" in cap, (
-        "the joined group settles as its own group — undo pops exactly it"
-    )
-    assert "mark_store.refresh_reading(" in cap, "the pill counts the new strokes"
+def test_feedback_does_not_merge_extra_pins_into_an_unrelated_note():
+    from mixar.modules.scribble_mark.core import feedback
+    from types import SimpleNamespace as NS
+    marks = list(range(feedback.MAX_PINS))
+    draft = feedback.Draft.__new__(feedback.Draft)
+    draft.marks = marks.copy()
+    draft.retarget = draft.new_pin = False
+    assert not feedback.Draft.add(draft, NS(scene=None), None, None, [(12, 15)])
+    assert draft.marks == marks

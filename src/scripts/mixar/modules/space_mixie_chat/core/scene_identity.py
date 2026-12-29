@@ -15,14 +15,15 @@ an add-on, Blender's New Scene) is adopted by ``adopt_scene``: while
 connected it starts IDLE with the signed-in account, like a drawer tab.
 
 Runs after a file loads and whenever the scene count changes
-(``depsgraph_update_post``; a length compare, so it costs nothing on the
-ordinary update storm). The handler itself only notices the growth: the
-property writes of a detach run from a ``bpy.app.timers`` callback, never
-inside the depsgraph handler (the handler-pattern rule).
+(``depsgraph_update_post`` and ``frame_change_post``; a length compare, so it
+costs nothing on the ordinary update storm). The handlers themselves only notice
+the growth: the property writes of a detach run from a ``bpy.app.timers``
+callback, never inside a handler (the handler-pattern rule).
 """
 
 from __future__ import annotations
 
+import threading
 import uuid
 
 import bpy
@@ -36,8 +37,6 @@ from ..constants import SessionState, is_internal_scene, is_lane_scene
 logger = get_logger(__name__)
 
 _last_scene_count: int = -1
-# Custom props that identify THIS scene's conversation and document identity.
-_COPIED_PROPS = ("mixie_ws_resume", "mixar_scene_id")
 #: Login identity the auth flow stamps on the scene it signed in from; a new
 #: scene inherits it, or the profile chip and credits read blank there.
 ACCOUNT_PROPS = ("mixie_chat_user_id", "mixie_chat_credits", "mixie_chat_model")
@@ -66,7 +65,8 @@ def detach_copy(scene, was: str) -> None:
 
     scene.mixie_session_id = ""
     try:
-        scene.mixie_chat_messages.clear()
+        if scene.mixie_chat_messages:
+            scene.mixie_chat_messages.clear()
     except Exception:  # noqa: BLE001
         pass
     session = get_session_manager()
@@ -77,17 +77,17 @@ def detach_copy(scene, was: str) -> None:
         pass
     for attr, value in (("mixie_chat_input", ""), ("mixie_checkpoint_session_id", ""),
                         ("mixie_chat_user_has_engaged", False)):
-        if hasattr(scene, attr):
+        if getattr(scene, attr, value) != value:
             try:
                 setattr(scene, attr, value)
             except Exception:  # noqa: BLE001
                 pass
-    for key in _COPIED_PROPS:
-        try:
-            if key in scene:
-                del scene[key]
-        except Exception:  # noqa: BLE001
-            pass
+    # Two tabs can share a chat without sharing a scene ID.
+    try:
+        if "mixie_ws_resume" in scene:
+            del scene["mixie_ws_resume"]
+    except Exception:  # noqa: BLE001
+        pass
     _renew_context_files_id(scene)
     slog("tab.dedupe", scene, was=was)
     logger.info("Scene %r was a copy of the chat session %s: detached as a new chat", scene.name, was[:8])
@@ -138,7 +138,8 @@ def _renew_context_files_id(scene) -> None:
     try:
         from mixar.modules.context_folder.core.files import publish_set
 
-        scene.mixie_context_files_id = str(uuid.uuid4()) if len(scene.mixie_context_files) else ""
+        if scene.mixie_context_files or scene.mixie_context_files_id:
+            scene.mixie_context_files_id = str(uuid.uuid4()) if len(scene.mixie_context_files) else ""
         publish_set(scene)
     except Exception:  # noqa: BLE001 — a stripped build without context files
         logger.debug("context-file set renewal failed for %r", scene.name, exc_info=True)
@@ -170,7 +171,9 @@ def inherit_account(source, scene) -> None:
         return
     for prop in ACCOUNT_PROPS:
         try:
-            setattr(scene, prop, getattr(source, prop))
+            value = getattr(source, prop)
+            if getattr(scene, prop, None) != value:
+                setattr(scene, prop, value)
         except Exception:  # noqa: BLE001 — a missing property on either side is fine
             pass
 
@@ -245,6 +248,16 @@ def _on_depsgraph_update(*_args) -> None:
         _prune_active_sessions()
 
 
+@persistent
+def _on_frame_change(*_args) -> None:
+    """New Scene and a tab switch evaluate the scene they show as a frame
+    change and leave nothing tagged, so ``depsgraph_update_post`` stays silent
+    until the next edit (mixar-backend#2463). An animation render fires this on
+    its own thread, where no scene appears."""
+    if threading.current_thread() is threading.main_thread():
+        _on_depsgraph_update()
+
+
 def _prune_active_sessions() -> None:
     """A scene deleted outside `close_scene_tab` (Outliner, a script, undo)
     never reaches IDLE: drop its active-session entry here, on the main
@@ -293,15 +306,20 @@ def _on_load_post(*_args) -> None:
     _prune_active_sessions()
 
 
+def _handlers():
+    handlers = bpy.app.handlers
+    return ((handlers.depsgraph_update_post, _on_depsgraph_update),
+            (handlers.frame_change_post, _on_frame_change),
+            (handlers.load_post, _on_load_post))
+
+
 def register() -> None:
-    if _on_depsgraph_update not in bpy.app.handlers.depsgraph_update_post:
-        bpy.app.handlers.depsgraph_update_post.append(_on_depsgraph_update)
-    if _on_load_post not in bpy.app.handlers.load_post:
-        bpy.app.handlers.load_post.append(_on_load_post)
+    for handlers, fn in _handlers():
+        if fn not in handlers:
+            handlers.append(fn)
 
 
 def unregister() -> None:
-    for handlers, fn in ((bpy.app.handlers.depsgraph_update_post, _on_depsgraph_update),
-                         (bpy.app.handlers.load_post, _on_load_post)):
+    for handlers, fn in _handlers():
         if fn in handlers:
             handlers.remove(fn)

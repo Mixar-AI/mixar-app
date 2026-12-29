@@ -10,6 +10,7 @@ logger = get_logger(__name__)
 
 from ..element.get_elements import get_udim_segment_tiles_height
 from ...utils.blender_commons import get_active_object, get_bpy_context
+from ...utils.common_entity import set_entity_prop_value
 from ..node.get_nodes import get_layer_source, get_mask_source
 from ..subtree.get_subtree import get_mask_tree, get_tree
 
@@ -108,6 +109,14 @@ def get_entity_mapping(entity, get_baked=False):
     elif m2: return get_mask_mapping(entity, get_baked)
 
     return None
+
+def set_layer_uniform_scale(layer, value):
+    """Keep the linked group input and the Mapping node's fallback scale in sync."""
+    layer.enable_uniform_scale = True
+    set_entity_prop_value(layer, "uniform_scale_value", value)
+    mapping = get_layer_mapping(layer)
+    if mapping:
+        mapping.inputs[3].default_value = (value, value, value)
 
 def get_udim_segment_mapping_offset(segment):
     """Calculate the Y-offset for a UDIM segment in the mapping.

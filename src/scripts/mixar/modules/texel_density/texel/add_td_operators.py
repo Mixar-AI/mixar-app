@@ -175,8 +175,7 @@ class SelectByTDOrUVSpace(bpy.types.Operator):
 			face_count = len(obj.data.polygons)
 			searched_faces = []
 
-			# Get islands and TD and UV areas of each polygon
-			islands_list = utils.get_uv_islands()
+			# Get TD and UV areas of each polygon
 			face_td_area_list = utils.calculate_td_area_to_list(tdcore_lib)
 
 			if td.select_mode == "FACES_BY_TD":
@@ -186,7 +185,7 @@ class SelectByTDOrUVSpace(bpy.types.Operator):
 						searched_faces.append(face_id)
 
 			elif td.select_mode in {"ISLANDS_BY_TD", "ISLANDS_BY_SPACE"}:
-				for uv_island in islands_list:
+				for uv_island in utils.get_uv_islands():
 					if td.select_mode == "ISLANDS_BY_TD":
 						island_area = sum(face_td_area_list[face_id][1] for face_id in uv_island) or 1e-6
 						island_td = sum(

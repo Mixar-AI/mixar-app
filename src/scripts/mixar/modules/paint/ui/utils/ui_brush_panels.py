@@ -208,25 +208,19 @@ def draw_brush_tool_subtab(context, layout, brush, settings):
 
         if brush.color_type == 'COLOR':
             # Color wheel
-            if ups.use_unified_color:
-                col.template_color_picker(ups, "color", value_slider=True)
-            else:
-                col.template_color_picker(brush, "color", value_slider=True)
+            color_owner = ups if brush.use_unified_color else brush
+            col.template_color_picker(color_owner, "color", value_slider=True)
 
             col.separator(factor=0.5)
 
             # Color swatches row
             row = col.row(align=True)
-            if ups.use_unified_color:
-                row.prop(ups, "color", text="")
-                row.prop(ups, "secondary_color", text="")
-            else:
-                row.prop(brush, "color", text="")
-                row.prop(brush, "secondary_color", text="")
+            row.prop(color_owner, "color", text="")
+            row.prop(color_owner, "secondary_color", text="")
 
             row.separator(factor=0.5)
             row.operator("paint.brush_colors_flip", text="", icon='FILE_REFRESH')
-            row.prop(ups, "use_unified_color", text="", icon='BRUSHES_ALL')
+            row.prop(brush, "use_unified_color", text="", icon='BRUSHES_ALL')
 
         elif brush.color_type == 'GRADIENT':
             # Gradient ramp
@@ -332,23 +326,17 @@ def draw_brush_tool_subtab(context, layout, brush, settings):
     split = col.split(factor=0.35)
     split.label(text="Radius")
     row = split.row(align=True)
-    if ups.use_unified_size:
-        row.prop(ups, "size", text="", slider=True)
-    else:
-        row.prop(brush, "size", text="", slider=True)
+    row.prop(ups if brush.use_unified_size else brush, "size", text="", slider=True)
     row.prop(brush, "use_pressure_size", text="", icon='STYLUS_PRESSURE')
-    row.prop(ups, "use_unified_size", text="", icon='BRUSHES_ALL')
+    row.prop(brush, "use_unified_size", text="", icon='BRUSHES_ALL')
 
     # Strength
     split = col.split(factor=0.35)
     split.label(text="Strength")
     row = split.row(align=True)
-    if ups.use_unified_strength:
-        row.prop(ups, "strength", text="", slider=True)
-    else:
-        row.prop(brush, "strength", text="", slider=True)
+    row.prop(ups if brush.use_unified_strength else brush, "strength", text="", slider=True)
     row.prop(brush, "use_pressure_strength", text="", icon='STYLUS_PRESSURE')
-    row.prop(ups, "use_unified_strength", text="", icon='BRUSHES_ALL')
+    row.prop(brush, "use_unified_strength", text="", icon='BRUSHES_ALL')
 
     layout.separator(factor=0.8)
 
@@ -447,8 +435,8 @@ def draw_brush_tool_subtab(context, layout, brush, settings):
     split = col.split(factor=0.35)
     split.label(text="Samples")
     row = split.row(align=True)
-    row.prop(brush, "input_samples", text="", slider=True)
-    row.prop(ups, "use_unified_input_samples", text="", icon='BRUSHES_ALL')
+    row.prop(ups if brush.use_unified_input_samples else brush, "input_samples", text="", slider=True)
+    row.prop(brush, "use_unified_input_samples", text="", icon='BRUSHES_ALL')
 
     col.separator(factor=0.5)
 

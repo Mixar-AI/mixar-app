@@ -105,7 +105,7 @@ def test_draw_and_hit_test_read_the_same_positions():
 def test_both_drags_anchor_the_opposite_corner_through_the_one_rule():
     """A card used to hold its TOP edge and grow down-right; a picture anchored
     the diagonal corner. Same gesture, two behaviours -- now one."""
-    for unit in ("mixie_moodboard_ops_select.cc",
+    for unit in ("mixie_moodboard_media_resize.cc",
                  "mixie_moodboard_ops_graph_resize.cc"):
         source = _read(SPACE_MIXIE / unit)
         assert "moodboard_resize_scale_factor(" in source, unit
@@ -114,7 +114,7 @@ def test_both_drags_anchor_the_opposite_corner_through_the_one_rule():
     # scales every selected picture's POSITION about that same corner, so the
     # gaps between them are preserved.
     assert "moodboard_resize_handle_anchor(" in _read(
-        SPACE_MIXIE / "mixie_moodboard_ops_select.cc"
+        SPACE_MIXIE / "mixie_moodboard_media_resize.cc"
     )
 
 

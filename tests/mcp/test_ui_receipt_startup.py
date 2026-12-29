@@ -14,6 +14,8 @@ import pytest
 from mixar.modules.common.ui_control.core import receipt_startup, receipts, service
 from mixar.modules.common.ui_control.constants import UIError
 
+pytestmark = pytest.mark.usefixtures("refresh_workers")
+
 
 def wait_for(predicate, timeout=5):
     deadline = time.monotonic() + timeout

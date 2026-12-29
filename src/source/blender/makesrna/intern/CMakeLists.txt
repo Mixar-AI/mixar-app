@@ -457,6 +457,8 @@ set(SRC
   rna_screen_mixar_glass.hh
   rna_screen_mixar_header.hh
   rna_screen_mixar_moodboard.hh
+  rna_wm_api_mixar_keymap.hh
+  rna_wm_api_mixar_keymap_wrap.hh
 )
 
 set(LIB

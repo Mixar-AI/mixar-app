@@ -18,6 +18,7 @@
 #include "BLI_string.hh"
 #include "BLI_utildefines.hh"
 
+#include "DNA_camera_types.h"
 #include "DNA_layer_types.h"
 #include "DNA_object_types.h"
 
@@ -27,6 +28,7 @@
 #include "BKE_node.hh"
 #include "BKE_report.hh"
 #include "BKE_scene.hh"
+#include "BKE_scene_runtime.hh"
 
 #include "DEG_depsgraph.hh"
 #include "DEG_depsgraph_debug.hh"
@@ -890,6 +892,21 @@ static void engine_render_view_layer(Render *re,
     return;
   }
   engine_depsgraph_init(engine, view_layer);
+
+  /* Copy the evaluated transform and animated lens before engine teardown.
+   * Neither the render thread nor the label worker needs to call Python. */
+  if (use_engine && re->scene->runtime->inspection_hidden) {
+    Scene *evaluated = DEG_get_evaluated_scene(engine->depsgraph);
+    const Object *camera = evaluated->camera;
+    if (camera && camera->type == OB_CAMERA && camera->data) {
+      const Camera *data = reinterpret_cast<const Camera *>(camera->data);
+      auto snapshot = std::make_unique<bke::InspectionCamera>();
+      memcpy(snapshot->world, camera->object_to_world().ptr(), sizeof(snapshot->world));
+      BKE_camera_view_frame(evaluated, data, snapshot->frame);
+      snapshot->ortho = data->type == CAM_ORTHO;
+      re->scene->runtime->inspection_camera = std::move(snapshot);
+    }
+  }
 
   /* Sync data to engine, within draw lock so scene data can be accessed safely. */
   if (use_engine) {

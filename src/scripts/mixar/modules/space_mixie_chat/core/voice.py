@@ -345,7 +345,8 @@ def _tick():
                 else:
                     from . import scribble
                     scribble.release_composer()
-                    scene.mixie_chat_input = text
+                    if scene.mixie_chat_input != text:
+                        scene.mixie_chat_input = text
                     scribble.redraw_chat()
                     if send:
                         bpy.ops.mixie_chat.send_message()

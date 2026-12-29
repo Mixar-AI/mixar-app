@@ -325,6 +325,7 @@ class SocketConnection:
         from ...context_folder.constants import SCENE_CAPABILITY as CONTEXT_FOLDER_SCENE_CAPABILITY
         from ...context_folder.core import pdf as context_folder_pdf
         from ...moodboard.constants import VIDEO_CAPABILITY as MOODBOARD_VIDEO_CAPABILITY
+        from ...game_engine.constants import CAPABILITY as GAME_ENGINE_CAPABILITY
         from ...scene_render.constants import CALLBACKS_CAPABILITY as SCENE_RENDER_CALLBACKS_CAPABILITY
         from ...common.agent_execution.script_time_limit import CAPABILITY as SCRIPT_TIME_LIMIT_CAPABILITY
         from .engine_connect import ENGINE_LINK_CAPABILITY
@@ -396,6 +397,8 @@ class SocketConnection:
                 # mixar.scene_render_start accepts agent_ref_json and reports
                 # the render's terminal outcome as generation.agent_result.
                 SCENE_RENDER_CALLBACKS_CAPABILITY,
+                # The game_* tools: this client builds, plays and publishes games.
+                GAME_ENGINE_CAPABILITY,
                 # blender.execute_script frames may carry params["envelope"]
                 # (harness v3 task envelope); this client parses and carries
                 # it. Task ADMISSION on it is negotiated by later capabilities.

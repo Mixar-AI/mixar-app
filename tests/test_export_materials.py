@@ -44,17 +44,18 @@ class _Mat:
 def swap_env(monkeypatch):
     created, removed = [], []
 
-    def create_export_material(obj, mp, tree):
+    def create_export_material(obj, mp, tree, data_copies):
         index = obj.active_material_index
         mat = _Mat(obj.data.materials[index].name + "_BakedExport")
         obj.data.materials[index] = mat
         created.append((obj.name, index, mat))
         return mat
 
-    module = types.ModuleType("bake_and_assign")
-    module.create_export_material = create_export_material
-    monkeypatch.setitem(
-        sys.modules, "mixar.modules.paint.core.asset_export.bake_and_assign", module)
+    for name, attrs in (("bake_and_assign", {"create_export_material": create_export_material}),
+                        ("revert_material", {"remove_export_material": removed.append})):
+        module = types.ModuleType(name)
+        module.__dict__.update(attrs)
+        monkeypatch.setitem(sys.modules, f"mixar.modules.paint.core.asset_export.{name}", module)
     def stack(baked):
         channel = types.SimpleNamespace(baked="Baked_Color")
         nodes = {"Baked_Color": types.SimpleNamespace(image=object() if baked else None)}
@@ -62,9 +63,6 @@ def swap_env(monkeypatch):
             mp=types.SimpleNamespace(channels=[channel]), nodes=nodes))
     monkeypatch.setattr(export_materials, "active_mixar_nodes",
                         lambda m: [stack(m.mixar == "baked")] if getattr(m, "mixar", False) else [])
-    fake_bpy = types.SimpleNamespace(
-        data=types.SimpleNamespace(materials=types.SimpleNamespace(remove=removed.append)))
-    monkeypatch.setattr(export_materials, "bpy", fake_bpy)
     return created, removed
 
 

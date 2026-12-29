@@ -26,6 +26,29 @@ logger = get_logger(__name__)
 addon_keymaps = []
 
 
+def _bind_canvas_shortcuts(km, modifier):
+    """Both the Zen drawer and the standalone editor use the Mixie map.
+
+    The drawer can open before any editor initializes its native bindings.
+    Register these here so a preset reload also preserves them.
+    """
+    for operator, key, modifiers in (
+        ('mixie.moodboard_add_textbox', 'T', modifier),
+        ('mixie.moodboard_add_image', 'I', modifier),
+        ('mixie.moodboard_box_select', 'B', {}),
+        ('mixie.moodboard_crop_tool', 'C', {}),
+        ('mixie.moodboard_box_mask_tool', 'M', {}),
+        ('mixie.moodboard_lasso_tool', 'L', {}),
+        ('mixie.moodboard_cancel_tool', 'ESC', {}),
+        ('mixie.moodboard_duplicate', 'D', {'shift': True}),
+        ('mixie.moodboard_grab', 'G', {}),
+        ('mixie.rotate_images', 'R', {}),
+        ('mixie.moodboard_scale', 'S', {}),
+    ):
+        kmi = km.keymap_items.new(operator, key, 'PRESS', **modifiers)
+        addon_keymaps.append((km, kmi))
+
+
 def _bind_moodboard_pointer(km):
     """Canvas click/drag/hover/menu, including frame chrome.
 
@@ -131,11 +154,13 @@ def register():
         if not km:
             km = kc.keymaps.new(name='Mixie', space_type='MIXIE')
 
+        modifier = get_keymap_modifier()
+        # Addon items are prepended, so annotation exit gets Esc first.
+        _bind_canvas_shortcuts(km, modifier)
         _bind_moodboard_pointer(km)
 
         # Register Cmd+P (macOS) / Ctrl+P (Windows/Linux) for sending images to chat
         # Use platform-aware modifier: oskey on macOS, ctrl on Windows/Linux
-        modifier = get_keymap_modifier()
         kmi = km.keymap_items.new(
             'mixie.moodboard_send_to_chat',
             type='P',

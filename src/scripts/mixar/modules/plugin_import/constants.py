@@ -16,6 +16,16 @@ from __future__ import annotations
 ADDONS_SUBDIR = "scripts/addons"
 EXTENSIONS_SUBDIR = "extensions"
 
+# The same, for the saved preferences (keymaps and theme) and for custom base
+# keymaps.
+PREFERENCES_FILE = "config/userpref.blend"
+# What Mixar itself loads: it ignores Blender's file name.
+MIXAR_PREFERENCES_FILE = "config/mixar_userpref.blend"
+KEYCONFIG_PRESETS_SUBDIR = "scripts/presets/keyconfig"
+
+# Blender's own base keymap.
+DEFAULT_KEYCONFIG = "Blender"
+
 # Marker file that identifies an unpacked extension package on disk.
 EXTENSION_MANIFEST = "blender_manifest.toml"
 
@@ -74,6 +84,6 @@ LINUX_BLENDER_BASE = (".config", "blender")
 # Result notification
 # ---------------------------------------------------------------------------
 # One stable id, so a re-run replaces the previous result instead of stacking.
-PLUGIN_IMPORT_TOAST_ID = "plugin_import_summary"
+SETTINGS_IMPORT_TOAST_ID = "blender_settings_import"
 # A clean import fades on its own; a result with failures stays (ttl 0).
-PLUGIN_IMPORT_TOAST_TTL_MS = 10000
+SETTINGS_IMPORT_TOAST_TTL_MS = 10000

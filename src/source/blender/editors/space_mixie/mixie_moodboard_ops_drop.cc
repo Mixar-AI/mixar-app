@@ -223,6 +223,7 @@ static wmOperatorStatus moodboard_drop_image_exec(bContext *C, wmOperator *op)
     PointerRNA wm_ptr = RNA_id_pointer_create(&CTX_wm_manager(C)->id);
     if (PropertyRNA *target = RNA_struct_find_property(&wm_ptr, "mixar_moodboard_drawer_target")) {
       RNA_property_int_set(&wm_ptr, target, 1);
+      RNA_property_update(C, &wm_ptr, target);
     }
   }
 

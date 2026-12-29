@@ -14,6 +14,11 @@
 /* all types are needed here, in order to do memory operations */
 #include "DNA_ID.h"
 #include "DNA_key_types.h"
+#include "DNA_scene_types.h"
+#include "DNA_object_types.h"
+#include "DNA_collection_types.h"
+#include "BKE_collection.hh"
+#include "BKE_scene_runtime.hh"
 
 #include "BLI_utildefines.hh"
 
@@ -40,6 +45,7 @@
 #include "lib_intern.hh"
 
 #include "DEG_depsgraph.hh"
+#include "DEG_document_update.hh"
 
 #ifdef WITH_PYTHON
 #  include "BPY_extern.hh"
@@ -141,6 +147,7 @@ static int id_free(Main *bmain, void *idv, int flag, const bool use_flag_from_id
   if (bmain && (flag & LIB_ID_FREE_NO_DEG_TAG) == 0) {
     BLI_assert(bmain->is_locked_for_linking == false);
 
+    DEG_document_id_removed(bmain, *id);
     DEG_id_type_tag(bmain, type);
   }
 
@@ -258,6 +265,8 @@ void BKE_id_free_us(Main *bmain, void *idv) /* test users */
   }
 }
 
+#include "inspection_delete.hh"
+
 static size_t id_delete(Main *bmain, Set<ID *> &ids_to_delete, const BKEIDDeleteOptions &options)
 {
   const int extra_remapping_flags = options.extra_remapping_flags;
@@ -275,6 +284,7 @@ static size_t id_delete(Main *bmain, Set<ID *> &ids_to_delete, const BKEIDDelete
   MainListsArray lbarray = BKE_main_lists_get(*bmain);
   const int base_count = lbarray.size();
 
+  Scene *inspection = inspection_batch(ids_to_delete);
   BKE_main_lock(bmain);
   BKE_layer_collection_resync_forbid(*bmain);
   IDRemapper id_remapper;
@@ -331,7 +341,10 @@ static size_t id_delete(Main *bmain, Set<ID *> &ids_to_delete, const BKEIDDelete
             process_id_to_delete(&bmain->shapekeys.cast<ID>(), &shape_key->id);
           }
 
-          keep_looping = true;
+          /* Only a library can add IDs from a list already visited.
+           * Shape keys were detached above, and never-null users below
+           * explicitly request another pass. */
+          keep_looping |= id_iter->id_type() == ID_LI;
         }
       }
       FOREACH_MAIN_LISTBASE_ID_END;
@@ -343,7 +356,9 @@ static size_t id_delete(Main *bmain, Set<ID *> &ids_to_delete, const BKEIDDelete
      * links, this can lead to nasty crashing here in second, actual deleting loop.
      * Also, this will also flag users of deleted data that cannot be unlinked
      * (object using deleted obdata, etc.), so that they also get deleted. */
-    BKE_libblock_remap_multiple_locked(bmain, id_remapper, remapping_flags);
+    if (!mixar_remap_locked(bmain, id_remapper, remapping_flags, inspection != nullptr)) {
+      inspection = nullptr;
+    }
     for (ID *id_never_null_iter : id_remapper.never_null_users()) {
       ids_to_delete.add(id_never_null_iter);
       keep_looping = true;
@@ -357,8 +372,12 @@ static size_t id_delete(Main *bmain, Set<ID *> &ids_to_delete, const BKEIDDelete
 
   /* Since we removed IDs from Main, their own other IDs usages need to be removed 'manually'. */
   Vector<ID *> cleanup_ids{ids_to_delete.begin(), ids_to_delete.end()};
+  const bool isolated = inspection != nullptr;
+  if (isolated) {
+    inspection_detach_parents(*inspection);
+  }
   BKE_libblock_relink_multiple(
-      bmain,
+      isolated ? nullptr : bmain,
       cleanup_ids,
       ID_REMAP_TYPE_CLEANUP,
       id_remapper,
@@ -380,13 +399,18 @@ static size_t id_delete(Main *bmain, Set<ID *> &ids_to_delete, const BKEIDDelete
       has_deleted_library = true;
     }
 
-    id_free(bmain, id, free_flag, false);
+    /* A type broadcast alone runs viewport callbacks and editor updates.
+     * Only omit it for runtime IDs with no surviving users. */
+    const bool private_id = isolated && (id->tag & ID_TAG_RUNTIME);
+    id_free(bmain, id, private_id ? free_flag | LIB_ID_FREE_NO_DEG_TAG : free_flag, false);
   }
 
   BKE_main_unlock(bmain);
   BKE_layer_collection_resync_allow(*bmain);
-  BKE_main_collection_sync_remap(bmain);
-  if (!options.prevent_invariants_update) {
+  if (!isolated) {
+    BKE_main_collection_sync_remap(bmain);
+  }
+  if (!isolated && !options.prevent_invariants_update) {
     BKE_main_ensure_invariants(*bmain);
   }
 

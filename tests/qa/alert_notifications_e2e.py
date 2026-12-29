@@ -157,19 +157,19 @@ from types import SimpleNamespace
 from mixar.modules.common.notifications.store import get_notification_store
 from mixar.modules.common.utils.mixie_space_utils import show_generation_error
 from mixar.modules.space_mixie_chat.ui.properties import chat_props
-from mixar.modules.plugin_import.ui.operators import plugin_import_ops
+from mixar.modules.plugin_import.core import report
 get_notification_store().reset()
 show_generation_error(SimpleNamespace(), 'Detect Views',
                       'The server could not be reached. Try again in a moment.', '', '')
 chat_props._report_send_refused('A reply is still being written.')
-plugin_import_ops._notify_summary(SimpleNamespace(
-    imported=3, already_present=1, enabled=2, failed=0, enable_failed=1),
-    'node_wrangler: missing dependency')
+report.publish(SimpleNamespace(result={'addons': {
+    'imported': 3, 'already_present': 1, 'enabled': 2,
+    'problems': [{'name': 'node_wrangler', 'reason': 'missing dependency'}]}}))
 result=True
 ''')
         settle(qa)
         qa.step('errors_and_refusals_share_the_lane', lane, qa,
-                ['Detect Views failed', 'Message not sent', 'Blender Plugin Import'])
+                ['Detect Views failed', 'Message not sent', 'Blender settings import'])
         capture(qa, out, 'alerts')
     finally:
         qa.eval(TEARDOWN)

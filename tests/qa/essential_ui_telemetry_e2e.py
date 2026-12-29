@@ -82,32 +82,10 @@ def run(qa):
         qa.step('leave-cinema', qa.click, op='MIXAR_OT_director_finish')
         qa.wait('not drv.main_window().scene.mixar_director.is_directing', timeout=8)
 
-        # A product-driven reveal must not consume the deliberate-open signal.
-        evaluate(qa, "area=next(a for a in win.screen.areas if a.type=='VIEW_3D')\n"
-                    "region=next(r for r in area.regions if r.type=='WINDOW')\n"
-                    "with bpy.context.temp_override(window=win, area=area, region=region):\n"
-                    "    bpy.ops.view3d.scenes_drawer_reveal()\nresult=True")
-        qa.wait('bpy.context.window_manager.mixar_scenes_drawer_amount==1', timeout=8)
-        qa.click(op='VIEW3D_OT_scenes_drawer_toggle', area='VIEW_3D')
-        qa.wait('bpy.context.window_manager.mixar_scenes_drawer_amount==0', timeout=8)
-        evaluate(qa, 'assert not essential._drawer_open_reported\n'
-                    'bpy.context.window_manager.mixar_share_usage_data=False\nresult=True')
-        qa.click(op='VIEW3D_OT_scenes_drawer_toggle', area='VIEW_3D')
-        qa.wait('bpy.context.window_manager.mixar_scenes_drawer_amount==1', timeout=8)
-        qa.click(op='VIEW3D_OT_scenes_drawer_toggle', area='VIEW_3D')
-        qa.wait('bpy.context.window_manager.mixar_scenes_drawer_amount==0', timeout=8)
-        evaluate(qa, 'assert not essential._drawer_open_reported\n'
-                    'bpy.context.window_manager.mixar_share_usage_data=True\nresult=True')
-        qa.step('deliberate-drawer-open', qa.click, op='VIEW3D_OT_scenes_drawer_toggle', area='VIEW_3D')
-        qa.wait('bpy.context.window_manager.mixar_scenes_drawer_amount==1', timeout=8)
-        qa.cmd('snap', path=str(OUT / 'scene-drawer.png'), area='VIEW_3D')
-        qa.click(op='VIEW3D_OT_scenes_drawer_toggle', area='VIEW_3D')
-        qa.wait('bpy.context.window_manager.mixar_scenes_drawer_amount==0', timeout=8)
-        qa.click(op='VIEW3D_OT_scenes_drawer_toggle', area='VIEW_3D')
-        qa.wait('bpy.context.window_manager.mixar_scenes_drawer_amount==1', timeout=8)
+        qa.cmd('snap', path=str(OUT / 'scene-rail.png'), area='VIEW_3D')
         before = evaluate(qa, 'result=len(bpy.data.scenes)')
         for index in range(2):
-            qa.step(f'add-scene-{index}', qa.click, surface='scenes_drawer_new')
+            qa.step(f'add-scene-{index}', qa.click, surface='scenes_rail_new')
             qa.wait(f'len(bpy.data.scenes)=={before + index + 1}', timeout=8)
 
         # A text-only send on the new scene must carry false, not old ink use.
@@ -145,9 +123,9 @@ def run(qa):
         cinema = [e for e in recorded if e['event']=='product.operator'
                   and e['properties']['operator']=='mixar.director_finish']
         assert len(cinema) == 1 and cinema[0]['properties']['duration_seconds'] > 0
-        opens = [e for e in recorded if e['event']=='ui.action'
-                 and e['properties'].get('feature')=='scene_drawer']
-        assert len(opens) == 1
+        # The retired Scenes panel's discovery event is gone with it.
+        assert not [e for e in recorded if e['event']=='ui.action'
+                    and e['properties'].get('feature')=='scene_drawer']
         adds = [e for e in recorded if e['event']=='product.operator'
                 and e['properties']['operator']=='mixie_chat.new_scene_tab']
         assert len(adds) == 2
@@ -160,7 +138,7 @@ def run(qa):
         assert all(e['properties']['is_test'] is True for e in recorded)
         (OUT / 'events.json').write_text(json.dumps(recorded, indent=2))
         return {'cinema_duration': cinema[0]['properties']['duration_seconds'],
-                'drawer_open_events': len(opens), 'add_scene_events': len(adds),
+                'add_scene_events': len(adds),
                 'scribble_flags': [True, False], 'tour_exits': len(endings),
                 'posthog_receipt': 'not verified', 'artifacts': str(OUT)}
     finally:

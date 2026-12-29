@@ -16,6 +16,7 @@ from ....utils.blender_commons import (
 )
 from ...udim.udim_utils import swap_tile
 from ...udim.udim_utils_io import initial_pack_udim
+from mixar.modules.common.i18n import rpt_
 
 from .bake_common import (
     TEMP_EMISSION,
@@ -28,44 +29,39 @@ from .bake_common import (
 logger = get_logger(__name__)
 
 
+def _require_finished(result):
+    """Raise for a cancelled bake: Blender raises errors, but only returns a cancel."""
+    if "FINISHED" not in result:
+        raise RuntimeError(rpt_("Cancelled"))
+
+
 def execute_bake(bprops, bake_type, scene):
-    """Execute the bake operation.
+    """Execute the bake operation, retrying a failed GPU bake on the CPU.
 
     Parameters:
         bprops: Bake properties
         bake_type: Type of bake to perform
         scene: Blender scene
 
-    Returns:
-        bool: True if successful
+    Raises:
+        RuntimeError: The bake failed or was cancelled, the image is not usable
     """
-    try:
-        if bprops.type.startswith("MULTIRES_"):
-            bpy.ops.object.bake_image()
-        else:
-            if bake_type != "EMIT":
-                bpy.ops.object.bake(type=bake_type)
-            else:
-                bpy.ops.object.bake()
-        return True
-    except Exception as e:
-        # Try to use CPU if GPU baking is failed
-        if bprops.bake_device == "GPU":
-            logger.warning("GPU baking failed! Trying to use CPU...")
-            bprops.bake_device = "CPU"
-            scene.cycles.device = "CPU"
+    if bprops.type.startswith("MULTIRES_"):
+        operator, options = bpy.ops.object.bake_image, {}
+    else:
+        operator = bpy.ops.object.bake
+        options = {"type": bake_type} if bake_type != "EMIT" else {}
 
-            if bprops.type.startswith("MULTIRES_"):
-                bpy.ops.object.bake_image()
-            else:
-                if bake_type != "EMIT":
-                    bpy.ops.object.bake(type=bake_type)
-                else:
-                    bpy.ops.object.bake()
-            return True
-        else:
-            logger.error("Baking exception: %s", e)
-            return False
+    try:
+        result = operator(**options)
+    except Exception as e:
+        if bprops.bake_device != "GPU":
+            raise
+        logger.warning("GPU baking failed! Trying to use CPU... (%s)", e)
+        bprops.bake_device = "CPU"
+        scene.cycles.device = "CPU"
+        result = operator(**options)
+    _require_finished(result)
 
 
 def post_process_image(image, bprops, use_fxaa, use_ssaa, use_denoise, map_range=None):
@@ -94,7 +90,7 @@ def post_process_image(image, bprops, use_fxaa, use_ssaa, use_denoise, map_range
         map_range.inputs[2].default_value = max_val
 
         # Rebake the image again
-        bpy.ops.object.bake(type="EMIT")
+        _require_finished(bpy.ops.object.bake(type="EMIT"))
 
     # Back to original size if using SSAA
     if use_ssaa:
@@ -107,9 +103,8 @@ def post_process_image(image, bprops, use_fxaa, use_ssaa, use_denoise, map_range
             bake_device=bprops.bake_device,
         )
 
-    # Denoise AO image
     if use_denoise:
-        image = denoise_image(image)
+        image = denoise_image(image, single_sample_ao=bprops.type == "AO" and bprops.samples == 1)
 
     return image
 
@@ -208,7 +203,7 @@ def bake_other_object_alpha(image, tex, bprops, tilenums, scene, idx, ch_other_m
             initial_pack_udim(temp_img)
 
         scene.render.bake.use_clear = True
-        bpy.ops.object.bake(type="EMIT")
+        _require_finished(bpy.ops.object.bake(type="EMIT"))
 
         for tilenum in tilenums:
             if tilenum != 1001:

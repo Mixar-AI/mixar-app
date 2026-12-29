@@ -23,6 +23,7 @@ from mixar.config.logging_config import get_logger
 logger = get_logger(__name__)
 
 _scheduled = False
+_waiting_for_login = False
 # ~60 * 2s = 2 min max wait for a busy manual train to finish before giving up
 # (the next change reschedules).
 _MAX_WAIT_TICKS = 60
@@ -50,11 +51,16 @@ def schedule_auto_train(reason: str = "", allow_empty: bool = False) -> None:
     state = {"ticks": 0}
 
     def _tick():
-        global _scheduled
+        global _scheduled, _waiting_for_login
+        from .training_runtime import can_train
+        if not can_train(bpy.context.window_manager):
+            _scheduled = False
+            _waiting_for_login = True
+            return None
         # Wait out any train in progress FIRST, outside the try/finally, so the
         # latch stays set while we poll (clearing it mid-flight would let a
         # second change register another timer — the retrain-storm bug).
-        training = getattr(bpy.context.scene, "mixie_asset_training", None)
+        training = getattr(bpy.context.window_manager, "mixie_training_progress", None)
         if training is not None and getattr(training, "is_training", False):
             state["ticks"] += 1
             if state["ticks"] > _MAX_WAIT_TICKS:
@@ -80,4 +86,13 @@ def schedule_auto_train(reason: str = "", allow_empty: bool = False) -> None:
         return None  # one-shot
 
     # 1s debounce so a burst of enrollment toggles coalesces into one train.
-    bpy.app.timers.register(_tick, first_interval=1.0)
+    bpy.app.timers.register(_tick, first_interval=1.0, persistent=True)
+
+
+def resume_after_login():
+    global _waiting_for_login
+    if _waiting_for_login:
+        _waiting_for_login = False
+        # Recheck enrollment on an account change. Never infer a deletion
+        # from a previous account's empty index.
+        schedule_auto_train("sign_in")

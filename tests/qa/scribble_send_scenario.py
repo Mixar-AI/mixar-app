@@ -60,6 +60,10 @@ chat_send_probe.install()
 from mixar.modules.space_mixie_chat.core import turn_transport
 bpy.app.driver_namespace['scribble_qa_sent'] = []
 def capture(**kwargs):
+    from mixar.modules.session_recovery import snapshots
+    from mixar.modules.space_mixie_chat.core import checkpoint_admission
+    assert bpy.context.window_manager.mixar_mark_armed
+    assert snapshots.pending_turn() and not checkpoint_admission.waiting()
     bpy.app.driver_namespace['scribble_qa_sent'].append({
         'message': kwargs.get('message'), 'mark_context': kwargs.get('mark_context'),
         'attachment_names': kwargs.get('attachment_names'),

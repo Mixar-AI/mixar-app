@@ -438,13 +438,9 @@ def make_component_result_hook(
 ):
     """Return a lightweight image-job callback that restores provenance."""
     def _on_images_added(job, _image_names: str) -> None:
-        import bpy
+        from mixar.modules.common.job_queue.core.queue_download import job_scene
 
-        scene = None
-        try:
-            scene = bpy.data.scenes.get(job.scene_name)
-        except Exception:
-            pass
+        scene = job_scene(job)
         if scene is None:
             raise RuntimeError("Originating scene is unavailable for component result")
         stamped = stamp_component_outputs(

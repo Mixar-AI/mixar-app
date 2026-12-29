@@ -60,12 +60,20 @@ def get_existing_images(self, context):
     Returns:
         list: List of (identifier, name, description, icon_id, number) tuples.
     """
-    from ...utils.image_preview_enum import build_image_enum_items
+    from mixar.modules.common.i18n import n_, tip_
+    from mixar.modules.common.utils.ui_lists import image_rows
+    from ...utils.image_preview_enum import get_image_icon_id
 
-    names = [
-        img.name
-        for img in bpy.data.images
-        # Skip render results and viewer nodes
-        if img.type not in {'RENDER_RESULT', 'COMPOSITING'}
-    ]
-    return build_image_enum_items(names, cache_key="channel_existing_images")
+    global _enum_items
+    def collect():
+        rows = []
+        for img in bpy.data.images:
+            if img.type not in {'RENDER_RESULT', 'COMPOSITING'}:
+                name = img.name
+                rows.append((name, name, tip_("Use {name}").format(name=name),
+                             get_image_icon_id(img), len(rows)))
+        return rows or [("NONE", n_("No Images"), n_("No images available"), 0, 0)]
+
+    # Keep the strings alive even if an unrelated UI read invalidates the cache.
+    _enum_items = image_rows("channel_images", collect)
+    return _enum_items

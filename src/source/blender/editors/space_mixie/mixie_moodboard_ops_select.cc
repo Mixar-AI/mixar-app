@@ -306,37 +306,15 @@ static wmOperatorStatus moodboard_select_image_invoke(bContext *C,
   move_data->initial_mouse_y = mouse_y;
   move_data->initial_pos_x = clicked_pos_x;
   move_data->initial_pos_y = clicked_pos_y;
-  move_data->initial_scale = clicked_scale;
-  move_data->initial_width = clicked_width;
-  move_data->initial_height = clicked_height;
-  move_data->aspect_ratio = (clicked_width > 0.001f) ? (clicked_height / clicked_width) : 1.0f;
-  move_data->is_dragging = false;
-  move_data->is_resizing = (clicked_handle != -1);
+  move_data->scene_uid = scene->id.session_uid;
+  move_data->item = ctx.item_ptr.data;
+  move_data->initial = {clicked_pos_x, clicked_pos_x + clicked_width,
+                        clicked_pos_y, clicked_pos_y + clicked_height};
   move_data->resize_handle = clicked_handle;
-  move_data->has_stored_initial_positions = false;
-  move_data->selected_count = 0;
-  move_data->initial_font_size = 0;
-  move_data->initial_rotation = 0.0f;
-
-  /* Capture initial rotation and font size for resize operations */
-  if (clicked_handle != -1) {
-    const char *coll_name = (element_type == MOODBOARD_ELEMENT_TEXTBOX) ?
-                                "mixie_moodboard_textboxes" :
-                                "mixie_moodboard_images";
-    PropertyRNA *coll_prop = RNA_struct_find_property(&scene_ptr, coll_name);
-    if (coll_prop) {
-      PointerRNA elem_ptr;
-      RNA_property_collection_lookup_int(&scene_ptr, coll_prop, clicked_index, &elem_ptr);
-      PropertyRNA *rot_prop = RNA_struct_find_property(&elem_ptr, "rotation");
-      if (rot_prop) {
-        move_data->initial_rotation = RNA_property_float_get(&elem_ptr, rot_prop);
-      }
-      if (element_type == MOODBOARD_ELEMENT_TEXTBOX) {
-        PropertyRNA *fs_prop = RNA_struct_find_property(&elem_ptr, "font_size");
-        if (fs_prop) {
-          move_data->initial_font_size = RNA_property_int_get(&elem_ptr, fs_prop);
-        }
-      }
+  if (clicked_handle != -1 && ctx.item_ptr.data) {
+    move_data->initial_rotation = RNA_float_get(&ctx.item_ptr, "rotation");
+    if (element_type == MOODBOARD_ELEMENT_TEXTBOX) {
+      move_data->initial_font_size = RNA_int_get(&ctx.item_ptr, "font_size");
     }
   }
 
@@ -354,645 +332,119 @@ static wmOperatorStatus moodboard_select_image_invoke(bContext *C,
   return OPERATOR_RUNNING_MODAL;
 }
 
-static wmOperatorStatus moodboard_select_image_modal(bContext *C,
-                                                     wmOperator *op,
-                                                     const wmEvent *event)
+static void media_finish(bContext *C, wmOperator *op, const bool cancel)
 {
-  MoodboardMoveData *move_data = static_cast<MoodboardMoveData *>(op->customdata);
-  wmWindow *win = CTX_wm_window(C);
-  Scene *scene = CTX_data_scene(C);
-  ARegion *region = CTX_wm_region(C);
-  ScrArea *area = CTX_wm_area(C);
-
-  /* Helper lambda to clean up and cancel */
-  auto cleanup_and_cancel = [&]() -> wmOperatorStatus {
-    if (move_data) {
-      if (move_data->is_resizing && win) {
-        WM_cursor_modal_restore(win);
-      }
-      MEM_delete(move_data);
-      op->customdata = nullptr;
-    }
-    return OPERATOR_CANCELLED;
-  };
-
-  /* Context validation - cancel if context became invalid */
-  if (!move_data || !win || !scene || !region || !area) {
-    return cleanup_and_cancel();
+  auto *move_data = static_cast<MoodboardMoveData *>(op->customdata);
+  if (!move_data) {
+    return;
   }
-
-  /* Cancel if the operator's poll function fails (e.g., switched away from moodboard mode) */
-  if (!moodboard_poll(C)) {
-    return cleanup_and_cancel();
-  }
-
-  /* Cancel modal operation when window loses focus (e.g., alt-tab, or application quit).
-   * This ensures cleanup happens before shutdown and is also standard UX for drag operations -
-   * you can't continue dragging in a background window. */
-  if (event->type == WINDEACTIVATE) {
-    return cleanup_and_cancel();
-  }
-
-  /* Also cancel on Cmd+Q (macOS quit) or Ctrl+Q (Linux quit) to ensure cleanup before shutdown */
-  if (event->type == EVT_QKEY && event->val == KM_PRESS &&
-      (event->modifier & (KM_OSKEY | KM_CTRL)))
-  {
-    return cleanup_and_cancel();
-  }
-
-  View2D *v2d = &region->v2d;
-
-  switch (event->type) {
-    case MOUSEZOOM:
-    case MOUSEPAN:
-      return OPERATOR_PASS_THROUGH;
-
-    case MOUSEMOVE: {
-      float mouse_x, mouse_y;
-      ui::view2d_region_to_view(v2d, event->mval[0], event->mval[1], &mouse_x, &mouse_y);
-
-      float delta_x = mouse_x - move_data->initial_mouse_x;
-      float delta_y = mouse_y - move_data->initial_mouse_y;
-
-      float drag_threshold = MOODBOARD_DRAG_THRESHOLD_PX / ui::view2d_scale_get_x(v2d);
-
-      if (!move_data->is_dragging) {
-        float distance_sq = delta_x * delta_x + delta_y * delta_y;
-        if (distance_sq > drag_threshold * drag_threshold) {
-          move_data->is_dragging = true;
-        }
-        else {
-          return OPERATOR_PASS_THROUGH;
-        }
-      }
-
-      /* Check if we're resizing */
-      if (move_data->is_resizing) {
-        PointerRNA scene_ptr = RNA_id_pointer_create(&scene->id);
-
-        /* Store initial values for all selected images and calculate bounding box */
-        if (!move_data->has_stored_initial_positions) {
-          move_data->selected_count = 0;
-          move_data->has_stored_initial_positions = true;
-
-          /* Initialize bounding box with extreme values */
-          move_data->bbox_min_x = FLT_MAX;
-          move_data->bbox_min_y = FLT_MAX;
-          move_data->bbox_max_x = -FLT_MAX;
-          move_data->bbox_max_y = -FLT_MAX;
-
-          PropertyRNA *img_prop = RNA_struct_find_property(&scene_ptr, "mixie_moodboard_images");
-          if (img_prop) {
-            int image_count = RNA_property_collection_length(&scene_ptr, img_prop);
-            for (int i = 0; i < image_count &&
-                           move_data->selected_count < MOODBOARD_MAX_SELECTED_IMAGES;
-                 i++)
-            {
-              PointerRNA item_ptr;
-              RNA_property_collection_lookup_int(&scene_ptr, img_prop, i, &item_ptr);
-
-              /* Directly selected, or a member of a selected FRAME -- whose
-               * border is what the user grabbed, so its members come with it.
-               * ONE definition of that rule, shared with the drag set; the old
-               * inline version resolved a `group_index` and so could only ever
-               * carry images. */
-              PropertyRNA *sel_prop = RNA_struct_find_property(&item_ptr, "selected");
-              bool is_image_selected = sel_prop && RNA_property_boolean_get(&item_ptr, sel_prop);
-              const bool in_selected_frame = moodboard_item_frame_selected(&scene_ptr, &item_ptr);
-
-              if (is_image_selected || in_selected_frame) {
-                PropertyRNA *pos_x_prop = RNA_struct_find_property(&item_ptr, "position_x");
-                PropertyRNA *pos_y_prop = RNA_struct_find_property(&item_ptr, "position_y");
-                PropertyRNA *scale_prop = RNA_struct_find_property(&item_ptr, "scale");
-
-                if (pos_x_prop && pos_y_prop && scale_prop) {
-                  float img_scale = RNA_property_float_get(&item_ptr, scale_prop);
-                  float img_width = MOODBOARD_IMAGE_BASE_SIZE * img_scale;
-
-                  /* Get image aspect ratio */
-                  float img_aspect = 1.0f;
-                  PropertyRNA *image_prop = RNA_struct_find_property(&item_ptr, "image");
-                  if (image_prop) {
-                    PointerRNA image_ptr = RNA_property_pointer_get(&item_ptr, image_prop);
-                    if (image_ptr.data) {
-                      Image *img = static_cast<Image *>(image_ptr.data);
-                      ImageUser iuser = {nullptr};
-                      void *lock;
-                      ImBuf *ibuf = BKE_image_acquire_ibuf(img, &iuser, &lock);
-                      if (ibuf && ibuf->x > 0) {
-                        img_aspect = float(ibuf->y) / float(ibuf->x);
-                      }
-                      BKE_image_release_ibuf(img, ibuf, lock);
-                    }
-                  }
-                  float img_height = img_width * img_aspect;
-
-                  float pos_x = RNA_property_float_get(&item_ptr, pos_x_prop);
-                  float pos_y = RNA_property_float_get(&item_ptr, pos_y_prop);
-
-                  move_data->selected_indices[move_data->selected_count] = i;
-                  move_data->selected_initial_x[move_data->selected_count] = pos_x;
-                  move_data->selected_initial_y[move_data->selected_count] = pos_y;
-                  move_data->selected_initial_scale[move_data->selected_count] = img_scale;
-                  move_data->selected_initial_width[move_data->selected_count] = img_width;
-                  move_data->selected_initial_height[move_data->selected_count] = img_height;
-                  move_data->selected_aspect_ratio[move_data->selected_count] = img_aspect;
-
-                  /* Update bounding box */
-                  move_data->bbox_min_x = std::min(move_data->bbox_min_x, pos_x);
-                  move_data->bbox_min_y = std::min(move_data->bbox_min_y, pos_y);
-                  move_data->bbox_max_x = std::max(move_data->bbox_max_x, pos_x + img_width);
-                  move_data->bbox_max_y = std::max(move_data->bbox_max_y, pos_y + img_height);
-
-                  move_data->selected_count++;
-                }
-              }
-            }
-          }
-
-        }
-
-        int handle = move_data->resize_handle;
-
-        /* Calculate scale factor based on bounding box for multi-select */
-        float scale_factor = 1.0f;
-        float anchor_x, anchor_y;
-
-        /* Use bounding box for anchor calculation when multiple images selected */
-        bool use_bbox = (move_data->selected_count > 1);
-        float ref_min_x = use_bbox ? move_data->bbox_min_x : move_data->initial_pos_x;
-        float ref_min_y = use_bbox ? move_data->bbox_min_y : move_data->initial_pos_y;
-        float ref_max_x = use_bbox ? move_data->bbox_max_x :
-                                     (move_data->initial_pos_x + move_data->initial_width);
-        float ref_max_y = use_bbox ? move_data->bbox_max_y :
-                                     (move_data->initial_pos_y + move_data->initial_height);
-
-        /* Inverse-rotate the mouse position into the element's local (unrotated)
-         * coordinate space so that anchor points and distance calculations work
-         * correctly for rotated elements.  The rotation pivot is the center of
-         * the reference bounding box — the same pivot used by the drawing code. */
-        float local_mouse_x = mouse_x;
-        float local_mouse_y = mouse_y;
-        float rotation_deg = move_data->initial_rotation;
-        if (rotation_deg != 0.0f) {
-          float cx = (ref_min_x + ref_max_x) * 0.5f;
-          float cy = (ref_min_y + ref_max_y) * 0.5f;
-          float rad = -rotation_deg * (float(M_PI) / 180.0f);
-          float cos_a = cosf(rad);
-          float sin_a = sinf(rad);
-          float dx = mouse_x - cx;
-          float dy = mouse_y - cy;
-          local_mouse_x = cx + dx * cos_a - dy * sin_a;
-          local_mouse_y = cy + dx * sin_a + dy * cos_a;
-        }
-
-        /* The anchor and the scale factor come from the ONE resize rule the
-         * card hit-test and the draw pass share: the corner diagonally
-         * opposite the grabbed one is held, and the scale is that corner's
-         * diagonal ratio -- one number for both axes, which is what locks the
-         * aspect. Corners are the only handles there are. */
-        const rctf ref_rect = {ref_min_x, ref_max_x, ref_min_y, ref_max_y};
-        moodboard_resize_handle_anchor(ref_rect, handle, &anchor_x, &anchor_y);
-        scale_factor = moodboard_resize_scale_factor(
-            ref_rect, handle, local_mouse_x, local_mouse_y);
-
-        /* Text box: uniform scale with the aspect locked, font_size carried
-         * along so the text keeps its proportion to the box. */
-        if (move_data->element_type == MOODBOARD_ELEMENT_TEXTBOX) {
-          float new_width = std::max(
-              50.0f, std::min(2000.0f, move_data->initial_width * scale_factor));
-          float new_height = std::max(
-              30.0f, std::min(2000.0f, move_data->initial_height * scale_factor));
-
-          const rctf initial = {move_data->initial_pos_x,
-                                move_data->initial_pos_x + move_data->initial_width,
-                                move_data->initial_pos_y,
-                                move_data->initial_pos_y + move_data->initial_height};
-          rctf placed;
-          moodboard_resize_place(initial, handle, new_width, new_height, &placed);
-          const float new_pos_x = placed.xmin;
-          const float new_pos_y = placed.ymin;
-
-          PropertyRNA *prop = RNA_struct_find_property(&scene_ptr, "mixie_moodboard_textboxes");
-          if (prop) {
-            PointerRNA item_ptr;
-            RNA_property_collection_lookup_int(&scene_ptr, prop, move_data->image_index, &item_ptr);
-
-            PropertyRNA *width_prop = RNA_struct_find_property(&item_ptr, "width");
-            PropertyRNA *height_prop = RNA_struct_find_property(&item_ptr, "height");
-            if (width_prop && height_prop) {
-              RNA_property_float_set(&item_ptr, width_prop, new_width);
-              RNA_property_float_set(&item_ptr, height_prop, new_height);
-            }
-
-            /* Every handle is a uniform scale now, so the text always keeps
-             * its proportion to the box it sits in. */
-            if (move_data->initial_font_size > 0) {
-              PropertyRNA *fs_prop = RNA_struct_find_property(&item_ptr, "font_size");
-              if (fs_prop) {
-                int new_font_size = int(move_data->initial_font_size * scale_factor + 0.5f);
-                new_font_size = std::max(8, std::min(500, new_font_size));
-                RNA_property_int_set(&item_ptr, fs_prop, new_font_size);
-              }
-            }
-
-            if (new_pos_x != move_data->initial_pos_x) {
-              PropertyRNA *pos_x_prop = RNA_struct_find_property(&item_ptr, "position_x");
-              if (pos_x_prop) {
-                RNA_property_float_set(&item_ptr, pos_x_prop, new_pos_x);
-              }
-            }
-            if (new_pos_y != move_data->initial_pos_y) {
-              PropertyRNA *pos_y_prop = RNA_struct_find_property(&item_ptr, "position_y");
-              if (pos_y_prop) {
-                RNA_property_float_set(&item_ptr, pos_y_prop, new_pos_y);
-              }
-            }
-          }
-        }
-        else {
-          /* Handle image resizing - apply to ALL selected images with group scaling */
-          PropertyRNA *img_prop = RNA_struct_find_property(&scene_ptr, "mixie_moodboard_images");
-          if (img_prop) {
-            for (int i = 0; i < move_data->selected_count; i++) {
-              PointerRNA item_ptr;
-              RNA_property_collection_lookup_int(
-                  &scene_ptr, img_prop, move_data->selected_indices[i], &item_ptr);
-
-              float init_scale = move_data->selected_initial_scale[i];
-              float init_pos_x = move_data->selected_initial_x[i];
-              float init_pos_y = move_data->selected_initial_y[i];
-
-              /* Scale each image's scale property */
-              float new_scale = init_scale * scale_factor;
-              new_scale = std::max(MOODBOARD_IMAGE_MIN_SCALE,
-                                   std::min(MOODBOARD_IMAGE_MAX_SCALE, new_scale));
-
-              /* Calculate new position relative to the anchor point.
-               * The position should scale around the anchor so that relative
-               * positions and gaps between images are maintained. */
-              float new_pos_x = anchor_x + (init_pos_x - anchor_x) * scale_factor;
-              float new_pos_y = anchor_y + (init_pos_y - anchor_y) * scale_factor;
-
-              PropertyRNA *scale_prop = RNA_struct_find_property(&item_ptr, "scale");
-              if (scale_prop) {
-                RNA_property_float_set(&item_ptr, scale_prop, new_scale);
-              }
-
-              PropertyRNA *pos_x_prop = RNA_struct_find_property(&item_ptr, "position_x");
-              PropertyRNA *pos_y_prop = RNA_struct_find_property(&item_ptr, "position_y");
-              if (pos_x_prop) {
-                RNA_property_float_set(&item_ptr, pos_x_prop, new_pos_x);
-              }
-              if (pos_y_prop) {
-                RNA_property_float_set(&item_ptr, pos_y_prop, new_pos_y);
-              }
-            }
-          }
-        }
-
-        /* Throttle redraws to avoid excessive GPU load during resize */
-        double current_time = BLI_time_now_seconds();
-        if (current_time - move_data->last_redraw_time >= MoodboardMoveData::MIN_REDRAW_INTERVAL) {
-          ED_area_tag_redraw(CTX_wm_area(C));
-          move_data->last_redraw_time = current_time;
-        }
-        return OPERATOR_RUNNING_MODAL;
+  if (cancel && move_data->is_dragging) {
+    if (ID *id = BKE_libblock_find_session_uid(CTX_data_main(C), ID_SCE, move_data->scene_uid)) {
+      PointerRNA scene_ptr = RNA_id_pointer_create(id);
+      if (move_data->resize_handle != -1) {
+        moodboard_media_resize_restore(&scene_ptr, *move_data);
       }
       else {
-        /* Move logic: move all selected images and text boxes together */
-        PointerRNA scene_ptr = RNA_id_pointer_create(&scene->id);
-
-        if (!move_data->has_stored_initial_positions) {
-          move_data->selected_count = 0;
-          move_data->selected_textbox_count = 0;
-          move_data->has_stored_initial_positions = true;
-
-          PropertyRNA *img_prop = RNA_struct_find_property(&scene_ptr, "mixie_moodboard_images");
-          if (img_prop) {
-            int image_count = RNA_property_collection_length(&scene_ptr, img_prop);
-            for (int i = 0; i < image_count &&
-                           move_data->selected_count < MOODBOARD_MAX_SELECTED_IMAGES;
-                 i++)
-            {
-              PointerRNA item_ptr;
-              RNA_property_collection_lookup_int(&scene_ptr, img_prop, i, &item_ptr);
-
-              /* Directly selected, or a member of a selected FRAME -- whose
-               * border is what the user grabbed, so its members come with it.
-               * ONE definition of that rule, shared with the drag set; the old
-               * inline version resolved a `group_index` and so could only ever
-               * carry images. */
-              PropertyRNA *sel_prop = RNA_struct_find_property(&item_ptr, "selected");
-              bool is_image_selected = sel_prop && RNA_property_boolean_get(&item_ptr, sel_prop);
-              const bool in_selected_frame = moodboard_item_frame_selected(&scene_ptr, &item_ptr);
-
-              if (is_image_selected || in_selected_frame) {
-                PropertyRNA *pos_x_prop = RNA_struct_find_property(&item_ptr, "position_x");
-                PropertyRNA *pos_y_prop = RNA_struct_find_property(&item_ptr, "position_y");
-
-                if (pos_x_prop && pos_y_prop) {
-                  move_data->selected_indices[move_data->selected_count] = i;
-                  move_data->selected_initial_x[move_data->selected_count] =
-                      RNA_property_float_get(&item_ptr, pos_x_prop);
-                  move_data->selected_initial_y[move_data->selected_count] =
-                      RNA_property_float_get(&item_ptr, pos_y_prop);
-                  move_data->selected_count++;
-                }
-              }
-            }
-          }
-
-          PropertyRNA *textbox_prop = RNA_struct_find_property(&scene_ptr, "mixie_moodboard_textboxes");
-          if (textbox_prop) {
-            int textbox_count = RNA_property_collection_length(&scene_ptr, textbox_prop);
-            for (int i = 0; i < textbox_count &&
-                           move_data->selected_textbox_count < MOODBOARD_MAX_SELECTED_IMAGES;
-                 i++)
-            {
-              PointerRNA item_ptr;
-              RNA_property_collection_lookup_int(&scene_ptr, textbox_prop, i, &item_ptr);
-
-              /* Same frame rule as images: a note inside a frame the user
-               * grabbed has to travel with it. Frames hold every canvas kind,
-               * which the index-based grouping this replaces never could. */
-              PropertyRNA *sel_prop = RNA_struct_find_property(&item_ptr, "selected");
-              const bool selected = sel_prop && RNA_property_boolean_get(&item_ptr, sel_prop);
-              if (selected || moodboard_item_frame_selected(&scene_ptr, &item_ptr)) {
-                PropertyRNA *pos_x_prop = RNA_struct_find_property(&item_ptr, "position_x");
-                PropertyRNA *pos_y_prop = RNA_struct_find_property(&item_ptr, "position_y");
-
-                if (pos_x_prop && pos_y_prop) {
-                  move_data->selected_textbox_indices[move_data->selected_textbox_count] = i;
-                  move_data->selected_textbox_initial_x[move_data->selected_textbox_count] =
-                      RNA_property_float_get(&item_ptr, pos_x_prop);
-                  move_data->selected_textbox_initial_y[move_data->selected_textbox_count] =
-                      RNA_property_float_get(&item_ptr, pos_y_prop);
-                  move_data->selected_textbox_count++;
-                }
-              }
-            }
-          }
-
-          /* Inference and 3D asset cards -- and FRAMES -- selected alongside
-           * this media come with it. Without this a picture and a card
-           * selected together came apart under the mouse: the picture moved
-           * and the card stayed put. Captured through the shared drag set,
-           * which the graph drag uses in the other direction. */
-          moodboard_drag_set_capture(
-              &scene_ptr,
-              MoodboardDragKinds(MOODBOARD_DRAG_NODES | MOODBOARD_DRAG_FRAMES),
-              &move_data->node_drag);
-        }
-
-        if (event->modifier & KM_CTRL) {
-          /* Snap the GRABBED item to the grid and move everything else by the
-           * same delta, so a multi-item selection keeps its shape and only its
-           * anchor lands on the grid. Snapping each item independently would
-           * collapse the spacing the user arranged. Applied here, after the
-           * drag threshold above has already used the raw delta. */
-          const float grid = MOODBOARD_SNAP_GRID;
-          const float snapped_x = std::round(
-                                      (move_data->initial_pos_x + delta_x) / grid) *
-                                  grid;
-          const float snapped_y = std::round(
-                                      (move_data->initial_pos_y + delta_y) / grid) *
-                                  grid;
-          delta_x = snapped_x - move_data->initial_pos_x;
-          delta_y = snapped_y - move_data->initial_pos_y;
-        }
-
-        PropertyRNA *img_prop = RNA_struct_find_property(&scene_ptr, "mixie_moodboard_images");
-        if (img_prop) {
-          for (int i = 0; i < move_data->selected_count; i++) {
-            PointerRNA item_ptr;
-            RNA_property_collection_lookup_int(
-                &scene_ptr, img_prop, move_data->selected_indices[i], &item_ptr);
-
-            PropertyRNA *pos_x_prop = RNA_struct_find_property(&item_ptr, "position_x");
-            PropertyRNA *pos_y_prop = RNA_struct_find_property(&item_ptr, "position_y");
-
-            if (pos_x_prop && pos_y_prop) {
-              float new_pos_x = move_data->selected_initial_x[i] + delta_x;
-              float new_pos_y = move_data->selected_initial_y[i] + delta_y;
-
-              RNA_property_float_set(&item_ptr, pos_x_prop, new_pos_x);
-              RNA_property_float_set(&item_ptr, pos_y_prop, new_pos_y);
-            }
-          }
-        }
-
-        PropertyRNA *textbox_prop = RNA_struct_find_property(&scene_ptr, "mixie_moodboard_textboxes");
-        if (textbox_prop) {
-          for (int i = 0; i < move_data->selected_textbox_count; i++) {
-            PointerRNA item_ptr;
-            RNA_property_collection_lookup_int(
-                &scene_ptr, textbox_prop, move_data->selected_textbox_indices[i], &item_ptr);
-
-            PropertyRNA *pos_x_prop = RNA_struct_find_property(&item_ptr, "position_x");
-            PropertyRNA *pos_y_prop = RNA_struct_find_property(&item_ptr, "position_y");
-
-            if (pos_x_prop && pos_y_prop) {
-              float new_pos_x = move_data->selected_textbox_initial_x[i] + delta_x;
-              float new_pos_y = move_data->selected_textbox_initial_y[i] + delta_y;
-
-              RNA_property_float_set(&item_ptr, pos_x_prop, new_pos_x);
-              RNA_property_float_set(&item_ptr, pos_y_prop, new_pos_y);
-            }
-          }
-        }
-
-        /* Cards move by the delta the media already applied, so a mixed
-         * selection keeps its arrangement. */
-        moodboard_drag_set_apply(&scene_ptr, move_data->node_drag, delta_x, delta_y);
-
-        /* Throttle redraws to avoid excessive GPU load during move */
-        double current_time = BLI_time_now_seconds();
-        if (current_time - move_data->last_redraw_time >= MoodboardMoveData::MIN_REDRAW_INTERVAL) {
-          ED_area_tag_redraw(CTX_wm_area(C));
-          move_data->last_redraw_time = current_time;
-        }
-
-        return OPERATOR_RUNNING_MODAL;
+        moodboard_drag_set_restore(&scene_ptr, move_data->drag);
       }
     }
-
-    case WHEELUPMOUSE:
-    case WHEELDOWNMOUSE:
-      if (event->modifier & KM_OSKEY) {
-        float scale_delta = (event->type == WHEELUPMOUSE) ? MOODBOARD_IMAGE_SCALE_DELTA :
-                                                           -MOODBOARD_IMAGE_SCALE_DELTA;
-
-        PointerRNA scene_ptr = RNA_id_pointer_create(&scene->id);
-        PropertyRNA *prop = RNA_struct_find_property(&scene_ptr, "mixie_moodboard_images");
-
-        if (prop) {
-          int image_count = RNA_property_collection_length(&scene_ptr, prop);
-          bool any_updated = false;
-
-          for (int i = 0; i < image_count; i++) {
-            PointerRNA item_ptr;
-            RNA_property_collection_lookup_int(&scene_ptr, prop, i, &item_ptr);
-
-            PropertyRNA *sel_prop = RNA_struct_find_property(&item_ptr, "selected");
-            if (sel_prop && RNA_property_boolean_get(&item_ptr, sel_prop)) {
-              PropertyRNA *scale_prop = RNA_struct_find_property(&item_ptr, "scale");
-              if (scale_prop) {
-                float current_scale = RNA_property_float_get(&item_ptr, scale_prop);
-                float new_scale = current_scale + scale_delta;
-                new_scale = std::max(MOODBOARD_IMAGE_MIN_SCALE,
-                                     std::min(MOODBOARD_IMAGE_MAX_SCALE, new_scale));
-                RNA_property_float_set(&item_ptr, scale_prop, new_scale);
-                any_updated = true;
-              }
-            }
-          }
-
-          if (any_updated) {
-            ED_area_tag_redraw(CTX_wm_area(C));
-          }
-        }
-
-        return OPERATOR_RUNNING_MODAL;
-      }
-      break;
-
-    case LEFTMOUSE:
-      if (event->val == KM_RELEASE) {
-        /* Restore cursor if we were resizing */
-        if (move_data->is_resizing) {
-          wmWindow *win = CTX_wm_window(C);
-          WM_cursor_modal_restore(win);
-        }
-
-        /* Dragging a picture INTO a frame is how it joins one, and resizing
-         * one can move its centre across a frame's edge -- so membership is
-         * re-resolved once the gesture ends. Only when something actually
-         * moved, so a plain click never writes scene data. */
-        const bool changed_geometry = move_data->is_dragging || move_data->is_resizing;
-
-        MEM_delete(move_data);
-        op->customdata = nullptr;
-
-        WM_event_add_notifier(C, NC_SCENE | ND_SEQUENCER, scene);
-        if (changed_geometry) {
-          moodboard_frames_request_reframe(C);
-        }
-
-        return OPERATOR_FINISHED;
-      }
-      break;
-
-    case EVT_ESCKEY:
-    case RIGHTMOUSE:
-      if (move_data->is_dragging) {
-        PointerRNA scene_ptr = RNA_id_pointer_create(&scene->id);
-
-        if (move_data->is_resizing) {
-          /* Restore all selected images to their initial state */
-          PropertyRNA *img_prop = RNA_struct_find_property(&scene_ptr, "mixie_moodboard_images");
-          if (img_prop && move_data->has_stored_initial_positions) {
-            for (int i = 0; i < move_data->selected_count; i++) {
-              PointerRNA item_ptr;
-              RNA_property_collection_lookup_int(
-                  &scene_ptr, img_prop, move_data->selected_indices[i], &item_ptr);
-
-              PropertyRNA *scale_prop = RNA_struct_find_property(&item_ptr, "scale");
-              PropertyRNA *pos_x_prop = RNA_struct_find_property(&item_ptr, "position_x");
-              PropertyRNA *pos_y_prop = RNA_struct_find_property(&item_ptr, "position_y");
-
-              if (scale_prop) {
-                RNA_property_float_set(
-                    &item_ptr, scale_prop, move_data->selected_initial_scale[i]);
-              }
-              if (pos_x_prop) {
-                RNA_property_float_set(&item_ptr, pos_x_prop, move_data->selected_initial_x[i]);
-              }
-              if (pos_y_prop) {
-                RNA_property_float_set(&item_ptr, pos_y_prop, move_data->selected_initial_y[i]);
-              }
-            }
-          }
-        }
-        else {
-          /* Restore all selected items during move */
-          PropertyRNA *img_prop = RNA_struct_find_property(&scene_ptr, "mixie_moodboard_images");
-          if (img_prop) {
-            for (int i = 0; i < move_data->selected_count; i++) {
-              PointerRNA item_ptr;
-              RNA_property_collection_lookup_int(
-                  &scene_ptr, img_prop, move_data->selected_indices[i], &item_ptr);
-
-              PropertyRNA *pos_x_prop = RNA_struct_find_property(&item_ptr, "position_x");
-              PropertyRNA *pos_y_prop = RNA_struct_find_property(&item_ptr, "position_y");
-
-              if (pos_x_prop && pos_y_prop) {
-                RNA_property_float_set(&item_ptr, pos_x_prop, move_data->selected_initial_x[i]);
-                RNA_property_float_set(&item_ptr, pos_y_prop, move_data->selected_initial_y[i]);
-              }
-            }
-          }
-
-          PropertyRNA *textbox_prop = RNA_struct_find_property(&scene_ptr,
-                                                                "mixie_moodboard_textboxes");
-          if (textbox_prop) {
-            for (int i = 0; i < move_data->selected_textbox_count; i++) {
-              PointerRNA item_ptr;
-              RNA_property_collection_lookup_int(
-                  &scene_ptr, textbox_prop, move_data->selected_textbox_indices[i], &item_ptr);
-
-              PropertyRNA *pos_x_prop = RNA_struct_find_property(&item_ptr, "position_x");
-              PropertyRNA *pos_y_prop = RNA_struct_find_property(&item_ptr, "position_y");
-
-              if (pos_x_prop && pos_y_prop) {
-                RNA_property_float_set(
-                    &item_ptr, pos_x_prop, move_data->selected_textbox_initial_x[i]);
-                RNA_property_float_set(
-                    &item_ptr, pos_y_prop, move_data->selected_textbox_initial_y[i]);
-              }
-            }
-          }
-
-          moodboard_drag_set_restore(&scene_ptr, move_data->node_drag);
-        }
-
-        ED_area_tag_redraw(CTX_wm_area(C));
-      }
-
-      /* Restore cursor if we were resizing */
-      if (move_data->is_resizing) {
-        wmWindow *win = CTX_wm_window(C);
-        WM_cursor_modal_restore(win);
-      }
-
-      MEM_delete(move_data);
-      op->customdata = nullptr;
-
-      return OPERATOR_CANCELLED;
-
-    default:
-      break;
   }
-
-  return OPERATOR_PASS_THROUGH;
+  if (move_data->resize_handle != -1 && CTX_wm_window(C)) {
+    WM_cursor_modal_restore(CTX_wm_window(C));
+  }
+  if (ARegion *region = CTX_wm_region(C)) {
+    ED_region_tag_redraw(region);
+  }
+  MEM_delete(move_data);
+  op->customdata = nullptr;
 }
 
 static void moodboard_select_image_cancel(bContext *C, wmOperator *op)
 {
-  MoodboardMoveData *move_data = static_cast<MoodboardMoveData *>(op->customdata);
+  media_finish(C, op, true);
+}
 
-  if (move_data) {
-    /* Restore cursor if we were resizing - check window is valid first */
-    if (move_data->is_resizing) {
-      wmWindow *win = CTX_wm_window(C);
-      if (win) {
-        WM_cursor_modal_restore(win);
+static wmOperatorStatus moodboard_select_image_modal(bContext *C,
+                                                     wmOperator *op,
+                                                     const wmEvent *event)
+{
+  auto *move_data = static_cast<MoodboardMoveData *>(op->customdata);
+  Scene *scene = CTX_data_scene(C);
+  ARegion *region = CTX_wm_region(C);
+  if (!move_data || !scene || scene->id.session_uid != move_data->scene_uid ||
+      !CTX_wm_window(C) || !region || !CTX_wm_area(C) || !moodboard_poll(C) ||
+      ELEM(event->type, WINDEACTIVATE, EVT_ESCKEY, RIGHTMOUSE) ||
+      (event->type == EVT_QKEY && event->val == KM_PRESS && (event->modifier & (KM_OSKEY | KM_CTRL))))
+  {
+    moodboard_select_image_cancel(C, op);
+    return OPERATOR_CANCELLED;
+  }
+  PointerRNA scene_ptr = RNA_id_pointer_create(&scene->id);
+  if (event->type == MOUSEMOVE) {
+    float mouse_x, mouse_y;
+    View2D *v2d = &region->v2d;
+    ui::view2d_region_to_view(v2d, event->mval[0], event->mval[1], &mouse_x, &mouse_y);
+    float delta_x = mouse_x - move_data->initial_mouse_x;
+    float delta_y = mouse_y - move_data->initial_mouse_y;
+    const bool resize = move_data->resize_handle != -1;
+    if (!move_data->is_dragging) {
+      const float threshold = MOODBOARD_DRAG_THRESHOLD_PX / ui::view2d_scale_get_x(v2d);
+      if (delta_x * delta_x + delta_y * delta_y <= threshold * threshold) {
+        return OPERATOR_PASS_THROUGH;
+      }
+      move_data->is_dragging = true;
+      if (!resize) {
+        moodboard_drag_set_capture(&scene_ptr, MOODBOARD_DRAG_ALL, &move_data->drag);
       }
     }
 
-    MEM_delete(move_data);
-    op->customdata = nullptr;
+    if (resize) {
+      moodboard_media_resize(&scene_ptr, *move_data, mouse_x, mouse_y);
+    }
+    else {
+      /* Snap the grabbed item; every other item keeps its relative position. */
+      if (event->modifier & KM_CTRL) {
+        const float grid = MOODBOARD_SNAP_GRID;
+        const float snapped_x = std::round((move_data->initial_pos_x + delta_x) / grid) * grid;
+        const float snapped_y = std::round((move_data->initial_pos_y + delta_y) / grid) * grid;
+        delta_x = snapped_x - move_data->initial_pos_x;
+        delta_y = snapped_y - move_data->initial_pos_y;
+      }
+      moodboard_drag_set_apply(&scene_ptr, move_data->drag, delta_x, delta_y);
+    }
+    const double now = BLI_time_now_seconds();
+    if (now - move_data->last_redraw_time >= MoodboardMoveData::MIN_REDRAW_INTERVAL) {
+      ED_region_tag_redraw(region);
+      move_data->last_redraw_time = now;
+    }
+    return OPERATOR_RUNNING_MODAL;
   }
+  if (ELEM(event->type, WHEELUPMOUSE, WHEELDOWNMOUSE)) {
+    if (event->modifier & KM_OSKEY) {
+      const float delta = event->type == WHEELUPMOUSE ? MOODBOARD_IMAGE_SCALE_DELTA :
+                                                        -MOODBOARD_IMAGE_SCALE_DELTA;
+      RNA_BEGIN (&scene_ptr, item, "mixie_moodboard_images") {
+        if (RNA_boolean_get(&item, "selected")) {
+          const float scale = RNA_float_get(&item, "scale") + delta;
+          RNA_float_set(&item, "scale", std::clamp(scale, MOODBOARD_IMAGE_MIN_SCALE,
+                                                   MOODBOARD_IMAGE_MAX_SCALE));
+        }
+      }
+      RNA_END;
+      ED_region_tag_redraw(region);
+    }
+    return OPERATOR_RUNNING_MODAL;
+  }
+  if (event->type == LEFTMOUSE && event->val == KM_RELEASE) {
+    const bool changed_geometry = move_data->is_dragging;
+    media_finish(C, op, false);
+    WM_event_add_notifier(C, NC_SCENE | ND_SEQUENCER, scene);
+    if (changed_geometry) {
+      moodboard_frames_request_reframe(C);
+    }
+    return OPERATOR_FINISHED;
+  }
+  return OPERATOR_PASS_THROUGH;
 }
 
 /** \} */

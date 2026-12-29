@@ -107,12 +107,6 @@ def init_scene(
         "z_offset_locked": False,
     }
 
-    # Switch to camera view
-    for area in bpy.context.screen.areas:
-        if area.type == 'VIEW_3D':
-            area.spaces[0].region_3d.view_perspective = 'CAMERA'
-            break
-
     logger.debug("[SceneGen] Scene initialized")
     return collection
 
@@ -595,12 +589,6 @@ def adjust_camera(margin: float = 1.1):
     loc, rot = _cam_offsets.get(direction, _cam_offsets["-x"])
     cam_obj.location = loc
     cam_obj.rotation_euler = rot
-
-    # Ensure camera view is active
-    for area in bpy.context.screen.areas:
-        if area.type == 'VIEW_3D':
-            area.spaces[0].region_3d.view_perspective = 'CAMERA'
-            break
 
 
 def get_scene_info() -> dict:

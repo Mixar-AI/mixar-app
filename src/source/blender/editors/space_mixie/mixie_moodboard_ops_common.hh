@@ -309,63 +309,40 @@ struct MoodboardSelectionContext {
   MoodboardElementType element_type;
 };
 
-/** Move/resize interaction data */
+struct MoodboardResizeImage {
+  int index;
+  const void *item;
+  rctf rect;
+  float scale;
+};
+
+/** A move uses the shared drag set. Only an image resize needs image dimensions. */
 struct MoodboardMoveData {
+  uint32_t scene_uid;
   MoodboardElementType element_type;
   int image_index;
-  float initial_mouse_x;
-  float initial_mouse_y;
-  float initial_pos_x;
-  float initial_pos_y;
-  float initial_scale;
-  float initial_width;
-  float initial_height;
-  float aspect_ratio;
-  bool is_dragging;
-  bool is_resizing;
+  const void *item;
+  float initial_mouse_x, initial_mouse_y;
+  float initial_pos_x, initial_pos_y;
+  rctf initial;
+  float initial_rotation = 0.0f;
+  int initial_font_size = 0;
   int resize_handle;
-  bool is_empty_space_click;
-
-  /* Multi-select support */
-  bool has_stored_initial_positions;
-  int selected_count;
-  int selected_indices[MOODBOARD_MAX_SELECTED_IMAGES];
-  float selected_initial_x[MOODBOARD_MAX_SELECTED_IMAGES];
-  float selected_initial_y[MOODBOARD_MAX_SELECTED_IMAGES];
-  float selected_initial_scale[MOODBOARD_MAX_SELECTED_IMAGES];
-  float selected_initial_width[MOODBOARD_MAX_SELECTED_IMAGES];
-  float selected_initial_height[MOODBOARD_MAX_SELECTED_IMAGES];
-  float selected_aspect_ratio[MOODBOARD_MAX_SELECTED_IMAGES];
-
-  /* Bounding box of all selected images for group scaling */
-  float bbox_min_x;
-  float bbox_min_y;
-  float bbox_max_x;
-  float bbox_max_y;
-
-  /* Rotation of the clicked element (degrees) for correct resize anchoring */
-  float initial_rotation;
-
-  /* Text box resize support */
-  int initial_font_size;
-
-  /* Cards travelling with this media drag -- inference and 3D asset nodes.
-   * They live in a MoodboardDragSet rather than in arrays beside the image and
-   * text-box ones above, because the graph drag has to carry the same set the
-   * other way round and there must be one capture, not two. The media arrays
-   * stay as they are: they also feed resizing, which cards do not share. */
-  MoodboardDragSet node_drag;
-
-  /* Text box multi-select support */
-  int selected_textbox_count;
-  int selected_textbox_indices[MOODBOARD_MAX_SELECTED_IMAGES];
-  float selected_textbox_initial_x[MOODBOARD_MAX_SELECTED_IMAGES];
-  float selected_textbox_initial_y[MOODBOARD_MAX_SELECTED_IMAGES];
-
-  /* Frame rate throttling for smoother interaction */
-  double last_redraw_time;
-  static constexpr double MIN_REDRAW_INTERVAL = 1.0 / 60.0; /* 60 FPS cap */
+  bool is_dragging = false;
+  MoodboardDragSet drag;
+  Vector<MoodboardResizeImage> images;
+  rctf image_bounds;
+  float min_ratio = 0.0f;
+  float max_ratio = MOODBOARD_IMAGE_MAX_SCALE / MOODBOARD_IMAGE_MIN_SCALE;
+  double last_redraw_time = 0.0;
+  static constexpr double MIN_REDRAW_INTERVAL = 1.0 / 60.0;
 };
+
+void moodboard_media_resize(PointerRNA *scene,
+                            MoodboardMoveData &data,
+                            float mouse_x,
+                            float mouse_y);
+void moodboard_media_resize_restore(PointerRNA *scene, const MoodboardMoveData &data);
 
 /** \} */
 

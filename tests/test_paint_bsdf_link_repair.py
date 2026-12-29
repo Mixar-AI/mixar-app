@@ -20,10 +20,11 @@ import types
 from pathlib import Path
 from unittest.mock import MagicMock
 
+from paint_agent_fixture import load_paint_common
+
 ROOT = Path(__file__).resolve().parents[1]
 PAINT = ROOT / "src/scripts/mixar/modules/paint"
 BSDF_PY = PAINT / "core/io/utils/bsdf_connections.py"
-COMMON_PY = PAINT / "core/agent_tools/_common.py"
 
 
 # --------------------------------------------------------------------------- #
@@ -270,7 +271,7 @@ def test_relink_preserves_ao_multiply_chain(monkeypatch):
 # --------------------------------------------------------------------------- #
 # _enabled_layers_above_base (index 0 == TOP)
 # --------------------------------------------------------------------------- #
-def _load_common(monkeypatch):
+def _load_common():
     fake_bpy = types.SimpleNamespace(
         context=types.SimpleNamespace(
             selected_objects=[], active_object=None,
@@ -278,29 +279,15 @@ def _load_common(monkeypatch):
         ),
         data=types.SimpleNamespace(objects=types.SimpleNamespace(get=lambda n: None)),
     )
-    monkeypatch.setitem(sys.modules, "bpy", fake_bpy)
-    for name in ("mixar", "mixar.config", "mixar.modules", "mixar.modules.paint",
-                 "mixar.modules.paint.utils"):
-        monkeypatch.setitem(sys.modules, name, types.ModuleType(name))
-    log_mod = types.ModuleType("mixar.config.logging_config")
-    log_mod.get_logger = lambda *a, **k: MagicMock()
-    monkeypatch.setitem(sys.modules, "mixar.config.logging_config", log_mod)
-    const_mod = types.ModuleType("mixar.modules.paint.utils.constants")
-    const_mod.MP_GROUP_PREFIX = "MP_"
-    monkeypatch.setitem(sys.modules, "mixar.modules.paint.utils.constants", const_mod)
-
-    spec = importlib.util.spec_from_file_location("agent_tools_common_link_test", COMMON_PY)
-    mod = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(mod)
-    return mod
+    return load_paint_common(fake_bpy)
 
 
 def _layer(name, enable=True, pid=""):
     return types.SimpleNamespace(name=name, enable=enable, procedural_material_id=pid)
 
 
-def test_layers_above_base_reports_top_layers(monkeypatch):
-    common = _load_common(monkeypatch)
+def test_layers_above_base_reports_top_layers():
+    common = _load_common()
     # index 0 == TOP; base at index 2, so indices 0 and 1 are "above".
     mp = types.SimpleNamespace(layers=[
         _layer("Leftover Fill"), _layer("Detail"), _layer("PBR Base"),
@@ -309,15 +296,15 @@ def test_layers_above_base_reports_top_layers(monkeypatch):
     assert above == ["Leftover Fill", "Detail"]
 
 
-def test_layers_above_base_skips_disabled(monkeypatch):
-    common = _load_common(monkeypatch)
+def test_layers_above_base_skips_disabled():
+    common = _load_common()
     mp = types.SimpleNamespace(layers=[
         _layer("Hidden", enable=False), _layer("PBR Base"),
     ])
     assert common._enabled_layers_above_base(mp, "", "PBR Base") == []
 
 
-def test_layers_above_base_none_when_base_missing(monkeypatch):
-    common = _load_common(monkeypatch)
+def test_layers_above_base_none_when_base_missing():
+    common = _load_common()
     mp = types.SimpleNamespace(layers=[_layer("A"), _layer("B")])
     assert common._enabled_layers_above_base(mp, "", "Nonexistent") == []

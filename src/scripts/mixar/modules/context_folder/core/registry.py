@@ -10,13 +10,15 @@ machine shows the folder as unavailable instead of resolving a stale path.
 Single attached files are persisted the same way (``files``), and a scene's
 current selection of them is published in memory as a ``FileSet`` under its
 own synthetic folder id, which ``resolve`` serves like a root.
-Read from RPC worker threads, written from operators: one lock guards all.
+The thread lock protects the in-memory tables. Writers also serialize the
+read and replacement of the shared file across Mixar processes.
 """
 
 import json
 import os
 import threading
 import uuid
+from contextlib import contextmanager
 from pathlib import Path
 
 from mixar.modules.common.i18n import n_
@@ -44,10 +46,30 @@ def _default_path() -> Path:
 
 def _entries(payload, key: str, field: str) -> dict:
     section = payload.get(key) if isinstance(payload, dict) else None
+    if not isinstance(section, dict):
+        return {}
     return {
-        str(entry_id): str(value[field]) for entry_id, value in (section or {}).items()
+        str(entry_id): str(value[field]) for entry_id, value in section.items()
         if isinstance(value, dict) and value.get(field)
     }
+
+
+@contextmanager
+def _writer_lock(path: Path):
+    # Lock a stable sibling. The JSON file itself gets replaced on every save.
+    # Closing the handle releases the OS lock, including on a failed write.
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.with_suffix(path.suffix + ".lock").open("a+b") as handle:
+        if os.name == "nt":
+            import msvcrt
+
+            handle.seek(0)
+            msvcrt.locking(handle.fileno(), msvcrt.LK_LOCK, 1)
+        else:
+            import fcntl
+
+            fcntl.flock(handle.fileno(), fcntl.LOCK_EX)
+        yield
 
 
 class FolderRegistry:
@@ -57,17 +79,24 @@ class FolderRegistry:
         self._files = None
         self._sets = {}  # set_id -> ((name, file_id), ...), never persisted
 
+    def _read(self, *, writing=False) -> tuple:
+        """The file's (folders, files); unknown keys are ignored so an older
+        build's file (folders only) and a newer one both load."""
+        try:
+            with self.path.open("r", encoding="utf-8") as handle:
+                payload = json.load(handle)
+        except (FileNotFoundError, ValueError):
+            payload = {}
+        except OSError:
+            if writing:
+                raise  # A transient read failure must never erase another writer's entries.
+            payload = {}
+        return _entries(payload, "folders", "root"), _entries(payload, "files", "file")
+
     def _load(self) -> dict:
-        """Folder id -> root. Loads the file once; unknown keys are ignored so
-        an older build's file (folders only) and a newer one both load."""
+        """Folder id -> root. Loads the file once."""
         if self._folders is None:
-            try:
-                with self.path.open("r", encoding="utf-8") as handle:
-                    payload = json.load(handle)
-            except (OSError, ValueError):
-                payload = {}
-            self._folders = _entries(payload, "folders", "root")
-            self._files = _entries(payload, "files", "file")
+            self._folders, self._files = self._read()
         return self._folders
 
     def _load_files(self) -> dict:
@@ -75,7 +104,6 @@ class FolderRegistry:
         return self._files
 
     def _save(self) -> None:
-        self.path.parent.mkdir(parents=True, exist_ok=True)
         # A unique sibling, never tempfile.mkstemp (see CLAUDE.md, config
         # persistence): os.replace makes the swap atomic on every platform.
         temporary = self.path.with_name(f".{self.path.name}.{uuid.uuid4().hex}")
@@ -94,19 +122,42 @@ class FolderRegistry:
                 pass
             raise
 
+    def _add_from_disk(self, *, writing=False) -> None:
+        """Take over what another open Mixar attached since the file was read:
+        a save writes the whole file, so it would delete those entries."""
+        folders, files = self._read(writing=writing)
+        for table, on_disk in ((self._load(), folders), (self._load_files(), files)):
+            for key, value in on_disk.items():
+                table.setdefault(key, value)
+
+    def _known(self, table: dict, *ids) -> dict:
+        """``table``, read again when it misses one of ``ids``: a project saved in
+        another open Mixar names what was attached there."""
+        if any(entry_id and entry_id not in table for entry_id in ids):
+            self._add_from_disk()
+        return table
+
     def _register(self, table: dict, resolved: str) -> str:
         """Under the lock: the existing id for ``resolved`` or a new, saved one."""
         for key, known in table.items():
             if known == resolved:
                 return key
-        key = str(uuid.uuid4())
-        table[key] = resolved
         try:
-            self._save()
+            with _writer_lock(self.path):
+                self._add_from_disk(writing=True)
+                for key, known in table.items():
+                    if known == resolved:
+                        return key
+                key = str(uuid.uuid4())
+                table[key] = resolved
+                try:
+                    self._save()
+                except Exception:
+                    del table[key]
+                    raise
+                return key
         except OSError as exc:
-            del table[key]
             raise ContextFolderError("registry_write_failed", _WRITE_FAILED) from exc
-        return key
 
     def register(self, root) -> str:
         """The id for ``root``: the existing one when it is already known."""
@@ -123,8 +174,9 @@ class FolderRegistry:
             return self._register(self._load_files(), str(resolved))
 
     def resolve_file(self, file_id: str) -> Path:
+        file_id = str(file_id or "")
         with _lock:
-            file = self._load_files().get(str(file_id or ""))
+            file = self._known(self._load_files(), file_id).get(file_id)
         if not file:
             raise ContextFolderError("file_unknown", "This file is not attached on this computer")
         path = Path(file)
@@ -143,10 +195,10 @@ class FolderRegistry:
         with _lock:
             members = self._sets.get(folder_id)
             if members is not None:
-                files = self._load_files()
+                files = self._known(self._load_files(), *(file_id for _name, file_id in members))
                 return FileSet(folder_id, tuple((name, files[file_id]) for name, file_id in members
                                                 if file_id in files))
-            root = self._load().get(folder_id)
+            root = self._known(self._load(), folder_id).get(folder_id)
         if not root:
             raise ContextFolderError("folder_unknown", "This folder is not attached on this computer")
         path = Path(root)

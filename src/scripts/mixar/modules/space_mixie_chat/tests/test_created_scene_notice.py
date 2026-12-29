@@ -31,11 +31,9 @@ def ui(rig, mirror, monkeypatch):
         window.screen = screen_with_area()
         window.workspace = None
     monkeypatch.setattr(props.bpy.context, 'temp_override', lambda **kwargs: nullcontext())
-    reveal = Mock()
-    monkeypatch.setattr(props.bpy.ops.view3d, 'scenes_drawer_reveal', reveal)
     add_message = Mock()
     monkeypatch.setattr(notice, 'add_agent_message', add_message)
-    return add_message, reveal
+    return add_message
 
 
 def test_creation_reports_to_original_even_if_copy_shares_session_and_names_swap(rig, mirror, ui, monkeypatch):
@@ -53,9 +51,8 @@ def test_creation_reports_to_original_even_if_copy_shares_session_and_names_swap
     rig.scenes.remove(temporary)
 
     notice.announce_created_scenes(before)
-    msg, reveal = ui
+    msg = ui
     msg.assert_called_once_with(rig.a, 'I created “Scene”. You can open it from Scene tabs.', local_notice=True)
-    reveal.assert_called_once_with(scene_uid=str(child.session_uid))
     assert [s.scene_name for s in mirror if s.attention] == ['Scene']
     assert [s.scene_name for s in mirror if s.is_active] == ['Dust Tornado']
     assert all(w.scene is rig.a for w in rig.windows)
@@ -71,29 +68,29 @@ def test_creation_reports_to_original_even_if_copy_shares_session_and_names_swap
 
 
 @pytest.mark.parametrize('other_window', [0, 1], ids=['other-first', 'origin-first'])
-def test_different_scenes_in_drawer_hosts_only_record_origin_notice(rig, ui, other_window):
+def test_creation_marks_the_tab_whatever_the_windows_show(rig, ui, other_window):
+    """Every window's tab rail lists every tab, so the new tab is marked even
+    when no window shows the chat that created it."""
     other = rig.scenes.new('User tab')
     rig.windows[other_window].scene = other
     before = notice.snapshot('sess-a')
     b = rig.scenes.new('Background creation')
     notice.announce_created_scenes(before)
-    msg, reveal = ui
+    msg = ui
     msg.assert_called_once_with(rig.a, 'I created “Background creation”. You can open it from Scene tabs.', local_notice=True)
-    reveal.assert_not_called()
-    assert b.session_uid not in props._created_attention_until
+    assert b.session_uid in props._created_attention_until
 
 
 @pytest.mark.parametrize(('area_type', 'hosts'), [('AGENT_BUBBLE', True), ('VIEW_3D', False)])
-def test_non_drawer_window_does_not_hide_new_card_in_original_viewport(rig, ui, area_type, hosts):
+def test_non_rail_window_does_not_hide_the_new_tab(rig, ui, area_type, hosts):
     other_window = rig.windows[0]
     other_window.screen = screen_with_area(area_type, hosts)
     other_window.scene = rig.scenes.new('Other')
     before = notice.snapshot('sess-a')
     child = rig.scenes.new('New tab')
     notice.announce_created_scenes(before)
-    msg, reveal = ui
+    msg = ui
     msg.assert_called_once_with(rig.a, 'I created “New tab”. You can open it from Scene tabs.', local_notice=True)
-    reveal.assert_called_once_with(scene_uid=str(child.session_uid))
     assert child.session_uid in props._created_attention_until
 
 
@@ -106,9 +103,8 @@ def test_non_chat_routes_and_deleted_chat_have_no_notice(rig, mirror, ui):
     new = rig.scenes.new('A')
     new.mixie_session_id = 'sess-a'
     notice.announce_created_scenes(before)
-    msg, reveal = ui
+    msg = ui
     msg.assert_not_called()
-    reveal.assert_not_called()
 
 
 def test_local_notice_cannot_own_following_steps_or_feedback(monkeypatch):

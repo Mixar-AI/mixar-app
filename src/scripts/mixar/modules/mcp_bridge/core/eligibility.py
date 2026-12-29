@@ -5,6 +5,8 @@
 import threading
 import time
 
+from mixar.modules.common.utils.threads import submit_refresh
+
 _lock = threading.Lock()
 _deadline = 0.0
 _generation = 0
@@ -54,8 +56,17 @@ def refresh(context):
         _refreshing = True
         generation = _generation
         _next_attempt = time.monotonic()+5
-    threading.Thread(target=_fetch, args=(dict(context), generation), daemon=True,
-                     name="MixarUIEligibility").start()
+    def release_cancelled(future):
+        global _refreshing
+        if future is None or future.cancelled():
+            with _lock:
+                _refreshing = False
+
+    pending = submit_refresh(_fetch, dict(context), generation)
+    if pending is None:
+        release_cancelled(None)
+    else:
+        pending.add_done_callback(release_cancelled)
 
 
 def _not_found_reason(response):

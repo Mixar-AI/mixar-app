@@ -2,7 +2,7 @@
 #
 # SPDX-License-Identifier: GPL-2.0-or-later
 
-"""Pins `src/source/blender/blenkernel/intern/bvh.cc`, upstream's file plus the
+"""Pins `src/source/blender/blenkernel/intern/bvh.cc`, including the
 hunk fenced by `/* MIXAR-2226 begin */ ... /* MIXAR-2226 end */` in
 `add_mesh_faces` (mixar-backend#2226).
 
@@ -24,7 +24,7 @@ app by the QA harness (AP-2226, `scenarios/closest_point_stale_bvh_e2e.py`)."""
 import re
 from pathlib import Path
 
-import pytest
+from unittest import SkipTest
 
 ROOT = Path(__file__).resolve().parents[1]
 REL = "source/blender/blenkernel/intern/bvh.cc"
@@ -71,14 +71,14 @@ def test_no_tree_shares_a_mesh_array():
     assert "rtcSetSharedGeometryBuffer(" not in ov
 
 
-def test_the_overlay_is_upstream_plus_the_marked_hunk():
+def test_geometry_and_query_code_matches_upstream_outside_the_overlays():
     """Keep the change fenced so an upstream bump is a re-copy plus re-apply."""
     upstream = next((p for p in UPSTREAM_CANDIDATES if p.exists()), None)
     if upstream is None:
-        pytest.skip("upstream submodule not checked out")
+        raise SkipTest("upstream submodule not checked out")
     up = upstream.read_text(encoding="utf-8")
     if UPSTREAM_STATEMENT not in up:
-        pytest.fail(
+        raise AssertionError(
             "upstream changed add_mesh_faces: if it no longer shares corner_verts as the tree's "
             "index buffer (mixar-backend#2226), delete the overlay; otherwise re-copy the file "
             "and re-apply the MIXAR-2226 hunk"
@@ -86,14 +86,38 @@ def test_the_overlay_is_upstream_plus_the_marked_hunk():
     ov = OVERLAY.read_text(encoding="utf-8")
     assert MIXAR_SPDX in ov
     unpatched = MARKED.sub(UPSTREAM_STATEMENT, ov.replace(MIXAR_SPDX, "", 1), count=1)
-    if unpatched != up:
-        old, new = unpatched.splitlines(), up.splitlines()
-        line = next(
-            (i for i, pair in enumerate(zip(old, new)) if pair[0] != pair[1]), min(len(old), len(new))
-        )
-        pytest.fail(
-            "upstream bvh.cc changed (first difference at upstream line "
-            f"{line + 1}), or an overlay edit is not fenced: re-copy the upstream file and "
-            "re-apply the MIXAR-2226 hunk",
-            pytrace=False,
-        )
+
+    # Exclude the device lifetime and fallback storage changes. Keep comparing both
+    # implementations of each query, ignoring the runtime dispatch and indentation.
+    def unchanged(text):
+        start = text.index("static void build_context_commit")
+        end = text.rindex("#", start, text.index("struct MeshFallbackTree"))
+        helpers = text[text.index("static void rtc_error_func"):text.index("struct BvhBuildContext")]
+        prefix = text[:text.index("Tree::Tree(Tree &&other)")]
+        return prefix, helpers, text[start:end]
+
+    assert unchanged(unpatched) == unchanged(up)
+
+    def operations(text):
+        text = text[text.index("static BVHTreeFromMesh *fallback_mesh_data"):]
+        text = re.sub(r"^  if \((ctx.device|rtc_scene_)\) \{\n(.*?)^  \}\n#endif",
+                      lambda m: re.sub(r"    return(?: tree)?;\n$", "", m[2]),
+                      text, flags=re.M | re.S)
+        return [line.strip() for line in text.splitlines()
+                if line.strip() and not line.startswith("#") and "own_triangle_data();" not in line]
+
+    assert operations(unpatched) == operations(up)
+
+
+def test_failed_context_uses_the_existing_fallback():
+    source = OVERLAY.read_text(encoding="utf-8")
+    assert "#endif\n  fallback_tree_ = std::move(other.fallback_tree_);" in source
+    for name in ("from_single_mesh", "from_tris", "from_points", "from_edges"):
+        body = source.split(f"Tree Tree::{name}(", 1)[1].split("\n}", 1)[0]
+        assert body.index("if (ctx.device)") < body.index("build_context_commit(ctx)")
+        assert "return tree;\n  }\n#endif\n  tree.fallback_tree_" in body
+        if name in ("from_single_mesh", "from_tris"):
+            assert body.index("tree.fallback_tree_") < body.index("own_triangle_data();")
+    for name in ("ray_intersect", "ray_intersect_all", "closest_point", "range_query"):
+        body = source.split(f"Tree::{name}(", 1)[1].split("\n}", 1)[0]
+        assert body.index("if (rtc_scene_)") < body.index("#endif\n  BVHTreeFromMesh *data")

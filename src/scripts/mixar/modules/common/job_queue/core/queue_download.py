@@ -289,18 +289,17 @@ class DownloadMixin:
             job.import_held_s += time.monotonic() - job.import_held_since
             job.import_held_since = 0.0
         try:
+            if getattr(job, "recovered", False) and job_scene(job) is None:
+                from mixar.modules.asset_search.core.generation_library import archive_recovered
+                if archive_recovered(job, filepath, file_type):
+                    return self._finish_custom_success(job)
             import_options = dict(getattr(job, "import_options", None) or {})
             if file_type.upper() == "VIDEO":
-                import_options.setdefault("scene_name", job.scene_name)
-                import_options.setdefault(
-                    "generation_prompt",
-                    str(getattr(job, "payload", {}).get("prompt") or ""),
-                )
-            with _pinned_scene(job.scene_name, _job_session_id(job)):
-                obj_names = import_file(
-                    filepath, file_type, import_options,
-                )
-            job.on_imported(obj_names)
+                import_options.setdefault("generation_prompt", str(getattr(job, "payload", {}).get("prompt") or ""))
+            # Post-import hooks also use the pinned context.
+            with pinned_to_job(job):
+                obj_names = import_file(filepath, file_type, import_options)
+                job.on_imported(obj_names)
             job.state = JobState.SUCCESS
             _record_output_landed(job, file_type, obj_names, resolve_uids=True)
             _request_save_point(job)
@@ -338,7 +337,7 @@ class DownloadMixin:
                 push_undo_step(
                     iface_("Import {name}").format(name=job.label) if job.label
                     else n_("Import Generated Result"),
-                    scene=resolve_job_scene(job.scene_name, _job_session_id(job)),
+                    scene=job_scene(job),
                 )
             except Exception as undo_error:  # noqa: BLE001 — never demote a success
                 logger.warning(
@@ -370,26 +369,22 @@ class DownloadMixin:
 
 
 def _job_session_id(job) -> str:
-    ref = getattr(job, "agent_ref", None) or {}
-    try:
-        return str(ref.get("session_id") or "")
-    except Exception:  # noqa: BLE001
-        return ""
+    # Keep local scene UUIDs distinct from chat IDs in the shared delivery path.
+    ref = getattr(job, "agent_ref", None)
+    if isinstance(ref, dict) and ref.get("session_id"):
+        return str(ref["session_id"])
+    scene_id = getattr(job, "scene_id", "")
+    return f"scene:{scene_id}" if scene_id else ""
 
 
 def resolve_job_scene(scene_name: str, session_id: str = ""):
-    """The scene a job was submitted from.
-
-    An agent job (``session_id`` set) resolves by its chat session: a tab
-    renamed while a multi-minute job ran is still the same tab, and a tab
-    closed and its name reused by a NEW tab is not — the name is accepted
-    only when that scene still carries the session. A job whose tab is gone
-    returns None and fails rather than landing in another tab. A manual
-    enqueue (no session, no scene name) falls back to the scene the window
-    shows, as it always did; a manual job WITH a scene name whose scene is
-    gone also returns None.
-    """
-    target = None
+    """Resolve by identity, using the name alone only for legacy jobs."""
+    if session_id and session_id.startswith("scene:"):
+        from mixar.modules.common.agent_execution.document import SCENE_ID_PROP
+        scene_id = session_id.removeprefix("scene:")
+        # A copy can still carry the original's ID until dedupe_scene_ids runs.
+        matches = (s for s in bpy.data.scenes if s.get(SCENE_ID_PROP) == scene_id)
+        return min(matches, key=lambda s: (getattr(s, "session_uid", 0) or 1 << 62, s.name), default=None)
     if session_id:
         try:
             from mixar.modules.common.agent_execution.document import scene_for_session
@@ -458,7 +453,7 @@ class _pinned_scene:
         wm = bpy.context.window_manager
         self.window = document or getattr(bpy.context, "window", None) or next(iter(wm.windows), None)
         if self.window is not None and self.window.scene is not target:
-            self.shown = self.window.scene
+            self.shown, self.shown_layer = self.window.scene, self.window.view_layer
             self.window.scene = target
             try:
                 from mixar.modules.common.scenes_log import slog
@@ -471,6 +466,7 @@ class _pinned_scene:
         if self.window is not None and self.shown is not None:
             try:
                 self.window.scene = self.shown
+                self.window.view_layer = self.shown_layer
             except Exception:  # noqa: BLE001
                 pass
         self._leave()

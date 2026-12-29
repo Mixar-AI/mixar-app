@@ -6,7 +6,8 @@
  * \ingroup RNA
  *
  * Mixar per-tab undo: the ``WindowManager`` extension (``mixar_undo_history``,
- * ``mixar_per_tab_undo``, ``mixar_last_undo_document``, ``mixar_undo_push``).
+ * ``mixar_per_tab_undo``, ``mixar_last_undo_document``, ``mixar_last_undo_restored``,
+ * ``mixar_undo_push``).
  * Split from ``rna_wm_mixar.cc`` and wired the same way: ``makesrna.cc`` lists
  * it after ``rna_wm_mixar.cc`` and ``#include``s it into ``rna_wm_gen.cc``
  * (the extension owns no struct of its own).
@@ -22,6 +23,10 @@
 #include "DNA_scene_types.h"
 #include "DNA_windowmanager_types.h"
 
+#include "BLI_mixar_graph_stats.hh"
+#ifdef RNA_RUNTIME
+#  include "../../depsgraph/DEG_depsgraph_build.hh"
+#endif
 #include "BKE_context.hh"
 #include "BKE_undo_tabs.hh"
 
@@ -40,6 +45,35 @@ namespace blender {
 /* Per-tab undo (BKE_undo_tabs.hh): the undo stack as JSON, newest first, with
  * each step's tab and owner-map summary. Same length/get pairing as the QA dump. */
 static std::string g_mixar_undo_history_cache;
+
+static void rna_graph_watch(wmWindowManager * /*wm*/, bContext *C, bool tag)
+{
+  Depsgraph *graph = CTX_data_depsgraph_pointer(C);
+  graph_stats::viewport = graph;
+  if (tag && graph) {
+    DEG_graph_tag_relations_update(graph);
+  }
+}
+
+static thread_local std::string graph_counts;
+static int rna_graph_fallback_length(PointerRNA * /*ptr*/)
+{
+  graph_counts = std::to_string(graph_stats::builds) + " " + graph_stats::last_refusal;
+  return int(graph_counts.size());
+}
+
+static int rna_graph_counts_length(PointerRNA * /*ptr*/)
+{
+  graph_counts = "[" + std::to_string(graph_stats::evaluations) + "," +
+                 std::to_string(graph_stats::relation_passes) + "]";
+  return int(graph_counts.size());
+}
+
+static void rna_graph_counts_get(PointerRNA * /*ptr*/, char *value)
+{
+  memcpy(value, graph_counts.c_str(), graph_counts.size() + 1);
+}
+
 
 static int rna_WindowManager_mixar_undo_history_length(PointerRNA *ptr)
 {
@@ -70,6 +104,11 @@ static void rna_WindowManager_mixar_per_tab_undo_set(PointerRNA * /*ptr*/, const
 static bool rna_WindowManager_mixar_last_undo_document_get(PointerRNA * /*ptr*/)
 {
   return blender::BKE_undo_tabs_last_walk_was_document();
+}
+
+static bool rna_WindowManager_mixar_last_undo_restored_get(PointerRNA * /*ptr*/)
+{
+  return blender::BKE_undo_tabs_last_walk_restored();
 }
 
 /* A checkpoint pushed on behalf of a scene tab. The agent executor's pushes
@@ -111,6 +150,19 @@ void RNA_def_wm_mixar_undo(BlenderRNA *brna)
     return;
   }
   PropertyRNA *prop;
+    {
+      FunctionRNA *func = RNA_def_function(srna_wm, "mixar_graph_watch", "rna_graph_watch");
+      RNA_def_function_flag(func, FUNC_USE_CONTEXT);
+      RNA_def_boolean(func, "tag", false, "", "Request a viewport relations update");
+    }
+    prop = RNA_def_property(srna_wm, "mixar_graph_fallback", PROP_STRING, PROP_NONE);
+    RNA_def_property_string_funcs(prop, "rna_graph_counts_get", "rna_graph_fallback_length", nullptr);
+    RNA_def_property_clear_flag(prop, PROP_EDITABLE);
+
+    prop = RNA_def_property(srna_wm, "mixar_graph_counts", PROP_STRING, PROP_NONE);
+    RNA_def_property_string_funcs(prop, "rna_graph_counts_get", "rna_graph_counts_length", nullptr);
+    RNA_def_property_clear_flag(prop, PROP_EDITABLE);
+
     prop = RNA_def_property(srna_wm, "mixar_undo_history", PROP_STRING, PROP_NONE);
     RNA_def_property_string_funcs(prop,
                                   "rna_WindowManager_mixar_undo_history_get",
@@ -136,6 +188,11 @@ void RNA_def_wm_mixar_undo(BlenderRNA *brna)
       parm = RNA_def_boolean(func, "ok", false, "", "A step was pushed");
       RNA_def_function_return(func, parm);
     }
+
+    prop = RNA_def_property(srna_wm, "mixar_last_undo_restored", PROP_BOOLEAN, PROP_NONE);
+    RNA_def_property_boolean_funcs(prop, "rna_WindowManager_mixar_last_undo_restored_get", nullptr);
+    RNA_def_property_clear_flag(prop, PROP_EDITABLE);
+    RNA_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE);
 
     prop = RNA_def_property(srna_wm, "mixar_last_undo_document", PROP_BOOLEAN, PROP_NONE);
     RNA_def_property_boolean_funcs(prop, "rna_WindowManager_mixar_last_undo_document_get", nullptr);

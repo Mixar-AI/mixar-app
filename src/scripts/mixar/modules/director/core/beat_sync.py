@@ -173,7 +173,8 @@ def adopt_native_keyframes(scene, shot) -> int:
         beat.frame = frame
         note_beat_timing(shot, beat)
     shot.active_beat_index = len(shot.beats) - 1
-    scene.frame_end = max(scene.frame_end, missing[-1])
+    if scene.frame_end < missing[-1]:
+        scene.frame_end = missing[-1]
     repair_rotation_continuity(camera)
     refresh_manifest(scene, shot)
     release_preview_range(scene)

@@ -47,9 +47,8 @@ Tree::Tree(Tree &&other)
   rtc_scene_ = std::exchange(other.rtc_scene_, nullptr);
   index_map_by_geom_ = std::move(other.index_map_by_geom_);
   user_data_by_geom_ = std::move(other.user_data_by_geom_);
-#else /* WITH_EMBREE */
-  fallback_tree_ = std::move(other.fallback_tree_);
 #endif
+  fallback_tree_ = std::move(other.fallback_tree_);
 }
 
 Tree &Tree::operator=(Tree &&other)
@@ -64,10 +63,12 @@ Tree &Tree::operator=(Tree &&other)
 Tree::~Tree()
 {
 #ifdef WITH_EMBREE
-  rtcReleaseScene(this->rtc_scene_);
-  this->rtc_scene_ = nullptr;
-  rtcReleaseDevice(this->rtc_device_);
-  this->rtc_device_ = nullptr;
+  if (rtc_scene_) {
+    rtcReleaseScene(rtc_scene_);
+  }
+  if (rtc_device_) {
+    rtcReleaseDevice(rtc_device_);
+  }
   index_map_by_geom_.clear_and_shrink();
   user_data_by_geom_.clear_and_shrink();
 #else /* WITH_EMBREE */
@@ -109,14 +110,36 @@ struct BvhBuildContext {
   RTCBuildQuality build_quality;
 };
 
-/** Create the Embree device and scene used to build every tree. */
-static BvhBuildContext build_context_create()
+/* MIXAR-2238 begin */
+/* Each device consumes a thread-local storage key. Share one between independent scenes
+ * so many live mesh caches cannot exhaust the process's keys. Register callbacks once,
+ * before publishing the device to other threads. */
+static RTCDevice create_bvh_device()
 {
   RTCDevice device = rtcNewDevice("verbose=0");
+  if (!device) {
+    return nullptr;
+  }
   rtcSetDeviceErrorFunction(device, rtc_error_func, nullptr);
   rtcSetDeviceMemoryMonitorFunction(device, rtc_memory_monitor_func, nullptr);
+  return device;
+}
 
+static BvhBuildContext build_context_create()
+{
+  static const std::unique_ptr<RTCDeviceTy, decltype(&rtcReleaseDevice)> shared_device(
+      create_bvh_device(), rtcReleaseDevice);
+  RTCDevice device = shared_device.get();
+  if (!device) {
+    return {};
+  }
   RTCScene scene = rtcNewScene(device);
+  if (!scene) {
+    return {};
+  }
+  /* Each tree releases its own reference after releasing its scene. */
+  rtcRetainDevice(device);
+  /* MIXAR-2238 end */
   const RTCSceneFlags scene_flags = RTCSceneFlags(RTC_SCENE_FLAG_ROBUST |
                                                   RTC_SCENE_FLAG_FILTER_FUNCTION_IN_ARGUMENTS);
   rtcSetSceneFlags(scene, scene_flags);
@@ -306,12 +329,29 @@ static void add_user_geometry(const BvhBuildContext &ctx,
   rtcReleaseGeometry(geom_id);
 }
 
-#else /* WITH_EMBREE */
+#endif /* WITH_EMBREE */
 
 struct MeshFallbackTree : public Tree::FallbackTree {
   BVHTreeFromMesh bvh_from_mesh;
+#ifdef WITH_EMBREE
+  /* A cached fallback must survive mesh copy-on-write too (MIXAR-2226). */
+  Array<float3> positions;
+  Array<int> corners;
+  Array<int3> triangles;
+#endif
 
   MeshFallbackTree(BVHTreeFromMesh bvh_from_mesh) : bvh_from_mesh(std::move(bvh_from_mesh)) {}
+#ifdef WITH_EMBREE
+  void own_triangle_data()
+  {
+    positions = Array<float3>(bvh_from_mesh.vert_positions);
+    corners = Array<int>(bvh_from_mesh.corner_verts);
+    triangles = Array<int3>(bvh_from_mesh.corner_tris);
+    bvh_from_mesh.vert_positions = positions;
+    bvh_from_mesh.corner_verts = corners;
+    bvh_from_mesh.corner_tris = triangles;
+  }
+#endif
   ~MeshFallbackTree() override = default;
 };
 
@@ -325,8 +365,6 @@ static BVHTreeFromMesh *fallback_mesh_data(const Tree::FallbackTree &fallback_tr
   return const_cast<BVHTreeFromMesh *>(&mesh_tree.bvh_from_mesh);
 }
 
-#endif
-
 Tree Tree::from_tris(const Mesh &mesh, const IndexMask &face_mask, const bool map_global_indices)
 {
   if (face_mask.size() == mesh.faces_num) {
@@ -335,13 +373,16 @@ Tree Tree::from_tris(const Mesh &mesh, const IndexMask &face_mask, const bool ma
   Tree tree;
 #ifdef WITH_EMBREE
   const BvhBuildContext ctx = build_context_create();
-  tree.rtc_device_ = ctx.device;
-  tree.rtc_scene_ = ctx.scene;
+  if (ctx.device) {
+    tree.rtc_device_ = ctx.device;
+    tree.rtc_scene_ = ctx.scene;
 
-  add_mesh_faces(ctx, tree.index_map_by_geom_, 0, mesh, face_mask, map_global_indices);
+    add_mesh_faces(ctx, tree.index_map_by_geom_, 0, mesh, face_mask, map_global_indices);
 
-  build_context_commit(ctx);
-#else  /* WITH_EMBREE */
+    build_context_commit(ctx);
+    return tree;
+  }
+#endif
   tree.fallback_tree_ = std::make_unique<MeshFallbackTree>(
       bvhtree_from_mesh_corner_tris_ex(mesh.vert_positions(),
                                        mesh.faces(),
@@ -349,7 +390,9 @@ Tree Tree::from_tris(const Mesh &mesh, const IndexMask &face_mask, const bool ma
                                        mesh.corner_tris(),
                                        face_mask,
                                        map_global_indices));
-#endif /* WITH_EMBREE */
+#ifdef WITH_EMBREE
+  static_cast<MeshFallbackTree &>(*tree.fallback_tree_).own_triangle_data();
+#endif
 
   return tree;
 }
@@ -359,14 +402,17 @@ Tree Tree::from_single_mesh(const Mesh &mesh)
   Tree tree;
 #ifdef WITH_EMBREE
   const BvhBuildContext ctx = build_context_create();
-  tree.rtc_device_ = ctx.device;
-  tree.rtc_scene_ = ctx.scene;
+  if (ctx.device) {
+    tree.rtc_device_ = ctx.device;
+    tree.rtc_scene_ = ctx.scene;
 
-  add_mesh_faces(ctx, 0, mesh);
-  tree.index_map_by_geom_.append({});
+    add_mesh_faces(ctx, 0, mesh);
+    tree.index_map_by_geom_.append({});
 
-  build_context_commit(ctx);
-#else  /* WITH_EMBREE */
+    build_context_commit(ctx);
+    return tree;
+  }
+#endif
   tree.fallback_tree_ = std::make_unique<MeshFallbackTree>(
       bvhtree_from_mesh_corner_tris_ex(mesh.vert_positions(),
                                        mesh.faces(),
@@ -374,7 +420,9 @@ Tree Tree::from_single_mesh(const Mesh &mesh)
                                        mesh.corner_tris(),
                                        IndexMask(mesh.faces_num),
                                        true));
-#endif /* WITH_EMBREE */
+#ifdef WITH_EMBREE
+  static_cast<MeshFallbackTree &>(*tree.fallback_tree_).own_triangle_data();
+#endif
 
   return tree;
 }
@@ -399,20 +447,22 @@ Tree Tree::from_points(const Span<float3> positions, const IndexMask &mask)
   tree.elem_type_ = ElemType::Points;
 #ifdef WITH_EMBREE
   const BvhBuildContext ctx = build_context_create();
-  tree.rtc_device_ = ctx.device;
-  tree.rtc_scene_ = ctx.scene;
+  if (ctx.device) {
+    tree.rtc_device_ = ctx.device;
+    tree.rtc_scene_ = ctx.scene;
 
-  tree.index_map_by_geom_.append(global_index_map_create(mask, positions.size()));
-  tree.user_data_by_geom_.append(std::make_unique<UserGeometryData>(
-      UserGeometryData{positions, {}, tree.index_map_by_geom_.last()}));
+    tree.index_map_by_geom_.append(global_index_map_create(mask, positions.size()));
+    tree.user_data_by_geom_.append(std::make_unique<UserGeometryData>(
+        UserGeometryData{positions, {}, tree.index_map_by_geom_.last()}));
 
-  add_user_geometry(ctx, 0, mask.size(), *tree.user_data_by_geom_.last(), points_bounds_func);
+    add_user_geometry(ctx, 0, mask.size(), *tree.user_data_by_geom_.last(), points_bounds_func);
 
-  build_context_commit(ctx);
-#else  /* WITH_EMBREE */
+    build_context_commit(ctx);
+    return tree;
+  }
+#endif
   tree.fallback_tree_ = std::make_unique<MeshFallbackTree>(
       bvhtree_from_mesh_verts_ex(positions, mask));
-#endif /* WITH_EMBREE */
 
   return tree;
 }
@@ -423,20 +473,22 @@ Tree Tree::from_edges(const Span<float3> positions, const Span<int2> edges, cons
   tree.elem_type_ = ElemType::Edges;
 #ifdef WITH_EMBREE
   const BvhBuildContext ctx = build_context_create();
-  tree.rtc_device_ = ctx.device;
-  tree.rtc_scene_ = ctx.scene;
+  if (ctx.device) {
+    tree.rtc_device_ = ctx.device;
+    tree.rtc_scene_ = ctx.scene;
 
-  tree.index_map_by_geom_.append(global_index_map_create(mask, edges.size()));
-  tree.user_data_by_geom_.append(std::make_unique<UserGeometryData>(
-      UserGeometryData{positions, edges, tree.index_map_by_geom_.last()}));
+    tree.index_map_by_geom_.append(global_index_map_create(mask, edges.size()));
+    tree.user_data_by_geom_.append(std::make_unique<UserGeometryData>(
+        UserGeometryData{positions, edges, tree.index_map_by_geom_.last()}));
 
-  add_user_geometry(ctx, 0, mask.size(), *tree.user_data_by_geom_.last(), edges_bounds_func);
+    add_user_geometry(ctx, 0, mask.size(), *tree.user_data_by_geom_.last(), edges_bounds_func);
 
-  build_context_commit(ctx);
-#else  /* WITH_EMBREE */
+    build_context_commit(ctx);
+    return tree;
+  }
+#endif
   tree.fallback_tree_ = std::make_unique<MeshFallbackTree>(
       bvhtree_from_mesh_edges_ex(positions, edges, mask));
-#endif /* WITH_EMBREE */
 
   return tree;
 }
@@ -445,37 +497,39 @@ std::optional<RayHit> Tree::ray_intersect(const Ray &ray) const
 {
   BLI_assert(elem_type_ == ElemType::Tris);
 #ifdef WITH_EMBREE
-  RTCRayHit rtc_hit;
-  rtc_hit.ray.org_x = ray.origin.x;
-  rtc_hit.ray.org_y = ray.origin.y;
-  rtc_hit.ray.org_z = ray.origin.z;
-  rtc_hit.ray.dir_x = ray.direction.x;
-  rtc_hit.ray.dir_y = ray.direction.y;
-  rtc_hit.ray.dir_z = ray.direction.z;
-  /* TODO: BLI_kdopbvh fallback does not support a minimum distance. */
-  rtc_hit.ray.tnear = 0.0f;
-  rtc_hit.ray.tfar = ray.dist_max;
-  rtc_hit.ray.time = 0.0f;
-  rtc_hit.ray.mask = 0xffffffff;
-  rtc_hit.hit.geomID = RTC_INVALID_GEOMETRY_ID;
-  rtc_hit.hit.instID[0] = RTC_INVALID_GEOMETRY_ID;
-  rtcIntersect1(rtc_scene_, &rtc_hit);
-  if (rtc_hit.hit.geomID == RTC_INVALID_GEOMETRY_ID ||
-      rtc_hit.hit.primID == RTC_INVALID_GEOMETRY_ID)
-  {
-    return std::nullopt;
-  }
+  if (rtc_scene_) {
+    RTCRayHit rtc_hit;
+    rtc_hit.ray.org_x = ray.origin.x;
+    rtc_hit.ray.org_y = ray.origin.y;
+    rtc_hit.ray.org_z = ray.origin.z;
+    rtc_hit.ray.dir_x = ray.direction.x;
+    rtc_hit.ray.dir_y = ray.direction.y;
+    rtc_hit.ray.dir_z = ray.direction.z;
+    /* TODO: BLI_kdopbvh fallback does not support a minimum distance. */
+    rtc_hit.ray.tnear = 0.0f;
+    rtc_hit.ray.tfar = ray.dist_max;
+    rtc_hit.ray.time = 0.0f;
+    rtc_hit.ray.mask = 0xffffffff;
+    rtc_hit.hit.geomID = RTC_INVALID_GEOMETRY_ID;
+    rtc_hit.hit.instID[0] = RTC_INVALID_GEOMETRY_ID;
+    rtcIntersect1(rtc_scene_, &rtc_hit);
+    if (rtc_hit.hit.geomID == RTC_INVALID_GEOMETRY_ID ||
+        rtc_hit.hit.primID == RTC_INVALID_GEOMETRY_ID)
+    {
+      return std::nullopt;
+    }
 
-  RayHit hit;
-  hit.normal = float3(rtc_hit.hit.Ng_x, rtc_hit.hit.Ng_y, rtc_hit.hit.Ng_z);
-  hit.bary_coord = bary_coord_embree_to_blender(rtc_hit.hit.u, rtc_hit.hit.v);
-  hit.index = rtc_hit.hit.primID;
-  if (!index_map_by_geom_[rtc_hit.hit.geomID].is_empty()) {
-    hit.index = index_map_by_geom_[rtc_hit.hit.geomID][hit.index];
+    RayHit hit;
+    hit.normal = float3(rtc_hit.hit.Ng_x, rtc_hit.hit.Ng_y, rtc_hit.hit.Ng_z);
+    hit.bary_coord = bary_coord_embree_to_blender(rtc_hit.hit.u, rtc_hit.hit.v);
+    hit.index = rtc_hit.hit.primID;
+    if (!index_map_by_geom_[rtc_hit.hit.geomID].is_empty()) {
+      hit.index = index_map_by_geom_[rtc_hit.hit.geomID][hit.index];
+    }
+    hit.distance = rtc_hit.ray.tfar;
+    return hit;
   }
-  hit.distance = rtc_hit.ray.tfar;
-  return hit;
-#else /* WITH_EMBREE */
+#endif
   BVHTreeFromMesh *data = fallback_mesh_data(*this->fallback_tree_);
   if (!data->tree) {
     return std::nullopt;
@@ -500,69 +554,71 @@ std::optional<RayHit> Tree::ray_intersect(const Ray &ray) const
       data->corner_tris[bvh_hit.index],
       hit.position(ray));
   return hit;
-#endif
 }
 
 void Tree::ray_intersect_all(const Ray &ray, FunctionRef<void(const RayHit &)> fn) const
 {
   BLI_assert(elem_type_ == ElemType::Tris);
 #ifdef WITH_EMBREE
-  struct AllHitsContext {
-    RTCRayQueryContext rtc_context;
-    FunctionRef<void(const RayHit &)> *fn;
-    Span<Array<int, 0>> index_map_by_geom;
-    float3 origin;
-    float3 direction;
-  };
+  if (rtc_scene_) {
+    struct AllHitsContext {
+      RTCRayQueryContext rtc_context;
+      FunctionRef<void(const RayHit &)> *fn;
+      Span<Array<int, 0>> index_map_by_geom;
+      float3 origin;
+      float3 direction;
+    };
 
-  AllHitsContext ctx;
-  rtcInitRayQueryContext(&ctx.rtc_context);
-  ctx.fn = &fn;
-  ctx.index_map_by_geom = index_map_by_geom_;
-  ctx.origin = ray.origin;
-  ctx.direction = ray.direction;
+    AllHitsContext ctx;
+    rtcInitRayQueryContext(&ctx.rtc_context);
+    ctx.fn = &fn;
+    ctx.index_map_by_geom = index_map_by_geom_;
+    ctx.origin = ray.origin;
+    ctx.direction = ray.direction;
 
-  RTCRayHit rtc_hit;
-  rtc_hit.ray.org_x = ray.origin.x;
-  rtc_hit.ray.org_y = ray.origin.y;
-  rtc_hit.ray.org_z = ray.origin.z;
-  rtc_hit.ray.dir_x = ray.direction.x;
-  rtc_hit.ray.dir_y = ray.direction.y;
-  rtc_hit.ray.dir_z = ray.direction.z;
-  rtc_hit.ray.tnear = 0.0f;
-  rtc_hit.ray.tfar = ray.dist_max;
-  rtc_hit.ray.time = 0.0f;
-  rtc_hit.ray.mask = 0xffffffff;
-  rtc_hit.ray.id = 0;
-  rtc_hit.ray.flags = 0;
-  rtc_hit.hit.geomID = RTC_INVALID_GEOMETRY_ID;
-  rtc_hit.hit.instID[0] = RTC_INVALID_GEOMETRY_ID;
+    RTCRayHit rtc_hit;
+    rtc_hit.ray.org_x = ray.origin.x;
+    rtc_hit.ray.org_y = ray.origin.y;
+    rtc_hit.ray.org_z = ray.origin.z;
+    rtc_hit.ray.dir_x = ray.direction.x;
+    rtc_hit.ray.dir_y = ray.direction.y;
+    rtc_hit.ray.dir_z = ray.direction.z;
+    rtc_hit.ray.tnear = 0.0f;
+    rtc_hit.ray.tfar = ray.dist_max;
+    rtc_hit.ray.time = 0.0f;
+    rtc_hit.ray.mask = 0xffffffff;
+    rtc_hit.ray.id = 0;
+    rtc_hit.ray.flags = 0;
+    rtc_hit.hit.geomID = RTC_INVALID_GEOMETRY_ID;
+    rtc_hit.hit.instID[0] = RTC_INVALID_GEOMETRY_ID;
 
-  RTCIntersectArguments args;
-  rtcInitIntersectArguments(&args);
-  args.flags = RTCRayQueryFlags(args.flags | RTC_RAY_QUERY_FLAG_INVOKE_ARGUMENT_FILTER);
-  args.context = &ctx.rtc_context;
-  args.filter = [](const RTCFilterFunctionNArguments *filter_args) {
-    AllHitsContext *ctx = reinterpret_cast<AllHitsContext *>(filter_args->context);
-    const RTCHit rtc_hit = rtcGetHitFromHitN(filter_args->hit, filter_args->N, 0);
-    const RTCRay rtc_ray = rtcGetRayFromRayN(filter_args->ray, filter_args->N, 0);
+    RTCIntersectArguments args;
+    rtcInitIntersectArguments(&args);
+    args.flags = RTCRayQueryFlags(args.flags | RTC_RAY_QUERY_FLAG_INVOKE_ARGUMENT_FILTER);
+    args.context = &ctx.rtc_context;
+    args.filter = [](const RTCFilterFunctionNArguments *filter_args) {
+      AllHitsContext *ctx = reinterpret_cast<AllHitsContext *>(filter_args->context);
+      const RTCHit rtc_hit = rtcGetHitFromHitN(filter_args->hit, filter_args->N, 0);
+      const RTCRay rtc_ray = rtcGetRayFromRayN(filter_args->ray, filter_args->N, 0);
 
-    RayHit hit;
-    hit.normal = float3(rtc_hit.Ng_x, rtc_hit.Ng_y, rtc_hit.Ng_z);
-    hit.bary_coord = bary_coord_embree_to_blender(rtc_hit.u, rtc_hit.v);
-    hit.index = int(rtc_hit.primID);
-    if (!ctx->index_map_by_geom[rtc_hit.geomID].is_empty()) {
-      hit.index = ctx->index_map_by_geom[rtc_hit.geomID][hit.index];
-    }
-    hit.distance = rtc_ray.tfar;
-    (*ctx->fn)(hit);
+      RayHit hit;
+      hit.normal = float3(rtc_hit.Ng_x, rtc_hit.Ng_y, rtc_hit.Ng_z);
+      hit.bary_coord = bary_coord_embree_to_blender(rtc_hit.u, rtc_hit.v);
+      hit.index = int(rtc_hit.primID);
+      if (!ctx->index_map_by_geom[rtc_hit.geomID].is_empty()) {
+        hit.index = ctx->index_map_by_geom[rtc_hit.geomID][hit.index];
+      }
+      hit.distance = rtc_ray.tfar;
+      (*ctx->fn)(hit);
 
-    /* Reject hit to continue traversal for all remaining intersections. */
-    filter_args->valid[0] = 0;
-  };
+      /* Reject hit to continue traversal for all remaining intersections. */
+      filter_args->valid[0] = 0;
+    };
 
-  rtcIntersect1(this->rtc_scene_, &rtc_hit, &args);
-#else /* WITH_EMBREE */
+    rtcIntersect1(this->rtc_scene_, &rtc_hit, &args);
+    return;
+  }
+#endif
   BVHTreeFromMesh *data = fallback_mesh_data(*this->fallback_tree_);
   if (!data->tree) {
     return;
@@ -605,7 +661,6 @@ void Tree::ray_intersect_all(const Ray &ray, FunctionRef<void(const RayHit &)> f
         ctx.fn(result);
       },
       &ctx);
-#endif
 }
 
 #ifdef WITH_EMBREE
@@ -715,24 +770,26 @@ std::optional<ClosestPointResult> Tree::closest_point(const float3 &point,
                                                       const float radius) const
 {
 #ifdef WITH_EMBREE
-  RTCPointQuery query{};
-  query.x = point.x;
-  query.y = point.y;
-  query.z = point.z;
-  query.time = 0.0f;
-  query.radius = radius;
-  RTCPointQueryContext context{};
-  rtcInitPointQueryContext(&context);
-  ClosestPointResult result;
-  ClosestPointUserData user_data(this->rtc_scene_, elem_type_, result, radius * radius);
-  if (!rtcPointQuery(this->rtc_scene_, &query, &context, closest_point_fn, &user_data)) {
-    return std::nullopt;
+  if (rtc_scene_) {
+    RTCPointQuery query{};
+    query.x = point.x;
+    query.y = point.y;
+    query.z = point.z;
+    query.time = 0.0f;
+    query.radius = radius;
+    RTCPointQueryContext context{};
+    rtcInitPointQueryContext(&context);
+    ClosestPointResult result;
+    ClosestPointUserData user_data(this->rtc_scene_, elem_type_, result, radius * radius);
+    if (!rtcPointQuery(this->rtc_scene_, &query, &context, closest_point_fn, &user_data)) {
+      return std::nullopt;
+    }
+    if (!index_map_by_geom_[result.geomID].is_empty()) {
+      result.index = index_map_by_geom_[result.geomID][result.index];
+    }
+    return result;
   }
-  if (!index_map_by_geom_[result.geomID].is_empty()) {
-    result.index = index_map_by_geom_[result.geomID][result.index];
-  }
-  return result;
-#else /* WITH_EMBREE */
+#endif
   BVHTreeFromMesh *data = fallback_mesh_data(*this->fallback_tree_);
   if (!data->tree) {
     return std::nullopt;
@@ -761,39 +818,41 @@ std::optional<ClosestPointResult> Tree::closest_point(const float3 &point,
   result.index = nearest.index;
   result.geomID = 0;
   return result;
-#endif
 }
 
 void Tree::range_query(const float3 &point, const float radius, FunctionRef<bool(int)> fn) const
 {
 #ifdef WITH_EMBREE
-  RTCPointQuery query{};
-  query.x = point.x;
-  query.y = point.y;
-  query.z = point.z;
-  query.time = 0.0f;
-  query.radius = radius;
-  RTCPointQueryContext context{};
-  rtcInitPointQueryContext(&context);
-  struct UserData {
-    const FunctionRef<bool(int)> &fn;
-    Span<Array<int, 0>> index_map_by_geom;
-  };
-  UserData data{fn, index_map_by_geom_};
-  rtcPointQuery(
-      this->rtc_scene_,
-      &query,
-      &context,
-      [](RTCPointQueryFunctionArguments *args) -> bool {
-        UserData *data = static_cast<UserData *>(args->userPtr);
-        int index = args->primID;
-        if (!data->index_map_by_geom[args->geomID].is_empty()) {
-          index = data->index_map_by_geom[args->geomID][index];
-        }
-        return data->fn(index);
-      },
-      &data);
-#else /* WITH_EMBREE */
+  if (rtc_scene_) {
+    RTCPointQuery query{};
+    query.x = point.x;
+    query.y = point.y;
+    query.z = point.z;
+    query.time = 0.0f;
+    query.radius = radius;
+    RTCPointQueryContext context{};
+    rtcInitPointQueryContext(&context);
+    struct UserData {
+      const FunctionRef<bool(int)> &fn;
+      Span<Array<int, 0>> index_map_by_geom;
+    };
+    UserData data{fn, index_map_by_geom_};
+    rtcPointQuery(
+        this->rtc_scene_,
+        &query,
+        &context,
+        [](RTCPointQueryFunctionArguments *args) -> bool {
+          UserData *data = static_cast<UserData *>(args->userPtr);
+          int index = args->primID;
+          if (!data->index_map_by_geom[args->geomID].is_empty()) {
+            index = data->index_map_by_geom[args->geomID][index];
+          }
+          return data->fn(index);
+        },
+        &data);
+    return;
+  }
+#endif
   BVHTreeFromMesh *data = fallback_mesh_data(*this->fallback_tree_);
   if (!data->tree) {
     return;
@@ -811,7 +870,6 @@ void Tree::range_query(const float3 &point, const float radius, FunctionRef<bool
         }
         stop = !fn(index);
       });
-#endif
 }
 
 }  // namespace blender::bke::bvh

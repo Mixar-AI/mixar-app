@@ -244,8 +244,9 @@ class MIXIE_PT_lookdev360(Panel):
         box.label(text="Object Selection", icon='OBJECT_DATA')
 
         # Count selected mesh objects
-        mesh_objects = [obj for obj in context.selected_objects if obj.type == 'MESH']
-        mesh_count = len(mesh_objects)
+        from mixar.modules.common.utils.ui_lists import mesh_selection
+        selection = mesh_selection(context)
+        mesh_count = selection.count
 
         if mesh_count == 0:
             box.label(text="No mesh objects selected", icon='ERROR')
@@ -253,11 +254,7 @@ class MIXIE_PT_lookdev360(Panel):
             box.label(text=iface_("{count} mesh object(s) selected").format(count=mesh_count), icon='CHECKMARK', translate=False)
 
             # Check for objects without UV maps
-            objects_without_uv = 0
-            for obj in mesh_objects:
-                if obj.data and (not obj.data.uv_layers or len(obj.data.uv_layers) == 0):
-                    objects_without_uv += 1
-
+            objects_without_uv = selection.missing_uv
             if objects_without_uv > 0:
                 row = box.row()
                 row.alert = True

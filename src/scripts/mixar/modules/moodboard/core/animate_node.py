@@ -139,23 +139,17 @@ def refresh_preset_filter(scene, node) -> str:
     return skeleton
 
 
-def _node_result(scene_name: str, node_id: str):
+def _node_result(job, character_names):
     """Embed the animated character into the card once the clips merged."""
-    def _on_merged(_job, character_names):
-        import bpy
+    from mixar.modules.common.job_queue.core.queue_download import job_scene
+    from .node_graph import action_node_by_id, create_asset_result
 
-        scene = bpy.data.scenes.get(scene_name)
-        node = None
-        if scene is not None:
-            from .node_graph import action_node_by_id
-
-            node = action_node_by_id(scene, node_id)
-        if node is not None:
-            from .node_graph import create_asset_result
-
-            create_asset_result(scene, node, ", ".join(character_names))
-
-    return _on_merged
+    scene = job_scene(job)
+    if scene is None:
+        return
+    node = action_node_by_id(scene, job.graph_node_id)
+    if node is not None:
+        create_asset_result(scene, node, ", ".join(character_names))
 
 
 def run_animate_node(context, node):
@@ -199,6 +193,6 @@ def run_animate_node(context, node):
         label=label,
         rig_name=rig_name,
         graph_node_id=node.node_id,
-        on_merged=_node_result(scene.name, node.node_id),
+        on_merged=_node_result,
     )
     return job, params

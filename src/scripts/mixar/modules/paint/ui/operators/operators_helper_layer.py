@@ -14,7 +14,8 @@ from .....config.logging_config import get_logger
 logger = get_logger(__name__)
 
 from ...core.element.update_image import get_active_image_and_stuffs, set_active_paint_slot_entity
-from ...core.element.update_uv import refresh_temp_uv
+from ...core.element.update_uv import refresh_temp_uv, remove_temp_uv
+from ...core.element.uv_helpers.uv_temp import is_temp_uv_canvas
 from ...core.element.update_vcol import set_active_vertex_color
 from ...core.element.get_elements import get_active_vertex_color
 from ...core.io.arrangements.layer_arrangements import rearrange_mp_nodes
@@ -60,7 +61,8 @@ def update_active_mp_channel(self, context):
     if mp.layer_preview_mode:
         _get_update_layer_preview_mode()(mp, context)
 
-    # Set active baked image to paint slot
+    if mp.use_baked and obj and obj.type == 'MESH':
+        remove_temp_uv(obj)
     set_active_paint_slot_entity(mp)
 
     if mp.use_baked:
@@ -73,6 +75,41 @@ def update_active_mp_channel(self, context):
                 # NOTE: Blender 2.90 or lower need to use active render so the UV in image editor paint mode is updated
                 if not is_bl_newer_than(2, 91):
                     baked_uv_map.active_render = True
+
+
+def refresh_active_paint_uv(obj, mp, *, select=False, target=None):
+    """Bind the selection without undoing a later canvas or channel choice."""
+    if obj.type != 'MESH':
+        return
+    paint = bpy.context.scene.tool_settings.image_paint
+    image, _, _, entity, _, _ = target or get_active_image_and_stuffs(obj, mp)
+    if not select:
+        if paint.mode == 'IMAGE' and paint.canvas:
+            switched = paint.canvas and paint.canvas != image and not is_temp_uv_canvas(paint.canvas)
+        else:
+            switched = mp.use_baked
+        if switched:
+            remove_temp_uv(obj)
+            return
+    transformed = refresh_temp_uv(obj, entity if image else None, canvas=image)
+    if transformed is None:
+        set_image_paint_canvas(None)
+        bpy.ops.object.mode_set(mode='OBJECT')
+    elif select or transformed or paint.mode == 'IMAGE':
+        # Material slots can override the active UV with the shader's original UV.
+        if paint.mode != 'IMAGE' or paint.canvas != image:
+            set_image_paint_canvas(image)
+
+
+def select_layer_mask(layer, index=-1):
+    """A negative index selects the layer itself."""
+    mp = layer.id_data.mp
+    mp.halt_update = True
+    for i, mask in enumerate(layer.masks):
+        mask.active_edit = i == index
+    for ch in layer.channels:
+        ch.active_edit = ch.active_edit_1 = False
+    mp.halt_update = False
 
 
 def update_layer_index(self, context):
@@ -96,8 +133,8 @@ def update_layer_index(self, context):
 
     mp = self
 
-    if (len(mp.layers) == 0 or mp.active_layer_index >= len(mp.layers) or mp.active_layer_index < 0):
-        set_image_paint_canvas(None)
+    if not 0 <= mp.active_layer_index < len(mp.layers):
+        refresh_active_paint_uv(obj, mp, select=True)
         return
 
     layer = mp.layers[mp.active_layer_index]
@@ -118,17 +155,8 @@ def update_layer_index(self, context):
         except (IndexError, AttributeError, ReferenceError):
             is_layer_selected = True
 
-        # If layer itself is selected, clear all active_edit on masks/channels
-        # This ensures the layer's image is used, not a mask's image
-        # Use halt_update to prevent callback recursion
         if is_layer_selected:
-            mp.halt_update = True
-            for mask in layer.masks:
-                mask.active_edit = False
-            for ch in layer.channels:
-                ch.active_edit = False
-                ch.active_edit_1 = False
-            mp.halt_update = False
+            select_layer_mask(layer)
 
     # Set active node to be layer group node so active keyframe can be visible on fcurve
     for i, l in enumerate(mp.layers):
@@ -142,7 +170,8 @@ def update_layer_index(self, context):
     if mp.layer_preview_mode: _get_update_layer_preview_mode()(mp, context)
 
     # Get active image and stuff
-    image, uv_name, src_of_img, entity, mapping, vcol = get_active_image_and_stuffs(obj, mp)
+    target = get_active_image_and_stuffs(obj, mp)
+    image, _, _, entity, _, vcol = target
 
     # Set active image to paint slot
     set_active_paint_slot_entity(mp)
@@ -150,11 +179,6 @@ def update_layer_index(self, context):
     # Update active vertex color
     if vcol and get_active_vertex_color(obj) != vcol:
         set_active_vertex_color(obj, vcol)
-
-    mat = get_active_material()
-    objs = get_all_objects_with_same_materials(mat, selected_only=True)
-    for ob in objs:
-        refresh_temp_uv(ob, entity)
 
     # Switch modes based on layer type and selection
     layer = mp.layers[mp.active_layer_index]
@@ -166,10 +190,6 @@ def update_layer_index(self, context):
                     bpy.ops.object.mode_set(mode='TEXTURE_PAINT')
                 except RuntimeError as e:
                     logger.warning(f"Could not switch to texture paint mode: {e}")
-
-            # Set the canvas image if available
-            if image:
-                set_image_paint_canvas(image)
 
     elif layer.type in ('COLOR', 'GROUP'):
         # For Fill and Group layers, check if layer itself is selected (not a mask)
@@ -192,7 +212,11 @@ def update_layer_index(self, context):
                 except RuntimeError as e:
                     logger.warning(f"Could not switch to object mode: {e}")
 
-    # update_image_editor_image(context, image)
+    # An object-linked material need not be in the mesh's material slots.
+    refresh_active_paint_uv(obj, mp, select=obj.mode == 'TEXTURE_PAINT' or not image, target=target)
+    for ob in get_all_objects_with_same_materials(get_active_material(), selected_only=True):
+        if ob.data != obj.data:
+            refresh_temp_uv(ob, entity)
 
 
 def update_sculpt_mode(self, context):

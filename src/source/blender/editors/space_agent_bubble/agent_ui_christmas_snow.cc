@@ -25,6 +25,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
+#include <cstdio>
 
 #include "BKE_context.hh"
 #include "BKE_global.hh"
@@ -93,6 +94,9 @@ double tick(uintptr_t /*id*/, void * /*data*/)
         break;
       }
 #endif
+      if (G.debug & G_DEBUG_EVENTS) {
+        printf("Mixar island cursor source=snow\n");
+      }
       WM_paint_cursor_tag_redraw(&win, nullptr);
       break;
     }

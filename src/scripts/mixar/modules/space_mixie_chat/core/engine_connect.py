@@ -47,6 +47,8 @@ import time
 import urllib.request
 import zipfile
 
+from mixar.modules.common.utils.threads import submit_refresh
+
 from . import engine_link, unreal_setup
 
 # Mixar Link for Godot: one exact release, checked before it is installed.
@@ -93,7 +95,7 @@ ENGINE_LINK_CAPABILITY = "engine_link_v1"
 _state: dict = {"connected": False, "editors": [], "selected": "", "busy": "", "error": "", "engine": "",
                 "at": 0.0}
 _lock = threading.Lock()
-_refreshing = False
+_refresh_job = None
 _server_supports = False
 
 
@@ -136,23 +138,11 @@ def refresh() -> dict:
 
 
 def refresh_async() -> None:
-    """Refresh in a daemon thread; a refresh already running is not doubled.
-    Nothing to read while the server has no engine tools."""
-    global _refreshing
-    if _refreshing or not server_supports():
+    """Keep at most one editor probe queued or running."""
+    global _refresh_job
+    if not server_supports() or (_refresh_job is not None and not _refresh_job.done()):
         return
-    _refreshing = True
-
-    def run():
-        global _refreshing
-        try:
-            refresh()
-        except Exception:  # noqa: BLE001 - the chip must never break the composer
-            pass
-        finally:
-            _refreshing = False
-
-    threading.Thread(target=run, name="mixar-engine-refresh", daemon=True).start()
+    _refresh_job = submit_refresh(refresh)
 
 
 def select(editor_id: str) -> None:

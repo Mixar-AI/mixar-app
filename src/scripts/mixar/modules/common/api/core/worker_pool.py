@@ -31,7 +31,8 @@ def _work(queue):
 
 
 class HTTPWorkerPool:
-    def __init__(self, max_workers):
+    def __init__(self, max_workers, name="MixarAPI"):
+        self._name = name
         if max_workers < 1:
             raise ValueError('max_workers must be positive')
         self._max_workers = max_workers
@@ -40,17 +41,34 @@ class HTTPWorkerPool:
         self._threads = []
         self._stopped = False
 
+    def _start_worker(self):
+        thread = threading.Thread(
+            target=_work, args=(self._queue,), daemon=True,
+            name=f'{self._name}_{len(self._threads)}',
+        )
+        thread.start()
+        self._threads.append(thread)
+
+    def prestart(self):
+        """Start all workers before exposing the pool to main-loop timers."""
+        with self._lock:
+            if self._stopped:
+                raise RuntimeError('HTTP worker pool is stopped')
+            while len(self._threads) < self._max_workers:
+                try:
+                    self._start_worker()
+                except RuntimeError:
+                    if not self._threads:
+                        raise
+                    # Keep the workers that started. Never retry from a tick.
+                    self._max_workers = len(self._threads)
+
     def submit(self, fn):
         with self._lock:
             if self._stopped:
                 raise RuntimeError('HTTP worker pool is stopped')
             if len(self._threads) < self._max_workers:
-                thread = threading.Thread(
-                    target=_work, args=(self._queue,), daemon=True,
-                    name=f'MixarAPI_{len(self._threads)}',
-                )
-                thread.start()
-                self._threads.append(thread)
+                self._start_worker()
             future = Future()
             self._queue.put((future, fn))
             return future

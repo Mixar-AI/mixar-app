@@ -149,13 +149,20 @@ _existing_image_items = []
 
 def _get_existing_images(self, context):
     """Build enum items from images already loaded in Blender."""
+    from mixar.modules.common.utils.ui_lists import image_rows
+
     global _existing_image_items
+    _existing_image_items = image_rows("board_media", _collect_existing_images)
+    return _existing_image_items
+
+
+def _collect_existing_images():
     items = []
     for i, img in enumerate(bpy.data.images):
         # Skip internal/viewer images
         if img.name.startswith('.') or img.type == 'RENDER_RESULT' or img.type == 'COMPOSITING':
             continue
-        desc = f"{img.size[0]}x{img.size[1]}"
+        desc = f"{img.size[0]}x{img.size[1]}" if img.has_data else ""
         # 5-tuple with the image's preview icon so the search popup shows
         # a thumbnail per row (operator enum popups have no automatic ID
         # icon lookup, unlike prop()/template_ID browse dropdowns).
@@ -167,7 +174,6 @@ def _get_existing_images(self, context):
         items.append((img.name, img.name, desc, icon_id, i))
     if not items:
         items.append(('NONE', "No images available", "", 0, 0))
-    _existing_image_items = items
     return items
 
 

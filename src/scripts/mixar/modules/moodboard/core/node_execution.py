@@ -14,6 +14,7 @@ import bpy
 from mixar.config.logging_config import get_logger
 from mixar.modules.common.i18n import iface_, n_, rpt_
 from mixar.modules.common.job_queue import enqueue_generation
+from mixar.modules.common.job_queue.core.queue_download import job_scene
 from mixar.modules.common.utils.image_utils import compress_for_service
 from .media_utils import describe_moodboard_media, is_still_item
 from .node_graph import (
@@ -36,10 +37,10 @@ from .node_schema import (
 logger = get_logger(__name__)
 
 
-def _result_hook(scene_name: str, node_id: str, kind: str,
+def _result_hook(node_id: str, kind: str,
                  mesh_name: str = "", front_zrot: float = 0.0):
     def _hook(job, result_names: str):
-        scene = bpy.data.scenes.get(scene_name)
+        scene = job_scene(job)
         if scene is None:
             return
         node = action_node_by_id(scene, node_id)
@@ -134,7 +135,7 @@ def _run_image(context, node, operator):
         payload["image_name"] = name
 
     ensure_graph_listener(FEATURE_IMAGEGEN)
-    hook = _result_hook(context.scene.name, node.node_id, 'IMAGE')
+    hook = _result_hook(node.node_id, 'IMAGE')
     job = enqueue_generation(
         kind="image",
         feature_key=FEATURE_IMAGEGEN,
@@ -231,7 +232,7 @@ def _run_model_3d(context, node, operator):
     ensure_graph_listener(feature_key)
     mesh_name = derive_model_name(image, prompt or "")
     hook = _result_hook(
-        context.scene.name, node.node_id, 'ASSET',
+        node.node_id, 'ASSET',
         mesh_name, model_front_zrot(model))
     job = enqueue_generation(
         kind="glb",
@@ -298,7 +299,7 @@ def _run_video(context, node, operator):
     video_inputs = build_video_reference_inputs(videos, limits)
     image_inputs = build_image_reference_inputs(images, limits, compress_for_service)
     ensure_graph_listener(FEATURE_VIDEO_GEN)
-    hook = _result_hook(context.scene.name, node.node_id, 'VIDEO')
+    hook = _result_hook(node.node_id, 'VIDEO')
     job = enqueue_generation(
         kind="video",
         feature_key=FEATURE_VIDEO_GEN,
@@ -320,24 +321,21 @@ def _run_video(context, node, operator):
     return job, params
 
 
-def _mask_result_hook(scene_name: str, node_id: str):
+def _mask_result_hook(job, result_names: str):
     """Attach mask-detail outputs as standalone nodes linked from the mask node.
 
     Additive: each generation adds new output image nodes; the mask node keeps
     its own mask tile rather than swallowing the result.
     """
-    def _hook(job, result_names: str):
-        scene = bpy.data.scenes.get(scene_name)
-        if scene is None:
-            return
-        node = action_node_by_id(scene, node_id)
-        if node is None:
-            return
-        from .node_graph import connect_image_outputs_as_nodes
+    scene = job_scene(job)
+    if scene is None:
+        return
+    node = action_node_by_id(scene, job.graph_node_id)
+    if node is None:
+        return
+    from .node_graph import connect_image_outputs_as_nodes
 
-        connect_image_outputs_as_nodes(scene, node, result_names)
-
-    return _hook
+    connect_image_outputs_as_nodes(scene, node, result_names)
 
 
 def _run_mask_detail(context, node, operator):
@@ -418,7 +416,6 @@ def _run_mask_detail(context, node, operator):
     )
 
     ensure_graph_listener(FEATURE_IMAGEGEN)
-    hook = _mask_result_hook(scene.name, node.node_id)
     job = enqueue_generation(
         kind="image",
         feature_key=FEATURE_IMAGEGEN,
@@ -434,7 +431,7 @@ def _run_mask_detail(context, node, operator):
         prompt_text=payload["prompt"],
         undo_message="Generate Mask Detail",
         base_name=output_name,
-        on_imported=hook,
+        on_imported=_mask_result_hook,
     )
     return job, params
 

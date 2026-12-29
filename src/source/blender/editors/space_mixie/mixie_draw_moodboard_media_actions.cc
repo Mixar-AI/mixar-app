@@ -26,10 +26,12 @@
  */
 
 #include "mixie_draw_moodboard_intern.hh"
+#include "mixie_moodboard_graph_geometry.hh"
 
 #include "DNA_theme_types.h"   /* UI_SCALE_FAC */
 #include "DNA_userdef_types.h" /* extern UserDef U (used by UI_SCALE_FAC) */
 
+#include <cmath>
 #include <optional>
 
 #include "BLT_translation.hh"
@@ -58,6 +60,21 @@ float moodboard_media_card_actions_width(const bool has_result_views)
   const float button = MOODBOARD_NODE_HEADER_ROW_H * UI_SCALE_FAC;
   return width + button +
          ui::mixar_density_metrics(ui::MixarDensity::Compact, UI_SCALE_FAC).gap;
+}
+
+void moodboard_fit_media_header(rcti &projected, const bool has_result_views)
+{
+  /* The buttons scale with the UI even when a zoomed-out image is tiny.
+   * Expand around the same centre, preserving the top edge and canvas clip. */
+  const auto metrics = ui::mixar_density_metrics(ui::MixarDensity::Compact, UI_SCALE_FAC);
+  const float name_width = 80.0f * UI_SCALE_FAC;
+  const float minimum = moodboard_media_card_actions_width(has_result_views) +
+                        2.0f * metrics.padding + name_width;
+  const int extra = int(std::ceil(minimum)) - BLI_rcti_size_x(&projected);
+  if (extra > 0) {
+    projected.xmin -= extra / 2;
+    projected.xmax += extra - extra / 2;
+  }
 }
 
 void moodboard_media_action_row_rect(const rctf &media_rect,
@@ -277,10 +294,12 @@ void moodboard_add_selected_media_actions(const bContext *C,
        * tile, so a tile just below the bottom edge of the viewport still has
        * its buttons on screen. */
       rcti media_region;
-      moodboard_view_rect_to_region(v2d, region, *media_rect, &media_region);
+      const rctf bounds = moodboard_media_header_bounds(&media, *media_rect);
+      moodboard_view_rect_to_region(v2d, region, bounds, &media_region);
+      const bool has_views = moodboard_media_has_result_views(&media);
+      moodboard_fit_media_header(media_region, has_views);
       rctf media_pixels, row_rect;
       BLI_rctf_rcti_copy(&media_pixels, &media_region);
-      const bool has_views = moodboard_media_has_result_views(&media);
       moodboard_media_action_row_rect(media_pixels, has_views, &row_rect);
       if (row_rect.xmax > 0 && row_rect.xmin < region->winx &&
           row_rect.ymax > 0 && row_rect.ymin < region->winy)

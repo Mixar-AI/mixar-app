@@ -18,6 +18,7 @@ from ...core.node.node_utils import get_active_mpaint_node
 from ...utils.blender_commons import get_active_object
 from ..mask.mask_operators_helper import remove_mask
 from ..utils.ui_refresh import request_ui_refresh
+from .operators_helper_layer import refresh_active_paint_uv, select_layer_mask
 
 
 class MASKS_OT_RemoveMask(Operator):
@@ -345,14 +346,6 @@ class LAYERS_OT_SelectMask(Operator):
     mask_index: IntProperty(default=-1, options={'HIDDEN'})
 
     def execute(self, context):
-        """Select the specified mask for editing.
-
-        Args:
-            context: Blender context.
-
-        Returns:
-            set: {'FINISHED'} on success.
-        """
         # Save all modified images before switching to mask
         if any(img.is_dirty for img in bpy.data.images):
             try:
@@ -361,76 +354,31 @@ class LAYERS_OT_SelectMask(Operator):
                 self.report({"WARNING"}, rpt_("Could not save modified images before switching to mask: {error}").format(error=e))
 
         wm = context.window_manager
-
-        if not hasattr(wm, 'mixar_ui'):
+        node = get_active_mpaint_node()
+        if not hasattr(wm, 'mixar_ui') or not node or not node.node_tree:
+            return {'CANCELLED'}
+        mp = node.node_tree.mp
+        if not 0 <= self.layer_index < len(mp.layers):
+            return {'CANCELLED'}
+        layer = mp.layers[self.layer_index]
+        if not 0 <= self.mask_index < len(layer.masks):
             return {'CANCELLED'}
 
-        mixar_ui = wm.mixar_ui
+        wm.mixar_ui.editing_mask_index = self.mask_index
+        mp.active_layer_index = self.layer_index
+        wm.mixar_ui.active_layer_index = self.layer_index
+        layer.active_mask_index = self.mask_index
+        select_layer_mask(layer, self.mask_index)
 
-        # Set the editing mask index
-        mixar_ui.editing_mask_index = self.mask_index
-
-        # Switch to the mask's parent layer and set active mask
-        node = get_active_mpaint_node()
-        if node and node.node_tree:
-            mp = node.node_tree.mp
-            if self.layer_index >= 0 and self.layer_index < len(mp.layers):
-                # Switch active layer to the mask's parent layer
-                mp.active_layer_index = self.layer_index
-                mixar_ui.active_layer_index = self.layer_index
-
-                layer = mp.layers[self.layer_index]
-                if self.mask_index >= 0 and self.mask_index < len(layer.masks):
-                    layer.active_mask_index = self.mask_index
-
-                    # Clear active_edit on all masks and channels first
-                    # Use halt_update to prevent callback recursion
-                    mp.halt_update = True
-                    for m in layer.masks:
-                        if m.active_edit:
-                            m.active_edit = False
-                    for ch in layer.channels:
-                        if ch.active_edit:
-                            ch.active_edit = False
-                        if ch.active_edit_1:
-                            ch.active_edit_1 = False
-
-                    # Set active_edit on the selected mask
-                    mask = layer.masks[self.mask_index]
-                    mask.active_edit = True
-                    mp.halt_update = False
-
-                    # Update texture slot based on mask type
-                    # For IMAGE masks, use the source image
-                    # For baked masks, use the baked source image
-                    # For procedural masks (not baked), clear the texture set
-                    from ...core.node.get_nodes import get_mask_source
-                    from ...utils.blender_commons import set_image_paint_canvas
-                    if mask.type == 'IMAGE':
-                        source = get_mask_source(mask)
-                        if source and hasattr(source, 'image') and source.image:
-                            set_image_paint_canvas(source.image)
-                        else:
-                            set_image_paint_canvas(None)
-                    elif mask.use_baked:
-                        # Use baked image for procedural masks that have been baked
-                        baked_source = get_mask_source(mask, get_baked=True)
-                        if baked_source and hasattr(baked_source, 'image') and baked_source.image:
-                            set_image_paint_canvas(baked_source.image)
-                        else:
-                            set_image_paint_canvas(None)
-                    else:
-                        # Procedural mask without baked image - clear texture set
-                        set_image_paint_canvas(None)
-
-        # Switch to texture paint mode for masks
         obj = context.active_object
         if obj and obj.type == 'MESH':
             if context.mode != 'PAINT_TEXTURE':
                 try:
                     bpy.ops.object.mode_set(mode='TEXTURE_PAINT')
                 except RuntimeError:
-                    pass  # Silently ignore if can't switch
+                    pass
+            # The parent callback ran before this mask became active.
+            refresh_active_paint_uv(obj, mp, select=True)
 
         # Request UI refresh
         request_ui_refresh()
@@ -447,45 +395,23 @@ class LAYERS_OT_DeselectMask(Operator):
     bl_options = {"INTERNAL"}
 
     def execute(self, context):
-        """Deselect the current mask and return to layer view.
-
-        Args:
-            context: Blender context.
-
-        Returns:
-            set: {'FINISHED'} on success.
-        """
         wm = context.window_manager
-
         if not hasattr(wm, 'mixar_ui'):
             return {'CANCELLED'}
 
-        mixar_ui = wm.mixar_ui
-        mixar_ui.editing_mask_index = -1
-
-        # Clear active_edit on masks and update texture slot for Paint layers
+        wm.mixar_ui.editing_mask_index = -1
         node = get_active_mpaint_node()
         if node and node.node_tree:
             mp = node.node_tree.mp
-            if mp.active_layer_index >= 0 and mp.active_layer_index < len(mp.layers):
+            if 0 <= mp.active_layer_index < len(mp.layers):
                 layer = mp.layers[mp.active_layer_index]
+                select_layer_mask(layer)
 
-                # Clear active_edit on all masks
-                # Use halt_update to prevent callback recursion
-                mp.halt_update = True
-                for mask in layer.masks:
-                    if mask.active_edit:
-                        mask.active_edit = False
-                mp.halt_update = False
-
-                # For Paint layers, update texture slot to layer image
-                if layer.type == 'IMAGE':
-                    from ...core.node.get_nodes import get_layer_source, get_tree
-                    from ...utils.blender_commons import set_image_paint_canvas
-                    tree = get_tree(layer)
-                    source = get_layer_source(layer, tree)
-                    if source and hasattr(source, 'image') and source.image:
-                        set_image_paint_canvas(source.image)
+                obj = context.active_object
+                if obj and obj.type == 'MESH':
+                    if layer.type != 'IMAGE' and obj.mode == 'TEXTURE_PAINT':
+                        bpy.ops.object.mode_set(mode='OBJECT')
+                    refresh_active_paint_uv(obj, mp, select=True)
 
         # Request UI refresh
         request_ui_refresh()

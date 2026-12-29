@@ -74,24 +74,16 @@ void clear_tab_gutter(const int width, const int height)
   GPU_blend(GPU_BLEND_ALPHA);
 }
 
-/** Paint the labeled Moodboard tab with its flat inner edge at `x_right`. */
-void draw_grip(const float x_right, const float y_centre)
+/** Draw the same region-local rectangle that answers clicks and QA queries. */
+void draw_grip(const rcti &pane)
 {
   const float scale = UI_SCALE_FAC;
-  const float grip_w = VIEW3D_MOODBOARD_DRAWER_GRIP_WIDTH * scale;
-  const float grip_h = VIEW3D_MOODBOARD_DRAWER_GRIP_HEIGHT * scale;
-  const float x_left = x_right - grip_w;
-  const float radius = grip_w * 0.5f;
-
-  rcti pane;
-  pane.xmin = int(std::floor(x_left));
-  pane.xmax = int(std::ceil(x_right));
-  pane.ymin = int(std::floor(y_centre - grip_h * 0.5f));
-  pane.ymax = int(std::ceil(y_centre + grip_h * 0.5f));
+  const int grip_h = BLI_rcti_size_y(&pane);
+  const float radius = 0.5f * std::min(BLI_rcti_size_x(&pane), grip_h);
 
   int scissor_prev[4];
   GPU_scissor_get(scissor_prev);
-  const int clip_w = int(std::ceil(x_right)) - pane.xmin;
+  const int clip_w = BLI_rcti_size_x(&pane);
   if (clip_w > 0 && BLI_rcti_size_y(&pane) > 0) {
     GPU_scissor(pane.xmin, pane.ymin, clip_w, BLI_rcti_size_y(&pane));
     rctf tab;
@@ -111,14 +103,23 @@ void draw_grip(const float x_right, const float y_centre)
   BLF_size(font, 12.0f * scale);
   const char *label = IFACE_("Moodboard");
   const size_t label_len = strlen(label);
+  /* Leave the rounded ends clear for a long translation or a short viewport. */
+  const float available = grip_h - 2.0f * radius;
+  if (available < 1.0f) {
+    return;
+  }
   const float text_w = BLF_width(font, label, label_len);
-  const float text_h = BLF_height_max(font);
+  if (text_w > available) {
+    BLF_size(font, 12.0f * scale * available / text_w);
+  }
+  rcti ink;
+  BLF_boundbox(font, label, label_len, &ink);
   BLF_color4fv(font, ui::mixar_tokens::mixar_zen().text);
   BLF_enable(font, BLF_ROTATION);
   BLF_rotation(font, float(M_PI_2));
   BLF_position(font,
-               0.5f * (x_left + x_right) + text_h * 0.32f,
-               y_centre - text_w * 0.5f,
+               BLI_rcti_cent_x_fl(&pane) + BLI_rcti_cent_y_fl(&ink),
+               BLI_rcti_cent_y_fl(&pane) - BLI_rcti_cent_x_fl(&ink),
                0.0f);
   BLF_draw(font, label, label_len);
   BLF_rotation(font, 0.0f);
@@ -171,15 +172,14 @@ void view3d_moodboard_drawer_region_draw(const bContext *C, ARegion *region)
    * space with this region's own `winrct`, so a 1-pixel disagreement between
    * the region and the area cannot make the handle drift away from the pixels
    * that answer a click. */
-  float grip_right = float(winx);
-  float grip_centre_y = 0.5f * float(winy);
   const ScrArea *area = CTX_wm_area(C);
-  rcti grip_win;
-  if (area && view3d_moodboard_drawer_grip_rect_for(area, region, amount, &grip_win)) {
-    grip_right = float(grip_win.xmax - region->winrct.xmin);
-    grip_centre_y = 0.5f * float((grip_win.ymin - region->winrct.ymin) +
-                                 (grip_win.ymax - region->winrct.ymin));
+  rcti grip;
+  if (!view3d_moodboard_drawer_grip_rect_for(area, region, amount, &grip)) {
+    GPU_blend(GPU_BLEND_NONE);
+    return;
   }
+  BLI_rcti_translate(&grip, -region->winrct.xmin, -region->winrct.ymin);
+  const float grip_right = float(grip.xmax);
 
   rcti panel_win;
   const bool panel_visible = view3d_moodboard_drawer_panel_rect_for(
@@ -252,13 +252,8 @@ void view3d_moodboard_drawer_region_draw(const bContext *C, ARegion *region)
     /* Restore the region scissor before painting the tab outside the body. */
     GPU_scissor(scissor_prev[0], scissor_prev[1], scissor_prev[2], scissor_prev[3]);
     ED_region_pixelspace(region);
-    draw_grip(grip_right, grip_centre_y);
   }
-  else {
-    /* Shut, or nearly: the panel has nothing on screen, but the grip does.
-     * That handle is the whole way back in, so it is painted in both states. */
-    draw_grip(grip_right, grip_centre_y);
-  }
+  draw_grip(grip);
 
   GPU_blend(GPU_BLEND_NONE);
 }

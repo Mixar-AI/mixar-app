@@ -4517,6 +4517,11 @@ static int do_but_textedit(
 #ifdef WITH_INPUT_IME
   wmWindow *win = CTX_wm_window(C);
   const wmIMEData *ime_data = win->runtime->ime_data;
+  /* Composition events are queued separately from their window-owned payload.
+   * Switching fields can end the IME and free it before dispatch. */
+  if (!ime_data && ELEM(event->type, WM_IME_COMPOSITE_START, WM_IME_COMPOSITE_EVENT, WM_IME_COMPOSITE_END)) {
+    return WM_UI_HANDLER_BREAK;
+  }
   const bool is_ime_composing = ime_data && win->runtime->ime_data_is_composing;
 #else
   const bool is_ime_composing = false;
@@ -5169,22 +5174,6 @@ static int do_but_textedit(
         }
         retval = WM_UI_HANDLER_BREAK;
         break;
-      case EVT_ACCENTGRAVEKEY: {
-        /* Mixar: Ctrl+` toggles the Scenes drawer from anywhere, the chat
-         * composer included. Text editing swallows every event, and on macOS
-         * GHOST keeps the typed character for Ctrl chords (it strips it for
-         * Cmd only), so the backtick was inserted instead. Alt stays out:
-         * Ctrl+Alt is AltGr, which types. */
-        if ((event->modifier & KM_CTRL) && (event->modifier & (KM_ALT | KM_OSKEY)) == 0) {
-          WM_operator_name_call(C,
-                                "VIEW3D_OT_scenes_drawer_toggle",
-                                blender::wm::OpCallContext::ExecDefault,
-                                nullptr,
-                                event);
-          retval = WM_UI_HANDLER_BREAK;
-        }
-        break;
-      }
       case EVT_ZKEY: {
         /* Ctrl-Z or Ctrl-Shift-Z: Undo/Redo (allowing for OS-Key on Apple). */
 

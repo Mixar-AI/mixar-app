@@ -242,24 +242,33 @@ def test_other_mesh_features_record_no_uv_box(monkeypatch):
 
 
 def test_the_node_result_hook_hands_the_box_to_finalize(monkeypatch):
-    from mixar.modules.moodboard.core import node_graph
+    from mixar.modules.common.job_queue.core import image_results, queue_download
     from mixar.modules.moodboard.core import node_mesh_execution as nme
 
-    scene = NS(name="Scene")
-    node = NS(node_id="uv-node")
-    monkeypatch.setattr(nme, "bpy", NS(data=NS(scenes={"Scene": scene})))
-    monkeypatch.setattr(nme, "action_node_by_id", lambda sc, node_id: node)
-    monkeypatch.setattr(node_graph, "create_asset_result", lambda *a: None)
+    node = NS(node_id="uv-node", action_type="UV_UNWRAP", position_x=5, position_y=10, width=200)
+    scene = NS(name="Renamed", get={"mixar_scene_id": "id"}.get,
+               mixie_moodboard_action_nodes=[node], mixie_moodboard_images=[])
+    monkeypatch.setattr(queue_download.bpy.data, "scenes", [scene])
     finalized = []
     monkeypatch.setattr(T, "finalize_uv_import",
                         lambda names, src, bake, source_bounds=None:
                         finalized.append((names, src, bake, source_bounds)) or "Src_uv")
-    monkeypatch.setattr(T, "add_uv_atlas_to_board", lambda *a, **k: None)
+    def download(*, scene_name, session_id, on_added, **kwargs):
+        scene.name = "Renamed again"
+        target = queue_download.resolve_job_scene(scene_name, session_id)
+        target.mixie_moodboard_images.append(NS(image=NS(name="Atlas")))
+        on_added("Atlas")
+
+    monkeypatch.setattr(image_results, "download_images_to_moodboard", download)
     box = ((0, 0, 0), (1, 1, 1))
 
-    hook = nme._mesh_result_hook("Scene", "uv-node", base_name="Src", uv_bake=True,
+    hook = nme._mesh_result_hook(base_name="Src", uv_bake=True,
                                  uv_source_bounds=box)
-    assert hook(NS(result_data={}), "Src.001") == "Src_uv"
+    job = NS(id="job", scene_name="Scene", scene_id="id", graph_node_id="uv-node",
+             result_data={"uv_render_url": "atlas.png"})
+    assert hook(job, "Src.001") == node.result_names == "Src_uv"
+    atlas, = scene.mixie_moodboard_images
+    assert atlas.position_x > node.position_x + node.width and atlas.position_y == node.position_y
     assert finalized == [("Src.001", "Src", True, box)]
 
 

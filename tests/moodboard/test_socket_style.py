@@ -4,20 +4,15 @@
 """Execute the native socket palette and sizing rules without a Blender process."""
 
 from pathlib import Path
-import shutil
 import subprocess
 
-import pytest
+from native_ui_probe import compile_ui_probe
 
 ROOT = Path(__file__).resolve().parents[2]
 SPACE = ROOT / "src/source/blender/editors/space_mixie"
 
 
 def test_native_palette_and_zoom_bounds(tmp_path):
-    compiler = next((shutil.which(c) for c in ("c++", "clang++", "g++")
-                     if shutil.which(c)), None)
-    if compiler is None:
-        pytest.skip("Native socket contract requires a C++ compiler")
     source = tmp_path / "socket_style_test.cc"
     source.write_text(r'''
 #include "mixie_moodboard_socket_style.hh"
@@ -55,8 +50,6 @@ int main() {
     }
   }
 }
-''')
-    executable = tmp_path / "socket_style_test"
-    subprocess.run([compiler, "-std=c++17", "-I", str(SPACE), str(source),
-                    "-o", str(executable)], check=True, capture_output=True, text=True)
+''', encoding='utf-8')
+    executable = compile_ui_probe(tmp_path / "socket_style_test", [source], [SPACE], required=False)
     subprocess.run([str(executable)], check=True, capture_output=True, text=True)

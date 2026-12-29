@@ -35,11 +35,12 @@ inline bool packed_sources_changed(const ListBaseT<ImagePackedFile> &a,
   return pa != pb;
 }
 
+/* `autosave_packedfiles` is left out on purpose: it is the recovery save's copy of paint that is not
+ * saved yet. Undo never reads pixels from it, so reloading for it would drop that paint. */
 inline bool image_packed_sources_changed(const Image &restored, const Image &live)
 {
   return packed_source_changed(restored.packedfile, live.packedfile) ||
-         packed_sources_changed(restored.packedfiles, live.packedfiles) ||
-         packed_sources_changed(restored.autosave_packedfiles, live.autosave_packedfiles);
+         packed_sources_changed(restored.packedfiles, live.packedfiles);
 }
 
 }  // namespace blender::blo

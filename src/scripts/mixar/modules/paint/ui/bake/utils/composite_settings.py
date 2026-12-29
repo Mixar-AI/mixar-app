@@ -60,28 +60,28 @@ def prepare_composite_settings(res_x=1024, res_y=1024, use_hdr=False):
     # Create new temporary scene
     scene = bpy.data.scenes.new(name="TEMP_COMPOSITE_SCENE")
 
-    # Set the scene using context override if window is available
-    if window_ctx:
-        with bpy.context.temp_override(**window_ctx):
-            bpy.context.window.scene = scene
-
-    # Store window context for later use
     book["window_ctx"] = window_ctx
-
-    # Set up render settings
-    _configure_composite_render_settings(scene, res_x, res_y, use_hdr)
-
-    # Remember temp scene name
     book["temp_scene_name"] = scene.name
+    try:
+        # Set the scene using context override if window is available
+        if window_ctx:
+            with bpy.context.temp_override(**window_ctx):
+                bpy.context.window.scene = scene
 
-    # Create temporary camera
-    if not scene.camera:
-        cam_data = bpy.data.cameras.new("TEMP_CAM")
-        cam_obj = bpy.data.objects.new("TEMP_CAM", cam_data)
-        link_object(scene, cam_obj)
-        scene.camera = cam_obj
-        book["temp_camera_name"] = cam_obj.name
+        # Set up render settings
+        _configure_composite_render_settings(scene, res_x, res_y, use_hdr)
 
+        # Create temporary camera
+        if not scene.camera:
+            cam_data = bpy.data.cameras.new("TEMP_CAM")
+            cam_obj = bpy.data.objects.new("TEMP_CAM", cam_data)
+            book["temp_camera_name"] = cam_obj.name
+            link_object(scene, cam_obj)
+            scene.camera = cam_obj
+    except Exception:
+        # The caller cannot run its cleanup until this function returns a book.
+        recover_composite_settings(book)
+        raise
     return book
 
 
@@ -104,7 +104,8 @@ def recover_composite_settings(book):
     # Remove compositor node tree
     if is_bl_newer_than(5):
         comp_tree = get_compositor_node_tree(scene)
-        remove_datablock(bpy.data.node_groups, comp_tree)
+        if comp_tree is not None:
+            remove_datablock(bpy.data.node_groups, comp_tree)
 
     # Remove temp scene
     remove_datablock(bpy.data.scenes, scene)

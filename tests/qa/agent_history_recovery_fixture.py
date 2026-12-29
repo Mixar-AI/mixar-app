@@ -79,9 +79,17 @@ transport._archive_sync = worker
 worker._pause = lambda failures: worker.stop_event.wait(0.15)
 log_text = io.StringIO()
 log_handler = logging.StreamHandler(log_text)
+log_handler.setFormatter(logging.Formatter('%(thread)d %(levelname)s %(message)s'))
 logging.getLogger(sync.__name__).addHandler(log_handler)
 get_notification_store().reset()
 worker.start()
+
+
+def log_lines(own=True):
+    """This fixture's sync messages, or those of the app's own worker, which can
+    still be winding down after the real transport was disconnected."""
+    mine = f'{worker.thread.ident} '
+    return [line for line in log_text.getvalue().splitlines() if line.startswith(mine) == own]
 
 
 def manifest(session=SESSION):

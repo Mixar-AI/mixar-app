@@ -19,10 +19,10 @@ import bpy
 from mixar.config.logging_config import get_logger
 from mixar.modules.common.i18n import n_, rpt_
 from mixar.modules.common.job_queue import get_queue
-from mixar.modules.common.job_queue.constants import FEATURE_IMAGEGEN
+from mixar.modules.common.job_queue.constants import FEATURE_IMAGEGEN, FEATURE_SCENE_RECON
 from mixar.modules.common.job_queue.core.job import JobState, TERMINAL_STATES
 from mixar.modules.common.job_queue import SyncImageJob
-from mixar.modules.common.job_queue.core.queue_download import pinned_to_job
+from mixar.modules.common.job_queue.core.queue_download import job_scene, pinned_to_job
 
 logger = get_logger(__name__)
 
@@ -53,15 +53,18 @@ class _SceneReconImageGenJob(SyncImageJob):
         job = self
 
         def _bg_download():
+            temp_path = ""
             try:
                 from mixar.modules.common.utils.image_utils import (
                     add_image_to_moodboard,
+                    cleanup_temp_image,
                     compress_image_for_upload,
-                    load_image_from_url,
+                    download_image_to_tempfile,
+                    load_image_from_file,
                 )
 
                 timestamp = int(time.time())
-                img = load_image_from_url(urls[0], f"scene_recon_{timestamp}")
+                temp_path, _byte_count = download_image_to_tempfile(urls[0])
 
                 def _chain():
                     # Pinned to the tab that queued the image: the image, the
@@ -69,14 +72,21 @@ class _SceneReconImageGenJob(SyncImageJob):
                     # from the current scene) all belong there, not to the
                     # tab the window shows when this timer runs.
                     try:
+                        if job.state != JobState.RUNNING_DOWNLOAD:
+                            return
                         with pinned_to_job(job):
                             _chain_into_recon()
                     except Exception as e:
                         logger.error("Error chaining scene recon: %s", e)
                         on_error(rpt_("Error: {error}").format(error=e))
+                    finally:
+                        cleanup_temp_image(temp_path)
                     return None
 
                 def _chain_into_recon():
+                    img = load_image_from_file(
+                        temp_path, f"scene_recon_{timestamp}",
+                    )
                     add_image_to_moodboard(img, prompt)
                     logger.info(
                         "Generated image added to moodboard: %s", img.name,
@@ -103,6 +113,8 @@ class _SceneReconImageGenJob(SyncImageJob):
 
                 bpy.app.timers.register(_chain, first_interval=0.0)
             except Exception as e:
+                if temp_path:
+                    cleanup_temp_image(temp_path)
                 err = rpt_("Failed to download generated image: {error}").format(error=e)
                 logger.error("[SceneRecon] %s", err)
 
@@ -173,8 +185,7 @@ def enqueue_imagegen_for_recon(
         )
         return None
 
-    if on_error:
-        _watch_for_failure(job.id, on_error)
+    _watch_for_failure(job.id, on_error)
 
     return job
 
@@ -185,23 +196,33 @@ def enqueue_imagegen_for_recon(
 
 
 def _watch_for_failure(
-    job_id: str, on_error: Callable[[str], None],
+    job_id: str, on_error: Optional[Callable[[str], None]],
 ) -> None:
-    """One-shot IMAGEGEN queue listener that fires *on_error* if the job fails.
-
-    Self-removes once the job reaches any terminal state.
-    """
+    """Release prompt progress on cancellation or report an image failure."""
     queue = get_queue(FEATURE_IMAGEGEN)
 
     def _listener(q):
         for j in q.snapshot():
-            if j.id != job_id:
+            if j.id != job_id or j.state not in TERMINAL_STATES:
                 continue
-            if j.state == JobState.FAILED:
-                q.remove_listener(_listener)
+            q.remove_listener(_listener)
+            if j.state == JobState.FAILED and on_error:
                 on_error(j.error or n_("Image generation failed"))
-            elif j.state in TERMINAL_STATES:
-                q.remove_listener(_listener)
+            elif j.state == JobState.CANCELLED:
+                from .generate_progress import reset_progress
+                from .scene_recon_queue import _update_tab_status
+
+                scene = job_scene(j)
+                if scene is not None:
+                    prompts = [job for job in q.snapshot() if isinstance(job, _SceneReconImageGenJob)]
+                    if any(job.state not in TERMINAL_STATES and job_scene(job) == scene
+                           for job in prompts + get_queue(FEATURE_SCENE_RECON).snapshot()):
+                        return
+                    scene.mixie_scene_recon_error = j.error or n_("Cancelled")
+                    scene.mixie_scene_recon_is_generating = False
+                    _update_tab_status(j)
+                    if not bpy.context.scene.mixie_scene_recon_is_generating:
+                        reset_progress("scene_recon")
             return
 
     queue.add_listener(_listener)

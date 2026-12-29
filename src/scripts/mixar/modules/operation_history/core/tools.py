@@ -12,16 +12,16 @@ mixar_op_history_id). All output is capped.
 
 import os
 
-from ..constants import KIND_OPERATION, MAX_LIST_RESULTS, MAX_SCRIPT_CHARS, SCENE_HISTORY_ID_PROP
+from ..constants import KIND_OPERATION, MAX_LIST_RESULTS, MAX_SCRIPT_CHARS
 from . import store
-from .scene_key import remembered_id
+from .scene_key import own_history_id
 
 
 def _session_id(scene) -> str:
     # History is keyed by the scene's persistent id (not the chat session), so the agent
     # reads the same log the capture service writes — including manual edits made before
     # any chat session existed.
-    return getattr(scene, SCENE_HISTORY_ID_PROP, "") or remembered_id(scene)
+    return own_history_id(scene)
 
 
 def _read(sid, **filters):

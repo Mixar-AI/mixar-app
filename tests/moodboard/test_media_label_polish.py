@@ -48,3 +48,13 @@ def test_media_title_capture_uses_the_painted_title_geometry():
     assert 'media_title ? ed::mixie::moodboard_media_card_actions_width(' in targets
     assert 'media_view_ids.contains(node_id)' in targets
     assert '!ed::mixie::moodboard_media_rename_is_active(scene, id)' in targets
+
+
+def test_small_references_keep_a_readable_title_and_matching_action_targets():
+    actions = (SPACE / 'mixie_draw_moodboard_media_actions.cc').read_text(encoding='utf-8')
+    labels = (SPACE / 'mixie_draw_moodboard_media_labels.cc').read_text(encoding='utf-8')
+    targets = (SPACE / 'mixie_moodboard_qa_targets.cc').read_text(encoding='utf-8')
+    assert 'moodboard_fit_media_header(projected, has_views)' in labels
+    assert 'moodboard_fit_media_header(media_region, has_views)' in actions
+    assert 'moodboard_fit_media_header(card_pixels, media_view_ids.contains(node_id))' in targets
+    assert '2.0f * metrics.padding + name_width' in actions

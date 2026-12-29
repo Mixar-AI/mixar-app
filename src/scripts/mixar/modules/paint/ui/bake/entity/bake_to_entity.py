@@ -27,6 +27,7 @@ from ....core.node.check_nodes import check_mp_linear_nodes
 from ....core.node.node_utils import get_active_mpaint_node
 from ....utils.blender_commons import get_active_material, get_active_object, remove_mesh_obj
 from ....utils.constants import io_suffix
+from mixar.modules.common.i18n import rpt_
 
 from ...udim.udim_utils import get_tile_numbers
 
@@ -63,7 +64,7 @@ from .bake_to_entity_loop import (
 from .bake_to_entity_nodes import (
     cleanup_bake_nodes,
     create_bake_nodes,
-    handle_node_creation_error,
+    discard_unfinished_image,
 )
 from .bake_to_entity_process import (
     bake_other_object_alpha,
@@ -110,7 +111,7 @@ __all__ = [
     # From bake_to_entity_nodes
     "create_bake_nodes",
     "cleanup_bake_nodes",
-    "handle_node_creation_error",
+    "discard_unfinished_image",
     # From bake_to_entity_setup
     "get_other_objects",
     "setup_subdiv_for_bake",
@@ -277,137 +278,153 @@ def bake_to_entity(bprops, overwrite_img=None, segment=None):
         normal_space="TANGENT" if bprops.type != "OBJECT_SPACE_NORMAL" else "OBJECT",
     )
 
-    # Setup multires levels
-    setup_multires_levels(objs, bprops)
+    # What cleanup needs, set before anything below can fail
+    normals_flipped = False
+    mod_states = nodes = unfinished_image = None
+    ori_mat_ids, ori_loop_locs = {}, {}
+    all_other_mats, ori_from_nodes, ori_from_sockets = [], {}, {}
+    active_id = image = None
 
-    # Setup cavity vertex colors
-    setup_cavity_vertex_colors(objs, bprops)
+    # The mesh, materials and render settings are changed for the bake: a failure
+    # must still reach the cleanup, or the artist is left with the bake's state.
+    try:
+        # Setup multires levels
+        setup_multires_levels(objs, bprops)
 
-    # Setup flow vertex colors
-    setup_flow_vertex_colors(objs, bprops)
+        # Setup cavity vertex colors
+        setup_cavity_vertex_colors(objs, bprops)
 
-    # Flip normals if needed
-    if bprops.flip_normals:
-        flip_mesh_normals(objs, other_objs)
+        # Setup flow vertex colors
+        setup_flow_vertex_colors(objs, bprops)
 
-    # Store modifier and material states
-    disable_problematic_modifiers = bprops.type not in {
-        "CAVITY", "POINTINESS", "BEVEL_NORMAL", "BEVEL_MASK"
-    }
-    mod_states = store_modifier_states(objs, bprops, other_objs, disable_problematic_modifiers)
-    ori_mat_ids, ori_loop_locs = store_material_polygon_data(objs, mat, bprops)
+        # Flip normals if needed
+        if bprops.flip_normals:
+            flip_mesh_normals(objs, other_objs)
+            normals_flipped = True
 
-    # Calculate bounding box for position map
-    bbox_min, bbox_max = None, None
-    if bprops.type == "POSITION" and bprops.position_normalize:
-        bbox_min, bbox_max = calculate_position_bbox(objs)
+        # Store modifier and material states
+        disable_problematic_modifiers = bprops.type not in {
+            "CAVITY", "POINTINESS", "BEVEL_NORMAL", "BEVEL_MASK"
+        }
+        mod_states = store_modifier_states(objs, bprops, other_objs, disable_problematic_modifiers)
+        ori_mat_ids, ori_loop_locs = store_material_polygon_data(objs, mat, bprops)
 
-    # Create bake nodes
-    nodes, error = create_bake_nodes(mat, bprops, objs, bbox_min, bbox_max)
-    if error:
-        rdict["message"] = error
-        handle_node_creation_error(mat, nodes, book, mp)
-        return rdict
+        # Calculate bounding box for position map
+        bbox_min, bbox_max = None, None
+        if bprops.type == "POSITION" and bprops.position_normalize:
+            bbox_min, bbox_max = calculate_position_bbox(objs)
 
-    # Configure world settings for alpha AO case
-    if bprops.type == "AO" and alpha_outp:
-        if hasattr(scene.cycles, "use_fast_gi"):
-            scene.cycles.use_fast_gi = True
-        if scene.world:
-            scene.world.light_settings.distance = bprops.ao_distance
+        # Create bake nodes
+        nodes, error = create_bake_nodes(mat, bprops, objs, bbox_min, bbox_max)
+        if error:
+            raise RuntimeError(rpt_(error))
 
-    # Get channel IDs and prepare other object emissions
-    ch_ids = [0]
-    all_other_mats = []
-    ori_from_nodes = {}
-    ori_from_sockets = {}
+        # Configure world settings for alpha AO case
+        if bprops.type == "AO" and alpha_outp:
+            if hasattr(scene.cycles, "use_fast_gi"):
+                scene.cycles.use_fast_gi = True
+            if scene.world:
+                scene.world.light_settings.distance = bprops.ao_distance
 
-    if bprops.type == "OTHER_OBJECT_CHANNELS":
-        ch_ids = [i for i, coo in enumerate(ch_other_objects) if len(coo) > 0]
-        for oo in other_objs:
-            for m in oo.data.materials:
-                if m is None or not m.use_nodes:
-                    continue
-                if m not in all_other_mats:
-                    all_other_mats.append(m)
-        ori_from_nodes, ori_from_sockets = prepare_other_object_emissions(
-            other_mats, all_other_mats, bprops.type
-        )
-    elif bprops.type == "OTHER_OBJECT_EMISSION":
-        ori_from_nodes, ori_from_sockets = prepare_other_object_emissions(
-            other_mats, all_other_mats, bprops.type
-        )
-
-    # Main bake loop
-    active_id = None
-    image = None
-
-    for idx in ch_ids:
-        image_name = bprops.name
-        root_ch = mp.channels[idx] if bprops.type == "OTHER_OBJECT_CHANNELS" else None
+        # Get channel IDs and prepare other object emissions
+        ch_ids = [0]
 
         if bprops.type == "OTHER_OBJECT_CHANNELS":
-            image_name += " " + mp.channels[idx].name
-            setup_other_object_channel_bake(
-                mp, idx, other_objs, ch_other_objects, ch_other_mats,
-                ch_other_defaults, ch_other_default_weights, ch_other_sockets,
-                all_other_mats, ori_from_nodes, ori_from_sockets
+            ch_ids = [i for i, coo in enumerate(ch_other_objects) if len(coo) > 0]
+            for oo in other_objs:
+                for m in oo.data.materials:
+                    if m is None or not m.use_nodes:
+                        continue
+                    if m not in all_other_mats:
+                        all_other_mats.append(m)
+            ori_from_nodes, ori_from_sockets = prepare_other_object_emissions(
+                other_mats, all_other_mats, bprops.type
             )
-            bake_type = "NORMAL" if root_ch.type == "NORMAL" else "EMIT"
         elif bprops.type == "OTHER_OBJECT_EMISSION":
-            setup_other_object_emission_bake(other_mats, other_defaults, other_sockets)
-
-        colorspace = get_image_colorspace(bprops, bake_type, root_ch)
-        color = get_base_color(bprops, bake_type)
-
-        # Create image
-        image = create_bake_image(bprops, image_name, colorspace, color, width, height, tilenums)
-
-        # Set filepath if overwriting
-        if do_overwrite:
-            set_overwrite_filepath(image, bprops, mp, idx, ch_ids, overwrite_image_name, segment)
-
-        # Set bake image
-        nodes.tex.image = image
-        mat.node_tree.nodes.active = nodes.tex
-
-        # Execute bake
-        execute_bake(bprops, bake_type, scene)
-
-        # Post-process image
-        image = post_process_image(image, bprops, use_fxaa, use_ssaa, use_denoise, nodes.map_range)
-
-        # Bake alpha for other object baking
-        bake_other_object_alpha(
-            image, nodes.tex, bprops, tilenums, scene, idx,
-            ch_other_mats, ch_other_alpha_defaults, ch_other_alpha_sockets,
-            other_mats, other_alpha_defaults, other_alpha_sockets
-        )
-
-        # HACK: Prevent tex node index confusion in Blender 4.5
-        nodes.tex.image = None
-
-        # Handle image atlas
-        image, segment, new_segment_created = handle_image_atlas(image, bprops, segment, tilenums, mp)
-
-        # Create or update layer/mask
-        if idx == min(ch_ids):
-            active_id = handle_main_image_result(
-                mp, node, bprops, image, segment, do_overwrite,
-                overwrite_image_name, channel_idx, new_segment_created
+            ori_from_nodes, ori_from_sockets = prepare_other_object_emissions(
+                other_mats, all_other_mats, bprops.type
             )
-        else:
-            update_channel_override(mp, bprops, image, idx)
 
-        # Store bake info
-        store_bake_info(image, segment, bprops, other_objs, fill_mode, obj_vertex_indices)
+        # Main bake loop
+        for idx in ch_ids:
+            image_name = bprops.name
+            root_ch = mp.channels[idx] if bprops.type == "OTHER_OBJECT_CHANNELS" else None
+
+            if bprops.type == "OTHER_OBJECT_CHANNELS":
+                image_name += " " + mp.channels[idx].name
+                setup_other_object_channel_bake(
+                    mp, idx, other_objs, ch_other_objects, ch_other_mats,
+                    ch_other_defaults, ch_other_default_weights, ch_other_sockets,
+                    all_other_mats, ori_from_nodes, ori_from_sockets
+                )
+                bake_type = "NORMAL" if root_ch.type == "NORMAL" else "EMIT"
+            elif bprops.type == "OTHER_OBJECT_EMISSION":
+                setup_other_object_emission_bake(other_mats, other_defaults, other_sockets)
+
+            colorspace = get_image_colorspace(bprops, bake_type, root_ch)
+            color = get_base_color(bprops, bake_type)
+
+            # Create image
+            image = unfinished_image = create_bake_image(
+                bprops, image_name, colorspace, color, width, height, tilenums
+            )
+
+            # Set filepath if overwriting
+            if do_overwrite:
+                set_overwrite_filepath(image, bprops, mp, idx, ch_ids, overwrite_image_name, segment)
+
+            # Set bake image
+            nodes.tex.image = image
+            mat.node_tree.nodes.active = nodes.tex
+
+            # Execute bake
+            execute_bake(bprops, bake_type, scene)
+
+            # Post-process image
+            image = unfinished_image = post_process_image(
+                image, bprops, use_fxaa, use_ssaa, use_denoise, nodes.map_range
+            )
+
+            # Bake alpha for other object baking
+            bake_other_object_alpha(
+                image, nodes.tex, bprops, tilenums, scene, idx,
+                ch_other_mats, ch_other_alpha_defaults, ch_other_alpha_sockets,
+                other_mats, other_alpha_defaults, other_alpha_sockets
+            )
+
+            # HACK: Prevent tex node index confusion in Blender 4.5
+            nodes.tex.image = None
+
+            # Handle image atlas
+            image, segment, new_segment_created = handle_image_atlas(image, bprops, segment, tilenums, mp)
+            unfinished_image = None
+
+            # Create or update layer/mask
+            if idx == min(ch_ids):
+                active_id = handle_main_image_result(
+                    mp, node, bprops, image, segment, do_overwrite,
+                    overwrite_image_name, channel_idx, new_segment_created
+                )
+            else:
+                update_channel_override(mp, bprops, image, idx)
+
+            # Store bake info
+            store_bake_info(image, segment, bprops, other_objs, fill_mode, obj_vertex_indices)
+    except Exception as exc:
+        logger.error("Bake failed, restoring scene state: %s", exc, exc_info=True)
+        rdict["message"] = rpt_("Bake failed: {error}").format(error=exc)
+        if unfinished_image:
+            discard_unfinished_image(nodes, unfinished_image)
 
     # Cleanup and recovery
     _cleanup_bake(
         mat, mp, node, nodes, objs, other_objs, temp_objs, bprops, book,
         height_root_ch, subdiv_setup_changes, mod_states, ori_mat_ids, ori_loop_locs,
-        all_other_mats, other_mats, ori_from_nodes, ori_from_sockets, ori_mat_no_nodes
+        all_other_mats, other_mats, ori_from_nodes, ori_from_sockets, ori_mat_no_nodes,
+        normals_flipped
     )
+    if rdict["message"]:
+        return rdict
 
     time_elapsed = time.time() - T
     log_bake_result(image, time_elapsed)
@@ -421,7 +438,8 @@ def bake_to_entity(bprops, overwrite_img=None, segment=None):
 
 def _cleanup_bake(mat, mp, node, nodes, objs, other_objs, temp_objs, bprops, book,
                   height_root_ch, subdiv_setup_changes, mod_states, ori_mat_ids, ori_loop_locs,
-                  all_other_mats, other_mats, ori_from_nodes, ori_from_sockets, ori_mat_no_nodes):
+                  all_other_mats, other_mats, ori_from_nodes, ori_from_sockets, ori_mat_no_nodes,
+                  normals_flipped):
     """Cleanup after baking."""
     # Recover other materials
     if bprops.type in {"OTHER_OBJECT_CHANNELS", "OTHER_OBJECT_EMISSION"}:
@@ -430,17 +448,19 @@ def _cleanup_bake(mat, mp, node, nodes, objs, other_objs, temp_objs, bprops, boo
         recover_other_objs_channels(other_objs, ori_mat_no_nodes)
 
     # Remove temp bake nodes
-    cleanup_bake_nodes(mat, nodes)
+    if nodes:
+        cleanup_bake_nodes(mat, nodes)
 
     # Recover states
-    recover_modifier_states(objs, mod_states)
+    if mod_states:
+        recover_modifier_states(objs, mod_states)
     recover_material_polygon_data(objs, ori_mat_ids, ori_loop_locs, bprops)
 
     # Delete temp vcol
     cleanup_temp_vertex_colors(objs)
 
     # Recover flip normals
-    if bprops.flip_normals:
+    if normals_flipped:
         flip_mesh_normals(objs, other_objs, flip=False)
 
     # Recover subdiv setup

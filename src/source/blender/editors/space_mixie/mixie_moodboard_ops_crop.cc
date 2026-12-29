@@ -8,6 +8,7 @@
  * \brief Moodboard crop operator - crops images with C++ acceleration
  */
 
+#include "IMB_colormanagement.hh"
 #include "IMB_partial_update.hh"
 
 #include "mixie_moodboard_ops_common.hh"
@@ -103,13 +104,14 @@ static wmOperatorStatus moodboard_crop_image_exec(bContext *C, wmOperator *op)
   char crop_name[MAX_ID_NAME - 2];
   BLI_snprintf(crop_name, sizeof(crop_name), "%s_cropped", src_image->id.name + 2);
 
+  const bool src_has_float = src_ibuf->float_data() != nullptr;
   const float black_color[4] = {0.0f, 0.0f, 0.0f, 1.0f};
   Image *crop_image = BKE_image_add_generated(bmain,
                                               crop_width,
                                               crop_height,
                                               crop_name,
                                               32,
-                                              true,  /* floatbuf */
+                                              src_has_float,
                                               IMA_GENTYPE_BLANK,
                                               black_color,
                                               false,
@@ -124,46 +126,35 @@ static wmOperatorStatus moodboard_crop_image_exec(bContext *C, wmOperator *op)
   /* Get crop image buffer */
   void *crop_lock;
   ImBuf *crop_ibuf = BKE_image_acquire_ibuf(crop_image, nullptr, &crop_lock);
-  if (!crop_ibuf || !crop_ibuf->float_buffer.data) {
+  if (!crop_ibuf || (src_has_float ? !crop_ibuf->float_data() : !crop_ibuf->byte_data())) {
     BKE_image_release_ibuf(src_image, src_ibuf, lock);
     BKE_image_release_ibuf(crop_image, crop_ibuf, crop_lock);
     BKE_report(op->reports, RPT_ERROR, "Could not acquire crop buffer");
     return OPERATOR_CANCELLED;
   }
 
-  /* Copy pixels - fast C++ loop */
-  float *dst_pixels = crop_ibuf->float_data_for_write();
-  bool src_has_float = (src_ibuf->float_buffer.data != nullptr);
-
-  for (int y = 0; y < crop_height; y++) {
-    int src_y = py1 + y;
-    for (int x = 0; x < crop_width; x++) {
-      int src_x = px1 + x;
-      int dst_idx = (y * crop_width + x) * 4;
-
-      if (src_has_float) {
-        /* Source is float */
-        int src_idx = (src_y * src_width + src_x) * 4;
-        float *src_pixels = src_ibuf->float_data_for_write();
-        dst_pixels[dst_idx + 0] = src_pixels[src_idx + 0];
-        dst_pixels[dst_idx + 1] = src_pixels[src_idx + 1];
-        dst_pixels[dst_idx + 2] = src_pixels[src_idx + 2];
-        dst_pixels[dst_idx + 3] = src_pixels[src_idx + 3];
-      }
-      else if (src_ibuf->byte_buffer.data) {
-        /* Source is byte, convert to float */
-        int src_idx = (src_y * src_width + src_x) * 4;
-        uchar *src_bytes = src_ibuf->byte_data_for_write();
-        dst_pixels[dst_idx + 0] = src_bytes[src_idx + 0] / 255.0f;
-        dst_pixels[dst_idx + 1] = src_bytes[src_idx + 1] / 255.0f;
-        dst_pixels[dst_idx + 2] = src_bytes[src_idx + 2] / 255.0f;
-        dst_pixels[dst_idx + 3] = src_bytes[src_idx + 3] / 255.0f;
-      }
-    }
+  /* Only colour floats have already been decoded to scene linear. */
+  const bool is_data = IMB_colormanagement_space_name_is_data(src_image->colorspace_settings.name);
+  if (!src_has_float || is_data) {
+    crop_image->colorspace_settings = src_image->colorspace_settings;
+    IMB_colormanagement_copy_settings(src_ibuf, crop_ibuf);
   }
+  /* Match the pixels Blender will pack, including alpha edits made after loading. */
+  if (is_data || src_image->alpha_mode == IMA_ALPHA_CHANNEL_PACKED) {
+    crop_image->alpha_mode = IMA_ALPHA_CHANNEL_PACKED;
+  }
+  else {
+    crop_image->alpha_mode = src_has_float ? IMA_ALPHA_PREMUL : IMA_ALPHA_STRAIGHT;
+  }
+  IMB_copy_rect(crop_ibuf, src_ibuf, {px1, py1}, {0, 0}, {crop_width, crop_height});
 
   BKE_image_release_ibuf(src_image, src_ibuf, lock);
   IMB_mark_dirty(crop_ibuf);
+  if (crop_image->alpha_mode == IMA_ALPHA_CHANNEL_PACKED) {
+    /* Pack here so we can restore the live buffer flag that packing clears. */
+    BKE_image_packfile_ensure(bmain, crop_image, nullptr, nullptr, 0);
+    crop_ibuf->flags |= ImBufFlags::AlphaChannelPacked;
+  }
   BKE_image_release_ibuf(crop_image, crop_ibuf, crop_lock);
 
   /* Read original item properties */

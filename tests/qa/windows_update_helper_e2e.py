@@ -60,8 +60,9 @@ result=True
     qa.wait("not __import__('windows_update_probe').worker.is_alive()", timeout=300)
     result = qa.eval('import windows_update_probe as p; result={"cases":p.results,"error":p.error}')
     assert result['error'] is None, result
-    assert len(result['cases']) == 8, result
-    assert result['cases'][5]['msi_error'] == '1925', result
+    assert len(result['cases']) == 10, result
+    errors = [case['msi_error'] for case in result['cases'] if case and 'msi_error' in case]
+    assert errors == ['1925'], result
     # Feed the actual generated result file through the existing startup
     # reader and renderer. Restore the staging lookup immediately afterwards.
     cancelled_dir = result['cases'][1]['staging_dir']

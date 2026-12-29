@@ -58,23 +58,21 @@ def _envelope(payload):
     return {"status": "success", "message": "Models retrieved.", "data": payload}
 
 
-class _InlineThread:
-    """Run the worker synchronously so tests need no timing."""
-
-    def __init__(self, target=None, args=(), kwargs=None, **_ignored):
-        self._target, self._args = target, args
-        self._kwargs = kwargs or {}
-
-    def start(self):
-        self._target(*self._args, **self._kwargs)
-
-
 @pytest.fixture(autouse=True)
 def isolated(tmp_path, monkeypatch):
     models_storage.set_path_for_tests(str(tmp_path / "agent_models.json"))
     model_suggestions.clear()
     models_cache.reset_lifecycle()
-    monkeypatch.setattr(models_cache.threading, "Thread", _InlineThread)
+    from concurrent.futures import Future
+    from mixar.modules.auth.core import auth
+
+    def inline(fn, *args):
+        future = Future()
+        future.set_result(fn(*args))
+        return future
+
+    monkeypatch.setattr(auth, "get_access_token", lambda: "fixture")
+    monkeypatch.setattr(models_cache, "submit_refresh", inline)
     # Apply on the calling thread instead of a bpy timer.
     monkeypatch.setattr(
         models_cache, "_schedule_populate",

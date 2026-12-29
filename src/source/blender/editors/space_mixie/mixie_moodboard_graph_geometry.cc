@@ -12,6 +12,7 @@
 
 #include "BKE_curve.hh"
 
+#include "BLI_math_constants.hh"
 #include "BLI_string.hh"
 #include "DNA_theme_types.h"
 #include "DNA_userdef_types.h"
@@ -139,6 +140,17 @@ bool moodboard_graph_media_rect(PointerRNA *item, rctf *r_rect)
   r_rect->xmax = r_rect->xmin + width;
   r_rect->ymax = r_rect->ymin + width * aspect;
   return true;
+}
+
+rctf moodboard_media_header_bounds(PointerRNA *media, const rctf &tile)
+{
+  /* Place the entire row above the highest visible corner. A landscape
+   * clipboard capture becomes much narrower on a quarter turn. Preserve
+   * its original header span so the buttons do not squeeze out the name. */
+  rctf bounds = moodboard_rotated_bounds(tile, RNA_float_get(media, "rotation"));
+  bounds.xmin = std::min(bounds.xmin, tile.xmin);
+  bounds.xmax = std::max(bounds.xmax, tile.xmax);
+  return bounds;
 }
 
 static bool media_rect_from_id(PointerRNA *scene_ptr, const char *node_id, rctf *r_rect)

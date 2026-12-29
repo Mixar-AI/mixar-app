@@ -25,8 +25,9 @@ from mixar.modules.common.api.services.job_queue_service import (
     get_job_queue_service,
 )
 from mixar.modules.common.i18n import n_, rpt_
-from mixar.modules.common.job_queue import Job, get_queue
+from mixar.modules.common.job_queue import Job, JobState, get_queue
 from mixar.modules.common.job_queue.constants import FEATURE_WORLD_LABS
+from mixar.modules.common.job_queue.core.queue_download import job_scene, pinned_to_job
 from mixar.modules.common.job_queue.core.queue_manager import FeatureQueue
 from mixar.modules.moodboard.core.world_labs_mode import resolve_world_labs_mode
 
@@ -140,8 +141,6 @@ class WorldLabsJob(Job):
             self._spz_url, self._glb_url, self._pano_url, self.label,
         )
         semantics = dict(self._semantics)
-        graph_node_id = self.graph_node_id
-        scene_name = self.scene_name
 
         def _bg_download():
             spz_path = ""
@@ -171,8 +170,7 @@ class WorldLabsJob(Job):
 
             def _import():
                 _import_on_main(
-                    spz_path, glb_path, pano_path, label, semantics, on_done, on_error,
-                    graph_node_id=graph_node_id, scene_name=scene_name,
+                    self, spz_path, glb_path, pano_path, label, semantics, on_done, on_error,
                 )
                 return None
 
@@ -194,29 +192,29 @@ class WorldLabsJob(Job):
 
 
 def _import_on_main(
-    spz_path, glb_path, pano_path, label, semantics, on_done, on_error,
-    graph_node_id="", scene_name="",
+    job, spz_path, glb_path, pano_path, label, semantics, on_done, on_error,
 ):
     """Run the import on the main thread, then clean up temp files."""
     try:
+        if job.state != JobState.RUNNING_DOWNLOAD:
+            return
         from mixar.modules.moodboard.core.world_labs_importer import (
             import_world_labs_world,
         )
-        names = import_world_labs_world(
-            spz_path, glb_path, name=label or "World", semantics=semantics,
-        )
+        with pinned_to_job(job):
+            names = import_world_labs_world(
+                spz_path, glb_path, name=label or "World", semantics=semantics,
+            )
+            if names and pano_path:
+                _import_pano_to_moodboard(pano_path)
         if not names:
             on_error(n_("World imported but produced no objects"))
             return
-        # The pano is a 360 interior of the room Marble rendered from the input
-        # viewpoint. Drop it on the moodboard as a room-appearance reference the
-        # agent can inspect ("world_interior"). Never fail the import over it.
-        if pano_path:
-            _import_pano_to_moodboard(pano_path)
-        _attach_graph_result(scene_name, graph_node_id, names)
+        scene = job_scene(job)
+        _attach_graph_result(scene, job.graph_node_id, names)
         try:
             from mixar.modules.common.utils.undo import push_undo_step
-            push_undo_step("World Labs: Import World", scene=bpy.data.scenes.get(scene_name))
+            push_undo_step("World Labs: Import World", scene=scene)
         except Exception:  # noqa: BLE001
             pass
         on_done(", ".join(names))
@@ -313,12 +311,9 @@ def _cleanup_temp_paths(*paths: str) -> None:
 _listener_attached = False
 
 
-def _attach_graph_result(scene_name: str, graph_node_id: str, names) -> None:
+def _attach_graph_result(scene, graph_node_id: str, names) -> None:
     """Embed the imported splat world onto the producing canvas node."""
-    if not scene_name or not graph_node_id or not names:
-        return
-    scene = bpy.data.scenes.get(scene_name)
-    if scene is None:
+    if scene is None or not graph_node_id or not names:
         return
     from mixar.modules.moodboard.core.node_graph import (
         action_node_by_id,

@@ -246,10 +246,12 @@ done
 
 SITE_PACKAGES="$PY_BASE/$BLENDER_VERSION/python/lib/python${PYTHON_VERSION}/site-packages"
 REQUIREMENTS_FILE="$(dirname "$SCRIPT_DIR")/python_requirements.txt"
+NO_DEPS_FILE="$ROOT_DIR/scripts/python_requirements_no_deps.txt"
 
 if [[ -n "$PYTHON_BIN" ]]; then
     echo "Found Python binary: $PYTHON_BIN"
     mkdir -p "$SITE_PACKAGES"
+    export PYTHONNOUSERSITE=1
     
     # Check if requirements file exists
     if [[ -f "$REQUIREMENTS_FILE" ]]; then
@@ -262,6 +264,9 @@ if [[ -n "$PYTHON_BIN" ]]; then
         # -B / --no-compile: the bundle ships no bytecode. The app caches it per
         # user (PyConfig.pycache_prefix), so shipped .pyc files are never read.
         if "$PYTHON_BIN" -B -m pip install --upgrade --no-user --no-compile --target "$SITE_PACKAGES" -r "$REQUIREMENTS_FILE"; then
+            # --target resolves even installed dependencies, replacing Blender's NumPy.
+            "$PYTHON_BIN" -B -m pip install --upgrade --no-user --no-compile --target "$SITE_PACKAGES" \
+                --only-binary=:all: --no-deps -r "$NO_DEPS_FILE"
             echo "Successfully installed Python packages to embedded Python site-packages"
             # truststore is what lets the app trust corporate root CAs; a
             # silent fallback to certifi would only surface at a customer.
@@ -272,6 +277,8 @@ if [[ -n "$PYTHON_BIN" ]]; then
         elif command -v pip3 >/dev/null 2>&1; then
             echo "Embedded pip failed, trying system pip with --target..."
             if pip3 install --upgrade --no-compile --target "$SITE_PACKAGES" -r "$REQUIREMENTS_FILE"; then
+                pip3 install --upgrade --no-compile --target "$SITE_PACKAGES" \
+                    --only-binary=:all: --no-deps -r "$NO_DEPS_FILE"
                 echo "Successfully installed Python packages using system pip"
             else
                 echo "Warning: Failed to install Python packages from requirements file"

@@ -6,7 +6,7 @@
 
 - Save points: ``request_save_point`` from the agent executor, the turn end
   and the generation import; a 1 s timer asks the scheduler and writes with
-  the native ``wm.save_auto_save`` (full document, recovery header, dirty
+  a native asynchronous snapshot (full document, recovery header, dirty
   images packed, no save handlers), then files it in the journal.
 - Startup: before this launch's own journal exists, the journals of earlier
   launches are read and ``decision.find_offer`` picks what to offer. The
@@ -27,11 +27,12 @@ import time
 import uuid
 
 import bpy
+from bpy.app.handlers import persistent
 
 from mixar.config.logging_config import get_logger
 from mixar.modules.common.i18n import iface_, rpt_
 
-from . import decision, jobs, journal, liveness, telemetry
+from . import decision, jobs, journal, liveness, snapshots, telemetry
 from .scheduler import SavePointScheduler
 
 logger = get_logger(__name__)
@@ -144,6 +145,10 @@ def _op_idname(op) -> str:
     return idname
 
 
+def is_restoring() -> bool:
+    return bool(_state["restoring"])
+
+
 def _busy() -> bool:
     """True while a save would land in the middle of something."""
     if _state["restoring"]:
@@ -254,30 +259,49 @@ def note_job_landed(job_id: str) -> None:
         logger.debug(f"[RECOVERY] landed job note skipped: {e}")
 
 
-def write_save_point(reasons) -> dict | None:
-    """Write one save point now. Returns its record, or None."""
+def write_save_point(reasons):
+    """Queue a point on native builds. Success means accepted, never published."""
+    if not snapshots.available():
+        return _legacy_save_point(reasons)
+    if _state["journal"] is None:
+        return False
+    # The native quiet-input gate may reject the first sample. Retain direct
+    # requests for the ordinary timer, even with no other dirty signal.
+    reasons = list(reasons) or ["manual"]
+    for reason in reasons:
+        request_save_point(reason)
+    return not _busy() and snapshots.schedule(reasons)
+
+
+def _legacy_save_point(reasons) -> dict | None:
+    """Older binaries only. The operator must close its file before adoption."""
     jr, scheduler = _state["journal"], _state["scheduler"]
     if jr is None:
         return None
     reason = ",".join(reasons) or "manual"
     path = native_autosave_path()
     started = time.perf_counter()
-    ok = False
+    ok, finished, error = False, False, ""
     try:
+        op = bpy.ops.wm.save_auto_save
+        params = {"wait": True} if (hasattr(op, "get_rna_type") and
+                                    "wait" in op.get_rna_type().properties) else {}
         window = _main_window()
         if window is not None:
             with bpy.context.temp_override(window=window):
-                result = bpy.ops.wm.save_auto_save()
+                result = op(**params)
         else:
-            result = bpy.ops.wm.save_auto_save()
-        ok = 'FINISHED' in result and os.path.isfile(path)
+            result = op(**params)
+        finished = 'FINISHED' in result
+        ok = finished and os.path.isfile(path)
     except Exception as e:  # noqa: BLE001
+        error = str(e)
         logger.warning(f"[RECOVERY] save point failed: {e}")
     cost = time.perf_counter() - started
     if not ok:
         if scheduler is not None:
             scheduler.record_save(_mono(), cost, False)
-        telemetry.track("save_point_failed", failure_category="write_failed")
+        telemetry.save_point_write_failed(path, error, finished)
         return None
     try:
         record = jr.add_save_point(
@@ -301,13 +325,17 @@ def write_save_point(reasons) -> dict | None:
 
 def _tick():
     try:
+        snapshots.resume()
         scheduler = _state["scheduler"]
         if scheduler is None:
             return None
         busy = _busy()
         due, reasons = scheduler.due(_mono(), busy=busy, dirty=bool(bpy.data.is_dirty))
         if due:
-            write_save_point(reasons)
+            if snapshots.available():
+                snapshots.schedule(reasons)
+            else:
+                _legacy_save_point(reasons)
     except Exception as e:  # noqa: BLE001
         logger.debug(f"[RECOVERY] tick skipped: {e}")
     return TICK_S
@@ -317,14 +345,14 @@ def _tick():
 # Handlers
 # =============================================================================
 
-@bpy.app.handlers.persistent
+@persistent
 def _on_depsgraph_update(*_args):
     scheduler = _state["scheduler"]
     if scheduler is not None:
         scheduler.changes += 1
 
 
-@bpy.app.handlers.persistent
+@persistent
 def _on_save_post(filepath, *_args):
     """A real save of the document (a copy keeps its own path) is recorded,
     and the save points older than it are dropped."""
@@ -335,6 +363,7 @@ def _on_save_post(filepath, *_args):
         path = filepath if isinstance(filepath, str) else ""
         # A copy (turn checkpoint, export) keeps the document's own path.
         if path and bpy.data.filepath and os.path.normpath(path) == os.path.normpath(bpy.data.filepath):
+            snapshots.invalidate()
             jr.note_user_save(path, now=_now())
             if _state["scheduler"] is not None:
                 _state["scheduler"].reset(_mono())
@@ -342,10 +371,11 @@ def _on_save_post(filepath, *_args):
         logger.debug(f"[RECOVERY] save_post skipped: {e}")
 
 
-@bpy.app.handlers.persistent
+@persistent
 def _on_load_post(*_args):
     """Another document was opened: what the journal held was the old one's.
     A crash restore and a turn-checkpoint jump keep it."""
+    snapshots.invalidate()
     jr = _state["journal"]
     if jr is None or _state["restoring"]:
         return
@@ -935,18 +965,22 @@ def register() -> None:
     atexit.register(_on_exit)
     if _state["offer"]:
         startup = (_state["offer"], current_offer())
-        bpy.app.timers.register(lambda: telemetry.report_startup(*startup), first_interval=2.0)
+        # Persistent, like the prompt below: a project given at launch is read
+        # after this, and that read drops every other timer.
+        bpy.app.timers.register(lambda: telemetry.report_startup(*startup), first_interval=2.0,
+                                persistent=True)
     offer = current_offer()
     if offer is not None:
         logger.info(f"[RECOVERY] crashed session {offer.get('session')} offered: "
                     f"{offer['target']['kind']} at {offer['target']['at']:.0f} "
                     f"(loop={offer.get('loop')})")
-        bpy.app.timers.register(_prompt_tick, first_interval=1.0)
+        bpy.app.timers.register(_prompt_tick, first_interval=1.0, persistent=True)
     elif _state["offer"] and _state["offer"].get("debris"):
         _resolve_dirs(_state["offer"]["debris"], "nothing_to_restore")
 
 
 def unregister() -> None:
+    snapshots.drain()
     handlers = bpy.app.handlers
     for hook, fn in ((handlers.depsgraph_update_post, _on_depsgraph_update),
                      (handlers.save_post, _on_save_post), (handlers.load_post, _on_load_post)):

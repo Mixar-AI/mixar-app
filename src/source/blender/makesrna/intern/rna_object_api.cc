@@ -80,6 +80,9 @@ static const EnumPropertyItem space_items[] = {
 #  include "DNA_view3d_types.h"
 
 #  include "DEG_depsgraph_query.hh"
+/* MIXAR sparse evaluation begin */
+#  include "DEG_depsgraph_selection.hh"
+/* MIXAR sparse evaluation end */
 
 #  include "MEM_guardedalloc.h"
 
@@ -133,9 +136,14 @@ static void rna_Object_select_set(
 
   ed::object::base_select(base, select ? ed::object::BA_SELECT : ed::object::BA_DESELECT);
 
-  DEG_id_tag_update(&scene->id, ID_RECALC_SELECT);
+  /* MIXAR sparse evaluation begin */
+  {
+    DEGBaseChanges delta(&scene->id, view_layer, {&base, 1}, ID_RECALC_SELECT);
+    DEG_id_tag_update(&scene->id, ID_RECALC_SELECT);
+  }
+  /* MIXAR sparse evaluation end */
   WM_main_add_notifier(NC_SCENE | ND_OB_SELECT, scene);
-  ED_outliner_select_sync_from_object_tag(C);
+  ED_outliner_select_sync_delta(C, &ob->id.session_uid, 1);
 }
 
 static bool rna_Object_select_get(Object *ob, bContext *C, PointerRNA *view_layer_ptr)
@@ -226,34 +234,37 @@ static bool rna_Object_indirect_only_get(Object *ob, bContext *C, PointerRNA *vi
 
 static Base *rna_Object_local_view_property_helper(bScreen *screen,
                                                    View3D *v3d,
-                                                   ViewLayer *view_layer,
                                                    Object *ob,
                                                    ReportList *reports,
                                                    Scene **r_scene)
 {
-  wmWindow *win = nullptr;
+  /* A saved workspace can retain local view after its screen leaves the window. */
+  wmWindowManager *wm = G_MAIN ? G_MAIN->wm.first() : nullptr;
+  wmWindow *win = screen && wm ? ED_screen_window_find(screen, wm) : nullptr;
+  if (!win || !v3d ||
+      !ED_screen_area_find_with_spacedata(screen, reinterpret_cast<SpaceLink *>(v3d), false))
+  {
+    BKE_report(reports, RPT_ERROR, "Viewport does not belong to an active window");
+    return nullptr;
+  }
   if (v3d->localvd == nullptr) {
     BKE_report(reports, RPT_ERROR, "Viewport not in local view");
     return nullptr;
   }
 
-  if (view_layer == nullptr) {
-    win = ED_screen_window_find(screen, G_MAIN->wm.first());
-    view_layer = WM_window_get_active_view_layer(win);
+  Scene *scene = WM_window_get_active_scene(win);
+  ViewLayer *view_layer = WM_window_get_active_view_layer(win);
+  if (!scene || !view_layer) {
+    BKE_report(reports, RPT_ERROR, "Viewport has no active scene or view layer");
+    return nullptr;
   }
-
-  /* FIXME Using G_MAIN is weak, but should work in practice given current context (code already
-   * relies on 'G_MAIN data'). */
-  BKE_view_layer_synced_ensure(
-      *G_MAIN, win ? WM_window_get_active_scene(win) : nullptr, view_layer);
+  BKE_view_layer_synced_ensure(*G_MAIN, scene, view_layer);
   Base *base = BKE_view_layer_base_find(view_layer, ob);
   if (base == nullptr) {
     BKE_reportf(
         reports, RPT_WARNING, "Object %s not in view layer %s", ob->id.name + 2, view_layer->name);
   }
-  if (r_scene != nullptr && win != nullptr) {
-    *r_scene = win->scene;
-  }
+  *r_scene = scene;
   return base;
 }
 
@@ -275,14 +286,21 @@ static void rna_Object_local_view_set(Object *ob,
   bScreen *screen = id_cast<bScreen *>(v3d_ptr->owner_id);
   View3D *v3d = static_cast<View3D *>(v3d_ptr->data);
   Scene *scene;
-  Base *base = rna_Object_local_view_property_helper(screen, v3d, nullptr, ob, reports, &scene);
+  Base *base = rna_Object_local_view_property_helper(screen, v3d, ob, reports, &scene);
   if (base == nullptr) {
     return; /* Error reported. */
   }
   const short local_view_bits_prev = base->local_view_bits;
   SET_FLAG_FROM_TEST(base->local_view_bits, state, v3d->local_view_uid);
   if (local_view_bits_prev != base->local_view_bits) {
-    DEG_id_tag_update(&scene->id, ID_RECALC_BASE_FLAGS);
+    /* MIXAR sparse evaluation begin */
+    wmWindow *win = ED_screen_window_find(screen, G_MAIN->wm.first());
+    {
+      DEGBaseChanges delta(&scene->id, WM_window_get_active_view_layer(win), {&base, 1},
+                           ID_RECALC_BASE_FLAGS);
+      DEG_id_tag_update(&scene->id, ID_RECALC_BASE_FLAGS);
+    }
+    /* MIXAR sparse evaluation end */
     ScrArea *area = ED_screen_area_find_with_spacedata(
         screen, reinterpret_cast<SpaceLink *>(v3d), true);
     if (area) {

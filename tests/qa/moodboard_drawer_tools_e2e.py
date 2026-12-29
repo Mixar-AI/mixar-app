@@ -58,7 +58,13 @@ def toolbar(qa):
     assert [media['text'], text['text'], annotate['text']] == ['', '', ''], controls
     assert 'saved in the project' in annotate['tip'], annotate
     assert media['tip'].startswith('Add media'), media
-    assert 'Add a text box' in text['tip'], text
+    # Dynamic operator descriptions are evaluated at hover time. A static
+    # button inspection can omit them. Use the registered callback in that case.
+    tip = text.get('tip') or qa.eval("""
+from mixar.modules.moodboard.ui.operators.textbox_add_ops import MIXIE_OT_moodboard_add_textbox as add
+result = add.description(bpy.context, None)
+""")
+    assert 'Add a text box' in tip, (text, tip)
     assert not qa.find(**ERASE)['total']
     return controls
 
@@ -107,7 +113,12 @@ expected=drawer.view2d.region_to_view({pos['x']}-drawer.x, {pos['y']}-drawer.y)
 result={{'position':[tb.position_x,tb.position_y], 'expected':list(expected)}}
 ''')
     assert all(abs(a-b) < 2 for a, b in zip(state['position'], state['expected'])), state
-    # The anchor is a resize handle; resolve the text body from canvas bounds.
+    qa.wait("any(op.bl_idname == 'MIXIE_OT_moodboard_edit_textbox' "
+            "for op in drv.main_window().modal_operators)", timeout=4)
+    qa.cmd('type', text='Draft')
+    qa.press('RET')
+    qa.wait(f"{BOXES}[-1].text == 'Draft'", timeout=4)
+    # The anchor is a resize handle. Resolve the text body from canvas bounds.
     center = qa.eval(SETUP + '''
 tb=win.scene.mixie_moodboard_textboxes[-1]
 x,y=drawer.view2d.view_to_region(tb.position_x+tb.width/2, tb.position_y+tb.height/2)
@@ -118,7 +129,8 @@ result={'x':drawer.x+x,'y':drawer.y+y}
     # Exercise the same edit operator through its real context-menu action.
     qa.press('RIGHTMOUSE')
     qa.click(popup=True, op='MIXIE_OT_moodboard_edit_textbox')
-    qa.wait(f"{BOXES}[-1].text.endswith('|')", timeout=4)
+    qa.wait("any(op.bl_idname == 'MIXIE_OT_moodboard_edit_textbox' "
+            "for op in drv.main_window().modal_operators)", timeout=4)
     qa.cmd('type', text='Warm light')
     qa.press('RET')
     qa.wait(f"{BOXES}[-1].text == 'Warm light'", timeout=4)

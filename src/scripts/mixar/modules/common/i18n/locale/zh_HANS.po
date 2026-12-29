@@ -25,6 +25,12 @@ msgstr "智能体气泡历史活动项编号"
 msgid "Active row in the floating bubble's chat history list"
 msgstr "浮动气泡聊天历史列表中的活动行"
 
+msgid "Lock Viewport While Agent Works"
+msgstr ""
+
+msgid "Show a glow and block viewport editing while the agent is working"
+msgstr ""
+
 msgid "Share Usage Data"
 msgstr "共享使用数据"
 
@@ -173,6 +179,9 @@ msgstr "空格键动作"
 msgid "Save New Preferences"
 msgstr "保存新的偏好设置"
 
+msgid "Continue Without Importing"
+msgstr ""
+
 msgid "Continue"
 msgstr "持续"
 
@@ -316,6 +325,9 @@ msgstr "工作中"
 
 msgid "Idle"
 msgstr "空闲"
+
+msgid "Feedback"
+msgstr ""
 
 msgid "Handwriting"
 msgstr "手写"
@@ -953,6 +965,15 @@ msgstr ""
 "放行导航及所有非视图输入；拦截\n"
 "视图画布上的点击和编辑快捷键。\n"
 
+msgid "Toggle for the viewport halo and input block during agent runs."
+msgstr ""
+
+msgid "Shows a glow and blocks viewport editing while the agent works."
+msgstr ""
+
+msgid "When off, your edits can collide with the agent's."
+msgstr ""
+
 msgid "preview worker exited before rendering this asset"
 msgstr "预览工作进程在渲染此资产前已退出"
 
@@ -1159,6 +1180,9 @@ msgstr "搜索资产"
 
 msgid "Search the trained asset index using text and/or an image"
 msgstr "使用文本和/或图像搜索已训练的资产索引"
+
+msgid "'{name}' is an imported AxF scan, not a picture, and is never uploaded. Pick an image to search with."
+msgstr ""
 
 msgid "Could not read the reference image — it has no usable pixel data. Re-save the image or search with a text prompt."
 msgstr "无法读取参考图——其中没有可用的像素数据。请重新保存图像，或使用文本提示词搜索。"
@@ -1455,6 +1479,480 @@ msgid "Mixar cannot use this computer's secure storage for your sign-in. Unlock 
 msgstr ""
 
 msgid "Mixar cannot save your sign-in securely. Enable and unlock a Secret Service keyring (such as GNOME Keyring or KWallet) in your desktop D-Bus session, check that its configuration is writable, then try Sign in again."
+msgstr ""
+
+msgid "the Surface output does not come straight from the AxF node"
+msgstr ""
+
+msgid "the Volume output"
+msgstr ""
+
+msgid "the Displacement output"
+msgstr ""
+
+msgid "another AxF node"
+msgstr ""
+
+msgid "linked {inputs} baked at default"
+msgstr ""
+
+msgid "Not carried: {items}"
+msgstr ""
+
+msgid "it predicts unseen angles better than the file's lobes"
+msgstr ""
+
+msgid "it does not lower the mean error at unseen angles"
+msgstr ""
+
+msgid "it does not lower the largest error at unseen angles"
+msgstr ""
+
+msgid "it predicts angles between the instrument's worse than the file's lobes"
+msgstr ""
+
+msgid "its lobes would reflect more light than they receive"
+msgstr ""
+
+msgid "WidthMM"
+msgstr ""
+
+msgid "HeightMM"
+msgstr ""
+
+msgid "Add EEVEE Fit"
+msgstr ""
+
+msgid "Car paints imported before the EEVEE fit show a rough preview in EEVEE. Fit the measured paint for EEVEE from the material's own data, in the background. Cycles is unchanged"
+msgstr ""
+
+msgid "All Materials"
+msgstr ""
+
+msgid "Every AxF car paint in the file instead of the active material"
+msgstr ""
+
+msgid "Every AxF car paint already has its EEVEE fit"
+msgstr ""
+
+msgid "Fitting {count} AxF car paint(s) for EEVEE in the background"
+msgstr ""
+
+msgid "AxF Map Placement"
+msgstr ""
+
+msgid "Place the AxF material's flakes, clear coat or texture along each object's UV map, rescaled per UV island to the scan's real size (follows curved parts, seams only where the UV map is cut), or back on the box projection used at import. Every mesh using the material gets its own real-size UV map"
+msgstr ""
+
+msgid "Mapping"
+msgstr "映射"
+
+msgid "UV Map"
+msgstr "UV 贴图"
+
+msgid "Along each object's UV map, rescaled per island to the scan's real size"
+msgstr ""
+
+msgid "Box Projection"
+msgstr ""
+
+msgid "Projected from the dominant axis of the object's surface"
+msgstr ""
+
+msgid "Source UV map (empty: each object's active render UV map)"
+msgstr ""
+
+msgid "AxF maps placed by box projection"
+msgstr ""
+
+msgid "No mesh in the scene uses this material"
+msgstr ""
+
+msgid "AxF maps at real size on {n} objects: {uv} along their UV maps, {box} by box projection (no UV map or a stretched one)"
+msgstr ""
+
+msgid "original .axf kept in the .blend"
+msgstr ""
+
+msgid "original .axf not kept"
+msgstr ""
+
+msgid "Imported {name} ({kept})"
+msgstr ""
+
+msgid "; file vs device {mean:.2f} / {max:.2f} dE00"
+msgstr ""
+
+msgid "; lobes fit to device (unseen angles {mean:.2f} / {max:.2f})"
+msgstr ""
+
+msgid "; file lobes kept: {reason}"
+msgstr ""
+
+msgid "; flop darkened {pct:.0f}% ({geo} {before:.2f} -> {after:.2f} of the device)"
+msgstr ""
+
+msgid "; flop already matches the device"
+msgstr ""
+
+msgid "; already tileable"
+msgstr ""
+
+msgid "; made tileable (worst line {before:.1f}x -> {after:.1f}x the texture's own)"
+msgstr ""
+
+msgid "; maps at real size along the UV maps of {n} objects"
+msgstr ""
+
+msgid "no UV map"
+msgstr ""
+
+msgid "stretched UV map"
+msgstr ""
+
+msgid "; box projection on {names}"
+msgstr ""
+
+msgid "Import AxF Material"
+msgstr ""
+
+msgid "Import an X-Rite AxF material (car paint or SVBRDF) that renders the measured data exactly in Cycles"
+msgstr ""
+
+msgid "Keep Original File"
+msgstr ""
+
+msgid "Pack the original .axf into the .blend so it can be exported unchanged. The scan then travels with every copy of the .blend. Off: renders the same, cannot be exported back to .axf"
+msgstr ""
+
+msgid "Fit Lobes to Device"
+msgstr ""
+
+msgid "Car paints with device readings in the file: refit the specular lobes to those readings and render the refit when it predicts unseen angles better than the file's own lobes. Off: render the file as stored. Export always writes the original file"
+msgstr ""
+
+msgid "Match Flop Reading"
+msgstr ""
+
+msgid "Car paints with device readings in the file: darken the paint toward the flop (more than 24 degrees from the highlight) so it matches the instrument's flop reading, which the file's model shows too bright on metallics. Readings closer to the highlight are unchanged. Fitted to one reading, so approximate between angles. Export always writes the original file"
+msgstr ""
+
+msgid "Make Tileable"
+msgstr ""
+
+msgid "SVBRDF scans (interior leather, plastics, fabrics) that are plain crops: even out their slow brightness and relief drift and cover the break between repeats with matching texture from the same scan, so no line shows every tile. The tile keeps its size; about a fifth of the texels move. Off: the scan exactly as measured. Export always writes the original file"
+msgstr ""
+
+msgid "Assign to Selected"
+msgstr ""
+
+msgid "Assign the material to the selected meshes (scripts only; the import dialog never assigns)"
+msgstr ""
+
+msgid "Real Size Along UV Maps"
+msgstr ""
+
+msgid "Place the flakes, clear coat or texture along each selected mesh's UV map, every UV island rescaled to the scan's real size (works with CAD models in mm or cm and with islands at different densities). Meshes without a usable UV map get the box projection at real size instead. Off: box projection on every mesh. Only with Assign to Selected"
+msgstr ""
+
+msgid "Importing {name}…"
+msgstr ""
+
+msgid "AxF import failed: {error}"
+msgstr ""
+
+msgid "; added to the material list, not assigned"
+msgstr ""
+
+msgid "Export AxF Material"
+msgstr ""
+
+msgid "Write the active material's AxF file: the original byte for byte, or with the changes made on its AxF Car Paint node written into it"
+msgstr ""
+
+msgid "Export"
+msgstr "导出"
+
+msgid "Original (As Measured)"
+msgstr ""
+
+msgid "The imported file byte for byte; changes made on the node are not included"
+msgstr ""
+
+msgid "With My Edits"
+msgstr ""
+
+msgid "A new AxF with Tint, Flake Strength and Orange Peel written into its data; instrument readings and the vendor preview are removed"
+msgstr ""
+
+msgid "The node is as measured: the original file is exported"
+msgstr ""
+
+msgid "Changed on the node:"
+msgstr ""
+
+msgid "{name}: {value}"
+msgstr ""
+
+msgid "Cannot be written to AxF: {problem}"
+msgstr ""
+
+msgid "These changes will not be in the exported file"
+msgstr ""
+
+msgid "Cannot write these changes to AxF: {problems}"
+msgstr ""
+
+msgid "AxF export failed: {error}"
+msgstr ""
+
+msgid "Exported {name} with {edits}"
+msgstr ""
+
+msgid "; tint: {how}"
+msgstr ""
+
+msgid "Exported the original {name}; your changes on the node ({edits}) are not in it"
+msgstr ""
+
+msgid "Exported {name} (sha256 {digest})"
+msgstr ""
+
+msgid "Remove Embedded AxF Originals"
+msgstr ""
+
+msgid "Delete the original .axf scans packed into this .blend (for example before sharing it). AxF materials keep rendering exactly; they can no longer be exported to .axf"
+msgstr ""
+
+msgid "Remove embedded AxF originals?"
+msgstr ""
+
+msgid "AxF materials keep rendering; exporting them to .axf will need a re-import."
+msgstr ""
+
+msgid "Remove"
+msgstr "移除"
+
+msgid "Removed {count} embedded .axf file(s); save to make it permanent"
+msgstr ""
+
+msgid "X-Rite AxF Material (.axf)"
+msgstr ""
+
+msgid "Reset to Scan Size"
+msgstr ""
+
+msgid "Set Map Scale back to 1.0: the flakes, clear coat and textures at the scan's measured size"
+msgstr ""
+
+msgid "AxF maps at the scan's size"
+msgstr ""
+
+msgid "Bake to Standard Material"
+msgstr ""
+
+msgid "Make a standard Principled material from this measured AxF material (a car paint with its clear coat, or a scanned texture as colour, specular, roughness and normal maps) and put it on the selected meshes, so glTF, FBX and USD export carry it. The AxF material is kept and can be switched back"
+msgstr ""
+
+msgid "Flake Maps"
+msgstr ""
+
+msgid "Car paints: add tiling flake maps (colour, metallic, roughness, normal) read through an \"AxF_Flakes\" UV map at the paint's real scale; off: a plain material"
+msgstr ""
+
+msgid "Selected Objects"
+msgstr "选定的物体"
+
+msgid "Change the selected meshes that use this material; off: every mesh in the file"
+msgstr ""
+
+msgid "Cannot bake: {error}"
+msgstr ""
+
+msgid "Baking a standard material from the AxF material…"
+msgstr ""
+
+msgid "Bake to Standard Material stopped"
+msgstr ""
+
+msgid "The AxF material was removed while fitting"
+msgstr ""
+
+msgid "Bake to Standard Material failed: {error}"
+msgstr ""
+
+msgid "{name} with texture maps on {slots} slot(s)"
+msgstr ""
+
+msgid "; {spec:.1f}% of texels brighter than a standard specular, {base:.1f}% than a standard colour, clipped"
+msgstr ""
+
+msgid "; anisotropic highlights baked as isotropic"
+msgstr ""
+
+msgid "{name} with flake maps on {slots} slot(s): {median:.1f} dE00 typical under a sharp light"
+msgstr ""
+
+msgid "{name} on {slots} slot(s), without flakes: re-import the .axf to bake flake maps"
+msgstr ""
+
+msgid "{name} on {slots} slot(s): {median:.1f} dE00 typical under a sharp light"
+msgstr ""
+
+msgid "; orange peel as the coat normal map"
+msgstr ""
+
+msgid "; Coat Reflection {value:.2f} baked as 1.00, the standard coat's maximum"
+msgstr ""
+
+msgid "Switch AxF / Standard"
+msgstr ""
+
+msgid "Swap the measured AxF material and its baked standard material on the selected meshes"
+msgstr ""
+
+msgid "{name} on {slots} slot(s)"
+msgstr ""
+
+msgid "Export Texture Set for Unreal"
+msgstr ""
+
+msgid "Write this baked material's values as texture maps in Unreal's conventions (base colour, ORM, specular, DirectX normals, clear coat) with a guide saying which pin, UV channel and texture setting each map takes, so nothing depends on Unreal's importers"
+msgstr ""
+
+msgid "Choose a folder for the texture set"
+msgstr ""
+
+msgid "Cannot export the texture set: {error}"
+msgstr ""
+
+msgid "Export Texture Set for Unreal failed: {error}"
+msgstr ""
+
+msgid "{count} maps and README.txt written to {folder}"
+msgstr ""
+
+msgid "AxF"
+msgstr ""
+
+msgid "Source: {name}"
+msgstr ""
+
+msgid "Original file kept in the .blend"
+msgstr ""
+
+msgid "Original file not kept"
+msgstr ""
+
+msgid "Made tileable at import (drift evened, seams covered)"
+msgstr ""
+
+msgid "Model vs Device Readings"
+msgstr ""
+
+msgid "File lobes: {mean:.2f} mean, {max:.2f} max dE00 (worst {geo})"
+msgstr ""
+
+msgid "Rendering device-fit lobes: {mean:.2f} mean, {max:.2f} max at unseen angles"
+msgstr ""
+
+msgid "Trade-off: worse at {geos}"
+msgstr ""
+
+msgid "Rendering the file's lobes: the refit was not used because {reason}"
+msgstr ""
+
+msgid "Flop matched: {geo} darkened {pct:.0f}%"
+msgstr ""
+
+msgid "{before:.2f} -> {after:.2f} of the device; none below {deg:.0f} deg"
+msgstr ""
+
+msgid "Fitted to one reading: approximate between angles"
+msgstr ""
+
+msgid "Map Placement"
+msgstr ""
+
+msgid "UV map with one measured scale: update for real size"
+msgstr ""
+
+msgid "Real size along UV maps"
+msgstr ""
+
+msgid "Update from UV Maps"
+msgstr ""
+
+msgid "Use Box Projection"
+msgstr ""
+
+msgid "Box projection at real size"
+msgstr ""
+
+msgid "Use UV Maps"
+msgstr ""
+
+msgid "Fitting for EEVEE…"
+msgstr ""
+
+msgid "Standard Material (for Export)"
+msgstr ""
+
+msgid "Use Standard"
+msgstr ""
+
+msgid "Map Scale"
+msgstr ""
+
+msgid "Flakes"
+msgstr ""
+
+msgid "Coat"
+msgstr ""
+
+msgid "Texture"
+msgstr "纹理"
+
+msgid "{kind}: {size} (scan size)"
+msgstr ""
+
+msgid "{kind}: {size} (scan {scan:.1f} mm)"
+msgstr ""
+
+msgid "Baked from {name}"
+msgstr ""
+
+msgid "Texture maps: \"AxF_Maps\" UV map"
+msgstr ""
+
+msgid "Specular as IOR {ior:.2f} x Specular Tint"
+msgstr ""
+
+msgid "Differs by {median:.1f} dE00 typical"
+msgstr ""
+
+msgid "{p90:.1f} at the 90th percentile"
+msgstr ""
+
+msgid "(under one sharp light)"
+msgstr ""
+
+msgid "No colour shift with angle"
+msgstr ""
+
+msgid "Flake maps: \"AxF_Flakes\" UV map"
+msgstr ""
+
+msgid "No flake maps (re-import the .axf to add them)"
+msgstr ""
+
+msgid "Orange peel: \"AxF_Coat\" UV map"
+msgstr ""
+
+msgid "Use AxF Material"
+msgstr ""
+
+msgid "Size of the AxF material's flakes, clear coat and textures relative to the scan (1.0 = the measured real size; 2.0 = twice as large). Applies to every object using the material and to Bake to Standard Material"
 msgstr ""
 
 msgid "Ready for input"
@@ -1918,9 +2416,6 @@ msgstr ""
 
 msgid "Couldn't save your API key"
 msgstr ""
-
-msgid "Remove"
-msgstr "移除"
 
 msgid "Start the remove-confirmation flow"
 msgstr "开始移除确认流程"
@@ -5036,6 +5531,174 @@ msgstr "Mixar 输出"
 msgid "Output aspect ratio this camera frames for"
 msgstr "此摄像机取景所用的输出宽高比"
 
+msgid "Your game was not saved as a zip"
+msgstr ""
+
+msgid "The file could not be written to your Downloads folder ({kind})."
+msgstr ""
+
+msgid "“{title}” is saved as a zip"
+msgstr ""
+
+msgid "It is in your Downloads folder."
+msgstr ""
+
+msgid "Blender is rendering or baking. Play the game when it has finished."
+msgstr ""
+
+msgid "Another app is controlling Mixar. Press Publish yourself once it has finished."
+msgstr ""
+
+msgid "Only you can approve a publish, not a script."
+msgstr ""
+
+msgid "A publish can only be approved in the Mixar window."
+msgstr ""
+
+msgid "This scene is not a game yet. Ask Mixie to make it playable, for example: “Make this a game where I shoot the ducks.”"
+msgstr ""
+
+msgid "The game is not ready: it has no player yet. Ask Mixie to finish it."
+msgstr ""
+
+msgid "The game is not ready: something in it still has to be fixed. Ask Mixie to finish it."
+msgstr ""
+
+msgid "The game engine's files are missing or damaged. Reinstall or update Mixar."
+msgstr ""
+
+msgid "Something went wrong while the game was being made. Ask Mixie to look into it."
+msgstr ""
+
+msgid "“{title}” is ready to play"
+msgstr ""
+
+msgid "It opens in your web browser."
+msgstr ""
+
+msgid "Play game"
+msgstr ""
+
+msgid "The game preview is not available in this version"
+msgstr ""
+
+msgid "The game is running at {url}"
+msgstr ""
+
+msgid "Your game could not be opened"
+msgstr ""
+
+msgid "The scene of this game is no longer open."
+msgstr ""
+
+msgid "Sign in to Mixar to publish a game."
+msgstr ""
+
+msgid "Publishing games is not available on this Mixar server yet."
+msgstr ""
+
+msgid "The game published from this scene is no longer there, or belongs to another account."
+msgstr ""
+
+msgid "Too many publishes in a short time. Try again later."
+msgstr ""
+
+msgid "The game host could not do that (HTTP {status})."
+msgstr ""
+
+msgid "The game host gave an answer Mixar does not understand."
+msgstr ""
+
+msgid "This scene has not been published yet."
+msgstr ""
+
+msgid "The built game is no longer on this computer. Build it again."
+msgstr ""
+
+msgid "A file could not be uploaded (HTTP {status})."
+msgstr ""
+
+msgid "Wait for the render to finish, then press Publish again."
+msgstr ""
+
+msgid "The publish stopped because of an internal error ({kind})."
+msgstr ""
+
+msgid "Mixar could not start the upload. Try again."
+msgstr ""
+
+msgid "It replaces the version that is online now. The link stays the same."
+msgstr ""
+
+msgid "It goes online. Anyone with the link can play it."
+msgstr ""
+
+msgid "The game changed since this was asked. The version you have now will be published."
+msgstr ""
+
+msgid "Publish “{title}” to the web?"
+msgstr ""
+
+msgid "Publish"
+msgstr ""
+
+msgid "Publishing “{title}”…"
+msgstr ""
+
+msgid "You can keep working."
+msgstr ""
+
+msgid "“{title}” is online"
+msgstr ""
+
+msgid "Anyone with the link can play it."
+msgstr ""
+
+msgid "Your game was not published"
+msgstr ""
+
+msgid "Your game is offline"
+msgstr ""
+
+msgid "Its link no longer works."
+msgstr ""
+
+msgid "Play Game in Browser"
+msgstr ""
+
+msgid "Build this scene's game if it changed and play it in the web browser"
+msgstr ""
+
+msgid "Play Game"
+msgstr ""
+
+msgid "Play the game that was just made in the web browser"
+msgstr ""
+
+msgid "There is no game waiting to be published"
+msgstr ""
+
+msgid "The game changed while you were being asked, so nothing was published. Press Publish again."
+msgstr ""
+
+msgid "Publish Game"
+msgstr ""
+
+msgid "Put your game online"
+msgstr ""
+
+msgid "Publish “{title}”?"
+msgstr ""
+
+msgid "Cancel Publishing"
+msgstr ""
+
+msgid "Do not publish, or stop the upload"
+msgstr ""
+
+msgid "Too late to cancel: the game is going online"
+msgstr ""
+
 msgid "Failed to export selected mesh(es): {error}"
 msgstr "无法导出选中的网格：{error}"
 
@@ -6518,9 +7181,6 @@ msgstr "需要同时提供精细遮罩和引导遮罩"
 msgid "SAM3 result does not overlap the original lasso"
 msgstr "SAM3 结果与原始套索区域不重叠"
 
-msgid "Mask Result"
-msgstr ""
-
 msgid "Cannot decode media preview"
 msgstr "无法解码媒体预览"
 
@@ -6851,6 +7511,12 @@ msgstr "优化失败——未消耗积分，请重试"
 msgid "Prompt refinement failed"
 msgstr "提示词优化失败"
 
+msgid "OK"
+msgstr "确定"
+
+msgid "Failed after {attempts} attempts: {message}"
+msgstr "尝试 {attempts} 次后失败：{message}"
+
 msgid "Label extraction failed"
 msgstr "标签提取失败"
 
@@ -6904,12 +7570,6 @@ msgstr "未知错误"
 
 msgid "Job failed: {error}"
 msgstr "任务失败：{error}"
-
-msgid "OK"
-msgstr "确定"
-
-msgid "Failed after {attempts} attempts: {message}"
-msgstr "尝试 {attempts} 次后失败：{message}"
 
 msgid "No completed SceneGen objects were returned"
 msgstr "未返回已完成的 SceneGen 物体"
@@ -8104,9 +8764,6 @@ msgstr "全部弃选"
 
 msgid "Frame Selected (Numpad .)"
 msgstr "框显所选（小键盘 .）"
-
-msgid "Export"
-msgstr "导出"
 
 msgid "Delete"
 msgstr "删除"
@@ -11362,35 +12019,8 @@ msgstr ""
 msgid "Content of the text box"
 msgstr "文本框的内容"
 
-msgid "Added text box (double-click to edit)"
-msgstr "已添加文本框（双击可编辑）"
-
 msgid "Added text box to moodboard"
 msgstr "已添加文本框到情绪板"
-
-msgid "Edit Text Box"
-msgstr "编辑文本框"
-
-msgid "Edit the text directly — type to replace, Enter to confirm, Esc to cancel"
-msgstr "直接编辑文本 — 输入以替换，按 Enter 确认，按 Esc 取消"
-
-msgid "Index of the text box to edit"
-msgstr "要编辑的文本框的编号"
-
-msgid "New text content (set to edit non-interactively)"
-msgstr "新的文本内容（设置后以非交互方式编辑）"
-
-msgid "No text box selected"
-msgstr "未选择文本框"
-
-msgid "Text updated"
-msgstr "文本已更新"
-
-msgid "Invalid text box index"
-msgstr "无效的文本框编号"
-
-msgid "Text box updated"
-msgstr "文本框已更新"
 
 msgid "Delete Selected"
 msgstr "删除所选"
@@ -11427,6 +12057,9 @@ msgstr "更新所选文本框的格式属性"
 
 msgid "Index of the text box to update"
 msgstr "要更新的文本框的编号"
+
+msgid "No text box selected"
+msgstr "未选择文本框"
 
 msgid "Texture Edit"
 msgstr "纹理编辑"
@@ -11482,11 +12115,11 @@ msgstr "旋转"
 msgid "Rotate selected images and text boxes interactively (R)"
 msgstr "交互式旋转选中的图像和文本框（R）"
 
-msgid "Rotated {count} item(s)"
-msgstr "已旋转 {count} 项"
-
 msgid "Rotation cancelled"
 msgstr "旋转已取消"
+
+msgid "Rotated {count} item(s)"
+msgstr "已旋转 {count} 项"
 
 msgid "No items selected to rotate"
 msgstr "未选择要旋转的项"
@@ -11494,11 +12127,11 @@ msgstr "未选择要旋转的项"
 msgid "Scale selected images and text boxes interactively (S)"
 msgstr "交互式缩放选中的图像和文本框（S）"
 
-msgid "Scaled {count} item(s)"
-msgstr "已缩放 {count} 项"
-
 msgid "Scale cancelled"
 msgstr "缩放已取消"
+
+msgid "Scaled {count} item(s)"
+msgstr "已缩放 {count} 项"
 
 msgid "No items selected to scale"
 msgstr "未选择要缩放的项"
@@ -11797,6 +12430,12 @@ msgstr ""
 msgid "Mask generation failed"
 msgstr ""
 
+msgid "Layer '{name}' not found"
+msgstr "找不到层“{name}”"
+
+msgid "Channels"
+msgstr "通道"
+
 msgid "Blend"
 msgstr "混合"
 
@@ -11955,9 +12594,6 @@ msgstr "材质"
 
 msgid "Show material lists"
 msgstr "显示材质列表"
-
-msgid "Channels"
-msgstr "通道"
 
 msgid "Show channel lists"
 msgstr "显示通道列表"
@@ -12496,9 +13132,6 @@ msgstr "批量持有路径"
 msgid "Create a dir for each exported file"
 msgstr "为每个导出文件单独创建目录"
 
-msgid "Selected Objects"
-msgstr "选定的物体"
-
 msgid "Export selected and visible objects only"
 msgstr "仅导出选中且可见物体"
 
@@ -12820,11 +13453,23 @@ msgstr "以此名称导出顶点颜色"
 msgid "Do not export vertex color"
 msgstr "不导出顶点颜色"
 
+msgid "Vertex Color Name"
+msgstr "顶点颜色名称"
+
+msgid "Name of vertex color to export"
+msgstr ""
+
 msgid "Export All Vertex Colors"
 msgstr "导出所有顶点色"
 
 msgid "Export Active Vertex Color When No Material"
 msgstr "无材质时导出活动顶点色"
+
+msgid "Point Clouds"
+msgstr ""
+
+msgid "Export point clouds"
+msgstr ""
 
 msgid "Export all materials used by included objects"
 msgstr "导出内含物体使用的所有材质"
@@ -12874,11 +13519,38 @@ msgstr "不导出图像"
 msgid "Image Quality"
 msgstr "图像品质"
 
-msgid "Create WebP"
-msgstr "创建WebP"
+msgid "Create Compressed Images"
+msgstr ""
 
-msgid "WebP Fallback"
-msgstr "WebP回退"
+msgid "Creates compressed textures (WebP or KTX2)for every texture. For already compressed textures, nothing happens"
+msgstr ""
+
+msgid "Compressed Images Type"
+msgstr ""
+
+msgid "WebP"
+msgstr ""
+
+msgid "Use WebP format for compressed textures"
+msgstr ""
+
+msgid "KTX2"
+msgstr ""
+
+msgid "Use KTX2 format with BasisU supercompression for compressed textures"
+msgstr ""
+
+msgid "Zstandard Compression"
+msgstr ""
+
+msgid "Zstandard Compression Level"
+msgstr ""
+
+msgid "Compressed Images Fallback"
+msgstr ""
+
+msgid "For all compressed textures (WebP or KTX2), create a PNG fallback texture"
+msgstr ""
 
 msgid "Unused Images"
 msgstr "未使用的图像"
@@ -12939,6 +13611,12 @@ msgstr "Raw (已弃用)"
 
 msgid "Blender lighting strengths with no conversion"
 msgstr "无需转换的Blender灯光强度"
+
+msgid "Meshopt Compression"
+msgstr ""
+
+msgid "Meshopt Extension"
+msgstr ""
 
 msgid "Draco Mesh Compression"
 msgstr "Draco网格压缩"
@@ -13570,6 +14248,9 @@ msgstr "禁用当前层"
 msgid "Image Atlas:"
 msgstr "图像图集："
 
+msgid "Bake failed: {error}"
+msgstr "烘焙失败：{error}"
+
 msgid "Should be in edit mode!"
 msgstr "必须处于编辑模式！"
 
@@ -13587,6 +14268,9 @@ msgstr "网格修改器目前无法与罩体物体一起使用！"
 
 msgid "Invalid cage object, the cage mesh must have the same number of faces as the active object!"
 msgstr "无效的罩体物体，罩体网格的面数必须与活动物体相同！"
+
+msgid "Connect a shader to the Surface input on the active Material Output node and try again."
+msgstr ""
 
 msgid "Failed to load CAVITY node library!"
 msgstr "无法加载 CAVITY 节点库！"
@@ -14083,9 +14767,6 @@ msgstr "无效的导出烘焙目标限制"
 msgid "No valid objects to bake!"
 msgstr "没有可烘焙的有效物体！"
 
-msgid "Bake failed: {error}"
-msgstr "烘焙失败：{error}"
-
 msgid "This node has no channel!"
 msgstr "此节点没有通道！"
 
@@ -14250,9 +14931,6 @@ msgstr "切换烘焙纹理层的视图预览"
 
 msgid "Name of the layer to preview (empty to disable preview)"
 msgstr "要预览的层名称（留空则禁用预览）"
-
-msgid "Layer '{name}' not found"
-msgstr "找不到层“{name}”"
 
 msgid "Preview All Baked Channels"
 msgstr "预览所有烘焙通道"
@@ -14539,6 +15217,12 @@ msgstr "不执行任何操作"
 msgid "Sort By Channel Order"
 msgstr "按通道顺序排序"
 
+msgid "Green"
+msgstr "绿"
+
+msgid "Blue"
+msgstr "蓝"
+
 msgid "Convert Image to Image Atlas"
 msgstr "将图像转换为图像图集"
 
@@ -14662,9 +15346,6 @@ msgstr ""
 
 msgid "TIFF"
 msgstr "TIFF"
-
-msgid "WebP"
-msgstr ""
 
 msgid "Copy Image Path To Clipboard"
 msgstr "复制图像路径到剪贴板"
@@ -14863,6 +15544,12 @@ msgstr "YCC："
 
 msgid "Relative Path:"
 msgstr "相对路径："
+
+msgid "Use {name}"
+msgstr "使用 {name}"
+
+msgid "No Images"
+msgstr "无图像"
 
 msgid "Open Image to Override Channel"
 msgstr "打开图像以覆盖通道"
@@ -15379,9 +16066,6 @@ msgstr "覆盖值"
 
 msgid "Override value for this channel"
 msgstr "此通道的覆盖值"
-
-msgid "Vertex Color Name"
-msgstr "顶点颜色名称"
 
 msgid "Channel override vertex color name"
 msgstr "通道覆盖所用的顶点颜色名称"
@@ -16959,9 +17643,6 @@ msgstr "坐标类型"
 msgid "Texture coordinate type"
 msgstr "纹理坐标类型"
 
-msgid "UV Map"
-msgstr "UV 贴图"
-
 msgid "UV map to use for texture coordinates"
 msgstr "用于纹理坐标的 UV 贴图"
 
@@ -17370,17 +18051,17 @@ msgstr "应用到现有层"
 msgid "Apply material to active Fill layer instead of creating new layer"
 msgstr "将材质应用到活动填充层，而不是创建新层"
 
-msgid "Material '{name}' not found in registry"
-msgstr "注册表中找不到材质“{name}”"
-
 msgid "No active Mixar Paint node found"
 msgstr "未找到活动的 Mixar Paint 节点"
 
-msgid "Applied material '{name}' to existing layer"
-msgstr "已将材质“{name}”应用到现有层"
-
 msgid "Could not load script for '{name}' — check your connection"
 msgstr "无法加载“{name}”的脚本 — 请检查您的网络连接"
+
+msgid "Material '{name}' not found in registry"
+msgstr "注册表中找不到材质“{name}”"
+
+msgid "Applied material '{name}' to existing layer"
+msgstr "已将材质“{name}”应用到现有层"
 
 msgid "Added procedural material layer: {name}"
 msgstr "已添加程序化材质层：{name}"
@@ -17490,11 +18171,11 @@ msgstr "• 移除此通道上的所有修改器"
 msgid "Channel data cannot be recovered after removal."
 msgstr "通道数据移除后无法恢复。"
 
-msgid "Removed channel '{name}'"
-msgstr "已移除通道“{name}”"
-
 msgid "Failed to remove channel: {error}"
 msgstr "移除通道失败：{error}"
+
+msgid "Removed channel '{name}'"
+msgstr "已移除通道“{name}”"
 
 msgid "Short List"
 msgstr "短列表"
@@ -17950,14 +18631,8 @@ msgstr "红"
 msgid "Use red channel only"
 msgstr "仅使用红色通道"
 
-msgid "Green"
-msgstr "绿"
-
 msgid "Use green channel only"
 msgstr "仅使用绿色通道"
-
-msgid "Blue"
-msgstr "蓝"
 
 msgid "Use blue channel only"
 msgstr "仅使用蓝色通道"
@@ -18984,12 +19659,6 @@ msgstr "UDIM 图集分段的名称"
 msgid "Name of UDIM Atlas"
 msgstr "UDIM 图集的名称"
 
-msgid "No Images"
-msgstr "无图像"
-
-msgid "Use {name}"
-msgstr "使用 {name}"
-
 msgid "Brush Texture Generation"
 msgstr "笔刷纹理生成"
 
@@ -19022,12 +19691,6 @@ msgstr "无选中笔刷"
 
 msgid "Spacing"
 msgstr "间隔"
-
-msgid "Texture"
-msgstr "纹理"
-
-msgid "Mapping"
-msgstr "映射"
 
 msgid "Offset"
 msgstr "偏移"
@@ -19785,14 +20448,80 @@ msgstr ""
 msgid "enable failed (may be incompatible with Blender 5.0)"
 msgstr "启用失败（可能与 Blender 5.0 不兼容）"
 
-msgid "Bring add-ons and extensions from your existing Blender install into Mixar."
-msgstr "将现有 Blender 安装中的插件和扩展导入 Mixar。"
+msgid "Blender settings import"
+msgstr ""
+
+msgid "Add-ons: {imported} imported, {already} already in Mixar, {enabled} enabled"
+msgstr ""
+
+msgid "Add-ons that did not work: {count}"
+msgstr ""
+
+msgid "Keymaps: nothing was customized in Blender {version}"
+msgstr ""
+
+msgid "Keymaps: {count} changes imported from Blender {version}"
+msgstr ""
+
+msgid "Shortcuts with no match in Mixar: {count}"
+msgstr ""
+
+msgid "Theme: colors that still exist imported from Blender {version}"
+msgstr ""
+
+msgid "Theme: imported from Blender {version}"
+msgstr ""
+
+msgid "Add-ons"
+msgstr ""
+
+msgid "Keymaps"
+msgstr ""
+
+msgid "Another import is still running"
+msgstr ""
+
+msgid "Choose what to import first"
+msgstr ""
+
+msgid "No Blender installation found to import from"
+msgstr ""
+
+msgid "No add-ons found in any Blender version"
+msgstr ""
+
+msgid "No saved Blender preferences found"
+msgstr ""
+
+msgid "The old preferences could not be read"
+msgstr ""
+
+msgid "No longer in the Blender folder"
+msgstr ""
+
+msgid "Bring your setup from Blender {versions}"
+msgstr ""
+
+msgid "Add-ons ({count})"
+msgstr ""
+
+msgid "Take keymaps and theme from:"
+msgstr ""
+
+msgid "Import and Continue"
+msgstr ""
+
+msgid "Bring your setup from the Blender versions on this computer into Mixar."
+msgstr ""
+
+msgid "Importing..."
+msgstr ""
+
+msgid "Import Previous Blender Settings"
+msgstr ""
 
 msgid "Scan for Blender Plugins"
 msgstr "扫描 Blender 插件"
-
-msgid "Scan to list your installed Blender plugins."
-msgstr "扫描以列出已安装的 Blender 插件。"
 
 msgid "No user plugins found in Blender {version}."
 msgstr "在 Blender {version} 中未找到用户插件。"
@@ -19809,9 +20538,6 @@ msgstr "导入后启用："
 msgid "All listed plugins are copied in; ticked ones are enabled."
 msgstr "列出的所有插件都会被复制进来；勾选的插件将被启用。"
 
-msgid "Import into Mixar"
-msgstr "导入 Mixar"
-
 msgid "Imported"
 msgstr "已导入"
 
@@ -19824,8 +20550,8 @@ msgstr "复制失败"
 msgid "Enable failed"
 msgstr "启用失败"
 
-msgid "Find your newest installed Blender version and list its user-installed add-ons and extensions"
-msgstr "查找已安装的最新 Blender 版本，并列出其中用户安装的插件和扩展"
+msgid "List the user-installed add-ons and extensions of every Blender version on this computer"
+msgstr ""
 
 msgid "Plugin import state unavailable"
 msgstr "插件导入状态不可用"
@@ -19842,47 +20568,32 @@ msgstr "选择插件"
 msgid "Tick or untick every plugin in the list"
 msgstr "勾选或取消勾选列表中的所有插件"
 
-msgid "Import Plugins into Mixar"
-msgstr "将插件导入 Mixar"
+msgid "Bring the ticked settings from the Blender versions on this computer into Mixar"
+msgstr ""
 
-msgid "Copy every listed plugin into Mixar and enable the ticked ones"
-msgstr "将列出的所有插件复制到 Mixar，并启用已勾选的插件"
+msgid "Bring the ticked settings from your earlier Blender versions into Mixar in the background, and continue"
+msgstr ""
 
-msgid "Nothing scanned — run Scan first"
-msgstr "尚未扫描——请先运行扫描"
-
-msgid "No plugins found at the scanned location"
-msgstr "在扫描的位置未找到插件"
-
-msgid "Imported {imported}, already present {already_present}, failed {failed} · enabled {enabled}"
-msgstr "已导入 {imported}，已存在 {already_present}，失败 {failed} · 已启用 {enabled}"
-
-msgid "Imported {imported}, already present {already_present}, failed {failed} · enabled {enabled}, {enable_failed} couldn't enable"
-msgstr "已导入 {imported}，已存在 {already_present}，失败 {failed} · 已启用 {enabled}，{enable_failed} 个无法启用"
-
-msgid "Imported: {count}"
-msgstr "已导入：{count}"
-
-msgid "Already in Mixar: {count}"
-msgstr "已在 Mixar 中：{count}"
-
-msgid "Enabled: {count}"
-msgstr "已启用：{count}"
-
-msgid "Failed to copy: {count}"
-msgstr "复制失败：{count}"
-
-msgid "Couldn't enable: {count}"
-msgstr "无法启用：{count}"
-
-msgid "Import from Blender"
-msgstr "从 Blender 导入"
-
-msgid "{count} found"
-msgstr "找到 {count} 个"
+msgid "Previous Blender Settings"
+msgstr ""
 
 msgid "Enable this plugin in Mixar after importing it"
 msgstr "导入后在 Mixar 中启用此插件"
+
+msgid "Import add-ons and extensions from every Blender version"
+msgstr ""
+
+msgid "Import your base keymap, its options and every shortcut you changed"
+msgstr ""
+
+msgid "Replace the interface colors with those of your Blender theme. Apply Mixar Forest under Themes brings the Mixar colors back"
+msgstr ""
+
+msgid "From"
+msgstr ""
+
+msgid "The Blender version keymaps and theme are taken from"
+msgstr ""
 
 msgid "Blender Version"
 msgstr "Blender 版本"
@@ -19890,11 +20601,17 @@ msgstr "Blender 版本"
 msgid "Source Path"
 msgstr "源路径"
 
-msgid "Show Blender Plugin Import"
-msgstr "显示 Blender 插件导入"
+msgid "Show Previous Blender Settings"
+msgstr ""
 
-msgid "Expand the Blender plugin import section"
-msgstr "展开 Blender 插件导入部分"
+msgid "Expand the section that imports previous Blender settings"
+msgstr ""
+
+msgid "Choose Add-ons"
+msgstr ""
+
+msgid "Pick which add-ons are enabled instead of taking all of them"
+msgstr ""
 
 msgid "Refer a Friend"
 msgstr ""
@@ -19998,32 +20715,176 @@ msgstr "渲染失败"
 msgid "Render Scene to Moodboard"
 msgstr "渲染场景到情绪板"
 
-msgid "Draw a shape or circle what to change"
-msgstr "绘制形状，或圈出要修改的内容"
+msgid "Marked area"
+msgstr ""
 
-msgid "Type instructions"
-msgstr "输入指令"
+msgid "Move here"
+msgstr ""
 
-msgid "Enter: send"
-msgstr "Enter：发送"
+msgid "New outline"
+msgstr ""
 
-msgid "Done / Esc: preview"
-msgstr "完成 / Esc：预览"
+msgid "Keep unchanged"
+msgstr ""
 
-msgid "Point to edit"
-msgstr "指点编辑"
+msgid "{number}. {comment}"
+msgstr ""
 
-msgid "Tab: Draw to build"
-msgstr "Tab：绘制构建"
+msgid "Finish or discard viewport feedback in the original chat first."
+msgstr ""
 
-msgid "Ctrl/Cmd+Z: undo"
-msgstr "Ctrl/Cmd+Z：撤销"
+msgid "Finish writing the note first."
+msgstr ""
 
-msgid "Draw to build"
-msgstr "绘制构建"
+msgid "Feedback is waiting for the current task."
+msgstr ""
 
-msgid "Tab: Point to edit"
-msgstr "Tab：指点编辑"
+msgid "Could not prepare feedback. Free an attachment slot or retry."
+msgstr ""
+
+msgid "Drag to move the toolbar"
+msgstr ""
+
+msgid "Discard feedback"
+msgstr ""
+
+msgid "Stop dictation"
+msgstr ""
+
+msgid "Dictate a comment"
+msgstr ""
+
+msgid "Undo the last stroke"
+msgstr ""
+
+msgid "Undo the last mark"
+msgstr ""
+
+msgid "Mark an area"
+msgstr ""
+
+msgid "Draw new outline"
+msgstr ""
+
+msgid "Convert writing"
+msgstr ""
+
+msgid "Handwrite"
+msgstr ""
+
+msgid "Change target"
+msgstr ""
+
+msgid "Show current"
+msgstr ""
+
+msgid "Before"
+msgstr ""
+
+msgid "Adjust again"
+msgstr ""
+
+msgid "Clear previous targets"
+msgstr ""
+
+msgid "Mark"
+msgstr "标记"
+
+msgid "Keep"
+msgstr ""
+
+msgid "Outline"
+msgstr ""
+
+msgid "Comments ({count})"
+msgstr ""
+
+msgid "Comments"
+msgstr ""
+
+msgid "Send all"
+msgstr ""
+
+msgid "Whole view"
+msgstr ""
+
+msgid "Add a comment"
+msgstr ""
+
+msgid "Type a comment…"
+msgstr ""
+
+msgid "Comment {number}"
+msgstr ""
+
+msgid "Esc to cancel"
+msgstr ""
+
+msgid "Enter to save · Esc to cancel"
+msgstr ""
+
+msgid "Press Esc again to discard all feedback"
+msgstr ""
+
+msgid "Before · Select Show current to continue"
+msgstr ""
+
+msgid "Write in the box · Enter to convert · Esc to cancel"
+msgstr ""
+
+msgid "Point to the new target · Esc to cancel"
+msgstr ""
+
+msgid "Scene changed · Sending the picture without live targets"
+msgstr ""
+
+msgid "Preparing feedback · Esc to cancel"
+msgstr ""
+
+msgid "Tap or circle to add a comment"
+msgstr ""
+
+msgid "Drag from the object to its destination"
+msgstr ""
+
+msgid "Draw the new silhouette"
+msgstr ""
+
+msgid "Mark what should stay unchanged"
+msgstr ""
+
+msgid "Type for the whole view · Click or circle to start a comment"
+msgstr ""
+
+msgid "Type a comment or click elsewhere to move the pin"
+msgstr ""
+
+msgid "Saved · Orbit or zoom to mark another angle"
+msgstr ""
+
+msgid "Saved · Mark an area or send the whole view"
+msgstr ""
+
+msgid "Using previous targets"
+msgstr ""
+
+msgid "⌘ Enter to send"
+msgstr ""
+
+msgid "Ctrl Enter to send"
+msgstr ""
+
+msgid "Could not capture this angle. Try again."
+msgstr ""
+
+msgid "Position in scene"
+msgstr ""
+
+msgid "Viewport feedback"
+msgstr ""
+
+msgid "View {number}"
+msgstr ""
 
 msgid "{status} · release {key}: finish · Esc: cancel"
 msgstr "{status} · 松开 {key}：完成 · Esc：取消"
@@ -20055,6 +20916,9 @@ msgstr "已丢弃最短的草图笔画以适应上下文预算"
 msgid "sketch detail shed; still over budget"
 msgstr "已精简草图细节；仍超出预算"
 
+msgid "Could not attach viewport feedback."
+msgstr ""
+
 msgid "Remove a reference to make room for the sketch preview."
 msgstr "请移除一张参考图，为草图预览腾出位置。"
 
@@ -20085,83 +20949,56 @@ msgstr "没有打开的 3D 视图"
 msgid "the viewport could not be frozen"
 msgstr "无法冻结视图"
 
-msgid "Cannot sketch: {reason}"
-msgstr "无法绘制草图：{reason}"
+msgid "Cannot open feedback: {reason}"
+msgstr ""
 
 msgid "Open a 3D viewport, then try again."
 msgstr ""
 
-msgid "Sketch Viewport"
-msgstr "草绘视图"
-
-msgid "Draw what to build or circle what to change on the 3D view. The Agent minimizes and shows your typed instructions. Enter sends; Escape or Done opens the drawing preview"
-msgstr "在 3D 视图中绘制要构建的内容，或圈出要修改的内容。智能体窗口会最小化并显示您输入的指令。按 Enter 发送；按 Esc 或“完成”打开绘图预览"
-
-msgid "Finish Sketch"
+msgid "Send this view to Mixie. Tap or circle a part to add a note"
 msgstr ""
 
-msgid "Finish sketching and show the drawing preview, keeping your instructions"
+msgid "Finish the current feedback or recording first"
 msgstr ""
 
-msgid "Undo Last Mark"
-msgstr "撤销上一个标记"
+msgid "Send or remove the current feedback preview first"
+msgstr ""
 
-msgid "Remove the most recent mark"
-msgstr "移除最近的标记"
+msgid "Remove an attachment to make room for feedback"
+msgstr ""
 
-msgid "Discard Sketch"
-msgstr "丢弃草图"
+msgid "Choose a single 3D viewport in this scene"
+msgstr ""
 
-msgid "Remove the unsent drawing and its preview from this message"
-msgstr "从此消息中移除未发送的绘图及其预览"
+msgid "Could not capture feedback: {error}"
+msgstr ""
 
-msgid "Cleared {count} mark(s)"
-msgstr "已清除 {count} 个标记"
+msgid "Feedback stopped: {error}"
+msgstr ""
 
-msgid "Mark the Viewport"
-msgstr "标记视图"
+msgid "Could not prepare feedback preview"
+msgstr ""
 
-msgid "Freeze the viewport and draw marks on it for the agent"
-msgstr "冻结视图并在其上为智能体绘制标记"
+msgid "Unlock the camera to navigate during feedback"
+msgstr ""
 
-msgid "No 3D viewport to mark"
-msgstr "没有可标记的 3D 视图"
+msgid "Finishing handwriting"
+msgstr ""
 
-msgid "Could not freeze the viewport"
-msgstr "无法冻结视图"
+msgid "Send these notes before adding more"
+msgstr ""
 
-msgid "Could not start the mark overlay"
-msgstr "无法启动标记叠加层"
+msgid "Edit viewport feedback"
+msgstr ""
 
-msgid "Mark removed"
-msgstr "已移除标记"
+msgid "Finish speaking or writing first"
+msgstr ""
 
-msgid "Point to edit: your drawing shows where to make changes"
-msgstr "指点编辑：您的绘图指示要修改的位置"
+msgid "Point again to confirm the changed target"
+msgstr ""
 
-msgid "Draw to build: the agent will build what you drew"
-msgstr "绘制构建：智能体将构建您绘制的内容"
-
-msgid "Only {count} marks per message"
-msgstr "每条消息最多 {count} 个标记"
-
-msgid "Viewport resized — could not re-freeze"
-msgstr "视图尺寸已变化——无法重新冻结"
-
-msgid "Viewport resized — frame re-captured"
-msgstr "视图尺寸已变化——已重新捕获画面"
-
-msgid "Auto detect"
-msgstr "自动检测"
-
-msgid "Automatically detect from your drawing whether to build a shape or edit the places you marked"
-msgstr "根据您的绘图自动判断是构建形状还是修改您标记的位置"
-
-msgid "Build the shape you draw — for example, sketch a chair to create a chair"
-msgstr "构建您绘制的形状——例如，画一把椅子即可创建椅子"
-
-msgid "Circle an object or draw an arrow to show where to make a change. Describe the change in chat"
-msgstr "圈出物体或绘制箭头以指示要修改的位置。请在对话中描述修改内容"
+msgid "Cancel feedback"
+msgstr ""
 
 msgid "Serial"
 msgstr "序号"
@@ -20184,9 +21021,6 @@ msgstr "摄像机视图"
 msgid "Camera baked at the moment this mark's frame was frozen"
 msgstr "冻结此标记画面时烘焙的摄像机"
 
-msgid "Mark"
-msgstr "标记"
-
 msgid "The serialized mark — region, gesture and resolved objects"
 msgstr "序列化的标记——区域、手势和已解析的物体"
 
@@ -20204,24 +21038,6 @@ msgstr "冻结画面"
 
 msgid "bpy.data.images name of the still the marks were drawn on"
 msgstr "绘制标记所用静帧在 bpy.data.images 中的名称"
-
-msgid "Stylus Marking"
-msgstr "手写笔标记"
-
-msgid "Freeze the viewport and draw marks on it. The frozen frame is sent with your message, and each mark is resolved against the scene so the agent knows exactly what you pointed at"
-msgstr "冻结视图并在其上绘制标记。冻结画面会随消息一起发送，每个标记都会在场景中解析，让智能体准确知道您指向的对象"
-
-msgid "Resolving Mark"
-msgstr "正在解析标记"
-
-msgid "True while a mark is being raycast against the scene"
-msgstr "标记正在对场景进行射线投射时为真"
-
-msgid "Use Drawing To"
-msgstr "绘图用途"
-
-msgid "Draw to build creates the shape you sketch. Point to edit uses circles and arrows to show where your instructions apply"
-msgstr "“绘制构建”会创建您绘制的形状。“指点编辑”使用圆圈和箭头指示指令的作用位置"
 
 msgid "SyncImageJob"
 msgstr ""
@@ -20832,6 +21648,18 @@ msgstr "{count} 天前"
 msgid "Untitled chat"
 msgstr "未命名对话"
 
+msgid "Checkpoints"
+msgstr "检查点"
+
+msgid "No checkpoint was saved for this turn. You won’t be able to revert it."
+msgstr ""
+
+msgid "Message not sent"
+msgstr "消息未发送"
+
+msgid "Failed to send message"
+msgstr "发送消息失败"
+
 msgid "Scene restored, but the conversation could not be rewound: {error}. The agent may still remember the undone turns."
 msgstr "场景已恢复，但无法回退对话：{error}。智能体可能仍记得已撤销的轮次。"
 
@@ -20861,9 +21689,6 @@ msgstr "智能体未连接"
 
 msgid "Failed to send input"
 msgstr "发送输入失败"
-
-msgid "Failed to send message"
-msgstr "发送消息失败"
 
 msgid "I created “{scene}”. You can open it from Scene tabs."
 msgstr ""
@@ -20942,6 +21767,9 @@ msgstr "提交反馈前请先选择评价"
 
 msgid "Feedback is already being submitted"
 msgstr "反馈正在提交中"
+
+msgid "“{title}” is ready to play."
+msgstr ""
 
 msgid "Generation may still be running — check the Queue panel for status."
 msgstr "生成可能仍在进行——请在队列面板中查看状态。"
@@ -21122,6 +21950,9 @@ msgstr "无法连接到服务器。请检查网络连接后重试。"
 
 msgid "Connection to the server was lost. The agent may still be working — press Abort to cancel."
 msgstr "与服务器的连接已断开。智能体可能仍在工作——按“中止”可取消。"
+
+msgid "This chat could not be continued, so I started a new one. The old chat is in History."
+msgstr ""
 
 msgid "Couldn't send the retry. Check your connection and wait for any current turn to finish, then click Retry failed tasks again."
 msgstr "无法发送重试请求。请检查网络连接并等待当前轮次完成，然后再次单击“重试失败的任务”。"
@@ -21344,6 +22175,9 @@ msgstr "任务*仍在运行*——继续将回放您错过的内容并实时跟�
 
 msgid "Resume task"
 msgstr "继续任务"
+
+msgid "Could not save the chat to History"
+msgstr "无法将对话保存到历史记录"
 
 msgid "AllToolsets"
 msgstr ""
@@ -21679,11 +22513,17 @@ msgstr "发送快捷文本，同时保留主输入框中的草稿"
 msgid "Leave draft text, media, and viewport marks in the composer"
 msgstr ""
 
+msgid "Switch to Agent to send viewport feedback"
+msgstr ""
+
 msgid "Converting handwriting…"
 msgstr "正在转换手写内容…"
 
 msgid "Cannot send empty message"
 msgstr "无法发送空消息"
+
+msgid "Could not prepare viewport feedback"
+msgstr ""
 
 msgid "Message too long: {count} chars (max {max})"
 msgstr "消息过长：{count} 个字符（最多 {max} 个）"
@@ -21693,6 +22533,9 @@ msgstr "未连接到服务器"
 
 msgid "WebSocket not ready — no connection ID"
 msgstr "WebSocket 未就绪——没有连接 ID"
+
+msgid "Feedback queued with its screenshot"
+msgstr ""
 
 msgid "Add a message to send while Mixie works"
 msgstr ""
@@ -21908,9 +22751,6 @@ msgstr "重新应用此轮次？"
 
 msgid "Reapply turns {first}–{last}?"
 msgstr "重新应用第 {first}–{last} 轮？"
-
-msgid "Checkpoints"
-msgstr "检查点"
 
 msgid "Revert or reapply turns of this chat"
 msgstr "还原或重新应用此对话的轮次"
@@ -22223,9 +23063,6 @@ msgstr "此对话已打开"
 
 msgid "Chat not found in history"
 msgstr "在历史记录中找不到该对话"
-
-msgid "Could not save the current chat to History"
-msgstr "无法将当前对话保存到历史记录"
 
 msgid "Reopened: {title}"
 msgstr "已重新打开：{title}"
@@ -22545,9 +23382,6 @@ msgstr ""
 msgid "Stop this scene's agent, save its chat to History and remove the scene"
 msgstr ""
 
-msgid "Track Scenes Drawer Open"
-msgstr ""
-
 msgid "Capture Screenshot"
 msgstr "捕获截图"
 
@@ -22629,17 +23463,14 @@ msgstr "开发模式：已断开连接"
 msgid "Disconnected from server"
 msgstr "已断开与服务器的连接"
 
-msgid "Could not save the chat to History"
-msgstr "无法将对话保存到历史记录"
+msgid "Started new chat session"
+msgstr "已开始新的对话会话"
 
 msgid "New Chat"
 msgstr "新对话"
 
 msgid "Start a new chat (the current chat is saved to History)"
 msgstr "开始新对话（当前对话将保存到历史记录）"
-
-msgid "Started new chat session"
-msgstr "已开始新的对话会话"
 
 msgid "Cycle State"
 msgstr "循环切换状态"
@@ -23024,9 +23855,6 @@ msgstr ""
 
 msgid "The message box is full ({kb} KB). Shorten the draft, or send it and continue in the next message."
 msgstr ""
-
-msgid "Message not sent"
-msgstr "消息未发送"
 
 msgid "Enter a render prompt. Mixie will use the current scene's depth as the guide."
 msgstr "请输入渲染提示词。Mixie 将以当前场景的深度作为引导。"
@@ -23658,27 +24486,6 @@ msgstr ""
 msgid "Needs attention"
 msgstr ""
 
-msgid "Scenes Drawer"
-msgstr ""
-
-msgid "0 shut .. 1 open"
-msgstr ""
-
-msgid "Scenes Drawer Target"
-msgstr ""
-
-msgid "0 shut, 1 open"
-msgstr ""
-
-msgid "Scenes Drawer Width"
-msgstr ""
-
-msgid "Width chosen by dragging the grip (UI units)"
-msgstr ""
-
-msgid "Scenes Drawer Width Ready"
-msgstr ""
-
 msgid "Scene tabs need attention"
 msgstr ""
 
@@ -23898,11 +24705,11 @@ msgstr "设置 TD"
 msgid "Sets texel density for selected UV islands based on target value"
 msgstr "根据目标值为选中的 UV 孤岛设置纹素密度"
 
-msgid "Density value is wrong"
-msgstr "密度值有误"
-
 msgid "No IMAGE_EDITOR area found"
 msgstr "未找到 IMAGE_EDITOR 区域"
+
+msgid "Density value is wrong"
+msgstr "密度值有误"
 
 msgid "Material Index"
 msgstr "材质编号"
@@ -25608,9 +26415,6 @@ msgstr ""
 msgid "Storage did not return an ETag"
 msgstr ""
 
-msgid "Shader texture preparation timed out"
-msgstr ""
-
 msgid "Preparing shader textures ({done}/{total})…"
 msgstr ""
 
@@ -25630,6 +26434,21 @@ msgid "{material}: publishing {channel} requires a single UV map"
 msgstr ""
 
 msgid "{material}: required UV map is missing on {object}"
+msgstr ""
+
+msgid "Uploading…"
+msgstr ""
+
+msgid "Finalizing…"
+msgstr ""
+
+msgid "Publish to Web"
+msgstr ""
+
+msgid "Publish failed"
+msgstr ""
+
+msgid "Open in Browser"
 msgstr ""
 
 msgid "Reserving your scene link…"
@@ -25668,9 +26487,6 @@ msgstr ""
 msgid "Upload failed after {attempts} attempts"
 msgstr ""
 
-msgid "Publish to Web"
-msgstr ""
-
 msgid "Publish this scene as an explorable 3D website with a shareable link"
 msgstr ""
 
@@ -25701,9 +26517,6 @@ msgstr ""
 msgid "Link copied to clipboard"
 msgstr ""
 
-msgid "Open in Browser"
-msgstr ""
-
 msgid "Open this scene's 3D website in your browser"
 msgstr ""
 
@@ -25717,12 +26530,6 @@ msgid "Scene unpublished"
 msgstr ""
 
 msgid "Dismiss the publish outcome"
-msgstr ""
-
-msgid "Uploading…"
-msgstr ""
-
-msgid "Finalizing…"
 msgstr ""
 
 msgid "Publish unavailable"
@@ -25747,9 +26554,6 @@ msgid "explorable 3D website of this scene."
 msgstr ""
 
 msgid "Publish cancelled"
-msgstr ""
-
-msgid "Publish failed"
 msgstr ""
 
 msgid "Live · v{revision}"
@@ -26040,6 +26844,12 @@ msgstr ""
 msgid "Hide or show the rig; the character keeps deforming"
 msgstr ""
 
+msgid "Import from Blender"
+msgstr ""
+
+msgid "Only local scenes are imported. Linked scenes are skipped"
+msgstr ""
+
 msgid "Switch Mixar into Zen Mode (minimal viewport + Agent Bubble + moodboard)"
 msgstr "将 Mixar 切换到 Zen 模式（极简视图 + 智能体气泡 + 情绪板）"
 
@@ -26328,6 +27138,9 @@ msgstr ""
 msgid "File saved by newer Mixar version (%d.%d), some data may be lost"
 msgstr "文件由更新版本的 Mixar (%d.%d) 保存，部分数据可能丢失"
 
+msgid "could not decode the undo step"
+msgstr ""
+
 msgid "nothing to undo in this tab"
 msgstr ""
 
@@ -26341,6 +27154,12 @@ msgid "this tab is already at that step"
 msgstr ""
 
 msgid "the walk did not reach that step"
+msgstr ""
+
+msgid "could not open the undo step"
+msgstr ""
+
+msgid "a datablock that step edited no longer exists"
 msgstr ""
 
 msgid "another tab changed it since that step"
@@ -26364,19 +27183,16 @@ msgstr ""
 msgid "shared with another tab since that step and deleted there: {names} (Edit > Undo Whole Document walks every tab)"
 msgstr ""
 
-msgid "shared with another tab at that step and gone since: {names} (Edit > Undo Whole Document walks every tab)"
-msgstr ""
-
 msgid "shared with another tab (Edit > Undo Whole Document walks every tab)"
 msgstr ""
 
 msgid "{name} ({why})"
 msgstr ""
 
-msgid "shared with another tab: {names} (Edit > Undo Whole Document walks every tab)"
+msgid "shared with another tab at that step and gone since: {names} (Edit > Undo Whole Document walks every tab)"
 msgstr ""
 
-msgid "a datablock that step edited no longer exists"
+msgid "shared with another tab: {names} (Edit > Undo Whole Document walks every tab)"
 msgstr ""
 
 msgid "'{name}' is shared between tabs"
@@ -26411,6 +27227,9 @@ msgstr "库“%s”由更新版本的 Mixar 创建，包含的 ID 名称超出�
 
 msgid "LIB: Data refers to main .mixar file: '%s' from %s"
 msgstr "LIB：数据引用了主 .mixar 文件：“%s”（来自 %s）"
+
+msgid "Failed to compile EEVEE engine shaders"
+msgstr ""
 
 msgid "Welcome, %s !"
 msgstr "欢迎，%s！"
@@ -26486,9 +27305,6 @@ msgstr "请在“层”面板中添加绘制层以开始绘制"
 
 msgid "Missing%s%s%s detected!"
 msgstr "检测到缺少%s%s%s！"
-
-msgid "Start or stop dictating into the sketch draft"
-msgstr "开始或停止向草图草稿听写"
 
 msgid "Stop the running turn"
 msgstr "停止正在运行的回合"
@@ -26652,8 +27468,8 @@ msgstr "打开队列"
 msgid "Select an item"
 msgstr ""
 
-msgid "Finish sketching or dictating before switching tabs"
-msgstr "请先完成草绘或听写再切换选项卡"
+msgid "Finish feedback or dictation before switching tabs"
+msgstr ""
 
 msgid "Show the generation queue"
 msgstr "显示生成队列"
@@ -26754,15 +27570,6 @@ msgstr "生成中 (%d)"
 msgid "Queued (%d)"
 msgstr "排队中 (%d)"
 
-msgid "Type instructions..."
-msgstr "输入说明..."
-
-msgid "{} · Enter to send"
-msgstr "{} · 按 Enter 发送"
-
-msgid "Sketch · Enter to send"
-msgstr "草图 · 按 Enter 发送"
-
 msgid "Who answers the agent and which model. Click to change"
 msgstr ""
 
@@ -26835,12 +27642,6 @@ msgstr "在此描述您的场景..."
 msgid "Mixie is working. Type here to steer it..."
 msgstr ""
 
-msgid "Draw or type instructions. Enter to send."
-msgstr "绘制或输入说明。按 Enter 发送。"
-
-msgid "Sketch ready. Add instructions, then Send."
-msgstr "草图已就绪。添加说明后发送。"
-
 msgid "AI model"
 msgstr "AI 模型"
 
@@ -26910,8 +27711,8 @@ msgstr "高斯泼溅世界生成"
 msgid "Generation queue"
 msgstr "生成队列"
 
-msgid "Finish sketching before switching tabs"
-msgstr "请先完成草绘再切换选项卡"
+msgid "Finish feedback before switching tabs"
+msgstr ""
 
 msgid "Finish dictating before switching tabs"
 msgstr "请先完成听写再切换选项卡"
@@ -26940,17 +27741,8 @@ msgstr ""
 msgid "Attach files or a folder the agent can use as context"
 msgstr ""
 
-msgid "Finish drawing and show the sketch preview in chat (Esc). Add instructions, then Send"
-msgstr "完成绘制并在聊天中显示草图预览 (Esc)。添加说明后发送"
-
-msgid "Draw what to build or circle what to change. Click Done to preview, then Send"
-msgstr "绘制要构建的内容，或圈出要修改的地方。单击“完成”预览，然后发送"
-
-msgid "Draw to build creates the shape you sketch. Point to edit shows where to apply your chat instructions. Tab switches while drawing"
-msgstr "“绘制以构建”会创建您草绘的形状。“指点以编辑”会标示聊天指令的应用位置。绘制时按 Tab 切换"
-
-msgid "Discard the unsent drawing and its preview"
-msgstr "丢弃未发送的绘画及其预览"
+msgid "Send the current view or mark areas and send comments together"
+msgstr ""
 
 msgid "Stop dictating and insert the words (or release Option/Alt). Shift-click cancels"
 msgstr "停止听写并插入文字（或松开 Option/Alt）。Shift 单击可取消"
@@ -27065,9 +27857,6 @@ msgstr "扩展"
 
 msgid "Tab Locked"
 msgstr "选项卡已锁定"
-
-msgid "Tabs stay on this one while sketching or dictating"
-msgstr "草绘或听写时选项卡将停留在当前页"
 
 msgid "Set Agent Bubble Background Colour"
 msgstr "设置智能体气泡背景色"
@@ -27854,6 +28643,21 @@ msgstr "在情绪板上选择并移动图像"
 
 msgid "Extend selection instead of deselecting everything first"
 msgstr "扩展选择, 而不是先取消选择"
+
+msgid "Invalid text box index"
+msgstr "无效的文本框编号"
+
+msgid "Edit Text Box"
+msgstr "编辑文本框"
+
+msgid "Edit the text directly — type to replace, Enter to confirm, Esc to cancel"
+msgstr "直接编辑文本 — 输入以替换，按 Enter 确认，按 Esc 取消"
+
+msgid "Index of the text box to edit"
+msgstr "要编辑的文本框的编号"
+
+msgid "New text content (set to edit non-interactively)"
+msgstr "新的文本内容（设置后以非交互方式编辑）"
 
 msgid "Nothing selected to frame"
 msgstr "未选中任何可框显的内容"
@@ -28788,85 +29592,25 @@ msgstr "已拖动"
 msgid "Edge Resize"
 msgstr "边缘调整"
 
-msgid "Update Scenes Drawer"
+msgid "Scene Tab Click"
 msgstr ""
 
-msgid "Advance the scenes drawer one step towards its target"
+msgid "Switch to, add, delete or rename a scene tab"
 msgstr ""
 
-msgid "Reveal Scenes Drawer"
+msgid "Scene Tab Hover"
 msgstr ""
 
-msgid "Slide out the scene tabs without toggling an open drawer"
+msgid "Track the pointer over the scene tabs"
 msgstr ""
 
-msgid "Optional ID session_uid of the scene card to bring into view"
+msgid "Scroll Scene Tabs"
 msgstr ""
 
-msgid "Toggle Scenes Drawer"
-msgstr ""
-
-msgid "Slide the scene tabs drawer in or out (Ctrl+`)"
-msgstr ""
-
-msgid "Set Scenes Drawer"
-msgstr ""
-
-msgid "Place the scenes drawer at an exact slide amount (scripting, QA)"
-msgstr ""
-
-msgid "Intent to settle on afterwards; negative leaves it alone"
-msgstr ""
-
-msgid "Refresh Scenes Drawer Thumbnails"
-msgstr ""
-
-msgid "Refresh the shown scene tab's card from the viewport (timer-driven)"
-msgstr ""
-
-msgid "Snapshot Scene Tab"
-msgstr ""
-
-msgid "Keep the viewport's last frame as the shown scene tab's card picture"
-msgstr ""
-
-msgid "Scenes Drawer Edge"
-msgstr ""
-
-msgid "Drag the panel's right edge to resize the scenes drawer"
-msgstr ""
-
-msgid "Scenes Drawer Click"
-msgstr ""
-
-msgid "Open, switch to, reorder or close a scene tab in the scenes drawer"
-msgstr ""
-
-msgid "Card"
-msgstr "卡片"
-
-msgid "ID session_uid of the tab the press landed on"
-msgstr ""
-
-msgid "Scroll Scenes Drawer"
-msgstr ""
-
-msgid "Scroll the scene tab cards"
+msgid "Scroll the scene tabs"
 msgstr ""
 
 msgid "Wheel notches, positive scrolls down"
-msgstr ""
-
-msgid "Scenes Drawer Hover"
-msgstr ""
-
-msgid "Track the pointer over the scene cards"
-msgstr ""
-
-msgid "Select Scenes"
-msgstr ""
-
-msgid "Select all scenes, clear the selection or delete selected scenes"
 msgstr ""
 
 msgid "This workspace is no longer available"
@@ -28893,6 +29637,9 @@ msgstr ""
 msgid "Undo waits for the render or bake running in '{tab}' (undoing now would cancel it)"
 msgstr ""
 
+msgid "Could not restore the undo step"
+msgstr ""
+
 msgid "Unavailable while this tab's agent works"
 msgstr ""
 
@@ -28908,10 +29655,148 @@ msgstr ""
 msgid "Step the whole document back one step, every tab at once, as the classic undo did (the Undo entry walks only this tab)"
 msgstr ""
 
+msgid "Could not save the undo step"
+msgstr ""
+
 msgid "Image '%s' is not a movie"
 msgstr ""
 
 msgid "Image '%s' failed to decode movie frame %d"
+msgstr ""
+
+msgid "Layer Collection"
+msgstr ""
+
+msgid "Layer collection"
+msgstr ""
+
+msgid "Collection this layer collection is wrapping"
+msgstr ""
+
+msgid "Name of this layer collection (same as its collection one)"
+msgstr ""
+
+msgid "Children"
+msgstr ""
+
+msgid "Layer collection children"
+msgstr ""
+
+msgid "rna_LayerCollection_children_lookupint"
+msgstr ""
+
+msgid "rna_LayerCollection_children_lookupstring"
+msgstr ""
+
+msgid "Exclude from View Layer"
+msgstr ""
+
+msgid "Exclude from view layer"
+msgstr ""
+
+msgid "Holdout"
+msgstr ""
+
+msgid "Mask out objects in collection from view layer"
+msgstr ""
+
+msgid "Indirect Only"
+msgstr ""
+
+msgid "Objects in collection only contribute indirectly (through shadows and reflections) in the view layer"
+msgstr ""
+
+msgid "Hide in Viewport"
+msgstr ""
+
+msgid "Temporarily hide in viewport"
+msgstr ""
+
+msgid "Whether this collection is visible for the view layer, take into account the collection parent"
+msgstr ""
+
+msgid "Layer Objects"
+msgstr ""
+
+msgid "Collections of objects"
+msgstr ""
+
+msgid "Active object for this layer"
+msgstr ""
+
+msgid "rna_iterator_listbase_end"
+msgstr ""
+
+msgid "rna_ViewLayer_objects_get"
+msgstr ""
+
+msgid "All the selected objects of this layer"
+msgstr ""
+
+msgid "Object Base"
+msgstr ""
+
+msgid "An object instance in a View Layer (currently never exposed in Python API)"
+msgstr ""
+
+msgid "Object this base links to"
+msgstr ""
+
+msgid "Object base selection state"
+msgstr ""
+
+msgid "View layer"
+msgstr ""
+
+msgid "Root of collections hierarchy of this view layer, its 'collection' pointer property is the same as the scene's master collection"
+msgstr ""
+
+msgid "Active Layer Collection"
+msgstr ""
+
+msgid "Active layer collection in this view layer's hierarchy"
+msgstr ""
+
+msgid "Objects"
+msgstr ""
+
+msgid "All the objects in this layer"
+msgstr ""
+
+msgid "Enable or disable rendering of this View Layer"
+msgstr ""
+
+msgid "Has export collections"
+msgstr ""
+
+msgid "At least one Collection in this View Layer has an exporter"
+msgstr ""
+
+msgid "Freestyle"
+msgstr ""
+
+msgid "Render stylized strokes in this Layer"
+msgstr ""
+
+msgid "Freestyle Settings"
+msgstr ""
+
+msgid "Grease Pencil"
+msgstr ""
+
+msgid "Deliver Grease Pencil render result in a separate pass"
+msgstr ""
+
+msgid "Dependency Graph"
+msgstr ""
+
+msgid "Dependencies in the scene data"
+msgstr ""
+
+msgid "Viewport does not belong to an active window"
+msgstr ""
+
+msgid "Viewport has no active scene or view layer"
 msgstr ""
 
 msgid "Card drawing requires the active region's draw callback"
@@ -29135,6 +30020,9 @@ msgstr "强调色"
 
 msgid "Filled accent button, the one primary action"
 msgstr "填充强调色按钮，唯一的主要操作"
+
+msgid "Card"
+msgstr "卡片"
 
 msgid "Outlined neutral action button"
 msgstr "描边中性操作按钮"
@@ -30183,7 +31071,25 @@ msgstr "圆角界面元素的圆角半径"
 msgid "Mixie Chat"
 msgstr "Mixie 聊天"
 
+msgid "KeyMapItem not found in KeyMap '%s'"
+msgstr ""
+
+msgid "KeyMap not found in KeyConfig '%s'"
+msgstr ""
+
+msgid "KeyConfig not found, it cannot be removed"
+msgstr ""
+
 msgid "context \"window\" has no event state (popups need an interactive window)"
+msgstr ""
+
+msgid "KeyConfig has been removed, this reference is no longer valid"
+msgstr ""
+
+msgid "KeyMap has been removed, this reference is no longer valid"
+msgstr ""
+
+msgid "KeyMapItem has been removed, this reference is no longer valid"
 msgstr ""
 
 msgid "Double-click injection requires event simulation"
@@ -30197,6 +31103,12 @@ msgstr "拖放路径必须为非空字符串"
 
 msgid "Drop paths must be a nonempty JSON array"
 msgstr "拖放路径必须为非空 JSON 数组"
+
+msgid "Draw Retention Statistics"
+msgstr ""
+
+msgid "Viewport sync counters as JSON"
+msgstr ""
 
 msgid "QA UI Dump"
 msgstr "QA 界面转储"
@@ -30246,10 +31158,13 @@ msgstr ""
 msgid "UI text events require one UTF-8 character"
 msgstr ""
 
+msgid "Unable to read the frame"
+msgstr ""
+
 msgid "Wait for the window resize to finish"
 msgstr ""
 
-msgid "Unable to read window frame"
+msgid "The context's region is in another window"
 msgstr ""
 
 msgid "QA frame capture requires --enable-event-simulate"
@@ -30284,6 +31199,9 @@ msgstr "无法保存 mixar 文件，路径“%s”不可写"
 
 msgid "Cannot save mixar file, path \"%s\" is a directory"
 msgstr "无法保存 mixar 文件，路径“%s”是一个目录"
+
+msgid "Failed to write blendfile"
+msgstr ""
 
 msgid "Mixar will start next time as it is now."
 msgstr "Mixar 下次启动时将保持当前状态。"
@@ -30377,3 +31295,6 @@ msgstr "升级到最新版 macOS 可能会改善对 Mixar 的支持"
 msgctxt "WindowManager"
 msgid "Mixar will now close."
 msgstr "Mixar 即将关闭。"
+
+msgid "Could not save new paint for image '%s'"
+msgstr ""

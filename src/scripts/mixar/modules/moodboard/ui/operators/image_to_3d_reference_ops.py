@@ -123,6 +123,7 @@ class MIXIE_OT_image_to_3d_pick_image(Operator):
     bl_description = "Select an input image file for 3D model generation"
     bl_options = {"REGISTER", "UNDO"}
 
+    from_popup: bpy.props.BoolProperty(options={"HIDDEN", "SKIP_SAVE"})
     filepath: bpy.props.StringProperty(
         name="File Path",
         description="Path to the input image file",
@@ -162,15 +163,14 @@ class MIXIE_OT_image_to_3d_pick_image(Operator):
             return {"CANCELLED"}
 
         scene = context.scene
-        # Set on sidebar tab property for visual feedback in the panel
-        if hasattr(scene, 'mixie_moodboard_sidebar'):
-            sidebar = scene.mixie_moodboard_sidebar
-            if hasattr(sidebar, 'tab_image_to_3d'):
-                sidebar.tab_image_to_3d.reference_image = img
-                # Switch to uploaded-image mode so the info card is visible
-                sidebar.tab_image_to_3d.use_selected_image = False
-        # Also set the global scene property for legacy/popup contexts
-        scene.mixie_image_to_3d_image = img
+        sidebar = getattr(scene, 'mixie_moodboard_sidebar', None)
+        tab = getattr(sidebar, 'tab_image_to_3d', None)
+        if self.from_popup or tab is None:
+            scene.mixie_image_to_3d_image = img
+            scene.mixie_image_to_3d_use_selected = False
+        else:
+            tab.reference_image = img
+            tab.use_selected_image = False
         self.report({"INFO"}, rpt_("Selected '{name}' as input image").format(name=img.name))
         mark_file_select_executed(self)
         return {"FINISHED"}

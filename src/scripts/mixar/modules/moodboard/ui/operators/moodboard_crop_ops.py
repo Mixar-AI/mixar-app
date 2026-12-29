@@ -91,7 +91,9 @@ class MIXIE_OT_moodboard_crop_tool(Operator):
     """Activate crop tool - drag handles to define crop region, Enter to apply"""
     bl_idname = "mixie.moodboard_crop_tool"
     bl_label = "Crop Tool"
-    bl_options = {'REGISTER', 'BLOCKING'}
+    # The nested apply operator runs inside this modal's undo depth.
+    # The outer operation owns the single crop checkpoint.
+    bl_options = {'REGISTER', 'BLOCKING', 'UNDO'}
 
     @classmethod
     def poll(cls, context):
@@ -115,10 +117,9 @@ class MIXIE_OT_moodboard_crop_tool(Operator):
             return {'CANCELLED'}
 
         # Enter to apply crop
-        if event.type == 'RET' and event.value == 'PRESS':
+        if event.type in {'RET', 'NUMPAD_ENTER'} and event.value == 'PRESS':
             context.window.cursor_modal_restore()
-            bpy.ops.mixie.moodboard_apply_crop()
-            return {'FINISHED'}
+            return bpy.ops.mixie.moodboard_apply_crop()
 
         # Left mouse press - find handle and start dragging
         if event.type == 'LEFTMOUSE' and event.value == 'PRESS':
@@ -225,6 +226,7 @@ class MIXIE_OT_moodboard_apply_crop(Operator):
         state = scene.mixie_edit_tool_state
 
         if state.target_image_index < 0 or state.target_image_index >= len(scene.mixie_moodboard_images):
+            reset_tool_state(state, context)
             self.report({'ERROR'}, "Invalid image index")
             return {'CANCELLED'}
 
@@ -237,13 +239,14 @@ class MIXIE_OT_moodboard_apply_crop(Operator):
 
         # Call the C++ accelerated operator
         before = set(bpy.data.images.keys())
-        bpy.ops.mixie.moodboard_crop_image(
-            image_index=state.target_image_index,
-            x1=x1,
-            y1=y1,
-            x2=x2,
-            y2=y2
-        )
+        try:
+            result = bpy.ops.mixie.moodboard_crop_image(
+                image_index=state.target_image_index, x1=x1, y1=y1, x2=x2, y2=y2
+            )
+        finally:
+            reset_tool_state(state, context)
+        if 'FINISHED' not in result:
+            return {'CANCELLED'}
         # The C++ result is an unpacked generated float image with no file
         # behind it: saved as-is, the crop comes back blank after reload.
         for image in bpy.data.images:
@@ -254,7 +257,6 @@ class MIXIE_OT_moodboard_apply_crop(Operator):
             except RuntimeError:
                 pass
 
-        reset_tool_state(state, context)
         self.report({'INFO'}, "Cropped image (C++ accelerated)")
         return {'FINISHED'}
 

@@ -48,6 +48,7 @@ Exit code 1 if any case failed.
 
 | Case | Change | Checks | Platform notes |
 | --- | --- | --- | --- |
+| `windows_vulkan_cache` | Windows | A fresh profile persists its first Vulkan cache and loads it on the next launch | Windows Vulkan only |
 | `checkpoint_send_keeps_island` | 3.1 | turn checkpoint < 3 s, chat windows not closed | all |
 | `metal_pool_sweep` | 3.2 | unit pin | N/A on Windows (no Metal) |
 | `turn_no_viewport_redraws` | 3.3, 3.5 | ≤ 6 viewport redraws in 3 s of a turn; native halo active | all |
@@ -57,11 +58,14 @@ Exit code 1 if any case failed.
 | `history_undo_one_folder` | 3.8 | undo/redo keeps one history folder per scene | Ctrl+Z on Windows |
 | `preview_private_scene` | 3.9 | agent inspection/final renders leave the user's scene and Rendered viewport untouched; copy never a tab, removed after; undo mid-render clean | all |
 | `mode_switch_keeps_island` | 3.10 | Engine click keeps the chat open and on top; viewport click collapses it, visibly | macOS checks the fade plays in front; Windows collapse is instant |
+| `windows_live_paint` | Windows | Paint damage clears during a native drag and redraws once on release | Windows only |
 | `stall_log_attribution` | 4.1, 4.2 | five induced stalls logged with the right cause and Python stack | all (`QA_MIXED` launch) |
 | `preview_render_memory` | 3.11 | Blender's allocator grows < 5 MiB per 1600×1200 agent inspection (old build: +39 to +59) | all |
 | `checkpoint_restore_no_orphan_layouts` | 3.12 | a snapshot taken with the island open, loaded twice, leaves no orphan chat screens or layouts | all |
+| `window_redraw` | Windows | Repaint and resize one window while counting both viewports | Windows only |
 | `halo_breathes` | 3.15 | the main window repaints about 20 times a second during a turn with no input (old build: 0), and once more to clear the halo | all (`QA_MIXED` launch, stall log at every pass) |
 | `toast_survives_file_load` | 3.13 | a sticky toast keeps its timer, flag and working close button after a load | all |
+| `windows_performance` | Startup | editor discovery with exited processes and a reused port, 4K clipboard pixels, native resize and idle timing | Windows, mixed mode, works offline |
 
 ## Calibration
 

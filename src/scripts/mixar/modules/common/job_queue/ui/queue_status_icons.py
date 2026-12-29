@@ -2,27 +2,16 @@
 #
 # SPDX-License-Identifier: GPL-3.0-or-later
 
-"""Custom status-dot icons for the unified queue UIList.
+"""Private queue status previews with no Image datablocks or temporary files.
 
-Generates four small antialiased circle PNGs (green filled, green ring,
-grey filled, red filled) and loads them via ``bpy.utils.previews`` — the
-same well-tested path Blender's own addons use. The PNGs live in the
-user's tempdir and are regenerated once per Mixar boot.
-
-Icon generation is deferred to a ``bpy.app.timers`` tick so it never
-runs inside a ``draw_item`` callback — mutating ``bpy.data`` mid-draw
-crashes Blender.  ``get_icon_id()`` returns 0 until the deferred load
-completes; the UIList already falls back to a built-in icon in that
-window.  Same pattern as ``agent_bubble/pill_icons``.
+The one-shot timer prepares icons outside drawing. Until then the UIList
+uses a built-in fallback. Running jobs alternate a solid dot with a ring.
 """
 
 from __future__ import annotations
 
-import os
-import tempfile
-
 import bpy
-import bpy.utils.previews
+from bpy.utils import previews
 
 from mixar.config.logging_config import get_logger
 from mixar.modules.common.job_queue.core.job import JobState, RUNNING_STATES
@@ -36,20 +25,15 @@ _SIZE = 64
 # so on-screen this reads ~20% smaller than a canvas-filling dot.
 _DOT_FILL_RATIO = 0.8
 
-# Linear-light RGB for the dot fill / ring stroke.
+# Display RGB values from the original 8-bit status icons.
 _GREEN = (0.30, 0.85, 0.45)
 _GREY = (0.45, 0.45, 0.50)
 _RED = (1.00, 0.36, 0.34)
 
-# Filename suffix — bump when the pixel layout changes so cached PNGs
-# from a previous Mixar boot get regenerated at the new size.
-_ICON_VERSION = "v2"
-
-# Names loaded into the previews collection.
-_NAME_GREEN_FILLED = f"green_filled_{_ICON_VERSION}"
-_NAME_GREEN_RING = f"green_ring_{_ICON_VERSION}"
-_NAME_GREY_FILLED = f"grey_filled_{_ICON_VERSION}"
-_NAME_RED_FILLED = f"red_filled_{_ICON_VERSION}"
+_NAME_GREEN_FILLED = "green_filled"
+_NAME_GREEN_RING = "green_ring"
+_NAME_GREY_FILLED = "grey_filled"
+_NAME_RED_FILLED = "red_filled"
 
 _pcoll = None
 
@@ -64,126 +48,55 @@ _blink_timer_active = False
 _RUNNING_STATE_VALUES = frozenset(s.value for s in RUNNING_STATES)
 
 
-def _make_pixels(color, filled: bool, size: int = _SIZE):
-    """Return a flat RGBA float list for a filled or ring circle.
-
-    ``filled=True`` -> antialiased solid disk.
-    ``filled=False`` -> antialiased ring (hollow), ~4 px stroke.
-    """
-    cx = (size - 1) * 0.5
-    cy = (size - 1) * 0.5
-    outer = ((size * 0.5) - 2.0) * _DOT_FILL_RATIO
-    inner = outer - 4.0  # ring thickness (only used when filled=False)
-    r, g, b = color
-    pixels = []
-    for y in range(size):
-        for x in range(size):
-            dx = x - cx
-            dy = y - cy
-            dist = (dx * dx + dy * dy) ** 0.5
-            if filled:
-                if dist <= outer - 0.5:
-                    a = 1.0
-                elif dist <= outer + 0.5:
-                    a = max(0.0, outer + 0.5 - dist)
-                else:
-                    a = 0.0
-            else:
-                # Ring: inside outer edge but outside inner edge.
-                a_outer = 1.0 if dist <= outer - 0.5 else (
-                    max(0.0, outer + 0.5 - dist) if dist <= outer + 0.5 else 0.0
-                )
-                a_inner = 0.0 if dist <= inner - 0.5 else (
-                    min(1.0, dist - (inner - 0.5)) if dist <= inner + 0.5 else 1.0
-                )
-                a = a_outer * a_inner
-            pixels.extend([r, g, b, a])
-    return pixels
-
-
-def _write_png(filepath: str, color, filled: bool) -> bool:
-    tmp_name = "_mixar_queue_dot_tmp"
-    stale = bpy.data.images.get(tmp_name)
-    if stale is not None:
-        try:
-            bpy.data.images.remove(stale)
-        except Exception:
-            pass
-    img = bpy.data.images.new(tmp_name, _SIZE, _SIZE, alpha=True, float_buffer=False)
-    try:
-        img.pixels = _make_pixels(color, filled)
-        img.update()
-        img.filepath_raw = filepath
-        img.file_format = 'PNG'
-        img.save()
-    except Exception as e:
-        _logger.warning("queue_status_icons: PNG save failed (%s): %s", filepath, e)
-        try:
-            bpy.data.images.remove(img)
-        except Exception:
-            pass
-        return False
-    try:
-        bpy.data.images.remove(img)
-    except Exception:
-        pass
-    return True
-
-
 def _build_previews() -> None:
-    """Generate PNGs and load them via bpy.utils.previews. Never call from draw."""
+    """Allocate runtime icons only. A user can own any image name in Main."""
     global _pcoll
     if _pcoll is not None:
         return
-    try:
-        cache_dir = os.path.join(tempfile.gettempdir(), "mixar_queue_dots")
-        os.makedirs(cache_dir, exist_ok=True)
-    except Exception as e:
-        _logger.warning("queue_status_icons: tempdir failed: %s", e)
-        return
 
+    import numpy as np
+
+    # Share the antialiased disk across all four icons. The ring is 4 px wide.
+    axis = np.arange(_SIZE, dtype=np.float32) - (_SIZE - 1) * 0.5
+    distance = np.hypot(axis[:, None], axis)
+    radius = (_SIZE * 0.5 - 2.0) * _DOT_FILL_RATIO
+    disk = np.clip(radius + 0.5 - distance, 0.0, 1.0)
+    ring = disk * np.clip(distance - (radius - 4.0) + 0.5, 0.0, 1.0)
     specs = (
-        (_NAME_GREEN_FILLED, _GREEN, True),
-        (_NAME_GREEN_RING, _GREEN, False),
-        (_NAME_GREY_FILLED, _GREY, True),
-        (_NAME_RED_FILLED, _RED, True),
+        (_NAME_GREEN_FILLED, _GREEN, disk),
+        (_NAME_GREEN_RING, _GREEN, ring),
+        (_NAME_GREY_FILLED, _GREY, disk),
+        (_NAME_RED_FILLED, _RED, disk),
     )
-    pcoll = bpy.utils.previews.new()
-    for name, color, filled in specs:
-        png = os.path.join(cache_dir, name + ".png")
-        needs_write = True
+    pcoll = previews.new()
+    for name, color, coverage in specs:
         try:
-            needs_write = os.path.getsize(png) <= 0
-        except OSError:
-            pass
-        if needs_write and not _write_png(png, color, filled):
-            continue
-        try:
-            pcoll.load(name, png, "IMAGE")
-        except KeyError:
-            pass
-        except Exception as e:
-            _logger.warning("queue_status_icons: load failed (%s): %s", name, e)
+            icon = pcoll.new(name)
+            icon.icon_size = (_SIZE, _SIZE)
+            # Blender preview pixels use premultiplied display RGB.
+            rgba = np.asarray((*color, 1.0), dtype=np.float32)
+            icon.icon_pixels_float.foreach_set((coverage[:, :, None] * rgba).ravel())
+        except Exception as exc:
+            if name in pcoll:
+                del pcoll[name]
+            _logger.warning("queue_status_icons: preview failed (%s): %s", name, exc)
     _pcoll = pcoll
 
 
 def _deferred_register_tick():
     """Timer callback — runs on the main thread, outside of any draw."""
     _build_previews()
+    if _pcoll is not None:
+        _redraw_queue_areas()
     return None  # don't re-fire
 
 
 def register() -> None:
-    """Schedule preview generation for the next main-thread tick.
-
-    Blender crashes if ``bpy.data`` is mutated during a draw callback,
-    so we never touch ``bpy.utils.previews`` / ``bpy.data.images`` from
-    ``get_icon_id`` — the preload runs once via ``bpy.app.timers``.
-    """
+    """Schedule preview generation once, outside draw callbacks."""
     if _pcoll is not None:
         return
     if not bpy.app.timers.is_registered(_deferred_register_tick):
-        bpy.app.timers.register(_deferred_register_tick, first_interval=1.0)
+        bpy.app.timers.register(_deferred_register_tick, first_interval=1.0, persistent=True)
 
 
 _STATE_TO_ICON_NAME = {
@@ -316,7 +229,7 @@ def unregister() -> None:
     _blink_phase = False
     if _pcoll is not None:
         try:
-            bpy.utils.previews.remove(_pcoll)
+            previews.remove(_pcoll)
         except Exception as e:
             _logger.warning("queue_status_icons: previews.remove failed: %s", e)
         _pcoll = None

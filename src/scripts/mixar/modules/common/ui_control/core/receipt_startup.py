@@ -7,6 +7,7 @@ import time
 
 from mixar.config.logging_config import get_logger
 
+from mixar.modules.common.utils.threads import submit_refresh
 from .receipts import Receipts
 
 logger = get_logger(__name__)
@@ -26,7 +27,7 @@ class ReceiptInitializer:
         self._lock = threading.Lock()
         self._generation = 0
         self._path = None
-        self._thread = None
+        self._pending = None
         self._ready = None
         self._finished = False
         self._retry_at = 0.0
@@ -43,20 +44,11 @@ class ReceiptInitializer:
             if self._ready is not None:
                 ready, self._ready = self._ready, None
                 return ready
-            if self._finished or self._thread is not None or self._clock() < self._retry_at:
+            if self._finished or self._clock() < self._retry_at:
                 return None
-            generation = self._generation
-            thread = threading.Thread(target=self._initialize, args=(path, generation),
-                                      name='MixarUIReceipts', daemon=True)
-            self._thread = thread
-        try:
-            thread.start()
-        except Exception as exc:
-            with self._lock:
-                if self._thread is thread:
-                    self._thread = None
-                if generation == self._generation:
-                    self._failed(exc)
+            if self._pending and not self._pending.done():
+                return None
+            self._pending = submit_refresh(self._initialize, path, self._generation)
         return None
 
     def _failed(self, exc):
@@ -89,14 +81,8 @@ class ReceiptInitializer:
                 if generation == self._generation:
                     self._failed(exc)
         finally:
-            # Do not release the single-flight guard until a cancelled worker
-            # has closed its result. A rapid disable/re-enable cannot overlap it.
-            try:
-                if receipt is not None:
-                    receipt.close()
-            finally:
-                with self._lock:
-                    self._thread = None
+            if receipt is not None:
+                receipt.close()
 
     def status(self):
         with self._lock:

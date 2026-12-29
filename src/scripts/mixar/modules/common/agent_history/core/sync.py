@@ -11,7 +11,10 @@ import time
 
 from mixar.modules.common.i18n import n_
 
-from ..constants import BACKOFF_MAX_SECONDS, DISCOVERY_SECONDS, POLL_SECONDS, REPLY_WAIT_SECONDS, REQUEST_TIMEOUT, SYNC_NOTICE_ID
+from ..constants import (
+    BACKOFF_MAX_SECONDS, DISCOVERY_SECONDS, MAX_SYNC_SESSIONS, POLL_SECONDS,
+    REPLY_WAIT_SECONDS, REQUEST_TIMEOUT, SYNC_NOTICE_ID,
+)
 from . import blobs, store
 
 # Retried automatically; a toast would only restate the connection indicator.
@@ -37,6 +40,7 @@ class ArchiveSync:
         self._discovery_owner = None
         self._discovery_at = 0.0
         self._discovered = []
+        self._served = {}  # sessions that received records, least recent first
         self._refiled = set()
 
     def _refile_claimed(self, owner, claimed):
@@ -61,10 +65,33 @@ class ArchiveSync:
         """Keep active tabs immediate; discover older archives at a bounded rate."""
         now = time.monotonic()
         if self.owner and (self.owner != self._discovery_owner or now >= self._discovery_at):
-            self._discovered = store.known_sessions(self.owner)
+            self._discovered = sorted(set(store.known_sessions(self.owner)))
             self._discovery_owner = self.owner
             self._discovery_at = now + DISCOVERY_SECONDS
-        return sorted(set(self.scene_ids) | set(self._discovered if self.owner else []))
+        live = sorted(self.scene_ids)
+        older = [s for s in self._discovered if s not in self.scene_ids] if self.owner else []
+        # Keep live tabs on every page whenever there is room for discovery.
+        # At capacity rotate the entire list so neither group can starve.
+        if len(live) >= MAX_SYNC_SESSIONS:
+            older = live + older
+            live = []
+        slots = MAX_SYNC_SESSIONS - len(live)
+        if len(older) <= slots:
+            return live + older
+        start = self.discovery_offset % len(older)
+        self.discovery_offset = (start + slots) % len(older)
+        page = older[start:start + slots]
+        return live + page + older[:slots - len(page)]
+
+    def _poll_order(self):
+        """Put sessions that recently received records behind the others.
+
+        The server fills one byte budget per pull in the order we ask. A session
+        that can never be saved is re-sent every time, so at a fixed position it
+        would use up that budget and starve every session listed after it.
+        """
+        turn = {session: i for i, session in enumerate(self._served)}
+        return sorted(self._known_sessions(), key=lambda session: turn.get(session, -1))
 
     def start(self):
         self.thread = threading.Thread(target=self._run, daemon=True, name='MixarAgentArchive')
@@ -106,7 +133,8 @@ class ArchiveSync:
     def _capture_scene_ids(self):
         from mixar.modules.space_mixie_chat.core.main_thread_executor import run_on_main_thread
         ready = threading.Event()
-        ok = [False]
+        captured = []
+
         def collect():
             try:
                 import bpy
@@ -121,8 +149,7 @@ class ArchiveSync:
                     except ValueError:
                         continue
                     mapping[session] = get_scene_history_id(scene)
-                self.scene_ids = mapping
-                ok[0] = True
+                captured.append(mapping)
             finally:
                 ready.set()  # run_on_main_thread swallows exceptions; never leave the waiter hanging.
         run_on_main_thread(collect)
@@ -133,7 +160,10 @@ class ArchiveSync:
             if self.stop_event.is_set() or time.monotonic() >= deadline:
                 return False
             ready.wait(min(0.25, max(0.0, deadline - time.monotonic())))
-        return ok[0]
+        if not captured or self.stop_event.is_set():
+            return False
+        self.scene_ids = captured[0]
+        return True
 
     def _drop_request(self, request_id):
         lock = getattr(self.client, '_pending_lock', None)
@@ -163,7 +193,12 @@ class ArchiveSync:
     def _pause(self, failures):
         """Poll interval, doubling after consecutive failures so a broken fetch
         cannot become a two-second loop of repeated multi-megabyte downloads."""
-        self.stop_event.wait(min(BACKOFF_MAX_SECONDS, POLL_SECONDS * (2 ** failures)) if failures else POLL_SECONDS)
+        delay = POLL_SECONDS
+        for _ in range(failures):
+            if not delay or delay >= BACKOFF_MAX_SECONDS:
+                break
+            delay *= 2
+        self.stop_event.wait(min(delay, BACKOFF_MAX_SECONDS))
 
     def _run(self):
         acknowledgements = []
@@ -175,13 +210,14 @@ class ArchiveSync:
                 continue
             ready = threading.Event()
             reply = []
-            def received(value):
-                reply.append(value); ready.set()
-            known = self._known_sessions()
-            start = self.discovery_offset % max(1, len(known))
-            known = known[start:] + known[:start]
-            self.discovery_offset += 32
-            params = {'acknowledgements': acknowledgements, 'session_ids': known[:32]}
+
+            # A timed-out callback may already be in flight on the socket thread.
+            # Bind its own mailbox so it cannot wake the next poll.
+            def received(value, reply=reply, ready=ready):
+                reply.append(value)
+                ready.set()
+
+            params = {'acknowledgements': acknowledgements, 'session_ids': self._poll_order()}
             if reference:
                 params['blobs'] = 'reference'
             try:
@@ -220,6 +256,10 @@ class ArchiveSync:
                 healthy = True
                 for packet in result.get('sessions', []):
                     try:
+                        if packet.get('records'):
+                            # Saved or not, it had its turn.
+                            self._served.pop(packet['session_id'], None)
+                            self._served[packet['session_id']] = None
                         if reference:
                             try:
                                 blobs.materialize(packet, should_stop=self.stop_event.is_set)

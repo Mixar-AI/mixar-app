@@ -19,9 +19,17 @@ struct GPUFence {
 
 static int context, sequence, streams[4], live, created, waited, freed;
 static GPUFence *unflushed;
+static GPUBackendType backend = GPU_BACKEND_OPENGL;
+static int submitted, completed, finishes;
+
+GPUBackendType GPU_backend_get_type()
+{
+  return backend;
+}
 
 GPUFence *GPU_fence_create()
 {
+  assert(backend == GPU_BACKEND_OPENGL);
   assert(++live == 1); /* Storage stays bounded while the host is idle. */
   ++created;
   return new GPUFence;
@@ -35,9 +43,20 @@ void GPU_fence_signal(GPUFence *fence)
 }
 void GPU_flush()
 {
+  if (backend == GPU_BACKEND_VULKAN) {
+    assert(streams[context] == submitted + 1);
+    submitted = streams[context];
+    return;
+  }
   assert(unflushed != nullptr);
   unflushed->flushed = true;
   unflushed = nullptr;
+}
+void GPU_finish()
+{
+  assert(backend == GPU_BACKEND_VULKAN);
+  completed = submitted;
+  ++finishes;
 }
 void GPU_fence_wait(GPUFence *fence)
 {
@@ -69,12 +88,12 @@ int main()
   MixarGlassSync sync;
   auto operation = [&](int window) {
     context = window;
-    sync.wait();
+    sync.wait_for_access();
     access();
     sync.signal();
   };
-  sync.wait(); /* Empty initial state and repeated empty drains are safe. */
-  sync.wait();
+  sync.drain(); /* Empty initial state and repeated empty drains are safe. */
+  sync.drain();
   operation(0); /* Host capture. */
   for (int i = 0; i < 100; ++i) {
     operation(1); /* Island animation while the host remains idle. */
@@ -93,16 +112,49 @@ int main()
     operation(2); /* Alternate consumers in independent contexts. */
     operation(0); /* Original host resizes or capture allocation fails. */
   }
-  operation(3); /* Teardown of one host forwards dependencies to survivors. */
-  operation(2); /* Consumer teardown. */
+  context = 3;
+  sync.drain(); /* Teardown of one host forwards dependencies to survivors. */
+  access();
+  sync.signal();
+  operation(2); /* Consumer teardown leaves this signal for the host. */
   operation(0);
   context = 0;
-  sync.wait(); /* Last host drains before GPU shutdown. */
+  sync.drain(); /* Last host drains before GPU shutdown. */
   access();
-  sync.wait();
+  sync.drain();
   assert(live == 0 && created == waited && waited == freed);
   operation(0); /* Recreated context starts a fresh chain. */
   operation(1);
-  sync.wait();
+  sync.drain();
   assert(live == 0 && created == waited && waited == freed);
+
+  /* The queue can advance independently of CPU-observed completion. Every
+   * access must be submitted before switching windows, even on failed crops. */
+  backend = GPU_BACKEND_VULKAN;
+  sync.drain();
+  auto submit = [&](int window) {
+    context = window;
+    const int next = submitted + 1;
+    sync.wait_for_access();
+    streams[context] = next;
+    sync.signal();
+    assert(submitted == next);
+  };
+  for (int i = 0; i < 100; ++i) {
+    submit(0);
+    submit(1);
+    submit(2);
+    submit(2);
+    submit(3);
+    assert(finishes == 0 && completed == 0);
+  }
+  context = 1; /* Close a consumer while another window's work is pending. */
+  sync.drain();
+  assert(finishes == 1 && completed == submitted);
+  submit(1); /* Forward teardown to surviving hosts. */
+  submit(0);
+  assert(finishes == 1 && completed < submitted);
+  sync.drain();
+  sync.drain();
+  assert(finishes == 2 && completed == submitted && live == 0);
 }

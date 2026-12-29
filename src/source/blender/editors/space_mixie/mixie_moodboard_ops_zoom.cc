@@ -9,6 +9,8 @@
  */
 
 #include "mixie_moodboard_ops_common.hh"
+#include "mixie_moodboard_chrome.hh"
+#include "mixie_moodboard_first_use.hh"
 #include "mixie_moodboard_node_layout.hh"
 
 #include "BLT_translation.hh"
@@ -58,9 +60,8 @@ static wmOperatorStatus moodboard_zoom_invoke(bContext *C, wmOperator * /*op*/, 
 /** \name Moodboard Ensure-Visible Operator
  *
  * Zooms the moodboard view out just enough that a target canvas rectangle
- * (e.g. a newly added image) becomes visible.  The current view content stays
- * visible too: the visible rect is grown to the union of itself and the target.
- * A no-op when the target is already on screen.
+ * (e.g. a newly added image) becomes visible. Keep the union with the existing
+ * content, except on an empty board where the first card needs its controls.
  * \{ */
 
 /* Framing keeps the screen-sized title/action row above the topmost card.
@@ -91,34 +92,66 @@ static void frame_in_content_rect(ARegion *region, const rcti &content, const rc
   ui::view2d_curRect_validate(v2d);
 }
 
+/* Only the first active card has no other canvas content to preserve. Images,
+ * workflows, explicit drops and additions to an existing board keep their framing. */
+static bool is_only_action(Scene *scene, const float x, const float y, const float w, const float h)
+{
+  if (!scene || w <= 0 || h <= 0) {
+    return false;
+  }
+  PointerRNA ptr = RNA_id_pointer_create(&scene->id);
+  PropertyRNA *actions = RNA_struct_find_property(&ptr, "mixie_moodboard_action_nodes");
+  PointerRNA node;
+  if (!actions || RNA_property_collection_length(&ptr, actions) != 1 ||
+      !RNA_property_collection_lookup_int(&ptr, actions, 0, &node) ||
+      !moodboard_node_owns_controls(&ptr, &node))
+  {
+    return false;
+  }
+  return RNA_float_get(&node, "position_x") == x &&
+         RNA_float_get(&node, "position_y") == y && RNA_float_get(&node, "width") == w &&
+         RNA_float_get(&node, "height") == h && !moodboard_has_non_action_content(scene);
+}
+
 static bool ensure_rect_visible_in_region(const ScrArea *area,
                                           ARegion *region,
-                                          const float tx_min,
-                                          const float tx_max,
-                                          const float ty_min,
-                                          const float ty_max)
+                                          const rctf &target,
+                                          const float margin,
+                                          const bool only_action)
 {
   View2D *v2d = &region->v2d;
-
   const rcti content = framing_content_rect(area, region);
   rctf visible;
   ui::view2d_region_to_view(v2d, content.xmin, content.ymin, &visible.xmin, &visible.ymin);
   ui::view2d_region_to_view(v2d, content.xmax, content.ymax, &visible.xmax, &visible.ymax);
-  /* Controls and overlapping sidebars are never usable canvas space. */
-  if (tx_min >= visible.xmin && tx_max <= visible.xmax && ty_min >= visible.ymin &&
-      ty_max <= visible.ymax)
+  rctf bounds = target;
+  BLI_rctf_pad(&bounds, margin, margin);
+  BLI_rctf_union(&bounds, &visible);
+
+  /* Including the old, empty view and the requested margin can hide the
+   * controls even on a card that fitted before the click. Centre that card
+   * in the usable area, borrowing only the outer padding on narrow hosts. */
+  if (only_action && BLI_rcti_size_x(&content) > 0 && BLI_rcti_size_y(&content) > 0 &&
+      BLI_rctf_size_x(&target) > 0 && BLI_rctf_size_y(&target) > 0)
   {
+    const float width = BLI_rctf_size_x(&target), height = BLI_rctf_size_y(&target);
+    const float available_x = float(BLI_rcti_size_x(&content));
+    const float available_y = float(BLI_rcti_size_y(&content));
+    const float padding = moodboard_chrome_metrics(UI_SCALE_FAC).padding;
+    const float zoom = std::min({moodboard_action_min_zoom(width, height),
+                                 (available_x + padding) / width,
+                                 available_y / height});
+    if (BLI_rctf_size_x(&bounds) * zoom > available_x ||
+        BLI_rctf_size_y(&bounds) * zoom > available_y)
+    {
+      BLI_rctf_resize(&bounds, available_x / zoom, available_y / zoom);
+      BLI_rctf_recenter(&bounds, BLI_rctf_cent_x(&target), BLI_rctf_cent_y(&target));
+    }
+  }
+  if (BLI_rctf_compare(&bounds, &visible, 0.001f)) {
     return false;
   }
-
-  /* Grow the visible rect to also contain the target, then let View2D
-   * re-validate zoom/aspect limits (which can only enlarge the area, so the
-   * target stays visible). */
-  visible.xmin = std::min(visible.xmin, tx_min);
-  visible.xmax = std::max(visible.xmax, tx_max);
-  visible.ymin = std::min(visible.ymin, ty_min);
-  visible.ymax = std::max(visible.ymax, ty_max);
-  frame_in_content_rect(region, content, visible);
+  frame_in_content_rect(region, content, bounds);
   ED_region_tag_redraw(region);
   return true;
 }
@@ -246,10 +279,9 @@ static wmOperatorStatus moodboard_ensure_visible_exec(bContext *C, wmOperator *o
   const float height = RNA_float_get(op->ptr, "height");
   const float margin = RNA_float_get(op->ptr, "margin");
 
-  const float tx_min = x - margin;
-  const float tx_max = x + width + margin;
-  const float ty_min = y - margin;
-  const float ty_max = y + height + margin;
+  const rctf target = {x, x + width, y, y + height};
+  Scene *scene = CTX_data_scene(C);
+  const bool only_action = is_only_action(scene, x, y, width, height);
 
   /* Find every moodboard region ourselves instead of relying on the context
    * region: this operator is invoked from background-download timers (generated
@@ -296,7 +328,9 @@ static wmOperatorStatus moodboard_ensure_visible_exec(bContext *C, wmOperator *o
         if (region->regiontype != want_region) {
           continue;
         }
-        if (ensure_rect_visible_in_region(area, region, tx_min, tx_max, ty_min, ty_max)) {
+        if (ensure_rect_visible_in_region(
+                area, region, target, margin, only_action && WM_window_get_active_scene(win) == scene))
+        {
           ED_area_tag_redraw(area);
         }
       }

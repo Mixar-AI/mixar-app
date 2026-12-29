@@ -6,6 +6,7 @@ import threading
 import time
 
 from mixar.config.logging_config import get_logger
+from mixar.modules.common.utils.threads import submit_refresh
 from .token_lifetime import remaining, EXPIRY_MARGIN_S
 
 logger = get_logger(__name__)
@@ -23,10 +24,11 @@ class WarmSocket:
         self.expires = 0.0
         self.timings = {}
         self.transferred = False
-        self.thread = threading.Thread(target=self.run, daemon=True, name='mixar-voice-prepare')
-        self.thread.start()
+        self.future = submit_refresh(self.run)
 
     def run(self):
+        if self.stop.is_set():
+            return
         from .transport import Transport
         ws = None
         try:
@@ -107,12 +109,13 @@ def prepare(base_url, token):
     if key != _identity:
         shutdown()
         _identity, _retry_at = key, 0
-    if _candidate and _candidate.thread.is_alive():
+    if _candidate and _candidate.future and not _candidate.future.done():
         return
     if time.monotonic() < _retry_at:
         return
     _candidate = WarmSocket(base_url, token)
-    _retry_at = time.monotonic() + 60
+    if _candidate.future is not None:
+        _retry_at = time.monotonic() + 60
 
 
 def take(base_url, token):

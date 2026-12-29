@@ -28,7 +28,6 @@ from ..constants import (
     RUNTIME_DOWNLOAD_URL_TEMPLATE,
 )
 from . import catalog, manifest, paths, platform_info
-from .archive import ArchiveError, safe_extract
 from .download import DownloadCancelled, DownloadError, download_file
 
 logger = get_logger(__name__)
@@ -105,6 +104,7 @@ def _install_candidate(spec: dict, progress_cb: ProgressCb,
     if progress_cb is not None:
         progress_cb("extract", 0, 0)
     dest = paths.runtime_dir(LLAMA_CPP_TAG, spec["variant"])
+    from .archive import safe_extract
     safe_extract(archive_path, dest)
     binary = server_binary_path(spec["variant"])
     if binary is None:
@@ -140,6 +140,10 @@ def ensure_runtime(progress_cb: ProgressCb = None, cancel_cb: CancelCb = None,
         if binary is not None:
             manifest.set_runtime(LLAMA_CPP_TAG, spec["asset"], True)
             return binary
+
+    # Archive support pulls in tarfile even on Windows. Keep it on the
+    # download worker, after the installed-runtime fast path.
+    from .archive import ArchiveError
 
     last_error: Optional[Exception] = None
     for spec in candidates:

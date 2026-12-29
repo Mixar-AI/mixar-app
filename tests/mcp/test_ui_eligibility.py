@@ -57,15 +57,14 @@ def _poll(monkeypatch, codes):
         calls.append(kwargs["headers"]["X-Mixar-Instance-Id"])
         return SimpleNamespace(status_code=codes[0])
 
-    class InlineThread:
-        def __init__(self, target, args, **kwargs):
-            self.target, self.args = target, args
-
-        def start(self):
-            self.target(*self.args)
-
     monkeypatch.setattr(requests, "get", get)
-    monkeypatch.setattr(eligibility.threading, "Thread", InlineThread)
+    def inline(fn, *args):
+        from concurrent.futures import Future
+        future = Future()
+        future.set_result(fn(*args))
+        return future
+
+    monkeypatch.setattr(eligibility, "submit_refresh", inline)
     monkeypatch.setattr(eligibility, "_refreshing", False)
     monkeypatch.setattr(eligibility, "_identity", None)
     monkeypatch.setattr(eligibility, "_next_attempt", 0.0)
@@ -155,3 +154,20 @@ def test_transient_failure_still_retries_every_five_seconds(renewal, monkeypatch
     eligibility.refresh(_context())
     assert len(calls) == 2
     assert eligibility.status()["reason"] == "backend_unavailable"
+
+
+def test_cancel_before_start_releases_poll(renewal, monkeypatch):
+    from concurrent.futures import Future
+
+    _, now = renewal
+    monkeypatch.setattr(eligibility, "_refreshing", False)
+    pending = Future()
+    monkeypatch.setattr(eligibility, "submit_refresh", lambda *args: pending)
+    eligibility.refresh(_context())
+    assert eligibility._refreshing
+    pending.cancel()
+    assert not eligibility._refreshing
+    now[0] += 6
+    monkeypatch.setattr(eligibility, "submit_refresh", lambda *args: None)
+    eligibility.refresh(_context())
+    assert not eligibility._refreshing

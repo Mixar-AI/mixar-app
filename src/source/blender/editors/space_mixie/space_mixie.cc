@@ -42,6 +42,8 @@
 #include "DNA_space_types.h"
 
 #include "mixie_intern.hh"
+#include "mixie_moodboard_textbox.hh"
+#include "mixie_space_regions.hh"
 #include "mixie_moodboard_template_drag.hh"
 #include "mixie_moodboard_template_strip.hh"
 #include "mixie_moodboard_canvas.hh"
@@ -58,113 +60,6 @@ using namespace blender::ed::mixie;
  * \{ */
 
 static void mixie_operatortypes_keymap(wmKeyConfig *keyconf);
-static void mixie_footer_region_init(wmWindowManager *wm, ARegion *region);
-static void mixie_footer_region_draw(const bContext *C, ARegion *region);
-static void mixie_footer_region_listener(const wmRegionListenerParams *params);
-
-/** \} */
-
-/* -------------------------------------------------------------------- */
-/** \name Context Access
- * \{ */
-
-[[maybe_unused]] static SpaceMixie *CTX_wm_space_mixie(const bContext *C)
-{
-  ScrArea *area = CTX_wm_area(C);
-  if (area && area->spacetype == SPACE_MIXIE) {
-    return area->spacedata.first_as<SpaceMixie>();
-  }
-  return nullptr;
-}
-
-/** \} */
-
-/* -------------------------------------------------------------------- */
-/** \name Space Callbacks
- * \{ */
-
-static SpaceLink *mixie_create(const ScrArea * /*area*/, const Scene * /*scene*/)
-{
-  ARegion *region;
-  SpaceMixie *smixie;
-
-  smixie = MEM_new<SpaceMixie>("initmixie");
-  smixie->spacetype = SPACE_MIXIE;
-
-  /* header */
-  region = BKE_area_region_new();
-  BLI_addtail(&smixie->regionbase, region);
-  region->regiontype = RGN_TYPE_HEADER;
-  region->alignment = (U.uiflag & USER_HEADER_BOTTOM) ? RGN_ALIGN_BOTTOM : RGN_ALIGN_TOP;
-
-  /* footer (dock strip) */
-  region = BKE_area_region_new();
-  BLI_addtail(&smixie->regionbase, region);
-  region->regiontype = RGN_TYPE_FOOTER;
-  region->alignment = RGN_ALIGN_BOTTOM;
-
-  /* tools region (T-panel toolbar on left side) */
-  region = BKE_area_region_new();
-  BLI_addtail(&smixie->regionbase, region);
-  region->regiontype = RGN_TYPE_TOOLS;
-  region->alignment = RGN_ALIGN_LEFT;
-
-  /* Retired sidebar kept for saved-space compatibility; its region poll is always false. */
-  region = BKE_area_region_new();
-  BLI_addtail(&smixie->regionbase, region);
-  region->regiontype = RGN_TYPE_UI;
-  region->alignment = RGN_ALIGN_RIGHT;
-
-  /* main region (for image grid and moodboard canvas) */
-  region = BKE_area_region_new();
-  BLI_addtail(&smixie->regionbase, region);
-  region->regiontype = RGN_TYPE_WINDOW;
-
-  /* Initialize View2D for moodboard mode - centered on origin where images are placed.
-   * Note: These are initial values; mixie_main_region_init will set the final values
-   * but will preserve cur position on subsequent resize operations. */
-  region->v2d.tot.xmin = -10000.0f;
-  region->v2d.tot.ymin = -10000.0f;
-  region->v2d.tot.xmax = 10000.0f;
-  region->v2d.tot.ymax = 10000.0f;
-
-  /* Start with a reasonable zoom centered on origin */
-  region->v2d.cur.xmin = -500.0f;
-  region->v2d.cur.ymin = -500.0f;
-  region->v2d.cur.xmax = 500.0f;
-  region->v2d.cur.ymax = 500.0f;
-
-  region->v2d.min[0] = 1.0f;
-  region->v2d.min[1] = 1.0f;
-
-  region->v2d.max[0] = 32000.0f;
-  region->v2d.max[1] = 32000.0f;
-
-  region->v2d.minzoom = 0.05f;
-  region->v2d.maxzoom = 21.0f;
-
-  region->v2d.scroll = (V2D_SCROLL_RIGHT | V2D_SCROLL_BOTTOM);
-  region->v2d.keepzoom = V2D_LIMITZOOM;
-  region->v2d.keeptot = V2D_KEEPTOT_FREE;
-
-  return (SpaceLink *)smixie;
-}
-
-static void mixie_free(SpaceLink * /*sl*/)
-{
-  mixie_moodboard_free_texture_cache();
-}
-
-static void mixie_init(wmWindowManager * /*wm*/, ScrArea * /*area*/)
-{
-}
-
-static SpaceLink *mixie_duplicate(SpaceLink *sl)
-{
-  SpaceMixie *smixien = static_cast<SpaceMixie *>(MEM_dupalloc_void(sl));
-  return (SpaceLink *)smixien;
-}
-
 /** \} */
 
 /* -------------------------------------------------------------------- */
@@ -280,37 +175,6 @@ static void mixie_main_region_listener(const wmRegionListenerParams *params)
 /** \} */
 
 /* -------------------------------------------------------------------- */
-/** \name UI Panel Region Callbacks
- * \{ */
-
-/** \} */
-
-/* -------------------------------------------------------------------- */
-/** \name Header Region Callbacks
- * \{ */
-
-static void mixie_header_listener(const wmRegionListenerParams *params)
-{
-  ARegion *region = params->region;
-  const wmNotifier *wmn = params->notifier;
-
-  switch (wmn->category) {
-    case NC_SCREEN:
-      if (ELEM(wmn->data, ND_LAYER, ND_ANIMPLAY)) {
-        ED_region_tag_redraw(region);
-      }
-      break;
-    case NC_SPACE:
-      if (wmn->data == ND_SPACE_MIXIE) {
-        ED_region_tag_redraw(region);
-      }
-      break;
-  }
-}
-
-/** \} */
-
-/* -------------------------------------------------------------------- */
 /** \name Operator and Keymap Registration
  * \{ */
 
@@ -323,6 +187,7 @@ static void mixie_operatortypes()
   /* Moodboard operators (from mixie_moodboard_ops.cc) */
   WM_operatortype_append(MIXIE_OT_moodboard_drop_image);
   WM_operatortype_append(MIXIE_OT_moodboard_select_image);
+  WM_operatortype_append(ed::mixie::MIXIE_OT_moodboard_edit_textbox);
   WM_operatortype_append(MIXIE_OT_moodboard_attachment_flight);
   WM_operatortype_append(MIXIE_OT_moodboard_graph_select);
   WM_operatortype_append(MIXIE_OT_moodboard_frame_select);
@@ -344,6 +209,8 @@ static void mixie_operatortypes()
 
 static void mixie_operatortypes_keymap(wmKeyConfig *keyconf)
 {
+  /* Box selection, media and transform shortcuts are shared with the Zen drawer.
+   * Register them once in moodboard/ui/keymap.py, independent of editor initialization. */
   wmKeyMap *keymap = WM_keymap_ensure(keyconf, "Mixie", SPACE_MIXIE, RGN_TYPE_WINDOW);
 
   /* Select and move images in moodboard */
@@ -434,13 +301,6 @@ static void mixie_operatortypes_keymap(wmKeyConfig *keyconf)
   zoom_params.modifier = 0;
   WM_keymap_add_item(keymap, "MIXIE_OT_moodboard_zoom", &zoom_params);
 
-  /* Box select images in moodboard - B key */
-  KeyMapItem_Params box_params{};
-  box_params.type = EVT_BKEY;
-  box_params.value = KM_PRESS;
-  box_params.modifier = 0;
-  WM_keymap_add_item(keymap, "MIXIE_OT_moodboard_box_select", &box_params);
-
   /* Delete selected items - X key */
   KeyMapItem_Params delete_params{};
   delete_params.type = EVT_XKEY;
@@ -467,61 +327,6 @@ static void mixie_operatortypes_keymap(wmKeyConfig *keyconf)
   deselect_all_params.modifier = KM_ALT;
   WM_keymap_add_item(keymap, "mixie.moodboard_deselect_all", &deselect_all_params);
 
-  /* Add Text Box Interactive - Cmd+T (macOS) / Ctrl+T (Windows/Linux) */
-  KeyMapItem_Params text_params_mac{};
-  text_params_mac.type = EVT_TKEY;
-  text_params_mac.value = KM_PRESS;
-  text_params_mac.modifier = KM_OSKEY;
-  WM_keymap_add_item(keymap, "mixie.moodboard_add_textbox", &text_params_mac);
-
-  KeyMapItem_Params text_params_win{};
-  text_params_win.type = EVT_TKEY;
-  text_params_win.value = KM_PRESS;
-  text_params_win.modifier = KM_CTRL;
-  WM_keymap_add_item(keymap, "mixie.moodboard_add_textbox", &text_params_win);
-
-  /* Add Image - Cmd+I (macOS) / Ctrl+I (Windows/Linux) */
-  KeyMapItem_Params add_img_params_mac{};
-  add_img_params_mac.type = EVT_IKEY;
-  add_img_params_mac.value = KM_PRESS;
-  add_img_params_mac.modifier = KM_OSKEY;
-  WM_keymap_add_item(keymap, "mixie.moodboard_add_image", &add_img_params_mac);
-
-  KeyMapItem_Params add_img_params_win{};
-  add_img_params_win.type = EVT_IKEY;
-  add_img_params_win.value = KM_PRESS;
-  add_img_params_win.modifier = KM_CTRL;
-  WM_keymap_add_item(keymap, "mixie.moodboard_add_image", &add_img_params_win);
-
-  /* Image Editing Tools */
-  /* Crop Tool - C key */
-  KeyMapItem_Params crop_params{};
-  crop_params.type = EVT_CKEY;
-  crop_params.value = KM_PRESS;
-  crop_params.modifier = 0;
-  WM_keymap_add_item(keymap, "mixie.moodboard_crop_tool", &crop_params);
-
-  /* Box Mask Tool - M key */
-  KeyMapItem_Params mask_params{};
-  mask_params.type = EVT_MKEY;
-  mask_params.value = KM_PRESS;
-  mask_params.modifier = 0;
-  WM_keymap_add_item(keymap, "mixie.moodboard_box_mask_tool", &mask_params);
-
-  /* Lasso Tool - L key */
-  KeyMapItem_Params lasso_params{};
-  lasso_params.type = EVT_LKEY;
-  lasso_params.value = KM_PRESS;
-  lasso_params.modifier = 0;
-  WM_keymap_add_item(keymap, "mixie.moodboard_lasso_tool", &lasso_params);
-
-  /* Cancel Tool - ESC key */
-  KeyMapItem_Params cancel_params{};
-  cancel_params.type = EVT_ESCKEY;
-  cancel_params.value = KM_PRESS;
-  cancel_params.modifier = 0;
-  WM_keymap_add_item(keymap, "mixie.moodboard_cancel_tool", &cancel_params);
-
   /* Sam3D preview delete (must be before select to handle delete button clicks) */
   KeyMapItem_Params sam3d_delete_params{};
   sam3d_delete_params.type = LEFTMOUSE;
@@ -535,34 +340,6 @@ static void mixie_operatortypes_keymap(wmKeyConfig *keyconf)
   sam3d_params.value = KM_PRESS;
   sam3d_params.modifier = 0;
   WM_keymap_add_item(keymap, "MIXIE_OT_sam3d_preview_select", &sam3d_params);
-
-  /* Duplicate selected items - Shift+D */
-  KeyMapItem_Params duplicate_params{};
-  duplicate_params.type = EVT_DKEY;
-  duplicate_params.value = KM_PRESS;
-  duplicate_params.modifier = KM_SHIFT;
-  WM_keymap_add_item(keymap, "mixie.moodboard_duplicate", &duplicate_params);
-
-  /* Move/Grab selected items - G key */
-  KeyMapItem_Params grab_params{};
-  grab_params.type = EVT_GKEY;
-  grab_params.value = KM_PRESS;
-  grab_params.modifier = 0;
-  WM_keymap_add_item(keymap, "mixie.moodboard_grab", &grab_params);
-
-  /* Rotate selected items 90 degrees - R key */
-  KeyMapItem_Params rotate_params{};
-  rotate_params.type = EVT_RKEY;
-  rotate_params.value = KM_PRESS;
-  rotate_params.modifier = 0;
-  WM_keymap_add_item(keymap, "mixie.rotate_images", &rotate_params);
-
-  /* Scale selected items interactively - S key */
-  KeyMapItem_Params scale_params{};
-  scale_params.type = EVT_SKEY;
-  scale_params.value = KM_PRESS;
-  scale_params.modifier = 0;
-  WM_keymap_add_item(keymap, "mixie.moodboard_scale", &scale_params);
 
   /* Send to Chat - Cmd+P (macOS) / Ctrl+P (Windows/Linux) */
   KeyMapItem_Params send_chat_params_mac{};
@@ -601,92 +378,17 @@ static void mixie_operatortypes_keymap(wmKeyConfig *keyconf)
   ungroup_params.modifier = KM_ALT;
   WM_keymap_add_item(keymap, "mixie.moodboard_ungroup", &ungroup_params);
 
-  /* Right-click context menu */
   KeyMapItem_Params context_menu_params{};
   context_menu_params.type = RIGHTMOUSE;
   context_menu_params.value = KM_PRESS;
-  context_menu_params.modifier = 0;
   WM_keymap_add_item(keymap, "MIXIE_OT_moodboard_context_menu", &context_menu_params);
 }
 
 static void mixie_keymap(wmKeyConfig *keyconf)
 {
-  /* Only declare the keymap - items are added after operators are registered */
   WM_keymap_ensure(keyconf, "Mixie", SPACE_MIXIE, RGN_TYPE_WINDOW);
-}
-
-/** \} */
-
-/* -------------------------------------------------------------------- */
-/** \name Tools Region Callbacks (T-Panel)
- * \{ */
-
-static void mixie_tools_region_init(wmWindowManager *wm, ARegion *region)
-{
-  wmKeyMap *keymap;
-
-  ED_region_panels_init(wm, region);
-
-  keymap = WM_keymap_ensure(wm->runtime->defaultconf, "Mixie", SPACE_MIXIE, RGN_TYPE_WINDOW);
-  WM_event_add_keymap_handler(&region->runtime->handlers, keymap);
-}
-
-static void mixie_tools_region_draw(const bContext *C, ARegion *region)
-{
-  ED_region_panels(C, region);
-}
-
-static void mixie_tools_region_listener(const wmRegionListenerParams *params)
-{
-  ARegion *region = params->region;
-  const wmNotifier *wmn = params->notifier;
-
-  switch (wmn->category) {
-    case NC_SPACE:
-      if (wmn->data == ND_SPACE_MIXIE) {
-        ED_region_tag_redraw(region);
-      }
-      break;
-    case NC_SCENE:
-      ED_region_tag_redraw(region);
-      break;
-  }
-}
-
-/** \} */
-
-/* -------------------------------------------------------------------- */
-/** \name Footer Region Callbacks (Dock Strip)
- * \{ */
-
-static void mixie_footer_region_init(wmWindowManager *wm, ARegion *region)
-{
-  wmKeyMap *keymap;
-  ED_region_header_init(region);
-
-  keymap = WM_keymap_ensure(wm->runtime->defaultconf, "Mixie", SPACE_MIXIE, RGN_TYPE_WINDOW);
-  WM_event_add_keymap_handler(&region->runtime->handlers, keymap);
-}
-
-static void mixie_footer_region_draw(const bContext *C, ARegion *region)
-{
-  ED_region_header(C, region);
-}
-
-static void mixie_footer_region_listener(const wmRegionListenerParams *params)
-{
-  ARegion *region = params->region;
-  const wmNotifier *wmn = params->notifier;
-
-  switch (wmn->category) {
-    case NC_SPACE:
-      if (wmn->data == ND_SPACE_MIXIE) {
-        ED_region_tag_redraw(region);
-      }
-      break;
-    case NC_SCENE:
-      ED_region_tag_redraw(region);
-      break;
+  if (wmKeyMap *box = WM_modalkeymap_find(keyconf, "Gesture Box")) {
+    WM_modalkeymap_assign(box, "MIXIE_OT_moodboard_box_select");
   }
 }
 
@@ -752,7 +454,7 @@ void ED_spacetype_mixie()
   art->init = mixie_tools_region_init;
   art->layout = ED_region_panels_layout;
   art->draw = mixie_tools_region_draw;
-  art->listener = mixie_tools_region_listener;
+  art->listener = mixie_panel_region_listener;
 
   BLI_addhead(&st->regiontypes, art);
 
@@ -764,7 +466,7 @@ void ED_spacetype_mixie()
 
   art->init = mixie_footer_region_init;
   art->draw = mixie_footer_region_draw;
-  art->listener = mixie_footer_region_listener;
+  art->listener = mixie_panel_region_listener;
 
   BLI_addhead(&st->regiontypes, art);
 

@@ -4,8 +4,10 @@
 import io
 import threading
 import sys
+import urllib.request
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+from types import SimpleNamespace
 from unittest.mock import MagicMock
 
 import pytest
@@ -19,6 +21,11 @@ from mixar.modules.space_mixie_chat.core import script_prefetch
 from mixar.modules.space_mixie_chat.core.sandbox_modules import RESTRICTED_URLLIB
 
 URL = "https://bucket.s3.amazonaws.com/tree.blend?X-Amz-Signature=secret"
+
+
+def offer(monkeypatch, open_asset):
+    """The network, replaced where it is opened."""
+    monkeypatch.setattr(urllib.request, "build_opener", lambda *_handlers: SimpleNamespace(open=open_asset))
 
 
 @pytest.fixture(autouse=True)
@@ -37,7 +44,7 @@ def test_queued_terrain_warms_the_same_cache_without_main_thread_network(monkeyp
         assert release.wait(3)
         return io.BytesIO(b"BLENDER asset")
 
-    monkeypatch.setattr(RESTRICTED_URLLIB, "_urlopen", open_asset)
+    offer(monkeypatch, open_asset)
     handle = script_prefetch.maybe_start_prefetch(f'url = "{URL}"', "import_terrain_asset")
     try:
         assert started.wait(2)
@@ -114,7 +121,7 @@ def test_cache_consumer_keeps_the_host_and_transport_gate(url):
 def test_terrain_transport_failure_is_refused(monkeypatch):
     def fail(*a, **kw):
         raise OSError("offline")
-    monkeypatch.setattr(RESTRICTED_URLLIB, "_urlopen", fail)
+    offer(monkeypatch, fail)
     handle = script_prefetch.maybe_start_prefetch(f'url = "{URL}"', "import_terrain_asset")
     assert handle._done.wait(2)
     assert handle.state() == script_prefetch.FAILED

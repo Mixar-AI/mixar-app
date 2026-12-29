@@ -31,6 +31,10 @@ PLATFORM_MAP = {
 # FILE / DIRECTORY NAMES
 # ============================================================================
 
+SPLASH_ENDPOINT = "/api/v1/updates/splash"
+SPLASH_MAX_BYTES = 2 * 1024 * 1024
+SPLASH_ENV = "BLENDER_CUSTOM_SPLASH"
+
 INSTALL_ID_FILENAME = ".mixar_install_id"
 # Records that a version has already been announced in a toast, so the
 # announcement happens once rather than on every launch. Not a user

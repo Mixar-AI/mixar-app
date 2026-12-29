@@ -7,8 +7,8 @@
 Mixar is a Blender fork that stores its own user data under ``Mixar/5.0``
 (see the GHOST paths rebrand), so a normal Blender install lives beside
 it under the platform's standard ``Blender/<ver>`` config tree. This
-module finds those source config directories and picks the newest
-version — no ``bpy`` import, so it is unit-testable outside Blender.
+module finds those source config directories, newest version first — no
+``bpy`` import, so it is unit-testable outside Blender.
 """
 
 from __future__ import annotations
@@ -21,6 +21,7 @@ from pathlib import Path
 from ..constants import (
     LINUX_BLENDER_BASE,
     MACOS_BLENDER_BASE,
+    PREFERENCES_FILE,
     WINDOWS_BLENDER_BASE,
 )
 
@@ -79,13 +80,17 @@ def find_source_versions(bases: list[Path] | None = None, **kwargs) -> list[tupl
     for base in bases:
         try:
             entries = list(base.iterdir())
-        except (FileNotFoundError, NotADirectoryError, PermissionError):
+        except OSError:
             continue
         for entry in entries:
-            if not entry.is_dir():
-                continue
             version = _parse_version(entry.name)
             if version is None:
+                continue
+            try:
+                if not entry.is_dir():
+                    continue
+            except OSError:
+                # One unreadable version must not hide the others.
                 continue
             # First base wins for a duplicate version number.
             found.setdefault(version, entry)
@@ -99,3 +104,19 @@ def newest_source_version(bases: list[Path] | None = None, **kwargs) -> tuple[st
     or ``None`` if no vanilla Blender config dir is found."""
     versions = find_source_versions(bases=bases, **kwargs)
     return versions[0] if versions else None
+
+
+def find_preference_versions(bases: list[Path] | None = None, **kwargs) -> list[tuple[str, Path]]:
+    """The versions with saved preferences, newest first.
+
+    Blender writes the file only once the user changes a preference, so a
+    version that was merely opened is not offered as a source.
+    """
+    out = []
+    for version, path in find_source_versions(bases=bases, **kwargs):
+        try:
+            if (path / PREFERENCES_FILE).is_file():
+                out.append((version, path))
+        except OSError:
+            continue
+    return out

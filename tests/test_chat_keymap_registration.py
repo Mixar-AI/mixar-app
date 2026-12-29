@@ -93,11 +93,11 @@ def test_keymaps_register_after_every_operator_and_before_panels():
     # the chat keymap waited for the retry pass at the end of deferred loading.
     bootstrap = _startup_bootstrap()
     modules = Path(__file__).parents[1] / 'src/scripts/mixar/modules'
-    order = [p.relative_to(modules).as_posix() for p in bootstrap._discover_ui_files(modules)]
+    order = [p.relative_to(modules).as_posix() for p in bootstrap.startup_discovery.discover(modules)]
     keymaps = [i for i, p in enumerate(order) if 'keymap' in p.rsplit('/', 1)[-1]]
     # Operator files named like display code (``layer_menus.py``) load with panels.
     operators = [i for i, p in enumerate(order) if '/ui/operators/' in p
-                 and not any(kw in p.rsplit('/', 1)[-1] for kw in bootstrap._DISPLAY_KEYWORDS)]
+                 and not any(kw in p.rsplit('/', 1)[-1] for kw in bootstrap.startup_discovery.DISPLAY_KEYWORDS)]
     assert order.index('space_mixie_chat/ui/operators/session_ops.py') in operators
     panels = [i for i, p in enumerate(order) if '/ui/panels/' in p]
     assert 'space_mixie_chat/ui/keymap.py' in order
@@ -112,7 +112,7 @@ def test_profile_card_loads_after_every_operator_it_draws():
     root = Path(__file__).parents[1]
     bootstrap = _startup_bootstrap()
     modules = root / 'src/scripts/mixar/modules'
-    order = [p.relative_to(modules).as_posix() for p in bootstrap._discover_ui_files(modules)]
+    order = [p.relative_to(modules).as_posix() for p in bootstrap.startup_discovery.discover(modules)]
     topbar = order.index('space_mixie_chat/ui/topbar.py')
     drawn = set()
     for src in ('src/scripts/mixar/modules/space_mixie_chat/ui/topbar.py',

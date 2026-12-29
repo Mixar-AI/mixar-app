@@ -70,6 +70,10 @@ def moodboard_snapshot() -> dict[str, Any]:
 
 def capture_viewport_png() -> bytes:
     """OpenGL viewport still as PNG bytes."""
+    # This runs from a timer, which macOS also runs inside its window-resize
+    # callback, where a viewport render ends the app (CLAUDE.md).
+    if getattr(bpy.context.window_manager, "mixar_window_resizing", False):
+        raise RuntimeError("The Mixar window is being resized; try again")
     scene = bpy.context.scene
     settings = scene.render.image_settings
     previous = settings.file_format

@@ -63,7 +63,6 @@ using wmWindowManager = blender::wmWindowManager;
 #define MOODBOARD_IMAGE_MIN_SCALE 0.1f
 #define MOODBOARD_IMAGE_MAX_SCALE 50.0f
 #define MOODBOARD_IMAGE_SCALE_DELTA 0.1f
-#define MOODBOARD_MAX_SELECTED_IMAGES 256
 #define MOODBOARD_VIDEO_PLAY_RADIUS_PX 28.0f
 /* The play affordance is a fixed SCREEN size -- but only until it starts to
  * crowd the frame behind it. Past this fraction of the tile's shorter side it

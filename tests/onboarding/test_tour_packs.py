@@ -7,6 +7,7 @@ and the media resolver falls back to English otherwise."""
 
 import hashlib
 import json
+import os
 import sys
 from unittest.mock import MagicMock
 
@@ -63,7 +64,7 @@ def test_unverified_files_mean_not_installed(tmp_path):
     manifest = packs.read_manifest(str(tmp_path))
     entry = packs.manifest_entry(manifest, "fr")
     missing = packs.missing_files(str(tmp_path), entry, "fr")
-    assert [m[1].rsplit("/", 1)[-1] for m in missing] == [
+    assert [os.path.basename(m[1]) for m in missing] == [
         "timing.json", "part-0.mp4", "part-1.mp4", "part-2.mp4"]
 
 

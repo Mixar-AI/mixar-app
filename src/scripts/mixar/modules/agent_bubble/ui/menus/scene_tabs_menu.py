@@ -5,7 +5,7 @@
 """The island header's scene-tab switcher (parallel scene tabs).
 
 A chat island belongs to ONE scene tab. Its header names that tab and drops
-down the other tabs, with the same status words the Scenes drawer shows, so
+down the other tabs, with the tabs' status words, so
 the user can jump between agents without leaving the chat. Rows call the
 scene-tab operators (``mixie_chat.switch_scene_tab`` / ``new_scene_tab``);
 the list is ``wm.mixar_scene_tabs`` (refreshed by ``scene_tabs_props``).

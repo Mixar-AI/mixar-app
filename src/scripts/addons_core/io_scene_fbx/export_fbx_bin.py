@@ -3200,11 +3200,12 @@ def fbx_scene_data_cleanup(scene_data):
     Some final cleanup...
     """
     # Delete temp meshes.
-    done_meshes = set()
+    temporary = {}
     for me_key, me, free in scene_data.data_meshes.values():
-        if free and me_key not in done_meshes:
-            bpy.data.meshes.remove(me)
-            done_meshes.add(me_key)
+        if free:
+            temporary.setdefault(me_key, me)
+    if temporary:
+        bpy.data.batch_remove(ids=tuple(temporary.values()))
 
 
 # ##### Top-level FBX elements generators. #####

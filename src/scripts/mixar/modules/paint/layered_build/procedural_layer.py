@@ -6,6 +6,8 @@
 
 import bpy
 
+from ..core.layer.mappings import set_layer_uniform_scale
+from ..core.node.get_nodes import get_layer_source
 from ..core.node.node_utils import get_active_mpaint_node
 from ..procedural_materials.material_registry import get_registry, ProceduralMaterial
 from .download import load_image
@@ -136,9 +138,14 @@ def add_procedural_detail_layer(layer_spec: dict, base_tiling: float, uv_name: s
     # Opacity (intensity_value is the MLayer opacity float 0–1)
     layer.intensity_value = float(layer_spec.get("opacity", 1.0))
 
-    # Tiling / uniform scale
-    layer.enable_uniform_scale = True
-    layer.uniform_scale_value = base_tiling * float(layer_spec.get("scale_multiplier", 1.0))
+    tiling = base_tiling * float(layer_spec.get("scale_multiplier", 1.0))
+    set_layer_uniform_scale(layer, tiling)
+    # Groups with internal coordinates bypass the layer's Mapping node.
+    source = get_layer_source(layer)
+    if source and "Vector" not in source.inputs:
+        scale = source.inputs.get("Scale")
+        if scale and scale.type == "VALUE" and not scale.is_linked:
+            scale.default_value *= tiling
 
     # Masks restrict WHERE the detail shows so it doesn't cover the whole base.
     # IMAGE masks are generated grunge/weathering maps (geometry-independent, reliable);

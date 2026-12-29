@@ -292,16 +292,22 @@ static wmOperatorStatus moodboard_box_select_invoke(bContext *C, wmOperator *op,
 
 static wmOperatorStatus moodboard_box_select_modal(bContext *C, wmOperator *op, const wmEvent *event)
 {
-  /* Explicitly handle mouse release to ensure gesture ends properly.
-   * This is needed because when the box select is invoked from another operator
-   * (moodboard_select_image), the gesture modal may not receive the release event correctly. */
-  if (event->type == LEFTMOUSE && event->val == KM_RELEASE) {
-    /* Execute the selection with current gesture state */
-    wmOperatorStatus exec_status = moodboard_box_select_exec(C, op);
-    WM_gesture_box_cancel(C, op);
-    return (exec_status == OPERATOR_FINISHED) ? OPERATOR_FINISHED : OPERATOR_CANCELLED;
+  /* Native Gesture Box rejects zero-area rectangles. A straight sweep across
+   * a row or column still selects those items. A click on empty canvas also
+   * reaches our tiny-box handling, which can select the enclosing frame. */
+  if (event->type == EVT_MODAL_MAP && ELEM(event->val, GESTURE_MODAL_SELECT, GESTURE_MODAL_DESELECT))
+  {
+    wmGesture *gesture = static_cast<wmGesture *>(op->customdata);
+    if (gesture && gesture->customdata && (!gesture->wait_for_input || gesture->is_active)) {
+      rcti *rect = static_cast<rcti *>(gesture->customdata);
+      if (rect->xmax == rect->xmin) {
+        rect->xmax++;
+      }
+      if (rect->ymax == rect->ymin) {
+        rect->ymax++;
+      }
+    }
   }
-
   return WM_gesture_box_modal(C, op, event);
 }
 

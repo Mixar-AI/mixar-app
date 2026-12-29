@@ -132,36 +132,6 @@ class MIXAR_PROPERTIES_PT_main(Panel):
 
         # ========== DRAW CONTENT BASED ON LAYER TYPE ==========
         if backend_layer.type == 'IMAGE':
-            # Paint layer: Show brush color picker above tabs
-            # if hasattr(context, 'tool_settings') and context.tool_settings.image_paint:
-            #     settings = context.tool_settings.image_paint
-            #     brush = settings.brush
-            #     if brush and brush.image_paint_capabilities.has_color:
-            #         ups = settings.unified_paint_settings
-
-            #         color_box = layout.box()
-            #         color_row = color_box.row(align=True)
-            #         color_row.scale_y = 1.5
-            #         color_row.label(text="Brush Color")
-
-            #         # Primary and secondary colors (respect unified color setting)
-            #         if ups.use_unified_color:
-            #             color_row.prop(ups, "color", text="")
-            #             color_row.prop(ups, "secondary_color", text="")
-            #         else:
-            #             color_row.prop(brush, "color", text="")
-            #             color_row.prop(brush, "secondary_color", text="")
-
-            #         # Image picker for brush texture
-            #         # Check for both texture existence AND image to avoid black painting
-            #         if brush.texture and brush.texture.image:
-            #             color_row.template_ID(brush.texture, "image", open="image.open")
-            #             color_row.operator("wm.m_clear_brush_texture", text="", icon='X')
-            #         else:
-            #             color_row.operator("wm.m_open_image_to_brush_texture", text="", icon='IMAGE_DATA')
-
-            # layout.separator(factor=0.5)
-
             # Show CHANNELS/BRUSH tabs
             tab_row = layout.row(align=True)
             tab_row.scale_y = 1.5

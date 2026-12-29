@@ -75,13 +75,15 @@ before = sorted(w.as_pointer() for w in wm.windows)
 t = time.perf_counter()
 rec = cp.capture(bpy.context.window.scene, 'qa sticky-ui checkpoint')
 seconds = time.perf_counter() - t
+drv.qa_receipt = rec
 result = {{'seconds': round(seconds, 3), 'record': bool(rec),
           'windows_kept': sorted(w.as_pointer() for w in wm.windows) == before}}
 ''')
     time.sleep(1.0)
     mode = qa.island_state()["mode"]
     c.numbers.update(capture_s=result["seconds"], island_after=mode)
-    assert result["record"], "no checkpoint was written"
+    assert result["record"], "no checkpoint was captured"
+    qa.wait("bool(drv.qa_receipt.get('file'))", timeout=90)
     assert result["windows_kept"], "a chat window was closed or recreated by the checkpoint save"
     assert mode == "island", f"chat is {mode!r} after the checkpoint, expected 'island'"
     assert result["seconds"] < 3.0, f"checkpoint took {result['seconds']} s (fixed build: ~0.3 s)"

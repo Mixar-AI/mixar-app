@@ -24,6 +24,7 @@ from __future__ import annotations
 import atexit
 
 from mixar.config.logging_config import get_logger
+from mixar.modules.common.utils.threads import start_refresh_workers, stop_refresh_workers
 
 logger = get_logger(__name__)
 
@@ -40,6 +41,8 @@ def _safe(label: str, fn, *args, **kwargs) -> None:
 
 def _run_all_cleanups(reason: str = "atexit") -> None:
     """Invoke every known cleanup_/stop_ entry point in dependency order."""
+    _safe("stop_refresh_workers", stop_refresh_workers)
+
     # 1. Stop producers first (operator-facing cleanup), then drain consumers.
     try:
         from mixar.modules.mcp_bridge.core import lease as mcp_lease, runtime as mcp_runtime
@@ -162,6 +165,11 @@ def register() -> None:
     if not _atexit_registered:
         atexit.register(_run_all_cleanups)
         _atexit_registered = True
+    import bpy
+    if not bpy.app.background:
+        _safe("start_refresh_workers", start_refresh_workers)
+        from mixar.modules.common.api.executor import get_executor
+        _safe("prestart_http_workers", get_executor().prestart)
 
 
 def unregister() -> None:

@@ -78,7 +78,7 @@ def _state():
 
 SETUP = '''
 assert os.environ.get('MIXAR_QA') == '1'
-win = bpy.context.window_manager.windows[0]
+win = drv.main_window()
 area = max(win.screen.areas, key=lambda a: a.width * a.height)
 bpy.app.driver_namespace['qa_nsu'] = {'area': area.as_pointer(), 'prev': area.ui_type}
 mat = bpy.data.materials.get(MAT) or bpy.data.materials.new(MAT)

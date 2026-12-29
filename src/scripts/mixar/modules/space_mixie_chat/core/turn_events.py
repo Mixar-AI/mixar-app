@@ -397,7 +397,7 @@ def _consume(method, params):
         _request_replay(turn)
         return
     turn.pending[seq] = payload
-    while turn.cursor + 1 in turn.pending:
+    if turn.cursor + 1 in turn.pending:
         next_seq = turn.cursor + 1
         event = turn.pending[next_seq]
         _apply(scene, turn, event)
@@ -406,7 +406,14 @@ def _consume(method, params):
         turn_cursor.save(scene, turn)
         if turn.complete:
             turn.pending.clear()
-            break
+        elif turn.cursor + 1 in turn.pending:
+            # Gap closure can release hundreds of renders. Share the pump's
+            # budget and round-robin scheduling, ahead of later tab frames.
+            seq = turn.cursor + 1
+            frame = {'session_id': sid, 'turn_id': tid, 'seq': seq, 'event': turn.pending[seq]}
+            with _LOCK:
+                _inbox.setdefault(sid, deque()).appendleft(('agent.turn.event', frame, 0))
+            return
     if turn.pending and not turn.recovering:
         _request_replay(turn)
 

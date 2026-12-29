@@ -140,6 +140,8 @@ static void crashlog_file_generate(const char *filepath, const void *os_info)
   /* Generate python back-trace if Python is currently active. */
   BPY_python_backtrace(fp);
 #  endif
+  /* MIXAR: CPU, registers and the other threads' stacks (Windows). */
+  mixar_crash_state_write(fp, os_info);
   if (fp != stderr) {
     fclose(fp);
   }
@@ -194,6 +196,8 @@ extern LONG WINAPI windows_exception_handler(EXCEPTION_POINTERS *ExceptionInfo)
   }
   else {
     auto crash_func = [&]() {
+      /* MIXAR: the other threads' stacks, before anything slow. */
+      mixar_crash_state_capture();
       char filepath_crashlog[FILE_MAX];
       BLI_windows_exception_print_message(ExceptionInfo);
       BKE_blender_globals_crash_path_get(filepath_crashlog);

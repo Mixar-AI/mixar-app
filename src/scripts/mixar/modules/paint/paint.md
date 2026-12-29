@@ -65,6 +65,17 @@ uv_temp.py                      # Temporary UV operations
 uv_transform.py                 # UV transformation functions
 ```
 
+Selecting a Mixar layer, mask or material binds its image or clears the canvas
+if there is none. Ordinary materials keep the Single Image canvas. Baked
+preview uses the active channel’s baked image when available. Use Layer
+Vector inherits the layer's UV and mapping. Texture Paint checks the temporary
+UV on selection, mapping or mode changes, undo, redo and load. Removing the
+copy restores the source UV and unedited Mirror offsets and releases its
+canvas unless the new selection uses it. Alt+Q restores the previous object,
+scene tabs restore it before undo capture and Send Selection restores only
+the duplicate. Only exact copies are deleted. Edited maps stay as Recovered UV.
+Painting stops if no UV slot is free.
+
 ### core/handlers/
 ```
 __init__.py
@@ -181,12 +192,20 @@ mp_connections_layers.py        # Layer connections
 mp_connections_parallax.py      # Parallax connections
 ```
 
+### core/agent_tools/
+`layer_params.set_paint_layer_parameters` validates enum choices and numeric
+values, including vector components, before setting any layer properties.
+An invalid request therefore leaves the whole layer and editing context alone.
+The client paint tools use `_selection.py` to activate the target temporarily
+and restore the previous active object, selection and mode. Only objects whose
+selection changes need a call to `select_set`.
+
 ### core/layer/
 Layer logic and management.
 ```
 __init__.py
 channel_and_processing_checks.py # Channel/processing validation
-channel_io.py                   # Channel I/O operations
+channel_io.py                   # Move and Remove validate Mixar layer groups and channel counts, isolate shared data and renumber property sockets in place. Only Remove rebuilds the interfaces.
 check_channels.py               # Channel validation
 check_layers.py                 # Layer validation
 create_channels.py              # Channel creation
@@ -382,6 +401,15 @@ bake_object_prep_mesh.py        # Mesh preparation
 ```
 
 #### ui/bake/operators/
+
+`bake_export_operators.py` saves channels and mesh maps through
+`core/bake/texture_export.py`. Each export uses a private settings scene
+with Standard colour management so the artist’s AgX look, exposure and
+render settings do not affect texture files. Batch exports reuse that scene
+and disambiguate channel names that would map to the same filename.
+The folder chooser starts without a filename so changing the destination
+never appends the original folder name.
+
 ```
 __init__.py
 bake_base_operator.py           # Base bake operator class
@@ -673,7 +701,7 @@ operators_helper_displacement.py # Displacement helpers
 procedural_library_ops.py       # Procedural library operators
 procedural_material_ops.py      # Procedural material operators
 procedural_pattern_ops.py       # Procedural pattern operators
-remove_channel.py               # Remove channel operators
+remove_channel.py               # Exit channel preview and remove the same index from layers, masks and material before reconnecting.
 ```
 
 ### ui/other/
@@ -723,8 +751,13 @@ udim_utils_segment.py           # UDIM segment utilities
 ```
 
 ### ui/utils/
+The Brush tab and channel controls follow the active brush’s `use_unified_*` switches for each stroke setting. When a switch is on, read and edit the value on `image_paint.unified_paint_settings`. When off, use the brush’s own value. Blender 5.3 ignores the deprecated switches on the shared settings.
+
+When loading a texture creates a local brush, copy the source brush’s switches and local values. Include all four switches in the name and recheck them before reuse. Skip numbered duplicates because they may be saved assets.
+
 ```
 __init__.py
+ui_brush_panels.py              # Brush tab controls
 ui_helpers.py                   # General UI helpers
 ui_helpers_channels.py          # Channel UI helpers
 ui_helpers_fill_channel_row.py  # Fill channel row helpers
@@ -795,6 +828,14 @@ Procedural material registry. The library is served by the backend catalog
 (`matgen_client`, scripts cached on demand in the user cache dir); no material
 scripts or thumbnails ship with the app. The user's own AI-generated materials
 are persisted in the user data dir by `matgen_persistence`.
+
+The library resolves local previews and downloads at most three thumbnails
+concurrently. One main-loop timer installs icons in short batches. A separate
+queue reads a selected material's script, credentials and network response so
+Add to Layer keeps accepting input even with a cold thumbnail cache. Escape,
+a changed target layer or object, and a replaced catalog entry discard the
+pending edit. Only the main thread runs the existing script sandbox and commits
+the layer. Programmatic `EXEC_DEFAULT` builds still return a completed layer.
 
 ### Contents
 - `material_registry.py` - registry + server catalog / script loading

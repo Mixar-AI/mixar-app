@@ -54,6 +54,17 @@ def busy():
     return _active is not None or native_render_kind() is not None
 
 
+def preparing_preview():
+    """The script gate also covers the interval between capture and dispatch.
+
+    Keep native_render_kind strictly about WM jobs. The timer that owns this
+    reservation must still be able to see an idle renderer.
+    """
+    _main_thread()
+    return (_active is not None and _active.phase == "preparing"
+            and _active.owner.startswith("agent-preview:"))
+
+
 def native_render_kind():
     """Who owns the work running on Blender's job thread, or None.
 

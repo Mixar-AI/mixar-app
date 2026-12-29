@@ -39,7 +39,8 @@ result = {'rect': [r.x, r.y, r.x+r.width, r.y+r.height],
 ''')
     tier = qa.eval(
         'from mixar.modules.workflow.core import zen_toolbar_layout as t\n'
-        f'result = t.tier_for_width({bounds["rect"][2] - bounds["rect"][0]} / {bounds["scale"]})')
+        f's = bpy.context.preferences.system\nresult = t.tier_for_width('
+        f't.logical_width({bounds["rect"][2] - bounds["rect"][0]}, s.ui_scale, s.pixel_size))')
     target = qa.find(text='Add Objects', **HEADER)['widgets']
     assert len(target) == 1, target
     # From TIGHT on, Cinema Mode lives in the Scene Controls popover.

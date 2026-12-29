@@ -29,6 +29,7 @@
 #include "BKE_context.hh"
 #include "BKE_global.hh"
 #include "BKE_report.hh"
+#include "BKE_undo_profile.hh"
 
 #include "SEQ_prefetch.hh"
 
@@ -596,10 +597,17 @@ static void wm_jobs_kill_job(wmWindowManager *wm, wmJob *wm_job)
     /* Signal job to end. */
     wm_job->worker_status.stop = true;
 
+    UndoProfile join;
     WM_job_main_thread_lock_release(wm_job);
     BLI_threadpool_end(&wm_job->threads);
     WM_job_main_thread_lock_acquire(wm_job);
+    UndoProfile end;
     wm_job_end(wm, wm_job);
+    if (join.start >= 0) {
+      std::fprintf(stderr, "UNDO_PROFILE job_type=%d join_ms=%.3f end_ms=%.3f job_name=%s\n",
+                   int(wm_job->job_type), (end.start - join.start) * 1000,
+                   (BLI_time_now_seconds() - end.start) * 1000, wm_job->name);
+    }
   }
 
   if (wm_job->wt) {
@@ -630,7 +638,9 @@ void WM_jobs_kill_all(wmWindowManager *wm)
   }
 
   /* This job will be automatically restarted. */
+  UndoProfile prefetch;
   seq::prefetch_stop_all();
+  prefetch.mark("stop_prefetch");
 }
 
 void WM_jobs_kill_all_except(wmWindowManager *wm, const void *owner)

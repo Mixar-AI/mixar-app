@@ -15,8 +15,13 @@ layer); the spatial/semantic layers are planned and noted at the end.
 - A **per-scene** graph of the Blender scene. Every object is a **node**; the
   current edges are the Outliner **parent/child** relationships.
 - **Auto-maintained, lazy**: a depsgraph handler marks the scene dirty on any
-  object change; the graph is rebuilt on the **next tool call** (so every read
-  is current). Per-scene isolation — different scenes have different graphs.
+  object or collection update. The next tool call rebuilds the graph and resolves
+  each parent edge at most once. File loads discard both graph and traversal
+  index. A new scene at a reused address gets its own graph by session UID.
+  An agent script that can change the hierarchy also invalidates cached graphs
+  after execution, including on a partial failure. Objects can span tabs and
+  hidden tabs may receive no dependency graph callback. Read-only graph calls
+  and proven transform-only writes preserve the index.
 - Stored on `scene.mixar_scene_graph` (JSON, `SKIP_SAVE`, runtime-only).
 
 Module: `src/scripts/mixar/modules/scene_graph/`
@@ -52,7 +57,7 @@ bpy.ops.mixar.scene_graph_query(tool="<tool_name>", params='{"object_name": "Foo
 ```jsonc
 { "id": "Bollard_Root.003",   // object name (unique within the scene)
   "type": "EMPTY",            // Blender object type (EMPTY, MESH, CURVE, ...)
-  "coll": "Scene",            // first collection it belongs to ("(none)" if none)
+  "coll": "Scene",            // first child collection in scene tree order, "(none)" for root-only
   "root": "Bollard_Root.003"  // top-level ancestor's name (self if top-level)
 }
 ```

@@ -21,7 +21,8 @@ def get_imagegen_listener():
 
     def _on_start(scene):
         try:
-            scene.mixie_imagegen_error = ""
+            if scene.mixie_imagegen_error:
+                scene.mixie_imagegen_error = ""
         except (AttributeError, TypeError):
             pass
 

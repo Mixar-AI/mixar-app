@@ -98,8 +98,6 @@ def test_listener_is_cheap_safe_and_untrack_uses_stored_key():
     assert "slot->type = nullptr;" in listener
     assert "slot->data = nullptr;" in listener
     assert "slot->owner_id = nullptr;" in listener
-    # `owner_id` is cleared last: untrack skips the lock only for a slot with a type and no
-    # owner ID, which a tracked slot (owner ID set, or a node/socket type) must never show.
     assert listener.index("slot->data = nullptr;") < listener.index("slot->owner_id = nullptr;")
     assert listener.index("slot->type = nullptr;") < listener.index("slot->owner_id = nullptr;")
     assert "bke::node_mixar_release_listener_set(release_listener);" in text
@@ -107,7 +105,7 @@ def test_listener_is_cheap_safe_and_untrack_uses_stored_key():
     # Untrack finds the slot by its own address, never through the slot's (maybe cleared) fields.
     untrack = _body(text, "void BPy_rna_node_liveness_untrack(PointerRNA *slot)")
     assert "untrack_locked(reg, slot);" in untrack
-    assert "slot->data" not in untrack
+    assert "slot->" not in untrack
     unlink = _body(text, "void untrack_locked(Registry &reg, PointerRNA *slot)")
     assert "reg.by_slot.find(slot)" in unlink
     assert "slot->" not in unlink
@@ -116,11 +114,12 @@ def test_listener_is_cheap_safe_and_untrack_uses_stored_key():
     key = _body(text, "const void *key_address(const PointerRNA &slot)")
     assert "is_node_or_socket_type(slot.type) ? slot.data : slot.owner_id" in key
 
-    # Creating or freeing a wrapper of data no ID owns never takes the lock.
+    # Tracking can inspect live RNA. Cleanup must tolerate already removed nodes and types.
     track = _body(text, "void BPy_rna_node_liveness_track(PointerRNA *slot)")
     assert track.index("key_address(*slot)") < track.index("return;") < track.index("std::scoped_lock")
-    fast = untrack[: untrack.index("std::scoped_lock")]
-    assert "slot->owner_id == nullptr && slot->type != nullptr && !is_node_or_socket_type(" in fast
+    assert "is_node_or_socket_type" not in untrack
+    assert "key_address" not in untrack
+    assert untrack.index("tracked_num.load") < untrack.index("std::scoped_lock")
 
 
 def test_bpy_rna_hooks_track_untrack_and_init():

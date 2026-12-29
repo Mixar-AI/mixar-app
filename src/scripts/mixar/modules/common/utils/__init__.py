@@ -12,7 +12,6 @@ from .image_utils import (
     compress_for_service,
     compress_file_for_service,
     load_image_from_base64,
-    load_image_from_url,
     add_image_to_moodboard,
     IMAGE_BASE_SIZE,
     IMAGE_SPACING,

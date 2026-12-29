@@ -129,12 +129,21 @@ def _tick():
     return 1.0 if _registered else None
 
 
+def _service_tick():
+    delay = _tick()
+    # The preference operator calls refresh for every change. Once disabled
+    # and fully deprovisioned, no client can consume a fresh scene snapshot.
+    if _provisioned is False and not _server and not _failures and not enabled():
+        return None
+    return delay
+
+
 def register():
     global _registered
     if _registered:
         return
     _registered = True
-    bpy.app.timers.register(_tick, first_interval=3.0, persistent=True)
+    bpy.app.timers.register(_service_tick, first_interval=3.0, persistent=True)
 
 
 def unregister(shutdown=False):
@@ -147,8 +156,8 @@ def unregister(shutdown=False):
     try:
         _stop_server()
     finally:
-        if not shutdown and bpy.app.timers.is_registered(_tick):
-            bpy.app.timers.unregister(_tick)
+        if not shutdown and bpy.app.timers.is_registered(_service_tick):
+            bpy.app.timers.unregister(_service_tick)
 
 
 def _stop_server():
@@ -160,7 +169,9 @@ def _stop_server():
 
 def refresh():
     """Apply the user's connector preference immediately on the main thread."""
-    _tick()
+    delay = _service_tick()
+    if delay is not None and not bpy.app.timers.is_registered(_service_tick):
+        bpy.app.timers.register(_service_tick, first_interval=delay, persistent=True)
 
 
 def is_running():

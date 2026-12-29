@@ -46,7 +46,7 @@ from ..constants import (
 from .error_helpers import OUT_OF_CREDITS_MESSAGE, classify_error
 from .failure_info import apply_client_failure, failure_details, failure_message
 from .job import FAILED_BACKEND_STATUSES, Job, JobState, RUNNING_STATES, TERMINAL_STATES
-from .queue_download import DownloadMixin
+from .queue_download import DownloadMixin, job_scene
 
 logger = get_logger(__name__)
 
@@ -188,9 +188,13 @@ def handle_backend_job_update(payload: dict) -> bool:
     queue, job = _find_by_backend_job_id(str(backend_job_id))
     if job is None:
         return False
+    state = str(payload.get("state") or payload.get("status") or "").lower()
+    if job.state == JobState.CANCELLED:
+        if job.graph_node_id and state in {"cancelled", "succeeded", "failed", "dlq"}:
+            queue._notify()  # Undo may have restored the running card.
+        return True
 
     job.apply_backend_metadata(payload)
-    state = str(payload.get("state") or payload.get("status") or "").lower()
     status = _JOBQ_STATE_TO_STATUS.get(state, "")
     if status:
         job.backend_status = status
@@ -381,7 +385,11 @@ def _ensure_sync_watchdog() -> None:
         return _SYNC_WATCHDOG_INTERVAL
 
     _sync_watchdog_registered = True
-    bpy.app.timers.register(_tick, first_interval=_SYNC_WATCHDOG_INTERVAL)
+    # Persistent: a file load would otherwise drop the timer and leave the flag
+    # set, so no later job would be reconciled or timed out again.
+    bpy.app.timers.register(
+        _tick, first_interval=_SYNC_WATCHDOG_INTERVAL, persistent=True,
+    )
 
 
 # ---------------------------------------------------------------------------
@@ -432,23 +440,26 @@ class FeatureQueue(DownloadMixin):
         job.origin = origin
         if ref:
             job.agent_ref = ref
-        # Stamp the originating scene (submit runs on the main thread) so the
-        # scene-flag listener targets the scene that started the job, not
-        # whatever is active when a later notification fires.
-        if not job.scene_name:
-            try:
-                scene = None
-                if ref and ref.get("session_id"):
-                    # An agent job belongs to its session's scene (parallel
-                    # scenes: never the tab the user happens to be viewing).
-                    from mixar.modules.common.agent_execution.document import scene_for_session
-                    scene = scene_for_session(str(ref.get("session_id") or ""), bpy)
+        # Manual jobs can outlive both the tab's name and its current chat.
+        try:
+            from mixar.modules.common.agent_execution.document import ensure_scene_id, scene_for_session
+
+            session_id = str((ref or {}).get("session_id") or "")
+            if job.scene_name:
+                scene = bpy.data.scenes.get(job.scene_name)
+            else:
+                scene = scene_for_session(session_id, bpy) if session_id else None
                 if scene is None:
                     scene = getattr(bpy.context, "scene", None)
                 if scene is not None:
                     job.scene_name = scene.name
-            except Exception:
-                pass
+            if not session_id and scene is not None:
+                # A Full Copy can submit before the scene cleanup timer runs.
+                from mixar.modules.space_mixie_chat.core.scene_identity import dedupe_scene_ids
+                dedupe_scene_ids(bpy.data.scenes)
+                job.scene_id = ensure_scene_id(scene) or ""
+        except Exception:
+            pass
         self._jobs.append(job)
         if batch is not None:
             batch.add(job)
@@ -469,6 +480,12 @@ class FeatureQueue(DownloadMixin):
             j.backend_job_id == job.backend_job_id for j in self._jobs
         ):
             return False
+        if job.scene_id and not (job.agent_ref or {}).get("session_id"):
+            from mixar.modules.common.agent_execution.document import SCENE_ID_PROP
+            job.recovered = True
+            named = bpy.data.scenes.get(job.scene_name)
+            if named is not None and not named.get(SCENE_ID_PROP) and job_scene(job) is None:
+                named[SCENE_ID_PROP] = job.scene_id
         job.feature_key = self.feature_key
         job.state = JobState.RUNNING_POLL
         job.poll_count = 0
@@ -485,10 +502,8 @@ class FeatureQueue(DownloadMixin):
         job = self._find(job_id)
         if job is None or job.state in TERMINAL_STATES:
             return
-        # Cancel on backend if job has a backend ID
         if job.backend_job_id:
             self._cancel_on_backend(job.backend_job_id)
-        # Set descriptive error for in-flight jobs (backend can't cancel them)
         if job.state in RUNNING_STATES:
             job.error = n_("Cancelled (generation may still complete on server)")
         job._submit_retry_scheduled = False
@@ -797,6 +812,8 @@ class FeatureQueue(DownloadMixin):
         self._submit_job_attempt(job)
 
     def _submit_job_attempt(self, job: Job) -> None:
+        if job.state == JobState.CANCELLED:  # A listener can cancel during _notify().
+            return
         job.submit_attempts += 1
         job._submit_retry_scheduled = False
 
@@ -806,19 +823,22 @@ class FeatureQueue(DownloadMixin):
         def on_submit_error(error):
             self._on_submit_error(job, error)
 
-        from mixar.modules.common.api.services.job_queue_service import submitting_as
         from .blocked_features import admitted
         try:
-            with submitting_as(getattr(job, "origin", "")), admitted():
-                job.submit(on_submit_success, on_submit_error)
+            with admitted():
+                job.submit_with_context(on_submit_success, on_submit_error)
         except Exception as e:
             self._on_submit_error(job, e)
 
     def _on_submit_success(self, job: Job, response) -> None:
+        inner = job._unwrap_response(response)
         if job.state == JobState.CANCELLED:
-            self._pump()
+            # Idempotent retries can acknowledge the same job more than once.
+            if not job.backend_job_id and inner.get("job_id"):
+                job.backend_job_id = inner["job_id"]
+                self._cancel_on_backend(job.backend_job_id)
             return
-        job.apply_backend_metadata(job._unwrap_response(response))
+        job.apply_backend_metadata(inner)
         job._submit_retry_scheduled = False
         job.error = ""
         job.user_message = ""
@@ -994,6 +1014,8 @@ class FeatureQueue(DownloadMixin):
         )
 
     def _on_poll_success(self, job: Job, response) -> None:
+        if job.state == JobState.CANCELLED:
+            return
         # Full job.get/job.sync snapshots can arrive while a fast job is still
         # leaving RUNNING_SUBMIT. Retain their display metadata even when the
         # lifecycle parser must wait for RUNNING_POLL.

@@ -14,6 +14,7 @@ from bpy.types import Operator
 from bpy.props import EnumProperty, FloatProperty
 
 from mixar.modules.uv_editor.common.uv_utils import (
+    poll_mixar_uv_editable,
     get_mixar_uv_image_editor,
     poll_mixar_uv_mode,
     with_uv_context,
@@ -144,7 +145,7 @@ class MIXAR_OT_select_more(Operator):
 
     @classmethod
     def poll(cls, context):
-        return poll_mixar_uv_mode(context)
+        return poll_mixar_uv_editable(context)
 
     @with_uv_context
     def execute(self, context, area):
@@ -161,7 +162,7 @@ class MIXAR_OT_select_less(Operator):
 
     @classmethod
     def poll(cls, context):
-        return poll_mixar_uv_mode(context)
+        return poll_mixar_uv_editable(context)
 
     @with_uv_context
     def execute(self, context, area):
@@ -178,7 +179,7 @@ class MIXAR_OT_shortest_path_select(Operator):
 
     @classmethod
     def poll(cls, context):
-        return poll_mixar_uv_mode(context)
+        return poll_mixar_uv_editable(context)
 
     @with_uv_context
     def execute(self, context, area):
@@ -218,7 +219,7 @@ class MIXAR_OT_select_similar(Operator):
 
     @classmethod
     def poll(cls, context):
-        return poll_mixar_uv_mode(context)
+        return poll_mixar_uv_editable(context)
 
     @with_uv_context
     def execute(self, context, area):
@@ -239,7 +240,7 @@ class MIXAR_OT_select_linked(Operator):
 
     @classmethod
     def poll(cls, context):
-        return poll_mixar_uv_mode(context)
+        return poll_mixar_uv_editable(context)
 
     @with_uv_context
     def execute(self, context, area):

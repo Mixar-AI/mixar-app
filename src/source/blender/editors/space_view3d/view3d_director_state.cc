@@ -65,6 +65,13 @@ bool view3d_director_is_directing(Scene *scene)
          director_bool(&state_ptr, "is_directing", false);
 }
 
+bool view3d_director_timeline_visible(Scene *scene)
+{
+  PointerRNA ptr;
+  return view3d_director_state_pointer(scene, &ptr) &&
+         director_bool(&ptr, "is_directing", false) && director_bool(&ptr, "timeline_expanded", true);
+}
+
 int view3d_director_navigation_mode(Scene *scene)
 {
   PointerRNA state_ptr;
@@ -166,11 +173,14 @@ bool view3d_director_state_read(Scene *scene, DirectorViewState *r_state)
   PropertyRNA *beats_prop = director_prop(&shot_ptr, "beats");
   const int beat_count = beats_prop ? RNA_property_collection_length(&shot_ptr, beats_prop) : 0;
   r_state->beats.reserve(beat_count);
-  for (int index = 0; index < beat_count; index++) {
-    PointerRNA beat_ptr;
-    if (!RNA_property_collection_lookup_int(&shot_ptr, beats_prop, index, &beat_ptr)) {
-      continue;
-    }
+  if (beat_count == 0) {
+    return true;
+  }
+  /* lookup_int starts at the first beat on every call for Python collections. */
+  CollectionPropertyIterator iter;
+  RNA_property_collection_begin(&shot_ptr, beats_prop, &iter);
+  for (int index = 0; iter.valid; ++index, RNA_property_collection_next(&iter)) {
+    PointerRNA &beat_ptr = iter.ptr;
     DirectorBeatView beat;
     beat.index = index;
     beat.frame = director_int(&beat_ptr, "frame", scene->r.sfra);
@@ -179,6 +189,7 @@ bool view3d_director_state_read(Scene *scene, DirectorViewState *r_state)
     }
     r_state->beats.append(beat);
   }
+  RNA_property_collection_end(&iter);
 
   if (!r_state->beats.is_empty()) {
     auto frame_less = [](const DirectorBeatView &a, const DirectorBeatView &b) {

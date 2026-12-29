@@ -124,7 +124,7 @@ def finalize_uv_import(object_names: str, source_name: str, bake: bool,
     return final or object_names
 
 
-def add_uv_atlas_to_board(job, scene_name: str, source_name: str, node=None) -> None:
+def add_uv_atlas_to_board(job, source_name: str, node=None) -> None:
     """Download the UV atlas preview onto the Moodboard, beside *node* if given.
 
     Best effort: the atlas is auxiliary, so a missing URL or failed download
@@ -136,6 +136,7 @@ def add_uv_atlas_to_board(job, scene_name: str, source_name: str, node=None) -> 
     from mixar.modules.common.job_queue.core.image_results import (
         download_images_to_moodboard,
     )
+    from mixar.modules.common.job_queue.core.queue_download import _job_session_id, job_scene
 
     anchor = None
     if node is not None:
@@ -145,9 +146,7 @@ def add_uv_atlas_to_board(job, scene_name: str, source_name: str, node=None) -> 
     def _place(names: str) -> None:
         if anchor is None:
             return
-        import bpy
-
-        scene = bpy.data.scenes.get(scene_name)
+        scene = job_scene(job)
         wanted = {name.strip() for name in names.split(",") if name.strip()}
         for item in getattr(scene, "mixie_moodboard_images", ()):
             if item.image is not None and item.image.name in wanted:
@@ -162,7 +161,8 @@ def add_uv_atlas_to_board(job, scene_name: str, source_name: str, node=None) -> 
         on_done=lambda _names: None,
         on_error=lambda error: logger.warning("[SmartUV] atlas download failed: %s", error),
         base_name=f"{source_name}_uv_atlas",
-        scene_name=scene_name,
+        scene_name=job.scene_name,
+        session_id=_job_session_id(job),
     )
 
 
@@ -199,12 +199,11 @@ def enqueue_tripo_uv_job(*, context, obj, bake: bool = True, model: str = ""):
         model,
     )
     source_name = obj.name
-    scene_name = context.scene.name
 
     def _on_imported(job, object_names: str):
         result = finalize_uv_import(
             object_names, source_name, bake, source_bounds=source_bounds)
-        add_uv_atlas_to_board(job, scene_name, source_name)
+        add_uv_atlas_to_board(job, source_name)
         return result  # see AsyncGLBJob.on_imported
 
     return enqueue_generation(

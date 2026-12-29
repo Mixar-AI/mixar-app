@@ -20,6 +20,10 @@ Layout::
     # Python backtrace
       File "<path>", line N in <function>      (innermost first)
 
+    # mixar process state v1                  (Windows)
+    cpu_model / cpu / crashed_thread / register / code / image / thread / pc
+
+The process state stays in the raw text; only the CPU model is read here.
 Only what grouping and triage need is kept: the build line, operator names,
 frames (module, function, offset), the Python frames (in-app path, function,
 line) and, on Windows, the exception code and module. No path survives:
@@ -48,6 +52,7 @@ _SYM_IMAGE = re.compile(
 _SYM_FRAME = re.compile(r"^frame\s+\d+\s+(?P<address>0x[0-9a-fA-F]+)\s*$")
 _SYM_VALUE = re.compile(r"^(?P<key>mixar_version|git_sha|arch)\s+(?P<value>\S+)\s*$")
 MAX_IMAGES = 32
+_CPU_MODEL = re.compile(r"^cpu_model\s+(?P<name>\S.*?)\s*$")
 _WIN_FRAME = re.compile(r"^(?P<module>\S[^:]*?)\s*:0x(?P<address>[0-9A-Fa-f]+)\s+(?P<symbol>.+?)\s*$")
 _WIN_MODULE = re.compile(r"^0x(?P<base>[0-9A-Fa-f]+)\s+(?P<version>\S*)\s+(?P<name>\S+)")
 _WIN_FIELD = re.compile(r"^(?P<key>ExceptionCode|Exception [A-Z]\w*)\s*:\s*(?P<value>.+?)\s*$")
@@ -60,8 +65,8 @@ def _basename(path: str) -> str:
     return re.split(r"[\\/]", path.strip())[-1]
 
 
-def _sections(text: str) -> tuple[list[str], list[str], list[str], list[str], list[str]]:
-    header, report, native, symbols, python = [], [], [], [], []
+def _sections(text: str) -> tuple[list[str], ...]:
+    header, report, native, symbols, python, state = [], [], [], [], [], []
     target = report
     for index, line in enumerate(text.splitlines()):
         if index == 0 and line.startswith("#") and "backtrace" not in line:
@@ -70,6 +75,9 @@ def _sections(text: str) -> tuple[list[str], list[str], list[str], list[str], li
         if line.startswith("# Python backtrace"):
             target = python
             continue
+        if line.startswith("# mixar process state"):
+            target = state
+            continue
         if line.startswith("# mixar symbolication"):
             target = symbols
             continue
@@ -77,7 +85,7 @@ def _sections(text: str) -> tuple[list[str], list[str], list[str], list[str], li
             target = native
             continue
         target.append(line)
-    return header, report, native, symbols, python
+    return header, report, native, symbols, python, state
 
 
 def _symbolication(lines: list[str]) -> dict:
@@ -256,7 +264,7 @@ def parse_crash_txt(text: str) -> dict | None:
     """The parsed crash, or None when the text is not a Blender crash log."""
     if not text or "# backtrace" not in text:
         return None
-    header, report, native, symbols, python = _sections(text)
+    header, report, native, symbols, python, state = _sections(text)
     match = _HEADER.match(header[0]) if header else None
     symbolication = _symbolication(symbols)
     if any(line.strip().startswith("Exception Record") for line in native):
@@ -308,6 +316,7 @@ def parse_crash_txt(text: str) -> dict | None:
                 "function": frame.group("function")[:128],
                 "line": int(frame.group("line")),
             })
+    cpu = next(filter(None, map(_CPU_MODEL.match, state)), None)
     return {
         "blender_version": match.group("version") if match else None,
         "build_hash": (match.group("hash") if match else None) or None,
@@ -323,4 +332,5 @@ def parse_crash_txt(text: str) -> dict | None:
         "git_sha": (symbolication["values"].get("git_sha") or "")[:64] or None,
         "arch": symbolication["values"].get("arch"),
         "images": images,
+        "cpu_model": cpu.group("name")[:128] if cpu else None,
     }

@@ -44,6 +44,33 @@ extern "C" {
  */
 void mixar_crash_info_write(FILE *fp, const void *os_info);
 
+/**
+ * Take the stacks of all other threads (Windows x64; nothing elsewhere).
+ * Call it once, first thing in the crash handler: every step before it is
+ * time in which the thread that caused the crash moves on.
+ */
+void mixar_crash_state_capture(void);
+
+/**
+ * Append the process state (Windows x64; nothing elsewhere): CPU model,
+ * registers and code bytes at the crash, and the captured threads.
+ *
+ *   # mixar process state v1
+ *   cpu_model Intel(R) Core(TM) i7-9750H CPU @ 2.60GHz
+ *   cpu family=6 model=158 stepping=10 logical=12
+ *   crashed_thread 4242
+ *   register rip 0x00007ff6a1d2c3d4
+ *   code 0x00007ff6a1d2c3c4 <48 bytes from 16 before rip, hex>
+ *   image base=.. vmaddr=.. size=.. id=.. name=..
+ *   threads captured=41 total=41
+ *   thread 5012 5016 5020
+ *   pc 0 0x00007ffa6e68d4e4
+ *
+ * Threads with the same stack share one entry. Write it last: the parts of
+ * the log that every reader depends on are then already on disk.
+ */
+void mixar_crash_state_write(FILE *fp, const void *os_info);
+
 #ifdef __cplusplus
 }
 #endif

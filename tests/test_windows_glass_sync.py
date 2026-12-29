@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Adeveda Enterprises Private Limited
 # SPDX-License-Identifier: GPL-2.0-or-later
 
-"""Exercise the production glass fence chain with strict single-use GPU fences."""
+"""Exercise independent GL streams and Vulkan's shared submission timeline."""
 
 from pathlib import Path
 import shutil
@@ -13,11 +13,17 @@ ROOT = Path(__file__).resolve().parents[1]
 WM = ROOT / 'src/source/blender/windowmanager'
 
 
-def test_single_use_fences_preserve_cross_context_dependencies(tmp_path):
+def test_cross_context_dependencies_and_teardown(tmp_path):
     compiler = shutil.which('cl') or shutil.which('clang++') or shutil.which('g++')
     if compiler is None:
         pytest.skip('C++ compiler unavailable')
     (tmp_path / 'BLI_assert.hh').write_text('#include <cassert>\n#define BLI_assert assert\n')
+    (tmp_path / 'GPU_context.hh').write_text('''#pragma once
+namespace blender {
+enum GPUBackendType { GPU_BACKEND_OPENGL, GPU_BACKEND_VULKAN };
+GPUBackendType GPU_backend_get_type();
+}
+''')
     (tmp_path / 'GPU_state.hh').write_text('''#pragma once
 namespace blender {
 struct GPUFence;
@@ -26,6 +32,7 @@ void GPU_fence_free(GPUFence *);
 void GPU_fence_signal(GPUFence *);
 void GPU_fence_wait(GPUFence *);
 void GPU_flush();
+void GPU_finish();
 }
 ''')
     source = ROOT / 'tests/native/windows_glass_sync.cc'
@@ -48,14 +55,19 @@ def test_all_shared_access_and_teardown_participate_in_the_chain():
         return source[start:source.index('\n}\n', start)]
 
     capture = body('void capture_host(')
-    assert capture.index('glass_sync.wait();') < capture.index('release_backdrop(backdrop);')
+    assert capture.index('glass_sync.wait_for_access();') < capture.index('release_backdrop(backdrop);')
     assert capture.index('GPU_texture_copy(') < capture.rindex('glass_sync.signal();')
     assert capture.index('GPU_scissor(scissor[0]') < capture.rindex('glass_sync.signal();')
     composite = body('void composite_backdrop(')
-    assert composite.index('glass_sync.wait();') < composite.index('immBindTextureSampler(')
+    assert composite.index('glass_sync.wait_for_access();') < composite.index('immBindTextureSampler(')
     assert composite.index('GPU_texture_unbind(') < composite.index('glass_sync.signal();')
     teardown = body('void wm_draw_mixar_glass_free(')
-    assert teardown.index('glass_sync.wait();') < teardown.index('release_backdrop(')
+    skip = teardown.index('found == host_backdrops.end() && GPU_backend_get_type() == GPU_BACKEND_OPENGL')
+    assert teardown.index('consumer_bounds.erase(') < skip
+    assert skip < teardown.index('return;', skip) < teardown.index('glass_sync.drain();')
+    assert teardown.index('glass_sync.drain();') < teardown.index('release_backdrop(')
     assert teardown.index('ui::mixar_glass_free();') < teardown.index('glass_sync.signal();')
     assert 'if (!host_backdrops.empty())' in teardown
     assert 'GPU_fence_' not in source
+    assert 'GPU_finish(' not in source
+    assert source.count('glass_sync.drain();') == 1

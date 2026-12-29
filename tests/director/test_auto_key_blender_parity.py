@@ -59,10 +59,8 @@ def stub(monkeypatch):
 
     monkeypatch.setattr(capture_module, "capture_beat", _capture_beat)
     auto_key._reset()
-    auto_key._watch["captured_sig"] = None
     yield SimpleNamespace(scene=scene, camera=camera, captured=captured)
     auto_key._reset()
-    auto_key._watch["captured_sig"] = None
 
 
 def _settle():
@@ -108,6 +106,35 @@ def test_a_capture_becomes_the_new_baseline(stub):
     _settle()
     auto_key._debounce_timer()
     assert len(stub.captured) == 1
+
+
+@pytest.mark.parametrize("boundary", ["scene", "frame", "camera", "disarm"])
+def test_capture_only_suppresses_duplicates_in_the_current_context(stub, boundary):
+    def move_and_settle(*, already_captured=False):
+        stub.camera.matrix_world[3][3] = 0.0
+        auto_key._on_depsgraph_update(stub.scene, None)
+        stub.camera.matrix_world[3][3] = 5.0
+        auto_key._on_depsgraph_update(stub.scene, None)
+        if already_captured:
+            auto_key.mark_captured(auto_key.active_shot(stub.scene))
+        _settle()
+        auto_key._debounce_timer()
+
+    move_and_settle(already_captured=True)
+    assert stub.captured == []
+
+    if boundary == "scene":
+        stub.scene.as_pointer = lambda: 2
+    elif boundary == "frame":
+        stub.scene.frame_current += 1
+    elif boundary == "camera":
+        stub.camera.name = "Second camera"
+    else:
+        stub.scene.mixar_director.auto_key = False
+        auto_key._on_depsgraph_update(stub.scene, None)
+        stub.scene.mixar_director.auto_key = True
+    move_and_settle()
+    assert stub.captured == [auto_key.camera_signature(stub.camera)]
 
 
 def test_a_frame_change_rebaselines_on_the_pose_it_arrives_at(stub):
@@ -171,3 +198,20 @@ def test_a_transform_that_paused_mid_drag_is_still_keyed(stub, monkeypatch):
     auto_key._debounce_timer()
     assert len(stub.captured) == 1
     assert stub.captured[0] == auto_key.camera_signature(stub.camera)
+
+
+def test_the_still_waits_until_a_window_resize_is_over(stub):
+    """macOS runs timers inside its resize callback, and the still is a
+    viewport render, which ends the app there."""
+    window_manager = SimpleNamespace(mixar_window_resizing=True)
+    auto_key.bpy.context.window_manager = window_manager
+    auto_key._on_depsgraph_update(stub.scene, None)
+    stub.camera.matrix_world[3][3] = 5.0
+    auto_key._on_depsgraph_update(stub.scene, None)
+    _settle()
+    assert auto_key._debounce_timer() == auto_key._TIMER_INTERVAL
+    assert stub.captured == []
+
+    window_manager.mixar_window_resizing = False
+    auto_key._debounce_timer()
+    assert stub.captured == [auto_key.camera_signature(stub.camera)]

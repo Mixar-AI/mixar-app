@@ -7,18 +7,17 @@ A Mixar paint slot is a node-group material that no exporter can read.
 While an export runs, every slot whose active output reaches a Mixar group
 is swapped to the Principled/image material that
 ``paint/core/asset_export/bake_and_assign.create_export_material`` builds from
-the stack's BAKED channel images. The swap is undone and the temporary
-materials are freed on exit. With ``keep_unbaked`` (an engine package, whose
-bake runs next) a stack with NO baked channel is left alone: the swap would
-hand the exporter a flat Principled with no image, and the package bake
+the stack's BAKED channel images, which stay as they are. The swap is undone
+and the temporary materials (with any image copy made for them) are freed on
+exit. With ``keep_unbaked`` (an engine package, whose bake runs next) a stack
+with NO baked channel is left alone: the swap would hand the exporter a flat
+Principled with no image, and the package bake
 (``export_bake.baked_procedural_materials``) only bakes what it can still see
 as procedural. cs-go iter 4's map package wrote 0 images that way. Every
 other export swaps every Mixar slot, as it always did.
 """
 
 from contextlib import contextmanager
-
-import bpy
 
 from .export_preflight import active_mixar_nodes
 
@@ -40,8 +39,11 @@ def temporary_export_materials(meshes, keep_unbaked=False):
     from mixar.modules.paint.core.asset_export.bake_and_assign import (
         create_export_material,
     )
+    from mixar.modules.paint.core.asset_export.revert_material import (
+        remove_export_material,
+    )
 
-    assignments, created = [], []
+    assignments, created, data_copies = [], [], {}
     try:
         for obj in meshes:
             original_index = obj.active_material_index
@@ -52,7 +54,7 @@ def temporary_export_materials(meshes, keep_unbaked=False):
                         continue
                     obj.active_material_index = index
                     export_material = create_export_material(
-                        obj, nodes[0].node_tree.mp, nodes[0].node_tree,
+                        obj, nodes[0].node_tree.mp, nodes[0].node_tree, data_copies,
                     )
                     if export_material:
                         assignments.append((obj, index, material))
@@ -68,7 +70,6 @@ def temporary_export_materials(meshes, keep_unbaked=False):
                 pass
         for material in created:
             try:
-                if material.users == 0:
-                    bpy.data.materials.remove(material)
+                remove_export_material(material)
             except Exception:
                 pass

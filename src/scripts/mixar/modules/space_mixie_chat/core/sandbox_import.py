@@ -7,7 +7,8 @@
 import builtins
 import sys
 
-from .sandbox_modules import is_denied_module, safe_module
+from .sandbox_denylist import DENIED_MODULE_ATTRS
+from .sandbox_modules import denied_attr_reason, is_denied_module, safe_module
 
 # Packages a script may import beyond the pre-injected names. Addon modules
 # (mixar.*) let pre-written tool scripts reach paint/addon internals; numpy
@@ -19,6 +20,14 @@ from .sandbox_modules import is_denied_module, safe_module
 _PASS_THROUGH_PACKAGES = ("mixar", "numpy", "mathutils", "bmesh", "bpy_extras")
 
 
+def _say_why(module, name, fromlist):
+    """Raise for a denied name with the reason. The proxy refuses it anyway, but
+    the interpreter then reports only "cannot import name ... (unknown location)"."""
+    for item in fromlist if isinstance(fromlist, (tuple, list)) else ():
+        if type(item) is str and item in DENIED_MODULE_ATTRS.get(name, ()) and not hasattr(module, item):
+            raise ImportError(denied_attr_reason(name, item))
+
+
 def make_restricted_import(exec_namespace):
     """Build the ``__import__`` for one execution namespace.
 
@@ -27,7 +36,11 @@ def make_restricted_import(exec_namespace):
     pass-through packages, and never when it is a denied module
     (``sandbox_modules._DENIED_SUBMODULES``) or inside one.
     """
-    allowed = set(exec_namespace.keys()) - {"__builtins__", "__name__", "open"}
+    # Taken now: the namespace is the script's globals, and a script can rebind
+    # `json`. `from json import path` would then read from the script's object
+    # and, failing that, from sys.modules[f"{its __name__}.path"], the real one.
+    allowed = {name: value for name, value in exec_namespace.items()
+               if name not in {"__builtins__", "__name__", "open"}}
     real_import = builtins.__import__
 
     def _import_lazy_submodules(package, fromlist):
@@ -50,11 +63,14 @@ def make_restricted_import(exec_namespace):
                 pass  # not a submodule: the from-import reports the missing name
 
     def _restricted_import(name, *args, **kwargs):
+        if type(name) is not str:  # a subclass could lie to the checks below
+            raise ImportError("a module name must be a plain str (sandbox restriction)")
         if name in allowed:
             fromlist = args[2] if len(args) > 2 else kwargs.get("fromlist")
             if fromlist and name in _PASS_THROUGH_PACKAGES:
                 _import_lazy_submodules(name, fromlist)
-            return exec_namespace[name]
+            _say_why(allowed[name], name, fromlist)
+            return allowed[name]
         top_module = name.split(".")[0]
         if top_module in _PASS_THROUGH_PACKAGES:
             # Refuse BEFORE importing: `from numpy.ctypeslib import
@@ -84,8 +100,9 @@ def make_restricted_import(exec_namespace):
             # / `from mathutils.geometry import ...` with "cannot
             # import name". The leaf's own proxy is equally guarded.
             fromlist = args[2] if len(args) > 2 else kwargs.get("fromlist")
-            if not fromlist and top_module in exec_namespace:
-                return exec_namespace[top_module]
+            if not fromlist and top_module in allowed:
+                return allowed[top_module]
+            _say_why(safe_module(real), name, fromlist)
             return safe_module(real)
         raise ImportError(
             f"Module '{name}' is not available. "

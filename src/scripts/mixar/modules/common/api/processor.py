@@ -9,6 +9,7 @@ Uses bpy.app.timers to poll the response queue on Blender's main
 thread and dispatch results to registered callbacks.
 """
 
+import threading
 import time
 from typing import Callable, Optional
 
@@ -56,6 +57,11 @@ class APIQueueProcessor:
         self._max_per_tick = MAX_RESPONSES_PER_TICK
         self._queues = get_request_queues()
         self._last_cleanup = 0.0
+        # Blender keys a timer by the callable address. Each attribute lookup
+        # of a bound method would otherwise register a new, unstoppable poller.
+        self._timer = self._poll_callback
+        self._sleeping = False
+        self._generation = object()
 
         # Global error handler
         self._global_error_handler: Optional[Callable[[Exception], None]] = None
@@ -71,11 +77,14 @@ class APIQueueProcessor:
     @property
     def is_processing(self) -> bool:
         """Check if processor is running and timer is registered."""
+        if threading.current_thread() is not threading.main_thread():
+            # A nonpersistent timer can vanish during load. Ask main to check.
+            return False
         if not self._processing:
             return False
         # Also verify timer is actually registered
         try:
-            return bpy.app.timers.is_registered(self._poll_callback)
+            return bpy.app.timers.is_registered(self._timer)
         except Exception:
             return False
 
@@ -103,13 +112,19 @@ class APIQueueProcessor:
             poll_interval: How often to poll (seconds)
             max_per_tick: Max responses per timer tick
         """
-        if self._processing:
-            # Check if timer is still actually registered
-            if bpy.app.timers.is_registered(self._poll_callback):
-                return
-            else:
-                # Timer was unregistered unexpectedly, re-register it
-                self._processing = False
+        if threading.current_thread() is not threading.main_thread():
+            from mixar.modules.common import main_thread_inbox
+            generation = self._generation
+
+            def start_if_live():
+                if generation is self._generation:
+                    self.start(poll_interval, max_per_tick)
+
+            main_thread_inbox.post(start_if_live)
+            return
+        registered = bpy.app.timers.is_registered(self._timer)
+        if self._processing and registered:
+            return
 
         if poll_interval is not None:
             self._poll_interval = poll_interval
@@ -117,19 +132,33 @@ class APIQueueProcessor:
             self._max_per_tick = max_per_tick
 
         self._processing = True
+        self._sleeping = False
+        self._queues.wake_processor = self._wake_if_sleeping
         self._last_cleanup = time.time()
 
-        bpy.app.timers.register(
-            self._poll_callback,
-            first_interval=self._poll_interval,
-        )
+        if not registered:
+            bpy.app.timers.register(self._timer, first_interval=self._poll_interval)
+
+    def _wake_if_sleeping(self):
+        """May run on an HTTP worker. Never inspect Blender's timers here."""
+        if self._sleeping:
+            from mixar.modules.common import main_thread_inbox
+            main_thread_inbox.post(self._resume)
+
+    def _resume(self):
+        if self._processing and self._sleeping:
+            self.start()
 
     def stop(self) -> None:
         """Stop processing responses."""
-        self._processing = False
+        self._generation = object()
+        self._processing = self._sleeping = False
+        self._queues.wake_processor = None
+        if threading.current_thread() is not threading.main_thread():
+            return  # the timer observes _processing on its next tick
         try:
-            if bpy.app.timers.is_registered(self._poll_callback):
-                bpy.app.timers.unregister(self._poll_callback)
+            if bpy.app.timers.is_registered(self._timer):
+                bpy.app.timers.unregister(self._timer)
         except (ValueError, RuntimeError):
             pass  # Timer not registered or Blender shutting down
 
@@ -144,12 +173,14 @@ class APIQueueProcessor:
             if not self._processing:
                 return None
 
-            # Process responses
+            deadline = time.monotonic() + 0.004
             for _ in range(self._max_per_tick):
                 response = self._queues.get_response()
                 if response is None:
                     break
                 self._dispatch_response(response)
+                if time.monotonic() >= deadline:
+                    break
 
             # Periodic callback cleanup
             current_time = time.time()
@@ -158,7 +189,15 @@ class APIQueueProcessor:
                 self._queues.cleanup_abandoned_callbacks(current_time)
                 self._last_cleanup = current_time
 
-            return self._poll_interval
+            from mixar.modules.common import main_thread_inbox
+            # Publish sleep BEFORE the final empty check. A racing producer
+            # either wakes us on main or leaves work visible to this pass.
+            self._sleeping = main_thread_inbox.installed()
+            if (self._queues.callback_count() or self._queues.expired_callback_count()
+                    or self._queues.response_count()):
+                self._sleeping = False
+                return self._poll_interval
+            return None if self._sleeping else self._poll_interval
         except Exception:
             # Keep the timer running despite errors
             return self._poll_interval

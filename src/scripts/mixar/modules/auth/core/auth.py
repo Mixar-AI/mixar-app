@@ -207,13 +207,21 @@ def store_access_token(token):
     try:
         if _is_windows:
             # Use Windows Credential Manager directly with C++ compatible format
-            return _win_set_password(WIN_TARGET_NAME_ACCESS, ACCESS_TOKEN_ITEM, token)
-        from mixar.modules.common.utils import credential_store
+            stored = _win_set_password(WIN_TARGET_NAME_ACCESS, ACCESS_TOKEN_ITEM, token)
+        else:
+            from mixar.modules.common.utils import credential_store
 
-        return credential_store.set_secret(ACCESS_TOKEN_ITEM, token)
+            stored = credential_store.set_secret(ACCESS_TOKEN_ITEM, token)
     except Exception as e:
         logger.error(f"Failed to store access token: {e}")
         return False
+    try:
+        from mixar.modules.common.analytics.capture import forget_auth_state
+
+        forget_auth_state()
+    except Exception:  # noqa: BLE001 - telemetry never breaks a sign-in
+        pass
+    return stored
 
 
 def delete_access_token():

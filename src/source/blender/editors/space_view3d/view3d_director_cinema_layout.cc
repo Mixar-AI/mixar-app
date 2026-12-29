@@ -159,10 +159,7 @@ int cinema_list_window_start(const int count, const int active)
 
 bool cinema_stage_rect(const bContext *C, const ARegion *region, rctf *r_rect)
 {
-  DirectorViewState state;
-  if (region == nullptr || !view3d_director_state_read(CTX_data_scene(C), &state) ||
-      !state.active)
-  {
+  if (region == nullptr || !view3d_director_is_directing(CTX_data_scene(C))) {
     return false;
   }
   const ScopedUnit unit_scope(region);
@@ -184,10 +181,7 @@ bool cinema_stage_rect(const bContext *C, const ARegion *region, rctf *r_rect)
 
 bool cinema_columns_contain(const bContext *C, const ARegion *region, const int x, const int y)
 {
-  DirectorViewState state;
-  if (region == nullptr || !view3d_director_state_read(CTX_data_scene(C), &state) ||
-      !state.active)
-  {
+  if (region == nullptr || !view3d_director_is_directing(CTX_data_scene(C))) {
     return false;
   }
   const ScopedUnit unit_scope(region);

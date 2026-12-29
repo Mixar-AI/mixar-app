@@ -257,20 +257,19 @@ def _on_load_post(*_):
     bump_document_epoch("load_post")
 
 
+def _after_walk(reason, scene):
+    from mixar.modules.common.utils.undo import undo_restored
+
+    if undo_restored(_bpy()):
+        bump_document_epoch(reason, scene=scene if _last_walk_was_per_tab() else None)
+
+
 def _on_undo_post(*args):
-    scene = args[0] if args else None
-    if scene is not None and _last_walk_was_per_tab():
-        bump_document_epoch("undo_post", scene=scene)   # this tab only
-    else:
-        bump_document_epoch("undo_post")
+    _after_walk("undo_post", args[0] if args else None)
 
 
 def _on_redo_post(*args):
-    scene = args[0] if args else None
-    if scene is not None and _last_walk_was_per_tab():
-        bump_document_epoch("redo_post", scene=scene)
-    else:
-        bump_document_epoch("redo_post")
+    _after_walk("redo_post", args[0] if args else None)
 
 
 def register() -> None:

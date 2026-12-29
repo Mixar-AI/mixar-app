@@ -5,7 +5,7 @@
  * \ingroup spagentbubble
  *
  * The engine chip, right of the model chip on the composer's chip row: which
- * game engine the agent builds in, at a glance. A status dot (green: an
+ * game engine the agent builds in, at a glance. A tinted gamepad (green: an
  * editor with Mixar Link is connected; grey: none; amber: connecting; red: the
  * last connect failed) and the engine and project ("Godot · Ruins"), or
  * "Connect engine". The whole chip opens the engine card (the model card's

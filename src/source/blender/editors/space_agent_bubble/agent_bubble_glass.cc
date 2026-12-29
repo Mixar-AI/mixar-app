@@ -25,7 +25,7 @@ void agent_bubble_glass_request(const bContext *C, void *ghostwin, const bool pi
 {
   AgentBubbleGlassState &state = pill ? pill_glass : island_glass;
   if (state.request(ghostwin)) {
-    WM_event_add_notifier(C, NC_WINDOW, nullptr);
+    WM_event_add_notifier(C, NC_SPACE | ND_SPACE_AGENT_BUBBLE, nullptr);
   }
 }
 
@@ -37,7 +37,10 @@ void agent_bubble_glass_reset(const void *ghostwin)
 
 void agent_bubble_glass_region_listener(const wmRegionListenerParams *params)
 {
-  if (params->notifier->category != NC_WINDOW || params->window == nullptr ||
+  const wmNotifier *note = params->notifier;
+  if ((note->category != NC_WINDOW &&
+       !(note->category == NC_SPACE && note->data == ND_SPACE_AGENT_BUBBLE)) ||
+      params->window == nullptr ||
       params->window->runtime->ghostwin == nullptr)
   {
     return;

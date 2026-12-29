@@ -9,6 +9,11 @@ from .. import toast_renderer as renderer
 from ..store import get_notification_store
 
 
+# The native View3D target provider already has the region pointer. Other
+# Python overlays can contribute their hit bounds to the same inspection pass.
+overlay_providers = set()
+
+
 def targets_json(region_ptr):
     rows = []
     items = {item.id: item for item in get_notification_store().get_visible()}
@@ -36,4 +41,6 @@ def targets_json(region_ptr):
     for nid, url, *rect in bounds.get('url', []):
         if nid in items:
             add('toast_url', url, nid, rect)
+    for provider in overlay_providers:
+        provider(region_ptr, add)
     return json.dumps(rows)

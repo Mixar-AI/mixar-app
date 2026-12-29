@@ -54,6 +54,7 @@ class MIXAR_OT_image_save_as(Operator):
     copy: BoolProperty(
         name="Save Copy",
         description="Save a copy of the image",
+        options={'SKIP_SAVE'},
         default=False
     )
 
@@ -125,8 +126,8 @@ class MIXAR_OT_image_flip(Operator):
     bl_label = "Flip Image"
     bl_options = {'REGISTER', 'UNDO'}
 
-    use_flip_x: BoolProperty(name="Flip X", default=False)
-    use_flip_y: BoolProperty(name="Flip Y", default=False)
+    use_flip_x: BoolProperty(name="Flip X", default=False, options={'SKIP_SAVE'})
+    use_flip_y: BoolProperty(name="Flip Y", default=False, options={'SKIP_SAVE'})
 
     @classmethod
     def poll(cls, context):
@@ -207,10 +208,10 @@ class MIXAR_OT_image_invert(Operator):
     bl_label = "Invert Image"
     bl_options = {'REGISTER', 'UNDO'}
 
-    invert_r: BoolProperty(name="Red", default=False)
-    invert_g: BoolProperty(name="Green", default=False)
-    invert_b: BoolProperty(name="Blue", default=False)
-    invert_a: BoolProperty(name="Alpha", default=False)
+    invert_r: BoolProperty(name="Red", default=False, options={'SKIP_SAVE'})
+    invert_g: BoolProperty(name="Green", default=False, options={'SKIP_SAVE'})
+    invert_b: BoolProperty(name="Blue", default=False, options={'SKIP_SAVE'})
+    invert_a: BoolProperty(name="Alpha", default=False, options={'SKIP_SAVE'})
 
     @classmethod
     def poll(cls, context):

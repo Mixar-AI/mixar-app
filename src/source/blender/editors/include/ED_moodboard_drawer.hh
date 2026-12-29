@@ -12,6 +12,7 @@
 
 #pragma once
 
+#include <algorithm>
 #include <cmath>
 
 #include "BLI_rect.hh"
@@ -90,7 +91,13 @@ inline bool view3d_moodboard_drawer_grip_rect_for(const ScrArea *area,
 
   const float scale = UI_SCALE_FAC;
   const float grip_w = VIEW3D_MOODBOARD_DRAWER_GRIP_WIDTH * scale;
-  const float grip_h = VIEW3D_MOODBOARD_DRAWER_GRIP_HEIGHT * scale;
+  /* Cinema Mode reserves the bottom of the area for its timeline. Fit the
+   * tab in the actual drawer framebuffer, including on short HiDPI screens. */
+  const int grip_h = std::min(int(std::lround(VIEW3D_MOODBOARD_DRAWER_GRIP_HEIGHT * scale)),
+                              BLI_rcti_size_y(&region->winrct));
+  if (grip_h <= 0) {
+    return false;
+  }
   const float pad = VIEW3D_MOODBOARD_DRAWER_PAD * scale;
 
   /* The grip protrudes to the left; its flat right edge joins the panel.
@@ -102,8 +109,10 @@ inline bool view3d_moodboard_drawer_grip_rect_for(const ScrArea *area,
 
   r_rect->xmin = int(std::lround(grip_left));
   r_rect->xmax = int(std::lround(grip_left + grip_w));
-  r_rect->ymin = int(std::lround(centre_y - grip_h * 0.5f));
-  r_rect->ymax = int(std::lround(centre_y + grip_h * 0.5f));
+  r_rect->ymin = std::clamp(int(std::lround(centre_y - grip_h * 0.5f)),
+                            region->winrct.ymin,
+                            region->winrct.ymax - grip_h);
+  r_rect->ymax = r_rect->ymin + grip_h;
   return BLI_rcti_size_x(r_rect) > 0;
 }
 

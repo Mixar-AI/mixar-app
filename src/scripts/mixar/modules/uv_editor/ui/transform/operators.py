@@ -14,6 +14,7 @@ from bpy.types import Operator
 from bpy.props import EnumProperty
 
 from mixar.modules.uv_editor.common.uv_utils import (
+    poll_mixar_uv_editable,
     poll_mixar_uv_mode,
     poll_mixar_uv_edit_mode,
     with_uv_context,
@@ -41,7 +42,7 @@ class MIXAR_OT_snap_selected(Operator):
 
     @classmethod
     def poll(cls, context):
-        return poll_mixar_uv_mode(context)
+        return poll_mixar_uv_editable(context)
 
     @with_uv_context
     def execute(self, context, area):
@@ -68,7 +69,7 @@ class MIXAR_OT_snap_cursor(Operator):
 
     @classmethod
     def poll(cls, context):
-        return poll_mixar_uv_mode(context)
+        return poll_mixar_uv_editable(context)
 
     @with_uv_context
     def execute(self, context, area):
@@ -127,7 +128,7 @@ class MIXAR_OT_align(Operator):
 
     @classmethod
     def poll(cls, context):
-        return poll_mixar_uv_mode(context)
+        return poll_mixar_uv_editable(context)
 
     @with_uv_context
     def execute(self, context, area):
@@ -144,7 +145,7 @@ class MIXAR_OT_align_rotation(Operator):
 
     @classmethod
     def poll(cls, context):
-        return poll_mixar_uv_mode(context)
+        return poll_mixar_uv_editable(context)
 
     @with_uv_context
     def execute(self, context, area):
@@ -167,7 +168,7 @@ class MIXAR_OT_move_on_axis(Operator):
 
     @classmethod
     def poll(cls, context):
-        return poll_mixar_uv_mode(context)
+        return poll_mixar_uv_editable(context)
 
     @with_uv_context
     def execute(self, context, area):
@@ -191,7 +192,7 @@ class MIXAR_OT_arrange_islands(Operator):
 
     @classmethod
     def poll(cls, context):
-        return poll_mixar_uv_mode(context)
+        return poll_mixar_uv_editable(context)
 
     @with_uv_context
     def execute(self, context, area):

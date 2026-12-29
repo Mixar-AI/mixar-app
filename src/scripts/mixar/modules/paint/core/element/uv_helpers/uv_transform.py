@@ -9,7 +9,7 @@ UV transformation matrix building and application functions.
 from mathutils import Euler, Matrix
 import numpy
 
-from ....utils.common import get_entity_prop_value
+from ...layer.transformations import get_transformation
 
 
 def build_transformation_matrix(mapping, entity):
@@ -36,24 +36,17 @@ def build_transformation_matrix(mapping, entity):
         - rotation: Tuple of (rx, ry, rz)
         - scale: Tuple of (sx, sy, sz)
     """
-    translation_x = mapping.inputs[1].default_value[0]
-    translation_y = mapping.inputs[1].default_value[1]
-    translation_z = mapping.inputs[1].default_value[2]
+    return _matrices(mapping.vector_type, *get_transformation(mapping, entity))
 
-    rotation_x = mapping.inputs[2].default_value[0]
-    rotation_y = mapping.inputs[2].default_value[1]
-    rotation_z = mapping.inputs[2].default_value[2]
 
-    if hasattr(entity, 'enable_uniform_scale') and entity.enable_uniform_scale:
-        scale_x = scale_y = scale_z = get_entity_prop_value(entity, 'uniform_scale_value')
-    else:
-        scale_x = mapping.inputs[3].default_value[0]
-        scale_y = mapping.inputs[3].default_value[1]
-        scale_z = mapping.inputs[3].default_value[2]
+def _matrices(vector_type, translation, rotation, scale):
+    translation_x, translation_y, translation_z = translation
+    rotation_x, rotation_y, rotation_z = rotation
+    scale_x, scale_y, scale_z = scale
 
     m1 = m2 = m3 = m4 = None
 
-    if mapping.vector_type == 'POINT':
+    if vector_type == 'POINT':
         # Scale
         m = Matrix((
             (scale_x, 0, 0),
@@ -70,7 +63,7 @@ def build_transformation_matrix(mapping, entity):
         m[1][3] = translation_y
         m[2][3] = translation_z
 
-    elif mapping.vector_type == 'TEXTURE':
+    elif vector_type == 'TEXTURE':
         # Translate matrix
         m = Matrix((
             (1, 0, 0, -translation_x),
@@ -106,33 +99,42 @@ def build_transformation_matrix(mapping, entity):
             (scale_x, scale_y, scale_z))
 
 
-def apply_uv_transformation(obj, temp_uv_layer, mapping, m, m1, m2, m3, m4):
-    """
-    Apply UV transformation using numpy vectorized operations.
+def _uvs(mesh, layer):
+    if mesh.is_editmode:
+        import bmesh
+        bm = bmesh.from_edit_mesh(mesh)
+        uv = bm.loops.layers.uv[layer.name]
+        coords = (loop[uv].uv[:] for face in bm.faces for loop in face.loops)
+        return numpy.fromiter(coords, dtype=(numpy.float32, 2)).ravel()
+    values = numpy.empty(len(mesh.loops) * 2, dtype=numpy.float32)
+    layer.data.foreach_get('uv', values)
+    return values
 
-    Parameters
-    ----------
-    obj : bpy.types.Object
-        The Blender object.
-    temp_uv_layer : object
-        The temporary UV layer.
-    mapping : object
-        The mapping node.
-    m : Matrix
-        The main transformation matrix.
-    m1, m2, m3, m4 : Matrix or None
-        Additional transformation matrices for TEXTURE mapping.
-    """
-    # Create numpy array to store uv coordinates
-    arr = numpy.zeros(len(obj.data.loops) * 2, dtype=numpy.float32)
-    temp_uv_layer.data.foreach_get('uv', arr)
-    arr.shape = (arr.shape[0] // 2, 2)
+
+def is_paint_copy(obj, source, temp, vector_type):
+    mp = obj.mp
+    try:
+        matrices = _matrices(vector_type, mp.texpaint_translation, mp.texpaint_rotation, mp.texpaint_scale)
+        expected = _transformed_uvs(obj, source, vector_type, *matrices[:5])
+        return not any(pin.value for pin in temp.pin) and numpy.array_equal(_uvs(obj.data, temp), expected)
+    except (KeyError, RuntimeError, ValueError, ZeroDivisionError):
+        return False
+
+
+def apply_uv_transformation(obj, temp_uv_layer, mapping, m, m1, m2, m3, m4):
+    values = _transformed_uvs(obj, temp_uv_layer, mapping.vector_type, m, m1, m2, m3, m4)
+    temp_uv_layer.data.foreach_set('uv', values)
+
+
+def _transformed_uvs(obj, layer, vector_type, m, m1, m2, m3, m4):
+    """Compute paint coordinates without modifying the source."""
+    arr = _uvs(obj.data, layer).reshape(-1, 2)
 
     # Optimized numpy vectorized UV transformation
     # Add z=0 column for 3D transformation
     uvs_3d = numpy.column_stack([arr, numpy.zeros(len(arr), dtype=numpy.float32)])
 
-    if mapping.vector_type == 'TEXTURE':
+    if vector_type == 'TEXTURE':
         # Convert matrices to numpy arrays
         m_np = numpy.array(m, dtype=numpy.float32)
         m1_np = numpy.array(m1, dtype=numpy.float32)
@@ -164,5 +166,4 @@ def apply_uv_transformation(obj, temp_uv_layer, mapping, m, m1, m2, m3, m4):
         arr[:, 0] = uvs_4d[:, 0]
         arr[:, 1] = uvs_4d[:, 1]
 
-    # Set back uv coordinates
-    temp_uv_layer.data.foreach_set('uv', arr.ravel())
+    return arr.ravel()

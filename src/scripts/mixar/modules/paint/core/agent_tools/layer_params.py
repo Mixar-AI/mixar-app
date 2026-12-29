@@ -6,6 +6,7 @@
 
 from __future__ import annotations
 
+import math
 from typing import Optional
 
 import bpy
@@ -26,6 +27,8 @@ from ._common import (
     _activate_object,
     _add_mesh_target,
     _find_mpaint_node,
+    _restore_selection,
+    _selection_snapshot,
     _sync_layer_stack_ui,
 )
 
@@ -49,17 +52,52 @@ def _resolve_single_paint_object(object_name: str = ""):
     return obj
 
 
-def _as_vector3(value, current=(0.0, 0.0, 0.0)):
-    del current
-    if value is None:
-        return None
+_ENUM_PROPS = {"blend_type", "linked_blend_type", "texcoord_type", "projection_type",
+               "projection_axis", "uv_extension"}
+_VECTOR_PROPS = ("translation", "rotation", "scale")
+_SCALAR_PROPS = {"opacity", "projection_blend", "projection_hardness", "uniform_scale",
+                 "uniform_scale_value"} | {f"{prop}_{axis}" for prop in _VECTOR_PROPS for axis in "xyz"}
+
+
+def _finite(value):
+    number = float(value)
+    if not math.isfinite(number):
+        raise ValueError("Expected a finite number")
+    return number
+
+
+def _validated_updates(layer, updates):
+    """Convert the entire request before the first RNA setter or mode switch."""
+    result = dict(updates or {})
+    for key, value in result.items():
+        if key in _ENUM_PROPS and value not in (None, ""):
+            prop = "linked_blend_type" if key == "blend_type" else key
+            if prop == "linked_blend_type":
+                value = str(value).upper()
+            options = layer.bl_rna.properties[prop].enum_items
+            if not isinstance(value, str) or options.get(value) is None:
+                raise ValueError(f"Invalid {key}: {value!r}")
+            result[key] = value
+        elif key in _SCALAR_PROPS:
+            result[key] = _finite(value)
+        elif key in _VECTOR_PROPS:
+            result[key] = _as_vector3(value)
+        elif key in {"uv_name", "name"} and value is not None:
+            if key == "name":
+                value = str(value)
+            if not isinstance(value, str) or "\x00" in value:
+                raise ValueError(f"Invalid {key}")
+            result[key] = value
+    return result
+
+
+def _as_vector3(value):
     if isinstance(value, (int, float)):
-        scalar = float(value)
-        return (scalar, scalar, scalar)
-    items = list(value)
+        return (_finite(value),) * 3
+    items = () if isinstance(value, (str, bytes, dict)) else tuple(value)
     if len(items) != 3:
         raise ValueError("Expected a 3-value vector")
-    return tuple(float(v) for v in items)
+    return tuple(_finite(v) for v in items)
 
 
 def _vector_list(value):
@@ -172,9 +210,7 @@ def inspect_paint_layer_stack(object_name: str = "") -> dict:
 
 def set_paint_layer_parameters(object_name: str = "", layer_index: int = -1, updates: Optional[dict] = None) -> dict:
     """Edit layer-stack parameters on the real MPaint layer data model."""
-    updates = dict(updates or {})
     obj = _resolve_single_paint_object(object_name)
-    _activate_object(obj)
     node = _find_mpaint_node(obj)
     if node is None:
         return {"success": False, "error": "No Mixar Paint node found on object", "object_name": obj.name}
@@ -185,6 +221,20 @@ def set_paint_layer_parameters(object_name: str = "", layer_index: int = -1, upd
         return {"success": False, "error": f"Layer index {index} out of range"}
 
     layer = mp.layers[index]
+    try:
+        updates = _validated_updates(layer, updates)
+    except (TypeError, ValueError, OverflowError) as exc:
+        return {"success": False, "error": str(exc), "object_name": obj.name}
+
+    snapshot = _selection_snapshot()
+    try:
+        _activate_object(obj)
+        return _apply_updates(obj, node, mp, layer, index, updates)
+    finally:
+        _restore_selection(snapshot)
+
+
+def _apply_updates(obj, node, mp, layer, index, updates):
     before = _layer_summary(mp, layer, index)
     changed = []
 
@@ -204,7 +254,7 @@ def set_paint_layer_parameters(object_name: str = "", layer_index: int = -1, upd
         mark("enabled")
 
     if "opacity" in updates:
-        value = max(0.0, min(1.0, float(updates["opacity"])))
+        value = max(0.0, min(1.0, updates["opacity"]))
         set_entity_prop_value(layer, "intensity_value", value)
         mark("opacity")
 
@@ -213,11 +263,11 @@ def set_paint_layer_parameters(object_name: str = "", layer_index: int = -1, upd
         mark("blend_linked")
     if "blend_type" in updates and updates["blend_type"]:
         layer.blend_linked = True
-        layer.linked_blend_type = str(updates["blend_type"]).upper()
+        layer.linked_blend_type = updates["blend_type"]
         mark("blend_type")
     if "linked_blend_type" in updates and updates["linked_blend_type"]:
         layer.blend_linked = True
-        layer.linked_blend_type = str(updates["linked_blend_type"]).upper()
+        layer.linked_blend_type = updates["linked_blend_type"]
         mark("linked_blend_type")
 
     for prop in ("texcoord_type", "projection_type", "projection_axis", "uv_extension", "uv_name"):
@@ -227,7 +277,7 @@ def set_paint_layer_parameters(object_name: str = "", layer_index: int = -1, upd
 
     for prop in ("projection_blend", "projection_hardness"):
         if prop in updates:
-            setattr(layer, prop, max(0.0, min(1.0, float(updates[prop]))))
+            setattr(layer, prop, max(0.0, min(1.0, updates[prop])))
             mark(prop)
 
     if "enable_uniform_scale" in updates:
@@ -236,7 +286,7 @@ def set_paint_layer_parameters(object_name: str = "", layer_index: int = -1, upd
 
     uniform_key = "uniform_scale_value" if "uniform_scale_value" in updates else "uniform_scale"
     if uniform_key in updates:
-        value = float(updates[uniform_key])
+        value = updates[uniform_key]
         layer.enable_uniform_scale = True
         set_entity_prop_value(layer, "uniform_scale_value", value)
         mapping = get_entity_mapping(layer)
@@ -244,9 +294,9 @@ def set_paint_layer_parameters(object_name: str = "", layer_index: int = -1, upd
             mapping.inputs[3].default_value = (value, value, value)
         mark("uniform_scale_value")
 
-    for prop in ("translation", "rotation", "scale"):
+    for prop in _VECTOR_PROPS:
         if prop in updates:
-            vector = _as_vector3(updates[prop])
+            vector = updates[prop]
             if prop == "scale":
                 layer.enable_uniform_scale = False
             set_entity_prop_value(layer, prop, vector)
@@ -269,7 +319,7 @@ def set_paint_layer_parameters(object_name: str = "", layer_index: int = -1, upd
     touched_vectors = set()
     for key, vector, axis, prop in axis_updates:
         if key in updates:
-            vector[axis] = float(updates[key])
+            vector[axis] = updates[key]
             touched_vectors.add(prop)
     if "translation" in touched_vectors:
         set_entity_prop_value(layer, "translation", tuple(current_translation))

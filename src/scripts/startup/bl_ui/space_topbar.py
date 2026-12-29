@@ -383,9 +383,7 @@ class TOPBAR_MT_file_import(Menu):
 
     def draw(self, _context):
         FileHandler = bpy.types.FileHandler
-         # Add Blend file import at the top of the menu
-        props = self.layout.operator("wm.open_mainfile", text="Blend (.blend)", icon='FILE_BLEND')
-        props.file_extension = 'BLEND'
+        self.layout.operator("mixar.import_blend", text="Blend (.blend)", icon='FILE_BLEND')
         # Native importers route through mixar.import_native_* telemetry
         # shims (modules/common/ui/operators/native_import_ops.py): they
         # capture import.initiated, then delegate to the real wm operator.
@@ -468,6 +466,9 @@ class TOPBAR_MT_file_export(Menu):
                 "wm.call_panel", text="Publish to Web…", icon='WORLD')
             props.name = "MIXAR_PT_web_publish"
             props.keep_open = True
+        if hasattr(bpy.types, "MIXAR_OT_game_play"):
+            self.layout.operator("mixar.game_play", text="Play Game in Browser", icon='PLAY')
+        if hasattr(bpy.types, "MIXAR_PT_web_publish") or hasattr(bpy.types, "MIXAR_OT_game_play"):
             self.layout.separator()
 
         # Add Blend file export at the top of the file formats

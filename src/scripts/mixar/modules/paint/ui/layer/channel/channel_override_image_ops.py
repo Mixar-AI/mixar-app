@@ -198,6 +198,7 @@ class MOpenImageToOverrideChannel(bpy.types.Operator, ImportHelper, OpenImage):
             image: The loaded image to use as brush texture
         """
         from ...vcol.brush_utils import activate_local_brush
+        from ..utils.brush_texture_ops import get_or_create_local_brush
 
         settings = context.tool_settings.image_paint
         brush = settings.brush
@@ -232,18 +233,8 @@ class MOpenImageToOverrideChannel(bpy.types.Operator, ImportHelper, OpenImage):
             return
 
         # Linked brush - create/reuse a local brush with texture
-        local_brush_name = "Mixar Texture Paint"
-        local_brush = bpy.data.brushes.get(local_brush_name)
-
-        if not local_brush:
-            # Create new local brush for texture painting
-            local_brush = bpy.data.brushes.new(local_brush_name, mode='TEXTURE_PAINT')
-            local_brush.blend = brush.blend
-            local_brush.size = brush.size
-            local_brush.strength = brush.strength
-            local_brush.use_fake_user = True
-            # Mark as asset so it can be activated via asset system
-            local_brush.asset_mark()
+        local_brush = get_or_create_local_brush(brush, "Mixar Texture Paint")
+        local_brush_name = local_brush.name
 
         # Set texture on local brush
         local_brush.texture = tex

@@ -23,6 +23,7 @@ from mixar.modules.common.utils.mixie_space_utils import MIXIE_SPACE_AVAILABLE
 from mixar.modules.moodboard.core.canvas_context import is_moodboard_context
 from mixar.modules.moodboard.constants import GENERATE_BUTTON_SCALE_Y
 from mixar.modules.moodboard.core.media_utils import first_selected_reference_still
+from mixar.modules.space_mixie.ui.properties.image_to_3d_props import _get_model_enum_items
 
 # MESH SEGMENT POPUP
 
@@ -275,7 +276,7 @@ class MIXIE_OT_image_to_3d_popup(Operator):
     bl_description = "Open image to 3D model generation dialog"
     bl_options = {'REGISTER'}
 
-    _generation_started: bool = False
+    confirmed: bpy.props.BoolProperty(options={'HIDDEN', 'SKIP_SAVE'})
 
     @classmethod
     def poll(cls, context):
@@ -287,24 +288,16 @@ class MIXIE_OT_image_to_3d_popup(Operator):
         # Store original values to restore on cancel
         self._original_prompt = context.scene.mixie_image_to_3d_prompt
         self._original_use_selected = context.scene.mixie_image_to_3d_use_selected
-        self._generation_started = False
+        # Blender stores the model's position, which a refresh can reuse.
+        self._model_ids = "\n".join(item[0] for item in _get_model_enum_items(context.scene, context))
 
         return context.window_manager.invoke_popup(self, width=450)
 
-    def check(self, context):
-        """Check if generation started - if so, close the popup."""
-        if getattr(context.scene, 'mixie_image_to_3d_is_generating', False):
-            self._generation_started = True
-            return False
-        return True
-
     def cancel(self, context):
-        # Only restore values if generation didn't start
-        if not self._generation_started:
-            if hasattr(self, '_original_prompt'):
-                context.scene.mixie_image_to_3d_prompt = self._original_prompt
-            if hasattr(self, '_original_use_selected'):
-                context.scene.mixie_image_to_3d_use_selected = self._original_use_selected
+        # Blender also calls cancel after a template_popup_confirm button runs.
+        if not self.properties.confirmed:
+            context.scene.mixie_image_to_3d_prompt = self._original_prompt
+            context.scene.mixie_image_to_3d_use_selected = self._original_use_selected
 
     def draw(self, context):
         layout = self.layout
@@ -318,7 +311,7 @@ class MIXIE_OT_image_to_3d_popup(Operator):
         prompt_row = row.row()
         prompt_row.activate_init = True
         prompt_row.prop(scene, "mixie_image_to_3d_prompt", text="")
-        row.operator("mixie.image_to_3d_pick_image", text="", icon='ADD')
+        row.operator("mixie.image_to_3d_pick_image", text="", icon='ADD').from_popup = True
 
         layout.separator()
 
@@ -359,7 +352,11 @@ class MIXIE_OT_image_to_3d_popup(Operator):
         # Generate button
         row = layout.row()
         row.scale_y = GENERATE_BUTTON_SCALE_Y
-        row.operator("mixie.image_to_3d_generate_and_close", text="Generate", icon='PLAY')
+        row.context_pointer_set("image_to_3d_popup", self.properties)
+        row.context_string_set("image_to_3d_models", self._model_ids)
+        # Keep Enter in the prompt from becoming a paid action.
+        row.template_popup_confirm("mixie.image_to_3d_generate_and_close",
+                                   text="Generate", icon='PLAY', cancel_text="", cancel_default=True)
 
     def execute(self, context):
         return {'FINISHED'}
@@ -462,24 +459,18 @@ class MIXIE_OT_image_to_3d_generate_and_close(Operator):
     bl_idname = "mixie.image_to_3d_generate_and_close"
     bl_label = "Generate"
     bl_description = "Generate 3D model and close popup"
-    bl_options = {'REGISTER'}
+    bl_options = {'INTERNAL'}
 
     @classmethod
     def poll(cls, context):
-        if not MIXIE_SPACE_AVAILABLE:
-            return False
-        return is_moodboard_context(context)
+        return getattr(context, 'image_to_3d_popup', None) is not None
 
     def execute(self, context):
-        # Call the image_to_3d generate operator
-        bpy.ops.mixie.image_to_3d_generate()
-
-        # Clear prompt after submit
-        context.scene.mixie_image_to_3d_prompt = ""
-
-        # Force redraw to trigger popup check
-        context.area.tag_redraw()
-        return {'FINISHED'}
+        context.image_to_3d_popup.confirmed = True
+        result = bpy.ops.mixie.image_to_3d_generate()
+        if 'FINISHED' in result:
+            context.scene.mixie_image_to_3d_prompt = ""
+        return result
 
 
 # Only include classes if MIXIE space is available

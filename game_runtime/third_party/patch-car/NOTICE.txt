@@ -1,0 +1,27 @@
+# SPDX-FileCopyrightText: 2026 Adeveda Enterprises Private Limited
+#
+# SPDX-License-Identifier: MIT
+
+The engine's car, and whose work it is
+======================================
+
+The engine's `vehicle` component is ported from the "Realistic car" block by Patch,
+https://git.patch.gg/patch/car.git, commit 96d732c, MIT License (LICENSE), and changed. Taken from it: the car, its
+engine, gearbox, brakes and tyres (src/car.js), the numbers of its rally car (src/vireo.js), and how a model's wheels
+and brake lights follow the car (src/car-model.js).
+
+That block had itself ported and changed parts of three other projects, all under the MIT License. Those parts are here
+too:
+
+- Godot Advanced Vehicle by Dechode, https://github.com/Dechode/Godot-Advanced-Vehicle, commit e055cc3
+  (LICENSE-godot-advanced-vehicle.txt): the tyre, which is a Pacejka curve, combined slip and load sensitivity.
+- Godot Easy Vehicle Physics by David Shoemaker, Dechode and Baron Wittman,
+  https://github.com/DAShoe1/Godot-Easy-Vehicle-Physics, commit c392257 (LICENSE-godot-easy-vehicle-physics.txt):
+  gearbox logic, damping ratios, anti-roll bars, brake balance, ABS, traction control and steering assists.
+- folio-2025 by Bruno Simon, https://github.com/brunosimon/folio-2025, commit 41046b5 (LICENSE-folio-2025.txt): what
+  counts as upside down, and the hop that turns a car back over.
+
+Nothing else of theirs is here: no models, pictures, sounds or fonts.
+
+SPDX-FileCopyrightText: 2026 Adeveda Enterprises Private Limited
+SPDX-License-Identifier: MIT

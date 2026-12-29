@@ -13,6 +13,7 @@ crash handler covers SIGBUS as well as SIGSEGV so a macOS protection fault
 still produces a crash log instead of a bare abort().
 """
 
+import os
 import re
 from pathlib import Path
 
@@ -27,7 +28,8 @@ TIMELINE = ROOT / "src/source/blender/editors/space_view3d/view3d_director_timel
 MESSAGES = ROOT / "src/source/blender/editors/space_mixie_chat/mixie_chat_messages.cc"
 SIGNALS = ROOT / "src/source/creator/creator_signals.cc"
 CREATOR = ROOT / "src/source/creator/creator.cc"
-UPSTREAM_SIGNALS = ROOT / "upstream/source/creator/creator_signals.cc"
+UPSTREAM = Path(os.environ.get("MIXAR_UPSTREAM_DIR") or ROOT / "upstream")
+UPSTREAM_SIGNALS = UPSTREAM / "source/creator/creator_signals.cc"
 
 
 def _fn(src: str, name: str) -> str:
@@ -72,14 +74,32 @@ def test_bubble_layout_only_requests_a_resize():
 
     # Requesting only records and notifies; the listener applies it later.
     request = _fn(src, "static void agent_bubble_request_resize")
-    assert "WM_event_add_notifier(C, NC_WINDOW, nullptr);" in request
+    # A null reference bypasses the NC_SPACE per-area filter in wm_event_do_notifiers.
+    # NC_WINDOW also forces unrelated regions (including rendered View3Ds) to redraw.
+    assert "WM_event_add_notifier(C, NC_SPACE | ND_SPACE_AGENT_BUBBLE, nullptr);" in request
+    assert "NC_WINDOW" not in request
+    assert "g_bubble_pending_resize_height = target_height;" in request
     assert "Mixar_WindowForceSize" not in request and "ED_screen_refresh" not in request
+
+
+def test_the_conversation_resize_measures_the_window_in_logical_units():
+    """wmWindow::sizex/sizey are physical pixels on Windows, so at 200% scaling the
+    empty island already read taller than the conversation height and never grew;
+    below that its width was scaled twice (mixar-backend#2464)."""
+    src = BUBBLE.read_text(encoding="utf-8")
+    for name in ("agent_bubble_island_region_layout", "agent_bubble_footer_region_listener"):
+        body = re.sub(r"/\*.*?\*/", "", _fn(src, f"static void {name}"), flags=re.S)
+        assert "Mixar_WindowGetContentSize(win->runtime->ghostwin, &width, &height)" in body
+        assert "win->sizex" not in body and "win->sizey" not in body
 
 
 def test_bubble_resize_is_applied_from_the_footer_listener_by_tagging():
     src = BUBBLE.read_text(encoding="utf-8")
     assert "art->listener = agent_bubble_footer_region_listener;" in src
     listener = _fn(src, "static void agent_bubble_footer_region_listener")
+    assert listener.index("win->runtime->ghostwin != g_bubble_ghostwin") < listener.index(
+        "g_bubble_pending_resize_height = 0;"
+    )
     assert "bubble_apply_window_size(\n      nullptr, nullptr, win" in listener
     # The tagging lives one level down: bubble_apply_window_size force-sizes
     # and delegates the write to bubble_write_window_size, which the Scribble
@@ -202,6 +222,14 @@ def test_signals_overlay_tracks_the_pinned_upstream():
     overlay = overlay.replace(
         " * SPDX-FileCopyrightText: 2026 Adeveda Enterprises Private Limited\n", "", 1
     )
+    for call in (
+        "  /* MIXAR: CPU, registers and the other threads' stacks (Windows). */\n"
+        "  mixar_crash_state_write(fp, os_info);\n",
+        "      /* MIXAR: the other threads' stacks, before anything slow. */\n"
+        "      mixar_crash_state_capture();\n",
+    ):
+        assert overlay.count(call) == 1
+        overlay = overlay.replace(call, "")
     overlay = re.sub(
         r"    /\* MIXAR:.*?\*/\n    signal\(SIGBUS, sig_handle_crash_fn\);\n",
         "",
@@ -274,6 +302,33 @@ def test_crash_log_gets_the_symbolication_block_after_the_backtrace():
     assert backtrace < block < python
     cmake = (ROOT / "src/source/creator/CMakeLists.txt").read_text()
     assert "mixar_crash_info.cc" in cmake
+
+
+def test_crash_log_ends_with_the_process_state():
+    """The threads are captured before anything slow and written after all else.
+
+    Late capture shows where the other threads went, not where they were. The
+    block goes last so a fault while writing it costs nothing else in the log.
+    """
+    src = SIGNALS.read_text()
+    generate = _fn(src, "static void crashlog_file_generate")
+    assert (generate.index("BPY_python_backtrace(fp);")
+            < generate.index("mixar_crash_state_write(fp, os_info);")
+            < generate.index("fclose(fp);"))
+    handler = src[src.index("windows_exception_handler(EXCEPTION_POINTERS"):]
+    assert (handler.index("mixar_crash_state_capture();")
+            < handler.index("BLI_windows_exception_print_message(ExceptionInfo);"))
+
+
+def test_nothing_runs_between_suspending_and_resuming_a_thread():
+    """A suspended thread may hold the heap, loader or stdio lock."""
+    src = (ROOT / "src/source/creator/mixar_crash_info.cc").read_text()
+    capture = _fn(src, "void capture_thread")
+    held = capture[capture.index("SuspendThread(thread)"):capture.index("ResumeThread(thread);")]
+    assert re.findall(r"\b(\w+)\(", held) == ["SuspendThread", "DWORD", "copy_suspended_thread"]
+    copy = _fn(src, "bool copy_suspended_thread")
+    for call in ("printf", "malloc", "RtlLookupFunctionEntry", "GetModuleHandle", "OpenThread"):
+        assert call not in copy
 
 
 def test_redo_hud_defers_layout_without_gpu_context():

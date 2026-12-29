@@ -770,6 +770,7 @@ static const EnumPropertyItem eevee_resolution_scale_items[] = {
 #  include "BKE_node_runtime.hh"
 #  include "BKE_pointcache.h"
 #  include "BKE_scene.hh"
+#  include "BKE_scene_runtime.hh"
 #  include "BKE_screen.hh"
 #  include "BKE_unit.hh"
 
@@ -996,6 +997,9 @@ static void rna_Scene_camera_update(Main *bmain, Scene * /*scene_unused*/, Point
   wmWindowManager *wm = bmain->wm.first();
   Scene *scene = static_cast<Scene *>(ptr->data);
 
+  if (scene->runtime && scene->runtime->inspection_hidden) {
+    return;
+  }
   WM_windows_scene_data_sync(&wm->windows, scene);
   DEG_id_tag_update(&scene->id, ID_RECALC_SYNC_TO_EVAL);
   DEG_relations_tag_update(bmain);
@@ -1951,7 +1955,10 @@ static void rna_RenderSettings_engine_update(Main *bmain, Scene * /*unused*/, Po
     ED_render_engine_changed(bmain, true);
     return;
   }
-  ED_render_engine_changed_for_scene(bmain, scene, true);
+  /* The inspection graph does not exist until its rig is complete. */
+  if (!scene->runtime || !scene->runtime->inspection_hidden) {
+    ED_render_engine_changed_for_scene(bmain, scene, true);
+  }
 }
 
 static void rna_Scene_update_render_engine(Main *bmain)
@@ -1982,6 +1989,9 @@ static void rna_Scene_world_update(Main *bmain, Scene *scene, PointerRNA *ptr)
   Scene *screen = id_cast<Scene *>(ptr->owner_id);
 
   rna_Scene_render_update(bmain, scene, ptr);
+  if (screen->runtime && screen->runtime->inspection_hidden) {
+    return;
+  }
   WM_main_add_notifier(NC_WORLD | ND_WORLD, &screen->id);
   DEG_relations_tag_update(bmain);
 }

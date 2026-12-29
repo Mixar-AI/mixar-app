@@ -96,11 +96,9 @@ A_NODE_TEMPLATES_MENU = {"op": "mixie.moodboard_template_scroll", "area": "VIEW_
 # The top-bar Help menu button, and the Creator Program row of the open menu.
 A_HELP_MENU = {"text": "Help", "area": "TOPBAR"}
 A_CREATOR_ROW = {"text": "Creator Program", "popup": True}
-# The Zen toolbar's Scene button (top left), the Scenes drawer it slides
-# out, and the drawer's "+ New scene" pill.
-A_SCENES_BUTTON = {"op": "view3d.scenes_drawer_toggle"}
-A_SCENES_PANEL = {"surface": "scenes_drawer_panel"}
-A_SCENES_NEW = {"surface": "scenes_drawer_new"}
+# The scene tab rail on the main viewport's left edge: a tab and its "+".
+A_SCENES_TAB = {"surface": "scenes_rail_tab"}
+A_SCENES_NEW = {"surface": "scenes_rail_new"}
 # The Zen toolbar's Cinema Mode button (top right); the tour never enters it.
 A_CINEMA_BUTTON = {"op": "mixar.director_enter"}
 # Engine-mode editors the "full toolkit" line points at (inset rings).

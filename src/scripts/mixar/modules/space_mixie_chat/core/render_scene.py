@@ -16,8 +16,7 @@ properties are removed, so no module that scans scenes mistakes it for the user'
 chat session, history, moodboard or tab. It is tagged with ``INTERNAL_RENDER_SCENE_PROP``
 (``is_internal_scene`` in ``constants``) for the scans that list or adopt scenes.
 
-The copy shares the user's objects, so anything written to an object (the rig's
-``hide_render``) still reaches the user's data and stays restored by the job.
+A runtime mask restricts the render graph without writing to shared objects.
 """
 
 import bpy
@@ -71,12 +70,17 @@ def create(source, *, inspection: bool):
     """
     sweep()
     copy = source.copy()
-    _scrub(copy)
-    copy.name = RENDER_SCENE_NAME
+    try:
+        _scrub(copy)
+        copy.name = RENDER_SCENE_NAME
+    except Exception:
+        bpy.data.scenes.remove(copy)
+        raise
     # Persistent Data would keep the whole engine and its device memory alive in
     # the copy's Render; it is freed with the scene (rna_main_api.cc) either way.
     copy.render.use_persistent_data = False
     if inspection:
+        copy.is_runtime_data = True
         copy.render.use_compositing = False
         copy.render.use_sequencer = False
     return copy
@@ -93,6 +97,33 @@ def remove(scene) -> None:
         pass
 
 
+_RIG = "_mixar_inspection_rig"
+
+
+def remember_rig(scene, created):
+    """Disk saves skip runtime IDs. Memfile undo retains them, including
+    their session UIDs, so keep exact ownership on the private copy itself."""
+    if not is_internal_scene(scene):
+        return
+    owned = {}
+    for _, item in created:
+        item.is_runtime_data = True
+        owned[str(item.session_uid)] = item
+    scene[_RIG] = owned
+
+
+def _remove_restored(scene):
+    owned = scene.get(_RIG)
+    if owned and getattr(scene, "is_runtime_data", False):
+        # Never infer ownership from a name, the current camera or membership
+        # of the linked scene. Undo remaps the pointers in the property group.
+        ids = [item for uid, item in owned.items() if item is not None and
+               item.is_runtime_data and str(item.session_uid) == uid]
+        bpy.data.batch_remove([scene, *ids])
+    else:
+        remove(scene)
+
+
 def sweep(keep=None) -> int:
     """Remove every private render scene except ``keep``.
 
@@ -106,6 +137,21 @@ def sweep(keep=None) -> int:
                 continue
         except ReferenceError:
             pass
-        remove(scene)
+        _remove_restored(scene)
         removed += 1
     return removed
+
+
+def remove_inspection(scene, rig):
+    """One remap for all private IDs. Never replay settings onto a doomed copy."""
+    try:
+        if is_internal_scene(scene):
+            bpy.data.batch_remove([scene, *(item for _, item in rig.created)])
+            rig.created.clear()
+            return
+    except (AttributeError, ReferenceError, RuntimeError, ValueError, TypeError):
+        pass
+    try:
+        rig.cleanup()
+    finally:
+        remove(scene)

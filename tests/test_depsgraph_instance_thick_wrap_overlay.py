@@ -17,6 +17,7 @@ upstream already does for `Bone.matrix_local`-style "no reference" properties.
 Replayed in the app: the unfixed build crashes; the fixed one returns each
 instance's own matrix."""
 
+import os
 import re
 from pathlib import Path
 
@@ -25,7 +26,8 @@ import pytest
 ROOT = Path(__file__).resolve().parents[1]
 OVERLAY = ROOT / "src/source/blender/makesrna/intern/rna_depsgraph.cc"
 UPSTREAM_CANDIDATES = (
-    ROOT / "upstream/source/blender/makesrna/intern/rna_depsgraph.cc",
+    Path(os.environ.get("MIXAR_UPSTREAM_DIR", ROOT / "upstream")) /
+    "source/blender/makesrna/intern/rna_depsgraph.cc",
     ROOT.parents[1] / "upstream/source/blender/makesrna/intern/rna_depsgraph.cc",
 )
 MIXAR_SPDX = " * SPDX-FileCopyrightText: 2026 Adeveda Enterprises Private Limited\n"

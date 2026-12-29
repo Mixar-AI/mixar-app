@@ -266,5 +266,35 @@ def archive_history(
                                session_id=hist_sid, instance_id=iid, request_id=request_id),
             script_text=script,
         )
+        from mixar.modules.scribble_mark.core import feedback_context
+        feedback_context.remember(hist_scene, result_dict)
     except Exception as exc:  # never break execution/response on history failure
         logger.debug("operation_history: failed to record agent op: %s", exc)
+
+
+def _request_session_id(req) -> str:
+    """The chat session a queued script belongs to: the agent context's chat
+    session, else the routing key; a worker lane maps to its parent session
+    (``mixar_workspace_main_session`` on the lane scene). Main thread only."""
+    sid = str((req.agent_ctx or {}).get("chat_session_id") or req.session_id or "")
+    if sid.startswith("agentlane:"):
+        for scene in bpy.data.scenes:
+            if getattr(scene, "mixie_session_id", "") == sid:
+                parent = scene.get("mixar_workspace_main_session", "") if hasattr(scene, "get") else ""
+                return str(parent or sid)
+    return sid
+
+
+def _request_save_point(reason: str) -> None:
+    try:
+        from mixar.modules.session_recovery.runtime import request_save_point
+        request_save_point(reason)
+    except Exception:  # noqa: BLE001 — never in the script path's way
+        pass
+
+
+def _note_output_landed() -> None:
+    # Rejection-window tracking only — no event is emitted here (the backend
+    # covers agent tool telemetry server-side).
+    from mixar.modules.common.analytics import rejection_events
+    rejection_events.note_output_landed("agent", None)

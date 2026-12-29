@@ -141,6 +141,10 @@ void ED_preview_kill_jobs(wmWindowManager *wm, Main *bmain);
 void ED_preview_kill_jobs_for_undo(wmWindowManager *wm, Main *bmain);
 void ED_preview_kill_jobs_for_id(wmWindowManager *wm, const ID *id);
 
+namespace ui {
+void stop_previews_before_delete(Main *bmain, const ID *id = nullptr);
+}  // namespace ui
+
 /**
  * Inform the preview system that a preview was requested for download. Should be called right
  * before a download request is done, so the downloading status is made known to the preview

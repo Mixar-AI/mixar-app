@@ -73,6 +73,8 @@ def register() -> None:
     Schedules the delayed initialization timer.
     """
     global _init_timer_registered
+    from mixar.modules.common import main_thread_inbox
+    main_thread_inbox.install()
 
     try:
         from mixar.modules.space_mixie_chat.constants import STARTUP_DELAY_SECONDS
@@ -126,3 +128,5 @@ def unregister() -> None:
         logger.warning(f"Error during agent connection shutdown: {e}")
 
     _init_timer_registered = False
+    from mixar.modules.common import main_thread_inbox
+    main_thread_inbox.stop()

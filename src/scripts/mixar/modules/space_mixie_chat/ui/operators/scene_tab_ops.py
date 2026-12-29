@@ -36,7 +36,6 @@ from mixar.modules.common.utils.undo import push_undo_step
 from ...constants import SessionState, is_internal_scene, is_lane_scene
 from ...core import get_connection_manager, get_session_manager
 from ...core.scene_identity import ACCOUNT_PROPS, inherit_account  # noqa: F401 — re-exported for callers
-from ...core.scene_tab_snapshot import snapshot_shown_tab
 from ...core.scene_tab_send import send_selection_to_scene  # noqa: F401 — the send operator's worker
 
 logger = get_logger(__name__)
@@ -197,7 +196,6 @@ def new_scene_tab(name: str = "") -> object:
     else:
         session.set_disconnected(scene)
     leave_modes_for_switch(source if source is not scene else None)
-    snapshot_shown_tab()                   # the leaving tab's card keeps its last frame
     switch_all_windows(scene)
     renumber_tabs(existing + [scene])      # the new tab takes the last slot
     # The tab's birth is an undo step of its own: one Ctrl-Z after "+ New
@@ -238,6 +236,10 @@ def leave_modes_for_switch(scene) -> bool:
         with bpy.context.temp_override(window=window, scene=scene, view_layer=view_layer,
                                        active_object=ob, object=ob):
             bpy.ops.object.mode_set(mode='OBJECT')
+        if mode == 'TEXTURE_PAINT' and ob.mode == 'OBJECT':
+            # The deferred mode notification will see the incoming tab.
+            from mixar.modules.paint.core.element.update_uv import remove_temp_uv
+            remove_temp_uv(ob)
         push_undo_step(f"Leave {_MODE_LABEL.get(mode, mode.title())} Mode", scene=scene)
         slog("tab.leave_mode", scene, mode=mode, object=ob.name)
         return True
@@ -252,7 +254,6 @@ def switch_scene_tab(scene, was=None) -> bool:
         return False
     if was is not scene:
         leave_modes_for_switch(was)
-        snapshot_shown_tab()               # the leaving tab's card keeps its last frame
     switch_all_windows(scene)
     slog("tab.switch", scene, was=getattr(was, "name", ""))
     return True
@@ -304,13 +305,14 @@ def close_scene_tab(scene, report=None, neighbour=None) -> tuple[bool, str]:
             return False, "Reconnect to stop the agent before closing this scene"
         stop_scene_tab(scene, sid)
 
-    # Archive the chat (recoverable from History).
     try:
         from ...core.chat_history import archive_current
-        archive_current(scene)
-        slog("tab.close.archived", scene)
+        if archive_current(scene):
+            slog("tab.close.archived", scene)
     except Exception:  # noqa: BLE001 — never block the close
         logger.warning("Could not archive the chat before closing the scene", exc_info=True)
+        from ...core.ui_utils import warn_archive_failed
+        warn_archive_failed()
 
     # Move the windows showing the scene off it first: Blender refuses to
     # remove a window's current scene. A window on another tab stays there —

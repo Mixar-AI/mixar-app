@@ -56,6 +56,11 @@ READ_ONLY_TOOLS = frozenset({
     "list_rules",
     "get_paint_layer_stack",
     "get_paint_channels",
+    # The game engine's guide, scene data and playtest / publish state.
+    "game_guide",
+    "game_status",
+    "game_playtest_status",
+    "game_publish_status",
 })
 
 _RENDERS = {
@@ -73,7 +78,9 @@ def refusal(tool_name: str) -> Optional[dict]:
         return None
     kind = render_slot.native_render_kind()
     if kind is None:
-        return None
+        if not render_slot.preparing_preview():
+            return None
+        kind = "preview"
     return {
         "success": False,
         "error": (f"Blender is running {_RENDERS[kind]}; scene scripts are refused "

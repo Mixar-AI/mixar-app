@@ -40,6 +40,8 @@ def collide(rt=rt, path=path, data=stats, geo=mesh, clock=time.monotonic, fs=os.
     begin = clock()
     rt._tick()
     data['recovery_ms'] = round((clock() - begin)*1000, 1)
+    if not rt.snapshots._queue:
+        return .2
     data['done'] = True
 drv.auto_callback = collide
 prefs.use_auto_save_temporary_files = True
@@ -85,14 +87,24 @@ stats['fallback_revision'] = revision(drv.auto_path)
 drv.auto_stamp = os.stat(drv.auto_path).st_mtime_ns
 geo = bpy.data.meshes['QA_Autosave']
 geo['revision'] = 4
-def fail_once(path=drv.auto_path, runtime=rt, state=stats, fs=os):
-    # BLO_write_file opens <path>@ before replacing the last usable autosave.
-    # Block that open for this operator only, never touch the previous file.
-    fs.mkdir(path + '@')
-    try:
-        state['failed'] = runtime.write_save_point(['timer']) is None
-    finally:
-        fs.rmdir(path + '@')
+def fail_once(runtime=rt, state=stats, fs=os):
+    # The worker must not truncate an existing staging name. Hold it until
+    # the result comes back and verify the native fallback stays armed.
+    jr = runtime._state['journal']
+    blocked = fs.path.join(jr.dir, "blocked.part")
+    if "blocked" not in state:
+        fs.mkdir(blocked)
+        state["blocked"] = True
+    if "accepted" not in state:
+        result = runtime.snapshots.start(blocked, reasons=["timer"])
+        if result == 0:
+            return .2
+        assert result == 1
+        state["accepted"] = True
+    if runtime.snapshots._queue:
+        return .1
+    fs.rmdir(blocked)
+    state["failed"] = jr.seq == 1 and runtime._state["scheduler"].last_failed_at > 0
 drv.auto_callback = fail_once
 bpy.context.preferences.filepaths.auto_save_time = 1
 drv.auto_start = time.monotonic()
@@ -106,6 +118,18 @@ stats = drv.auto_stats
 stats['retry_s'] = round(time.monotonic()-drv.auto_start, 2)
 stats['journal_revision'] = drv.read_revision(stats.pop('journal_path'))
 stats['native_revision'] = drv.read_revision(drv.auto_path)
+# Publication must happen on a later tick even for a fast worker. The
+# previous complete autosave remains readable until the atomic rename.
+import os
+geo = bpy.data.meshes["QA_Autosave"]
+geo["revision"] = 5
+drv.auto_stamp = os.stat(drv.auto_path).st_mtime_ns
+begin = time.monotonic()
+assert bpy.ops.wm.save_auto_save() == {"FINISHED"}
+stats["explicit_capture_ms"] = round(1000 * (time.monotonic() - begin), 2)
+assert os.stat(drv.auto_path).st_mtime_ns == drv.auto_stamp
+assert bpy.ops.wm.save_auto_save() == {"CANCELLED"}
+geo["revision"] = 6
 result = stats
 """
 
@@ -130,12 +154,16 @@ def run(qa):
         qa.eval("import time; drv.auto_deadline = time.monotonic() + 2; result = True")
         qa.step("Wait past fallback deadline", qa.wait,
                 "__import__('time').monotonic() > drv.auto_deadline", timeout=6)
+        qa.wait("__import__('mixar.modules.session_recovery.runtime', fromlist=['_state'])"
+                "._state['journal'].seq == 1", timeout=30)
         qa.step("Leave next interval to native autosave", qa.eval, SECOND)
         qa.wait("__import__('os').path.isfile(drv.auto_path)", timeout=75)
         qa.step("Block one recovery write", qa.eval, FAIL_WRITE)
         qa.wait("'failed' in drv.auto_stats and "
                 "__import__('os').stat(drv.auto_path).st_mtime_ns != drv.auto_stamp", timeout=75)
-        stats = qa.step("Read both saved mesh revisions", qa.eval, CHECK)
+        stats = qa.step("Read recovery revisions and capture explicit autosave", qa.eval, CHECK)
+        qa.wait("__import__('os').stat(drv.auto_path).st_mtime_ns != drv.auto_stamp", timeout=90)
+        assert qa.eval("result = drv.read_revision(drv.auto_path)") == 5
     finally:
         qa.eval(RESTORE)
     qa.cmd("snap", path=str(out / "viewport.png"), area="VIEW_3D")

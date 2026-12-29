@@ -315,15 +315,23 @@ if bpy.app.timers.is_registered(hover_ops._hover_tick):
         raw_snap(qa, False, '01-island-after-moves.png')
         qa.cmd('snap', path=str(OUT / '02-main-window-after-moves.png'))
 
-        # A size change must still refresh. Resized through the OS, as an edge
-        # drag does: Blender tracks the new size and every window redraws.
+        # A size change must still refresh the island. Resized through the OS, as
+        # an edge drag does: Blender tracks the new size and lays the island out
+        # again, and the viewport behind it has nothing to redraw.
         width = settle(qa, False)[2]
         idle = quiet(qa)
         assert qa.eval(f'GROW={GROW}\n' + RESIZE) == width, 'no OS window matches the island'
-        qa.wait(f'{DRAWS} > {idle}', timeout=10)
-        grown = qa.eval('PILL=False\n' + LAYOUT)
-        assert grown[0] > width and fills_window(grown), (width, grown)
+        deadline = time.monotonic() + 10
+        while True:
+            grown = qa.eval('PILL=False\n' + LAYOUT)
+            if grown[0] > width and fills_window(grown):
+                break
+            assert time.monotonic() < deadline, (width, grown)
+            time.sleep(0.05)
+        settle(qa, False)
+        raw_snap(qa, False, '02-island-resized.png')
         resized = qa.eval(f'result={DRAWS}') - idle
+        assert resized <= 2, ('the resized island redrew the viewport', resized)
         qa.eval("bpy.app.driver_namespace.pop('qa_bubble_move_place')['grow'](0)")
         assert settle(qa, False)[2] == width
 

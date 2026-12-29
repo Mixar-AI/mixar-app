@@ -50,6 +50,14 @@ class AuthorizationError(HTTPClientError):
     pass
 
 
+class UserOnlyRequestError(HTTPClientError):
+    """An agent script made a request only the user may cause (``user_only``).
+
+    Refused before it was sent: no status, and nothing to retry."""
+
+    pass
+
+
 class NotFoundError(HTTPClientError):
     """Resource not found (404)."""
 

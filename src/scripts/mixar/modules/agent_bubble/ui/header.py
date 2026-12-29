@@ -474,28 +474,11 @@ class AGENT_BUBBLE_HT_header(Header):
                 depress=bool(getattr(wm, 'mixie_chat_rules_visible', False)),
             )
 
-        # Viewport annotation is independent of prompt input.
-        if hasattr(bpy.types, 'MIXAR_OT_scribble_toggle') and not agent_running:
-            wm = context.window_manager
-            mark_count = 0
-            if scene is not None:
-                mark_count = sum(1 for m in (getattr(scene, 'mixar_marks', ()) or ())
-                                 if m.state == 'DRAFT')
-            armed = bool(getattr(wm, 'mixar_mark_armed', False))
-            right_controls.operator(
-                "mixar.scribble_toggle",
-                text=str(mark_count) if mark_count else "",
-                icon='GREASEPENCIL',
-                emboss=False,
-                depress=armed,
-            )
-            # The reading (marks vs one sketch), visible and flippable
-            # wherever the count is — see space_mixie_chat/ui/header.py.
-            if mark_count and hasattr(wm, 'mixar_mark_intent'):
-                right_controls.prop(
-                    wm, "mixar_mark_intent", text="", icon_only=True,
-                    emboss=False,
-                )
+        if hasattr(bpy.types, 'MIXAR_OT_viewport_feedback'):
+            row = right_controls.row(align=True)
+            row.operator_context = 'INVOKE_DEFAULT'
+            row.operator("mixar.viewport_feedback", text="Feedback", icon='GREASEPENCIL',
+                         emboss=False, depress=bool(getattr(context.window_manager, 'mixar_feedback_armed', False)))
 
         if hasattr(bpy.types, 'MIXIE_CHAT_OT_ink_toggle'):
             right_controls.operator(

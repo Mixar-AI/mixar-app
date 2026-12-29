@@ -87,6 +87,17 @@ def format_shortcut(key: str, use_command: bool = True, shift: bool = False, alt
     return "+".join(parts)
 
 
+def tag_islands(wm) -> None:
+    """Main thread. Area.tag_redraw covers every region, including the pill."""
+    for window in getattr(wm, 'windows', ()):
+        screen = window.screen
+        if screen is None:
+            continue
+        for area in screen.areas:
+            if area.type == 'AGENT_BUBBLE':
+                area.tag_redraw()
+
+
 def trigger_ui_redraw() -> None:
     """Trigger a redraw of all Blender windows and areas.
 
@@ -96,8 +107,9 @@ def trigger_ui_redraw() -> None:
     try:
         import bpy
         for window in bpy.context.window_manager.windows:
-            for area in window.screen.areas:
-                area.tag_redraw()
+            if window.screen is not None:
+                for area in window.screen.areas:
+                    area.tag_redraw()
     except Exception:
         pass
     return None

@@ -5,7 +5,7 @@
 QA_HARNESS=/path/to/mixar-qa-harness MIXAR_QA_PORT=4788 \
 QA_SCENARIO_OUT=/tmp/notifier-qa python3 tests/qa/notifier_view_layer_e2e.py
 
-Uses real scene-card clicks and window/file operators. Never run against a
+Uses real scene-tab clicks (the rail) and window/file operators. Never run against a
 personal profile: requires MIXAR_QA=1 inside the app. A pass is NOT proof that
 the intermittent historical crash is fixed; the native regression separately
 compares the original callback lookup with the window-specific implementation.
@@ -17,7 +17,7 @@ from pathlib import Path
 import sys
 
 sys.path.insert(0, str(Path(os.environ['QA_HARNESS']) / 'scenarios'))
-from lib import QA, ensure_scenes_drawer  # noqa: E402
+from lib import QA  # noqa: E402
 
 OUT = Path(os.environ.get('QA_SCENARIO_OUT', '/tmp/notifier-qa')).resolve()
 
@@ -49,12 +49,8 @@ with bpy.context.temp_override(window=w):
     bpy.context.object.name = 'QA1878_Cube_A'
 result = w.scene.name
 """)
-    # The drawer may already be opening after a reset. A missing target in
-    # that intermediate frame must not toggle it closed again.
-    ensure_scenes_drawer(qa)
-    qa.wait("bpy.context.window_manager.mixar_scenes_drawer_amount >= 0.98", timeout=10)
-    qa.wait("bool(drv.find(surface='scenes_drawer_new'))", timeout=10)
-    qa.click(surface='scenes_drawer_new')
+    qa.wait("bool(drv.find(surface='scenes_rail_new'))", timeout=10)
+    qa.click(surface='scenes_rail_new')
     qa.wait("drv.main_window().scene.name != 'QA1878_A'", timeout=10)
     qa.eval("""
 w = drv.main_window()
@@ -83,7 +79,7 @@ result = ({expected!r} in w.scene.objects and
 def switch_scenes(qa):
     for _ in range(3):
         for name in ('QA1878_A', 'QA1878_B'):
-            qa.click(surface='scenes_drawer_card', text=name)
+            qa.click(surface='scenes_rail_tab', text=name)
             check_scene(qa, name)
     frame_scene(qa)
 

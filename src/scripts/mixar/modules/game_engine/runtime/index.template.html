@@ -1,0 +1,53 @@
+<!-- SPDX-FileCopyrightText: 2026 Adeveda Enterprises Private Limited -->
+<!-- SPDX-License-Identifier: MIT -->
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="generator" content="Mixar game engine {{ENGINE_VERSION}}">
+<title>{{TITLE}}</title>
+<link rel="icon" href="data:,">
+<style>
+:root { --mixar-background: {{THEME_BACKGROUND}}; --mixar-accent: {{THEME_ACCENT}}; --mixar-font: system-ui, sans-serif; }
+html, body { margin: 0; height: 100%; overflow: hidden; background: var(--mixar-background); overscroll-behavior: none; }
+#mixar-game { position: fixed; inset: 0; overflow: hidden; -webkit-user-select: none; user-select: none; }
+#mixar-loading {
+	position: absolute; inset: 0; z-index: 100; display: flex; flex-direction: column; align-items: center; justify-content: center;
+	gap: 18px; padding: 24px; box-sizing: border-box; text-align: center;
+	font-family: var(--mixar-font); color: #e2e2e2; background: var(--mixar-background);
+}
+#mixar-loading h1 { margin: 0; font-size: 22px; font-weight: 600; overflow-wrap: anywhere; }
+#mixar-loading-track { width: min(280px, 60vw); height: 4px; border-radius: 2px; overflow: hidden; background: rgba(255, 255, 255, 0.14); }
+#mixar-loading-bar { width: 0; height: 100%; border-radius: 2px; background: var(--mixar-accent); transition: width 0.2s; }
+#mixar-loading-text { font-size: 13px; opacity: 0.65; }
+</style>
+<script type="importmap">
+{
+	"imports": {
+		"three": "./three.webgpu.js",
+		"three/webgpu": "./three.webgpu.js",
+		"three/tsl": "./three.tsl.js",
+		"@dimforge/rapier3d-compat": "./rapier.js",
+		"mixar": "./engine.js"
+	}
+}
+</script>
+{{MODULEPRELOAD}}
+</head>
+<body>
+<div id="mixar-game">
+	<div id="mixar-loading" role="status">
+		<h1>{{TITLE}}</h1>
+		<div id="mixar-loading-track"><div id="mixar-loading-bar"></div></div>
+		<div id="mixar-loading-text">Loading</div>
+	</div>
+</div>
+<noscript>This game needs JavaScript.</noscript>
+<script type="module">
+import { boot } from 'mixar';
+boot();
+</script>
+</body>
+</html>

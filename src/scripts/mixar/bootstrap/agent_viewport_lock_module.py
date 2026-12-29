@@ -14,7 +14,7 @@ Wires the "agent is working" viewport treatment:
     registered by the UI loader).
 
 This module owns the lifecycle: it installs the halo draw handler and
-runs a light poll tick. While the agent is executing (BUSY /
+runs a light poll tick, and registers the Preferences toggle. While the agent is executing (BUSY /
 MODIFYING) the tick (a) ensures the block modal is running and (b)
 tags the viewport for redraw so the halo breathes. When the agent
 isn't executing the tick idles cheaply and nothing is drawn or
@@ -25,13 +25,14 @@ from __future__ import annotations
 
 import bpy
 from bpy.app.handlers import persistent
+from bpy.props import BoolProperty
 
 from mixar.config.logging_config import get_logger
 from mixar.modules.agent_viewport_lock.constants import (
     HALO_TICK_ACTIVE_S,
     HALO_TICK_IDLE_S,
 )
-from mixar.modules.agent_viewport_lock.core import halo_renderer
+from mixar.modules.agent_viewport_lock.core import halo_renderer, preferences
 from mixar.modules.agent_viewport_lock.core.state_probe import (
     is_agent_executing,
 )
@@ -133,8 +134,23 @@ def _on_load_post(_dummy_arg) -> None:
             logger.debug("agent_viewport_lock: timer re-register failed: %s", exc)
 
 
+def _set_lock_preference(_self, value) -> None:
+    # Blender requires a property setter to return None; set_enabled returns
+    # whether the save succeeded, so it must not be passed through.
+    preferences.set_enabled(value)
+
+
 def register() -> None:
     logger.info("agent_viewport_lock: register()")
+    # get/set, not a stored value: the config file is the one source of truth,
+    # so the checkbox stays right after a file load. The tick and the block
+    # modal read the preference live, so a change applies mid-run.
+    bpy.types.WindowManager.mixar_agent_viewport_lock = BoolProperty(
+        name="Lock Viewport While Agent Works",
+        description="Show a glow and block viewport editing while the agent is working",
+        get=lambda _self: preferences.is_enabled(),
+        set=_set_lock_preference,
+    )
     halo_renderer.install_draw_handler()
     if not bpy.app.timers.is_registered(_lock_tick):
         # Slight delay so the UI loader has registered the block
@@ -148,6 +164,8 @@ def register() -> None:
 
 def unregister() -> None:
     halo_renderer.remove_draw_handler()
+    if hasattr(bpy.types.WindowManager, "mixar_agent_viewport_lock"):
+        del bpy.types.WindowManager.mixar_agent_viewport_lock
     if _on_load_post in bpy.app.handlers.load_post:
         try:
             bpy.app.handlers.load_post.remove(_on_load_post)

@@ -10,13 +10,14 @@ are thin wrappers over these three functions.
 
 import os
 from pathlib import Path
+from types import SimpleNamespace
 
 from mixar.modules.common.i18n import n_
 
 from ..constants import MAX_FOLDERS
 from . import grants
 from .errors import ContextFolderError
-from .files import publish_set
+from .files import attached_files, publish_set
 from .manifest import attached_folders, build_folder_context
 from .registry import get_registry
 
@@ -58,6 +59,26 @@ def detach_folder(scene, folder_id: str) -> bool:
             grants.revoke(str(getattr(scene, "mixie_session_id", "") or ""), folder_id)
             return True
     return False
+
+
+def context_selection(scene):
+    """Keep chip identities and labels without RNA references or filesystem reads."""
+    return (attached_folders(scene), str(getattr(scene, "mixie_context_files_id", "") or ""),
+            attached_files(scene))
+
+
+def selected_context(scene, selection):
+    """Use only still-attached members of the original selection for grants and listing."""
+    folders, set_id, files = selection
+    live_folders, live_id, live_files = context_selection(scene)
+    allowed = {key for key, _ in live_folders}
+    members = {key for key, _, _ in live_files} if set_id == live_id else set()
+    return SimpleNamespace(
+        mixie_context_folders=[SimpleNamespace(folder_id=key, name=name)
+                               for key, name in folders if key in allowed],
+        mixie_context_files_id=set_id if set_id == live_id else "",
+        mixie_context_files=[SimpleNamespace(file_id=key, name=name, kind=kind)
+                             for key, name, kind in files if key in members])
 
 
 def grant_session(scene, session_id: str) -> None:

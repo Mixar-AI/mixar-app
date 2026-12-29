@@ -10,14 +10,15 @@ Two plugin kinds are collected, both from the *user config* tree only
 
 - Legacy add-ons under ``scripts/addons/`` (a ``*.py`` file or a package
   dir with ``__init__.py``).
-- Extensions under ``extensions/<repo>/<pkg>/`` (a dir containing
-  ``blender_manifest.toml``), across every repo dir the user has.
+- Extensions under ``extensions/<repo>/<pkg>/`` whose ``blender_manifest.toml``
+  declares an add-on, across every repo dir the user has.
 
 Pure module — no ``bpy`` import — so it is unit-testable.
 """
 
 from __future__ import annotations
 
+import tomllib
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -39,6 +40,8 @@ class PluginInfo:
     id — it doubles as the destination folder/file name in Mixar.
     ``path`` is the source file or directory to copy. ``source_repo`` is
     only set for extensions (the repo dir they came from, informational).
+    ``source_version`` is the Blender version it was found under, set when
+    several versions are merged.
     """
 
     name: str
@@ -46,6 +49,7 @@ class PluginInfo:
     path: Path
     is_dir: bool
     source_repo: str = field(default="")
+    source_version: str = field(default="")
 
     @property
     def label(self) -> str:
@@ -82,8 +86,20 @@ def list_addons(version_dir: Path) -> list[PluginInfo]:
     return out
 
 
+def _is_addon_extension(manifest: Path) -> bool:
+    """Only add-ons can be enabled as Python modules. Themes also have manifests."""
+    try:
+        if not manifest.is_file():
+            return False
+        with manifest.open("rb") as stream:
+            return tomllib.load(stream).get("type") == "add-on"
+    except (OSError, ValueError, RecursionError):
+        # One unreadable or malformed manifest must not hide the other packages.
+        return False
+
+
 def list_extensions(version_dir: Path) -> list[PluginInfo]:
-    """List user extensions under ``<version_dir>/extensions/<repo>/<pkg>``.
+    """List add-on extensions under ``<version_dir>/extensions/<repo>/<pkg>``.
 
     Every repo dir is scanned (``blender_org``, ``user_default``, custom)
     — an extension the user installed from the online catalog is still a
@@ -93,20 +109,18 @@ def list_extensions(version_dir: Path) -> list[PluginInfo]:
     out: list[PluginInfo] = []
     try:
         repos = sorted(extensions_dir.iterdir(), key=lambda p: p.name.lower())
-    except (FileNotFoundError, NotADirectoryError, PermissionError):
+    except OSError:
         return out
 
     for repo in repos:
-        if not repo.is_dir() or _skip(repo.name):
+        if _skip(repo.name):
             continue
         try:
             pkgs = sorted(repo.iterdir(), key=lambda p: p.name.lower())
-        except (FileNotFoundError, NotADirectoryError, PermissionError):
+        except OSError:    # a stray file, or a repo that cannot be read
             continue
         for pkg in pkgs:
-            if not pkg.is_dir() or _skip(pkg.name):
-                continue
-            if not (pkg / EXTENSION_MANIFEST).is_file():
+            if _skip(pkg.name) or not _is_addon_extension(pkg / EXTENSION_MANIFEST):
                 continue
             out.append(
                 PluginInfo(

@@ -26,7 +26,7 @@ def frame_for_view(view):
 
 
 def sync(scene):
-    """Materialize every draft view after Done/Escape or before Send.
+    """Materialize draft views for preview recovery or Send.
 
     Called from operators, never draw callbacks. Existing packed previews are
     reused, so repeated sends/preflight retries do not redraw or duplicate them.
@@ -35,6 +35,10 @@ def sync(scene):
     from mixar.modules.space_mixie_chat.constants import MAX_ATTACHMENTS_PER_MESSAGE
     from mixar.modules.space_mixie_chat.core.ui_utils import redraw_chat_areas
 
+    from . import feedback
+    draft = feedback.current(scene)
+    if draft:
+        return [] if draft.attach(scene) else [n_("Could not attach viewport feedback.")]
     pending = scene.mixie_chat_pending_attachments
     groups = {}
     for mark in mark_store.draft_marks(scene):
@@ -82,6 +86,10 @@ def outgoing_attachments(scene):
     """
     from mixar.modules.space_mixie_chat.constants import MAX_ATTACHMENTS_PER_MESSAGE
 
+    from . import feedback
+    draft = feedback.current(scene)
+    if draft:
+        return feedback.outgoing(scene, draft)
     pending = scene.mixie_chat_pending_attachments
     result = list(pending)
     names = {att.image_path for att in pending if att.image_source == "BLEND_DATA"}
@@ -100,16 +108,15 @@ def outgoing_attachments(scene):
 def discard_view(scene, wm, view):
     """Remove exactly the draft ink represented by a preview's × button."""
     from . import overlay
-    from mixar.modules.scribble_mark.ui.operators.mark_draw_ops import live_view_name
 
-    live_view = live_view_name()
-    mark_store.clear(scene, drafts_only=True, view=view, keep_view=live_view)
-    if view != live_view and not mark_store.view_referenced(scene, view):
+    from . import feedback
+    if view.startswith(feedback.PREFIX):
+        feedback.discard(scene, wm)
+        return
+    mark_store.clear(scene, drafts_only=True, view=view)
+    if not mark_store.view_referenced(scene, view):
         freeze.release(frame_for_view(view))
     sync(scene)
-    if not mark_store.has_drafts(scene) and wm.mixar_mark_intent != "AUTO":
-        wm.mixar_mark_intent = "AUTO"
-    mark_store.refresh_reading(scene, wm)
     overlay.tag_redraw()
 
 

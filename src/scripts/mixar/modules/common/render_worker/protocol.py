@@ -9,7 +9,8 @@ Large payloads (PNG pixels, export reports) travel as FILES in the job folder;
 a line only names them. No ``bpy``.
 
 Parent -> worker (stdin):
-    {"type": "job", "job": <id>, "kind": "preview"|"export"|"reference", "snapshot": <path>,
+    {"type": "job", "job": <id>, "kind": "preview"|"export"|"reference"|"publish",
+     "snapshot": <path>,
      "scene": <name>, "view_layer": <name>, "params": {...}, "out": <path>,
      "images": <path or "">}
     {"type": "quit"}
@@ -27,7 +28,7 @@ Worker -> parent (stdout):
 import json
 
 MARK = "@@MIXAR_RENDER_WORKER@@"
-JOB_KINDS = ("preview", "export", "reference")
+JOB_KINDS = ("preview", "export", "reference", "publish")
 
 
 def encode(message: dict) -> str:

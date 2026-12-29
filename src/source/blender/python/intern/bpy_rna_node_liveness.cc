@@ -16,10 +16,11 @@
  * untracked with the GIL held, and the hook clears only the three raw pointer fields (`owner_id`
  * last) without freeing `PointerRNA::ancestors` or dereferencing the freed address.
  *
- * Invariant: a tracked slot has an owner ID or a node/socket type until the hook clears it (the
- * wrapper init functions untrack the old pointer before overwriting it, and the hook erases what
- * it clears). So creating or freeing a wrapper of data no ID owns (`bpy.context`, `bpy.data`,
- * UI layouts) never takes the lock.
+ * Invariant: a tracked slot has an owner ID, a node/socket type or an operator properties type
+ * (`kmi.properties`, mixar-backend#2397) until the hook clears it (the wrapper init functions
+ * untrack the old pointer before overwriting it, and the hook erases what it clears).
+ *
+ * Untrack uses only the slot address. RNA types may already be gone during teardown.
  *
  * Every wrapper of ID-owned data goes through here, so track and untrack are O(1): the slots
  * keyed under one address form a circular doubly linked list around a head node, and the nodes
@@ -129,12 +130,22 @@ bool is_node_or_socket_type(const StructRNA *type)
          (RNA_struct_is_a(type, RNA_Node) || RNA_struct_is_a(type, RNA_NodeSocket));
 }
 
+/** `kmi.properties`: no ID owns it, and its type goes when the operator is unregistered. */
+bool is_ownerless_operator_properties(const PointerRNA &slot)
+{
+  return slot.owner_id == nullptr && RNA_struct_is_a(slot.type, RNA_OperatorProperties);
+}
+
 /**
  * The address whose release invalidates `slot`: nodes and sockets are freed one by one inside
- * their tree, everything else an ID owns goes when the ID is freed. Null: not tracked.
+ * their tree, operator properties without an owner go with their type (mixar-backend#2397),
+ * everything else an ID owns goes when the ID is freed. Null: not tracked.
  */
 const void *key_address(const PointerRNA &slot)
 {
+  if (is_ownerless_operator_properties(slot)) {
+    return slot.type;
+  }
   if (slot.data == nullptr) {
     return nullptr;
   }
@@ -194,9 +205,6 @@ void release_listener(const void *address)
      * vector from a depsgraph worker thread. */
     slot->data = nullptr;
     slot->type = nullptr;
-    /* `owner_id` last: an untrack that reads it as null with a type still set skips the lock
-     * (see below), which no tracked slot may ever show. */
-    std::atomic_thread_fence(std::memory_order_release);
     slot->owner_id = nullptr;
     reg.by_slot.erase(slot);
   }
@@ -262,12 +270,6 @@ void BPy_rna_node_liveness_track(PointerRNA *slot)
 
 void BPy_rna_node_liveness_untrack(PointerRNA *slot)
 {
-  /* A tracked slot has an owner ID, or a node/socket type; one the hook cleared (no owner, no
-   * type) may still be mid-erase, so that case takes the lock too. Every other wrapper, with a
-   * type and no owner ID, returns here. */
-  if (slot->owner_id == nullptr && slot->type != nullptr && !is_node_or_socket_type(slot->type)) {
-    return;
-  }
   if (tracked_num.load(std::memory_order_acquire) == 0) {
     return;
   }

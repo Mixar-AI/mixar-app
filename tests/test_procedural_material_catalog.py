@@ -98,6 +98,56 @@ def test_login_during_a_tokenless_startup_fetch_retries_once_it_fails(catalog):
     assert len(catalog.started) == 2
 
 
+class _Timers:
+    """bpy.app.timers, including Blender dropping non-persistent ones on a file load."""
+
+    def __init__(self):
+        self.live = []
+
+    def register(self, function, first_interval=0, persistent=False):
+        self.live.append((function, persistent))
+
+    def tick(self):
+        self.live = [entry for entry in self.live if entry[0]() is not None]
+
+    def load_file(self):
+        self.live = [entry for entry in self.live if entry[1]]
+
+
+@pytest.fixture
+def timers(catalog, monkeypatch):
+    fake = _Timers()
+    monkeypatch.setattr(SC.bpy.app.timers, "register", fake.register, raising=False)
+    monkeypatch.setattr(SC.bpy.types.WindowManager, "mixar_matgen_status", "", raising=False)
+    # The worker imports the client by name when it runs, so replace the entry it
+    # looks up: another test file may have left the package with a second copy.
+    monkeypatch.setitem(sys.modules, f"{SC.__package__}.matgen_client", SimpleNamespace(
+        fetch_catalog_async=lambda token, url, results: results.put(
+            {"ok": True, "materials": [_server_item()]})))
+    catalog.token["value"] = "tok"
+    return fake
+
+
+def test_opening_a_file_during_the_fetch_still_loads_the_catalog(catalog, timers):
+    SC.load_server_catalog()
+    timers.load_file()
+    catalog.started[0]()  # the worker answers after the load
+    timers.tick()
+    assert SC.catalog_status() == SC.LOADED
+    assert MR.get_material("rust_01") is not None
+    assert timers.live == []
+
+
+def test_unloading_the_registry_ends_the_fetch_in_flight(catalog, timers):
+    SC.load_server_catalog()
+    MR.unload_all_materials()
+    catalog.started[0]()
+    timers.tick()
+    assert timers.live == []
+    assert SC.catalog_status() == SC.IDLE
+    assert MR.get_material("rust_01") is None
+
+
 def test_unloading_the_registry_resets_the_catalog_state(catalog):
     catalog.token["value"] = "tok"
     SC.ensure_server_catalog()

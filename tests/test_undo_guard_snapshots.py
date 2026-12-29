@@ -57,3 +57,16 @@ def test_restore_falls_back_to_the_name_for_a_tab_without_session(monkeypatch):
     monkeypatch.setattr(guard.bpy.data, "scenes", [_scene("Scene", "")], raising=False)
     guard._restore_all_scenes({"name:Scene": ["msgs:Scene"]})
     assert restored == [("Scene", ["msgs:Scene"])]
+
+
+def test_equal_transcript_keeps_sparse_storage(monkeypatch):
+    from mixar.modules.space_mixie_chat.core import undo_guard as guard
+
+    scene = _scene("Scene", "")
+    item = {"text": "Hello", "attachments": [{"display_name": "A"}]}
+    scene.mixie_chat_messages.append(item)
+    monkeypatch.setattr(guard, "_snapshot_single_scene", lambda s: list(s.mixie_chat_messages))
+    guard._restore_single_scene(scene, [{"text": "Hello", "attachments": [{"display_name": "A"}]}])
+    assert scene.mixie_chat_messages[0] is item
+    guard._restore_single_scene(scene, [])
+    assert scene.mixie_chat_messages == []

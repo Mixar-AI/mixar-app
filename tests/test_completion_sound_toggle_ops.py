@@ -152,7 +152,7 @@ class Row:
         pass
 
 
-def draw_toggle(sound, muted, fraction, has_operator=True):
+def draw_toggle(sound, muted, fraction, has_operator=True, *, expand=True):
     row = Row()
     layout = NS(mixar_surface=lambda **_kw: row)
     ns = {
@@ -164,7 +164,7 @@ def draw_toggle(sound, muted, fraction, has_operator=True):
     }
     exec(_source(TOPBAR, "_draw_sound_toggle"), ns)
     context = NS(window_manager=NS(mixar_notifications_muted=muted))
-    ns["_draw_sound_toggle"](layout, context)
+    ns["_draw_sound_toggle"](layout, context, expand=expand)
     return row
 
 
@@ -185,3 +185,11 @@ def test_topbar_label_shows_at_full_expansion_and_hides_without_the_operator():
     assert kw["text"] == 'Sound on' and kw["icon"] == 'NONE'
     assert row.ui_units_x == WIDTHS[1] and row.scale_x == 1.0
     assert draw_toggle(BELL, False, 1.0, has_operator=False).calls == []
+
+
+@pytest.mark.parametrize("fraction", [0.5, 1.0])
+def test_narrow_topbar_shows_the_enabled_icon_throughout_confirmation(fraction):
+    row = draw_toggle(BELL, False, fraction, expand=False)
+    (_, kw), = row.calls
+    assert kw["text"] == "" and kw["icon"] == "NOTIFICATION_SOUND"
+    assert row.ui_units_x == WIDTHS[0]

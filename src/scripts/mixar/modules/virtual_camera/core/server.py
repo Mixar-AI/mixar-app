@@ -37,6 +37,7 @@ from ..constants import (
 )
 from . import pairing, tls_utils, ws_codec
 from .connection import Connection as _Connection
+from .connection import PhoneStream
 from .session import Session
 
 logger = get_logger(__name__)
@@ -321,13 +322,13 @@ def _make_handler(server: VirtualCameraServer):
             if refusal is not None:
                 _refuse(sock, *refusal)
                 return
-            sock.settimeout(_SOCKET_TIMEOUT)
-            conn = _Connection(sock)
+            stream = PhoneStream(sock, timeout=_SOCKET_TIMEOUT)
+            conn = _Connection(stream)
             server.adopt_connection(conn)
             reader = ws_codec.FrameReader()
             try:
                 while conn.alive:
-                    data = sock.recv(65536)
+                    data = stream.read()
                     if not data:
                         break
                     reader.feed(data)

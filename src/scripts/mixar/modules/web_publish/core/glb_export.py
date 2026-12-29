@@ -86,24 +86,27 @@ def visible_meshes(scene) -> List[Any]:
     return meshes
 
 
-def build_export_spec(mesh_names: List[str], include_animation: bool) -> Dict[str, Any]:
+def build_export_spec(mesh_names: List[str], include_animation: bool, *, profile: str = EXPORT_PROFILE,
+                      destination: str = "web_publish") -> Dict[str, Any]:
     """The shared export lane's spec for a publish (pure; pinned by tests).
 
     ``mesh_names`` pins the visible meshes (scope ``scene`` alone would take
-    hidden ones too); ``animations`` ``None`` = every clip, ``[]`` = none."""
+    hidden ones too); ``animations`` ``None`` = every clip, ``[]`` = none.
+    ``profile`` / ``destination`` are for the game engine's own build."""
     return {
         "format": EXPORT_FORMAT,
         "use_case": EXPORT_USE_CASE,
         "target_scope": EXPORT_SCOPE,
-        "profile": EXPORT_PROFILE,
+        "profile": profile,
         "mesh_names": list(mesh_names),
         "animations": None if include_animation else [],
-        "destination": "web_publish",
+        "destination": destination,
     }
 
 
-def export_glb(filepath: str, meshes, include_animation: bool = True,
-               scene=None) -> Dict[str, Any]:
+def export_glb(filepath: str, meshes, include_animation: bool = True, scene=None, *,
+               profile: str = EXPORT_PROFILE, via: str = EXPORT_TELEMETRY_VIA,
+               tool: str = EXPORT_TELEMETRY_TOOL, destination: str = "web_publish") -> Dict[str, Any]:
     """Export to ``filepath`` through the shared lane; returns its result
     (``warning``, ``verification``, ``scene_objects``…). Raises ExportError."""
     if not meshes:
@@ -111,10 +114,10 @@ def export_glb(filepath: str, meshes, include_animation: bool = True,
     from mixar.modules.space_mixie_chat.core.agent_export import export_to_path
     from mixar.modules.web_publish.core.paint_textures import prepared_paint_textures
 
-    spec = build_export_spec([obj.name for obj in meshes], include_animation)
+    spec = build_export_spec([obj.name for obj in meshes], include_animation, profile=profile,
+                             destination=destination)
     with prepared_paint_textures(meshes), _active_camera_tag(scene if scene is not None else bpy.context.scene):
-        result = export_to_path(filepath, spec, via=EXPORT_TELEMETRY_VIA,
-                                tool=EXPORT_TELEMETRY_TOOL)
+        result = export_to_path(filepath, spec, via=via, tool=tool)
     if not result.get("success"):
         raise ExportError(str(result.get("error") or "Export failed"))
     return result

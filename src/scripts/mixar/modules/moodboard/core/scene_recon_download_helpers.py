@@ -10,11 +10,11 @@ keep ``scene_recon_queue.py`` under 500 lines.
 
 import contextlib
 import threading
-from typing import Optional, Tuple
 
 import bpy
 
 from mixar.config.logging_config import get_logger
+from mixar.modules.common.job_queue import TERMINAL_STATES
 from mixar.modules.common.job_queue.core.model_io import (
     new_object_names,
     snapshot_object_uids,
@@ -54,6 +54,7 @@ def _download_object(job, obj_data: dict) -> None:
     }
 
     def download_call():
+        error_msg = ""
         try:
             from mixar.modules.common.api.services.scene_recon_service import (
                 get_scene_recon_service,
@@ -61,48 +62,32 @@ def _download_object(job, obj_data: dict) -> None:
 
             service = get_scene_recon_service()
             glb_bytes = service.download_glb_from_url(model_url)
-
-            def handle_download():
-                _handle_glb_download(job, glb_bytes, pose_data, obj_index, label)
-                return None
-
-            bpy.app.timers.register(handle_download, first_interval=0.0)
-
         except Exception as e:
+            glb_bytes = b""
             error_msg = str(e)
 
-            def report_error():
-                logger.error(
-                    "[SceneRecon] GLB download failed for object %s: %s",
-                    obj_index, error_msg,
-                )
-                job._active_downloads -= 1
-                job._downloaded_glbs[obj_index] = None
-                job._failed_objects.append((obj_index, label, error_msg))
-                if job._on_download_failed:
-                    try:
-                        job._on_download_failed(obj_index, label, error_msg)
-                    except Exception as cb_e:
-                        logger.error("[SceneRecon] Download failed callback: %s", cb_e)
-                try_import_next(job)
-                try_download_next(job)
-                return None
+        def handle_download():
+            _handle_glb_download(job, glb_bytes, pose_data, obj_index, label, error_msg)
 
-            bpy.app.timers.register(report_error, first_interval=0.0)
+        bpy.app.timers.register(handle_download, first_interval=0.0)
 
     threading.Thread(target=download_call, daemon=True).start()
 
 
 def _handle_glb_download(
     job, glb_bytes: bytes, pose_data: dict, object_id: int, label: str,
+    error_msg: str = "",
 ) -> None:
     """Handle GLB download completion on main thread."""
+    # Progressive downloads also run during RUNNING_POLL.
+    if job.state in TERMINAL_STATES:
+        return
     job._active_downloads -= 1
 
     if not glb_bytes:
-        logger.error("[SceneRecon] Empty GLB data for object %s", object_id)
+        error_msg = error_msg or "Empty GLB data"
+        logger.error("[SceneRecon] GLB download failed for object %s: %s", object_id, error_msg)
         job._downloaded_glbs[object_id] = None
-        error_msg = "Empty GLB data"
         job._failed_objects.append((object_id, label, error_msg))
         if job._on_download_failed:
             try:

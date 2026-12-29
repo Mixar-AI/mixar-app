@@ -114,6 +114,41 @@ static const ScrArea *mixar_area_of_region(const ARegion *region)
   return nullptr;
 }
 
+bool mixar_region_buttons_bounds(const ARegion *region, rcti *r_rect_win)
+{
+  if (region == nullptr || region->runtime == nullptr) {
+    return false;
+  }
+  bool any = false;
+  for (const Block &block : region->runtime->uiblocks) {
+    /* Replaced blocks linger until the free-inactive pass; only the current
+     * one per name is on screen. */
+    if (region->runtime->block_name_map.lookup_default(block.name, nullptr) != &block) {
+      continue;
+    }
+    for (const std::unique_ptr<Button> &but_ptr : block.buttons_ptrs) {
+      const Button *but = but_ptr.get();
+      /* Spacers (the tools pill's centring gap) are layout, not chrome. */
+      if ((but->flag & UI_HIDDEN) ||
+          ELEM(but->type, ButtonType::Sepr, ButtonType::SeprLine, ButtonType::SeprSpacer))
+      {
+        continue;
+      }
+      rcti pix;
+      button_to_pixelrect(&pix, region, &block, but);
+      BLI_rcti_translate(&pix, region->winrct.xmin, region->winrct.ymin);
+      if (any) {
+        BLI_rcti_union(r_rect_win, &pix);
+      }
+      else {
+        *r_rect_win = pix;
+        any = true;
+      }
+    }
+  }
+  return any;
+}
+
 bool mixar_region_is_zen_floating_tools(const ARegion *region)
 {
   if (region == nullptr || !region->overlap || region->regiontype != RGN_TYPE_TOOLS) {

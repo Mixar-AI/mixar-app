@@ -349,8 +349,7 @@ void agent_ui_layout_build(const int window_w,
   /* --- Chip row ---
    * The mode toggle is gone (there is only Agent mode), so Upload Reference
    * takes the row's left edge where the toggle sat. Left to right: Upload
-   * Reference, Scribble, Voice, Auto, Model, then the two conditional
-   * Scribble chips; Send is pinned to the right inset. */
+   * Reference, Feedback, Voice, Auto, Model and Engine. Send stays on the right. */
   const float scribble_x = AGENT_SEG_X + AGENT_CHIP_UPLOAD_W + AGENT_CHIP_GAP;
   r_layout->chip_upload = f.box(AGENT_SEG_X, chip_y, AGENT_CHIP_UPLOAD_W, AGENT_CHIP_H);
   r_layout->chip_scribble = f.box(scribble_x, chip_y, AGENT_CHIP_SCRIBBLE_W, AGENT_CHIP_H);
@@ -360,8 +359,6 @@ void agent_ui_layout_build(const int window_w,
   r_layout->model_form = AgentModelChipForm::Full;
   r_layout->chip_engine = f.box(scribble_x, chip_y, AGENT_CHIP_MODEL_W, AGENT_CHIP_H);
   r_layout->engine_icon_only = false;
-  r_layout->chip_reading = f.box(scribble_x, chip_y, AGENT_CHIP_READING_W, AGENT_CHIP_H);
-  r_layout->chip_clear = f.box(scribble_x, chip_y, AGENT_CHIP_CLEAR_W, AGENT_CHIP_H);
   /* Generate keeps the artboard's right inset against whatever card width
    * this layout has (AGENT_BTN_GENERATE_X generalised to `card_w`). */
   r_layout->btn_generate = f.box(card_w - AGENT_SEG_X - AGENT_BTN_GENERATE_W,
@@ -370,7 +367,7 @@ void agent_ui_layout_build(const int window_w,
                                  AGENT_CHIP_H);
 }
 
-/* Measure every form of every chip actually shown — Done, the drawing intent,
+/* Measure every form of every chip actually shown — Feedback,
  * Voice's Stop/ECG or status, a long model name — and let #agent_chip_fit pick
  * the forms, so the row never runs under Send. See agent_ui_chip_fit.hh. */
 void agent_ui_layout_fit_controls(AgentIslandLayout &layout, const AgentIslandState &state)
@@ -381,9 +378,6 @@ void agent_ui_layout_fit_controls(AgentIslandLayout &layout, const AgentIslandSt
 
   AgentChipRowInputs in;
   in.scribble_available = state.scribble_available;
-  in.scribble_armed = state.scribble_armed;
-  in.mark_count = state.mark_count;
-  in.mark_intent = state.mark_intent;
   in.voice_available = state.voice_available;
   in.voice_listening = state.voice_listening;
   in.voice_capturing = state.voice_capturing;
@@ -398,7 +392,6 @@ void agent_ui_layout_fit_controls(AgentIslandLayout &layout, const AgentIslandSt
                                  AGENT_CHIP_ICON_GAP * u,
                                  AGENT_CHIP_PAD_X * u,
                                  AGENT_SWITCH_W * u,
-                                 AGENT_CHIP_CLEAR_W * u,
                                  AGENT_CHIP_WAVE_W * u,
                                  size,
                                  u};
@@ -456,8 +449,6 @@ void agent_ui_layout_fit_controls(AgentIslandLayout &layout, const AgentIslandSt
   place(layout.chip_auto, fit.width[AGENT_CHIP_SLOT_AUTO]);
   place(layout.chip_model, fit.width[AGENT_CHIP_SLOT_MODEL]);
   place(layout.chip_engine, fit.width[AGENT_CHIP_SLOT_ENGINE]);
-  place(layout.chip_reading, fit.width[AGENT_CHIP_SLOT_READING]);
-  place(layout.chip_clear, fit.width[AGENT_CHIP_SLOT_CLEAR]);
 }
 
 /** \} */

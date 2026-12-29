@@ -22,11 +22,10 @@ logger = get_logger(__name__)
 
 from ...core.node.node_active_utils import get_active_mpaint_node
 from ...core.node.node_tree_utils import remove_node
-from ...core.node.check_layer_io_nodes import check_all_layer_channel_io_and_nodes
 from ...core.subtree.get_subtree import get_tree
-from ...core.io.mp.mp_connections import reconnect_mp_nodes
-from ...core.layer.channel_io import check_all_channel_ios
+from ...core.layer.channel_io import prepare_channel_edit, reindex_channel_ios
 from ...core.modifier.modifier_nodes import delete_modifier_nodes
+from ..mask.mask_removal import remove_mask_channel
 from ..utils.ui_refresh import request_ui_refresh
 
 
@@ -45,6 +44,7 @@ def _remove_layer_channel_nodes(tree, ch, root_ch):
     # Blending nodes
     remove_node(tree, ch, 'blend')
     remove_node(tree, ch, 'intensity')
+    remove_node(tree, ch, 'layer_intensity')
     remove_node(tree, ch, 'extra_alpha')
     remove_node(tree, ch, 'disp_blend')
 
@@ -103,6 +103,7 @@ def _remove_root_channel_nodes(tree, channel):
     # Start/end processing nodes
     remove_node(tree, channel, 'start_linear')
     remove_node(tree, channel, 'end_linear')
+    remove_node(tree, channel, 'clamp')
 
     # Normal-specific nodes
     remove_node(tree, channel, 'start_bump_process')
@@ -229,30 +230,33 @@ class CHANNELS_OT_RemoveChannel(Operator):
             self.report({'ERROR'}, "No active Mixar node found")
             return {'CANCELLED'}
 
-        tree = node.node_tree
-        mp = tree.mp
+        mp = node.node_tree.mp
 
         # Get channel index
         idx = self.channel_index if self.channel_index >= 0 else mp.active_channel_index
 
-        if idx < 0 or idx >= len(mp.channels):
+        count = len(mp.channels)
+        if idx < 0 or idx >= count:
             self.report({'ERROR'}, "Invalid channel index")
             return {'CANCELLED'}
 
-        root_ch = mp.channels[idx]
-        channel_name = root_ch.name
-
         try:
+            if error := prepare_channel_edit(node):
+                self.report({'ERROR'}, rpt_("Failed to remove channel: {error}").format(error=error))
+                return {'CANCELLED'}
+            tree = node.node_tree
+            mp = tree.mp
+            root_ch = mp.channels[idx]
+            channel_name = root_ch.name
+            if mp.preview_mode:
+                mp.preview_mode = False
+
             # 1. Remove channel nodes from all layers
             for layer in mp.layers:
-                if idx < len(layer.channels):
-                    layer_ch = layer.channels[idx]
-                    layer_tree = get_tree(layer)
-                    if layer_tree:
-                        _remove_layer_channel_nodes(layer_tree, layer_ch, root_ch)
-                    layer.channels.remove(idx)
-                    # Rebuild layer IOs with correct indices after channel removal
-                    check_all_layer_channel_io_and_nodes(layer, layer_tree)
+                layer_tree = get_tree(layer)
+                _remove_layer_channel_nodes(layer_tree, layer.channels[idx], root_ch)
+                remove_mask_channel(layer_tree, layer, idx)
+                layer.channels.remove(idx)
 
             # 2. Remove root channel nodes from main tree
             _remove_root_channel_nodes(tree, root_ch)
@@ -264,11 +268,9 @@ class CHANNELS_OT_RemoveChannel(Operator):
             if mp.active_channel_index >= len(mp.channels):
                 mp.active_channel_index = max(0, len(mp.channels) - 1)
 
-            # 5. Rebuild channel IOs on group node (removes stale outputs)
-            check_all_channel_ios(mp, reconnect=False)
-
-            # 6. Reconnect remaining channels to BSDF
-            reconnect_mp_nodes(tree)
+            indices = {i: i - 1 for i in range(idx + 1, count)}
+            indices[idx] = None
+            reindex_channel_ios(node, indices)
 
             self.report({'INFO'}, rpt_("Removed channel '{name}'").format(name=channel_name))
 

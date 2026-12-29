@@ -10,13 +10,11 @@ import bpy
 from bpy.props import IntProperty
 from bpy.types import Operator
 
-from .....config.logging_config import get_logger
 from mixar.modules.common.i18n import iface_, rpt_
-logger = get_logger(__name__)
 
-from ...core.node.get_nodes import get_layer_source
 from ...core.node.node_utils import get_active_mpaint_node
 from ..utils.ui_refresh import request_ui_refresh
+from .operators_helper_layer import select_layer_mask
 
 # Global variables for double-click detection
 _last_click_time = 0.0
@@ -130,7 +128,8 @@ class LAYERS_OT_SelectLayer(Operator):
         if self.index < 0 or self.index >= len(mp.layers):
             return {'CANCELLED'}
 
-        # Set active layer in backend
+        # The layer callback sets both the paint mode and the canvas.
+        select_layer_mask(mp.layers[self.index])
         mp.active_layer_index = self.index
 
         # Update UI cache active index
@@ -139,36 +138,6 @@ class LAYERS_OT_SelectLayer(Operator):
             wm.mixar_ui.active_layer_index = self.index
             # Clear mask editing mode when selecting a layer
             wm.mixar_ui.editing_mask_index = -1
-
-        # Get the selected layer
-        layer = mp.layers[self.index]
-
-        obj = context.active_object
-        if obj and obj.type == 'MESH':
-            # Switch to texture paint mode for IMAGE (Paint) layers
-            if layer.type == 'IMAGE':
-                # Switch mode FIRST (unconditionally for IMAGE layers)
-                if context.mode != 'PAINT_TEXTURE':
-                    try:
-                        bpy.ops.object.mode_set(mode='TEXTURE_PAINT')
-                    except RuntimeError as e:
-                        logger.warning(f"Could not switch to texture paint mode: {e}")
-
-                # Then try to set the canvas image (optional step)
-                src = get_layer_source(layer, tree)
-                if src and hasattr(src, 'image') and src.image:
-                    if hasattr(context, 'tool_settings') and hasattr(context.tool_settings, 'image_paint'):
-                        context.tool_settings.image_paint.canvas = src.image
-                else:
-                    logger.debug(f"Could not set canvas for layer {layer.name}: source or image not found")
-
-            # Switch to object mode for COLOR (Fill) layers
-            elif layer.type == 'COLOR':
-                if context.mode != 'OBJECT':
-                    try:
-                        bpy.ops.object.mode_set(mode='OBJECT')
-                    except RuntimeError as e:
-                        logger.warning(f"Could not switch to object mode: {e}")
 
         # Request UI refresh
         request_ui_refresh()

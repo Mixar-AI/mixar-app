@@ -14,7 +14,7 @@ from mixar.modules.common.agent_rpc.client import command, call
 from mixar.config.logging_config import get_logger
 from .agent_events import AgentEvent
 from .chat_payloads import build_chat_payload, collect_user_preferences
-from . import attachment_upload, command_retry, turn_events
+from . import attachment_upload, command_retry, refused_chat, turn_events
 
 logger = get_logger(__name__)
 _handlers = {}
@@ -55,7 +55,7 @@ class TurnTransport:
                    for turn in turn_events._turns.values())
 
     def _send(self, method, payload, user_message=None, interjecting=False, retry_of=None,
-              inline=False, attachments_backup=None):
+              inline=False, attachments_backup=None, context_selection=None):
         """``retry_of`` is the command id of the attempt this send repeats
         after a ``byok_transport_key_stale`` refusal (see ``settled``): the
         user bubble is re-keyed to the new id, and a second refusal is
@@ -82,7 +82,9 @@ class TurnTransport:
             # the resumed agent sees the folders that this session grants.
             try:
                 from mixar.modules.context_folder.core import attach as folders
-                payload['folder_context'] = folders.folder_context_for_send(scene, payload['session_id'])
+                selected = (folders.selected_context(scene, context_selection)
+                            if context_selection is not None else scene)
+                payload['folder_context'] = folders.folder_context_for_send(selected, payload['session_id'])
             except Exception:  # noqa: BLE001 — a folder failure never blocks a send
                 pass
         if method == 'chat':
@@ -124,7 +126,8 @@ class TurnTransport:
                 attachment_upload.restore(payload, uploads['backup'])
                 for field in (BYOK_TURN_KEY_FIELD, BYOK_TURN_ACCOUNT_FIELD):
                     payload.pop(field, None)  # resealed for the new id
-                self._send(method, payload, None, interjecting, retry_of=command_id, inline=True)
+                self._send(method, payload, None, interjecting, retry_of=command_id, inline=True,
+                           context_selection=context_selection)
                 return
             if retry_of is None and _stale_transport_key(result):
                 # The key was sealed to a server key that has since rotated:
@@ -136,7 +139,7 @@ class TurnTransport:
                 for field in (BYOK_TURN_KEY_FIELD, BYOK_TURN_ACCOUNT_FIELD):
                     payload.pop(field, None)
                 self._send(method, payload, None, interjecting, retry_of=command_id,
-                           attachments_backup=uploads['backup'])
+                           attachments_backup=uploads['backup'], context_selection=context_selection)
                 return
             # The user's bubble never carries a delivery label. A refusal (or
             # a message the client gave up resending) is ONE agent message
@@ -152,6 +155,11 @@ class TurnTransport:
                     # state are that turn's, not this message's.
                     processor._clear_loader_bubbles(target)
                     get_session_manager().set_state(target, previous_state)
+                if (method == 'chat' and not joining and retry_of is None
+                        and _session_unavailable(result)
+                        and refused_chat.restart(target, payload, command_id, uploads['backup'],
+                                                 context_selection)):
+                    return
                 from mixar.modules.auth.core.guest import login_required_fields
                 from .byok_notice import byok_error_code
                 if (byok_error_code(result, result.get('data') or {})
@@ -203,7 +211,7 @@ class TurnTransport:
             if isinstance(result, dict) and result.get('code'):
                 turn_events.handle_turn_notification('agent.command.result', {
                     'session_id': payload['session_id'], 'command_id': command_id,
-                    'ok': False, 'message': result.get('message'),
+                    'ok': False, 'code': result['code'], 'message': result.get('message'),
                     'status_code': (result.get('data') or {}).get('status_code'),
                     'data': result.get('data') or {},
                     'uncertain': (result.get('data') or {}).get('uncertain', False),
@@ -311,7 +319,7 @@ class TurnTransport:
                      execution_required=True, approval_required=True, auth_token=None,
                      image_attachments=None, attachment_names=None, imported_object_names=None,
                      project_context=None, mark_context=None, user_message=None,
-                     interjecting=False, auto_mode=False):
+                     interjecting=False, auto_mode=False, context_selection=None):
         # ``attachment_names`` mirrors the pairs for callers and QA probes; the
         # wire's names (per block and legacy list) come from image_attachments.
         payload = build_chat_payload(
@@ -322,7 +330,7 @@ class TurnTransport:
             project_context=project_context, mark_context=mark_context,
             user_preferences=collect_user_preferences(), auto_mode=auto_mode,
         )
-        return self._send('chat', payload, user_message, interjecting)
+        return self._send('chat', payload, user_message, interjecting, context_selection=context_selection)
 
     def start_input_stream(self, session_id, action, text='', answers=None,
                            interrupt_id=None, auth_token=None, question_ref=None, attachments=None,
@@ -429,3 +437,19 @@ def cleanup_all_turn_handlers(app_exit=False):
     _handlers.clear()
     turn_events.shutdown(app_exit=app_exit)
     _lines.clear()
+
+
+def _session_unavailable(result):
+    """The server did not accept this account as the chat's owner.
+
+    Another account owns it, the same person came back under a new identity,
+    or the server could not read the owner: the reply is the same. It arrives
+    as RPC code -32020 with status_code 403; -32013 is also raised for a
+    disabled account, so the message must match as well.
+    """
+    if (result.get('unsent') or result.get('undelivered')
+            or result.get('message') != 'Session unavailable'):
+        return False
+    code = result.get('code')
+    status = result.get('status_code') or (result.get('data') or {}).get('status_code')
+    return code == -32013 or status == 403 or (code is None and status is None)

@@ -80,7 +80,7 @@ class MIXIE_OT_train_asset_model(Operator):
 
     @classmethod
     def poll(cls, context):
-        state = getattr(context.scene, 'mixie_asset_training', None)
+        state = getattr(context.window_manager, 'mixie_training_progress', None)
         return not (state and state.is_training)
 
     def execute(self, context):
@@ -88,12 +88,13 @@ class MIXIE_OT_train_asset_model(Operator):
         # and the run would fall back to a full render + upload that the
         # backend refuses again. The auto path stays silent; a click says why.
         from mixar.modules.auth.core.guest import is_guest
-        if is_guest():
+        from ...core.training_runtime import can_train
+        if is_guest() or (self.auto and not can_train(context.window_manager)):
             if not self.auto:
                 self.report({'WARNING'}, rpt_("Sign in to Mixar to use this."))
             return {'CANCELLED'}
 
-        state = context.scene.mixie_asset_training
+        state = context.window_manager.mixie_training_progress
         state.is_training = True
         state.progress = 0.0
         state.phase_text = n_("Starting…")
@@ -107,7 +108,7 @@ class MIXIE_OT_train_asset_model(Operator):
         state.failed_count = 0
         state.failed_list = ""
         state.cancel_requested = False
-        state.last_summary = ""
+        self._origin_uid = context.scene.session_uid
 
         self._scan = None
         self._progress = UploadProgress()
@@ -130,16 +131,19 @@ class MIXIE_OT_train_asset_model(Operator):
         self._started_at = time.time()
 
         wm = context.window_manager
+        self._next_step = 0.0
         self._timer = wm.event_timer_add(0.1, window=context.window)
         wm.modal_handler_add(self)
         return {"RUNNING_MODAL"}
 
     def modal(self, context, event):
-        state = context.scene.mixie_asset_training
         if event.type == 'ESC':
-            state.cancel_requested = True
-        if event.type != 'TIMER':
+            context.window_manager.mixie_training_progress.cancel_requested = True
+        if event.type != 'TIMER' or time.monotonic() < self._next_step:
             return {"PASS_THROUGH"}
+        # Other windows and animations can deliver unrelated timer events.
+        self._next_step = time.monotonic() + 0.05
+        state = context.window_manager.mixie_training_progress
 
         if self._phase == 'INIT':
             state.phase_text = n_("Scanning libraries…")
@@ -229,8 +233,6 @@ class MIXIE_OT_train_asset_model(Operator):
         self._stream_uploads = action in ("incremental", "full_train")
 
         if action == "skip":
-            state.needs_retraining = False
-            state.retraining_message = ""
             self._finish(context, success=True, silent=self.auto,
                          message="Embeddings are up to date — nothing to do")
             return {"FINISHED"}
@@ -342,7 +344,7 @@ class MIXIE_OT_train_asset_model(Operator):
         self._worker = self._image_dir = self._scan = self._launch = None
         clear_render_filter()
 
-        state = context.scene.mixie_asset_training
+        state = context.window_manager.mixie_training_progress
         state.is_training = False
         state.phase_text = ""
         state.current_item = ""
@@ -354,17 +356,21 @@ class MIXIE_OT_train_asset_model(Operator):
         # A silent finish (auto-train that found nothing to do) leaves no panel
         # banner — a background check must not spam the UI. Real training still
         # reports its summary even under auto.
+        summary = ""
         if not silent:
             elapsed = fmt_duration(time.time() - self._started_at)
             if state.failed_count:
-                state.last_summary = rpt_("{message}, {count} skipped — {elapsed}").format(
+                summary = rpt_("{message}, {count} skipped — {elapsed}").format(
                     message=rpt_(message), count=state.failed_count, elapsed=elapsed)
             else:
-                state.last_summary = rpt_("{message} — {elapsed}").format(
+                summary = rpt_("{message} — {elapsed}").format(
                     message=rpt_(message), elapsed=elapsed)
-            state.last_summary_success = success
-            if success:
-                state.last_trained_at = time.strftime("%d %b %H:%M")
+        try:
+            from ...core.training_runtime import save_result
+            save_result(bpy.data.scenes, self._origin_uid, success, summary,
+                        time.strftime("%d %b %H:%M"))
+        except Exception:
+            logger.exception("Could not record asset training result")
 
         wm = context.window_manager
         if self._timer:
@@ -409,11 +415,11 @@ class MIXIE_OT_cancel_asset_training(Operator):
 
     @classmethod
     def poll(cls, context):
-        state = getattr(context.scene, 'mixie_asset_training', None)
+        state = getattr(context.window_manager, 'mixie_training_progress', None)
         return bool(state and state.is_training and not state.cancel_requested)
 
     def execute(self, context):
-        context.scene.mixie_asset_training.cancel_requested = True
+        context.window_manager.mixie_training_progress.cancel_requested = True
         return {"FINISHED"}
 
 

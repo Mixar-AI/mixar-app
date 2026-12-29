@@ -126,9 +126,6 @@ def handle_waiting(op, context, state):
     res = op._progress._bg_result or {}
     success = res.get("success", False)
     state.progress = 1.0
-    if success:
-        state.needs_retraining = False
-        state.retraining_message = ""
     op._finish(context, success=success,
                message=res.get("message", "API upload failed"))
     return {"FINISHED"}

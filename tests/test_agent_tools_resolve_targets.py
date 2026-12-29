@@ -4,14 +4,9 @@
 
 """Pure-Python tests for agent_tools._common._resolve_mesh_objects."""
 
-import importlib.util
-import sys
 import types
-from pathlib import Path
-from unittest.mock import MagicMock
 
-ROOT = Path(__file__).resolve().parents[1]
-COMMON_PY = ROOT / "src/scripts/mixar/modules/paint/core/agent_tools/_common.py"
+from paint_agent_fixture import load_paint_common
 
 
 def _mesh(name):
@@ -32,7 +27,7 @@ class _FakeObjects:
         return self._by_name.get(name)
 
 
-def _load_common(monkeypatch, *, selected=None, active=None, scene_objs=None, data_objs=None):
+def _load_common(*, selected=None, active=None, scene_objs=None, data_objs=None):
     fake_bpy = types.SimpleNamespace(
         context=types.SimpleNamespace(
             selected_objects=list(selected or []),
@@ -41,37 +36,24 @@ def _load_common(monkeypatch, *, selected=None, active=None, scene_objs=None, da
         ),
         data=types.SimpleNamespace(objects=_FakeObjects(data_objs or [])),
     )
-    monkeypatch.setitem(sys.modules, "bpy", fake_bpy)
-
-    for name in (
-        "mixar",
-        "mixar.config",
-        "mixar.modules",
-        "mixar.modules.paint",
-        "mixar.modules.paint.utils",
-    ):
-        monkeypatch.setitem(sys.modules, name, types.ModuleType(name))
-    log_mod = types.ModuleType("mixar.config.logging_config")
-    log_mod.get_logger = lambda *a, **k: MagicMock()
-    monkeypatch.setitem(sys.modules, "mixar.config.logging_config", log_mod)
-    const_mod = types.ModuleType("mixar.modules.paint.utils.constants")
-    const_mod.MP_GROUP_PREFIX = "MP_"
-    monkeypatch.setitem(sys.modules, "mixar.modules.paint.utils.constants", const_mod)
-
-    spec = importlib.util.spec_from_file_location("agent_tools_common_under_test", COMMON_PY)
-    mod = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(mod)
-    return mod
+    return load_paint_common(fake_bpy)
 
 
-def test_resolve_targets_empty_context_resolves_nothing(monkeypatch):
+def test_selection_helpers_keep_their_own_context():
+    a, b = _mesh("A"), _mesh("B")
+    first = _load_common(selected=[a], active=a)
+    second = _load_common(selected=[b], active=b)
+    assert first._selection_snapshot() == ("A", ["A"], "OBJECT")
+    assert second._selection_snapshot() == ("B", ["B"], "OBJECT")
+
+
+def test_resolve_targets_empty_context_resolves_nothing():
     """No selection + no active object resolves NO targets — the tool call
     must fail (callers report "No mesh objects found") instead of silently
     targeting every mesh in the scene."""
     in_scene = [_mesh("A"), _mesh("B")]
     other_scene_only = _mesh("C")
     common = _load_common(
-        monkeypatch,
         selected=[],
         active=None,
         scene_objs=in_scene,
@@ -82,12 +64,11 @@ def test_resolve_targets_empty_context_resolves_nothing(monkeypatch):
     assert missing == []
 
 
-def test_resolve_targets_named_uses_data_lookup(monkeypatch):
+def test_resolve_targets_named_uses_data_lookup():
     """Explicit names still resolve through bpy.data.objects.get, with misses reported."""
     a = _mesh("A")
     c = _mesh("C")
     common = _load_common(
-        monkeypatch,
         scene_objs=[a],
         data_objs=[a, c],
     )
@@ -96,11 +77,10 @@ def test_resolve_targets_named_uses_data_lookup(monkeypatch):
     assert missing == ["Z"]
 
 
-def test_resolve_targets_prefers_selection_over_scene(monkeypatch):
+def test_resolve_targets_prefers_selection_over_scene():
     """A live selection wins over the scene-wide fallback."""
     a, b = _mesh("A"), _mesh("B")
     common = _load_common(
-        monkeypatch,
         selected=[a],
         scene_objs=[a, b],
         data_objs=[a, b],

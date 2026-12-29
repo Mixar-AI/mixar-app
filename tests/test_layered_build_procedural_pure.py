@@ -27,7 +27,9 @@ def _inject_parent_stubs():
     pkg_names = [
         "paint",
         "paint.core",
+        "paint.core.layer.mappings",
         "paint.core.node",
+        "paint.core.node.get_nodes",
         "paint.core.node.node_utils",
         "paint.core.io",
         "paint.core.io.connections",

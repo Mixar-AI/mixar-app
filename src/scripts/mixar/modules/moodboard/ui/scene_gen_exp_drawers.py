@@ -8,7 +8,11 @@ Extracted from ``moodboard_sidebar_panel._draw_scene_gen_exp`` to keep
 file sizes under 500 lines.
 """
 
+from collections import Counter
+
 import bpy
+
+from mixar.modules.common.utils.ui_lists import cached_rows
 
 from mixar.modules.common.i18n import iface_, n_
 from mixar.modules.moodboard.constants import SEP_INTRA
@@ -27,35 +31,40 @@ def _get_label_chain_ids(tab):
 # Pipeline status icons per label (shown in the Step 1 list)
 # ---------------------------------------------------------------------------
 
+def _chain_counts():
+    def collect():
+        high, low = Counter(), Counter()
+        for obj in bpy.data.objects:
+            if obj.type != 'MESH' or "mixar_chain_id" not in obj:
+                continue
+            chain = obj.get("mixar_chain_id")
+            if not isinstance(chain, str):
+                continue
+            if obj.name.endswith("_high"):
+                high[chain] += 1
+            elif obj.name.endswith("_low"):
+                low[chain] += 1
+        return high, low
+
+    return cached_rows("mesh_chains", None, collect)
+
+
+def _image_counts(scene):
+    items = scene.mixie_moodboard_images
+    return cached_rows("media_chains", (scene.session_uid, len(items)),
+                       lambda: Counter(item.chain_id for item in items if item.image))
+
+
 def draw_label_pipeline_icons(row, chain_id, scene):
-    """Append IMAGE / MESH_DATA / MOD_REMESH icons to *row* for *chain_id*."""
+    """Append the generation stages available for this label."""
     if not chain_id:
         return
-
-    # Check if a moodboard image exists with this chain_id
-    has_image = any(
-        item.chain_id == chain_id and item.image
-        for item in scene.mixie_moodboard_images
-    )
-    if has_image:
+    if _image_counts(scene)[chain_id]:
         row.label(text="", icon='IMAGE_DATA')
-
-    # Check if an HP mesh (with _high suffix) exists
-    has_hp = any(
-        obj.get("mixar_chain_id") == chain_id and obj.name.endswith("_high")
-        for obj in bpy.data.objects
-        if obj.type == 'MESH' and "mixar_chain_id" in obj
-    )
-    if has_hp:
+    high, low = _chain_counts()
+    if high[chain_id]:
         row.label(text="", icon='MESH_DATA')
-
-    # Check if an LP mesh (with _low suffix) exists
-    has_lp = any(
-        obj.get("mixar_chain_id") == chain_id and obj.name.endswith("_low")
-        for obj in bpy.data.objects
-        if obj.type == 'MESH' and "mixar_chain_id" in obj
-    )
-    if has_lp:
+    if low[chain_id]:
         row.label(text="", icon='MOD_REMESH')
 
 
@@ -87,10 +96,8 @@ def draw_step3_hp(layout, context, tab):
         obj.chain_id for obj in tab.objects
         if obj.selected and obj.chain_id
     }
-    eligible_count = sum(
-        1 for item in scene.mixie_moodboard_images
-        if item.image and item.chain_id in checked_chain_ids
-    ) if checked_chain_ids else 0
+    images = _image_counts(scene) if checked_chain_ids else {}
+    eligible_count = sum(images[key] for key in checked_chain_ids)
 
     step3.separator(factor=SEP_INTRA)
     btn_row = step3.row(align=True)
@@ -141,12 +148,8 @@ def draw_step4_lp(layout, context, tab):
         obj.chain_id for obj in tab.objects
         if obj.selected and obj.chain_id
     }
-    eligible_count = sum(
-        1 for obj in bpy.data.objects
-        if obj.type == 'MESH' and obj.name.endswith("_high")
-        and "mixar_chain_id" in obj
-        and obj["mixar_chain_id"] in checked_chain_ids
-    ) if checked_chain_ids else 0
+    high = _chain_counts()[0] if checked_chain_ids else {}
+    eligible_count = sum(high[key] for key in checked_chain_ids)
 
     step4.separator(factor=SEP_INTRA)
     btn_row = step4.row(align=True)

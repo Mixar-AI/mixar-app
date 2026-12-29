@@ -318,7 +318,7 @@ def hook_seams(monkeypatch):
     monkeypatch.setitem(sys.modules, "mixar.modules.common.notifications",
                         NS(get_notification_store=lambda: store))
     monkeypatch.setitem(sys.modules, "mixar.modules.common.job_queue.core.queue_download",
-                        NS(resolve_job_scene=lambda name, session: calls.scene))
+                        NS(job_scene=lambda job: calls.scene))
     import mixar.modules.hunyuan.core.animate_enqueue as enqueue
 
     monkeypatch.setattr(enqueue, "show_armatures_in_front",

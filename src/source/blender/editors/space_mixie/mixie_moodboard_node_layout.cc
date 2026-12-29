@@ -111,17 +111,38 @@ bool moodboard_canvas_handler_poll(const wmWindow *win,
   return moodboard_canvas_point_is_interactive(area, region, event->xy);
 }
 
-bool moodboard_node_controls_rect(const bContext *C, View2D *v2d, PointerRNA *node, rcti *r_rect)
+static int controls_min_width()
+{
+  return std::max(MOODBOARD_GRAPH_CONTROLS_MIN_PX_X, int(186.0f * UI_SCALE_FAC));
+}
+
+static int controls_min_height()
+{
+  return std::max(MOODBOARD_GRAPH_CONTROLS_MIN_PX_Y, int(150 * UI_SCALE_FAC));
+}
+
+float moodboard_action_min_zoom(const float width, const float height)
+{
+  /* Allow for View2D's pixel mask and rounding both projected edges. */
+  return std::max((controls_min_width() + 4) / width, (controls_min_height() + 4) / height);
+}
+
+bool moodboard_node_owns_controls(PointerRNA *scene, PointerRNA *node)
 {
   if (!RNA_boolean_get(node, "selected")) {
     return false;
   }
-  PointerRNA scene = RNA_id_pointer_create(&CTX_data_scene(C)->id);
   char active[MIXIE_GRAPH_ID_BUF], id[MIXIE_GRAPH_ID_BUF];
-  mixie_rna_string_get_clamped(&scene, "mixie_moodboard_active_node_id", active, sizeof(active));
+  mixie_rna_string_get_clamped(scene, "mixie_moodboard_active_node_id", active, sizeof(active));
   mixie_rna_string_get_clamped(node, "node_id", id, sizeof(id));
   /* Shift-select keeps a single active owner; box-select has no inspector. */
-  if (active[0] == '\0' || !STREQ(active, id)) {
+  return active[0] && STREQ(active, id);
+}
+
+bool moodboard_node_controls_rect(const bContext *C, View2D *v2d, PointerRNA *node, rcti *r_rect)
+{
+  PointerRNA scene = RNA_id_pointer_create(&CTX_data_scene(C)->id);
+  if (!moodboard_node_owns_controls(&scene, node)) {
     return false;
   }
   rctf card;
@@ -140,10 +161,8 @@ bool moodboard_node_controls_rect(const bContext *C, View2D *v2d, PointerRNA *no
    * the prompt, Generate AND Settings in one step, leaving a selected node
    * that still reads "Click this block to type a prompt" and has nothing to
    * click. */
-  if (BLI_rcti_size_x(&card_region) <
-          std::max(MOODBOARD_GRAPH_CONTROLS_MIN_PX_X, int(186.0f * UI_SCALE_FAC)) ||
-      BLI_rcti_size_y(&card_region) <
-          std::max(MOODBOARD_GRAPH_CONTROLS_MIN_PX_Y, int(150 * UI_SCALE_FAC)))
+  if (BLI_rcti_size_x(&card_region) < controls_min_width() ||
+      BLI_rcti_size_y(&card_region) < controls_min_height())
   {
     return false;
   }

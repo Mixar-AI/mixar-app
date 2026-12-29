@@ -19,7 +19,11 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 OP_FILE = ROOT / "src/scripts/mixar/modules/agent_bubble/ui/operators/open_mixie_op.py"
-DEFAULT_KEYMAP = ROOT / "upstream/scripts/presets/keyconfig/keymap_data/blender_default.py"
+# Linked worktrees assemble the main checkout's upstream under source/ during build.
+_KEYMAP = "scripts/presets/keyconfig/keymap_data/blender_default.py"
+DEFAULT_KEYMAP = ROOT / "upstream" / _KEYMAP
+if not DEFAULT_KEYMAP.is_file():
+    DEFAULT_KEYMAP = ROOT / "source" / _KEYMAP
 
 # km_* function in blender_default.py → the keymap name it builds.
 KM_FUNCTION_NAMES = {

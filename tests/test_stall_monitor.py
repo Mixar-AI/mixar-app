@@ -6,6 +6,7 @@ Pins the native wiring at source level (the C++ is not importable here) and
 exercises the Python reader on representative records.
 """
 
+import json
 from pathlib import Path
 
 from mixar.modules.common.utils import stall_log
@@ -59,6 +60,32 @@ def test_breadcrumbs_cover_the_known_entry_points():
     assert 'Mixar_stall_scope_push("timer", stall_name)' in (PY / "bpy_app_timers.cc").read_text()
     assert 'Mixar_stall_scope_push("handler", stall_name)' in (PY / "bpy_app_handlers.cc").read_text()
     assert 'Mixar_stall_scope_push("draw_cb", stall_name)' in (PY / "bpy_rna_callback.cc").read_text()
+
+
+def test_window_gpu_scopes_survive_a_busy_frame(tmp_path, monkeypatch):
+    draw = (WM / "intern/wm_draw.cc").read_text().split("void wm_draw_update(bContext *C)")[1]
+    for phase, call in (("acquire", "acquire"), ("present", "release")):
+        label = f'"{phase}_window/%s", WM_window_get_active_screen(&win)->id.name + 2'
+        start = draw.index(label)
+        assert start < draw.index('Mixar_StallScope scope("gpu", stall_name);', start) < draw.index(
+            f"wm_window_swap_buffer_{call}(&win);")
+
+    mon = (WM / "intern/wm_stall_monitor.cc").read_text()
+    assert "constexpr int TOP_MAX = 16;" in mon
+    assert "TOP_MAX * (2 * SCOPE_NAME_LEN" in mon
+    top = [{"k": "draw", "n": str(i) + '"' * 93, "ms": 100 - i, "d": 1} for i in range(12)]
+    for screen in ("Zen Mode", "temp.001"):
+        for phase in ("acquire", "present"):
+            top.append({"k": "gpu", "n": f"{phase}_window/{screen}", "ms": 10, "d": 0})
+    path = tmp_path / "run" / "stalls.jsonl"
+    path.parent.mkdir()
+    path.write_text(json.dumps({"seq": 1, "ms": 211, "top": top}) + "\n")
+    assert stall_log.read_stalls(str(path))[0]["top"] == top
+    monkeypatch.syspath_prepend(str(ROOT / "tests/qa"))
+    from windows_orbit_backends_e2e import scopes
+
+    reported = {name for _, _, name in scopes(tmp_path)}
+    assert all(f"gpu:{item['n']}" in reported for item in top[-4:])
 
 
 def test_monitor_is_main_thread_only_and_registered():

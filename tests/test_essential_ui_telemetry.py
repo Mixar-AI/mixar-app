@@ -24,12 +24,10 @@ def context(uid=1, directing=True):
 @pytest.fixture(autouse=True)
 def isolated_tracking():
     essential.reset_cinema_sessions()
-    essential._drawer_open_reported = False
     with patch.object(essential, 'is_enabled', return_value=True), \
             patch.object(essential, '_has_auth_token', return_value=True):
         yield
     essential.reset_cinema_sessions()
-    essential._drawer_open_reported = False
 
 
 def test_cinema_duration_enriches_one_exit_without_adding_events():
@@ -69,25 +67,10 @@ def test_unobserved_or_reset_cinema_entry_has_no_invented_duration():
     assert essential.cinema_operator_properties('mixar.director_finish', {'FINISHED'}, ctx) == {}
 
 
-@pytest.mark.parametrize('gate', ['is_enabled', '_has_auth_token'])
-def test_drawer_discovery_only_counts_first_eligible_open(gate):
-    with patch.object(essential, 'capture') as emit:
-        with patch.object(essential, gate, return_value=False):
-            essential.capture_scene_drawer_open(context())
-        emit.assert_not_called()
-        essential.capture_scene_drawer_open(context())
-        essential.capture_scene_drawer_open(context())
-    emit.assert_called_once()
-    assert emit.call_args.args == ('ui.action', {
-        'feature': 'scene_drawer', 'action': 'open',
-        'outcome': 'finished', 'surface': 'viewport'})
-    assert 'mixie_chat.track_scene_drawer_open' in IGNORED_OPERATORS
-
-
-def test_analytics_failure_does_not_break_or_consume_discovery():
-    with patch.object(essential, 'capture', side_effect=RuntimeError('offline')):
-        essential.capture_scene_drawer_open(context())
-    assert essential._drawer_open_reported is False
+def test_retired_scenes_panel_sends_no_discovery_event():
+    """The scene tab rail is always visible: nothing to discover, no bridge."""
+    assert not hasattr(essential, 'capture_scene_drawer_open')
+    assert 'mixie_chat.track_scene_drawer_open' not in IGNORED_OPERATORS
 
 
 def test_scribble_signal_is_a_boolean_on_one_existing_send_event():

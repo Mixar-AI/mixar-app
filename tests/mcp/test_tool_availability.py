@@ -228,7 +228,7 @@ def test_a_corrupt_saved_list_is_ignored():
     assert tool_snapshot.load() is None
 
 
-def test_the_app_saves_the_list_once_signed_in_and_hourly(monkeypatch):
+def test_the_app_saves_the_list_once_signed_in_and_hourly(refresh_workers):
     tool_snapshot.forget()
     calls = []
 
@@ -242,14 +242,14 @@ def test_the_app_saves_the_list_once_signed_in_and_hourly(monkeypatch):
              "headers": {}, "instance_id": "i", "session_id": "s"}
     assert not tool_snapshot.refresh_if_due({**ready, "signed_in": False}, forward, now=0)
     assert tool_snapshot.refresh_if_due(ready, forward, now=0)
-    tool_snapshot._state["thread"].join(5)
+    tool_snapshot._state["future"].result(timeout=5)
     assert calls == ["initialize", "tools/list"] and tool_snapshot.load() == [BACKEND_TOOL]
     assert not tool_snapshot.refresh_if_due(ready, forward, now=60)  # Fresh enough.
     assert tool_snapshot.refresh_if_due(ready, forward, now=tool_snapshot.REFRESH_SECONDS + 1)
-    tool_snapshot._state["thread"].join(5)
+    tool_snapshot._state["future"].result(timeout=5)
     tool_snapshot.forget()  # Signed out: the next sign-in saves again at once.
     assert tool_snapshot.refresh_if_due(ready, forward, now=tool_snapshot.REFRESH_SECONDS + 2)
-    tool_snapshot._state["thread"].join(5)
+    tool_snapshot._state["future"].result(timeout=5)
 
 
 def test_status_is_reported_while_the_interface_controller_starts(monkeypatch):
@@ -314,7 +314,7 @@ def test_context_reports_sign_in_without_raising(monkeypatch, logged_in, expired
     assert service._is_signed_in() is expected
 
 
-def test_a_failing_refresh_backs_off_up_to_hourly():
+def test_a_failing_refresh_backs_off_up_to_hourly(refresh_workers):
     """A backend without /api/v1/mcp must not be polled every 15 s forever."""
     import time
     tool_snapshot.forget()
@@ -333,13 +333,13 @@ def test_a_failing_refresh_backs_off_up_to_hourly():
         now = time.monotonic()
         while not tool_snapshot.refresh_if_due(ready, forward, now=now):
             now += 1
-        tool_snapshot._state["thread"].join(5)
+        tool_snapshot._state["future"].result(timeout=5)
         waits.append(tool_snapshot._state["saved_at"] + tool_snapshot.REFRESH_SECONDS - time.monotonic())
     assert [round(w / 15) * 15 for w in waits[:4]] == [15, 30, 60, 120]
     assert max(waits) <= tool_snapshot.REFRESH_SECONDS
     ok["value"] = True
     tool_snapshot.refresh_if_due(ready, forward, now=time.monotonic() + tool_snapshot.REFRESH_SECONDS)
-    tool_snapshot._state["thread"].join(5)
+    tool_snapshot._state["future"].result(timeout=5)
     assert tool_snapshot._state["delay"] == tool_snapshot.RETRY_SECONDS  # Success resets it.
     tool_snapshot.forget()
 

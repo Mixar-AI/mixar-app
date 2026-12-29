@@ -10,11 +10,10 @@ one entry per ``Task``). ``slot_processor._apply_todo_slot`` hands it here and
 this module projects it onto the WindowManager mirror the C++ Parallel Agents
 panel draws from.
 
-**Diff-update, never clear-and-rebuild.** RNA idprop writes fire ``NC_WINDOW``
-plus a depsgraph tag, and todo slots stream at turn cadence; wiping and
-re-adding the whole collection on every event — with a redrawing viewport
-region now reading it — is a repaint storm. The collection is rebuilt only
-when the *membership* changes; a status flip patches one property in place.
+Membership changes rebuild the collection. Streaming changes patch only the
+fields that changed. These fields have no RNA update callbacks. PropertyGroup
+uses the same ID properties for subscripts and attributes (rna_ID.cc), so
+local writes plus an EXECUTE repaint avoid a global NC_WINDOW broadcast.
 
 Timings are monotonic-clock readings, not wall clock, so the elapsed figure on
 a card cannot jump when the system clock is adjusted. They are stamped on
@@ -199,11 +198,7 @@ def _bump_generation(wm: Any) -> None:
 
 
 def _tag_panel_redraw() -> None:
-    """Repaint every View3D so the panel follows a card change.
-
-    The panel region is polled, so an appearing or disappearing panel also
-    needs the area re-laid-out, not just repainted.
-    """
+    """The active-count RNA notifier handles layout. Repaint just the cards."""
     wm = getattr(bpy.context, "window_manager", None)
     if wm is None:
         return
@@ -213,7 +208,9 @@ def _tag_panel_redraw() -> None:
             continue
         for area in screen.areas:
             if area.type == 'VIEW_3D':
-                area.tag_redraw()
+                for region in getattr(area, "regions", ()):
+                    if region.type == 'EXECUTE':
+                        region.tag_redraw()
 
 
 def mirror_todo_items(todo_items: Iterable[Any], scene=None) -> int:
@@ -268,7 +265,8 @@ def apply_records(records: list[dict], sid: str, scene=None) -> int:
     if not ids_now or set(ids_now).isdisjoint(ids_next):
         _bump_generation(wm)
 
-    if ids_now != ids_next:
+    changed = ids_now != ids_next
+    if changed:
         # Membership changed — rebuild, carrying clocks and in-flight
         # dismissals of surviving cards.
         timings = {
@@ -293,20 +291,22 @@ def apply_records(records: list[dict], sid: str, scene=None) -> int:
                 _schedule_exit(card.task_id, sid)
     else:
         for card, rec in zip(cards, records):
-            if card.status != rec["status"]:
-                card.status = rec["status"]
-                _stamp_clocks(card, rec["status"], now)
-                if rec["status"] == 'DONE':
-                    _schedule_exit(card.task_id, sid)
-            if card.name != rec["name"]:
-                card.name = rec["name"]
-            if card.task != rec["task"]:
-                card.task = rec["task"]
+            for key in ("status", "name", "task"):
+                if getattr(card, key) == rec[key]:
+                    continue
+                changed = True
+                _patch(card, key, rec[key])
+                if key == "status":
+                    _stamp_clocks(card, rec[key], now)
+                    if rec[key] == 'DONE':
+                        _schedule_exit(card.task_id, sid)
 
     count = len(records)
     if wm.mixar_agent_cards_active != count:
         wm.mixar_agent_cards_active = count
-    _tag_panel_redraw()
+        changed = True
+    if changed:
+        _tag_panel_redraw()
     return count
 
 
@@ -368,19 +368,28 @@ def _schedule_exit(task_id: str, sid: str, dwell: float = DONE_CARD_DWELL_S) -> 
         logger.debug("Could not schedule card exit for %s", task_id, exc_info=True)
 
 
+def _patch(card, key, value):
+    if not hasattr(card, "bl_rna"):
+        setattr(card, key, value)
+        return
+    if key == "status":
+        value = card.bl_rna.properties[key].enum_items[value].value
+    card[key] = value
+
+
 def _stamp_clocks(card: Any, status: str, now: float) -> None:
     """Start the card's clock when it begins, stop it when it settles."""
     if status == 'RUNNING' and card.started_at == 0.0:
-        card.started_at = now
+        _patch(card, "started_at", now)
     if status in _TERMINAL:
         if card.started_at == 0.0:
-            card.started_at = now
+            _patch(card, "started_at", now)
         if card.ended_at == 0.0:
-            card.ended_at = now
+            _patch(card, "ended_at", now)
     elif card.ended_at != 0.0:
         # Re-run of a settled task (retry): the clock restarts.
-        card.ended_at = 0.0
-        card.started_at = now if status == 'RUNNING' else 0.0
+        _patch(card, "ended_at", 0.0)
+        _patch(card, "started_at", now if status == 'RUNNING' else 0.0)
 
 
 def clear_cards(scene=None, *, reset_dismissals: bool = True) -> int:
@@ -443,10 +452,10 @@ def settle_running(scene=None) -> None:
     for card in wm.mixar_agent_cards:
         if card.status in _TERMINAL:
             continue
-        card.status = 'FAILED'
+        _patch(card, "status", 'FAILED')
         if card.started_at == 0.0:
-            card.started_at = now
-        card.ended_at = now
+            _patch(card, "started_at", now)
+        _patch(card, "ended_at", now)
         changed = True
     if changed:
         _tag_panel_redraw()

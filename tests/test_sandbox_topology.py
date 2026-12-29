@@ -78,3 +78,15 @@ def test_nothing_is_validated_when_the_script_never_ran(topology):
     bpy.data.meshes = [mesh]
     assert module.repair_changed_meshes(None) == []
     assert mesh.validated == []
+
+
+def test_new_mesh_at_same_address_and_size_is_still_checked(topology):
+    module, bpy = topology
+    old = _Mesh("Old", 42, (3, 3, 3, 1))
+    old.session_uid = 123
+    bpy.data.meshes = [old]
+    before = module.snapshot_mesh_sizes()
+    new = _Mesh("New", 42, (3, 3, 3, 1), invalid=True)
+    new.session_uid = 124
+    bpy.data.meshes = [new]
+    assert module.repair_changed_meshes(before) == ["New"]
