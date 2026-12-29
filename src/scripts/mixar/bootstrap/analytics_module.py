@@ -31,6 +31,7 @@ from mixar.modules.common.analytics.constants import (
     WORKSPACE_NAME_ALLOWLIST,
 )
 from mixar.modules.common.analytics.preferences import is_enabled, set_enabled
+from mixar.modules.common.utils.undo import undo_restored
 
 _OWNER = object()
 _last_panels: dict[int, tuple[str, float]] = {}
@@ -236,6 +237,11 @@ def capture_session_ended(reason: str) -> None:
         **cached_context_properties(),
     }
     try:
+        from mixar.bootstrap.crash_reports_module import freeze_totals
+        properties.update(freeze_totals())
+    except Exception:
+        pass
+    try:
         capture(EVENT_SESSION_ENDED, properties)
     except Exception:
         pass
@@ -278,7 +284,8 @@ def _delayed_subscribe():
 def _on_undo_post(*_unused) -> None:
     """A recent generation/agent output being undone means it was rejected."""
     try:
-        rejection_events.on_undo()
+        if undo_restored(bpy):
+            rejection_events.on_undo()
     except Exception:
         pass
 

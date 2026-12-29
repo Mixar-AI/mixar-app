@@ -19,7 +19,7 @@ from mixar.config.logging_config import get_logger
 
 logger = get_logger(__name__)
 
-from ...utils.common import get_mp_fcurves_and_drivers
+from ...utils.common import get_action_and_driver_fcurves, get_mp_fcurves_and_drivers
 
 # Re-export all swap functions for backward compatibility
 from .swap_fcurves import (
@@ -51,6 +51,7 @@ from .remove_fcurves import (
 __all__ = [
     # Remap functions (defined in this module)
     'remap_layer_fcurves',
+    'remap_channel_fcurves',
     # Swap functions
     'swap_channel_fcurves',
     'swap_layer_channel_fcurves',
@@ -109,3 +110,18 @@ def remap_layer_fcurves(mp, index_dict):
                         'mp.layers[' + str(i) + ']'
                     )
                     swapped_fcurves.append(fc)
+
+
+def remap_channel_fcurves(mp, indices):
+    """Map each channel once, including its layer and mask properties."""
+    for curves in get_action_and_driver_fcurves(mp.id_data):
+        for fc in list(curves):
+            path = fc.data_path
+            match = re.match(r"mp(?:\.layers\[\d+\](?:\.masks\[\d+\])?)?\.channels\[(\d+)\]", path)
+            if match and int(match[1]) in indices:
+                index = indices[int(match[1])]
+                if index is None:
+                    curves.remove(fc)
+                else:
+                    start, end = match.span(1)
+                    fc.data_path = path[:start] + str(index) + path[end:]

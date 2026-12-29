@@ -14,6 +14,7 @@ import sys
 import math
 from collections import defaultdict
 
+from ..core.areas import density_rows, face_areas
 from .cpp_interface import TDCoreWrapper, resolve_calculation_backend
 # get_addon_props function moved here to avoid circular imports
 
@@ -61,144 +62,51 @@ def sync_uv_selection():
 
 
 def calculate_geometry_areas(obj):
+	return face_areas(obj)[0].tolist()
+
+
+def calculate_td_area_array(obj, tdcore):
+	"""Calculate an object without selecting it or switching modes."""
+	td = bpy.context.scene.td
+	width, height = get_texture_resolution()
+	scale = math.sqrt(width * height) / (100 * bpy.context.scene.unit_settings.scale_length)
 	mesh = obj.data
-	world_matrix = obj.matrix_world
+	uv_layer = mesh.uv_layers.active.uv
+	uvs = np.empty(len(uv_layer) * 2, dtype=np.float32)
+	uv_layer.foreach_get("vector", uvs)
 
-	poly_count = len(mesh.polygons)
-	if poly_count == 0:
-		return []
+	if tdcore is None or not tdcore.lib:
+		world, uv = face_areas(obj, uvs)
+		return density_rows(world, uv, scale, td.units)
 
-	# Batch-read everything with foreach_get and compute fan areas vectorized
-	# with numpy — the per-corner Python matrix multiplies took multiple
-	# seconds on 1M-poly meshes. Translation does not affect areas, so the
-	# 3x3 part of the world matrix is enough.
-	m3 = np.array(world_matrix.to_3x3(), dtype=np.float64)
-
-	vert_count = len(mesh.vertices)
-	verts = np.empty(vert_count * 3, dtype=np.float32)
-	mesh.vertices.foreach_get("co", verts)
-	verts = verts.reshape(vert_count, 3).astype(np.float64) @ m3.T
-
-	loop_total = np.empty(poly_count, dtype=np.int32)
-	mesh.polygons.foreach_get("loop_total", loop_total)
-	loop_start = np.empty(poly_count, dtype=np.int32)
-	mesh.polygons.foreach_get("loop_start", loop_start)
-
-	loop_vertex = np.empty(len(mesh.loops), dtype=np.int32)
-	mesh.loops.foreach_get("vertex_index", loop_vertex)
-
-	# Fan-triangulate each polygon from its first corner:
-	# triangles (v0, v[i], v[i+1]) for i in 1..loop_total-2
-	tri_counts = np.maximum(loop_total.astype(np.int64) - 2, 0)
-	poly_of_tri = np.repeat(np.arange(poly_count), tri_counts)
-	tri_base = np.repeat(np.cumsum(tri_counts) - tri_counts, tri_counts)
-	tri_offset = np.arange(int(tri_counts.sum())) - tri_base
-
-	second_loop = loop_start[poly_of_tri] + 1 + tri_offset
-	v0 = loop_vertex[loop_start[poly_of_tri]]
-	v1 = loop_vertex[second_loop]
-	v2 = loop_vertex[second_loop + 1]
-
-	cross = np.cross(verts[v1] - verts[v0], verts[v2] - verts[v0])
-	tri_areas = 0.5 * np.sqrt((cross * cross).sum(axis=1))
-
-	areas = np.bincount(poly_of_tri, weights=tri_areas, minlength=poly_count)
-
-	return areas.tolist()
+	areas = face_areas(obj)[0].astype(np.float32)
+	vertex_counts = np.empty(len(mesh.polygons), dtype=np.int32)
+	mesh.polygons.foreach_get("loop_total", vertex_counts)
+	result = np.zeros((len(mesh.polygons), 2), dtype=np.float32)
+	tdcore.lib.CalculateTDAreaArray(
+		uvs.ctypes.data_as(ctypes.POINTER(ctypes.c_float)),
+		uvs.size,
+		areas.ctypes.data_as(ctypes.POINTER(ctypes.c_float)),
+		vertex_counts.ctypes.data_as(ctypes.POINTER(ctypes.c_int)),
+		areas.size,
+		scale,
+		int(td.units),
+		result.ctypes.data_as(ctypes.POINTER(ctypes.c_float))
+	)
+	return result
 
 
 def calculate_td_area_to_list(tdcore):
-	backend = resolve_calculation_backend(get_preferences().calculation_backend)
-	td = bpy.context.scene.td
-
-	start_obj = bpy.context.active_object
-	start_mode = start_obj.mode
-
-	texture_size_x, texture_size_y = get_texture_resolution()
-	aspect_ratio = texture_size_x / texture_size_y
-	if aspect_ratio < 1:
-		aspect_ratio = 1 / aspect_ratio
-	largest_side = max(texture_size_x, texture_size_y)
-	scale = (largest_side / math.sqrt(aspect_ratio)) / (100 * bpy.context.scene.unit_settings.scale_length)
-
-	bpy.ops.object.mode_set(mode='OBJECT')
-
+	"""List interface for the selection and vertex-colour operators."""
 	obj = bpy.context.active_object
-	mesh_data = obj.data
-	mesh_data.calc_loop_triangles()
-
-	face_areas = calculate_geometry_areas(obj)
-	uv_layer = mesh_data.uv_layers.active.data
-
-	result = []
-
-	if backend == 'CPP' and tdcore.lib:
-		# Get UV-coordinates
-		uvs = np.empty(len(uv_layer) * 2, dtype=np.float32)
-		uv_layer.foreach_get("uv", uvs)
-		uvs = uvs.reshape(-1, 2).flatten()
-
-		areas = np.array(face_areas, dtype=np.float32)
-
-		# Get Vertex Count
-		vertex_counts = np.empty(len(mesh_data.polygons), dtype=np.int32)
-		mesh_data.polygons.foreach_get("loop_total", vertex_counts)
-
-		# Results Buffer (Poly Count * 2 float: TD and uv_area)
-		result_cpp = np.zeros(len(mesh_data.polygons) * 2, dtype=np.float32)
-
-		# Call function from Library
-		tdcore.lib.CalculateTDAreaArray(
-			uvs.ctypes.data_as(ctypes.POINTER(ctypes.c_float)),
-			uvs.size,
-			areas.ctypes.data_as(ctypes.POINTER(ctypes.c_float)),
-			vertex_counts.ctypes.data_as(ctypes.POINTER(ctypes.c_int)),
-			areas.size,
-			scale,
-			int(td.units),
-			result_cpp.ctypes.data_as(ctypes.POINTER(ctypes.c_float))
-		)
-
-		result = list(map(tuple, result_cpp.reshape(-1, 2)))
-	else:
-		uv_area_by_face = defaultdict(float)
-
-		for tri in mesh_data.loop_triangles:
-			face_index = tri.polygon_index
-			loops = tri.loops
-
-			uv0 = uv_layer[loops[0]].uv
-			uv1 = uv_layer[loops[1]].uv
-			uv2 = uv_layer[loops[2]].uv
-
-			u = uv1 - uv0
-			v = uv2 - uv0
-			cross = u.x * v.y - u.y * v.x
-			uv_area = 0.5 * abs(cross)
-
-			uv_area_by_face[face_index] += uv_area
-
-		for face_index, uv_area in uv_area_by_face.items():
-			geo_area = face_areas[face_index]
-
-			if geo_area > 0 and uv_area > 0:
-				texel_density = scale * math.sqrt(uv_area) / math.sqrt(geo_area)
-			else:
-				texel_density = 0.0001
-
-			if td.units == '1':
-				texel_density *= 100.0
-			elif td.units == '2':
-				texel_density *= 2.54
-			elif td.units == '3':
-				texel_density *= 30.48
-
-			result.append([texel_density, uv_area])
-
-	bpy.context.view_layer.objects.active = start_obj
-	bpy.ops.object.mode_set(mode=start_mode)
-
-	return result
+	mode = obj.mode
+	if mode != 'OBJECT':
+		bpy.ops.object.mode_set(mode='OBJECT')
+	try:
+		return calculate_td_area_array(obj, tdcore).tolist()
+	finally:
+		if mode != 'OBJECT':
+			bpy.ops.object.mode_set(mode=mode)
 
 
 def get_texture_resolution():
@@ -273,88 +181,49 @@ def value_to_color(values, range_min, range_max, tdcore):
 	return result
 
 
-# Get list of islands
+# UV corners of one vertex this close are the same point, as in Blender's Select Linked
+UV_CONNECT_LIMIT = 0.0001
+
+
+# Get list of islands: faces joined by the UV corners they share at a vertex.
+# Reads the mesh, so the active object must be in Object Mode
 def get_uv_islands():
-	obj = bpy.context.active_object
-	start_mode = obj.mode
-	bpy.ops.object.mode_set(mode='EDIT')
+	mesh = bpy.context.active_object.data
+	face_count = len(mesh.polygons)
+	loop_count = len(mesh.loops)
 
-	bm = bmesh.from_edit_mesh(obj.data)
-	bm.faces.ensure_lookup_table()
-	uv_layer = bm.loops.layers.uv.active
-	face_count = len(bm.faces)
+	uvs = np.empty(loop_count * 2, dtype=np.float32)
+	mesh.uv_layers.active.uv.foreach_get("vector", uvs)
+	loop_vertex = np.empty(loop_count, dtype=np.int32)
+	mesh.attributes[".corner_vert"].data.foreach_get("value", loop_vertex)
+	loop_total = np.empty(face_count, dtype=np.int32)
+	mesh.polygons.foreach_get("loop_total", loop_total)
+	loop_face = np.repeat(np.arange(face_count), loop_total)
 
-	version = bpy.app.version
+	parent = list(range(face_count))
 
-	start_selected_3d_faces = {f.index for f in bm.faces if f.select}
-	start_hidden_faces = {f.index for f in bm.faces if f.hide}
-	
-	if version < (5, 0, 0):
-		start_selected_uv_faces = {f.index for f in bm.faces if all(loop[uv_layer].select for loop in f.loops)}
-	else:
-		start_selected_uv_faces = {f.index for f in bm.faces if all(loop.uv_select_vert for loop in f.loops)}
+	def find(face):
+		while parent[face] != face:
+			parent[face] = parent[parent[face]]
+			face = parent[face]
+		return face
 
-	scene = bpy.context.scene
-	start_uv_sync = scene.tool_settings.use_uv_select_sync
-	scene.tool_settings.use_uv_select_sync = False
+	# Last corner first: near misses are measured from the same corner as in Blender
+	points = defaultdict(list)
+	corners = zip(loop_face[::-1].tolist(), loop_vertex[::-1].tolist(), uvs[::-2].tolist(), uvs[-2::-2].tolist())
+	for face, vertex, v, u in corners:
+		for point_u, point_v, point_face in points[vertex]:
+			if abs(u - point_u) <= UV_CONNECT_LIMIT and abs(v - point_v) <= UV_CONNECT_LIMIT:
+				parent[find(face)] = find(point_face)
+				break
+		else:
+			points[vertex].append((u, v, face))
 
-	bpy.ops.mesh.reveal()
-	bpy.ops.mesh.select_all(action='SELECT')
+	islands = defaultdict(list)
+	for face in range(face_count):
+		islands[find(face)].append(face)
 
-	remaining_faces = set(range(face_count))
-	uv_islands = []
-
-	while remaining_faces:
-		seed_face_idx = next(iter(remaining_faces))
-
-		bpy.ops.uv.select_all(action='DESELECT')
-		for loop in bm.faces[seed_face_idx].loops:
-			if version < (5, 0, 0):
-				loop[uv_layer].select = True
-			else:
-				loop.uv_select_vert = True
-
-		bpy.ops.uv.select_linked()
-
-		current_island = []
-		for face_idx in list(remaining_faces):
-			face = bm.faces[face_idx]
-			if version < (5, 0, 0):
-				if face.select and all(loop[uv_layer].select for loop in face.loops):
-					current_island.append(face_idx)
-			else:
-				if face.select and all(loop.uv_select_vert for loop in face.loops):
-					current_island.append(face_idx)
-
-		if not current_island:
-			print("Warning: Could not select UV island properly.")
-			break
-
-		uv_islands.append(current_island)
-
-		remaining_faces.difference_update(current_island)
-
-	bpy.ops.mesh.select_all(action='DESELECT')
-	scene.tool_settings.use_uv_select_sync = start_uv_sync
-	bpy.ops.uv.select_all(action='DESELECT')
-
-	for face_idx in start_selected_3d_faces:
-		bm.faces[face_idx].select = True
-
-	for face_idx in start_selected_uv_faces:
-		for loop in bm.faces[face_idx].loops:
-			if version < (5, 0, 0):
-				loop[uv_layer].select = True
-			else:
-				loop.uv_select_vert = True
-
-	for face_idx in start_hidden_faces:
-		bm.faces[face_idx].hide_set(True)
-
-	bmesh.update_edit_mesh(obj.data)
-	bpy.ops.object.mode_set(mode=start_mode)
-
-	return uv_islands
+	return list(islands.values())
 
 
 def saturate(val):

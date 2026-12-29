@@ -363,6 +363,17 @@ def test_a_crash_costs_one_retry_then_a_fixed_code(refs, sup):
         "message": "The scene file crashed the background reader twice; the user's scene is unaffected"}}
 
 
+def test_a_worker_that_ran_out_of_memory_twice_says_so(refs, sup):
+    _, folder_id = refs
+    sup.crash_next("reference", 1, out_of_memory=True)
+    assert _settle(reference.submit("session-1", folder_id, "kitchen.mixar", "inspect"))["echo"]
+    sup.crash_next("reference", 2, out_of_memory=True)
+    failed = _settle(reference.submit("session-1", folder_id, "kitchen.mixar", "inspect"))
+    assert failed["success"] is False and failed["error"]["code"] == "reference_out_of_memory"
+    assert "ran out of free memory" in failed["error"]["message"]
+    assert "crashed" not in failed["error"]["message"]
+
+
 class _Timers:
     def __init__(self):
         self.ticks = []

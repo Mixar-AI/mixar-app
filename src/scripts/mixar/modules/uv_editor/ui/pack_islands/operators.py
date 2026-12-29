@@ -13,7 +13,7 @@ import bpy
 from bpy.types import Operator
 
 from mixar.modules.uv_editor.common.uv_utils import (
-    poll_mixar_uv_edit_mode,
+    poll_mixar_uv_editable,
     with_uv_context,
     with_uv_context_and_region,
     get_operator_properties,
@@ -28,7 +28,7 @@ class MIXAR_OT_pack_islands(Operator):
 
     @classmethod
     def poll(cls, context):
-        return poll_mixar_uv_edit_mode(context)
+        return poll_mixar_uv_editable(context)
 
     @with_uv_context
     def execute(self, context, area):
@@ -58,7 +58,7 @@ class MIXAR_OT_average_islands_scale(Operator):
 
     @classmethod
     def poll(cls, context):
-        return poll_mixar_uv_edit_mode(context)
+        return poll_mixar_uv_editable(context)
 
     @with_uv_context
     def execute(self, context, area):
@@ -79,7 +79,7 @@ class MIXAR_OT_minimize_stretch(Operator):
 
     @classmethod
     def poll(cls, context):
-        return poll_mixar_uv_edit_mode(context)
+        return poll_mixar_uv_editable(context)
 
     @with_uv_context
     def execute(self, context, area):
@@ -101,7 +101,7 @@ class MIXAR_OT_custom_region_set(Operator):
 
     @classmethod
     def poll(cls, context):
-        return poll_mixar_uv_edit_mode(context)
+        return poll_mixar_uv_editable(context)
 
     @with_uv_context_and_region
     def execute(self, context, area, region):

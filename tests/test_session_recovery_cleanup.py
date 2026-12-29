@@ -86,3 +86,21 @@ def test_worker_unavailable_does_not_invalidate_published_save(live, tmp_path, m
     points = [save(live, src) for _ in range(4)]
     assert journal.read_manifest(live.dir)["save_points"] == points[1:]
     assert all(Path(point["file"]).exists() for point in points)
+
+
+@pytest.mark.parametrize("operation", ["fstat", "write"])
+def test_windows_lock_setup_failure_closes_descriptor(tmp_path, monkeypatch, operation):
+    from unittest.mock import Mock
+
+    windows = Mock()
+    windows.name = "nt"
+    windows.path = journal.os.path
+    windows.O_RDWR, windows.O_CREAT = journal.os.O_RDWR, journal.os.O_CREAT
+    windows.open.return_value = 42
+    windows.close.return_value = None
+    windows.fstat.return_value.st_size = 0
+    getattr(windows, operation).side_effect = OSError("lock setup failed")
+    monkeypatch.setattr(journal, "os", windows)
+    with pytest.raises(OSError, match="lock setup failed"):
+        journal.acquire_lock(str(tmp_path))
+    windows.close.assert_called_once_with(42)

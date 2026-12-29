@@ -59,7 +59,7 @@ logger = get_logger(__name__)
 
 
 def resolve_mark(context, region, rv3d, reading, serial, write_vertex_group=True,
-                 strokes=None):
+                 strokes=None, grid=COVERAGE_GRID):
     """Everything the client can establish about one mark.
 
     Args:
@@ -97,7 +97,7 @@ def resolve_mark(context, region, rv3d, reading, serial, write_vertex_group=True
         )
 
     # --- tier 3: coverage ---------------------------------------------
-    samples = cov.grid_samples(polygon, grid=COVERAGE_GRID, anchor=anchor)
+    samples = cov.grid_samples(polygon, grid=grid, anchor=anchor)
     hit_names = []
     hit_points = []
     objects_by_name = {}

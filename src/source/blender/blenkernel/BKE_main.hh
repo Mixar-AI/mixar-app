@@ -350,10 +350,10 @@ struct Main : NonCopyable, NonMovable {
    */
   bool is_action_slot_to_id_map_dirty = false;
 
-  /**
-   * Set when reading a file from undo with incomplete preview, to trigger restart of preview jobs.
-   */
+  /** Incomplete previews need a restart after undo or ID deletion. */
   bool need_preview_render_restart = false;
+  /** Mixar: defer retries while a timer keeps deleting IDs. */
+  double last_preview_interruption = 0.0;
 
   /** Protect from recursive node tree updates, see #BKE_ntree_update. */
   bool is_updating_node_trees = false;

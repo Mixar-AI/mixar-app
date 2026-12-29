@@ -13,6 +13,12 @@ import bpy
 from mixar.config.logging_config import get_logger
 from mixar.modules.paint.utils.constants import MP_GROUP_PREFIX
 
+from ._selection import (
+    _activate_object as _activate_object,
+    _restore_selection as _restore_selection,
+    _selection_snapshot as _selection_snapshot,
+)
+
 logger = get_logger(__name__)
 
 
@@ -70,57 +76,6 @@ def _resolve_mesh_objects(object_names=None) -> tuple[list[object], list[str]]:
     # FAIL (callers report "No mesh objects found") instead of silently
     # targeting EVERY mesh in the scene on a malformed request.
     return list(targets.values()), []
-
-
-def _selection_snapshot() -> tuple[str, list[str], str]:
-    active = getattr(bpy.context, "active_object", None)
-    selected = getattr(bpy.context, "selected_objects", [])
-    return (
-        getattr(active, "name", ""),
-        [getattr(obj, "name", "") for obj in selected],
-        # object.mode is exactly what mode_set accepts; the default keeps
-        # test stub objects (no .mode) from triggering a restore.
-        getattr(active, "mode", "OBJECT"),
-    )
-
-
-def _restore_selection(snapshot: tuple[str, list[str], str]) -> None:
-    active_name, selected_names, mode = snapshot
-    try:
-        if bpy.context.mode != "OBJECT":
-            bpy.ops.object.mode_set(mode="OBJECT")
-    except Exception:
-        pass
-    try:
-        for obj in bpy.context.scene.objects:
-            obj.select_set(obj.name in selected_names)
-        active = bpy.data.objects.get(active_name)
-        if active is not None:
-            bpy.context.view_layer.objects.active = active
-    except Exception:
-        logger.debug("Could not restore selection", exc_info=True)
-    # Restore the artist's mode: the OBJECT switch above (plus the mid-flow
-    # switch in _activate_object) must not leave them stuck in OBJECT mode.
-    if mode and mode != "OBJECT":
-        try:
-            bpy.ops.object.mode_set(mode=mode)
-        except Exception:
-            logger.debug("Could not restore %s mode", mode, exc_info=True)
-
-
-def _activate_object(obj) -> None:
-    try:
-        if bpy.context.mode != "OBJECT":
-            bpy.ops.object.mode_set(mode="OBJECT")
-    except Exception:
-        pass
-    for scene_obj in getattr(bpy.context.scene, "objects", []):
-        try:
-            scene_obj.select_set(False)
-        except Exception:
-            pass
-    obj.select_set(True)
-    bpy.context.view_layer.objects.active = obj
 
 
 def _is_finished(result) -> bool:

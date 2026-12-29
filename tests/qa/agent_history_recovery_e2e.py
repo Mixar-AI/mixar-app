@@ -63,12 +63,15 @@ result=True
         qa.step('lose_lazy_scene_id', evaluate,
                 "drv.main_window().scene.mixar_op_history_id=''\nq['deliver'](3)\nresult=True")
         reassigned = wait_ack(3)
-        assert len(reassigned['scene_history_aliases']) == 2
+        # The scene gets its remembered id back, so clearing the property adds no alias.
+        assert reassigned['scene_history_aliases'] == ['scene-restored'], reassigned
+        qa.step('scene_id_written_back', evaluate,
+                "assert drv.main_window().scene.mixar_op_history_id=='scene-restored'\nresult=True")
         qa.step('deliver_after_missing_range', evaluate, "result=q['deliver'](7)")
         gap = wait_ack(7)
         assert gap['gaps'] == [{'epoch': 'a' * 32, 'reason': 'archive_sequence_gap', 'expected': 4, 'received': 7}]
         qa.step('no_warning_after_rebinding_or_gap', evaluate,
-                "assert not q['log_text'].getvalue()\nresult=True")
+                "assert not q['log_lines'](), q['log_lines']()\nresult=True")
         qa.step('read_recovered_history_over_rpc', evaluate, "result=q['read_rpc'](7)")
         qa.wait(f"len({Q}['transport'].responses)==2", timeout=5)
         read = evaluate("result=q['transport'].responses")
@@ -83,14 +86,14 @@ result=True
         qa.step('corruption_not_acknowledged', evaluate, """
 assert not q['acknowledged'](8)
 assert q['manifest']()['cursors'][q['EPOCH']]==7
-assert 'archive_record_hash_mismatch' in q['log_text'].getvalue()
+assert any('archive_record_hash_mismatch' in line for line in q['log_lines']())
 result=True
 """)
         capture('integrity-warning')
         # The same bad batch must not create one toast per poll.
         time.sleep(.6)
         qa.step('warning_is_deduplicated', evaluate,
-                "assert q['log_text'].getvalue().count('archive_validation_failed')==1\nresult=True")
+                "assert sum('archive_validation_failed' in line for line in q['log_lines']())==1\nresult=True")
         qa.step('redeliver_valid_record', evaluate, "result=q['deliver'](8)")
         wait_ack(8)
         qa.step('following_record_continues', evaluate, "result=q['deliver'](9)")
@@ -104,8 +107,9 @@ result=True
         qa.step('warning_automatically_removed', qa.wait,
                 "not drv.find(surface='toast', text='Agent history needs attention')", timeout=5)
         capture('recovered-warning-cleared')
+        other_log = evaluate("result=q['log_lines'](own=False)")
         return {'boot_health': boot, 'first': first, 'restored': restored,
-                'reassigned': reassigned, 'gap': gap, 'rpc_read': read, 'edge_checks': edges,
+                'other_worker_log': other_log, 'reassigned': reassigned, 'gap': gap, 'rpc_read': read, 'edge_checks': edges,
                 'scope': 'Real app, deterministic transport; no live backend turns',
                 'ux_note': 'The archive warning disappears automatically after healthy sync.'}
     finally:

@@ -4,17 +4,15 @@
 """Run the production C++ pump with a deterministic clock and WM timer API."""
 
 from pathlib import Path
-import shutil
 import subprocess
 
+from native_ui_probe import compile_ui_probe
 
 ROOT = Path(__file__).resolve().parents[1]
 EDITORS = ROOT / "src/source/blender/editors"
 
 
 def test_chat_pump_expires_without_another_draw_and_rearms(tmp_path):
-    compiler = shutil.which("c++") or shutil.which("clang++")
-    assert compiler
     (tmp_path / "BKE_context.hh").write_text(r'''
 #pragma once
 namespace blender {
@@ -127,13 +125,8 @@ int main() {
   assert(!live && starts == 3 && stops == 3);
 }
 ''')
-    binary = tmp_path / "pump"
-    subprocess.run(
-        [compiler, "-std=c++17", "-I", str(tmp_path),
-         "-I", str(EDITORS / "include"),
-         "-I", str(EDITORS / "space_mixie_chat"),
-         str(EDITORS / "space_mixie_chat/mixie_chat_anim_pump.cc"),
-         str(source), "-o", str(binary)],
-        check=True, capture_output=True,
+    binary = compile_ui_probe(
+        tmp_path / "pump", [EDITORS / "space_mixie_chat/mixie_chat_anim_pump.cc", source],
+        [tmp_path, EDITORS / "include", EDITORS / "space_mixie_chat"],
     )
     subprocess.run([str(binary)], check=True, capture_output=True)

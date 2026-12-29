@@ -23,6 +23,7 @@
 #include "DNA_screen_types.h"
 
 #include "ED_screen.hh"
+#include "ED_space_api.hh"
 
 #include "GPU_state.hh"
 
@@ -346,6 +347,12 @@ void director_overlay_disable_button(ui::Button *button, const bool disabled)
 
 void view3d_director_overlay_draw(const bContext *C, ARegion *region)
 {
+  /* View3D reserves BACKDROP for transient UI over the cached engine
+   * image. POST_PIXEL runs inside the engine region's offscreen draw. */
+  if (!region->runtime->type->do_lock) {
+    ED_region_draw_cb_draw(C, region, REGION_DRAW_BACKDROP);
+  }
+
   /* The agent-working halo shares this overlay pass (view3d_agent_halo.cc);
    * it is independent of the Director state read below. */
   view3d_agent_halo_overlay_draw(C, region);
@@ -353,7 +360,8 @@ void view3d_director_overlay_draw(const bContext *C, ARegion *region)
   view3d_display_shader_prewarm(C);
 
   DirectorViewState state;
-  if (!view3d_director_state_read(CTX_data_scene(C), &state) || !state.active) {
+  Scene *scene = CTX_data_scene(C);
+  if (!view3d_director_is_directing(scene) || !view3d_director_state_read(scene, &state)) {
     cinema_release_chat_seat(C);
     /* Director left: the aerial map's render buffers go with it (a GPU
      * context is bound here), and its click transform must not outlive the

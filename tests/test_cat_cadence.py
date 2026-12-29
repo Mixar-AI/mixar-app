@@ -4,8 +4,9 @@
 """Exercise the production schedule against the production continuous poses."""
 
 from pathlib import Path
-import shutil
 import subprocess
+
+from native_ui_probe import compile_ui_probe
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -56,10 +57,9 @@ int main() {
   }
 }
 ''')
-    binary = tmp_path/'cadence'
-    subprocess.run([shutil.which('c++'), '-std=c++17', '-I',
-                    str(ROOT/'src/source/blender/editors/space_agent_bubble'),
-                    str(source), '-o', str(binary)], check=True, capture_output=True)
+    binary = compile_ui_probe(
+        tmp_path / "cadence", [source], [ROOT / "src/source/blender/editors/space_agent_bubble"],
+    )
     result = subprocess.run([str(binary)], capture_output=True, text=True)
     assert result.returncode == 0, result.stdout+result.stderr
 

@@ -18,8 +18,8 @@
  * time on a 1.2M-polygon file).
  *
  * The Python side mirrors its state into two WindowManager ID properties
- * (#HALO_ACTIVE_WM_PROP, #HALO_INSET_WM_PROP) and calls
- * `mixar.agent_halo_redraw` on its tick. Keep the look in sync with
+ * (#HALO_ACTIVE_WM_PROP, #HALO_INSET_WM_PROP) and sets
+ * `mixar_view3d_overlay_dirty` on its tick. Keep the look in sync with
  * `agent_viewport_lock/constants.py` and `core/halo_renderer.py`, which
  * remains the fallback painter for a binary without this file.
  */

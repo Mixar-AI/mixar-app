@@ -194,12 +194,17 @@ def handle_commit(scene, payload: str) -> bool:
     return True
 
 
-def submit_strokes(scene, payload: dict) -> None:
+_scoped_delivery = {}
+
+
+def submit_strokes(scene, payload: dict, *, deliver=None) -> None:
     """Put *payload* on the wire, or behind the batches already there when
     every slot is taken."""
     global _next_seq
     seq = _next_seq
     _next_seq += 1
+    if deliver is not None:
+        _scoped_delivery[seq] = deliver
     _pending.append((seq, scene, payload))
     _pump()
 
@@ -333,6 +338,7 @@ def reset_state() -> None:
     _in_flight.clear()
     _pending.clear()
     _landed.clear()
+    _scoped_delivery.clear()
     _deliver_seq = _next_seq
     try:
         from . import scribble_local
@@ -431,10 +437,13 @@ def _deliver() -> None:
     """Release landed batches into the composer, strictly in written order."""
     global _deliver_seq
     while _deliver_seq in _landed:
+        deliver = _scoped_delivery.pop(_deliver_seq, None)
         scene, text, error = _landed.pop(_deliver_seq)
         _deliver_seq += 1
         try:
-            if error is not None:
+            if deliver is not None:
+                deliver(scene, text, error)
+            elif error is not None:
                 _report_error(scene, error)
             elif text:
                 _append_recognized(scene, text)

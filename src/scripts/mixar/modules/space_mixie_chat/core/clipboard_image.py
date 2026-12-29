@@ -14,7 +14,6 @@ a context-file chip).
 import os
 import platform
 import shutil
-import struct
 import subprocess
 import uuid
 from io import BytesIO
@@ -23,7 +22,7 @@ from urllib.parse import unquote, urlparse
 from mixar.config.logging_config import get_logger
 from mixar.modules.context_folder.constants import PASTE_FILE_SUFFIXES
 
-from ..constants import SUPPORTED_IMAGE_FORMATS
+from ..constants import MAX_IMAGE_SIZE_BYTES, SUPPORTED_IMAGE_FORMATS
 from .image_utils import get_mixar_screenshots_dir
 
 logger = get_logger(__name__)
@@ -70,17 +69,17 @@ def read_clipboard_paste():
             and os.path.isfile(copied)):
         return PASTE_FILE, copied
 
-    screenshots_dir = get_mixar_screenshots_dir()
-    temp_path = os.path.join(
-        screenshots_dir, f"mixie_paste_{uuid.uuid4().hex}.png"
-    )
-    if system == 'Darwin':
-        image = _paste_macos(temp_path, copied)
-    elif system == 'Windows':
-        image = _paste_windows(temp_path)
+    if system == 'Windows':
+        image = _paste_windows(copied)
+    elif system == 'Darwin':
+        image = _paste_macos(_temp_png(), copied)
     else:
-        image = _paste_linux(temp_path)
+        image = _paste_linux(_temp_png())
     return (PASTE_IMAGE, image) if image else None
+
+
+def _temp_png():
+    return os.path.join(get_mixar_screenshots_dir(), f"mixie_paste_{uuid.uuid4().hex}.png")
 
 
 def _paste_macos(temp_path, file_path):
@@ -151,75 +150,60 @@ def _macos_get_file_url():
     return None
 
 
-def _paste_windows(temp_path):
-    """Windows: Access clipboard via ctypes (no external dependencies).
-
-    Strategy (in priority order):
-    1. PNG clipboard format — best quality, preserves alpha.
-    2. CF_HDROP file drop — image file copied from Explorer.
-    3. CF_DIB bitmap data — raw pixels, needs PIL for BMP→PNG conversion.
-    """
+def _paste_windows(copied):
+    """Read clipboard-owned bytes once. All disk I/O and encoding runs unlocked."""
+    temp_path = None
     try:
         import ctypes
         from ctypes import wintypes
 
         user32 = ctypes.windll.user32
         kernel32 = ctypes.windll.kernel32
-
-        # 64-bit pointer safety: set proper argtypes/restype so handles
-        # and pointers are not truncated to 32-bit c_int.
-        kernel32.GlobalLock.argtypes = [ctypes.c_void_p]
-        kernel32.GlobalLock.restype = ctypes.c_void_p
-        kernel32.GlobalUnlock.argtypes = [ctypes.c_void_p]
-        kernel32.GlobalSize.argtypes = [ctypes.c_void_p]
-        kernel32.GlobalSize.restype = ctypes.c_size_t
-        user32.GetClipboardData.argtypes = [wintypes.UINT]
-        user32.GetClipboardData.restype = ctypes.c_void_p
-
-        CF_DIB = 8
-        CF_HDROP = 15
-
-        # RegisterClipboardFormatW returns the ID for the "PNG" format
-        # that many applications place on the clipboard.
         cf_png = user32.RegisterClipboardFormatW("PNG")
-
-        if not user32.OpenClipboard(0):
-            logger.warning("Could not open Windows clipboard")
+        cf_dib = 8
+        png = cf_png and user32.IsClipboardFormatAvailable(cf_png)
+        dib = HAS_PIL and user32.IsClipboardFormatAvailable(cf_dib)
+        image_file = (copied and os.path.splitext(copied)[1].lower() in SUPPORTED_IMAGE_FORMATS
+                      and os.path.isfile(copied))
+        # Ordinary text pastes go through this operator too. Leave the
+        # clipboard closed and avoid even creating the screenshots directory.
+        if not (png or dib or image_file):
             return None
 
-        try:
-            # --- Strategy 1: PNG format (raw PNG bytes) ---
-            if cf_png and user32.IsClipboardFormatAvailable(cf_png):
-                png_data = _win_read_global(
-                    user32, kernel32, cf_png)
-                if png_data:
-                    with open(temp_path, 'wb') as f:
-                        f.write(png_data)
-                    return temp_path
+        data = None
+        if png or (dib and not image_file):
+            kernel32.GlobalLock.argtypes = [ctypes.c_void_p]
+            kernel32.GlobalLock.restype = ctypes.c_void_p
+            kernel32.GlobalUnlock.argtypes = [ctypes.c_void_p]
+            kernel32.GlobalSize.argtypes = [ctypes.c_void_p]
+            kernel32.GlobalSize.restype = ctypes.c_size_t
+            user32.GetClipboardData.argtypes = [wintypes.UINT]
+            user32.GetClipboardData.restype = ctypes.c_void_p
+            if not user32.OpenClipboard(0):
+                return None
+            try:
+                if png:
+                    data = _win_read_global(user32, kernel32, cf_png)
+                if not data and not image_file and dib:
+                    png = False
+                    data = _win_read_global(user32, kernel32, cf_dib)
+            finally:
+                user32.CloseClipboard()
 
-            # --- Strategy 2: File drop (image copied from Explorer) ---
-            if user32.IsClipboardFormatAvailable(CF_HDROP):
-                file_path = _win_get_hdrop_path(user32)
-                if file_path:
-                    ext = os.path.splitext(file_path)[1].lower()
-                    if (ext in SUPPORTED_IMAGE_FORMATS
-                            and os.path.isfile(file_path)):
-                        shutil.copy2(file_path, temp_path)
-                        return temp_path
-
-            # --- Strategy 3: CF_DIB bitmap (needs PIL) ---
-            if HAS_PIL and user32.IsClipboardFormatAvailable(CF_DIB):
-                dib_data = _win_read_global(
-                    user32, kernel32, CF_DIB)
-                if dib_data:
-                    return _win_dib_to_png(dib_data, temp_path)
-
+        if not (data or image_file):
             return None
-
-        finally:
-            user32.CloseClipboard()
-
+        temp_path = _temp_png()
+        if data and png:
+            with open(temp_path, 'wb') as f:
+                f.write(data)
+        elif image_file:
+            shutil.copy2(copied, temp_path)
+        else:
+            return _win_dib_to_png(data, temp_path)
+        return temp_path
     except Exception as e:
+        if temp_path:
+            _safe_remove(temp_path)
         logger.error(f"Windows clipboard access failed: {e}")
         return None
 
@@ -290,16 +274,12 @@ def _win_get_hdrop_path(user32):
 
 
 def _win_dib_to_png(dib_data, temp_path):
-    """Convert CF_DIB raw bytes to a PNG file via PIL."""
-    header_size = struct.unpack_from('<I', dib_data, 0)[0]
-    file_size = 14 + len(dib_data)
-    pixel_offset = 14 + header_size
-    bmp_header = (b'BM'
-                  + struct.pack('<I', file_size)
-                  + b'\x00\x00\x00\x00'
-                  + struct.pack('<I', pixel_offset))
-    img = PILImage.open(BytesIO(bmp_header + dib_data))
-    img.save(temp_path, 'PNG')
+    """Decode DIB directly, avoiding another full-size BMP allocation."""
+    with PILImage.open(BytesIO(dib_data), formats=['DIB']) as img:
+        img.save(temp_path, 'PNG', compress_level=1)
+        # Keep the original compression as a fallback at the upload limit.
+        if os.path.getsize(temp_path) > MAX_IMAGE_SIZE_BYTES:
+            img.save(temp_path, 'PNG')
     return temp_path
 
 

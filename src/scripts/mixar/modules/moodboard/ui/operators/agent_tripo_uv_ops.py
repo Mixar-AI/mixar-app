@@ -20,7 +20,7 @@ from bpy.props import BoolProperty, StringProperty
 from bpy.types import Operator
 
 from mixar.config.logging_config import get_logger
-from .agent_segment_ops import _duplicate_queued, _fail, _flash_queue
+from .agent_segment_ops import _duplicate_queued, _fail, _flash_queue, _has_faces
 
 logger = get_logger(__name__)
 
@@ -59,6 +59,9 @@ class MIXIE_OT_agent_tripo_uv(Operator):
                 context,
                 f"'{name}' is a {obj.type} object, not a mesh — Smart UV needs a mesh.",
             )
+
+        if not _has_faces(obj):
+            return _fail(context, f"'{name}' has no faces to unwrap.")
 
         try:
             job = enqueue_tripo_uv_job(context=context, obj=obj, bake=self.bake)

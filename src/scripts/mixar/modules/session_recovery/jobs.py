@@ -23,7 +23,7 @@ GENERIC_CLASSES = ("AsyncGLBJob", "SyncImageJob", "StreamingVideoJob")
 
 # Plain fields that rebuild a generic job; everything else is runtime state.
 _FIELDS = (
-    "feature_key", "label", "scene_name", "service", "origin_capability_key",
+    "feature_key", "label", "scene_name", "scene_id", "service", "origin_capability_key",
     "graph_node_id", "model", "backend_job_id", "backend_api_type", "origin",
     "agent_ref", "display_label", "job_type", "fail_message", "name_prefix",
     "prompt_text", "undo_message", "base_name",

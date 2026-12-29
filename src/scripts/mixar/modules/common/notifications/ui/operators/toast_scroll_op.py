@@ -20,7 +20,6 @@ class NOTIFICATION_OT_toast_scroll(bpy.types.Operator):
     def execute(self, context):
         region = context.region
         if region and scroll_toast(region.as_pointer(), self.mouse_x, self.mouse_y, self.delta):
-            region.tag_redraw()
             return {'FINISHED'}
         return {'CANCELLED'}
 

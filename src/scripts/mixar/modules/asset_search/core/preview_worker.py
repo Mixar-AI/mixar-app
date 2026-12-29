@@ -48,10 +48,10 @@ SHARD_MIN_ITEMS = 50
 MAX_SHARDS = 6
 
 
-def _shard_count(item_count):
+def _shard_count(item_count, cores=None):
     """How many worker processes to run for ``item_count`` assets."""
     try:
-        cores = os.cpu_count() or 1
+        cores = cores or os.cpu_count() or 1
     except Exception:  # noqa: BLE001 — an unknown core count is not fatal
         cores = 1
     # Leave headroom for the user's own session (UI + its render/depsgraph).
@@ -147,21 +147,24 @@ class Launch:
     def __init__(self, items):
         self.items = items
         self.worker = None
+        # Snapshot the native automatic count (including -t) before leaving the UI thread.
+        limit = getattr(bpy.app.timers, "_mixar_worker_limit", None) if sys.platform.startswith("linux") else None
+        self.cores = limit() if limit is not None else None
         self.thread = threading.Thread(target=self._start, args=(bpy.app.binary_path,), daemon=True)
         self.thread.start()
 
     def _start(self, binary):
-        self.worker = start_worker(binary, self.items)
+        self.worker = start_worker(binary, self.items, self.cores)
 
 
-def start_worker(binary, items):
+def start_worker(binary, items, cores=None):
     """Write plans and launch headless workers off the UI thread."""
     shards = []
     work_dir = None
     try:
         script_path = os.path.join(os.path.dirname(__file__), "preview_worker_script.py")
         work_dir = tempfile.mkdtemp(prefix="mixar_previews_")
-        chunks = _split_items(items, _shard_count(len(items)))
+        chunks = _split_items(items, _shard_count(len(items), cores))
         for index, chunk in enumerate(chunks):
             shard_dir = os.path.join(work_dir, f"shard_{index:02d}")
             os.makedirs(shard_dir, exist_ok=True)

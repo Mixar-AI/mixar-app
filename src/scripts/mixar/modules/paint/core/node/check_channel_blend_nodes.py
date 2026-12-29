@@ -53,19 +53,8 @@ __all__ = [
 ]
 
 
-def _fix_blend_group_internal_nodes(node_tree, blend_type, duplicate_nested=True):
-    """Fix blend_type for internal nodes in a GROUP blend node.
-
-    Recursively processes nodes inside group node trees to ensure:
-    - Nodes with "src1" in name are set to MULTIPLY
-    - Other mix nodes use the specified blend_type (if provided)
-
-    Parameters:
-        node_tree: The node tree to process.
-        blend_type: The blend type to use for non-src1 mix nodes.
-                   If None, only src1 nodes are fixed to MULTIPLY.
-        duplicate_nested: Whether to duplicate nested groups before modifying.
-    """
+def _fix_normal_source_multiplier(node_tree):
+    """Restore the first source multiplier in a normal blend group."""
     if not node_tree:
         return
 
@@ -78,19 +67,15 @@ def _fix_blend_group_internal_nodes(node_tree, blend_type, duplicate_nested=True
             if "src1" in node_identifier:
                 if node.blend_type != "MULTIPLY":
                     node.blend_type = "MULTIPLY"
-            elif blend_type is not None:
-                # Main mix node uses channel's blend_type
-                if node.blend_type != blend_type:
-                    node.blend_type = blend_type
 
         # Recursively handle nested groups (like "~yPL Straight Over Mix" inside blend)
         # This handles the case where Normal channel's "~yPL Straight Over Vector Mix"
         # contains "~yPL Straight Over Mix" which contains "* src1"
         if node.type == "GROUP" and hasattr(node, 'node_tree') and node.node_tree:
             # Duplicate nested group to avoid modifying shared library node tree
-            if duplicate_nested and '_Copy' not in node.node_tree.name:
+            if '_Copy' not in node.node_tree.name:
                 duplicate_lib_node_tree(node)
-            _fix_blend_group_internal_nodes(node.node_tree, blend_type, duplicate_nested)
+            _fix_normal_source_multiplier(node.node_tree)
 
 
 def check_blend_type_nodes(root_ch, layer, ch):
@@ -199,15 +184,12 @@ def _check_rgb_value_blend_nodes(tree, layer, root_ch, ch, blend, blend_type,
                 tree, layer, ch, blend_type, has_parent, root_ch, need_reconnect
             )
 
+        # A group implements straight-over alpha with its own multiply,
+        # divide and clamp steps. Assigning MIX inside it turns opaque paint
+        # white. Only standalone mix nodes take the channel's blend mode.
         if blend.type in {"MIX_RGB", "MIX"}:
             if blend.blend_type != blend_type:
                 blend.blend_type = blend_type
-        elif blend.type == "GROUP" and hasattr(blend, 'node_tree') and blend.node_tree:
-            # For GROUP blend nodes, duplicate the node tree first to avoid modifying
-            # shared library node tree, then fix internal mix node blend_types
-            if '_Copy' not in blend.node_tree.name:
-                duplicate_lib_node_tree(blend)
-            _fix_blend_group_internal_nodes(blend.node_tree, blend_type)
 
         if blend.type == "GROUP" and "Clamp" in blend.inputs:
             blend.inputs["Clamp"].default_value = 1.0 if ch.use_clamp else 0.0
@@ -389,7 +371,7 @@ def _check_normal_blend_nodes(tree, layer, root_ch, ch, blend,
         if blend and blend.type == "GROUP" and hasattr(blend, 'node_tree') and blend.node_tree:
             if '_Copy' not in blend.node_tree.name:
                 duplicate_lib_node_tree(blend)
-            _fix_blend_group_internal_nodes(blend.node_tree, None)
+            _fix_normal_source_multiplier(blend.node_tree)
     else:
         if remove_node(tree, ch, "blend"):
             need_reconnect = True

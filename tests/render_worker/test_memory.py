@@ -6,6 +6,9 @@ when a second copy of the document fits, and unreadable memory keeps today's
 behaviour (the worker). Platform readers are mocked; the host's own readers
 are exercised once, unasserted beyond their type."""
 
+from pathlib import Path
+from types import SimpleNamespace
+
 import pytest
 
 from mixar.modules.common.render_worker import memory
@@ -57,6 +60,36 @@ def test_an_unknown_platform_keeps_the_worker(monkeypatch):
     monkeypatch.setattr(memory.sys, "platform", "sunos5")
     assert memory.readings() == (None, None)
     assert memory.worker_fits("preview") is True
+
+
+def test_windows_peak_resident_reads_the_peak_working_set(monkeypatch):
+    counters = SimpleNamespace(WorkingSetSize=2 * GB, PeakWorkingSetSize=5 * GB)
+    monkeypatch.setattr(memory, "_windows_counters", lambda: counters)
+    assert memory._windows_resident() == 2 * GB
+    assert memory.windows_peak_resident() == 5 * GB
+    monkeypatch.setattr(memory, "_windows_counters", lambda: None)
+    assert memory.windows_peak_resident() is None
+
+    def broken():
+        raise OSError("no kernel32")
+
+    monkeypatch.setattr(memory, "_windows_counters", broken)
+    assert memory.windows_peak_resident() is None
+
+
+def test_a_windows_worker_measures_its_memory_for_the_recycle_check(monkeypatch):
+    """``resource`` does not exist on Windows: the worker read 0 MB there and
+    never recycled itself, however much a job had made it hold."""
+    import importlib.util
+    path = Path(memory.__file__).with_name("worker_main.py")
+    spec = importlib.util.spec_from_file_location("worker_main_recycle_test", path)
+    worker_main = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(worker_main)
+    monkeypatch.setattr(worker_main.sys, "platform", "win32")
+    monkeypatch.setattr(memory, "windows_peak_resident", lambda: 4 * GB)
+    assert worker_main._rss_mb() == 4096.0 > worker_main.RECYCLE_RSS_MB
+    monkeypatch.setattr(memory, "windows_peak_resident", lambda: None)
+    assert worker_main._rss_mb() == 0.0
 
 
 def test_linux_procfs_readers(monkeypatch, tmp_path):

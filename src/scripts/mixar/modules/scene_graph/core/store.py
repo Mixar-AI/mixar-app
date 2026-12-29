@@ -19,6 +19,7 @@ from mixar.config.logging_config import get_logger
 
 from ..constants import REL_PARENT_OF, RELATION_TYPES, SCENE_GRAPH_PROP, SCHEMA, VERSION
 from .hierarchy import build_hierarchy
+from .traversal import GraphView
 
 logger = get_logger(__name__)
 
@@ -29,9 +30,8 @@ class SceneGraph:
     def __init__(self):
         self.dirty = True
         self.revision = 0
-        self._parent = {}
-        self._meta = {}
         self._graph = None
+        self._view = None
 
     def mark_dirty(self):
         self.dirty = True
@@ -40,8 +40,8 @@ class SceneGraph:
         """Rebuild from the scene if dirty. Returns True if rebuilt."""
         if not self.dirty and self._graph is not None:
             return False
-        self._parent, self._meta = build_hierarchy(scene)
-        self._graph = self._serialize()
+        self._graph = self._serialize(*build_hierarchy(scene))
+        self._view = None
         self.dirty = False
         self.revision += 1
         self._store_on_scene(scene)
@@ -51,18 +51,27 @@ class SceneGraph:
         self.refresh(scene)
         return self._graph
 
-    def _serialize(self):
-        names = sorted(self._meta)
+    def view(self, scene):
+        # The traversal index lives exactly as long as its graph, including
+        # across file loads where both pointer and revision can repeat.
+        self.refresh(scene)
+        if self._view is None:
+            self._view = GraphView(self._graph)
+        return self._view
+
+    @staticmethod
+    def _serialize(parent, meta):
+        names = sorted(meta)
         idx = {n: i for i, n in enumerate(names)}
         nodes = [{
             "id": n,
-            "type": self._meta[n]["type"],
-            "coll": self._meta[n]["coll"] or "(none)",
-            "root": self._meta[n]["root"],
+            "type": meta[n]["type"],
+            "coll": meta[n]["coll"] or "(none)",
+            "root": meta[n]["root"],
         } for n in names]
         relations = sorted(
             [idx[p], idx[c], REL_PARENT_OF]
-            for c, p in self._parent.items() if p is not None
+            for c, p in parent.items() if p is not None
         )
         return {
             "schema": SCHEMA,
@@ -86,29 +95,38 @@ class SceneGraph:
                 logger.warning("scene_graph: could not store on scene: %s", exc)
 
 
-# Runtime registry: scene pointer -> (scene name, SceneGraph). Cleared on
+# Runtime registry: scene pointer -> (session UID, SceneGraph). Cleared on
 # file load. A deleted scene's address can be reused by a new scene, so the
-# cached name is validated on every access and the entry rebuilt on mismatch.
+# session UID is validated on every access and the entry rebuilt on mismatch.
 _REGISTRY = {}
 
 
 def get_scene_graph(scene) -> SceneGraph:
     key = scene.as_pointer()
     cached = _REGISTRY.get(key)
-    if cached is not None and cached[0] != scene.name:
+    if cached is not None and cached[0] != scene.session_uid:
         # Pointer reused by a different scene -- the entry is stale.
         cached = None
     if cached is None:
-        cached = (scene.name, SceneGraph())
+        cached = (scene.session_uid, SceneGraph())
         _REGISTRY[key] = cached
     return cached[1]
 
 
 def mark_scene_dirty(scene):
     cached = _REGISTRY.get(scene.as_pointer())
-    if cached is not None and cached[0] == scene.name:
+    if cached is not None and cached[0] == scene.session_uid:
         cached[1].mark_dirty()
     # If absent or stale, the first get_scene_graph() builds fresh anyway.
+
+
+def mark_graphs_dirty():
+    """A script may edit shared objects across tabs, even before failing.
+
+    Only touch cached flags. Never force evaluation or walk a hidden scene.
+    """
+    for _, graph in _REGISTRY.values():
+        graph.mark_dirty()
 
 
 def clear_registry():

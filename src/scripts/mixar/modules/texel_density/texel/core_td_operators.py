@@ -3,18 +3,16 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 
 import bpy
-import bmesh
-import math
 from datetime import datetime
-from . import utils
 import numpy as np
-import ctypes
 
 from . import utils
 
 
 def find_image_editor_area(context):
 	"""Find IMAGE_EDITOR area, preferably in MIXAR_UV mode"""
+	if not context.screen:
+		return None
 	# First try to find IMAGE_EDITOR in MIXAR_UV mode
 	for area in context.screen.areas:
 		if area.type == 'IMAGE_EDITOR':
@@ -34,6 +32,25 @@ def is_image_editor_context(context):
 		return True
 	# Also check if we can find an IMAGE_EDITOR area
 	return find_image_editor_area(context) is not None
+
+
+def _selected_faces(mesh, uv_selection):
+	selected = np.empty(len(mesh.polygons), dtype=np.bool_)
+	mesh.polygons.foreach_get("select", selected)
+	if not uv_selection or not selected.any():
+		return selected
+
+	# Blender 5.3 stores UV vertex selection per corner on leaving Edit Mode.
+	# Reduce over contiguous polygon loops without rebuilding the entire BMesh.
+	attr = mesh.attributes.get(".uv_select_vert")
+	if attr is None:
+		return np.zeros_like(selected)
+	corners = np.empty(len(mesh.loops), dtype=np.bool_)
+	attr.data.foreach_get("value", corners)
+	starts = np.empty(len(selected), dtype=np.int32)
+	mesh.polygons.foreach_get("loop_start", starts)
+	return selected & np.logical_and.reduceat(corners, starts)
+
 
 # Calculate TD for selected polygons
 class TexelDensityCheck(bpy.types.Operator):
@@ -56,110 +73,47 @@ class TexelDensityCheck(bpy.types.Operator):
 		start_time = datetime.now()
 		td = context.scene.td
 		
-		start_active_obj = context.active_object
-		if start_active_obj is None:
+		active = context.active_object
+		if active is None:
 			return {"CANCELLED"}
-		
-		start_mode = bpy.context.object.mode
 
-		if len(bpy.context.selected_objects) == 0:
-			start_active_obj.select_set(True)
-
-		need_select_again_obj = bpy.context.selected_objects
-		start_selected_obj = (bpy.context.objects_in_mode if start_mode == 'EDIT' else bpy.context.selected_objects)
-
-		tdcore_lib = utils.get_tdcore_wrapper()
-
-		bpy.ops.object.mode_set(mode='OBJECT')
-
-		area = 0.0
-		local_area_list = []
-		local_td_list = []
-
-		bm = bmesh.new()
-		
-		# Find IMAGE_EDITOR area for context checks
-		img_area = find_image_editor_area(context)
-		has_uv_select_sync = context.scene.tool_settings.use_uv_select_sync
-		version = bpy.app.version
-
-		for obj in start_selected_obj:
-			# The loop switches each object's mode, and mode_set refuses library-linked
-			# objects and non-editable (system) library overrides.
-			override = obj.override_library
-			if (obj.type != 'MESH' or len(obj.data.uv_layers) == 0 or len(obj.data.polygons) == 0
-					or not obj.is_editable
-					or (override is not None and override.is_system_override)):
-				continue
-
-			bpy.ops.object.select_all(action='DESELECT')
-			bpy.context.view_layer.objects.active = obj
-			obj.select_set(True)
-
-			mesh_data = obj.data
-			face_count = len(mesh_data.polygons)
-
-			if start_mode == 'OBJECT' or not td.selected_faces:
-				selected_faces = np.arange(face_count, dtype=np.int32)
-
-			elif img_area and not has_uv_select_sync:
-				bm.clear()
-				bm.from_mesh(obj.data)
-				bm.faces.ensure_lookup_table()
-				if version < (5, 0, 0):
-					uv_layer = bm.loops.layers.uv.active
-					selected_faces = np.array([f.index for f in bm.faces
-						if f.select and all(loop[uv_layer].select for loop in f.loops)], dtype=np.int32)
-				else:
-					selected_faces = np.array([f.index for f in bm.faces
-						if f.select and all(loop.uv_select_vert for loop in f.loops)], dtype=np.int32)
-
-			else:
-				selected_faces = np.array([p.index for p in mesh_data.polygons if p.select], dtype=np.int32)
-
-			if selected_faces.size == 0:
-				continue
-
-			face_td_area_array = np.array(utils.calculate_td_area_to_list(tdcore_lib), dtype=np.float32)
-
-			selected_areas = face_td_area_array[selected_faces, 1]
-			selected_densities = face_td_area_array[selected_faces, 0]
-
-			local_area = selected_areas.sum()
-
-			if local_area == 0:
-				local_texel_density = 0.0001
-			else:
-				weights = selected_areas / local_area
-				local_texel_density = np.dot(selected_densities, weights)
-
-			local_area_list.append(local_area)
-			local_td_list.append(local_texel_density)
-			area += local_area
-
-		bm.free()
+		editing = active.mode == 'EDIT'
+		objects = list(context.objects_in_mode if editing else context.selected_objects) or [active]
+		only_selected = editing and td.selected_faces
+		uv_selection = (only_selected and not context.scene.tool_settings.use_uv_select_sync
+						and find_image_editor_area(context) is not None)
+		tdcore = utils.get_tdcore_wrapper()
+		area = weighted = 0.0
+		# Flush edits once. Reading each mesh directly avoids deselecting every
+		# object and changing the active object for every row in a multi-edit.
+		if editing:
+			bpy.ops.object.mode_set(mode='OBJECT')
+		try:
+			for obj in objects:
+				if (obj.type != 'MESH' or not obj.data.uv_layers or not obj.data.polygons
+						or not obj.is_editable or (obj.override_library and obj.override_library.is_system_override)):
+					continue
+				selection = None
+				if only_selected:
+					selection = _selected_faces(obj.data, uv_selection)
+					if not selection.any():
+						continue
+				rows = utils.calculate_td_area_array(obj, tdcore)
+				if selection is not None:
+					rows = rows[selection]
+				area += rows[:, 1].sum(dtype=np.float64)
+				weighted += np.sum(rows[:, 0] * rows[:, 1], dtype=np.float64)
+		finally:
+			if editing:
+				bpy.ops.object.mode_set(mode='EDIT')
 
 		if area > 0:
-			local_area_np = np.array(local_area_list, dtype=np.float32)
-			local_td_np = np.array(local_td_list, dtype=np.float32)
-			texel_density = np.dot(local_td_np, local_area_np / area)
-
-			td.uv_space = '%.4f' % round(area * 100, 4)
-			td.density = '%.3f' % round(texel_density, 3)
-
+			td.uv_space = '%.4f' % (area * 100)
+			td.density = '%.3f' % (weighted / area)
 		else:
 			self.report({'INFO'}, "No Faces Selected or UV Area is Very Small")
 			td.uv_space = '0'
 			td.density = '0'
-
-		# Restore original selection and mode
-		bpy.ops.object.select_all(action='DESELECT')
-		for obj in need_select_again_obj:
-			obj.select_set(True)
-
-		context.view_layer.objects.active = start_active_obj
-		if start_mode == 'EDIT':
-			bpy.ops.object.mode_set(mode='EDIT')
 
 		utils.print_execution_time("Calculate TD", start_time)
 		return {'FINISHED'}
@@ -180,12 +134,16 @@ class TexelDensitySet(bpy.types.Operator):
 		if start_active_obj is None:
 			return {"CANCELLED"}
 		
-		if len(bpy.context.selected_objects) == 0:
-			start_active_obj.select_set(True)
-		
-		start_mode = bpy.context.object.mode
-		need_select_again_obj = bpy.context.selected_objects
-		start_selected_obj = (bpy.context.objects_in_mode if start_mode == 'EDIT' else bpy.context.selected_objects)
+		img_area = find_image_editor_area(context)
+		if not img_area:
+			self.report({'ERROR'}, "No IMAGE_EDITOR area found")
+			return {'CANCELLED'}
+
+		start_mode = context.object.mode
+		need_select_again_obj = list(context.selected_objects)
+		start_selected_obj = list(context.objects_in_mode if start_mode == 'EDIT' else need_select_again_obj)
+		if not start_selected_obj:
+			start_selected_obj = [start_active_obj]
 
 		density_new_value = 0.0
 
@@ -198,12 +156,6 @@ class TexelDensitySet(bpy.types.Operator):
 				return {'CANCELLED'}
 
 		bpy.ops.object.mode_set(mode='OBJECT')
-
-		# Find IMAGE_EDITOR area for operations
-		img_area = find_image_editor_area(context)
-		if not img_area:
-			self.report({'ERROR'}, "No IMAGE_EDITOR area found")
-			return {'CANCELLED'}
 
 		for obj in start_selected_obj:
 			if obj.type != 'MESH' or len(obj.data.uv_layers) == 0 or len(obj.data.polygons) == 0:

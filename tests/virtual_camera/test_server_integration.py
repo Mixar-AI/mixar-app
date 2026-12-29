@@ -4,22 +4,28 @@
 
 """End-to-end LAN server test over real sockets.
 
-Runs the actual ThreadingHTTPServer on loopback (TLS forced off — cert
-generation touches bpy paths) and speaks genuine HTTP + RFC 6455 client
+Runs the actual ThreadingHTTPServer on loopback and speaks HTTP + RFC 6455 client
 frames at it: static serving, token gating, the upgrade handshake, inbound
 control messages landing in the Session, and outbound JSON/binary frames
-reaching the client. This is the closest CI gets to a phone pairing.
+reaching the client. A separate full-duplex TLS fixture uses a temporary
+certificate so it can exercise backpressure without touching bpy paths.
 """
 
 import base64
 import json
 import socket
+import ssl
 import struct
+import threading
 import time
+from concurrent.futures import ThreadPoolExecutor
+from unittest.mock import Mock
 
 import pytest
 
+from mixar.modules.virtual_camera.core import connection as connection_mod
 from mixar.modules.virtual_camera.core import server as server_mod
+from mixar.modules.virtual_camera.core.connection import PhoneStream
 from mixar.modules.virtual_camera.core.server import VirtualCameraServer
 
 
@@ -157,6 +163,188 @@ class TestHTTP:
 
 
 class TestWebSocket:
+    def test_tls_controls_arrive_during_backpressure_on_a_picture(self, tmp_path, monkeypatch):
+        pytest.importorskip("cryptography")
+        monkeypatch.setattr(server_mod.tls_utils, "_cache_dir", lambda: str(tmp_path))
+        cert, key = server_mod.tls_utils.ensure_certificate(["127.0.0.1"])
+        server = server_mod.server_ssl_context()
+        server.load_cert_chain(cert, key)
+        client = ssl.create_default_context(cafile=cert)
+        a, b = socket.socketpair()
+        a.setsockopt(socket.SOL_SOCKET, socket.SO_SNDBUF, 8192)
+        b.setsockopt(socket.SOL_SOCKET, socket.SO_RCVBUF, 8192)
+        a.settimeout(5)
+        b.settimeout(5)
+        with (
+            server.wrap_socket(a, server_side=True, do_handshake_on_connect=False) as local,
+            client.wrap_socket(b, server_hostname="127.0.0.1", do_handshake_on_connect=False) as phone,
+            ThreadPoolExecutor(max_workers=1) as pool,
+        ):
+            handshake = pool.submit(local.do_handshake)
+            phone.do_handshake()
+            handshake.result(timeout=5)
+            stalled = threading.Event()
+            send = local.send
+
+            def observe_send(data):
+                try:
+                    return send(data)
+                except ssl.SSLWantWriteError:
+                    stalled.set()
+                    raise
+
+            monkeypatch.setattr(local, "send", observe_send)
+            stream = PhoneStream(local, timeout=5)
+            picture = bytes(range(256)) * 4096
+            writing = pool.submit(stream.sendall, picture)
+            assert stalled.wait(2)
+            phone.sendall(b"move")
+            assert stream.read() == b"move"
+            assert not writing.done()
+            received = bytearray()
+            while len(received) < len(picture):
+                chunk = phone.recv(65536)
+                assert chunk
+                received.extend(chunk)
+            writing.result(timeout=5)
+            assert received == picture
+
+    def test_picture_does_not_write_during_a_read_or_wait_for_the_next_control(
+        self, running_server, monkeypatch,
+    ):
+        httpd = running_server._httpd
+        accept = httpd.get_request
+        entered = threading.Event()
+        release = threading.Event()
+        overlap = threading.Event()
+
+        class CheckedSocket:
+            def __init__(self, sock):
+                self.sock = sock
+
+            def __getattr__(self, name):
+                return getattr(self.sock, name)
+
+            def recv(self, count):
+                entered.set()
+                release.wait(2)
+                return self.sock.recv(count)
+
+            def send(self, data):
+                if entered.is_set() and not release.is_set():
+                    overlap.set()
+                return self.sock.send(data)
+
+            def sendall(self, data):
+                if entered.is_set() and not release.is_set():
+                    overlap.set()
+                return self.sock.sendall(data)
+
+        def wrap():
+            sock, address = accept()
+            return CheckedSocket(sock), address
+
+        monkeypatch.setattr(httpd, "get_request", wrap)
+        client = _WSClient(running_server.state.port, running_server.state.token)
+        try:
+            assert entered.wait(2)
+            running_server.send_stream_frame(b"preview")
+            assert not overlap.wait(.1)
+            release.set()
+            # A quiet phone still sees pictures while the reader awaits data.
+            client.sock.settimeout(2)
+            assert client.recv_frame() == (2, b"preview")
+        finally:
+            release.set()
+            client.close()
+
+    def test_temporary_read_failure_in_a_control_frame_keeps_the_pairing(self, running_server, monkeypatch):
+        # The live picture writer can leave a timed TLS read temporarily
+        # unable to progress. Keep the partially read frame and the session.
+        httpd = running_server._httpd
+        accept = httpd.get_request
+
+        class InterruptedRead:
+            def __init__(self, sock):
+                self.sock = sock
+                self.prefix = 0
+                self.interruptions = 0
+
+            def __getattr__(self, name):
+                return getattr(self.sock, name)
+
+            def recv(self, count):
+                if self.prefix < 3:
+                    data = self.sock.recv(3 - self.prefix)
+                    self.prefix += len(data)
+                    return data
+                self.interruptions += 1
+                if self.interruptions == 1:
+                    raise BlockingIOError("temporarily unavailable")
+                if self.interruptions == 2:
+                    raise ssl.SSLWantReadError()
+                return self.sock.recv(count)
+
+        def wrap():
+            sock, address = accept()
+            return InterruptedRead(sock), address
+
+        monkeypatch.setattr(httpd, "get_request", wrap)
+        client = _WSClient(running_server.state.port, running_server.state.token)
+        try:
+            client.send_text({"t": "hello", "device": {"ua": "phone"}})
+            deadline = time.monotonic() + 2
+            while time.monotonic() < deadline and not running_server.session.device_info:
+                time.sleep(.01)
+            assert running_server.session.device_info == {"ua": "phone"}
+            assert running_server.state.phone_connected
+        finally:
+            client.close()
+
+    def test_idle_reader_times_out_and_eof_is_final(self):
+        left, right = socket.socketpair()
+        with left, right:
+            stream = PhoneStream(left, timeout=.05)
+            with pytest.raises(TimeoutError):
+                stream.read()
+            right.shutdown(socket.SHUT_WR)
+            assert stream.read() == b""
+
+    @pytest.mark.parametrize("failure", [TimeoutError, ConnectionResetError])
+    def test_terminal_socket_failures_are_not_retried(self, failure):
+        sock = Mock()
+        sock.recv.side_effect = failure()
+        with pytest.raises(failure):
+            PhoneStream(sock, timeout=1).read()
+        sock.recv.assert_called_once()
+
+    def test_partial_write_only_sends_the_unsent_suffix_and_waits_in_tls_direction(self, monkeypatch):
+        sock = Mock()
+        sock.send.side_effect = [2, ssl.SSLWantWriteError(), ssl.SSLWantReadError(), 3, 1]
+        ready = Mock(side_effect=lambda r, w, x, t: (r, w, x))
+        monkeypatch.setattr(connection_mod.select, "select", ready)
+        PhoneStream(sock, timeout=2).sendall(b"abcdef")
+        assert [bytes(call.args[0]) for call in sock.send.call_args_list] == [
+            b"abcdef", b"cdef", b"cdef", b"cdef", b"f"
+        ]
+        assert [call.args[:2] for call in ready.call_args_list] == [([], [sock]), ([sock], [])]
+
+    def test_write_cannot_restart_the_timeout_for_each_short_write(self, monkeypatch):
+        sock = Mock()
+        sock.send.return_value = 1
+        clock = Mock(monotonic=Mock(side_effect=[10, 10, 10.6, 11.2]))
+        monkeypatch.setattr(connection_mod, "time", clock)
+        with pytest.raises(TimeoutError):
+            PhoneStream(sock, timeout=1).sendall(b"abc")
+        assert sock.send.call_count == 2
+
+    def test_zero_length_write_ends_the_connection(self):
+        sock = Mock()
+        sock.send.return_value = 0
+        with pytest.raises(ConnectionError):
+            PhoneStream(sock, timeout=1).sendall(b"abc")
+        sock.send.assert_called_once()
+
     def test_a_malformed_upgrade_is_refused_with_403(self, running_server):
         client = _WSClient(
             running_server.state.port, running_server.state.token, upgrade="h2c"

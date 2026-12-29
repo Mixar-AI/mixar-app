@@ -156,7 +156,7 @@ wmOperatorStatus camera_list_scroll_invoke(bContext *C, wmOperator *op, const wm
   if (region != nullptr && cinema_camera_list_contains(region, event->mval[0], event->mval[1])) {
     const int rows = scroll_rows_for_event(op, event);
     if (rows != 0 && cinema_camera_list_scroll(rows)) {
-      ED_region_tag_redraw(region);
+      WM_paint_cursor_tag_redraw(CTX_wm_window(C), region);
     }
   }
   return OPERATOR_FINISHED;
@@ -171,7 +171,7 @@ wmOperatorStatus camera_list_scroll_exec(bContext *C, wmOperator *op)
   }
   ARegion *region = CTX_wm_region(C);
   if (region != nullptr) {
-    ED_region_tag_redraw(region);
+    WM_paint_cursor_tag_redraw(CTX_wm_window(C), region);
   }
   return OPERATOR_FINISHED;
 }
@@ -216,7 +216,7 @@ int director_cinema_ui_handler(bContext *C, const wmEvent *event, void * /*userd
   if (cinema_camera_list_contains(region, x, y)) {
     const int rows = rows_for_gesture(event);
     if (rows != 0 && cinema_camera_list_scroll(rows)) {
-      ED_region_tag_redraw(region);
+      WM_paint_cursor_tag_redraw(CTX_wm_window(C), region);
     }
     return WM_UI_HANDLER_BREAK;
   }

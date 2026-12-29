@@ -2,36 +2,12 @@
 #
 # SPDX-License-Identifier: GPL-3.0-or-later
 
-"""Agent Bubble Bootstrap
+"""Agent bubble bootstrap.
 
-Wires the floating agent bubble into Blender's startup:
-
-1. Registers the bubble menu type (MIXIE_CHAT_MT_agent_bubble) SYNCHRONOUSLY
-   instead of through the deferred UI loader. The deferred loader spreads
-   ~415 modules across many frames at a 4 ms/frame budget; menus land in
-   the last priority bucket, so they often aren't ready when the auto-show
-   timer fires. Synchronous registration here removes the race.
-
-2. Schedules an auto-show timer that retries until the bubble actually
-   appears, surviving the splash + workspace bounce that closes popups on
-   first launch.
-
-3. Installs a load_post handler so the bubble re-shows after the user
-   loads a new file or hits "General" in the splash (which calls
-   wm.read_homefile and tears down all popups).
-
-4. Subscribes via msgbus to window.workspace changes so the bubble
-   re-shows after the Zen Mode / Engine Mode switch operators bounce
-   workspaces (the bounce destroys popups too, just like read_homefile).
-
-5. Appends an "Open Agent" button to the right side of Blender's
-   top bar (between ViewLayer and the user/profile dropdown), so the
-   user always has a guaranteed manual way to bring the bubble back
-   — whether it's been closed entirely or minimised to the status
-   pill — no matter how the auto-show pipeline ends up.
-
-Native agent operators are registered by the Agent Bubble spacetype before
-Python bootstrap; the shared implementations live in mixie_chat_ops.cc.
+Register the native island's Python controls before autoshow, keep them
+available after workspace/file changes and expose Open Agent in the top bar.
+Synchronous menu registration keeps deferred UI discovery from racing autoshow.
+Runtime windows survive all saves. The native writer excludes their UI.
 """
 
 import sys
@@ -52,16 +28,14 @@ from mixar.modules.agent_bubble.core.bubble_lifecycle import (
     has_agent_bubble_windows as _has_agent_bubble_windows,
     is_agent_bubble_window as _is_agent_bubble_window,
     load_autoshow_tick as _load_autoshow_tick,
-    on_save_post as _on_save_post,
-    on_save_pre as _on_save_pre,
     reset_restored_bubbles_after_load as _reset_restored_bubbles_after_load,
-    restore_bubble_after_save as _restore_bubble_after_save,
 )
 from mixar.modules.agent_bubble.core.bubble_splash_watch import (
     SPLASH_POLL_S as _SPLASH_POLL_S,
     splash_watch_tick as _splash_watch_tick,
 )
 from mixar.modules.agent_bubble.core import bubble_state as _st
+from mixar.modules.common.notifications.toast_timer import drain_toast_wakeup
 from mixar.modules.agent_bubble.ui.menus.agent_bubble_menu import (
     classes as bubble_menu_classes,
 )
@@ -89,14 +63,10 @@ from mixar.modules.agent_bubble.ui.panels.history_panel import (
 
 logger = get_logger(__name__)
 
-# Streaming redraws — states that need the fast 0.1 s redraw tick
-# because content is actively changing. AWAITING_INPUT is excluded:
-# the agent has paused for the user, nothing is streaming, so the
-# slower 0.25 s tick is plenty.
+_last_stream_state = None
 _STREAMING_STATES = {"BUSY", "MODIFYING", "CONNECTING"}
 _STREAMING_TICK_BUSY = 0.1
-_STREAMING_TICK_ACTIVE = 0.25
-_STREAMING_TICK_IDLE = 1.0
+_STREAMING_TICK_IDLE = 0.25
 
 # Owner sentinel for our msgbus subscription.
 _MSGBUS_OWNER = object()
@@ -121,30 +91,28 @@ def mark_user_opened() -> None:
 def _streaming_redraw_tick():
     """Persistent timer: keep the agent bubble + status pill in sync."""
     try:
+        drain_toast_wakeup()
         scene = bpy.context.scene
-        state = (
-            getattr(scene, "mixie_chat_state", "OFFLINE")
-            if scene is not None
-            else "OFFLINE"
-        )
+        state = getattr(scene, "mixie_chat_state", "OFFLINE")
+        # Each content producer tags its own changes. Keep a final repaint
+        # when streaming stops, without rebuilding idle UI blocks forever.
+        global _last_stream_state
+        # Voice, ink and scribble availability is tested at draw time.
+        # Repaint once when deferred UI registration and retries finish.
+        registered = getattr(sys.modules.get("bootstrap"), "_ui_loading_complete", True)
+        signature = (getattr(scene, "session_uid", None), state,
+                     getattr(scene, "mixie_run_open", False), registered)
+        changed = signature != _last_stream_state
         streaming = state in _STREAMING_STATES
-        has_bubble = False
-        # Only the island's own areas are tagged. Tagging every VIEW_3D area
-        # and region at 10 Hz for the whole turn was left over from the
-        # popup-on-viewport days: the halo tick and the agent panel's own
-        # timer already redraw the viewport when they have something to show,
-        # and a full redraw of a production scene on every tick made the
-        # viewport sticky for the whole turn.
-        for window in bpy.context.window_manager.windows:
-            for area in window.screen.areas:
-                if area.type == 'AGENT_BUBBLE':
-                    has_bubble = True
-                    area.tag_redraw()
-                    for region in area.regions:
-                        region.tag_redraw()
-        if not has_bubble:
-            return _STREAMING_TICK_IDLE
-        return _STREAMING_TICK_BUSY if streaming else _STREAMING_TICK_ACTIVE
+        if changed or streaming:
+            for window in bpy.context.window_manager.windows:
+                if window.screen is None:
+                    continue
+                for area in window.screen.areas:
+                    if area.type == 'AGENT_BUBBLE':
+                        area.tag_redraw()  # includes every region
+            _last_stream_state = signature
+        return _STREAMING_TICK_BUSY if streaming else _STREAMING_TICK_IDLE
     except Exception:  # noqa: BLE001 — timer must never raise
         return _STREAMING_TICK_IDLE
 
@@ -297,6 +265,8 @@ def _unregister_bubble_keymap() -> None:
 @persistent
 def _on_load_post(_dummy_arg) -> None:
     """Re-subscribe msgbus + re-bind ESC + autoshow after file load."""
+    global _last_stream_state
+    _last_stream_state = None
     mark_user_opened()
     _subscribe_workspace_changes()
     _register_bubble_keymap()
@@ -428,10 +398,6 @@ def register():
 
     if _on_load_post not in bpy.app.handlers.load_post:
         bpy.app.handlers.load_post.append(_on_load_post)
-    if _on_save_pre not in bpy.app.handlers.save_pre:
-        bpy.app.handlers.save_pre.append(_on_save_pre)
-    if _on_save_post not in bpy.app.handlers.save_post:
-        bpy.app.handlers.save_post.append(_on_save_post)
 
     if not bpy.app.timers.is_registered(_subscribe_workspace_changes):
         bpy.app.timers.register(_subscribe_workspace_changes, first_interval=0.8)
@@ -478,10 +444,6 @@ def unregister():
 
     if _on_load_post in bpy.app.handlers.load_post:
         bpy.app.handlers.load_post.remove(_on_load_post)
-    if _on_save_pre in bpy.app.handlers.save_pre:
-        bpy.app.handlers.save_pre.remove(_on_save_pre)
-    if _on_save_post in bpy.app.handlers.save_post:
-        bpy.app.handlers.save_post.remove(_on_save_post)
 
     if bpy.app.timers.is_registered(_autoshow_bubble):
         bpy.app.timers.unregister(_autoshow_bubble)
@@ -498,18 +460,9 @@ def unregister():
     if bpy.app.timers.is_registered(_load_autoshow_tick):
         bpy.app.timers.unregister(_load_autoshow_tick)
 
-    if bpy.app.timers.is_registered(_restore_bubble_after_save):
-        bpy.app.timers.unregister(_restore_bubble_after_save)
-
     if bpy.app.timers.is_registered(pill_icons.register):
         bpy.app.timers.unregister(pill_icons.register)
 
-    if bpy.app.timers.is_registered(_subscribe_workspace_changes):
-        bpy.app.timers.unregister(_subscribe_workspace_changes)
-
-    if bpy.app.timers.is_registered(_register_bubble_keymap):
-        bpy.app.timers.unregister(_register_bubble_keymap)
-    
     # Cancel deferred-init one-shots if they have not fired yet — their
     # closures keep references to torn-down keymaps/msgbus state.
     for _deferred in (_subscribe_workspace_changes, _register_bubble_keymap):

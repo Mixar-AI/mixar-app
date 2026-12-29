@@ -18,6 +18,7 @@ Python, so a script that never names it skips the walk.
 
 import bmesh
 import bpy
+from types import BuiltinFunctionType
 
 
 def may_edit_bmesh(script) -> bool:
@@ -33,7 +34,9 @@ def refresh_edit_meshes() -> int:
     returns how many were refreshed. A mesh that cannot be refreshed is skipped."""
     refreshed = 0
     seen = set()
-    for ob in bpy.data.objects:
+    snapshot = getattr(getattr(getattr(bpy, "app", None), "timers", None), "_mixar_snapshot", None)
+    candidates = snapshot("edit") if isinstance(snapshot, BuiltinFunctionType) else bpy.data.objects
+    for ob in candidates:
         if ob.type != 'MESH' or ob.mode != 'EDIT':
             continue
         mesh = ob.data

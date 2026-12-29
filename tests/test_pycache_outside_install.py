@@ -120,7 +120,11 @@ def test_the_build_ships_no_bytecode():
     assert runs and all(" -B " in line for line in runs), runs
     # Bundle verification must never import dependencies from the user's site.
     assert all(" -s " in line for line in runs), runs
-    assert any("pip install" in line and "--no-compile" in line for line in runs)
+    # Windows installs through a helper script, which runs pip the same way.
+    assert any("install_python_requirements.py" in line for line in runs), runs
+    helper = (ROOT / "scripts/windows/install_python_requirements.py").read_text(encoding="utf-8")
+    assert '[sys.executable, "-s", "-B", "-m", "pip", "install", "--upgrade",' in helper
+    assert '"--no-compile", "--target"' in helper
 
 
 WINDOWS_SWEEP = ('for /d /r "%PY_BASE%\\%BLENDER_VERSION%" %%D in (__pycache__) '

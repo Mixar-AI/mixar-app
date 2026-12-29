@@ -126,7 +126,11 @@ def _tick(expected=None) -> Optional[float]:
     if value.get("status") == "running":
         if elapsed < PREVIEW_DEFERRED_MAX_S:
             return POLL_INTERVAL_S
-        # Leave the job to finish on its own (its settings restore then).
+        # A native render must finish teardown. A preparation still waiting
+        # for a foreign slot should never start after its caller timed out.
+        job = getattr(preview_render, "_job", None)
+        if job and job.get("preparing") and job["key"] == key:
+            job["cancel_requested"] = True
         result = dict(value, success=False, error="preview_timeout")
     else:
         result = dict(value, success=value.get("status") == "done")
@@ -261,6 +265,11 @@ def fail_pending(error: str, session_id: str | None = None, *, update_scene=True
     pending = _take(session_id=session_id)
     if pending is None:
         return failed_jobs
+    # The socket thread can withdraw the request before a native job exists.
+    # Only the main-loop driver may dispose of the captured reservation.
+    job = getattr(preview_render, "_job", None)
+    if job and job.get("preparing") and job["key"] == pending["key"]:
+        job["cancel_requested"] = True
     try:
         if (threading.current_thread() is threading.main_thread()
                 and bpy.app.timers.is_registered(pending["timer"])):

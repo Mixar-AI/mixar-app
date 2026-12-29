@@ -67,13 +67,14 @@ def _auto_check_poll():
         return None
 
     if _auto_check_result and _auto_check_result.get("success"):
-        state.has_model = _auto_check_result["has_embeddings"]
+        if state.has_model != _auto_check_result["has_embeddings"]:
+            state.has_model = _auto_check_result["has_embeddings"]
         if not state.has_model:
-            state.needs_retraining = True
-            state.retraining_message = n_(
-                "No trained model found. Please train first."
-            )
-    state.auto_check_done = True
+            if not state.needs_retraining:
+                state.needs_retraining = True
+            message = n_("No trained model found. Please train first.")
+            if state.retraining_message != message:
+                state.retraining_message = message
 
     _auto_check_thread = None
     _auto_check_result = None

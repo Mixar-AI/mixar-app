@@ -127,11 +127,7 @@ def _snapshot_single_scene(scene):
 
 
 def _snapshot_key(scene) -> str:
-    """The key a scene's snapshot is filed under: its chat session id when
-    it has one, else its name. Every scene tab is auto-named from its first
-    prompt, so an undo past that rename restores the OLD name — a snapshot
-    filed by name would then miss and the tab's transcript would not come
-    back. The session id survives the rename."""
+    """Fallback key when the scene UID is unavailable."""
     sid = getattr(scene, 'mixie_session_id', '') or ''
     return f"session:{sid}" if sid else f"name:{scene.name}"
 
@@ -147,6 +143,9 @@ def _snapshot_all_scenes():
     for scene in bpy.data.scenes:
         if hasattr(scene, 'mixie_chat_messages'):
             snapshot = _snapshot_single_scene(scene)
+            # Undo after a refusal can roll back both the name and the chat ID.
+            if uid := getattr(scene, 'session_uid', None):
+                snapshots[uid] = snapshot
             snapshots[_snapshot_key(scene)] = snapshot
             # A scene that had no session id at snapshot time but gains one
             # after the undo (or the reverse) still restores by name.
@@ -159,6 +158,10 @@ def _restore_single_scene(scene, snapshot):
     if not scene or not hasattr(scene, 'mixie_chat_messages'):
         return
 
+    # Recreating an equal transcript allocates every unset RNA default and
+    # changes the Scene property stream seen by the next undo capture.
+    if _snapshot_single_scene(scene) == snapshot:
+        return
     scene.mixie_chat_messages.clear()
 
     for msg_data in snapshot:
@@ -234,7 +237,9 @@ def _restore_single_scene(scene, snapshot):
 def _restore_all_scenes(snapshots):
     """Restore chat messages to ALL scenes from a snapshot dict."""
     for scene in bpy.data.scenes:
-        snapshot = snapshots.get(_snapshot_key(scene))
+        snapshot = snapshots.get(getattr(scene, 'session_uid', None))
+        if snapshot is None:
+            snapshot = snapshots.get(_snapshot_key(scene))
         if snapshot is None:
             snapshot = snapshots.get(f"name:{scene.name}")
         if snapshot is not None:
@@ -258,11 +263,9 @@ def _snapshot_tabs():
         logger.debug("Tab snapshot before undo failed", exc_info=True)
         return None, None, None
 
-def _repair_tabs():
+
+def _repair_tabs(view, runs, live):
     """Put every window back where it was and cancel runs whose tab is gone."""
-    global _saved_view, _saved_runs, _saved_live
-    view, runs, live = _saved_view, _saved_runs, _saved_live
-    _saved_view = _saved_runs = _saved_live = None
     if view is None and runs is None and live is None:
         return
     try:
@@ -313,15 +316,24 @@ def _notice_if_agents_running() -> None:
         pass
 
 
+def _finish_walk():
+    """Consume every pre snapshot, even if no scene was restored."""
+    from mixar.modules.common.utils.undo import undo_restored
+
+    global _saved_messages, _saved_view, _saved_runs, _saved_live
+    messages, view, runs, live = _saved_messages, _saved_view, _saved_runs, _saved_live
+    _saved_messages = _saved_view = _saved_runs = _saved_live = None
+    if not undo_restored(bpy):
+        return
+    if messages is not None:
+        _restore_all_scenes(messages)
+    _repair_tabs(view, runs, live)
+    _notice_if_agents_running()
+
+
 @persistent
 def _on_undo_post(scene):
-    """Restore messages to ALL scenes after undo."""
-    global _saved_messages
-    if _saved_messages is not None:
-        _restore_all_scenes(_saved_messages)
-        _saved_messages = None
-    _repair_tabs()
-    _notice_if_agents_running()
+    _finish_walk()
 
 
 @persistent
@@ -334,13 +346,7 @@ def _on_redo_pre(scene):
 
 @persistent
 def _on_redo_post(scene):
-    """Restore messages to ALL scenes after redo."""
-    global _saved_messages
-    if _saved_messages is not None:
-        _restore_all_scenes(_saved_messages)
-        _saved_messages = None
-    _repair_tabs()
-    _notice_if_agents_running()
+    _finish_walk()
 
 
 # -- Registration ------------------------------------------------------------

@@ -6,11 +6,10 @@
 import base64
 from contextlib import contextmanager
 
-import bpy
-
 from mixar.config.logging_config import get_logger
 from mixar.modules.common.i18n import n_, rpt_
 from mixar.modules.common.job_queue import enqueue_generation
+from mixar.modules.common.job_queue.core.queue_download import job_scene
 from mixar.modules.hunyuan.constants import ANIMATE_IMPORT_OPTIONS
 from .media_utils import is_still_item
 from .node_graph import action_node_by_id, input_media_items
@@ -59,8 +58,7 @@ _MESH_FEATURE_ROUTING = {
 }
 
 
-def _mesh_result_hook(scene_name: str, node_id: str,
-                      texture_finalize: bool = False, base_name: str = "",
+def _mesh_result_hook(*, texture_finalize: bool = False, base_name: str = "",
                       armature_in_front: bool = False, uv_bake=None,
                       uv_source_bounds=None):
     """Embed the imported result mesh INTO the producing node.
@@ -85,10 +83,10 @@ def _mesh_result_hook(scene_name: str, node_id: str,
     the board beside the node.
     """
     def _hook(job, object_names: str):
-        scene = bpy.data.scenes.get(scene_name)
+        scene = job_scene(job)
         if scene is None:
             return
-        node = action_node_by_id(scene, node_id)
+        node = action_node_by_id(scene, job.graph_node_id)
         if node is None:
             return
         from .node_graph import create_asset_result
@@ -124,7 +122,7 @@ def _mesh_result_hook(scene_name: str, node_id: str,
 
             result = finalize_uv_import(
                 object_names, base_name, uv_bake, source_bounds=uv_source_bounds)
-            add_uv_atlas_to_board(job, scene_name, base_name, node=node)
+            add_uv_atlas_to_board(job, base_name, node=node)
 
         create_asset_result(scene, node, result)
         return result  # see AsyncGLBJob.on_imported
@@ -281,7 +279,6 @@ def _run_mesh_feature(context, node, operator):
 
     ensure_graph_listener(routing['feature_key'])
     hook = _mesh_result_hook(
-        context.scene.name, node.node_id,
         texture_finalize=(node.action_type == 'PBR_GEN'),
         base_name=meshes[0].name,
         armature_in_front=routing.get('armature_in_front', False),

@@ -2,27 +2,22 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Execute the native ribbon geometry and selection-to-animation boundary."""
 from pathlib import Path
-import shutil
 import subprocess
 from types import SimpleNamespace
 from unittest.mock import Mock
 
-import pytest
+from native_ui_probe import compile_ui_probe
 
 
 ROOT = Path(__file__).resolve().parents[2]
 
 
 def _run_native(tmp_path, body):
-    compiler = shutil.which('c++')
-    if not compiler:
-        pytest.skip('C++ compiler required')
     source = tmp_path / 'flight.cc'
     source.write_text('#include "mixie_attachment_motion.hh"\n#include <cassert>\n#include <cstdio>\n'
-                      'using namespace blender::ed::mixie;\n' + body)
-    binary = tmp_path / 'flight'
-    subprocess.run([compiler, '-std=c++17', '-I', str(ROOT/'src/source/blender/editors/space_mixie'),
-                    str(source), '-o', str(binary)], check=True, capture_output=True)
+                      'using namespace blender::ed::mixie;\n' + body, encoding='utf-8')
+    binary = compile_ui_probe(tmp_path / 'flight', [source],
+                              [ROOT / 'src/source/blender/editors/space_mixie'], required=False)
     subprocess.run([str(binary)], check=True, capture_output=True)
 
 
@@ -141,8 +136,8 @@ int main() {
 
 
 def test_composer_hands_the_picture_over_on_landing():
-    flight = (ROOT/'src/source/blender/editors/space_mixie/mixie_attachment_flight.cc').read_text()
-    painter = (ROOT/'src/source/blender/editors/space_agent_bubble/agent_bubble_references.cc').read_text()
+    flight = (ROOT/'src/source/blender/editors/space_mixie/mixie_attachment_flight.cc').read_text(encoding='utf-8')
+    painter = (ROOT/'src/source/blender/editors/space_agent_bubble/agent_bubble_references.cc').read_text(encoding='utf-8')
     # The slot is published before painting and stays empty while inbound.
     assert painter.index('ED_moodboard_attachment_target(C, region, path.c_str(), image, g.view)') < \
         painter.index('ED_moodboard_attachment_arriving(') < painter.index('footer_thumbnails_draw_image(\n')
@@ -213,8 +208,8 @@ def test_load_and_attachment_drift_do_not_replay_motion(monkeypatch):
 
 
 def test_video_flight_tracks_context_identity_and_lands_on_chip():
-    flight = (ROOT/'src/source/blender/editors/space_mixie/mixie_attachment_flight.cc').read_text()
-    painter = (ROOT/'src/source/blender/editors/space_agent_bubble/agent_bubble_references.cc').read_text()
+    flight = (ROOT/'src/source/blender/editors/space_mixie/mixie_attachment_flight.cc').read_text(encoding='utf-8')
+    painter = (ROOT/'src/source/blender/editors/space_agent_bubble/agent_bubble_references.cc').read_text(encoding='utf-8')
     assert 'image->source == IMA_SRC_MOVIE && file_id.empty()' in flight
     assert 'RNA_string_get(&item, "file_id") == flight.context_file_id' in flight
     assert 'RNA_string_get(&item, "origin") == "moodboard"' in flight

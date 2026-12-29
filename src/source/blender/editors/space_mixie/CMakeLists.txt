@@ -74,12 +74,17 @@ set(SRC
   mixie_moodboard_ops_frame_select.cc
   mixie_moodboard_ops_rename_frame.cc
   mixie_moodboard_ops_rename_media.cc
+  mixie_moodboard_media_resize.cc
   mixie_moodboard_ops_select.cc
+  mixie_moodboard_ops_textbox.cc
+  mixie_moodboard_textbox.cc
+  mixie_moodboard_textbox.hh
   mixie_moodboard_ops_zoom.cc
   mixie_moodboard_resize_handles.cc
   mixie_ops.cc
   mixie_moodboard_qa_targets.cc
   mixie_select.cc
+  mixie_space_regions.hh
   space_mixie.cc
 
   mixie_draw_moodboard_intern.hh

@@ -237,7 +237,7 @@ def _handle_image_to_3d(operator, context, prompt, pending_attachments):
 
     # model="" lets the operator fall back to the catalog default.
     bpy.ops.mixie.image_to_3d_generate(
-        from_chat=True, model=_chosen_model(scene, "model_3d"))
+        from_chat=True, model=_chosen_model(scene, "model_3d"), prompt=prompt)
 
     register_generation_poll(
         scene, bubble_id,

@@ -8,7 +8,7 @@
  * every form of every shown chip with the caller's text measurer
  * (`agent_ui_layout_fit_controls` passes the island font); #agent_chip_fit
  * decides which form each chip takes so the row never runs under Send, at any window
- * width, interface scale or state (Done, Stop, the reading dropdown, a long
+ * width, interface scale or state (Feedback, Stop, a long
  * model name). No Blender headers, so `tests/chip_fit_harness.cc` drives the
  * shipped function across widths and states.
  *
@@ -19,10 +19,10 @@
  *     finally it drops.
  *  1b. The engine chip (the connected game engine, agent_ui_engine.hh) is
  *     bought after the model chip and given up before it: its name, then its
- *     status dot, then the chip.
+ *     gamepad.
  *  2. Only when the core chips alone would push Upload below its icon floor
  *     do they shed labels, in #AGENT_CHIP_SHED_ORDER: the live Voice trace
- *     (or the idle "Voice" word), "Auto", "Sketch"/"Done", the reading label,
+ *     (or the idle "Voice" word), "Auto", "Feedback",
  *     and last the "Stop" word. Icons, the Auto switch and Send never go.
  */
 
@@ -39,8 +39,6 @@ enum AgentChipSlot {
   AGENT_CHIP_SLOT_AUTO,
   AGENT_CHIP_SLOT_MODEL,
   AGENT_CHIP_SLOT_ENGINE,
-  AGENT_CHIP_SLOT_READING,
-  AGENT_CHIP_SLOT_CLEAR,
 
   AGENT_CHIP_SLOT_COUNT,
 };
@@ -68,9 +66,6 @@ struct AgentChipFit {
 /** What the row shows, read from #AgentIslandState by the caller. */
 struct AgentChipRowInputs {
   bool scribble_available = false;
-  bool scribble_armed = false;
-  int mark_count = 0;
-  const char *mark_intent = "";
   bool voice_available = false;
   bool voice_listening = false;
   bool voice_capturing = false;
@@ -88,7 +83,7 @@ struct AgentChipRowInputs {
   const char *engine_name = "";
   /** Fixed chip words and the voice status are measured as drawn: the island
    *  passes its UI translation; null (the harness) measures the English.
-   *  The model label and the reading's intent arrive already as drawn. */
+   *  The model label arrives already as drawn. */
   const char *(*translate)(const char *msgid) = nullptr;
 };
 
@@ -98,9 +93,8 @@ struct AgentChipMetrics {
   float icon_gap;  /* Icon to label, and the padding unit (3x). */
   float pad_x;     /* Chip side padding. */
   float switch_w;  /* Auto's ON/OFF track. */
-  float clear_w;   /* The clear-marks X chip. */
   float wave_w;    /* Voice's live ECG trace. */
-  float text_size; /* Chip label font size, for the reading floor. */
+  float text_size; /* Chip label font size, for the model label floor. */
   float unit = 1.0f; /* Island artboard unit in device pixels (the provider tokens). */
 };
 
@@ -176,14 +170,13 @@ inline AgentProviderSizes agent_provider_sizes(const AgentChipRowInputs &in,
 /* -------------------------------------------------------------------- */
 /** \name The engine chip
  *
- * Right of the model chip: a status dot (green connected, grey none, amber
- * connecting, red failed), the engine and project, and the chevron that opens
- * the engine card. Two forms: Full (dot + name + chevron) and Icon (the dot).
+ * The gamepad carries the connection state in both forms. Keep the compact
+ * width at 43 units and the full label offset at 40 units.
  * \{ */
 
-inline constexpr float AGENT_ENGINE_DOT = 15.0f;     /* status dot diameter */
-inline constexpr float AGENT_ENGINE_DOT_PAD = 14.0f; /* chip edge -> dot */
-inline constexpr float AGENT_ENGINE_DOT_GAP = 11.0f; /* dot -> name */
+inline constexpr float AGENT_ENGINE_SLOT = 15.0f;
+inline constexpr float AGENT_ENGINE_SLOT_PAD = 14.0f;
+inline constexpr float AGENT_ENGINE_SLOT_GAP = 11.0f;
 
 /** {Full, Icon} widths, device pixels. */
 template<typename StrongWidthFn>
@@ -196,8 +189,8 @@ inline void agent_engine_sizes(const AgentChipRowInputs &in,
   const float u = m.unit;
   const float chevron = AGENT_CHIP_CHEVRON_GAP * u + AGENT_PROVIDER_CHEVRON_W * u +
                         AGENT_CHIP_CHEVRON_PAD * u;
-  *r_icon = AGENT_ENGINE_DOT_PAD * u + AGENT_ENGINE_DOT * u + AGENT_ENGINE_DOT_PAD * u;
-  *r_full = AGENT_ENGINE_DOT_PAD * u + AGENT_ENGINE_DOT * u + AGENT_ENGINE_DOT_GAP * u +
+  *r_icon = AGENT_ENGINE_SLOT_PAD * u + AGENT_ENGINE_SLOT * u + AGENT_ENGINE_SLOT_PAD * u;
+  *r_full = AGENT_ENGINE_SLOT_PAD * u + AGENT_ENGINE_SLOT * u + AGENT_ENGINE_SLOT_GAP * u +
             strong_width(in.engine_name, 1.0f) + chevron;
 }
 
@@ -230,8 +223,7 @@ inline void agent_chip_forms(const AgentChipRowInputs &in,
   r_chips[AGENT_CHIP_SLOT_UPLOAD] = {
       {width("Attach", m.icon), width("Attach", m.icon), icon_only}, 3};
   if (in.scribble_available) {
-    const char *annotation = in.scribble_armed ? "Done" : "Sketch";
-    r_chips[AGENT_CHIP_SLOT_SCRIBBLE] = {{width(annotation, m.icon), icon_only}, 2};
+    r_chips[AGENT_CHIP_SLOT_SCRIBBLE] = {{width("Feedback", m.icon), icon_only}, 2};
   }
   if (in.voice_available) {
     const float idle = width("Voice", m.icon);
@@ -261,16 +253,6 @@ inline void agent_chip_forms(const AgentChipRowInputs &in,
     agent_engine_sizes(in, m, strong_width, &full, &icon);
     r_chips[AGENT_CHIP_SLOT_ENGINE] = {{full, std::max(icon, icon_only)}, 2};
   }
-  if (in.scribble_armed || in.mark_count) {
-    /* The reading label elides down to about two glyphs beside its chevron. */
-    const float reading = in.mark_intent[0] ? as_drawn(in.mark_intent, m.icon) :
-                                              width("Auto detect", m.icon);
-    const float floor = m.icon * 0.7f + m.icon_gap + 2.0f * m.pad_x + m.text_size * 1.5f;
-    r_chips[AGENT_CHIP_SLOT_READING] = {{reading, std::min(reading, floor)}, 2};
-  }
-  if (in.mark_count && !in.scribble_armed) {
-    r_chips[AGENT_CHIP_SLOT_CLEAR] = {{m.clear_w}, 1};
-  }
 }
 
 /** One measurer for every weight (the harness: a fixed advance per glyph,
@@ -291,7 +273,6 @@ inline constexpr AgentChipSlot AGENT_CHIP_SHED_ORDER[] = {
     AGENT_CHIP_SLOT_VOICE,
     AGENT_CHIP_SLOT_AUTO,
     AGENT_CHIP_SLOT_SCRIBBLE,
-    AGENT_CHIP_SLOT_READING,
     AGENT_CHIP_SLOT_VOICE,
 };
 
@@ -360,7 +341,7 @@ inline AgentChipFit agent_chip_fit(const AgentChipForms (&chips)[AGENT_CHIP_SLOT
   }
 
   /* Engine: bought after the model chip on what is left, by the same rule
-   * (its name, then its dot), and never when a core chip had to shed. */
+   * (its name, then its gamepad), and never when a core chip had to shed. */
   const AgentChipForms &engine = chips[AGENT_CHIP_SLOT_ENGINE];
   float engine_w = 0.0f;
   fit.form[AGENT_CHIP_SLOT_ENGINE] = engine.count;
@@ -368,7 +349,7 @@ inline AgentChipFit agent_chip_fit(const AgentChipForms (&chips)[AGENT_CHIP_SLOT
   auto engine_affordable = [&](const float w, const float upload_min) {
     return span - (with_model + w + gap) - gap >= upload_min;
   };
-  /* Only beside the model chip: the engine dot must not outlive the badge of
+  /* Only beside the model chip: the gamepad must not outlive the badge of
    * who answers (a row too narrow for the model chip shows neither). */
   const bool model_dropped = model.count > 0 && model_w <= 0.0f;
   if (!shed && !model_dropped) {

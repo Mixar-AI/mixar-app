@@ -35,6 +35,7 @@ from common import PLATFORM, Ctx, NotApplicable   # noqa: E402
 
 # (name, change-record section, launch mode, callable path or static verdict)
 CASES = [
+    ("windows_vulkan_cache", "Windows", "mixed", "windows_vulkan_cache_e2e:run"),
     ("checkpoint_send_keeps_island", "3.1", "sim", "cases_chat:checkpoint_send_keeps_island"),
     ("metal_pool_sweep", "3.2", None, "pin:tests/test_sticky_ui_small_fixes.py (Metal, macOS only)"),
     ("turn_no_viewport_redraws", "3.3+3.5", "sim", "cases_chat:turn_no_viewport_redraws"),
@@ -44,12 +45,17 @@ CASES = [
     ("history_undo_one_folder", "3.8", "sim", "operation_history_undo_e2e:run"),
     ("preview_private_scene", "3.9", "sim", "cases_render:preview_private_scene"),
     ("mode_switch_keeps_island", "3.10", "sim", "cases_chat:mode_switch_keeps_island"),
+    ("windows_live_paint", "Windows", "mixed", "windows_live_paint_e2e:run"),
     ("stall_log_attribution", "4.1+4.2", "mixed", "stall_monitor_e2e:run"),
     ("preview_render_memory", "3.11", "sim", "cases_review:preview_render_memory"),
     ("checkpoint_restore_no_orphan_layouts", "3.12", "sim", "cases_review:checkpoint_restore_no_orphan_layouts"),
     ("toast_survives_file_load", "3.13", "sim", "cases_review:toast_survives_file_load"),
+    ("window_redraw", "Windows", "mixed", "windows_window_redraw_e2e:run"),
     ("halo_breathes", "3.15", "mixed", "cases_halo:halo_breathes"),
 ]
+
+if PLATFORM == "windows":
+    CASES.append(("windows_performance", "startup", "mixed", "windows_performance_e2e:run"))
 
 # Extra launch environment per case.
 CASE_ENV = {
@@ -79,7 +85,8 @@ def run_case(name, section, mode, spec, args, harness, out_root):
                               extra_env=CASE_ENV.get(name))
         from lib import QA
         qa = QA()
-        qa.cmd("wait_login", timeout=120)
+        if name != "windows_performance":  # local fixtures also run offline
+            qa.cmd("wait_login", timeout=120)
         try:
             qa.dismiss_splash()
         except Exception:

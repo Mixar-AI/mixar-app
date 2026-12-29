@@ -19,7 +19,8 @@ from ...core import populate_dev_session, DevDataProvider
 from ...core.turn_transport import cleanup_turn_handler
 from ...core.main_thread_executor import cleanup as flush_executor_queue
 from ...core.sketch_escape import escape_belongs_to_sketch
-from ...constants import DEV_MODE, SessionState
+from ...core.ui_utils import warn_archive_failed
+from ...constants import DEV_MODE, LOCAL_NOTICE_PREFIX, SessionState
 
 logger = get_logger(__name__)
 
@@ -142,7 +143,7 @@ class MIXIE_CHAT_OT_disconnect(Operator):
         return {'FINISHED'}
 
 
-def start_new_chat(scene, report=None) -> None:
+def start_new_chat(scene, report=None, *, foreign=False, on_archive_error=warn_archive_failed) -> None:
     """Turn ``scene`` into a fresh chat: the live chat is archived to History,
     its stream, queued events and scripts dropped, the backend session
     cancelled, and the next message creates a new session.
@@ -150,9 +151,15 @@ def start_new_chat(scene, report=None) -> None:
     The New Chat button's body, shared with sign-out (every open tab belongs
     to the account that just left; the next identity owns none of them).
     ``report`` is the operator's ``self.report`` when there is one.
+
+    ``foreign``: the server refused this session (``core/refused_chat.py``).
+    Its run may be another account's, so it is not cancelled; the caller has
+    already kept the transcript, and the draft being typed stays.
     """
     from ...core import held_sends, voice
     voice.cancel()
+    from mixar.modules.scribble_mark.core import feedback
+    feedback.forget(scene, bpy.context.window_manager)
     held_text = held_sends.release(scene)
     session = get_session_manager()
     scene_name = scene.name
@@ -176,24 +183,25 @@ def start_new_chat(scene, report=None) -> None:
     flush_executor_queue(session_id=old_session_id)
 
     # 4. Tell the backend to cancel the old session
-    if old_session_id:
+    if old_session_id and not foreign:
         send_cancel_request_async(old_session_id, 'new_chat')
 
-    # 5. Archive the current chat to local history before wiping it —
-    #    New Chat is recoverable via the History popover
-    #    (see core/chat_history.py). Best-effort: a failed archive
-    #    must never block starting a fresh chat.
+    # 5. A failed archive must never block starting a fresh chat.
     try:
         from ...core.chat_history import archive_current
-        archive_current(scene)
+        if not foreign:
+            archive_current(scene)
     except Exception as e:
         logger.error(f"Failed to archive chat before new session: {e}")
+        on_archive_error()
+    else:
         if report is not None:
-            report({'WARNING'}, "Could not save the chat to History")
+            report({'INFO'}, "Started new chat session")
 
     # Clear messages and incremental markdown cache
     scene.mixie_chat_messages.clear()
-    scene.mixie_chat_input = held_text
+    if not foreign:
+        scene.mixie_chat_input = held_text
     # Re-arm the "Hi I'm Mixie" greeting for the fresh chat.
     if hasattr(scene, "mixie_chat_user_has_engaged"):
         scene.mixie_chat_user_has_engaged = False
@@ -245,7 +253,6 @@ class MIXIE_CHAT_OT_new_session(Operator):
 
     def execute(self, context):
         start_new_chat(context.scene, report=self.report)
-        self.report({'INFO'}, "Started new chat session")
         return {'FINISHED'}
 
 
@@ -303,8 +310,8 @@ class MIXIE_CHAT_OT_abort_session(Operator):
         return False
 
     def invoke(self, context, event):
-        # Escape while Sketch is armed finishes Sketch (the Window keymap's
-        # mixar.scribble_done); this region keymap runs first, so step aside.
+        # The region keymap runs first. Let the window binding cancel the
+        # current Feedback edit without aborting the chat session.
         if escape_belongs_to_sketch(context, event):
             return {'PASS_THROUGH'}
         return self.execute(context)
@@ -432,6 +439,8 @@ class MIXIE_CHAT_OT_abort_session(Operator):
         try:
             messages = context.scene.mixie_chat_messages
             for msg in messages:
+                if (getattr(msg, 'bubble_id', '') or '').startswith(LOCAL_NOTICE_PREFIX):
+                    continue  # the app's own button (Play game) answers no prompt
                 if getattr(msg, 'action_items', None) and len(msg.action_items):
                     msg.action_items.clear()
                 if getattr(msg, 'input_type', ''):

@@ -211,7 +211,7 @@ def test_submit_timeout_stays_recoverable_until_late_success(monkeypatch):
     monkeypatch.setattr(
         QM.bpy.app.timers,
         "register",
-        lambda fn, first_interval=0.0: registered_timers.append((fn, first_interval)),
+        lambda fn, first_interval=0.0, **_kw: registered_timers.append((fn, first_interval)),
     )
 
     queue = QM.get_queue("test_submit_timeout_recovery")
@@ -221,7 +221,9 @@ def test_submit_timeout_stays_recoverable_until_late_success(monkeypatch):
     assert job.state == JobState.RUNNING_SUBMIT
     assert job.submit_calls == 1
     assert job.user_message == "Submission still pending - retrying"
-    assert registered_timers[0][1] == job.submit_retry_delay_s
+    # Toast delivery can schedule a separate immediate callback on submission.
+    (retry_timer, delay), = [(fn, delay) for fn, delay in registered_timers if fn.__name__ == "_retry"]
+    assert delay == job.submit_retry_delay_s
 
     job.submit_success(
         APIResponse(
@@ -238,7 +240,6 @@ def test_submit_timeout_stays_recoverable_until_late_success(monkeypatch):
     assert job.state == JobState.RUNNING_POLL
     assert job.backend_job_id == "job-late"
 
-    retry_timer = registered_timers[0][0]
     assert retry_timer() is None
     assert job.submit_calls == 1
 
@@ -377,7 +378,7 @@ def test_feature_queue_waits_for_ws_without_rest_poll_timer(monkeypatch):
     monkeypatch.setattr(
         QM.bpy.app.timers,
         "register",
-        lambda fn, first_interval=0.0: registered_timers.append(first_interval),
+        lambda fn, first_interval=0.0, **_kw: registered_timers.append(first_interval),
     )
 
     queue = QM.get_queue("test_ws_no_poll")

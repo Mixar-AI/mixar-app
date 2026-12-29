@@ -121,8 +121,8 @@ def _worker_actions(holders):
                 end.append(holder._replace(name=name))
         elif holder.kind == wp.INTERNAL_PREVIEW:
             name = rpt_("Asset preview worker")
-            if any(getattr(getattr(s, "mixie_asset_training", None), "is_training", False)
-                   for s in bpy.data.scenes):
+            if getattr(getattr(bpy.context.window_manager, "mixie_training_progress", None),
+                       "is_training", False) is True:
                 active.append(name)
             else:
                 end.append(holder._replace(name=name))

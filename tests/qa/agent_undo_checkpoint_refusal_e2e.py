@@ -33,6 +33,9 @@ executor = ScriptExecutor()
 executor.begin_agent_turn("qa-refusal")
 executor._push_undo_checkpoint = lambda *args, **kwargs: False
 report = executor.execute("print('tool result')", session_id="qa-refusal")
+assert report.success and "Undo checkpoint unavailable" not in report.output
+assert executor._turns["qa-refusal"] == [0, False, False]
+report = executor.execute("bpy.context.scene.frame_start = 2\\nprint('tool result')", session_id="qa-refusal")
 assert report.success and "Undo checkpoint unavailable" in report.output, report
 assert "tool result" in report.output and executor._turns["qa-refusal"][0] == 0
 executor.end_agent_turn()

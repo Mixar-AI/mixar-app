@@ -10,8 +10,11 @@ Daemon-thread code; never touches bpy.
 from __future__ import annotations
 
 import json
+import select
 import socket
+import ssl
 import threading
+import time
 from collections import deque
 
 from mixar.config.logging_config import get_logger
@@ -20,6 +23,62 @@ from ..constants import JSON_QUEUE_MAX
 from . import ws_codec
 
 logger = get_logger(__name__)
+
+
+class PhoneStream:
+    """Serialize access to the TLS object without holding a lock while waiting."""
+
+    def __init__(self, sock: socket.socket, timeout: float) -> None:
+        self._sock = sock
+        self._timeout = timeout
+        self._io_lock = threading.Lock()
+        sock.setblocking(False)
+
+    def _transfer(self, operation, value, deadline, *, writing):
+        # The handler reads controls while the writer sends pictures. Even
+        # opposite directions must not enter the same SSL object together.
+        # Try first: TLS can already have decrypted bytes buffered internally.
+        while True:
+            with self._io_lock:
+                if time.monotonic() >= deadline:
+                    raise TimeoutError("Phone socket timed out")
+                try:
+                    return operation(value)
+                except ssl.SSLWantReadError:
+                    want_write = False
+                except ssl.SSLWantWriteError:
+                    want_write = True
+                except BlockingIOError:
+                    want_write = writing
+
+            # Outside the lock, so an idle phone still gets pictures and
+            # a backed-up picture does not prevent reading controls.
+            readers, writers = ([], [self._sock]) if want_write else ([self._sock], [])
+            readable, writable, _ = select.select(
+                readers, writers, [], max(0.0, deadline - time.monotonic())
+            )
+            if not readable and not writable:
+                raise TimeoutError("Phone socket timed out")
+
+    def read(self) -> bytes:
+        return self._transfer(
+            self._sock.recv, 65536, time.monotonic() + self._timeout, writing=False
+        )
+
+    def sendall(self, data: bytes) -> None:
+        # Keep the same buffer on a retry. A short write consumes its prefix
+        # exactly once, with one deadline for the entire WebSocket frame.
+        deadline = time.monotonic() + self._timeout
+        remaining = memoryview(data)
+        while remaining:
+            sent = self._transfer(self._sock.send, remaining, deadline, writing=True)
+            if not sent:
+                raise ConnectionError("Phone socket closed during write")
+            remaining = remaining[sent:]
+
+    def shutdown(self, how: int) -> None:
+        with self._io_lock:
+            self._sock.shutdown(how)
 
 
 class Connection:
@@ -43,10 +102,8 @@ class Connection:
         self._frame: bytes | None = None
         self._dropped = 0
         self._cond = threading.Condition()
-        # `_cond` guards the QUEUE; this guards the SOCKET. `close()` writes
-        # its frame from the caller's thread while the writer thread may be
-        # mid-`sendall` on the same socket, and two interleaved frames are a
-        # protocol error the phone cannot resynchronise from.
+        # PhoneStream guards individual I/O calls. This lock also keeps
+        # close() from inserting its frame partway through a picture.
         self._send_lock = threading.Lock()
         self._alive = True
         self._writer = threading.Thread(

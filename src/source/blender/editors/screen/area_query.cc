@@ -217,6 +217,11 @@ bool ED_region_contains_xy(const ARegion *region, const int event_xy[2])
         if (region->regiontype == RGN_TYPE_EXECUTE) {
           return ED_region_overlap_isect_xy(region, event_xy);
         }
+        /* Mixar: the floating Scenes tab rail owns its tabs only; the
+         * viewport shows, and takes presses, between and below them. */
+        if (region->regiontype == VIEW3D_SCENES_DRAWER_REGION_TYPE) {
+          return view3d_scenes_rail_contains_xy(region, event_xy);
+        }
 
         if (ui::mixar_region_is_zen_floating_tools(region)) {
           return zen_floating_tools_contains_xy(region, event_xy);

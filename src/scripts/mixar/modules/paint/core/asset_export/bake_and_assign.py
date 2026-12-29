@@ -10,6 +10,7 @@ stores the original material name for revert, and assigns it to the object.
 """
 
 import bpy
+import numpy as np
 
 from mixar.config.logging_config import get_logger
 from ...utils.bsdf_constants import CHANNEL_TO_BSDF_SOCKET
@@ -23,17 +24,20 @@ logger = get_logger(__name__)
 _MIXAR_ORIGINAL_MAT_KEY = "_mixar_original_material"
 
 
-def create_export_material(obj, mp, tree):
+def create_export_material(obj, mp, tree, data_copies=None):
     """Create a Principled BSDF material from baked channel images.
 
     Iterates through all baked channels, creates texture nodes for each,
     and wires them to the correct BSDF inputs. AO is multiplied with
-    Base Color. Normal channels get a Normal Map node.
+    Base Color. Normal channels get a Normal Map node. The project's
+    images are only read, never changed (see ``_as_data``).
 
     Args:
         obj: The active Blender object.
         mp: The MPaint property group.
         tree: The node tree containing baked image nodes.
+        data_copies: ``{image: Non-Color copy}``, shared by the materials of
+            one export so that each image is copied once.
 
     Returns:
         The new material, or None on failure.
@@ -42,6 +46,8 @@ def create_export_material(obj, mp, tree):
     if not original_mat:
         logger.error("No active material on object")
         return None
+    if data_copies is None:
+        data_copies = {}
 
     # Create new material
     mat_name = f"{original_mat.name}_BakedExport"
@@ -86,12 +92,10 @@ def create_export_material(obj, mp, tree):
 
         # Create image texture node
         tex = nodes.new("ShaderNodeTexImage")
-        tex.image = baked_node.image
+        tex.image = (_as_data(baked_node.image, data_copies)
+                     if ch.type in {"VALUE", "NORMAL"} else baked_node.image)
         tex.location = (x_offset, y_offset - i * node_spacing)
         tex.label = ch.name
-
-        if ch.type == "VALUE":
-            tex.image.colorspace_settings.name = "Non-Color"
 
         if is_ao:
             ao_image_node = tex
@@ -134,10 +138,39 @@ def create_export_material(obj, mp, tree):
     return mat
 
 
+def _as_data(image, copies):
+    """``image`` itself when its colour space is Non-Color, else a Non-Color copy.
+
+    Never set the colour space of the project's own image: Blender then frees
+    its pixels, even when the value stays the same, and unsaved ones are lost.
+    The copy goes with the export material (``remove_export_material``).
+    """
+    if image.colorspace_settings.is_data:
+        return image
+    if image not in copies:
+        copy = image.copy()
+        copy.colorspace_settings.is_data = True
+        # UDIM tiles are exported from their files, never from memory.
+        if image.is_dirty and image.source != 'TILED':
+            _copy_pixels(image, copy)
+        copies[image] = copy
+    return copies[image]
+
+
+def _copy_pixels(image, copy):
+    """Copy the unsaved pixels too: ``Image.copy()`` leaves them behind."""
+    pixels = np.empty(len(image.pixels), dtype=np.float32)
+    image.pixels.foreach_get(pixels)
+    if tuple(copy.size) != tuple(image.size):
+        # Resized since it was saved, or its file is gone.
+        copy.source = 'GENERATED'
+        copy.generated_width, copy.generated_height = image.size
+        copy.use_generated_float = image.is_float
+    copy.pixels.foreach_set(pixels)
+
+
 def _connect_normal(nodes, links, tex_node, bsdf, bsdf_input):
     """Insert a Normal Map node between texture and BSDF Normal input."""
-    tex_node.image.colorspace_settings.name = "Non-Color"
-
     normal_map = nodes.new("ShaderNodeNormalMap")
     normal_map.location = (
         tex_node.location.x + 200,

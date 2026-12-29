@@ -235,3 +235,32 @@ def test_cancelled_request_is_removed_from_tracking(executor):
         release.set()
         pool.shutdown(wait=True)
     assert called == []
+
+
+def test_prewarmed_requests_never_start_threads(executor, monkeypatch):
+    executor.prestart()
+    monkeypatch.setattr(threading.Thread, "start", lambda *_: pytest.fail("cold request worker"))
+    for n in range(4):
+        done = threading.Event()
+        executor.submit(AsyncRequest(str(n), lambda: None), lambda *args: done.set())
+        assert done.wait(2)
+
+
+def test_partial_prestart_never_retries_from_timer(monkeypatch):
+    pool = HTTPWorkerPool(2)
+    start = threading.Thread.start
+    attempts = []
+
+    def limited(thread):
+        attempts.append(thread)
+        if len(attempts) > 1:
+            raise RuntimeError("thread limit")
+        start(thread)
+
+    monkeypatch.setattr(threading.Thread, "start", limited)
+    try:
+        pool.prestart()
+        assert pool.submit(lambda: 42).result(timeout=2) == 42
+        assert len(attempts) == 2
+    finally:
+        pool.shutdown(wait=True)

@@ -6,8 +6,8 @@
 
 Follows the house handler pattern: a light repeating ``bpy.app.timers``
 tick decides *whether* to fetch, a daemon thread does the HTTP call and
-touches no ``bpy``, and the result is written back through a one-shot
-timer on the main thread. The draw path never triggers work — it only
+touches no ``bpy``, and the result is written back through the
+main-thread inbox. The draw path never triggers work — it only
 reads :mod:`.state`.
 
 Refresh triggers, in order of how much they matter:
@@ -28,6 +28,9 @@ import bpy
 
 from mixar.config.logging_config import get_logger
 
+from mixar.modules.common.utils.threads import submit_refresh
+from mixar.modules.common import main_thread_inbox
+
 from ..constants import (
     USAGE_INITIAL_DELAY_SECONDS,
     USAGE_MIN_FETCH_GAP_SECONDS,
@@ -42,6 +45,7 @@ logger = get_logger(__name__)
 _TICK_SECONDS = 5.0
 
 _timer_registered = False
+_epoch = 0
 _fetch_in_flight = False
 _last_fetch_started = 0.0
 _force_next = False
@@ -145,7 +149,7 @@ def _notify_low_credit(previous: state.UsageSnapshot,
 
 
 def _apply_snapshot(snapshot: state.UsageSnapshot) -> None:
-    """Main-thread write-back. Registered as a one-shot timer."""
+    """Main-thread write-back."""
     previous = state.get_snapshot()
     state.set_snapshot(snapshot)
     _mirror_to_rna(snapshot)
@@ -154,20 +158,15 @@ def _apply_snapshot(snapshot: state.UsageSnapshot) -> None:
     _notify_low_credit(previous, snapshot)
 
 
-def _schedule_apply(snapshot: state.UsageSnapshot) -> None:
-    """Hand a snapshot from the worker thread to the main thread."""
+def _schedule_apply(snapshot, epoch):
+    def apply():
+        if _timer_registered and epoch == _epoch and _is_logged_in():
+            _apply_snapshot(snapshot)
 
-    def _run() -> None:
-        _apply_snapshot(snapshot)
-        return None
-
-    try:
-        bpy.app.timers.register(_run, first_interval=0.0)
-    except Exception as exc:  # noqa: BLE001 — shutdown race
-        logger.debug("usage meter: apply scheduling failed: %s", exc)
+    main_thread_inbox.post(apply)
 
 
-def _fetch_worker() -> None:
+def _fetch_worker(epoch) -> None:
     """Daemon-thread body: one status fetch, no ``bpy`` access."""
     global _fetch_in_flight
 
@@ -192,10 +191,10 @@ def _fetch_worker() -> None:
         snapshot = state.snapshot_error(str(exc))
         logger.debug("usage meter: fetch failed: %s", exc)
 
-    _schedule_apply(snapshot)
-
+    _schedule_apply(snapshot, epoch)
     with _lock:
-        _fetch_in_flight = False
+        if epoch == _epoch:
+            _fetch_in_flight = False
 
 
 def _start_fetch() -> None:
@@ -209,10 +208,11 @@ def _start_fetch() -> None:
         _last_fetch_started = time.monotonic()
         _force_next = False
 
-    thread = threading.Thread(
-        target=_fetch_worker, name="mixar-usage-meter", daemon=True
-    )
-    thread.start()
+    if submit_refresh(_fetch_worker, _epoch) is None:
+        with _lock:
+            _fetch_in_flight = False
+            _last_fetch_started = 0.0
+            _force_next = True
 
 
 # ---------------------------------------------------------------------------
@@ -288,6 +288,7 @@ def request_refresh(force: bool = True) -> None:
 
 def on_logout() -> None:
     """Drop the cached figures so the card blanks immediately."""
+    _invalidate()
     state.clear()
     _mirror_to_rna(state.EMPTY)
     account.clear()
@@ -311,6 +312,14 @@ def start() -> None:
         logger.warning("usage meter: timer registration failed: %s", exc)
 
 
+def _invalidate():
+    global _epoch, _fetch_in_flight, _last_fetch_started
+    with _lock:
+        _epoch += 1
+        _fetch_in_flight = False
+        _last_fetch_started = 0.0
+
+
 def stop() -> None:
     """Unregister the supervising timer (idempotent)."""
     global _timer_registered
@@ -320,3 +329,4 @@ def stop() -> None:
     except Exception:  # noqa: BLE001 — already gone
         pass
     _timer_registered = False
+    _invalidate()

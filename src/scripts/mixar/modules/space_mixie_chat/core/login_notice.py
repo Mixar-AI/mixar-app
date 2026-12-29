@@ -189,6 +189,17 @@ def sign_in_clicked(scene):
 def session_ready(is_guest: bool) -> None:
     """A sign-in (or a fresh guest session) landed: settle every live notice
     it answers. A guest session answers only a no-session notice."""
+    try:
+        from mixar.bootstrap import voice_input
+        voice_input.register()
+    except Exception:
+        logger.debug("Voice preparation unavailable", exc_info=True)
+    if not is_guest:
+        try:
+            from mixar.modules.asset_search.core.auto_train import resume_after_login
+            resume_after_login()
+        except Exception:
+            logger.debug("Deferred library scan unavailable", exc_info=True)
     _settle_all(lambda notice: not is_guest or notice["guest"],
                 _GUEST_READY if is_guest else _SIGNED_IN)
 

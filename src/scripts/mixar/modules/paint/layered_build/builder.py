@@ -15,6 +15,7 @@ from .manifest import collect_asset_urls, validate_manifest
 from .pbr_layer import build_base_pbr_layer
 from .procedural_layer import add_procedural_detail_layer
 # Import paths match pbr_layer.py's own imports (both live at paint/layered_build/).
+from ..core.layer.mappings import set_layer_uniform_scale
 from ..core.node.node_utils import get_active_mpaint_node
 from ..core.io.connections.layer_connections import reconnect_mp_nodes
 from ..core.io.arrangements.layer_arrangements import rearrange_mp_nodes
@@ -126,8 +127,7 @@ def build_layered_material(manifest: dict, obj=None):
 
     # Coordinated scale on the base.
     mult = base_layer_spec.get("scale_multiplier", 1.0)
-    layer.enable_uniform_scale = True
-    layer.uniform_scale_value = base_tiling * mult
+    set_layer_uniform_scale(layer, base_tiling * mult)
 
     # Build the PROCEDURAL detail layers ON TOP of the base, by construction.
     # A new layer is inserted at mp.active_layer_index (core add_new_layer, layer

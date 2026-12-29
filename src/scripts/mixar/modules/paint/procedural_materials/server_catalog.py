@@ -35,7 +35,8 @@ FAILED = "failed"
 
 SERVER_SOURCE = "server"
 
-_state = {"status": IDLE, "retry": False}
+# "results": the queue of the fetch in flight, None once the state is reset.
+_state = {"status": IDLE, "retry": False, "results": None}
 
 
 def is_server_material(material) -> bool:
@@ -50,6 +51,7 @@ def reset_server_catalog() -> None:
     """Forget the catalog state (the registry was cleared)."""
     _state["status"] = IDLE
     _state["retry"] = False
+    _state["results"] = None
 
 
 def is_script_available(material_id: str) -> bool:
@@ -90,7 +92,7 @@ def load_server_catalog() -> None:
     _state["status"] = LOADING
     _state["retry"] = False
 
-    result_queue = _queue.Queue()
+    result_queue = _state["results"] = _queue.Queue()
 
     def _fetch():
         token = _mr._get_auth_token()
@@ -105,12 +107,16 @@ def load_server_catalog() -> None:
             result_queue.put({"ok": False, "error": str(exc)})
 
     threading.Thread(target=_fetch, daemon=True).start()
+    # Persistent: a file load drops other timers, and with nobody left to read
+    # the result the catalog would stay "loading" for the whole session.
     bpy.app.timers.register(
-        lambda: _poll(result_queue), first_interval=0.5
+        lambda: _poll(result_queue), first_interval=0.5, persistent=True
     )
 
 
 def _poll(result_queue):
+    if _state["results"] is not result_queue:
+        return None  # the registry was cleared meanwhile — nobody wants this fetch
     if not hasattr(bpy.types.WindowManager, 'mixar_matgen_status'):
         return 0.5  # WM props not ready yet — reschedule instead of dying
     try:

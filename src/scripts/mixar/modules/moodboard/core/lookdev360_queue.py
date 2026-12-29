@@ -23,7 +23,7 @@ from mixar.modules.common.api.services.job_queue_service import (
     get_job_queue_service,
 )
 from mixar.modules.common.i18n import n_, rpt_
-from mixar.modules.common.job_queue import Job, get_queue
+from mixar.modules.common.job_queue import Job, JobState, get_queue
 from mixar.modules.common.job_queue.core.job import FAILED_BACKEND_STATUSES
 from mixar.modules.common.job_queue.constants import FEATURE_LOOKDEV360
 from mixar.modules.common.job_queue.core.helpers import create_scene_flag_listener
@@ -193,6 +193,11 @@ class Lookdev360Job(Job):
                         )
 
                 def _apply():
+                    if self.state != JobState.RUNNING_DOWNLOAD:
+                        from mixar.modules.common.utils.image_utils import cleanup_temp_image
+                        for path in (albedo_path, *optional_paths.values()):
+                            cleanup_temp_image(path)
+                        return None
                     from mixar.modules.moodboard.core.lookdev360_utils import (
                         load_texture_from_file,
                     )
@@ -226,7 +231,7 @@ class Lookdev360Job(Job):
                                 optional_imgs.get("roughness"),
                                 optional_imgs.get("metallic"),
                                 optional_imgs.get("normal"),
-                                timestamp, stored_obj_path, on_done, on_error,
+                                timestamp, on_done, on_error,
                                 scene=_job_scene(self),
                             )
                     except RuntimeError as e:
@@ -243,6 +248,12 @@ class Lookdev360Job(Job):
                     return None
 
                 bpy.app.timers.register(_fail_outer, first_interval=0.0)
+            finally:
+                if stored_obj_path:
+                    try:
+                        os.unlink(stored_obj_path)
+                    except OSError:
+                        pass
 
         threading.Thread(target=_bg_download, daemon=True).start()
         return True
@@ -282,7 +293,7 @@ def _job_scene(job):
 
 def _apply_textures(
     stored_objects, albedo_img, roughness_img, metallic_img, normal_img,
-    timestamp, stored_obj_path, on_done, on_error, scene=None,
+    timestamp, on_done, on_error, scene=None,
 ):
     """Apply downloaded textures as fill layers in the paint module.
 
@@ -326,7 +337,7 @@ def _apply_textures(
             applied_count += 1
 
     if applied_count == 0:
-        # Remove the just-created (packed) image datablocks and the temp OBJ:
+        # Remove the just-created (packed) image datablocks:
         # otherwise every failed apply leaks up to 4 multi-MB textures into
         # the session that get embedded in the saved .blend.
         for img in (albedo_img, roughness_img, metallic_img, normal_img):
@@ -335,11 +346,6 @@ def _apply_textures(
                     bpy.data.images.remove(img)
                 except Exception:
                     pass
-        try:
-            if stored_obj_path and os.path.exists(stored_obj_path):
-                os.unlink(stored_obj_path)
-        except OSError:
-            pass
         on_error(n_("Failed to apply textures to any object"))
         return
 
@@ -364,13 +370,6 @@ def _apply_textures(
         pass
 
     bpy.ops.file.pack_all()
-
-    # Clean up temp OBJ
-    try:
-        if stored_obj_path and os.path.exists(stored_obj_path):
-            os.unlink(stored_obj_path)
-    except OSError:
-        pass
 
     from mixar.modules.common.utils.undo import push_undo_step
     push_undo_step("Lookdev 360: Apply PBR Textures", scene=scene)

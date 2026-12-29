@@ -3,165 +3,145 @@
 #
 # SPDX-License-Identifier: GPL-3.0-or-later
 
-"""Material preview/thumbnail management for inline material library.
-
-Downloads thumbnails from thumbnail_url in background threads so Blender's
-UI thread is never blocked. Once a download completes, a one-shot timer loads
-the image into the preview collection and triggers a redraw.
-"""
+"""Bounded material thumbnails. Only the main loop owns the Blender previews."""
 
 import os
-import threading
+from functools import lru_cache, partial
+from queue import Empty, SimpleQueue
+from time import monotonic
 
 import bpy
 import bpy.utils.previews
 
-# Global preview collection for material thumbnails
-_preview_collection = None
+from mixar.modules.common.api.core.worker_pool import HTTPWorkerPool
+from ...procedural_materials.matgen_fetcher import write_cache
 
-# material_ids whose downloads are in-flight — prevents duplicate threads
-_pending: set = set()
-_pending_lock = threading.Lock()
+_preview_collection = None
+_pool = None
+_pending = set()
+_ready = SimpleQueue()
+_retry_after = {}
+_TICK = 0.05
+_BATCH_SECONDS = 0.004
+_RETRY_SECONDS = 60
 
 
 def get_preview_collection():
-    """Get or create the preview collection for material thumbnails."""
     global _preview_collection
     if _preview_collection is None:
         _preview_collection = bpy.utils.previews.new()
     return _preview_collection
 
 
+@lru_cache(maxsize=1)
 def _get_cache_dir() -> str:
-    """Return the local thumbnail cache directory."""
+    """Resolve Blender's data root once. Only workers create directories."""
     try:
-        cache_dir = bpy.utils.user_resource('DATAFILES', path='mixar/thumbnail_cache')
+        return bpy.utils.user_resource('DATAFILES', path='mixar/thumbnail_cache')
     except Exception:
-        cache_dir = os.path.join(os.path.expanduser("~"), ".mixar", "thumbnail_cache")
-    os.makedirs(cache_dir, exist_ok=True)
-    return cache_dir
+        return os.path.join(os.path.expanduser("~"), ".mixar", "thumbnail_cache")
 
 
-def _download_worker(material_id: str, thumbnail_url: str, local_path: str) -> None:
-    """Background thread: download thumbnail then schedule main-thread load."""
-    try:
+def _resolve(path, cache_file, url, refresh):
+    if not refresh:
+        for candidate in (path, cache_file):
+            if candidate and os.path.isfile(candidate):
+                return candidate, True
+    if url:
         import requests
-        r = requests.get(thumbnail_url, timeout=15)
-        if r.status_code == 200:
-            with open(local_path, 'wb') as f:
-                f.write(r.content)
-            # Hand off to main thread via timer (pcoll is not thread-safe)
-            bpy.app.timers.register(
-                lambda: _on_download_complete(material_id, local_path),
-                first_interval=0.0,
-            )
-    except Exception:
-        pass
-    finally:
-        with _pending_lock:
-            _pending.discard(material_id)
+
+        response = requests.get(url, timeout=15)
+        if response.status_code == 200 and response.content:
+            write_cache(cache_file, response.content)
+            return cache_file, False
+    return None, False
 
 
-def _on_download_complete(material_id: str, local_path: str):
-    """Called on main thread after a thumbnail download completes."""
-    if not os.path.exists(local_path):
-        return None
+def _submit(key, path, url, refresh=False):
+    global _pool
+    if _pool is None:
+        _pool = HTTPWorkerPool(3, name="MixarThumbnail")
+    cache_file = os.path.join(_get_cache_dir(), f"{key}.png")
+    future = _pool.submit(partial(_resolve, path, cache_file, url, refresh))
+    _pending.add(key)
+    # Capture this collection's queue. A late completion after clear cannot
+    # load a stale preview or discard a newer request for the same ID.
+    ready = _ready
+    future.add_done_callback(lambda done: ready.put((key, url, done)))
 
-    pcoll = get_preview_collection()
-    if material_id not in pcoll:
-        try:
-            pcoll.load(material_id, local_path, 'IMAGE')
-        except Exception:
-            return None
 
-    # Trigger redraw so the newly loaded preview appears
+def _install(key, url, future):
+    from_disk = False
     try:
-        for window in bpy.context.window_manager.windows:
-            for area in window.screen.areas:
-                area.tag_redraw()
+        path, from_disk = future.result()
+        if path:
+            get_preview_collection().load(key, path, 'IMAGE')
+            return True
     except Exception:
-        pass
+        if from_disk and url:
+            # One fresh download can repair a truncated disk cache. Never
+            # delete the user's local thumbnail or loop on a bad response.
+            _submit(key, None, url, refresh=True)
+            return False
+    _retry_after[key] = monotonic() + _RETRY_SECONDS
+    return False
 
-    return None  # one-shot timer
+
+def _drain():
+    deadline = monotonic() + _BATCH_SECONDS
+    changed = False
+    while monotonic() < deadline:
+        try:
+            key, url, future = _ready.get_nowait()
+        except Empty:
+            break
+        _pending.discard(key)
+        changed |= _install(key, url, future)
+    if changed:
+        for window in bpy.context.window_manager.windows:
+            if window.screen:
+                for area in window.screen.areas:
+                    if area.type in {'BAKING', 'MIXAR_LAYERS'}:
+                        area.tag_redraw()
+    return _TICK if _pending else None
 
 
 def load_material_preview(material) -> int:
-    """Return icon_id for a material thumbnail, kicking off a download if needed.
-
-    Non-blocking: returns 0 while the download is in progress, then returns
-    the real icon_id after the background thread finishes and a redraw fires.
-
-    Args:
-        material: ProceduralMaterial instance (needs .material_id, .thumbnail_path,
-                  .thumbnail_url attributes).
-
-    Returns:
-        int: Icon ID for the loaded preview, or 0 if not yet available.
-    """
+    """Return an existing icon or queue one lookup per material, even across redraws."""
+    key = material.material_id
     pcoll = get_preview_collection()
-
-    # Already in collection — fast path
-    if material.material_id in pcoll:
-        return pcoll[material.material_id].icon_id
-
-    # Try local file (thumbnail_path set by user or previous download)
-    if material.thumbnail_path and os.path.exists(material.thumbnail_path):
-        try:
-            pcoll.load(material.material_id, material.thumbnail_path, 'IMAGE')
-            return pcoll[material.material_id].icon_id
-        except Exception:
-            return 0
-
-    # Try disk cache (downloaded in a previous session)
-    cache_dir = _get_cache_dir()
-    local_path = os.path.join(cache_dir, f"{material.material_id}.png")
-    if os.path.exists(local_path):
-        try:
-            pcoll.load(material.material_id, local_path, 'IMAGE')
-            material.thumbnail_path = local_path
-            return pcoll[material.material_id].icon_id
-        except Exception:
-            # A truncated/corrupt cached file (interrupted download, error
-            # page saved as .png) would otherwise fail here on every session
-            # with no self-heal. Remove it so the re-download below can run.
-            try:
-                os.remove(local_path)
-            except OSError:
-                return 0
-
-    # No local copy — start background download if URL is available
-    if material.thumbnail_url:
-        with _pending_lock:
-            already_downloading = material.material_id in _pending
-            if not already_downloading:
-                _pending.add(material.material_id)
-
-        if not already_downloading:
-            t = threading.Thread(
-                target=_download_worker,
-                args=(material.material_id, material.thumbnail_url, local_path),
-                daemon=True,
-            )
-            t.start()
-
-    return 0  # placeholder until download completes
+    if key in pcoll:
+        return pcoll[key].icon_id
+    if key in _pending or _retry_after.get(key, 0) > monotonic():
+        return 0
+    _retry_after.pop(key, None)
+    start = not _pending
+    _submit(key, material.thumbnail_path, material.thumbnail_url)
+    if start:
+        bpy.app.timers.register(_drain, first_interval=_TICK, persistent=True)
+    return 0
 
 
 def clear_previews():
-    """Clear all loaded previews and free resources."""
-    global _preview_collection
+    """Cancel queued I/O and release the collection without waiting on the network."""
+    global _preview_collection, _pool, _ready
+    if bpy.app.timers.is_registered(_drain):
+        bpy.app.timers.unregister(_drain)
+    if _pool is not None:
+        _pool.shutdown(wait=False, cancel_futures=True)
+        _pool = None
+    _ready = SimpleQueue()
+    _pending.clear()
+    _retry_after.clear()
+    _get_cache_dir.cache_clear()
     if _preview_collection is not None:
         bpy.utils.previews.remove(_preview_collection)
         _preview_collection = None
 
 
 def register():
-    """Register preview collection (created on demand)."""
-    pass
+    """The preview collection and workers start on demand."""
 
 
 def unregister():
-    """Unregister and clear preview collection."""
     clear_previews()
-    with _pending_lock:
-        _pending.clear()

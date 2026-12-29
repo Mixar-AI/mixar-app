@@ -22,10 +22,12 @@
 
 #include <cmath>
 
+#include "BLI_math_constants.hh"
 #include "BLI_rect.hh"
 #include "BLI_utildefines.hh" /* ELEM */
 
 #include "mixie_intern.hh"
+#include "mixie_moodboard_graph_geometry.hh"
 
 namespace blender::ed::mixie {
 
@@ -43,6 +45,16 @@ void moodboard_resize_handle_positions(const rctf &rect,
   r_pos[MOODBOARD_HANDLE_TOP_RIGHT][1] = rect.ymax;
   r_pos[MOODBOARD_HANDLE_TOP_LEFT][0] = rect.xmin;
   r_pos[MOODBOARD_HANDLE_TOP_LEFT][1] = rect.ymax;
+}
+
+rctf moodboard_rotated_bounds(const rctf &tile, const float rotation_deg)
+{
+  if (rotation_deg == 0.0f) {
+    return tile;
+  }
+  rctf bounds;
+  BLI_rctf_rotate_expand(&bounds, &tile, DEG2RADF(rotation_deg));
+  return bounds;
 }
 
 int moodboard_resize_handle_at(const rctf &rect,

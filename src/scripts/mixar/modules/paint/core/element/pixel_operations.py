@@ -81,6 +81,15 @@ else:
     logger.info("C++ baking operators not available - using NumPy fallback")
 
 
+def _cpp_can_edit(*images):
+    """Whether the C++ operators can work on these images.
+
+    They only handle float images. For any other they cancel without an error,
+    so an 8-bit image has to go through NumPy or its edit is lost.
+    """
+    return _HAS_CPP_BACKEND and all(image.is_float for image in images)
+
+
 def copy_image_channel_pixels(src, dest, src_idx=0, dest_idx=0, segment=None, segment_src=None, invert_value=False):
     """Copy a specific color channel from source image to destination image.
 
@@ -128,7 +137,7 @@ def copy_image_channel_pixels(src, dest, src_idx=0, dest_idx=0, segment=None, se
         src_start_x = width * segment_src.tile_x
         src_start_y = height * segment_src.tile_y
 
-    if _HAS_CPP_BACKEND:
+    if _cpp_can_edit(src, dest):
         # Use optimized C++ baking operator
         logger.debug("copy_image_channel_pixels: using C++ backend")
         bpy.ops.baking.copy_image_channel_pixels(
@@ -221,7 +230,7 @@ def copy_image_pixels(src, dest, segment=None, segment_src=None):
         src_start_x = width * segment_src.tile_x
         src_start_y = height * segment_src.tile_y
 
-    if _HAS_CPP_BACKEND:
+    if _cpp_can_edit(src, dest):
         # Use optimized C++ baking operator
         logger.debug("copy_image_pixels: using C++ backend")
         bpy.ops.baking.copy_image_pixels(
@@ -299,7 +308,7 @@ def set_image_pixels(image, color, segment=None):
         width = segment.width
         height = segment.height
 
-    if _HAS_CPP_BACKEND:
+    if _cpp_can_edit(image):
         # Use optimized C++ baking operator
         logger.debug("set_image_pixels: using C++ backend")
         bpy.ops.baking.set_image_pixels(

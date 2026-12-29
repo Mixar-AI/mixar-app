@@ -1,0 +1,5 @@
+# SPDX-FileCopyrightText: 2026 Adeveda Enterprises Private Limited
+# SPDX-License-Identifier: GPL-2.0-or-later
+
+# AxF reads HDF5 using Blender's own NumPy. Never resolve this wheel's dependencies.
+h5py==3.16.0

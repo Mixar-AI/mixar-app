@@ -17,11 +17,12 @@ DEFERRED preview, and the pane's ``icon_ensure_deferred`` starts the
 threaded thumbnail read for the tiles actually on screen — nothing here
 decodes an image.
 
-Cost model: the walk is bounded (:data:`MAX_FILES`, :data:`MAX_DIRS`) and
-change detection is a stat of each walked directory, so an unchanged folder
-never rewrites the collection. :func:`refresh` is called from the Library
+Cost model: change detection is a stat of each walked directory, so an
+unchanged folder never rewrites the collection. The folders are read on a
+shared worker, never on the main thread: a library can hold thousands of
+folders or sit on a slow drive. :func:`refresh` is called from the Library
 pump while the tab is showing, after connecting/removing a library, and when
-the browsed library changes.
+the browsed library changes; the pump's next tick shows what the worker found.
 """
 
 from __future__ import annotations
@@ -32,14 +33,17 @@ import time
 
 import bpy
 
+from mixar.modules.common.utils.threads import submit_refresh
+
 logger = logging.getLogger(__name__)
 
 #: Must match ``asset_search/constants.py:GENERATION_LIBRARY_NAME`` and the
 #: C++ ``GENERATIONS_LIBRARY_NAME``.
 GENERATIONS_LIBRARY_NAME = "Mixar Generations"
 
-#: Per-library bounds, so a library pointed at a home folder cannot stall
-#: the UI. Anything past them is simply not listed.
+#: Per-library bounds, so a library pointed at a home folder stays usable.
+#: Files past MAX_FILES are not listed; after MAX_DIRS folders the walk no
+#: longer goes deeper, but still covers the folders beside the ones it read.
 MAX_FILES = 3000
 MAX_DIRS = 400
 MAX_DEPTH = 6
@@ -56,7 +60,9 @@ _FALLBACK_MOVIE = (".mp4", ".mov", ".webm", ".mkv", ".avi", ".m4v", ".gif")
 _previews = None
 #: library path -> (signature, entries); entries = [(abs_path, kind, mtime)].
 _scan_cache: dict[str, tuple[tuple, list]] = {}
-_last_refresh = 0.0
+_last_refresh = float("-inf")
+#: The check running on a worker, if any: a future of _check_folders' result.
+_check = None
 
 
 def _extensions():
@@ -164,9 +170,45 @@ def _user_libraries(context):
             path = os.path.abspath(bpy.path.abspath(lib.path or ""))
         except Exception:  # noqa: BLE001 — a broken entry must not stop the rest
             continue
-        if path and os.path.isdir(path):
+        if path:
             out.append((lib.name, path))
     return out
+
+
+def _check_folders(folders, known, image_exts, movie_exts) -> dict:
+    """``{path: (signature, entries)}`` for each folder that is there.
+
+    Runs on a worker thread: no bpy. *known* holds the last result per folder,
+    which is returned as it is while the folder has not changed.
+    """
+    found = {}
+    for path in folders:
+        try:
+            if not os.path.isdir(path):
+                continue
+            last = known.get(path)
+            if last is None or folder_signature(path) != last[0]:
+                last = scan_folder(path, image_exts, movie_exts)
+            found[path] = last
+        except OSError:
+            continue
+    return found
+
+
+def _collect_check() -> bool:
+    """Take over a finished check's result; True when there was one."""
+    global _check
+    if _check is None or not _check.done():
+        return False
+    finished, _check = _check, None
+    try:
+        found = finished.result()
+    except Exception:  # noqa: BLE001 — the next check starts afresh
+        logger.debug("Library folder check failed", exc_info=True)
+        return False
+    _scan_cache.clear()
+    _scan_cache.update(found)
+    return True
 
 
 def _preview_collection():
@@ -192,38 +234,37 @@ def _icon_id(path: str, kind: str) -> int:
 def refresh(context=None, *, force: bool = False) -> bool:
     """Re-list media in the connected folders; True when the list changed.
 
-    Throttled to :data:`REFRESH_INTERVAL` unless *force* is set.
+    Shows what the last check found and has a worker look again, at most every
+    :data:`REFRESH_INTERVAL` seconds unless *force* is set.
     """
-    global _last_refresh
+    global _check, _last_refresh
     context = context or bpy.context
     wm = getattr(context, "window_manager", None)
     files = getattr(wm, "mixar_generations_files", None) if wm else None
     if files is None:
         return False
+    landed = _collect_check()
+    if force:
+        _last_refresh = float("-inf")  # A running check may miss what changed.
     now = time.monotonic()
-    if not force and now - _last_refresh < REFRESH_INTERVAL:
+    libraries = None
+    if _check is None and now - _last_refresh >= REFRESH_INTERVAL:
+        libraries = _user_libraries(context)
+        folders = tuple(dict.fromkeys(path for _name, path in libraries))
+        _check = submit_refresh(_check_folders, folders, dict(_scan_cache), *_extensions())
+        if _check is not None:
+            _last_refresh = now
+            landed = _collect_check() or landed
+    if not (landed or force):
         return False
-    _last_refresh = now
 
-    image_exts, movie_exts = _extensions()
     wanted = []
     listed = set()  # A folder nested in another library is listed once.
-    live_paths = set()
-    for name, path in _user_libraries(context):
-        live_paths.add(path)
-        cached = _scan_cache.get(path)
-        try:
-            if cached is None or folder_signature(path) != cached[0]:
-                cached = scan_folder(path, image_exts, movie_exts)
-                _scan_cache[path] = cached
-        except OSError:
-            continue
-        for file_path, kind, mtime in cached[1]:
+    for name, path in libraries if libraries is not None else _user_libraries(context):
+        for file_path, kind, mtime in _scan_cache.get(path, ((), ()))[1]:
             if file_path not in listed:
                 listed.add(file_path)
                 wanted.append((name, file_path, kind, int(mtime)))
-    for stale in set(_scan_cache) - live_paths:
-        del _scan_cache[stale]
 
     current = [(f.library, f.path, f.kind, f.mtime) for f in files]
     if current == wanted:
@@ -253,7 +294,8 @@ def _prune_previews(keep: set) -> None:
 
 def free() -> None:
     """Release every thumbnail (unregister)."""
-    global _previews
+    global _previews, _check
+    _check = None
     _scan_cache.clear()
     if _previews is not None:
         try:

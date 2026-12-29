@@ -199,7 +199,22 @@ struct AgentPanelCard {
   rcti action_rect = {};
 };
 
+enum class AgentPanelHit {
+  None = 0,
+  /** The card body — no action, but the click is consumed rather than
+   * falling through to the viewport behind the pill. */
+  Card,
+  /** The eye: swap the card between its agent name and its full task. */
+  Eye,
+  /** The right-hand slot: dismiss this card. */
+  Action,
+  /** The "more agents" chevron below the stack. */
+  Chevron,
+};
+
 struct AgentPanelRuntime {
+  AgentPanelHit painted_hover = AgentPanelHit::None;
+  int painted_card = -1;
   blender::Vector<AgentPanelCard> cards;
   /** Retain identities even when a task temporarily leaves the mirror. Reset each generation. */
   blender::Map<std::string, int> cat_identities;
@@ -272,19 +287,6 @@ void view3d_agent_panel_layout_cards(const ARegion *region, AgentPanelRuntime *r
 /** True while `rect` has any part inside the clipped card column. */
 bool view3d_agent_panel_card_visible(const AgentPanelRuntime *runtime, const rcti &rect);
 bool view3d_agent_panel_at_end(const AgentPanelRuntime *runtime);
-
-enum class AgentPanelHit {
-  None = 0,
-  /** The card body — no action, but the click is consumed rather than
-   * falling through to the viewport behind the pill. */
-  Card,
-  /** The eye: swap the card between its agent name and its full task. */
-  Eye,
-  /** The right-hand slot: dismiss this card. */
-  Action,
-  /** The "more agents" chevron below the stack. */
-  Chevron,
-};
 
 /** What is under `mval`. `r_card_index` is set for card hits only. */
 AgentPanelHit view3d_agent_panel_hit_test(AgentPanelRuntime *runtime,

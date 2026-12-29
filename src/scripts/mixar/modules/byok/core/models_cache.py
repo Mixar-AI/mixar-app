@@ -28,7 +28,7 @@ from typing import Any, Dict, Optional
 from mixar.config.logging_config import get_logger
 
 from ...common.api import get_agent_service
-from ...common.utils.threads import start_daemon_thread
+from ...common.utils.threads import submit_refresh
 from . import codex_models, models_storage, model_suggestions
 
 logger = get_logger(__name__)
@@ -110,7 +110,7 @@ def refresh() -> None:
         epoch = _lifecycle_epoch
         etag = _etag
 
-    if not start_daemon_thread(_fetch_worker, args=(epoch, etag), name="MixarAgentModelsCatalog"):
+    if submit_refresh(_fetch_worker, epoch, etag) is None:
         # Nothing is in flight: leave the next refresh free to try again.
         with _lock:
             if _lifecycle_epoch == epoch:
@@ -207,13 +207,8 @@ def _fetch_worker(epoch: int, etag: Optional[str]) -> None:
 
 
 def _schedule_populate(epoch: int, data: Dict[str, Any]) -> None:
-    """Apply the payload on the main thread.
-
-    The `_shutdown_requested` check and the timer registration happen under
-    `_lock` together — otherwise a late worker can register a timer after
-    unregister() has already removed them.
-    """
-    import bpy
+    """Apply only in the lifecycle that requested the catalog."""
+    from ...common import main_thread_inbox
 
     def _apply():
         with _lock:
@@ -224,10 +219,7 @@ def _schedule_populate(epoch: int, data: Dict[str, Any]) -> None:
         _redraw()
         return None  # Don't repeat
 
-    with _lock:
-        if _shutdown_requested:
-            return
-        bpy.app.timers.register(_apply, first_interval=0.0)
+    main_thread_inbox.post(_apply)
 
 
 def _refresh_preference() -> None:

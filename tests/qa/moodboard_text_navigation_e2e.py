@@ -136,16 +136,12 @@ def exercise_textbox(qa,host):
     require(textbox_state(qa,host)['width']<before['width'],
             'Text placement blocked wheel zoom')
     qa.cmd('click_xy',**xy)
-    # Simulated events do not classify double-clicks; invoke the same editor
-    # through a temporary keymap item, then exercise real typing/navigation.
-    qa.eval("km=bpy.context.window_manager.keyconfigs.addon.keymaps['Mixie']; "
-            "k=km.keymap_items.new('mixie.moodboard_edit_textbox','F19','PRESS'); "
-            "k.properties.index=0; result=True")
     try:
-        qa.press('F19')
+        qa.wait("any(op.bl_idname == 'MIXIE_OT_moodboard_edit_textbox' "
+                "for op in drv.main_window().modal_operators)", timeout=4)
         qa.cmd('type',text='Inline draft')
         before=textbox_state(qa,host)
-        require(before['text']=='Inline draft|','Inline editor did not activate')
+        require(before['text']=='Inline draft','Inline editor did not activate')
         snapshot(qa,host+'-textbox-before',area=host)
         for event,delta,direction in (
             ('WHEELDOWNMOUSE',0,1),('WHEELUPMOUSE',0,-1),
@@ -165,9 +161,6 @@ def exercise_textbox(qa,host):
         snapshot(qa,host+'-textbox-after',area=host)
     finally:
         qa.press('ESC')
-        qa.eval("km=bpy.context.window_manager.keyconfigs.addon.keymaps['Mixie']; "
-                "[km.keymap_items.remove(k) for k in list(km.keymap_items) "
-                "if k.type=='F19' and k.idname=='mixie.moodboard_edit_textbox']; result=True")
     return {'placement_and_inline_zoom':True,'continued_typing':True}
 
 def run(qa):

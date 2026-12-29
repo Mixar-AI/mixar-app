@@ -12,6 +12,8 @@
 
 #include "MEM_guardedalloc.h"
 
+#include "DNA_action_types.h"
+#include "DNA_anim_types.h"
 #include "DNA_key_types.h"
 #include "DNA_material_types.h"
 #include "DNA_mesh_types.h"
@@ -26,6 +28,7 @@
 #include "BLI_linklist.hh"
 #include "BLI_linklist_stack.hh"
 #include "BLI_listbase.hh"
+#include "BLI_memory_utils.hh"
 #include "BLI_math_bits.hh"
 #include "BLI_math_geom_c.hh"
 #include "BLI_math_matrix_c.hh"
@@ -34,18 +37,23 @@
 #include "BLI_rand_c.hh"
 #include "BLI_sort_utils.hh"
 
+#include "BKE_anim_data.hh"
 #include "BKE_attribute.h"
 #include "BKE_context.hh"
 #include "BKE_customdata.hh"
 #include "BKE_deform.hh"
 #include "BKE_editmesh.hh"
+#include "BKE_id_insert_batch.hh"
 #include "BKE_key.hh"
+#include "BKE_collection_sync_batch.hh"
 #include "BKE_layer.hh"
 #include "BKE_lib_id.hh"
 #include "BKE_material.hh"
+#include "BKE_material_users.hh"
 #include "BKE_mesh.hh"
 #include "BKE_mesh_types.hh"
 #include "BKE_object.hh"
+#include "BKE_object_removal.hh"
 #include "BKE_object_types.hh"
 #include "BKE_paint.hh"
 #include "BKE_report.hh"
@@ -64,6 +72,7 @@
 #include "WM_types.hh"
 
 #include "ED_mesh.hh"
+#include "ED_mesh_edit_users.hh"
 #include "ED_object.hh"
 #include "ED_outliner.hh"
 #include "ED_screen.hh"
@@ -4172,9 +4181,104 @@ enum {
   MESH_SEPARATE_LOOSE = 2,
 };
 
+/* Separate needs independent mesh copies, unlike Duplicate which shares
+ * newid mappings across the selection. Publish their bases only after the
+ * geometry and materials are complete. */
+struct SeparateBatch {
+  Main &main;
+  Scene &scene;
+  ViewLayer &layer;
+  struct Copy {
+    Object *object;
+    unsigned short local_view_bits;
+  };
+  Vector<Copy> copies;
+  bke::CollectionSyncBatch sync_batch;
+  IDInsertBatch names;
+  bke::EditableSceneMemberships links;
+  bke::CollectionMemberships rigid;
+  bke::MaterialSlotUsers materials;
+  MeshEditUsers remap;
+
+  SeparateBatch(Main &main, Scene &scene, ViewLayer &layer)
+      : main(main), scene(scene), layer(layer)
+  {
+  }
+
+  static void clear_duplicate(ID *id)
+  {
+    if (AnimData *adt = BKE_animdata_from_id(id)) {
+      if (adt->action) {
+        BKE_id_newptr_and_tag_clear(&adt->action->id);
+      }
+      if (adt->tmpact) {
+        BKE_id_newptr_and_tag_clear(&adt->tmpact->id);
+      }
+    }
+    BKE_id_newptr_and_tag_clear(id);
+  }
+
+  Object *duplicate(Base &source, eDupli_ID_Flags flags)
+  {
+    sync_batch.begin(main);
+    Object *src = source.object;
+    /* USER_DUP_MESH and optionally USER_DUP_ACT. Shape keys follow their mesh. */
+    BLI_SCOPED_DEFER([&]() {
+      if (Key *key = BKE_key_from_id(src->data)) {
+        clear_duplicate(&key->id);
+      }
+      clear_duplicate(src->data);
+      clear_duplicate(&src->id);
+    });
+    Object *ob;
+    {
+      IDInsertScope scope(main, names);
+      ob = BKE_object_duplicate(
+          &main, src, flags, LIB_ID_DUPLICATE_IS_SUBPROCESS | LIB_ID_DUPLICATE_IS_ROOT_ID);
+    }
+    DEG_id_tag_update(&ob->id, ID_RECALC_TRANSFORM | ID_RECALC_GEOMETRY);
+    if (source.flag & BASE_ENABLED_AND_MAYBE_VISIBLE_IN_VIEWPORT) {
+      links.add_from(main, scene, *src, *ob);
+    }
+    else {
+      BKE_collection_object_add(&main, BKE_layer_collection_get_active(&layer)->collection, ob);
+    }
+    if (src->rigidbody_object || src->rigidbody_constraint) {
+      for (Collection *collection : rigid.get(main, nullptr, *src)) {
+        BKE_collection_object_add(&main, collection, ob);
+      }
+    }
+    const int flag = BKE_object_is_in_editmode(ob) ? ID_REMAP_FORCE_OBDATA_IN_EDITMODE : 0;
+    BKE_libblock_relink_to_newid(&main, &ob->id, flag);
+    DEG_id_tag_update_ex(&main, ob->data, ID_RECALC_EDITORS);
+
+    materials.added(*ob);
+    remap.added(*ob);
+    copies.append({ob, source.local_view_bits});
+    return ob;
+  }
+
+  void finish()
+  {
+    if (copies.is_empty()) {
+      return;
+    }
+    sync_batch.finish();
+    BKE_view_layer_synced_ensure(main, &scene, &layer);
+    for (const Copy &copy : copies) {
+      if (Base *base = BKE_view_layer_base_find(&layer, copy.object)) {
+        base->local_view_bits = copy.local_view_bits;
+        ed::object::base_select(base, ed::object::BA_SELECT);
+      }
+    }
+  }
+};
+
 /** TODO: Use #mesh_separate_arrays since it's more efficient. */
-static Base *mesh_separate_tagged(
-    Main *bmain, Scene *scene, ViewLayer *view_layer, Base *base_old, BMesh *bm_old)
+static Object *mesh_separate_tagged(Main *bmain,
+                                    SeparateBatch &batch,
+                                    Base *base_old,
+                                    BMesh *bm_old)
 {
   Object *obedit = base_old->object;
   BMeshCreateParams create_params{};
@@ -4193,19 +4297,17 @@ static Base *mesh_separate_tagged(
 
   /* Take into account user preferences for duplicating actions. */
   const eDupli_ID_Flags dupflag = eDupli_ID_Flags(USER_DUP_MESH | (U.dupflag & USER_DUP_ACT));
-  Base *base_new = ed::object::add_duplicate(bmain, scene, view_layer, base_old, dupflag);
+  Object *new_object = batch.duplicate(*base_old, dupflag);
 
   /* normally would call directly after but in this case delay recalc */
   // DAG_relations_tag_update(bmain);
 
   /* new in 2.5 */
-  BKE_object_material_array_assign(bmain,
-                                   base_new->object,
-                                   BKE_object_material_array_p(obedit),
-                                   *BKE_object_material_len_p(obedit),
-                                   false);
-
-  ed::object::base_select(base_new, ed::object::BA_SELECT);
+  batch.materials.assign_array(bmain,
+                               new_object,
+                               BKE_object_material_array_p(obedit),
+                               *BKE_object_material_len_p(obedit),
+                               false);
 
   BMO_op_callf(bm_old,
                (BMO_FLAG_DEFAULTS & ~BMO_FLAG_RESPECT_HIDE),
@@ -4231,25 +4333,24 @@ static Base *mesh_separate_tagged(
   }
 
   BMeshToMeshParams to_mesh_params{};
-  BM_mesh_bm_to_me(bmain, bm_new, id_cast<Mesh *>(base_new->object->data), &to_mesh_params);
+  BM_mesh_bm_to_me(bmain, bm_new, id_cast<Mesh *>(new_object->data), &to_mesh_params);
 
   BM_mesh_free(bm_new);
-  (id_cast<Mesh *>(base_new->object->data))->runtime->edit_mesh = nullptr;
+  (id_cast<Mesh *>(new_object->data))->runtime->edit_mesh = nullptr;
 
-  return base_new;
+  return new_object;
 }
 
-static Base *mesh_separate_arrays(Main *bmain,
-                                  Scene *scene,
-                                  ViewLayer *view_layer,
-                                  Base *base_old,
-                                  BMesh *bm_old,
-                                  BMVert **verts,
-                                  uint verts_len,
-                                  BMEdge **edges,
-                                  uint edges_len,
-                                  BMFace **faces,
-                                  uint faces_len)
+static Object *mesh_separate_arrays(Main *bmain,
+                                    SeparateBatch &batch,
+                                    Base *base_old,
+                                    BMesh *bm_old,
+                                    BMVert **verts,
+                                    uint verts_len,
+                                    BMEdge **edges,
+                                    uint edges_len,
+                                    BMFace **faces,
+                                    uint faces_len)
 {
   BMAllocTemplate bm_new_allocsize{};
   bm_new_allocsize.totvert = verts_len;
@@ -4274,19 +4375,17 @@ static Base *mesh_separate_arrays(Main *bmain,
 
   /* Take into account user preferences for duplicating actions. */
   const eDupli_ID_Flags dupflag = eDupli_ID_Flags(USER_DUP_MESH | (U.dupflag & USER_DUP_ACT));
-  Base *base_new = ed::object::add_duplicate(bmain, scene, view_layer, base_old, dupflag);
+  Object *new_object = batch.duplicate(*base_old, dupflag);
 
   /* normally would call directly after but in this case delay recalc */
   // DAG_relations_tag_update(bmain);
 
   /* new in 2.5 */
-  BKE_object_material_array_assign(bmain,
-                                   base_new->object,
-                                   BKE_object_material_array_p(obedit),
-                                   *BKE_object_material_len_p(obedit),
-                                   false);
-
-  ed::object::base_select(base_new, ed::object::BA_SELECT);
+  batch.materials.assign_array(bmain,
+                               new_object,
+                               BKE_object_material_array_p(obedit),
+                               *BKE_object_material_len_p(obedit),
+                               false);
 
   BM_mesh_copy_arrays(bm_old, bm_new, verts, verts_len, edges, edges_len, faces, faces_len);
 
@@ -4298,16 +4397,18 @@ static Base *mesh_separate_arrays(Main *bmain,
     BM_vert_kill(bm_old, verts[i]);
   }
   BMeshToMeshParams to_mesh_params{};
-  BM_mesh_bm_to_me(bmain, bm_new, id_cast<Mesh *>(base_new->object->data), &to_mesh_params);
+  BM_mesh_bm_to_me(bmain, bm_new, id_cast<Mesh *>(new_object->data), &to_mesh_params);
 
   BM_mesh_free(bm_new);
-  (id_cast<Mesh *>(base_new->object->data))->runtime->edit_mesh = nullptr;
+  (id_cast<Mesh *>(new_object->data))->runtime->edit_mesh = nullptr;
 
-  return base_new;
+  return new_object;
 }
 
-static bool mesh_separate_selected(
-    Main *bmain, Scene *scene, ViewLayer *view_layer, Base *base_old, BMesh *bm_old)
+static bool mesh_separate_selected(Main *bmain,
+                                   SeparateBatch &batch,
+                                   Base *base_old,
+                                   BMesh *bm_old)
 {
   BM_custom_loop_normals_to_vector_layer(bm_old);
 
@@ -4318,11 +4419,11 @@ static bool mesh_separate_selected(
   BM_mesh_elem_hflag_enable_test(
       bm_old, BM_FACE | BM_EDGE | BM_VERT, BM_ELEM_TAG, true, false, BM_ELEM_SELECT);
 
-  Base *base_new = mesh_separate_tagged(bmain, scene, view_layer, base_old, bm_old);
+  Object *new_object = mesh_separate_tagged(bmain, batch, base_old, bm_old);
 
   BM_custom_loop_normals_from_vector_layer(bm_old, false);
 
-  return (base_new != nullptr);
+  return (new_object != nullptr);
 }
 
 /**
@@ -4331,7 +4432,10 @@ static bool mesh_separate_selected(
  * \note This could be used for split-by-material for non mesh types.
  * \note This could take material data from another object or args.
  */
-static void mesh_separate_material_assign_mat_nr(Main *bmain, Object *ob, const short mat_nr)
+static void mesh_separate_material_assign_mat_nr(Main *bmain,
+                                                 SeparateBatch &batch,
+                                                 Object *ob,
+                                                 const short mat_nr)
 {
   ID *obdata = ob->data;
 
@@ -4364,9 +4468,9 @@ static void mesh_separate_material_assign_mat_nr(Main *bmain, Object *ob, const 
       ma_obdata = nullptr;
     }
 
-    BKE_id_material_clear(bmain, obdata);
+    batch.materials.clear(*bmain, *obdata);
     BKE_id_material_resize(bmain, obdata, 1, true);
-    BKE_objects_materials_sync_length_all(bmain, obdata);
+    batch.materials.sync(*bmain, *obdata);
 
     ob->mat[0] = ma_ob;
     id_us_plus(id_cast<ID *>(ma_ob));
@@ -4375,12 +4479,14 @@ static void mesh_separate_material_assign_mat_nr(Main *bmain, Object *ob, const 
     id_us_plus(id_cast<ID *>(ma_obdata));
   }
   else {
-    BKE_id_material_clear(bmain, obdata);
+    batch.materials.clear(*bmain, *obdata);
   }
 }
 
-static bool mesh_separate_material(
-    Main *bmain, Scene *scene, ViewLayer *view_layer, Base *base_old, BMesh *bm_old)
+static bool mesh_separate_material(Main *bmain,
+                                   SeparateBatch &batch,
+                                   Base *base_old,
+                                   BMesh *bm_old)
 {
   BMFace *f_cmp, *f;
   BMIter iter;
@@ -4389,7 +4495,7 @@ static bool mesh_separate_material(
   BM_custom_loop_normals_to_vector_layer(bm_old);
 
   while ((f_cmp = static_cast<BMFace *>(BM_iter_at_index(bm_old, BM_FACES_OF_MESH, nullptr, 0)))) {
-    Base *base_new;
+    Object *new_object;
     const short mat_nr = f_cmp->mat_nr;
     int tot = 0;
 
@@ -4413,7 +4519,7 @@ static bool mesh_separate_material(
 
     /* leave the current object with some materials */
     if (tot == bm_old->totface) {
-      mesh_separate_material_assign_mat_nr(bmain, base_old->object, mat_nr);
+      mesh_separate_material_assign_mat_nr(bmain, batch, base_old->object, mat_nr);
 
       /* since we're in editmode, must set faces here */
       BM_ITER_MESH (f, &iter, bm_old, BM_FACES_OF_MESH) {
@@ -4423,12 +4529,12 @@ static bool mesh_separate_material(
     }
 
     /* Move selection into a separate object */
-    base_new = mesh_separate_tagged(bmain, scene, view_layer, base_old, bm_old);
-    if (base_new) {
-      mesh_separate_material_assign_mat_nr(bmain, base_new->object, mat_nr);
+    new_object = mesh_separate_tagged(bmain, batch, base_old, bm_old);
+    if (new_object) {
+      mesh_separate_material_assign_mat_nr(bmain, batch, new_object, mat_nr);
     }
 
-    result |= (base_new != nullptr);
+    result |= (new_object != nullptr);
   }
 
   BM_custom_loop_normals_from_vector_layer(bm_old, false);
@@ -4436,8 +4542,7 @@ static bool mesh_separate_material(
   return result;
 }
 
-static bool mesh_separate_loose(
-    Main *bmain, Scene *scene, ViewLayer *view_layer, Base *base_old, BMesh *bm_old)
+static bool mesh_separate_loose(Main *bmain, SeparateBatch &batch, Base *base_old, BMesh *bm_old)
 {
   /* Without this, we duplicate the object mode mesh for each loose part.
    * This can get very slow especially for large meshes with many parts
@@ -4467,18 +4572,17 @@ static bool mesh_separate_loose(
   /* Separate out all groups except the first. */
   uint group_ofs[3] = {uint(groups[0][0]), uint(groups[0][1]), uint(groups[0][2])};
   for (int i = 1; i < groups_len; i++) {
-    Base *base_new = mesh_separate_arrays(bmain,
-                                          scene,
-                                          view_layer,
-                                          base_old,
-                                          bm_old,
-                                          vert_groups.data() + group_ofs[0],
-                                          groups[i][0],
-                                          edge_groups.data() + group_ofs[1],
-                                          groups[i][1],
-                                          face_groups.data() + group_ofs[2],
-                                          groups[i][2]);
-    result |= (base_new != nullptr);
+    Object *new_object = mesh_separate_arrays(bmain,
+                                              batch,
+                                              base_old,
+                                              bm_old,
+                                              vert_groups.data() + group_ofs[0],
+                                              groups[i][0],
+                                              edge_groups.data() + group_ofs[1],
+                                              groups[i][1],
+                                              face_groups.data() + group_ofs[2],
+                                              groups[i][2]);
+    result |= (new_object != nullptr);
 
     group_ofs[0] += groups[i][0];
     group_ofs[1] += groups[i][1];
@@ -4505,6 +4609,7 @@ static wmOperatorStatus edbm_separate_exec(bContext *C, wmOperator *op)
   ViewLayer *view_layer = CTX_data_view_layer(C);
   const int type = RNA_enum_get(op->ptr, "type");
   bool changed_multi = false;
+  SeparateBatch batch(*bmain, *scene, *view_layer);
 
   if (ED_operator_editmesh(C)) {
     uint empty_selection_len = 0;
@@ -4528,13 +4633,13 @@ static wmOperatorStatus edbm_separate_exec(bContext *C, wmOperator *op)
       bool changed = false;
       switch (type) {
         case MESH_SEPARATE_SELECTED:
-          changed = mesh_separate_selected(bmain, scene, view_layer, base, bm);
+          changed = mesh_separate_selected(bmain, batch, base, bm);
           break;
         case MESH_SEPARATE_MATERIAL:
-          changed = mesh_separate_material(bmain, scene, view_layer, base, bm);
+          changed = mesh_separate_material(bmain, batch, base, bm);
           break;
         case MESH_SEPARATE_LOOSE:
-          changed = mesh_separate_loose(bmain, scene, view_layer, base, bm);
+          changed = mesh_separate_loose(bmain, batch, base, bm);
           break;
         default:
           BLI_assert(0);
@@ -4588,10 +4693,10 @@ static wmOperatorStatus edbm_separate_exec(bContext *C, wmOperator *op)
       bool changed = false;
       switch (type) {
         case MESH_SEPARATE_MATERIAL:
-          changed = mesh_separate_material(bmain, scene, view_layer, base_iter, bm_old);
+          changed = mesh_separate_material(bmain, batch, base_iter, bm_old);
           break;
         case MESH_SEPARATE_LOOSE:
-          changed = mesh_separate_loose(bmain, scene, view_layer, base_iter, bm_old);
+          changed = mesh_separate_loose(bmain, batch, base_iter, bm_old);
           break;
         default:
           BLI_assert(0);
@@ -4600,7 +4705,9 @@ static wmOperatorStatus edbm_separate_exec(bContext *C, wmOperator *op)
 
       if (changed) {
         BMeshToMeshParams to_mesh_params{};
-        to_mesh_params.calc_object_remap = true;
+        const Span<Object *> remap = batch.remap.get(*bmain, &mesh->id);
+        to_mesh_params.calc_object_remap = !remap.is_empty();
+        to_mesh_params.remap_objects = &remap;
         BM_mesh_bm_to_me(bmain, bm_old, mesh, &to_mesh_params);
         BKE_sculptsession_free_pbvh(*ob);
         DEG_id_tag_update(&mesh->id, ID_RECALC_GEOMETRY_ALL_MODES);
@@ -4614,6 +4721,7 @@ static wmOperatorStatus edbm_separate_exec(bContext *C, wmOperator *op)
     CTX_DATA_END;
   }
 
+  batch.finish();
   if (changed_multi) {
     /* delay depsgraph recalc until all objects are duplicated */
     DEG_relations_tag_update(bmain);

@@ -11,16 +11,26 @@ Since Properties panels have read-only context during draw, we use:
 3. Timers to trigger UI updates outside of draw context
 """
 
+import re
+import threading
+
 import bpy
+from bpy import msgbus
 from bpy.app.handlers import persistent
+from bpy.types import (NodeSocketVectorEuler, NodeSocketVectorTranslation, NodeSocketVectorXYZ,
+                       Object, ShaderNodeMapping)
 
 from .ui_refresh import simple_update_mixar_tree_ui
+from ..operators.operators_helper_layer import refresh_active_paint_uv
+from ...core.element.update_uv import remove_temp_uv
+from ...core.element.uv_helpers.uv_temp import restore_previous_paint_uv
+from ...core.lib.lib import STRAIGHT_OVER
+from ...core.node.node_utils import get_active_mpaint_node
 from .....config.logging_config import get_logger
 
 logger = get_logger(__name__)
 
 
-_update_timer_registered = False
 _needs_update = False
 
 # State tracking for targeted depsgraph handler
@@ -32,6 +42,10 @@ def mark_ui_needs_update():
     """Mark that UI needs update - safe to call from anywhere"""
     global _needs_update
     _needs_update = True
+    if threading.current_thread() is not threading.main_thread():
+        return  # picked up by the hydration tick
+    if not bpy.app.timers.is_registered(_ui_update_timer):
+        bpy.app.timers.register(_ui_update_timer, first_interval=0.01)
 
 
 def _ui_update_timer():
@@ -41,7 +55,7 @@ def _ui_update_timer():
     _hydrate_new_scenes()
 
     if not _needs_update:
-        return 0.1  # Check again in 0.1 seconds
+        return None
 
     # Import here to avoid circular imports
 
@@ -66,7 +80,15 @@ def _ui_update_timer():
         # Catch all exceptions including SystemExit - don't break Blender
         logger.error("Mixar UI update error: %s", e)
 
-    return 0.1  # Check again in 0.1 seconds
+    return 0.1 if _needs_update else None
+
+
+def _poll_hydration():
+    if _needs_update:
+        mark_ui_needs_update()
+    else:
+        _hydrate_new_scenes()
+    return 0.5
 
 
 def _hydrate_new_scenes():
@@ -159,12 +181,80 @@ def _tag_texture_sets_redraw():
         pass  # Ignore errors if context is invalid
 
 
+_ALPHA_COPY = re.compile(re.escape(STRAIGHT_OVER) + r"_Copy(?:\.\d+)?")
+
+
+def _repair_alpha_copy(tree):
+    """Recognize only the old, overwritten copy of lib.blend's colour group."""
+    mixes = [n for n in tree.nodes if n.type in {"MIX", "MIX_RGB"}]
+    if len(mixes) != 5:
+        return
+    by_label = {n.label: n for n in mixes}
+    if {label: n.blend_type for label, n in by_label.items()} != {
+        "* src1": "MULTIPLY", "t * src2": "MIX", "": "MIX",
+        "Divide (Clamped)": "MIX", "Clamp Switch": "MIX",
+    }:
+        return
+    by_label["t * src2"].blend_type = "MULTIPLY"
+    by_label[""].blend_type = "DIVIDE"
+    by_label["Divide (Clamped)"].blend_type = "DIVIDE"
+
+
+def _resume_paint_updates():
+    """Switch layer updates back on in the loaded file.
+
+    ``halt_update`` is saved with the file, so a project saved after an
+    operation failed half way would ignore every layer change for good.
+    """
+    for tree in bpy.data.node_groups:
+        if tree.library:
+            continue
+        if _ALPHA_COPY.fullmatch(tree.name):
+            _repair_alpha_copy(tree)
+        mp = getattr(tree, "mp", None)
+        if mp and mp.halt_update:
+            mp.halt_update = False
+            logger.info("Layer updates were off in %s, switched them on", tree.name)
+
+
+def _on_mode_change(select=False):
+    obj = bpy.context.active_object
+    painting = obj and obj.type == 'MESH' and obj.mode == 'TEXTURE_PAINT'
+    node = get_active_mpaint_node() if painting else None
+    paint = bpy.context.scene.tool_settings.image_paint
+    restore_previous_paint_uv(obj)
+    if node or (painting and select and not obj.active_material and paint.mode == 'IMAGE'):
+        refresh_active_paint_uv(obj, node.node_tree.mp if node else None, select=select)
+    elif obj and obj.type == 'MESH':
+        remove_temp_uv(obj)
+
+
+def _schedule_paint_uv_check():
+    # Undo and file load can restore a mode without publishing it. Wait for Blender
+    # to finish restoring the scene before touching the mesh.
+    if not bpy.app.timers.is_registered(_on_mode_change):
+        bpy.app.timers.register(_on_mode_change)
+
+
+def _subscribe_paint_mode():
+    msgbus.clear_by_owner(_on_mode_change)
+    # The Transform panel edits the Mapping sockets directly.
+    for key in ((Object, "mode"), (Object, "active_material_index"),
+                (ShaderNodeMapping, "vector_type"), (NodeSocketVectorTranslation, "default_value"),
+                (NodeSocketVectorEuler, "default_value"), (NodeSocketVectorXYZ, "default_value")):
+        msgbus.subscribe_rna(key=key, owner=_on_mode_change, args=(key[1] == "active_material_index",),
+                             notify=_on_mode_change)
+    _schedule_paint_uv_check()
+
+
 @persistent
 def on_load_post(dummy):
     """Handler for file load - refresh UI and restore preferences after loading"""
     global _prev_active_object_name, _prev_material_slots_count
     _prev_active_object_name = ""
     _prev_material_slots_count = 0
+    _subscribe_paint_mode()
+    _resume_paint_updates()
     mark_ui_needs_update()
 
     # Restore persisted preferences into every scene of the loaded file so
@@ -175,12 +265,14 @@ def on_load_post(dummy):
 @persistent
 def on_undo_post(dummy):
     """Handler for undo - refresh UI after undo"""
+    _schedule_paint_uv_check()
     mark_ui_needs_update()
 
 
 @persistent
 def on_redo_post(dummy):
     """Handler for redo - refresh UI after redo"""
+    _schedule_paint_uv_check()
     mark_ui_needs_update()
 
 
@@ -189,7 +281,6 @@ def register():
 
     This function is idempotent - safe to call multiple times.
     """
-    global _update_timer_registered
 
     # Register depsgraph handler (commented out for now - too aggressive)
     # bpy.app.handlers.depsgraph_update_post.append(on_depsgraph_update_post)
@@ -201,15 +292,18 @@ def register():
     # Register file handlers (only if not already registered)
     if on_load_post not in bpy.app.handlers.load_post:
         bpy.app.handlers.load_post.append(on_load_post)
+        _subscribe_paint_mode()
+        # Opening a project at launch can finish before the deferred UI batch
+        # reaches this module. Repair that file once, when we first subscribe.
+        _resume_paint_updates()
     if on_undo_post not in bpy.app.handlers.undo_post:
         bpy.app.handlers.undo_post.append(on_undo_post)
     if on_redo_post not in bpy.app.handlers.redo_post:
         bpy.app.handlers.redo_post.append(on_redo_post)
 
-    # Register timer for periodic UI updates
-    if not _update_timer_registered:
-        bpy.app.timers.register(_ui_update_timer, persistent=True)
-        _update_timer_registered = True
+    # Scene creation can leave the active object and slots unchanged.
+    if not bpy.app.timers.is_registered(_poll_hydration):
+        bpy.app.timers.register(_poll_hydration, first_interval=0.5, persistent=True)
 
     # Load persisted preferences into every scene at startup so that
     # settings are immediately available without requiring a file reload.
@@ -218,7 +312,8 @@ def register():
 
 def unregister():
     """Unregister UI update handlers"""
-    global _update_timer_registered
+
+    msgbus.clear_by_owner(_on_mode_change)
 
     # Unregister depsgraph handler
     # if on_depsgraph_update_post in bpy.app.handlers.depsgraph_update_post:
@@ -239,6 +334,6 @@ def unregister():
         bpy.app.handlers.redo_post.remove(on_redo_post)
 
     # Unregister timer
-    if _update_timer_registered and bpy.app.timers.is_registered(_ui_update_timer):
-        bpy.app.timers.unregister(_ui_update_timer)
-        _update_timer_registered = False
+    for callback in (_ui_update_timer, _poll_hydration, _on_mode_change):
+        if bpy.app.timers.is_registered(callback):
+            bpy.app.timers.unregister(callback)

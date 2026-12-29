@@ -2,7 +2,7 @@
 #
 # SPDX-License-Identifier: GPL-3.0-or-later
 
-"""Plugin import inside Edit > Preferences > Add-ons — the primary host.
+"""Previous Blender settings in Edit > Preferences > Add-ons — the only host.
 
 Placement note: this *prepends* a draw function onto the upstream
 ``USERPREF_PT_addons`` panel rather than registering a sibling Panel with
@@ -28,7 +28,6 @@ from __future__ import annotations
 from bl_ui.space_userpref import USERPREF_PT_addons
 
 from mixar.config.logging_config import get_logger
-from mixar.modules.common.i18n import iface_
 
 from ..plugin_import_drawer import draw_plugin_import
 
@@ -46,7 +45,7 @@ def _draw_addons_prefs_section(panel, context) -> None:
     if state is None:
         # Properties not registered yet (early startup) — show the header
         # only, so the tab never renders a half-built section.
-        header.label(text="Import from Blender", icon="IMPORT")
+        header.label(text="Previous Blender Settings", icon="IMPORT")
         return
 
     header.prop(
@@ -56,12 +55,7 @@ def _draw_addons_prefs_section(panel, context) -> None:
         icon="TRIA_DOWN" if state.show_panel else "TRIA_RIGHT",
         emboss=False,
     )
-    header.label(text="Import from Blender", icon="IMPORT")
-
-    if state.scanned and len(state.plugins):
-        sub = header.row(align=True)
-        sub.alignment = "RIGHT"
-        sub.label(text=iface_("{count} found").format(count=len(state.plugins)), translate=False)
+    header.label(text="Previous Blender Settings", icon="IMPORT")
 
     if state.show_panel:
         draw_plugin_import(box, context)

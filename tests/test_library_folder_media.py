@@ -20,6 +20,7 @@ Three user-facing failures are pinned here:
 import os
 import re
 import sys
+from concurrent.futures import Future
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -96,6 +97,13 @@ def test_the_signature_notices_a_new_file(tmp_path):
     assert library_media.folder_signature(str(tmp_path)) != before
 
 
+def _run_now(target, *args):
+    """A worker that is done at once."""
+    future = Future()
+    future.set_result(target(*args))
+    return future
+
+
 class _Files(list):
     def add(self):
         row = SimpleNamespace(library="", path="", name="", kind="", mtime=0, icon_id=0)
@@ -118,7 +126,8 @@ def test_refresh_mirrors_user_folders_but_not_the_generations_archive(tmp_path, 
     _touch(archive / "preview.png")
     monkeypatch.setattr(library_media.bpy.path, "abspath", lambda p: p)
     monkeypatch.setattr(library_media, "_icon_id", lambda _path, _kind: 7)
-    library_media._scan_cache.clear()
+    monkeypatch.setattr(library_media, "submit_refresh", _run_now)
+    library_media.free()
     context = _context(tmp_path, [("Mine", mine), ("Mixar Generations", archive)])
 
     assert library_media.refresh(context, force=True) is True
@@ -133,6 +142,7 @@ def test_refresh_mirrors_user_folders_but_not_the_generations_archive(tmp_path, 
 
 def test_refresh_is_throttled(tmp_path, monkeypatch):
     monkeypatch.setattr(library_media.bpy.path, "abspath", lambda p: p)
+    monkeypatch.setattr(library_media, "submit_refresh", _run_now)
     context = _context(tmp_path, [])
     library_media.refresh(context, force=True)
     calls = []

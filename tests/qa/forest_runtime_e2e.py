@@ -67,9 +67,9 @@ result=True
     base = f'http://127.0.0.1:{server.server_port}'
     code = Path(__file__).with_name('forest_runtime_probe.py').read_text()
     qa.eval('code=' + repr(code) + '\n' + """
-from mixar.modules.space_mixie_chat.core.sandbox_modules import RESTRICTED_URLLIB
-bpy.app.driver_namespace['_qa_forest_allowed']=RESTRICTED_URLLIB._allowed
-RESTRICTED_URLLIB._allowed += ('127.0.0.1',)
+import os
+bpy.app.driver_namespace['_qa_forest_allowed']=os.environ.get('MIXAR_ASSET_HOSTS')
+os.environ['MIXAR_ASSET_HOSTS']='amazonaws.com,cloudflarestorage.com,127.0.0.1'
 ns={}; exec(compile(code,'forest_runtime_probe','exec'),ns)
 bpy.app.driver_namespace['_qa_forest_runtime']=ns
 result=True
@@ -114,8 +114,10 @@ result=True
         (args.out / 'verdict.json').write_text(json.dumps(verdict, indent=2))
         print(json.dumps(verdict, indent=2))
     finally:
-        qa.eval("from mixar.modules.space_mixie_chat.core.sandbox_modules import RESTRICTED_URLLIB\n"
-                "RESTRICTED_URLLIB._allowed=bpy.app.driver_namespace.pop('_qa_forest_allowed')\n"
+        qa.eval("import os\n"
+                "hosts=bpy.app.driver_namespace.pop('_qa_forest_allowed')\n"
+                "os.environ.pop('MIXAR_ASSET_HOSTS',None)\n"
+                "if hosts is not None: os.environ['MIXAR_ASSET_HOSTS']=hosts\n"
                 "drv.main_window().scene=bpy.app.driver_namespace['_qa_forest_previous']\nresult=True")
         server.shutdown()
         server.server_close()

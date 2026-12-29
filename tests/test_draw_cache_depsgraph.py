@@ -6,7 +6,7 @@
 (mixar-backend#2027): a scene no window shows keeps a stale graph after a delete
 and the object iterator read its freed `id_orig`. Blender 5.3 carries that guard
 itself (upstream a3889bb09e4, "Fix #163701: crash during viewport garbage
-collector"), so Mixar ships upstream's `draw_context.cc` with no overlay. The
+collector"), and the viewport overlay must leave this sweep unchanged. The
 sweep that ships is compiled here; the control is the same function with the
 guard removed, which is the code Blender 5.2 shipped.
 
@@ -14,6 +14,7 @@ Dirty graphs deliberately reject iteration before any object is dereferenced.
 This is a control-flow regression, not a native lifetime or GPU integration test.
 """
 from pathlib import Path
+import os
 import re
 import shutil
 import subprocess
@@ -26,7 +27,10 @@ QUERY_REL = Path('source/blender/depsgraph/intern/depsgraph_query.cc')
 OVERLAY = ROOT / 'src' / REL
 # A linked worktree (`<checkout>/.worktrees/<name>`) has no submodule checkout of
 # its own; read the main checkout's, as `settings.sh` does.
-UPSTREAM_ROOTS = (ROOT / 'upstream', ROOT.parents[1] / 'upstream')
+UPSTREAM_ROOTS = (
+    *([Path(os.environ['MIXAR_UPSTREAM_DIR'])] if os.environ.get('MIXAR_UPSTREAM_DIR') else []),
+    ROOT / 'upstream', ROOT.parents[1] / 'upstream',
+)
 SIGNATURE = 'void DRW_cache_free_old_batches('
 GUARD = re.compile(
     r'[ \t]*if \(!DEG_is_fully_evaluated\(depsgraph\)\) \{\n[ \t]*continue;\n[ \t]*\}\n')
@@ -127,8 +131,8 @@ int main() {
     assert result.returncode == (86 if unfixed else 0), result.stderr
 
 
-def test_upstream_guard_ships_without_an_overlay():
-    """The pin owns the guard, so a whole-file overlay would only shadow upstream."""
+def test_upstream_guard_and_all_unrelated_code_ship_unchanged():
+    """A pin change anywhere outside the viewport additions must trigger review."""
     sweep = function(upstream(REL), SIGNATURE)
     guard = GUARD.search(sweep)
     if guard is None:
@@ -139,6 +143,84 @@ def test_upstream_guard_ships_without_an_overlay():
             pytrace=False,
         )
     assert guard.start() < sweep.index('DEG_OBJECT_ITER_BEGIN')
-    assert not OVERLAY.exists(), (
-        'src/source/blender/draw/intern/draw_context.cc shadows upstream, which already '
-        'skips dirty depsgraphs: delete the overlay')
+    assert shipped_sweep() == sweep
+    if OVERLAY.exists():
+        source = OVERLAY.read_text()
+        for include in ("BLI_task.hh", "WM_stall_monitor.hh", "mesh_extractors/mixar_small_mesh.hh",
+                        "mixar_pick.hh", "DNA_scene_types.h", "DNA_node_types.h",
+                        "ED_object.hh", "DNA_light_types.h", "DNA_modifier_types.h",
+                        "DNA_constraint_types.h", "draw_cache_extract.hh", "mixar_draw_retain.hh"):
+            source = source.replace(f'#include "{include}"\n', '', 1)
+        source = source.replace('#include "IMB_colormanagement.hh"\n\n', '', 1)
+        source = source.replace('#include "mixar_draw_retain.inc"\n\n', '', 1)
+        source, count = re.subn(r"^ */\* MIXAR retain begin \*/\n.*?^ */\* MIXAR retain end \*/\n",
+                                "", source, flags=re.M | re.S)
+        assert count == 6
+        source = source.replace("  frame.finish(*this);\n", "", 1)
+        source = source.replace("  ++draw_retain::contexts;\n", "", 1)
+        for tag in ('candidates', 'scan'):
+            start = source.index(f'/* MIXAR grease {tag} begin */')
+            end = source.index(f'/* MIXAR grease {tag} end */') + len(f'/* MIXAR grease {tag} end */')
+            if tag == 'candidates':
+                source = source[:start] + source[end + 2:]
+            else:
+                original_scan = upstream(REL).split('static bool depsgraph_contains_visible_grease_pencil_geometry(')[1]
+                source = source[:start] + original_scan[original_scan.index('bool found ='):original_scan.index('    if (id_eval->id_type()')].rstrip() + source[end:]
+        for name in ("select_loop", "depth_loop"):
+            source = source.replace(f'  Mixar_StallScope scope("viewport", "{name}");\n', '', 1)
+        source = source.replace('    Mixar_StallScope sync_scope("viewport", "pick_sync");\n', '', 1)
+        source = source.replace("""  if (BLI_thread_is_main()) {
+    Mixar_StallScope scope("viewport", "extract_wait");
+    extraction.work_and_wait();
+  }
+  else {
+    extraction.work_and_wait();
+  }""", "  extraction.work_and_wait();", 1)
+        source = source.replace("""    {
+      Mixar_StallScope scope("viewport", "pick_draw");
+      draw_ctx.engines_draw_scene();
+    }""", "    draw_ctx.engines_draw_scene();", 1)
+        source = source.replace('    Mixar_StallScope result_scope("viewport", "pick_result");\n', '', 1)
+        for label, expected in (("bounds", 1), ("filter", 1), ("reject", 1)):
+            fence = rf"^ */\* MIXAR pick {label} begin \*/\n.*?^ */\* MIXAR pick {label} end \*/\n"
+            source, count = re.subn(fence + ("\n" if label == "bounds" else ""), "", source,
+                                    flags=re.M | re.S)
+            assert count == expected
+        start = source.index("      /* MIXAR viewport sync begin */")
+        end = source.index("      /* MIXAR viewport sync end */") + len("      /* MIXAR viewport sync end */")
+        original = """      foreach_obref_in_scene(draw_ctx, should_draw_object, [&](ObjectRef &ob_ref) {
+        drw_engines_cache_populate(ob_ref, duplis, extraction);
+      });"""
+        assert source[:start] + original + source[end:] == upstream(REL)
+
+
+def test_subdivision_cache_rebuild_is_inside_mesh_generation():
+    """Re-audit epoch coverage if a subdivision rebuild gains another entry point."""
+    directory = REL.parent
+
+    def source(name):
+        relative = directory / name
+        overlay = ROOT / "src" / relative
+        return overlay.read_text() if overlay.exists() else upstream(relative)
+
+    subdivision = source("draw_cache_impl_subdivision.cc")
+    for name in ("draw_subdiv_cache_free", "draw_subdiv_build_cache",
+                 "mesh_batch_cache_ensure_subdiv_cache", "draw_subdiv_create_requested_buffers"):
+        assert subdivision.count(name + "(") == 2  # Definition and one internal call.
+    build = function(subdivision, "static bool draw_subdiv_build_cache(")
+    assert build.index("cache.resolution !=") < build.index("draw_subdiv_cache_free(cache)")
+    request = function(subdivision, "static bool draw_subdiv_create_requested_buffers(")
+    assert "mesh_batch_cache_ensure_subdiv_cache(batch_cache)" in request
+    assert "draw_subdiv_build_cache(" in request
+    assert "draw_subdiv_create_requested_buffers(" in function(subdivision, "void DRW_create_subdivision(")
+
+    combined = source("draw_cache_impl_mesh_batches.inc") + source("draw_cache_impl_mesh_create.inc")
+    generation = function(combined, "void DRW_mesh_batch_cache_create_requested(")
+    epoch = generation.rindex("++draw_retain::batch")
+    for operation in ("DRW_create_subdivision(", "mesh_batch_cache_free_subdiv_cache(",
+                      "mesh_buffer_cache_create_requested(", "GPU_batch_init("):
+        assert epoch < generation.index(operation)
+    cache = source("draw_cache_impl_mesh_cache.inc")
+    assert "draw_subdiv_cache_free(" in function(cache, "static void mesh_batch_cache_free_subdiv_cache(")
+    clear = function(cache, "static void mesh_batch_cache_clear(")
+    assert clear.index("++draw_retain::batch") < clear.index("mesh_batch_cache_free_subdiv_cache(")

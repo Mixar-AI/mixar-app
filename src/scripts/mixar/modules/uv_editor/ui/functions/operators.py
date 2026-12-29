@@ -13,7 +13,7 @@ import bpy
 from bpy.types import Operator
 
 from mixar.modules.uv_editor.common.uv_utils import (
-    poll_mixar_uv_edit_mode,
+    poll_mixar_uv_editable,
     with_uv_context,
     with_uv_context_and_region,
     get_operator_properties,
@@ -32,7 +32,7 @@ class MIXAR_OT_mark_seam(Operator):
 
     @classmethod
     def poll(cls, context):
-        return poll_mixar_uv_edit_mode(context)
+        return poll_mixar_uv_editable(context)
 
     @with_uv_context
     def execute(self, context, area):
@@ -49,7 +49,7 @@ class MIXAR_OT_clear_seam(Operator):
 
     @classmethod
     def poll(cls, context):
-        return poll_mixar_uv_edit_mode(context)
+        return poll_mixar_uv_editable(context)
 
     @with_uv_context
     def execute(self, context, area):
@@ -66,7 +66,7 @@ class MIXAR_OT_seams_from_islands(Operator):
 
     @classmethod
     def poll(cls, context):
-        return poll_mixar_uv_edit_mode(context)
+        return poll_mixar_uv_editable(context)
 
     @with_uv_context
     def execute(self, context, area):
@@ -83,7 +83,7 @@ class MIXAR_OT_stitch(Operator):
 
     @classmethod
     def poll(cls, context):
-        return poll_mixar_uv_edit_mode(context)
+        return poll_mixar_uv_editable(context)
 
     @with_uv_context_and_region
     def execute(self, context, area, region):
@@ -111,7 +111,7 @@ class MIXAR_OT_weld(Operator):
 
     @classmethod
     def poll(cls, context):
-        return poll_mixar_uv_edit_mode(context)
+        return poll_mixar_uv_editable(context)
 
     @with_uv_context
     def execute(self, context, area):
@@ -128,7 +128,7 @@ class MIXAR_OT_merge_at_cursor(Operator):
 
     @classmethod
     def poll(cls, context):
-        return poll_mixar_uv_edit_mode(context)
+        return poll_mixar_uv_editable(context)
 
     @with_uv_context
     def execute(self, context, area):
@@ -145,7 +145,7 @@ class MIXAR_OT_remove_doubles(Operator):
 
     @classmethod
     def poll(cls, context):
-        return poll_mixar_uv_edit_mode(context)
+        return poll_mixar_uv_editable(context)
 
     @with_uv_context
     def execute(self, context, area):
@@ -163,7 +163,7 @@ class MIXAR_OT_select_split(Operator):
 
     @classmethod
     def poll(cls, context):
-        return poll_mixar_uv_edit_mode(context)
+        return poll_mixar_uv_editable(context)
 
     @with_uv_context
     def execute(self, context, area):
@@ -180,7 +180,7 @@ class MIXAR_OT_pin(Operator):
 
     @classmethod
     def poll(cls, context):
-        return poll_mixar_uv_edit_mode(context)
+        return poll_mixar_uv_editable(context)
 
     @with_uv_context
     def execute(self, context, area):
@@ -197,7 +197,7 @@ class MIXAR_OT_unpin(Operator):
 
     @classmethod
     def poll(cls, context):
-        return poll_mixar_uv_edit_mode(context)
+        return poll_mixar_uv_editable(context)
 
     @with_uv_context
     def execute(self, context, area):
@@ -214,7 +214,7 @@ class MIXAR_OT_invert_pin(Operator):
 
     @classmethod
     def poll(cls, context):
-        return poll_mixar_uv_edit_mode(context)
+        return poll_mixar_uv_editable(context)
 
     @with_uv_context
     def execute(self, context, area):
@@ -231,7 +231,7 @@ class MIXAR_OT_hide_selected(Operator):
 
     @classmethod
     def poll(cls, context):
-        return poll_mixar_uv_edit_mode(context)
+        return poll_mixar_uv_editable(context)
 
     @with_uv_context
     def execute(self, context, area):
@@ -248,7 +248,7 @@ class MIXAR_OT_reveal(Operator):
 
     @classmethod
     def poll(cls, context):
-        return poll_mixar_uv_edit_mode(context)
+        return poll_mixar_uv_editable(context)
 
     @with_uv_context
     def execute(self, context, area):
@@ -265,7 +265,7 @@ class MIXAR_OT_hide_unselected(Operator):
 
     @classmethod
     def poll(cls, context):
-        return poll_mixar_uv_edit_mode(context)
+        return poll_mixar_uv_editable(context)
 
     @with_uv_context
     def execute(self, context, area):
@@ -282,7 +282,7 @@ class MIXAR_OT_copy_uvs(Operator):
 
     @classmethod
     def poll(cls, context):
-        return poll_mixar_uv_edit_mode(context)
+        return poll_mixar_uv_editable(context)
 
     @with_uv_context
     def execute(self, context, area):
@@ -299,7 +299,7 @@ class MIXAR_OT_paste_uvs(Operator):
 
     @classmethod
     def poll(cls, context):
-        return poll_mixar_uv_edit_mode(context)
+        return poll_mixar_uv_editable(context)
 
     @with_uv_context
     def execute(self, context, area):

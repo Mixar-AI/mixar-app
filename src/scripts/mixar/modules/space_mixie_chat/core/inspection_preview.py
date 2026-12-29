@@ -2,20 +2,14 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Temporary inspection rig owned by the native preview job until teardown.
 
-Content, focus and framing are read from the user's scene (``source``); the rig's
-camera, sun, world, engine and size go to the private render scene (``scene``,
-``render_scene.py``), so the user's scene and viewport never change. Only object
-``hide_render`` flags are written to shared objects, and the job restores them.
+The source supplies read-only geometry. The private scene owns all overrides.
 """
 import math
 
 import bpy
 from mathutils import Vector
 
-from .inspection_bounds import (
-    _bounds_dict, _find_enclosing_shells, _resolve_focus, _world_aabb,
-    _project_labels, _z_ranges, _instance_corners,
-)
+from . import inspection_capture
 
 
 def _world_background(world):
@@ -38,6 +32,28 @@ def _world_background(world):
     return background
 
 
+def shading_mode(params):
+    # Legacy splat requests use the built-in material renderer.
+    if params.get('engine') in {'splat', 'kiri', 'gaussian', '3dgs'}:
+        return 'material'
+    return str(params.get('shading', 'material'))
+
+
+def validate(params):
+    view = str(params.get('view', 'camera'))
+    shading = shading_mode(params)
+    if shading not in {'solid', 'material'}:
+        raise ValueError('inspection_mode_unsupported')
+    marker = None
+    if view.startswith('mark:'):
+        marker = bpy.data.objects.get(view[5:].strip())
+        if marker is None or marker.type != 'CAMERA':
+            raise ValueError('inspection_mark_unavailable')
+    elif view not in {'camera', 'hero', 'top', 'front'}:
+        raise ValueError('inspection_view_unsupported')
+    return view, shading, marker
+
+
 class Inspection:
     def __init__(self, source, scene, params, set_value):
         self.source = source
@@ -46,14 +62,17 @@ class Inspection:
         self.set = set_value
         self.created = []
         self.metadata = {}
-        self.instances = {}
+        self.plan = None
+        self.labels = None
+        self.geometry = None
+        self.asynchronous = False
 
     def _camera(self, original=None):
         data = original.data.copy() if original else bpy.data.cameras.new('_rv_cam')
         self.created.append((bpy.data.cameras, data))
         obj = bpy.data.objects.new('_rv_cam', data)
         self.created.append((bpy.data.objects, obj))
-        self.scene.collection.objects.link(obj)
+        inspection_capture.link(self.source, self.scene, obj)
         if original:
             obj.matrix_world = original.matrix_world.copy()
         self.set(self.scene, 'camera', obj)
@@ -61,52 +80,27 @@ class Inspection:
 
     def prepare(self, context):
         p, scene, source = self.params, self.scene, self.source
-        view = str(p.get('view', 'camera'))
-        shading = str(p.get('shading', 'material'))
-        if p.get('engine') in {'splat', 'kiri', 'gaussian', '3dgs'}:
-            # Built-in Gaussian splats render like any object; a splat view is
-            # the material render (older agents still ask for it by name).
-            shading = 'material'
-        if shading not in {'solid', 'material'}:
-            raise ValueError('inspection_mode_unsupported')
-        if view not in {'camera', 'hero', 'top', 'front'} and not view.startswith('mark:'):
-            raise ValueError('inspection_view_unsupported')
-        from .preview_render import _apply_resolution
+        view, shading, marker = validate(p)
+        self.asynchronous = self.plan is not None
+        geometry, plan = self.plan or inspection_capture.prepare(context, source, p)
+        self.plan = None
+        hidden, shells, report, box = plan
+        self.hidden = hidden
+        self.layer = context.view_layer.name if context else ''
+        inspection_capture.restrict(source, scene, hidden, self.created)
+        focus = report is not None
+        mark = marker is not None
+        # Resolution updates tag the active camera. Detach the borrowed
+        # camera on the masked copy before either dimension is written.
+        camera = scene.camera
+        if scene is not source and camera is not None:
+            self.set(scene, 'camera', None)
+        from .preview_settings import _apply_resolution
         _apply_resolution(scene.render, self.set, int(p.get('width', 1024)), int(p.get('height', 768)))
         self.set(scene.render, 'resolution_percentage', 100)
-        self.instances = _instance_corners(context, source)
-        content = [o for o in source.objects if o.type in {
-            'MESH', 'CURVE', 'SURFACE', 'FONT', 'META', 'VOLUME', 'POINTCLOUD',
-            'CURVES', 'GREASEPENCIL', 'GPENCIL'} and o.visible_get()]
-        shells = _find_enclosing_shells([o for o in content if o.type == 'MESH']) if p.get('hide_shells') else []
-        content.extend(o for o in self.instances if o not in content)
-        for obj in shells:
-            self.set(obj, 'hide_render', True)
-        content = [o for o in content if o not in set(shells)]
-        focus, report = [], None
-        if p.get('focus_objects'):
-            touching_enabled = bool(p.get('include_touching', True))
-            focus, touching, missing = _resolve_focus(content, p['focus_objects'], touching_enabled, .01, self.instances)
-            if not focus:
-                raise ValueError('inspection_focus_not_found')
-            shown = set(focus) | set(touching)
-            hidden = [o for o in content if o not in shown]
-            for obj in hidden:
-                self.set(obj, 'hide_render', True)
-            content = [o for o in content if o in shown]
-            report = {'objects': _z_ranges(focus, self.instances), 'touching': _z_ranges(touching, self.instances),
-                      'bounds': _bounds_dict(_world_aabb(focus, self.instances)),
-                      'touching_bounds': _bounds_dict(_world_aabb(touching, self.instances)),
-                      'missing': missing, 'hidden': len(hidden),
-                      'include_touching': touching_enabled, 'tolerance_m': .01}
-        mark = view.startswith('mark:')
-        camera = source.camera
         auto_frame = view != 'camera' or camera is None or bool(focus or p.get('focus_point'))
         if mark:
-            original = bpy.data.objects.get(view[5:].strip())
-            if original is None or original.type != 'CAMERA':
-                raise ValueError('inspection_mark_unavailable')
-            camera = self._camera(original)
+            camera = self._camera(marker)
         elif view != 'camera' or camera is None:
             camera = self._camera()
             camera.rotation_euler = ((0, 0, 0) if view == 'top' else
@@ -114,21 +108,21 @@ class Inspection:
         elif focus or p.get('focus_point'):
             # Frame a private copy, preserving all user camera animation/constraints.
             camera = self._camera(camera)
-        own_camera = camera is not source.camera
-        if own_camera:
+        elif scene is not source:
+            self.set(scene, 'camera', camera)
+        if auto_frame:
             # The rig's camera lives only in the private scene, which no viewport
             # depsgraph evaluates: keep its world matrix in step with its transform
-            # by hand. Framing reads it below and the label projection after the render.
+            # by hand until the render graph evaluates it.
             camera.matrix_world = camera.matrix_basis.copy()
-        context.view_layer.update()
         center = radius = None
         if not mark:
             point = p.get('focus_point')
             if point:
                 center = Vector(tuple(float(v) for v in point))
                 radius = max(.0005, float(p.get('focus_radius', 12)))
-            elif focus or content:
-                box = _world_aabb(focus or content, self.instances)
+            elif box is not None:
+                box = tuple(Vector(point) for point in box)
                 center = (box[0] + box[1]) / 2
                 radius = max(.0005, (box[1] - box[0]).length / 2) * (1.2 if focus else 1)
         if center is not None and auto_frame:
@@ -146,7 +140,7 @@ class Inspection:
                 camera.data.ortho_scale *= radius * 1.15 / max(half_gate, 1e-9)
             camera.data.clip_start = max(.00001, (distance - radius) * .5)
             camera.data.clip_end = distance + radius * 3 + 100
-        if own_camera:
+        if auto_frame:
             camera.matrix_world = camera.matrix_basis.copy()
         # EEVEE's first shader compilation can hold the shared graphics context
         # and stall UI drawing even with INVOKE_DEFAULT. Cycles' render job does
@@ -181,19 +175,31 @@ class Inspection:
             light.energy = 4
             obj = bpy.data.objects.new('_rv_sun', light)
             self.created.append((bpy.data.objects, obj))
-            scene.collection.objects.link(obj)
+            inspection_capture.link(source, scene, obj)
             obj.rotation_euler = (math.radians(52), math.radians(8), math.radians(40))
-        context.view_layer.update()
-        self.metadata = {'success': True, 'hidden_shells': sorted(o.name for o in shells),
+        if scene is not source:
+            from .render_scene import remember_rig
+            remember_rig(scene, self.created)
+        self.geometry = geometry
+        self.metadata = {'success': True, 'hidden_shells': shells,
                          'focus': report, 'objects': [], 'capture_method': 'native_async',
                          'mark_camera_used': mark, 'capture_attempts': ['native_async'],
                          'engine': engine, 'object_id_palette': []}
 
+    def faces(self):
+        return inspection_capture.faces(self.source, self.hidden, self.layer)
+
+    def project(self):
+        if self.labels is None:
+            self.labels = inspection_capture.labels(self.geometry, self.scene, self.asynchronous)
+            self.geometry = None
+
     def finish(self, result):
         if result.get('status') == 'done':
+            self.project()
             result.update(self.metadata)
             result['engine'] = result['render']['engine']
-            result['objects'] = _project_labels(self.scene, result['render']['width'], result['render']['height'], self.instances)
+            result['objects'] = self.labels if isinstance(self.labels, list) else self.labels.result()
             result.update(image_base64=result.pop('image_url').split(',', 1)[1],
                           image_mime='image/png', width=result['render']['width'],
                           height=result['render']['height'])
@@ -201,7 +207,16 @@ class Inspection:
             result['success'] = False
             result.setdefault('error', 'inspection_preview_' + result.get('status', 'failed'))
 
+    def pending(self):
+        # Undo must settle synchronously even between render_complete and
+        # the first main-thread opportunity to read the render camera.
+        if self.labels is None:
+            return self.asynchronous
+        return not isinstance(self.labels, list) and not self.labels.done()
+
     def cleanup(self):
+        if self.labels is not None and self.pending():
+            self.labels.cancel()
         for collection, item in reversed(self.created):
             try:
                 collection.remove(item, do_unlink=True)

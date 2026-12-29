@@ -4,6 +4,7 @@
 the native record on the iteration number, stays quiet while the loop moves."""
 
 import json
+import os
 import sys
 import threading
 from pathlib import Path
@@ -56,7 +57,8 @@ def test_one_stack_per_stall_then_repeats(tmp_path):
 def test_native_stall_gives_empty_stack():
     assert stall_watchdog.main_thread_stack(frames_fn=lambda: {}, main_ident=1) == []
     line = json.loads(stall_watchdog.stack_line(7, 0.812, [], False))
-    assert line == {"t": line["t"], "kind": "py_stack", "it": 7, "stalled_ms": 812, "repeat": False, "stack": []}
+    assert line == {"t": line["t"], "kind": "py_stack", "pid": os.getpid(), "it": 7, "stalled_ms": 812,
+                    "repeat": False, "stack": []}
 
 
 def test_frame_format_shortens_mixar_paths():

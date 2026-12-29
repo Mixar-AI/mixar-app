@@ -111,7 +111,8 @@ def create_scene_flag_listener(
 
     def _set_flag(scene, value: bool) -> None:
         try:
-            setattr(scene, property_name, value)
+            if getattr(scene, property_name, None) != value:
+                setattr(scene, property_name, value)
         except (AttributeError, TypeError):
             pass
 
@@ -185,7 +186,8 @@ def create_scene_flag_listener(
             reason = failure_reason(job)
             text = failure_message(job) + (f" ({reason})" if reason else "")
             try:
-                setattr(scene, error_property, text)
+                if current != text:
+                    setattr(scene, error_property, text)
             except (AttributeError, TypeError):
                 pass
             return
@@ -212,7 +214,7 @@ def create_scene_flag_listener(
         new batch with a clean error field; a flag raised by hand is adopted."""
         if not bool(getattr(scene, property_name, False)) and error_property:
             try:
-                if hasattr(scene, error_property):
+                if _error_text(scene):
                     setattr(scene, error_property, "")
             except (AttributeError, TypeError):
                 pass

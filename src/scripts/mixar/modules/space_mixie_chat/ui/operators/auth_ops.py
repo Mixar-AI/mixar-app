@@ -18,6 +18,7 @@ from bpy.types import Operator
 
 from mixar.config.logging_config import get_logger
 from mixar.modules.common.i18n import n_, rpt_
+from mixar.modules.common.utils.threads import submit_refresh
 from mixar.modules.common.utils.app_activate import activate_app
 from mixar.modules.common.utils.sign_in import (
     begin_sign_in,
@@ -491,9 +492,9 @@ def _retry_guest_seat():
         _guest_retry_backoff = 0.0  # A guest or an account holds the seat.
         return None
     _auth_check_started = True
-    threading.Thread(
-        target=_auth_check_background_safe, daemon=True, name="MixarGuestSession",
-    ).start()
+    if submit_refresh(_auth_check_background_safe) is None:
+        _auth_check_started = False
+        return _GUEST_RETRY_MIN_S
     return None
 
 
@@ -1045,7 +1046,10 @@ class MIXIE_CHAT_OT_logout(Operator):
         # refuses a continued session it does not own (-32013). Each tab
         # starts a fresh chat, archived under the account first — History
         # reads scene.mixie_chat_user_id, which is cleared below.
-        from .session_ops import start_new_chat
+        from functools import cache, partial
+        from ...core.ui_utils import warn_archive_failed
+        from . import session_ops
+        start_new_chat = partial(session_ops.start_new_chat, on_archive_error=cache(warn_archive_failed))
         for open_scene in bpy.data.scenes:
             if (getattr(open_scene, "mixie_session_id", "")
                     or len(getattr(open_scene, "mixie_chat_messages", ()))):

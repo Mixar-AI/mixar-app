@@ -15,6 +15,7 @@ import threading
 import bpy
 from bpy.types import Operator
 
+from mixar.modules.asset_search.core.training_runtime import update_fields
 from mixar.config.config import get_server_url
 from mixar.config.logging_config import get_logger
 from mixar.modules.asset_search.constants import ASSET_EMBEDDINGS_DELETE_ENDPOINT
@@ -73,7 +74,7 @@ class MIXIE_OT_delete_asset_embeddings(Operator):
     @classmethod
     def poll(cls, context):
         state = getattr(context.scene, 'mixie_asset_training', None)
-        if not state or state.is_training or state.is_refreshing:
+        if not state or context.window_manager.mixie_training_progress.is_training or state.is_refreshing:
             return False
         return True
 
@@ -104,10 +105,8 @@ class MIXIE_OT_delete_asset_embeddings(Operator):
         state = context.scene.mixie_asset_training
         res = self._result or {}
         if res.get("success"):
-            state.has_model = False
-            state.needs_retraining = False
-            state.retraining_message = ""
-            state.search_message = ""
+            update_fields(state, has_model=False, needs_retraining=False,
+                          retraining_message="", search_message="")
 
         self._cleanup(context)
         report_type = "INFO" if res.get("success") else "WARNING"
@@ -116,7 +115,7 @@ class MIXIE_OT_delete_asset_embeddings(Operator):
 
     def _cleanup(self, context):
         state = context.scene.mixie_asset_training
-        state.is_refreshing = False
+        update_fields(state, is_refreshing=False)
         wm = context.window_manager
         if self._timer:
             wm.event_timer_remove(self._timer)

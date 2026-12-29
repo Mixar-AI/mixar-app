@@ -72,9 +72,16 @@ QUEUE_SURFACE_AREA_TYPES = ('VIEW_3D', 'MIXIE', 'AGENT_BUBBLE')
 
 
 def tag_redraw_queue_surfaces():
-    """Tag every area that renders queue state for redraw."""
+    """Refresh the drawer, sidebar and island without re-entering the renderer."""
     for window in bpy.context.window_manager.windows:
+        if window.screen is None:
+            continue
         for area in window.screen.areas:
+            if area.type == 'VIEW_3D':
+                for region in area.regions:
+                    if region.type in {'UI', 'TOOL_PROPS', 'HEADER', 'TOOL_HEADER'} and region.width > 1:
+                        region.tag_redraw()
+                continue
             if area.type not in QUEUE_SURFACE_AREA_TYPES:
                 continue
             area.tag_redraw()
@@ -246,10 +253,10 @@ def import_file(filepath, file_type="GLB", import_options=None):
                 import_generated_video,
             )
 
+            # The queue has pinned the right scene. Another tab may own the old name.
             options = import_options or {}
             return import_generated_video(
                 filepath,
-                scene_name=options.get("scene_name", ""),
                 generation_prompt=options.get("generation_prompt", ""),
             )
 

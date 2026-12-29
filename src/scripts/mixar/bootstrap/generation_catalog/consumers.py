@@ -42,9 +42,14 @@ def _rebuild_parameter_engine() -> None:
 def _refresh_moodboard_nodes() -> None:
     """Re-resolve every saved inference node against the new catalog."""
     try:
+        from mixar.bootstrap.generation_catalog_cache import is_loaded
         from mixar.modules.moodboard.core.node_schema import sync_all_node_schemas
 
-        sync_all_node_schemas()
+        # Logout also notifies consumers. Rebuilding against a cleared cache
+        # would erase saved parameters and prune every link to a missing input.
+        # A server payload with no capabilities still counts as loaded.
+        if is_loaded():
+            sync_all_node_schemas()
     except ImportError:
         pass
     except Exception as exc:

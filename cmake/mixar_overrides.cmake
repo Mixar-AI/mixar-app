@@ -22,6 +22,7 @@ endif()
 #   MIXAR_CUDA=0           no CUDA, no OptiX, no cubins at all
 #   MIXAR_CUDA_BINARIES=0  keep CUDA/OptiX device support, skip the cubins
 #   MIXAR_CUDA_ARCH=sm_89  narrow CYCLES_CUDA_BINARIES_ARCH to your own card
+#   MIXAR_DLSS=0           keep CUDA/OptiX, drop the DLSS viewport denoiser
 #   MIXAR_CUDA_BUILD_SERIAL=1 build cubins one at a time to cap peak RAM
 #
 # WITH_CYCLES_CUDA_BINARIES is the expensive one: it compiles the WHOLE Cycles
@@ -84,6 +85,8 @@ if(MIXAR_CUDA_ENABLED)
 else()
   message(STATUS "Mixar: CUDA/OptiX OFF (MIXAR_CUDA=$ENV{MIXAR_CUDA})")
 endif()
+
+include("${CMAKE_CURRENT_LIST_DIR}/dlss_sdk.cmake")
 
 # sccache compiler launcher - auto-enabled when sccache is on PATH.
 # On Windows, Blender's platform_win32.cmake handles /Z7 and compiler launcher

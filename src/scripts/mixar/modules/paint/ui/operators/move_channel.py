@@ -8,6 +8,7 @@
 from bpy.props import EnumProperty, IntProperty
 from bpy.types import Operator
 
+from ...core.layer.channel_io import prepare_channel_edit, reindex_channel_ios
 from ...core.node.node_utils import get_active_mpaint_node
 from ..utils.ui_refresh import request_ui_refresh
 from mixar.modules.common.i18n import rpt_
@@ -47,8 +48,7 @@ class CHANNELS_OT_MoveChannel(Operator):
             self.report({'ERROR'}, "No active Mixar node found")
             return {'CANCELLED'}
 
-        tree = node.node_tree
-        mp = tree.mp
+        mp = node.node_tree.mp
 
         # Get channel index
         idx = self.channel_index if self.channel_index >= 0 else mp.active_channel_index
@@ -68,12 +68,19 @@ class CHANNELS_OT_MoveChannel(Operator):
             return {'CANCELLED'}
 
         try:
-            # Move root channel
+            if error := prepare_channel_edit(node, moving=True):
+                self.report({'ERROR'}, rpt_("Failed to move channel: {error}").format(error=error))
+                return {'CANCELLED'}
+            mp = node.node_tree.mp
             mp.channels.move(idx, new_idx)
 
             # Move channel in all layers
             for layer in mp.layers:
                 layer.channels.move(idx, new_idx)
+                for mask in layer.masks:
+                    mask.channels.move(idx, new_idx)
+
+            reindex_channel_ios(node, {idx: new_idx, new_idx: idx})
 
             # Update active index
             mp.active_channel_index = new_idx

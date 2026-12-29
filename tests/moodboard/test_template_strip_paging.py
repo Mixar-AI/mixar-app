@@ -4,10 +4,9 @@
 """Execute the node-template strip's arrow paging maths without a Blender build."""
 
 from pathlib import Path
-import shutil
 import subprocess
 
-import pytest
+from native_ui_probe import compile_ui_probe
 
 ROOT = Path(__file__).resolve().parents[2]
 SPACE_MIXIE = ROOT / "src/source/blender/editors/space_mixie"
@@ -183,15 +182,9 @@ int main()
 
 
 def test_template_strip_paging_maths(tmp_path):
-    compiler = shutil.which('c++') or shutil.which('clang++') or shutil.which('g++')
-    if not compiler:
-        pytest.skip('A C++ compiler is required for the native paging regression')
     source = tmp_path / 'paging.cc'
-    source.write_text(HARNESS)
-    binary = tmp_path / 'paging'
-    built = subprocess.run([compiler, '-std=c++17', '-I', str(SPACE_MIXIE), str(source),
-                            '-o', str(binary)], capture_output=True, text=True)
-    assert built.returncode == 0, built.stdout + built.stderr
+    source.write_text(HARNESS, encoding='utf-8')
+    binary = compile_ui_probe(tmp_path / 'paging', [source], [SPACE_MIXIE], required=False)
     executed = subprocess.run([str(binary)], capture_output=True, text=True)
     assert executed.returncode == 0, executed.stdout[:4000] + executed.stderr
 

@@ -8,13 +8,30 @@
 The language property is registered with this menu, synchronously, so the
 first draw has the same rows as every later draw. Continue saves Blender
 preferences; the selection also persists through Mixar's per-user config.
+
+When an earlier Blender is found, the splash also offers its add-ons, keymaps
+and theme (``plugin_import``). Its state and button register here too, for the
+same first-draw reason.
 """
 
 import bpy
 from bpy.app.translations import pgettext_iface as iface_
 from bpy.types import Menu
 
+from mixar.config.logging_config import get_logger
 from mixar.modules.onboarding.core.tour.config import WM_PROP_TOUR_LANGUAGE
+
+logger = get_logger(__name__)
+
+
+def _draw_blender_import(layout, context) -> bool:
+    """The offer to import from an earlier Blender; ``False`` if none is drawn."""
+    try:
+        from mixar.modules.plugin_import.ui.first_run_drawer import draw_first_run
+        return draw_first_run(layout, context)
+    except Exception:  # noqa: BLE001 - the first launch must get past this splash
+        logger.exception("Drawing the Blender import offer failed")
+        return False
 
 
 class WM_MT_splash_quick_setup(Menu):
@@ -86,6 +103,8 @@ class WM_MT_splash_quick_setup(Menu):
 
         if can_import:
             sub.operator("wm.save_userpref", text="Save New Preferences", icon='NONE')
+        elif _draw_blender_import(sub, context):
+            sub.operator("wm.save_userpref", text="Continue Without Importing")
         else:
             sub.operator("wm.save_userpref", text="Continue")
 
@@ -98,7 +117,24 @@ def register():
     from mixar.modules.onboarding.core.tour.language_preferences import restore_unsaved_choice
     language_props.register()
     restore_unsaved_choice()
+    try:
+        _register_blender_import()
+    except Exception:  # noqa: BLE001 - Quick Setup works without the offer
+        logger.exception("Registering the Blender import offer failed")
     bpy.utils.register_class(WM_MT_splash_quick_setup)
+
+
+def _register_blender_import():
+    """Early registration; UI discovery skips classes that already are."""
+    from mixar.modules.common.analytics import instrument_operator_classes
+    from mixar.modules.plugin_import.ui.operators import quick_setup_import_op
+    from mixar.modules.plugin_import.ui.properties import plugin_import_props
+    if not hasattr(bpy.types.WindowManager, "mixie_plugin_import"):
+        plugin_import_props.register()
+    instrument_operator_classes(quick_setup_import_op.classes)
+    for cls in quick_setup_import_op.classes:
+        if not cls.is_registered:
+            bpy.utils.register_class(cls)
 
 
 def unregister():

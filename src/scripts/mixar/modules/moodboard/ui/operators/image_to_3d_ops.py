@@ -17,6 +17,7 @@ from mixar.modules.common.i18n import n_, rpt_
 from mixar.modules.common.utils.generation_dispatch import record_reason
 from mixar.modules.common.utils.image_utils import compress_for_service
 from mixar.modules.moodboard.core.model_gen_inputs import selected_input_images
+from mixar.modules.space_mixie.ui.properties.image_to_3d_props import _get_model_enum_items
 
 logger = get_logger(__name__)
 
@@ -80,12 +81,11 @@ class MIXIE_OT_image_to_3d_generate(Operator):
             return self._execute_direct(context)
         scene = context.scene
 
-        # Check if called from sidebar context - prefer sidebar properties
         sidebar_tab = None
-        if hasattr(scene, 'mixie_moodboard_sidebar'):
-            sidebar = scene.mixie_moodboard_sidebar
-            if hasattr(sidebar, 'tab_image_to_3d'):
-                sidebar_tab = sidebar.tab_image_to_3d
+        popup = getattr(context, 'image_to_3d_popup', None)
+        if not self.from_chat and popup is None:
+            sidebar = getattr(scene, 'mixie_moodboard_sidebar', None)
+            sidebar_tab = getattr(sidebar, 'tab_image_to_3d', None)
 
         # Determine model to use
         if self.from_chat:
@@ -98,13 +98,18 @@ class MIXIE_OT_image_to_3d_generate(Operator):
         else:
             if sidebar_tab:
                 model_name = getattr(sidebar_tab, 'model', '')
-            elif hasattr(scene, 'mixie_image_to_3d_model'):
-                model_name = scene.mixie_image_to_3d_model
             else:
-                model_name = ''
+                model_name = getattr(scene, 'mixie_image_to_3d_model', '')
+                if popup is not None:
+                    original = context.image_to_3d_models.split("\n")
+                    current = _get_model_enum_items(scene, context)
+                    if not any(old == item[0] == model_name for old, item in zip(original, current)):
+                        model_name = ''
 
             if model_name in ("LOADING", "ERROR", "NONE", ""):
-                # Property has invalid value — use the catalog default
+                if not sidebar_tab:
+                    self.report({"ERROR"}, "Choose a model")
+                    return {"CANCELLED"}
                 model_name = _get_default_model_3d()
 
             if not model_name or model_name in ("LOADING", "ERROR", "NONE", ""):
@@ -161,7 +166,9 @@ class MIXIE_OT_image_to_3d_generate(Operator):
                 return {"CANCELLED"}
 
         # Get prompt (optional)
-        if sidebar_tab:
+        if self.from_chat and self.prompt:
+            prompt = self.prompt.strip() or None
+        elif sidebar_tab:
             prompt = getattr(sidebar_tab, 'prompt', '').strip() or None
         elif hasattr(scene, 'mixie_image_to_3d_prompt'):
             prompt = scene.mixie_image_to_3d_prompt.strip() or None

@@ -149,3 +149,11 @@ def test_complete_handle_reports_nothing(tmp_path):
     handle = preview_worker.WorkerHandle(str(tmp_path), [shard])
 
     assert preview_worker.missing_result_failures(handle) == []
+
+
+def test_preview_shards_use_native_budget(monkeypatch):
+    monkeypatch.setattr(preview_worker.os, "cpu_count", lambda: 120)
+    assert preview_worker._shard_count(900, 1) == 1
+    assert preview_worker._shard_count(900, 4) == 2
+    assert preview_worker._shard_count(900, 16) == preview_worker.MAX_SHARDS
+    assert preview_worker._shard_count(900) == preview_worker.MAX_SHARDS

@@ -104,6 +104,13 @@ class HTTPExecutor:
             self._pool = HTTPWorkerPool(max_workers=self._pool_size)
             self._shutdown = False
 
+    def prestart(self) -> None:
+        """Warm the request pool before periodic REST status checks can submit."""
+        self.start()
+        with self._lock:
+            if self._pool is not None:
+                self._pool.prestart()
+
     def stop(self, wait: bool = False) -> None:
         """
         Stop the executor and optionally wait for pending requests.

@@ -151,10 +151,17 @@ class MIXIE_OT_moodboard_add_textbox(Operator):
             return {'RUNNING_MODAL'}
 
         if event.type in {'LEFTMOUSE', 'RET', 'NUMPAD_ENTER'} and event.value == 'PRESS':
+            if context.window.scene != scene or self._tb_index >= len(scene.mixie_moodboard_textboxes):
+                self._discard_preview()
+                return {'CANCELLED'}
+            if event.type == 'LEFTMOUSE':
+                self._move_to(scene, *self._cursor_view_coords(event))
             end_preview(scene, "mixie_moodboard_textboxes", committed=True)
             self._scene_uid = None
             _tag_moodboard_redraw()
-            self.report({'INFO'}, "Added text box (double-click to edit)")
+            # The placement press is already consumed. Hand the next key to the
+            # same editor used by double-click, with the sample selected.
+            bpy.ops.mixie.moodboard_edit_textbox('INVOKE_DEFAULT', index=self._tb_index)
             return {'FINISHED'}
 
         if event.type in {'RIGHTMOUSE', 'ESC'} and event.value == 'PRESS':

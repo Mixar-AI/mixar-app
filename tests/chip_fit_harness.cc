@@ -33,7 +33,6 @@ static constexpr float CHIP_ICON = 18.0f;
 static constexpr float CHIP_ICON_GAP = 8.0f;
 static constexpr float CHIP_PAD_X = 12.0f;
 static constexpr float SWITCH_W = 40.0f;
-static constexpr float CLEAR_W = 44.0f;
 static constexpr float WAVE_W = 30.0f;
 
 struct Scenario {
@@ -48,7 +47,6 @@ static void run(const Scenario &sc, const float text_size, const float window_px
                            CHIP_ICON_GAP * u,
                            CHIP_PAD_X * u,
                            SWITCH_W * u,
-                           CLEAR_W * u,
                            WAVE_W * u,
                            text_size,
                            u};
@@ -103,13 +101,9 @@ int main()
   capturing.voice_status = "Listening";
 
   AgentChipRowInputs sketching = capturing;
-  sketching.scribble_armed = true;
-  sketching.mark_intent = "Point to edit";
   sketching.chip_name = "Claude Sonnet 4.6";
 
   AgentChipRowInputs queued = idle;
-  queued.mark_count = 2;
-  queued.mark_intent = "Draw to build";
   queued.voice_listening = true;
   queued.voice_status = "Allow microphone";
 

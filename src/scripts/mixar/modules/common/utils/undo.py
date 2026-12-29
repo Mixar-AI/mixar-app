@@ -28,7 +28,16 @@ import bpy
 
 logger = logging.getLogger(__name__)
 
-__all__ = ["push_undo_step"]
+__all__ = ["push_undo_step", "undo_restored"]
+
+
+def undo_restored(runtime) -> bool:
+    """In undo/redo post, skip effects only on an explicit no-restore result.
+
+    A committed preload counts. Older binaries lack this RNA property.
+    """
+    wm = getattr(getattr(runtime, "context", None), "window_manager", None)
+    return getattr(wm, "mixar_last_undo_restored", None) is not False
 
 
 def push_undo_step(message: str, scene=None) -> bool:

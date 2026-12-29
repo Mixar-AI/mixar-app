@@ -1,29 +1,49 @@
 # SPDX-FileCopyrightText: 2026 Adeveda Enterprises Private Limited
-#
 # SPDX-License-Identifier: GPL-3.0-or-later
 
-"""Starting a background thread from a timer or an operator without raising.
+"""Periodic probes share daemon workers started during bootstrap.
 
-``Thread.start()`` raises ``RuntimeError: can't start new thread`` when the
-process cannot get another OS thread (a thread or memory limit, or the
-interpreter shutting down). Raised from a ``bpy.app.timers`` callback, the
-error also unregisters the timer for the rest of the session, so a periodic
-refresh would silently stop for good. Callers start their workers through
-``start_daemon_thread`` and treat ``False`` as "try again next time".
+A timer only enqueues work. Starting a thread there would wait for its
+first Python instruction. No timer may restart the pool during shutdown.
 """
 
-import threading
+from functools import partial
 
 from mixar.config.logging_config import get_logger
 
 logger = get_logger(__name__)
+_pool = None
 
 
-def start_daemon_thread(target, *, name: str, args: tuple = ()) -> bool:
-    """Start ``target(*args)`` on a daemon thread; ``False`` if it could not start."""
+def start_refresh_workers():
+    global _pool
+    if _pool is not None:
+        return
+    from ..api.core.worker_pool import HTTPWorkerPool
+
+    pool = HTTPWorkerPool(5, name="MixarRefresh")
     try:
-        threading.Thread(target=target, args=args, daemon=True, name=name).start()
+        pool.prestart()
+    except RuntimeError:
+        pool.shutdown()
+        raise
+    _pool = pool
+
+
+def stop_refresh_workers():
+    global _pool
+    pool, _pool = _pool, None
+    if pool is not None:
+        pool.shutdown(wait=False)
+
+
+def submit_refresh(target, *args):
+    """Return a future, or None when the caller should retry on its next tick."""
+    pool = _pool
+    if pool is None:
+        return None
+    try:
+        return pool.submit(partial(target, *args))
     except RuntimeError as exc:
-        logger.warning("Could not start background thread %s: %s", name, exc)
-        return False
-    return True
+        logger.debug("Refresh unavailable: %s", exc)
+        return None

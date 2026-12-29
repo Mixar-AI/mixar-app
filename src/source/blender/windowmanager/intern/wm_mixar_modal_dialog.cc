@@ -47,6 +47,7 @@
 #include "WM_api.hh"
 #include "WM_mixar.hh"
 #include "WM_types.hh"
+#include "wm_draw_mixar_glass.hh"
 
 #if defined(__APPLE__) || defined(_WIN32)
 extern "C" void Mixar_FloatingDocksSuppressForModal();
@@ -175,6 +176,7 @@ void Mixar_floating_docks_hold(bContext *C, const void *owner)
     }
   }
   Mixar_FloatingDocksSuppressForModal();
+  wm_glass_placement_changed();
   if (ghost_window(host) != nullptr) {
     Mixar_WindowMakeKey(ghost_window(host));
   }
@@ -190,6 +192,7 @@ void Mixar_floating_docks_release(const void *owner)
   }
 #if defined(__APPLE__) || defined(_WIN32)
   Mixar_FloatingDocksRestoreAfterModal();
+  wm_glass_placement_changed();
   if (dock_holders().is_empty()) {
     if (wmWindow *dock = take_key_dock()) {
       Mixar_WindowMakeKey(ghost_window(dock));

@@ -33,6 +33,12 @@ def _dependencies(socket, seen=None):
     return seen
 
 
+def _uv_only_coordinates(node):
+    """A Texture Coordinate node read through its UV output alone."""
+    return (node.type == 'TEX_COORD'
+            and {out.name for out in getattr(node, 'outputs', ()) if out.is_linked} == {'UV'})
+
+
 def material_plan(material):
     """Return channels requiring evaluation, or no work for direct PBR maps."""
     if not material or not material.node_tree:
@@ -51,11 +57,14 @@ def material_plan(material):
     channels, channel_uvs = [], {}
     for name in CHANNELS:
         nodes = _dependencies(shader.inputs[name])
-        if not any(node.type not in DIRECT for node in nodes):
+        if not any(node.type not in DIRECT and not _uv_only_coordinates(node) for node in nodes):
             continue
         uv_names = set()
         # Never reinterpret object/generated coordinates as UV coordinates.
         for node in nodes:
+            if _uv_only_coordinates(node):
+                uv_names.add('')
+                continue
             if node.type not in EVALUABLE:
                 raise RuntimeError(iface_('{material}: {channel} uses geometry-dependent or unsupported shader nodes').format(
                     material=material.name, channel=name))
@@ -156,6 +165,14 @@ def bake_shader_textures(meshes, plans, progress=lambda *_: None, resolution=102
             tree = material.node_tree
             shader = tree.nodes[plan['shader']]
             output = next(n for n in tree.nodes if n.type == 'OUTPUT_MATERIAL' and n.is_active_output)
+            # Its UV output would read the bake plane's own UVs, not the
+            # source bounds: feed those links from an implicit UV Map node.
+            for node in [n for n in tree.nodes if _uv_only_coordinates(n)]:
+                links = list(node.outputs['UV'].links)
+                if links:
+                    coords = tree.nodes.new('ShaderNodeUVMap')
+                    for link in links:
+                        tree.links.new(coords.outputs['UV'], link.to_socket)
             emission = tree.nodes.new('ShaderNodeEmission')
             target = tree.nodes.new('ShaderNodeTexImage')
             mesh.materials.clear()

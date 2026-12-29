@@ -36,6 +36,7 @@
 
 #include "agent_ui_chip_fit.hh"
 #include "agent_ui_draw.hh"
+#include "agent_ui_icons.hh"
 #include "agent_ui_layout.hh"
 #include "agent_ui_model_card.hh"
 #include "agent_ui_motion.hh"
@@ -47,7 +48,7 @@ namespace blender {
 
 namespace {
 
-/* The model chip's grey, so the two read as one family; the dot carries the
+/* The model chip's grey, so the two read as one family; the controller carries the
  * state. Literal like the frames. */
 constexpr float FILL[4] = {0x26 / 255.0f, 0x26 / 255.0f, 0x26 / 255.0f, 1.0f};
 constexpr float DOT_CONNECTED[4] = {0x3D / 255.0f, 0xC2 / 255.0f, 0x5C / 255.0f, 1.0f};
@@ -117,19 +118,20 @@ void draw_chip(ARegion *region,
   const float radius = std::min(AGENT_PROVIDER_RADIUS * u, BLI_rctf_size_y(&r) * 0.5f);
   ui::mixar_fill_round(r, radius, fill);
 
-  /* The status dot: a circle is a round rect as wide as it is tall. */
   const float cy = BLI_rctf_cent_y(&r);
-  const float d = AGENT_ENGINE_DOT * u;
-  const float dot_x = layout.engine_icon_only ? BLI_rctf_cent_x(&r) - d * 0.5f :
-                                                r.xmin + AGENT_ENGINE_DOT_PAD * u;
-  const rctf dot{dot_x, dot_x + d, cy - d * 0.5f, cy + d * 0.5f};
-  ui::mixar_fill_round(dot, d * 0.5f, dot_for(state.engine_state));
+  /* Center the wider gamepad over the original status slot, using its padding. */
+  const float slot_left = r.xmin + AGENT_ENGINE_SLOT_PAD * u;
+  const float slot_width = AGENT_ENGINE_SLOT * u;
+  const float cx = layout.engine_icon_only ? BLI_rctf_cent_x(&r) : slot_left + slot_width * 0.5f;
+  const float half = 12.5f * u;
+  const rctf icon{cx - half, cx + half, cy - half, cy + half};
+  agent_ui_icon_draw(AGENT_ICON_GAMEPAD, &icon, dot_for(state.engine_state), fill);
   if (layout.engine_icon_only) {
     return;
   }
 
   /* The name, fitted before the chevron. */
-  const float x = dot.xmax + AGENT_ENGINE_DOT_GAP * u;
+  const float x = slot_left + slot_width + AGENT_ENGINE_SLOT_GAP * u;
   const float chevron_w = AGENT_PROVIDER_CHEVRON_W * u;
   const float chevron_x = r.xmax - AGENT_CHIP_CHEVRON_PAD * u - chevron_w * 0.5f;
   const float text_end = chevron_x - chevron_w * 0.5f - AGENT_CHIP_CHEVRON_GAP * u * 0.5f;

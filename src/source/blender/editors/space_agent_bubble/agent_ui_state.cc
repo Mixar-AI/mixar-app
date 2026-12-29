@@ -15,9 +15,6 @@
  *                 overridden to "Working" while IDLE with
  *                 scene.mixie_run_open (an open run's workers still building)
  *   status dot    scene.mixie_chat_is_busy, or that same open run
- *   title         the wm.mixie_chat_history_entries row whose session_id
- *                 matches scene.mixie_session_id; empty when none matches
- *                 (no invented "New Chat" fallback)
  *   segmented     scene.mixie_chat_mode == 'AGENT'
  *   auto switch   scene.mixie_chat_auto_mode
  *   model chip    wm.mixar_agent_{source,source_label,chip_name,source_state}
@@ -45,9 +42,11 @@
 
 #include "BKE_context.hh"
 
+#include "DNA_ID.h"
 #include "DNA_scene_types.h"
 #include "DNA_windowmanager_types.h"
 
+#include "ED_mixie_rna.hh"
 #include "RNA_access.hh"
 #include "RNA_prototypes.hh"
 
@@ -130,54 +129,19 @@ bool enum_is(PointerRNA *ptr, const char *name, const char *identifier)
   return false;
 }
 
-/**
- * Title of the history row for the session this scene is on.
- *
- * The chat has no "current session title" property — the title lives only on
- * the history rows the history overlay already draws from. Matching on
- * session_id reuses that rather than adding a second source of truth.
- */
-void read_session_title(wmWindowManager *wm,
-                        const char *session_id,
-                        char *out,
-                        const int out_maxncpy)
-{
-  out[0] = '\0';
-  if (!wm || !session_id || session_id[0] == '\0') {
-    return;
-  }
-  PointerRNA wm_ptr = RNA_id_pointer_create(&wm->id);
-  PropertyRNA *entries = RNA_struct_find_property(&wm_ptr, "mixie_chat_history_entries");
-  if (!entries) {
-    return;
-  }
-
-  CollectionPropertyIterator iter;
-  RNA_property_collection_begin(&wm_ptr, entries, &iter);
-  for (; iter.valid; RNA_property_collection_next(&iter)) {
-    char sid[128];
-    read_string_prop(&iter.ptr, "session_id", sid, sizeof(sid));
-    if (STREQ(sid, session_id)) {
-      read_string_prop(&iter.ptr, "name", out, out_maxncpy);
-      break;
-    }
-  }
-  RNA_property_collection_end(&iter);
-}
-
 /** Rows the unified queue mirror is currently showing as unfinished. */
-int read_queue_count(wmWindowManager *wm)
+int read_queue_count(wmWindowManager *wm, const bool first_only)
 {
   if (!wm) {
     return 0;
   }
   PointerRNA wm_ptr = RNA_id_pointer_create(&wm->id);
-  PropertyRNA *queue_prop = RNA_struct_find_property(&wm_ptr, "mixie_queue");
-  if (!queue_prop || RNA_property_type(queue_prop) != PROP_POINTER) {
+  PropertyRNA *queue_prop = mixie_rna::property(&wm_ptr, "mixie_queue", PROP_POINTER);
+  if (!queue_prop) {
     return 0;
   }
   PointerRNA queue = RNA_property_pointer_get(&wm_ptr, queue_prop);
-  PropertyRNA *items = RNA_struct_find_property(&queue, "items");
+  PropertyRNA *items = mixie_rna::property(&queue, "items", PROP_COLLECTION);
   if (!items) {
     return 0;
   }
@@ -193,6 +157,9 @@ int read_queue_count(wmWindowManager *wm)
         !STREQ(state, "CANCELLED"))
     {
       count++;
+      if (first_only) {
+        break;
+      }
     }
   }
   RNA_property_collection_end(&iter);
@@ -231,7 +198,7 @@ AgentTabId agent_ui_tab_from_identifier(const char *identifier)
 
 bool ED_agent_bubble_tab_shows_chat(const bContext *C, const bool unknown)
 {
-  wmWindowManager *wm = CTX_wm_manager(C);
+  wmWindowManager *wm = mixie_rna::current(CTX_wm_manager(C));
   if (!wm) {
     return unknown;
   }
@@ -250,21 +217,10 @@ bool ED_agent_bubble_tab_shows_chat(const bContext *C, const bool unknown)
   return agent_ui_tab_shows_chat(agent_ui_tab_from_identifier(ident));
 }
 
-void agent_ui_state_gather(const bContext *C, AgentIslandState *r_state)
+void agent_ui_tab_probe(const bContext *C, AgentIslandState *r_state)
 {
-  *r_state = {};
-
-  r_state->active_tab = AGENT_TAB_AGENT;  /* overwritten from wm below */
-  r_state->addon_is_new = true;
-  /* Placeholders are translated per gather (the language can change). */
-  r_state->placeholder = IFACE_("Describe your scene here...");
-  r_state->agent_mode = true;
-
-  Scene *scene = CTX_data_scene(C);
-  wmWindowManager *wm = CTX_wm_manager(C);
-  MixieCatSignals cat;
-  r_state->cat_scene = scene;
-
+  r_state->active_tab = AGENT_TAB_AGENT;
+  wmWindowManager *wm = mixie_rna::current(CTX_wm_manager(C));
   if (wm) {
     /* Falls back to AGENT before Python registers wm.mixar_bubble_tab. */
     PointerRNA wm_tab_ptr = RNA_id_pointer_create(&wm->id);
@@ -281,6 +237,23 @@ void agent_ui_state_gather(const bContext *C, AgentIslandState *r_state)
       }
     }
   }
+}
+
+void agent_ui_state_gather(const bContext *C, AgentIslandState *r_state, const bool pill)
+{
+  *r_state = {};
+
+  r_state->addon_is_new = true;
+  /* Placeholders are translated per gather (the language can change). */
+  r_state->placeholder = IFACE_("Describe your scene here...");
+  r_state->agent_mode = true;
+
+  Scene *scene = mixie_rna::current(CTX_data_scene(C));
+  wmWindowManager *wm = mixie_rna::current(CTX_wm_manager(C));
+  MixieCatSignals cat;
+  r_state->cat_scene = scene;
+
+  agent_ui_tab_probe(C, r_state);
 
   if (scene) {
     PointerRNA scene_ptr = RNA_id_pointer_create(&scene->id);
@@ -329,27 +302,31 @@ void agent_ui_state_gather(const bContext *C, AgentIslandState *r_state)
       r_state->placeholder = IFACE_("Mixie is working. Type here to steer it...");
     }
 
-    PropertyRNA *messages = RNA_struct_find_property(&scene_ptr, "mixie_chat_messages");
+    PropertyRNA *messages = mixie_rna::property(&scene_ptr, "mixie_chat_messages", PROP_COLLECTION);
     r_state->has_transcript =
         messages && RNA_property_collection_length(&scene_ptr, messages) > 0;
 
-    /* Newest USER message -> pill preview. Walk the whole collection (no
-     * reverse iterator on RNA collections) keeping the last match. */
-    if (messages) {
+    /* This Python CollectionProperty is a contiguous IDProperty array (see
+     * RNA_property_collection_begin). Use its typed first item and parent
+     * for the duration of this read only. lookup_int walks from zero. */
+    if (pill && r_state->has_transcript) {
       CollectionPropertyIterator iter;
       RNA_property_collection_begin(&scene_ptr, messages, &iter);
-      for (; iter.valid; RNA_property_collection_next(&iter)) {
+      bool seen_user = false;
+      const int count = iter.valid && iter.idprop ? iter.internal.array.length : 0;
+      for (int i = count - 1; i >= 0; --i) {
         PointerRNA item = iter.ptr;
+        item.data = static_cast<IDProperty *>(iter.ptr.data) + i;
         if (!enum_is(&item, "sender", "USER")) {
-          if (!cat.busy) {
+          if (!cat.busy || seen_user) {
             continue;
           }
           /* Only live activity after the most recent user prompt. Old steps
            * and completed reasoning must not animate a later idle turn. */
           cat.thinking |= read_bool_prop(&item, "thinking_active");
-          PropertyRNA *content = RNA_struct_find_property(&item, "content");
+          PropertyRNA *content = mixie_rna::property(&item, "content", PROP_STRING);
           cat.responding |= content && RNA_property_string_length(&item, content) > 0;
-          PropertyRNA *steps = RNA_struct_find_property(&item, "step_items");
+          PropertyRNA *steps = mixie_rna::property(&item, "step_items", PROP_COLLECTION);
           if (steps) {
             CollectionPropertyIterator step;
             RNA_property_collection_begin(&item, steps, &step);
@@ -365,46 +342,32 @@ void agent_ui_state_gather(const bContext *C, AgentIslandState *r_state)
           }
           continue;
         }
-        cat.thinking = cat.reading = cat.working = cat.responding = false;
-        PropertyRNA *text_prop = RNA_struct_find_property(&item, "text");
-        if (!text_prop || RNA_property_type(text_prop) != PROP_STRING) {
+        seen_user = true;
+        PropertyRNA *text_prop = mixie_rna::property(&item, "text", PROP_STRING);
+        if (!text_prop) {
           continue;
         }
         char text[160];
         read_string_prop(&item, "text", text, sizeof(text));
         if (text[0]) {
           BLI_strncpy(r_state->last_prompt, text, sizeof(r_state->last_prompt));
+          break;
         }
       }
       RNA_property_collection_end(&iter);
     }
-
-    char session_id[128];
-    read_string_prop(&scene_ptr, "mixie_session_id", session_id, sizeof(session_id));
-
-    char title[128];
-    read_session_title(wm, session_id, title, sizeof(title));
-    if (title[0] != '\0') {
-      BLI_strncpy(r_state->title, title, sizeof(r_state->title));
-    }
   }
 
-  r_state->queue_count = read_queue_count(wm);
+  r_state->queue_count = read_queue_count(wm, pill);
   cat.generating = r_state->queue_count > 0;
 
-  /* Scribble — read-only off the Python-registered properties, exactly what
-   * the chat/bubble headers read (space_mixie_chat/ui/header.py). The chip is
-   * not drawn at all until the toggle operator exists: a chip over a missing
-   * operator would be inert for the deferred UI pass and read as broken. */
-  r_state->scribble_available = WM_operatortype_find("MIXAR_OT_scribble_toggle", true) !=
+  r_state->scribble_available = WM_operatortype_find("MIXAR_OT_viewport_feedback", true) !=
                                 nullptr;
   r_state->handwriting_available = WM_operatortype_find("MIXIE_CHAT_OT_ink_toggle", true) != nullptr;
   if (wm) {
     PointerRNA wm_ptr = RNA_id_pointer_create(&wm->id);
     r_state->ink_visible = read_bool_prop(&wm_ptr, "mixie_chat_ink_visible");
-    r_state->scribble_armed = read_bool_prop(&wm_ptr, "mixar_mark_armed");
-    read_enum_name(&wm_ptr, "mixar_mark_intent", r_state->mark_intent,
-                   sizeof(r_state->mark_intent));
+    r_state->scribble_armed = read_bool_prop(&wm_ptr, "mixar_feedback_armed");
   }
 
   /* Voice — the toggle registers only where the platform has a recogniser. */
@@ -423,11 +386,10 @@ void agent_ui_state_gather(const bContext *C, AgentIslandState *r_state)
                                std::clamp(RNA_property_float_get(&wm_ptr, level), 0.0f, 1.0f) :
                                0.0f;
   }
-  /* The model chip: the Python half's WindowManager mirror; absent
-   * properties read as "no picker" (agent_ui_provider.cc). */
-  agent_ui_provider_gather(wm, r_state);
-  /* The engine chip: likewise (agent_ui_engine.cc). */
-  agent_ui_engine_gather(wm, r_state);
+  if (!pill) {
+    agent_ui_provider_gather(wm, r_state);
+    agent_ui_engine_gather(wm, r_state);
+  }
 
   cat.listening = r_state->voice_listening;
   if (scene) {
@@ -475,37 +437,6 @@ void agent_ui_state_gather(const bContext *C, AgentIslandState *r_state)
   cat.busy |= r_state->status_active;
   cat.working |= r_state->status_active;
   r_state->cat_activity = mixie_cat_activity(cat);
-  if (scene) {
-    /* DRAFT marks only: SENT marks stay in the scene for follow-up turns but
-     * no longer ride with the next message, so they are not counted. */
-    PointerRNA scene_ptr = RNA_id_pointer_create(&scene->id);
-    PropertyRNA *marks = RNA_struct_find_property(&scene_ptr, "mixar_marks");
-    if (marks && RNA_property_type(marks) == PROP_COLLECTION) {
-      CollectionPropertyIterator iter;
-      RNA_property_collection_begin(&scene_ptr, marks, &iter);
-      for (; iter.valid; RNA_property_collection_next(&iter)) {
-        PointerRNA item = iter.ptr;
-        char mark_state[16];
-        read_string_prop(&item, "state", mark_state, sizeof(mark_state));
-        if (STREQ(mark_state, "DRAFT")) {
-          r_state->mark_count++;
-        }
-      }
-      RNA_property_collection_end(&iter);
-    }
-  }
-
-  if (r_state->scribble_armed) {
-    r_state->placeholder = IFACE_("Draw or type instructions. Enter to send.");
-    if (scene) {
-      PointerRNA scene_ptr = RNA_id_pointer_create(&scene->id);
-      read_string_prop(&scene_ptr, "mixie_chat_input", r_state->sketch_prompt,
-                       sizeof(r_state->sketch_prompt), true);
-    }
-  }
-  else if (r_state->mark_count > 0) {
-    r_state->placeholder = IFACE_("Sketch ready. Add instructions, then Send.");
-  }
 }
 
 }  // namespace blender

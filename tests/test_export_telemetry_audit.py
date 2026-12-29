@@ -180,7 +180,7 @@ def _call_text(src: str, start: int) -> str:
 def test_every_capture_export_caller_passes_success_explicitly():
     seen = 0
     for path in MODULES.rglob("*.py"):
-        if "analytics/export_events.py" in str(path) or "/tests/" in str(path):
+        if path == MODULES / "common/analytics/export_events.py" or "tests" in path.relative_to(MODULES).parts:
             continue
         src = path.read_text(encoding="utf-8")
         for match in re.finditer(r"(?<![\w.])capture_export\(", src):

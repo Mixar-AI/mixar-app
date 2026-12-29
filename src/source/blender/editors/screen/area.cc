@@ -33,6 +33,7 @@
 #include "RNA_access.hh"
 
 #include "WM_api.hh"
+#include "WM_stall_monitor.hh"
 #include "WM_message.hh"
 #include "WM_toolsystem.hh"
 #include "WM_types.hh"
@@ -550,9 +551,15 @@ void ED_region_do_draw(bContext *C, ARegion *region)
     ui::theme::frame_buffer_clear(TH_EDITOR_BORDER);
     return;
   }
+  const bool node_window = area && area->spacetype == SPACE_NODE &&
+                           region->regiontype == RGN_TYPE_WINDOW;
   /* optional header info instead? */
   if (region->runtime->headerstr) {
     region_draw_status_text(area, region);
+  }
+  else if (node_window && at->draw) {
+    Mixar_StallScope scope("node", "editor draw");
+    at->draw(C, region);
   }
   else if (at->draw) {
     at->draw(C, region);
@@ -591,7 +598,13 @@ void ED_region_do_draw(bContext *C, ARegion *region)
   }
 #endif
 
-  ED_region_draw_cb_draw(C, region, REGION_DRAW_POST_PIXEL);
+  if (node_window) {
+    Mixar_StallScope scope("node", "post pixel");
+    ED_region_draw_cb_draw(C, region, REGION_DRAW_POST_PIXEL);
+  }
+  else {
+    ED_region_draw_cb_draw(C, region, REGION_DRAW_POST_PIXEL);
+  }
 
   region_draw_azones(area, region);
 
@@ -614,7 +627,13 @@ void ED_region_do_draw(bContext *C, ARegion *region)
 
   region->runtime->drawrct = rcti{};
 
-  ui::blocklist_free_inactive(C, region);
+  if (node_window) {
+    Mixar_StallScope scope("node", "block cleanup");
+    ui::blocklist_free_inactive(C, region);
+  }
+  else {
+    ui::blocklist_free_inactive(C, region);
+  }
 
   if (area) {
     const bScreen *screen = WM_window_get_active_screen(win);
@@ -652,7 +671,13 @@ void ED_region_do_draw(bContext *C, ARegion *region)
     bScreen *screen = WM_window_get_active_screen(win);
     Scene *scene = CTX_data_scene(C);
     wmMsgBus *mbus = wm->runtime->message_bus;
-    WM_msgbus_clear_by_owner(mbus, region);
+    if (node_window) {
+      Mixar_StallScope scope("node", "clear subscriptions");
+      WM_msgbus_clear_by_owner(mbus, region);
+    }
+    else {
+      WM_msgbus_clear_by_owner(mbus, region);
+    }
 
     /* Cheat, always subscribe to this space type properties.
      *
@@ -1467,7 +1492,7 @@ static bool region_azone_edge_poll(const ScrArea *area,
   if (area->spacetype == SPACE_VIEW3D && region->regiontype == RGN_TYPE_TOOL_PROPS) {
     return false;
   }
-  /* Mixar Scenes drawer: the same fixed-width overlay on the LEFT edge. */
+  /* Mixar scene tab rail: the same fixed-width overlay on the LEFT edge. */
   if (area->spacetype == SPACE_VIEW3D && region->regiontype == VIEW3D_SCENES_DRAWER_REGION_TYPE) {
     return false;
   }
@@ -1689,6 +1714,12 @@ static void mixar_floating_headers_clip(const ARegion *region, rcti *overlap_rem
   }
 }
 
+static bool mixar_is_scenes_rail(const ScrArea *area, const ARegion *region)
+{
+  return area->spacetype == SPACE_VIEW3D &&
+         region->regiontype == VIEW3D_SCENES_DRAWER_REGION_TYPE && region->overlap;
+}
+
 /* region should be overlapping */
 /* function checks if some overlapping region was defined before - on same place */
 static void region_overlap_fix(ScrArea *area, ARegion *region)
@@ -1704,6 +1735,12 @@ static void region_overlap_fix(ScrArea *area, ARegion *region)
   int align1 = 0;
   const int align = RGN_ALIGN_ENUM_FROM_MASK(region->alignment);
   for (region_iter = region->prev; region_iter; region_iter = region_iter->prev) {
+    /* Mixar: the floating Scenes tab rail never pushes or blocks its
+     * neighbours; the tools move right of it only while its tabs reach them
+     * (`mixar_scenes_rail_pushes_tools`). */
+    if (mixar_is_scenes_rail(area, region_iter)) {
+      continue;
+    }
     if (view3d_moodboard_drawer_is_overlay(area, region_iter) ||
         (region_iter->regiontype == RGN_TYPE_TOOL_HEADER &&
          ui::mixar_area_floats_viewport_chrome(area))) {
@@ -1760,6 +1797,12 @@ static void region_overlap_fix(ScrArea *area, ARegion *region)
   /* At this point, 'region' is in its final position and still open.
    * Make a final check it does not overlap any previous 'other side' region. */
   for (region_iter = region->prev; region_iter; region_iter = region_iter->prev) {
+    /* Mixar: the floating Scenes tab rail never pushes or blocks its
+     * neighbours; the tools move right of it only while its tabs reach them
+     * (`mixar_scenes_rail_pushes_tools`). */
+    if (mixar_is_scenes_rail(area, region_iter)) {
+      continue;
+    }
     if (view3d_moodboard_drawer_is_overlay(area, region_iter) ||
         (region_iter->regiontype == RGN_TYPE_TOOL_HEADER &&
          ui::mixar_area_floats_viewport_chrome(area))) {
@@ -1854,42 +1897,27 @@ static int mixar_zen_tool_header_band_ymin(const ARegion *tool_header)
   return tool_header->winrct.ymax - int(UI_SCALE_FAC * ui::mixar_chrome::zen_toolbar_height);
 }
 
-/* The Scenes drawer is a normal region (it pushes the viewport), but
- * overlapping headers took no space from the remainder it is laid out in:
- * start its own rect below them. Zen: the floating scene toolbar only (the
- * centred selection menu floats over the canvas, clear of the panel).
- * Elsewhere: the Tool Settings strip, and the header when the theme makes it
- * transparent, which overlap the viewport top with Region Overlap on and would
- * cover the panel's heading and "+ New scene". A rect too short to clip is
- * kept as it is. */
-static void mixar_scenes_drawer_headers_clip(const ScrArea *area,
-                                             const ARegion *region,
-                                             rcti *rect)
+/** Mixar: the floating Scenes tab rail reaches the View3D TOOLS region's
+ * buttons (decided by the rail's last draw, `rail_push_tools`), so the tools
+ * are placed right of it rather than at the viewport's edge. */
+static bool mixar_scenes_rail_pushes_tools(const ScrArea *area,
+                                           const ARegion *region,
+                                           const int alignment)
 {
-  if (ui::mixar_area_floats_viewport_chrome(area)) {
-    mixar_floating_headers_clip(region, rect);
-    return;
+  if (area->spacetype != SPACE_VIEW3D || region->regiontype != RGN_TYPE_TOOLS ||
+      !region->overlap || alignment != RGN_ALIGN_LEFT)
+  {
+    return false;
   }
-  rcti clipped = *rect;
-  for (const ARegion *previous = region->prev; previous; previous = previous->prev) {
-    if (!previous->overlap ||
-        !ELEM(previous->regiontype, RGN_TYPE_HEADER, RGN_TYPE_TOOL_HEADER) ||
-        region_is_hidden(previous) ||
-        (previous->flag & (RGN_FLAG_POLL_FAILED | RGN_FLAG_TOO_SMALL)))
-    {
-      continue;
-    }
-    const int alignment = RGN_ALIGN_ENUM_FROM_MASK(previous->alignment);
-    if (alignment == RGN_ALIGN_TOP) {
-      clipped.ymax = std::min(clipped.ymax, previous->winrct.ymin - 1);
-    }
-    else if (alignment == RGN_ALIGN_BOTTOM) {
-      clipped.ymin = std::max(clipped.ymin, previous->winrct.ymax + 1);
-    }
+  const ARegion *rail = BKE_area_find_region_type(area, VIEW3D_SCENES_DRAWER_REGION_TYPE);
+  if (rail == nullptr || !rail->overlap ||
+      (rail->flag & (RGN_FLAG_HIDDEN | RGN_FLAG_POLL_FAILED | RGN_FLAG_TOO_SMALL)))
+  {
+    return false;
   }
-  if (BLI_rcti_size_y(&clipped) > 0) {
-    *rect = clipped;
-  }
+  const ScenesDrawerRuntime *runtime = static_cast<const ScenesDrawerRuntime *>(
+      rail->regiondata);
+  return runtime != nullptr && runtime->rail_push_tools;
 }
 
 static void region_rect_recursive(
@@ -1926,6 +1954,11 @@ static void region_rect_recursive(
   if (!region->overlap && ELEM(region->regiontype, RGN_TYPE_HEADER, RGN_TYPE_TOOL_HEADER) &&
       ui::mixar_area_floats_viewport_chrome(area))
   {
+    region->overlap = true;
+  }
+  /* Mixar: the scene tab rail floats over the viewport like the Moodboard
+   * tab, whatever the Region Overlap preference. */
+  if (area->spacetype == SPACE_VIEW3D && region->regiontype == VIEW3D_SCENES_DRAWER_REGION_TYPE) {
     region->overlap = true;
   }
   if (region->overlap && ui::mixar_area_floats_viewport_chrome(area)) {
@@ -2188,6 +2221,13 @@ static void region_rect_recursive(
       }
 
       region->winrct = *winrct;
+      const rcti winrct_before = *winrct;
+      const bool tools_shift = mixar_scenes_rail_pushes_tools(area, region, alignment);
+      if (tools_shift) {
+        /* Only while the rail's tabs reach the tools (see below). */
+        const ARegion *rail = BKE_area_find_region_type(area, VIEW3D_SCENES_DRAWER_REGION_TYPE);
+        region->winrct.xmin += BLI_rcti_size_x(&rail->winrct) + 1;
+      }
 
       if (alignment == RGN_ALIGN_RIGHT) {
         region->winrct.xmin = region->winrct.xmax - prefsizex + 1;
@@ -2198,12 +2238,11 @@ static void region_rect_recursive(
         winrct->xmin = region->winrct.xmax + 1;
       }
       BLI_rcti_sanitize(winrct);
-      /* Mixar: the Scenes drawer starts below the headers that overlap it
-       * (Zen's floating toolbar, Engine's Tool Settings strip). */
-      if (area->spacetype == SPACE_VIEW3D && region->regiontype == VIEW3D_SCENES_DRAWER_REGION_TYPE &&
-          !region->overlap)
-      {
-        mixar_scenes_drawer_headers_clip(area, region, &region->winrct);
+      /* Mixar: the floating tab rail reserves no width. Floating regions after
+       * it (the tools) keep their place at the viewport's edge, and are pushed
+       * right only while its tabs overlap them (`tools_shift`). */
+      if (mixar_is_scenes_rail(area, region)) {
+        *winrct = winrct_before;
       }
     }
   }
@@ -2358,7 +2397,7 @@ static void region_rect_recursive(
     if (area->spacetype == SPACE_VIEW3D &&
         region->regiontype == VIEW3D_SCENES_DRAWER_REGION_TYPE)
     {
-      /* Mixar Scenes drawer: it sits between the headers and TOOLS/UI and only
+      /* Mixar scene tab rail: it sits between the headers and TOOLS/UI and only
        * ever takes WIDTH. A full reset here discarded the tool header's
        * vertical cut, so in Engine mode (drawer hidden / poll failed, opaque
        * headers) TOOLS and UI were laid out over the tool header and

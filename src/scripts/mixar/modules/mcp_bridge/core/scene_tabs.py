@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2026 Adeveda Enterprises Private Limited
 # SPDX-License-Identifier: GPL-2.0-or-later
-"""Scene tabs for MCP clients, created, switched and closed the way the Scenes drawer does.
+"""Scene tabs for MCP clients, created, switched and closed the way the scene tab rail does.
 
 Main thread only (the UI-control pump runs these). A tab made here is the same
 as one from "+ New scene": ready while connected, the signed-in account, the
@@ -107,7 +107,7 @@ def _refuse_at_limit():
                   f"Mixar has {count} scene tabs (limit {MAX_SCENES}). Do not retry mixar_scene_new: switch to "
                   "an existing tab with mixar_scene_switch (sessions in reuse), close one you no longer need "
                   "with mixar_scene_close (ask the user first if it holds their work), or ask the user to "
-                  "close tabs in Mixar's Scenes drawer",
+                  "close tabs in Mixar's scene tab rail",
                   {"retryable": False, "scene_count": count, "max_scenes": MAX_SCENES, "reuse": reuse})
 
 

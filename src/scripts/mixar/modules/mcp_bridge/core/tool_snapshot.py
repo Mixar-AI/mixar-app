@@ -17,7 +17,6 @@ else.
 """
 
 import json
-import threading
 import time
 
 from .installation import _atomic, directory
@@ -29,7 +28,7 @@ GENERATION_TOOLS = frozenset({"enqueue_generation", "get_generation_params"})
 REFRESH_SECONDS = 3600
 RETRY_SECONDS = 15
 
-_state = {"thread": None, "saved_at": 0.0, "account": None, "error": None, "delay": RETRY_SECONDS}
+_state = {"future": None, "saved_at": 0.0, "account": None, "error": None, "delay": RETRY_SECONDS}
 
 
 def path(no_media=False, *, scene_only=False, operations=False):
@@ -101,8 +100,8 @@ def refresh_if_due(context, forward, *, now=None):
         return False
     now = time.monotonic() if now is None else now
     account = context.get("backend_url")
-    worker = _state["thread"]
-    if worker is not None and worker.is_alive():
+    worker = _state["future"]
+    if worker is not None and not worker.done():
         return False
     if _state["account"] == account and now - _state["saved_at"] < REFRESH_SECONDS:
         return False
@@ -122,8 +121,11 @@ def refresh_if_due(context, forward, *, now=None):
         _state["saved_at"] = time.monotonic() - REFRESH_SECONDS + delay
         _state["delay"] = min(delay * 2, REFRESH_SECONDS)
 
-    _state["thread"] = threading.Thread(target=work, name="MixarToolSnapshot", daemon=True)
-    _state["thread"].start()
+    from mixar.modules.common.utils.threads import submit_refresh
+    _state["future"] = submit_refresh(work)
+    if _state["future"] is None:
+        forget()
+        return False
     return True
 
 

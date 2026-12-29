@@ -41,6 +41,9 @@
 #  include <link.h>
 #elif defined(_WIN32)
 #  include <windows.h>
+#  if defined(_M_X64)
+#    include <intrin.h>
+#  endif
 #endif
 
 namespace {
@@ -393,7 +396,366 @@ int find_image(const CrashImage *images, int count, uint64_t address)
   return -1;
 }
 
+void write_image(FILE *fp, const CrashImage &image)
+{
+  fprintf(fp,
+          "image base=0x%" PRIx64 " vmaddr=0x%" PRIx64 " size=0x%" PRIx64 " id=%s name=%s\n",
+          image.base,
+          image.vmaddr,
+          image.size,
+          image.id[0] ? image.id : "-",
+          image.name[0] ? image.name : "-");
+}
+
+#if defined(_WIN32) && defined(_M_X64)
+
+/* -------------------------------------------------------------------- */
+/** \name Process State (Windows x64)
+ *
+ * The stacks of the other threads are taken first thing in the crash handler
+ * and written last. A thread is suspended only while its registers and stack
+ * are copied: it may hold a lock (loader, heap, stdio) the handler needs, so
+ * nothing else runs until it is resumed. The copy is what gets unwound, so a
+ * thread that runs on meanwhile cannot change its own trace.
+ * \{ */
+
+constexpr int MAX_THREADS = 256;
+constexpr int MAX_THREAD_FRAMES = 48;
+constexpr int MAX_THREAD_IMAGES = 64;
+constexpr size_t STACK_COPY_SIZE = 256 * 1024;
+constexpr int CODE_BEFORE = 16;
+constexpr int CODE_SIZE = 48;
+
+struct ThreadStack {
+  DWORD id;
+  int frame_count;
+  uint64_t frames[MAX_THREAD_FRAMES];
+};
+
+/* Static: the handler may run on a small or nearly full stack. */
+ThreadStack g_threads[MAX_THREADS];
+int g_thread_count = 0;
+int g_thread_total = 0;
+alignas(16) uint8_t g_stack_copy[STACK_COPY_SIZE];
+
+struct StackCopy {
+  DWORD64 low; /* Range of the thread's own stack that was copied. */
+  DWORD64 size;
+};
+
+/* Point every register that refers to the thread's stack at the copy. */
+void relocate_registers(CONTEXT &context, const StackCopy &stack)
+{
+  const DWORD64 copy = DWORD64(uintptr_t(g_stack_copy));
+  DWORD64 *registers[] = {&context.Rsp,
+                          &context.Rbp,
+                          &context.Rbx,
+                          &context.Rsi,
+                          &context.Rdi,
+                          &context.R12,
+                          &context.R13,
+                          &context.R14,
+                          &context.R15};
+  for (DWORD64 *value : registers) {
+    if (*value >= stack.low && *value - stack.low < stack.size) {
+      *value = copy + (*value - stack.low);
+    }
+  }
+}
+
+int walk_stack_copy(CONTEXT &context, const StackCopy &stack, uint64_t *r_frames)
+{
+  const DWORD64 copy = DWORD64(uintptr_t(g_stack_copy));
+  int count = 0;
+  __try {
+    while (count < MAX_THREAD_FRAMES && context.Rip != 0) {
+      const DWORD64 pc = context.Rip;
+      r_frames[count++] = pc;
+      relocate_registers(context, stack);
+      if (context.Rsp < copy || context.Rsp + sizeof(DWORD64) > copy + stack.size) {
+        break;
+      }
+      DWORD64 image_base = 0;
+      PRUNTIME_FUNCTION function = RtlLookupFunctionEntry(pc, &image_base, nullptr);
+      if (function == nullptr) {
+        if (count > 1) {
+          break; /* Only the innermost function can be a leaf. */
+        }
+        context.Rip = *reinterpret_cast<const DWORD64 *>(context.Rsp);
+        context.Rsp += sizeof(DWORD64);
+        continue;
+      }
+      PVOID handler_data = nullptr;
+      DWORD64 establisher_frame = 0;
+      RtlVirtualUnwind(UNW_FLAG_NHANDLER,
+                       image_base,
+                       pc,
+                       function,
+                       &context,
+                       &handler_data,
+                       &establisher_frame,
+                       nullptr);
+    }
+  }
+  __except (EXCEPTION_EXECUTE_HANDLER) {
+  }
+  return count;
+}
+
+/* Nothing here may allocate, lock or print: `thread` is suspended. */
+bool copy_suspended_thread(HANDLE thread, CONTEXT &r_context, StackCopy &r_stack)
+{
+  __try {
+    if (!GetThreadContext(thread, &r_context)) {
+      return false;
+    }
+    MEMORY_BASIC_INFORMATION memory;
+    const void *stack_pointer = reinterpret_cast<const void *>(r_context.Rsp);
+    if (VirtualQuery(stack_pointer, &memory, sizeof(memory)) == 0 || memory.State != MEM_COMMIT) {
+      return false;
+    }
+    const DWORD64 end = DWORD64(uintptr_t(memory.BaseAddress)) + memory.RegionSize;
+    r_stack.low = r_context.Rsp & ~DWORD64(15);
+    r_stack.size = end - r_stack.low;
+    if (r_stack.size > STACK_COPY_SIZE) {
+      r_stack.size = STACK_COPY_SIZE;
+    }
+    memcpy(g_stack_copy, reinterpret_cast<const void *>(r_stack.low), size_t(r_stack.size));
+    return true;
+  }
+  __except (EXCEPTION_EXECUTE_HANDLER) {
+    return false;
+  }
+}
+
+/* Lists this process' threads only. A Toolhelp snapshot lists every thread of
+ * the system, over 100 ms on a busy one: too late to see a race. Resolved at
+ * startup, the handler must not wait for the loader lock. */
+using NtGetNextThreadFn = LONG(NTAPI *)(HANDLE, HANDLE, ACCESS_MASK, ULONG, ULONG, PHANDLE);
+const NtGetNextThreadFn g_next_thread = reinterpret_cast<NtGetNextThreadFn>(
+    reinterpret_cast<void *>(GetProcAddress(GetModuleHandleA("ntdll.dll"), "NtGetNextThread")));
+
+void capture_thread(HANDLE thread)
+{
+  ThreadStack &stack = g_threads[g_thread_count++];
+  stack.id = GetThreadId(thread);
+  stack.frame_count = 0;
+  if (SuspendThread(thread) == DWORD(-1)) {
+    return;
+  }
+  CONTEXT context = {};
+  context.ContextFlags = CONTEXT_CONTROL | CONTEXT_INTEGER;
+  StackCopy copy = {};
+  const bool copied = copy_suspended_thread(thread, context, copy);
+  ResumeThread(thread);
+  if (copied) {
+    stack.frame_count = walk_stack_copy(context, copy, stack.frames);
+  }
+}
+
+void capture_threads()
+{
+  if (g_next_thread == nullptr) {
+    return;
+  }
+  const ACCESS_MASK access = THREAD_SUSPEND_RESUME | THREAD_GET_CONTEXT |
+                             THREAD_QUERY_INFORMATION;
+  HANDLE thread = nullptr;
+  HANDLE next = nullptr;
+  while (g_next_thread(GetCurrentProcess(), thread, access, 0, 0, &next) >= 0) {
+    if (thread != nullptr) {
+      CloseHandle(thread);
+    }
+    thread = next;
+    /* An ended thread is still listed while someone holds a handle to it. */
+    DWORD exit_code = 0;
+    if (GetThreadId(thread) == GetCurrentThreadId() ||
+        (GetExitCodeThread(thread, &exit_code) && exit_code != STILL_ACTIVE))
+    {
+      continue;
+    }
+    g_thread_total++;
+    if (g_thread_count < MAX_THREADS) {
+      capture_thread(thread);
+    }
+  }
+  if (thread != nullptr) {
+    CloseHandle(thread);
+  }
+}
+
+void write_cpu(FILE *fp)
+{
+  int info[4] = {};
+  char name[49] = {};
+  __cpuid(info, 0x80000000);
+  if (unsigned(info[0]) >= 0x80000004u) {
+    for (int i = 0; i < 3; i++) {
+      __cpuid(info, 0x80000002 + i);
+      memcpy(name + i * 16, info, 16);
+    }
+  }
+  const char *start = name;
+  while (*start == ' ') {
+    start++;
+  }
+  __cpuid(info, 1);
+  const unsigned eax = unsigned(info[0]);
+  const unsigned base_family = (eax >> 8) & 0xf;
+  const unsigned family = base_family + (base_family == 0xf ? (eax >> 20) & 0xff : 0);
+  unsigned model = (eax >> 4) & 0xf;
+  if (base_family == 0x6 || base_family == 0xf) {
+    model |= ((eax >> 16) & 0xf) << 4;
+  }
+  fprintf(fp, "cpu_model %s\n", start[0] ? start : "unknown");
+  fprintf(fp,
+          "cpu family=%u model=%u stepping=%u logical=%lu\n",
+          family,
+          model,
+          eax & 0xf,
+          (unsigned long)GetActiveProcessorCount(ALL_PROCESSOR_GROUPS));
+}
+
+void write_registers(FILE *fp, const CONTEXT &c)
+{
+  const struct {
+    const char *name;
+    DWORD64 value;
+  } registers[] = {
+      {"rip", c.Rip}, {"rsp", c.Rsp}, {"rbp", c.Rbp}, {"rax", c.Rax}, {"rbx", c.Rbx},
+      {"rcx", c.Rcx}, {"rdx", c.Rdx}, {"rsi", c.Rsi}, {"rdi", c.Rdi}, {"r8", c.R8},
+      {"r9", c.R9},   {"r10", c.R10}, {"r11", c.R11}, {"r12", c.R12}, {"r13", c.R13},
+      {"r14", c.R14}, {"r15", c.R15}, {"eflags", c.EFlags},
+  };
+  for (const auto &item : registers) {
+    fprintf(fp, "register %s 0x%016" PRIx64 "\n", item.name, uint64_t(item.value));
+  }
+}
+
+/* The other threads still run: one can unload the library while its headers
+ * are read. That must cost this image only. */
+bool image_for_running_address(uint64_t address, CrashImage *r_image)
+{
+  __try {
+    if (image_for_address(address, r_image)) {
+      return true;
+    }
+  }
+  __except (EXCEPTION_EXECUTE_HANDLER) {
+  }
+  memset(r_image, 0, sizeof(*r_image));
+  return false;
+}
+
+/* The machine code around the faulting instruction as it is in memory, to
+ * compare with the shipped binary. Only from a loaded image, never data. */
+void write_code(FILE *fp, const DWORD64 pc)
+{
+  CrashImage image = {};
+  if (!image_for_running_address(pc, &image) || pc < image.base + CODE_BEFORE ||
+      pc - CODE_BEFORE + CODE_SIZE > image.base + image.size)
+  {
+    return;
+  }
+  uint8_t bytes[CODE_SIZE];
+  SIZE_T read = 0;
+  const DWORD64 start = pc - CODE_BEFORE;
+  if (!ReadProcessMemory(GetCurrentProcess(),
+                         reinterpret_cast<const void *>(start),
+                         bytes,
+                         sizeof(bytes),
+                         &read) ||
+      read != sizeof(bytes))
+  {
+    return;
+  }
+  char hex[CODE_SIZE * 2 + 2];
+  hex_bytes(hex, sizeof(hex), bytes, sizeof(bytes));
+  fprintf(fp, "code 0x%016" PRIx64 " %s\n", uint64_t(start), hex);
+}
+
+bool same_stack(const ThreadStack &a, const ThreadStack &b)
+{
+  return a.frame_count == b.frame_count &&
+         memcmp(a.frames, b.frames, size_t(a.frame_count) * sizeof(a.frames[0])) == 0;
+}
+
+void write_threads(FILE *fp)
+{
+  static CrashImage images[MAX_THREAD_IMAGES];
+  int image_count = 0;
+  for (int i = 0; i < g_thread_count; i++) {
+    for (int j = 0; j < g_threads[i].frame_count && image_count < MAX_THREAD_IMAGES; j++) {
+      const uint64_t address = g_threads[i].frames[j];
+      if (find_image(images, image_count, address) == -1 &&
+          image_for_running_address(address, &images[image_count]))
+      {
+        write_image(fp, images[image_count]);
+        image_count++;
+      }
+    }
+  }
+  fprintf(fp, "threads captured=%d total=%d\n", g_thread_count, g_thread_total);
+  static bool written[MAX_THREADS];
+  for (int i = 0; i < g_thread_count; i++) {
+    if (written[i]) {
+      continue;
+    }
+    /* Idle pool threads share one stack: print it once. */
+    fprintf(fp, "thread %lu", (unsigned long)g_threads[i].id);
+    for (int j = i + 1; j < g_thread_count; j++) {
+      if (!written[j] && same_stack(g_threads[i], g_threads[j])) {
+        written[j] = true;
+        fprintf(fp, " %lu", (unsigned long)g_threads[j].id);
+      }
+    }
+    fputs("\n", fp);
+    for (int j = 0; j < g_threads[i].frame_count; j++) {
+      fprintf(fp, "pc %d 0x%016" PRIx64 "\n", j, g_threads[i].frames[j]);
+    }
+  }
+}
+
+void write_process_state(FILE *fp, const EXCEPTION_POINTERS *exception)
+{
+  __try {
+    fputs("\n# mixar process state v1\n", fp);
+    write_cpu(fp);
+    fprintf(fp, "crashed_thread %lu\n", (unsigned long)GetCurrentThreadId());
+    if (exception != nullptr && exception->ContextRecord != nullptr) {
+      write_registers(fp, *exception->ContextRecord);
+      write_code(fp, exception->ContextRecord->Rip);
+    }
+    write_threads(fp);
+    fputs("\n", fp);
+  }
+  __except (EXCEPTION_EXECUTE_HANDLER) {
+  }
+}
+
+/** \} */
+
+#endif /* _WIN32 && _M_X64 */
+
 }  // namespace
+
+void mixar_crash_state_capture()
+{
+#if defined(_WIN32) && defined(_M_X64)
+  capture_threads();
+#endif
+}
+
+void mixar_crash_state_write(FILE *fp, const void *os_info)
+{
+#if defined(_WIN32) && defined(_M_X64)
+  fflush(fp); /* Keep what is already written, whatever happens below. */
+  write_process_state(fp, static_cast<const EXCEPTION_POINTERS *>(os_info));
+#else
+  (void)fp;
+  (void)os_info;
+#endif
+}
 
 void mixar_crash_info_write(FILE *fp, const void *os_info)
 {
@@ -417,13 +779,7 @@ void mixar_crash_info_write(FILE *fp, const void *os_info)
   fprintf(fp, "git_sha %s\n", MIXAR_GIT_SHA);
   fprintf(fp, "arch %s\n", arch_name());
   for (int i = 0; i < image_count; i++) {
-    fprintf(fp,
-            "image base=0x%" PRIx64 " vmaddr=0x%" PRIx64 " size=0x%" PRIx64 " id=%s name=%s\n",
-            images[i].base,
-            images[i].vmaddr,
-            images[i].size,
-            images[i].id[0] ? images[i].id : "-",
-            images[i].name[0] ? images[i].name : "-");
+    write_image(fp, images[i]);
   }
   for (int i = 0; i < frame_count; i++) {
     fprintf(fp, "frame %d 0x%016" PRIx64 "\n", i, frames[i]);

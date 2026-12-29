@@ -11,6 +11,7 @@ import os
 import sys
 import threading
 import time
+from types import SimpleNamespace
 from unittest.mock import MagicMock
 
 import pytest
@@ -22,7 +23,7 @@ if _SRC_SCRIPTS not in sys.path:
 for _dep in ("keyring", "websocket", "requests", "jwt", "sentry_sdk"):
     sys.modules.setdefault(_dep, MagicMock(name=_dep))
 
-from mixar.modules.space_mixie_chat.core import engine_link, export_package  # noqa: E402
+from mixar.modules.space_mixie_chat.core import engine_discovery, engine_link, export_package  # noqa: E402
 
 TOKEN = "t" * 48
 
@@ -90,9 +91,9 @@ def link(tmp_path, monkeypatch):
     link_dir.mkdir()
     monkeypatch.setattr(engine_link, "LINK_DIR", str(link_dir))
     engine_link._clients.clear()
-    (link_dir / "godot-1.json").write_text(json.dumps({
+    (link_dir / f"godot-{os.getpid()}.json").write_text(json.dumps({
         "engine": "godot", "version": "4.7.2", "adapter_version": "0.1.0", "project_name": "Ruins",
-        "pid": 1, "port": server.server_address[1], "token": TOKEN, "started_at": time.time()}))
+        "pid": os.getpid(), "port": server.server_address[1], "token": TOKEN, "started_at": time.time()}))
     yield link_dir
     server.shutdown()
 
@@ -102,9 +103,9 @@ def test_discovery_skips_dead_and_broken_files(link):
                                                    "started_at": time.time() + 10}))
     (link / "junk.json").write_text("{not json")
     found = engine_link.adapters()
-    assert [a["pid"] for a in found] == [1]
+    assert [a["pid"] for a in found] == [os.getpid()]
     assert engine_link.adapters("unreal") == []
-    assert engine_link.public(found[0]) == {"id": "godot-1", "engine": "godot", "version": "4.7.2",
+    assert engine_link.public(found[0]) == {"id": f"godot-{os.getpid()}", "engine": "godot", "version": "4.7.2",
                                              "adapter_version": "0.1.0", "project_name": "Ruins"}
 
 
@@ -348,9 +349,29 @@ def test_unreal_is_discovered_without_a_token_but_a_tokenless_godot_is_not(unrea
     assert [a["engine"] for a in engine_link.adapters()] == ["unreal"]
 
 
-def test_a_dead_editors_file_is_skipped_even_when_its_port_answers(unreal, monkeypatch):
-    if sys.platform == "win32":
-        pytest.skip("Windows never probes pids")
+def test_windows_skips_exited_editors_before_probing_the_port(tmp_path, monkeypatch):
+    monkeypatch.setattr(engine_discovery, "sys", SimpleNamespace(platform="win32"))
+    monkeypatch.setattr(engine_discovery, "windows_pid_alive", lambda pid: pid != 5678)
+    ports = []
+    monkeypatch.setattr(engine_discovery, "_listening", lambda port: ports.append(port) or True)
+    for port, pid in enumerate([5678, 6789, None, "unknown", -1, 2 ** 32, 0], 1):
+        (tmp_path / f"{port}.json").write_text(json.dumps(
+            {"engine": "godot", "pid": pid, "port": port, "token": "x"}))
+    assert len(engine_discovery.adapters(tmp_path)) == 6
+    assert sorted(ports) == [2, 3, 4, 5, 6, 7]
+
+
+def test_windows_unknown_liveness_keeps_the_port_check(monkeypatch):
+    monkeypatch.setattr(engine_discovery, "sys", SimpleNamespace(platform="win32"))
+
+    def unavailable(pid):
+        raise PermissionError
+
+    monkeypatch.setattr(engine_discovery, "windows_pid_alive", unavailable)
+    assert engine_discovery._alive(5678)
+
+
+def test_a_dead_editors_file_is_skipped_even_when_its_port_answers(unreal):
     info = json.loads((unreal / f"unreal-{os.getpid()}.json").read_text())
     (unreal / "unreal-999999.json").write_text(json.dumps({**info, "pid": 999999, "started_at": time.time() + 5}))
     assert [a["pid"] for a in engine_link.adapters("unreal")] == [os.getpid()]

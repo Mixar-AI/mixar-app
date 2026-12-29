@@ -453,6 +453,7 @@ class MixieMoodboardTextBox(PropertyGroup):
         default=TEXTBOX_HEIGHT_DEFAULT,
         min=TEXTBOX_HEIGHT_MIN,
         max=TEXTBOX_HEIGHT_MAX,
+        soft_max=2000.0,
     )
     rotation: FloatProperty(
         name="Rotation",

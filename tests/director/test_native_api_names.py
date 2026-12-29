@@ -33,10 +33,8 @@ ALLOWED = {
     # View3D zoom helpers for the gate fit.
     "BKE_screen_view3d_zoom_from_fac",
     "BKE_screen_view3d_zoom_to_fac",
-    "ED_view3d_win_to_3d_on_plane",
     # Headers included for their types only.
     "GPU_shader_shared_utils",
-    "GPU_shader_shared",
     # The dock paints its keys as green dots rather than the theme's key-type
     # diamonds, so it sets the keyframe shader's shape flag itself
     # (GPU_shader_shared.hh, `GPUKeyframeShapes`).

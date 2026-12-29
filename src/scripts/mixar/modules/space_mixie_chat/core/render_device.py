@@ -100,6 +100,17 @@ def gpu_enabled() -> bool:
         return False
 
 
+def uses_display_gpu() -> bool:
+    """Only trust graphics memory statistics for a matching single device."""
+    try:
+        import gpu
+        devices = _enabled_devices(_cycles_preferences())
+        return (len(devices) == 1 and bool(devices[0].name)
+                and devices[0].name == gpu.platform.renderer_get())
+    except (ImportError, AttributeError, RuntimeError):
+        return False
+
+
 def use_gpu() -> bool:
     """May a Cycles job set ``scene.cycles.device = 'GPU'``?
 

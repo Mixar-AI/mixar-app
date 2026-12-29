@@ -24,6 +24,8 @@ class OutgoingMessage:
     project_context: Optional[dict] = None
     mark_context: Optional[dict] = None
     user_message: object = None
+    context_selection: tuple | None = None
+    feedback_prompt: str | None = None
 
 
 def model_change_pending(scene):
@@ -122,7 +124,7 @@ def send_user_message(scene, msg):
             session.set_state(scene, SessionState.BUSY)
             session.clear_streaming()
         return ok, '' if ok else n_('Failed to send input')
-    wire_message = compose_wire_message(scene, msg.text)
+    wire_message = compose_wire_message(scene, msg.feedback_prompt or msg.text)
     sid = session.get_session_id(scene) if state == SessionState.BUSY else session.start_session(scene, msg.text)
     ok = handler.start_stream(
         message=wire_message, instance_id=client.connection_id, session_id=sid,
@@ -132,6 +134,7 @@ def send_user_message(scene, msg):
         imported_object_names=msg.imported_object_names,
         project_context=msg.project_context, mark_context=msg.mark_context,
         user_message=msg.user_message, interjecting=interjecting,
+        context_selection=msg.context_selection,
         # The composer's Auto switch. Read here, on the ONE path a fresh turn
         # and an interjection share, so both carry it; an input answer
         # (start_input_stream above) is not a turn and never does.

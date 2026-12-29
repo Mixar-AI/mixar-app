@@ -19,7 +19,7 @@ from mixar.modules.common.notifications.constants import ANIMATION_INTERVAL, Not
 def test_expiry_pump_wakes_at_fade_boundary_and_then_at_display_cadence(
     monkeypatch, remaining_ms, expected
 ):
-    notification = SimpleNamespace(is_sticky=False, remaining_ms=remaining_ms)
+    notification = SimpleNamespace(id="toast", created_at=0, is_sticky=False, remaining_ms=remaining_ms)
     fake_store = SimpleNamespace(expire_old=lambda: 1, get_visible=lambda: [notification])
     monkeypatch.setattr(store, "get_notification_store", lambda: fake_store)
     monkeypatch.setattr(toast_timer, "_tag_redraw_view3d", lambda: None)
@@ -27,7 +27,7 @@ def test_expiry_pump_wakes_at_fade_boundary_and_then_at_display_cadence(
 
 
 def test_sticky_toast_keeps_low_rate_housekeeping(monkeypatch):
-    notification = SimpleNamespace(is_sticky=True)
+    notification = SimpleNamespace(id="toast", created_at=0, is_sticky=True)
     fake_store = SimpleNamespace(expire_old=lambda: 1, get_visible=lambda: [notification])
     monkeypatch.setattr(store, "get_notification_store", lambda: fake_store)
     monkeypatch.setattr(toast_timer, "_tag_redraw_view3d", lambda: None)

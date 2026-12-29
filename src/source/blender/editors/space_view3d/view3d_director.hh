@@ -91,6 +91,7 @@ bool view3d_director_state_pointer(Scene *scene, PointerRNA *r_state_ptr);
 
 /** Cheap `is_directing` read for operator polls (no shot/beat walk). */
 bool view3d_director_is_directing(Scene *scene);
+bool view3d_director_timeline_visible(Scene *scene);
 
 /** Cheap `navigation_mode` enum index for operator polls (-1 when unavailable). */
 int view3d_director_navigation_mode(Scene *scene);

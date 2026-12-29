@@ -86,6 +86,9 @@ def test_purge_exception_is_not_swallowed(context):
 def restore(tmp_path, monkeypatch, context):
     """_restore_now over the REAL guard; only the native ops are mocked."""
     from mixar.modules.session_recovery import runtime
+    # A previous suite can have imported runtime against a different bpy stub.
+    # The preflight and the read-window guard must see the same live windows.
+    monkeypatch.setattr(runtime.bpy.context, "window_manager", context[0], raising=False)
     jr = journal.Journal(str(tmp_path / "recovery"), pid=4242, now=NOW)
     monkeypatch.setitem(runtime._state, "journal", jr)
     monkeypatch.setitem(runtime._state, "scheduler", None)

@@ -18,7 +18,7 @@ def test_header_reservation_survives_hidden_regions_and_respects_both_edges(tmp_
         pytest.skip("C++ compiler unavailable")
     area = (ROOT / "src/source/blender/editors/screen/area.cc").read_text()
     start = area.index("static bool region_is_hidden(")
-    end = area.index("/* region should be overlapping */", start)
+    end = area.index("static bool mixar_is_scenes_rail(", start)
     # Compile the actual visibility and clipping functions, with only the DNA
     # fields/constants they use stubbed. GUI replay tests the full allocation.
     source = tmp_path / "header_geometry.cc"

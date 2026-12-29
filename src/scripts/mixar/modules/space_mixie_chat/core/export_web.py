@@ -20,6 +20,11 @@ and the World (sky or HDRI) come back as one warning line.
 
 from __future__ import annotations
 
+#: The line a scene export adds when the World lights the scene. A caller with
+#: its own sky (the game engine) swaps it for advice that fits.
+WORLD_NOTE = ("The World (sky or HDRI) is not part of glTF; in three.js set "
+              "scene.environment from the same HDRI or the scene is lit by its lights only.")
+
 WEB_USE_CASES = ("web",)
 PUNCTUAL_LIGHTS = ("POINT", "SPOT", "SUN")
 
@@ -87,6 +92,5 @@ def web_scene_objects(meshes, scope: str, scene) -> tuple[set, dict, str]:
                      "add a RectAreaLight in three.js if the look needs them.")
     if str(scope or "scene") == "scene" and _world_lights_the_scene(scene):
         counts["world_lighting"] = True
-        notes.append("The World (sky or HDRI) is not part of glTF; in three.js set "
-                     "scene.environment from the same HDRI or the scene is lit by its lights only.")
+        notes.append(WORLD_NOTE)
     return set(lights) | set(cameras) | groups, counts, " ".join(notes)

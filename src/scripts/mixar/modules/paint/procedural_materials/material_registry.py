@@ -6,85 +6,28 @@
 import bpy
 import os
 import json
-import queue as _queue
 import threading
 from typing import Dict, List, Tuple, Optional
 
 from ....config.logging_config import get_logger
 from .script_preprocessor import _fix_rgb_to_rgba, _safe_set_default_value
-from .matgen_fetcher import _get_auth_token, _get_base_url, _get_cache_dir
+from .matgen_fetcher import (
+    _get_auth_token as _get_auth_token,
+    _get_base_url as _get_base_url,
+    _get_cache_dir,
+    script_reader,
+    stop_script_loads,
+)
 
 logger = get_logger(__name__)
 
-
-# ---------------------------------------------------------------------------
-# Async script fetcher — replaces blocking _fetch_script_blocking
-# ---------------------------------------------------------------------------
-
-def _fetch_script_async(material_id: str, cache_file: str, material_name: str) -> None:
-    """Kick off a background fetch and cache the result to cache_file.
-
-    On success, writes the script to cache_file and triggers a UI redraw so
-    the next get_node_group() call finds it in the disk cache.  Returns
-    immediately — caller must return None and let the UI retry.
-    """
-    result_queue = _queue.Queue()
-
-    def _fetch():
-        token = _get_auth_token()
-        base_url = _get_base_url()
-        if not token or not base_url:
-            result_queue.put({"ok": False, "error": "not authenticated"})
-            return
-        try:
-            from .matgen_client import fetch_script_async as _client_fetch
-            _client_fetch(material_id, token, base_url, result_queue)
-        except Exception as exc:
-            result_queue.put({"ok": False, "error": str(exc)})
-
-    threading.Thread(target=_fetch, daemon=True).start()
-
-    def _on_result():
-        try:
-            result = result_queue.get_nowait()
-        except _queue.Empty:
-            return 0.25  # reschedule
-
-        if result.get("ok"):
-            script_text = result.get("script", "")
-            try:
-                with open(cache_file, 'w', encoding='utf-8') as f:
-                    f.write(script_text)
-                logger.info("Cached script for '%s'", material_name)
-            except Exception as exc:
-                logger.warning("Failed to write cache for %s: %s", material_id, exc)
-            # Trigger redraw — next get_node_group() call will find the disk cache
-            try:
-                for window in bpy.context.window_manager.windows:
-                    for area in window.screen.areas:
-                        area.tag_redraw()
-            except Exception:
-                pass
-        else:
-            logger.error(
-                "Could not fetch script for '%s': %s",
-                material_name, result.get("error"),
-            )
-        return None  # unregister timer
-
-    bpy.app.timers.register(_on_result, first_interval=0.25)
-
-
-# ---------------------------------------------------------------------------
-# ProceduralMaterial
-# ---------------------------------------------------------------------------
 
 class ProceduralMaterial:
     """Represents a custom procedural material.
 
     Can be backed by a local file (script_path) or by server-fetched text
-    (script). When neither is available, get_node_group() triggers a
-    background fetch and returns None (non-blocking).
+    (script). The interactive Add operator fetches missing scripts before
+    asking the registry to construct a node group.
     """
 
     def __init__(self, material_id: str, name: str, category: str,
@@ -168,34 +111,17 @@ class MaterialRegistry:
             return layer_type in self._materials
 
     def get_node_group(self, material_id: str):
-        """Get or create the node group for a material.
-
-        Execution priority:
-        1. Already in bpy.data.node_groups — return immediately.
-        2. script text set — execute from text.
-        3. script_path set and file exists — execute from file.
-        4. Disk cache hit — load and execute.
-        5. Neither — trigger async server fetch; return None (non-blocking).
-           Caller will retry after the next UI redraw.
-        """
+        """Resolve an existing group, script or disk cache without any network lookup."""
         material = self.get_material(material_id)
         if not material:
             return None
 
-        # 1. Already created
         node_group = bpy.data.node_groups.get(material.node_group_name)
         if node_group:
             return node_group
-
-        # 2. Script text available
-        if material.script:
+        if material.script or (material.script_path and os.path.exists(material.script_path)):
             return self._execute_material_script(material)
 
-        # 3. Local file available
-        if material.script_path and os.path.exists(material.script_path):
-            return self._execute_material_script(material)
-
-        # 4. Disk cache
         cache_dir = _get_cache_dir()
         cache_file = os.path.join(cache_dir, f"{material_id}.py")
         if os.path.exists(cache_file):
@@ -207,7 +133,6 @@ class MaterialRegistry:
             except Exception as exc:
                 logger.warning("Failed to read cached script for %s: %s", material_id, exc)
 
-        # 5. Script not cached — caller must trigger a fetch explicitly.
         return None
 
     def _execute_material_script(self, material: ProceduralMaterial):
@@ -520,49 +445,19 @@ def get_node_group(material_id: str):
 
 
 def get_node_group_blocking(material_id: str):
-    """Get or create the node group, fetching the script synchronously if needed.
-
-    Used when the user explicitly clicks 'Add to Layer'. Blocks the main
-    thread while downloading the script (typically <2 seconds on a fast
-    connection). Returns the node group or None on failure.
-    """
-    # Fast path: already ready
-    node_group = _registry.get_node_group(material_id)
-    if node_group:
-        return node_group
-
+    """Synchronous contract for programmatic EXEC_DEFAULT layer builds."""
     material = _registry.get_material(material_id)
     if not material:
         return None
-
-    # Script not cached — fetch it now (blocking)
-    token = _get_auth_token()
-    base_url = _get_base_url()
-    if not token or not base_url:
-        logger.warning("Cannot fetch script for '%s': not authenticated", material.name)
-        return None
-
-    logger.info("Fetching script for '%s'...", material.name)
-    from .matgen_client import fetch_script_blocking as _client_fetch
-    script = _client_fetch(material_id, token, base_url)
-    if not script:
-        logger.error("Failed to fetch script for '%s'", material.name)
-        return None
-
-    # Cache to disk and store on material object
-    cache_dir = _get_cache_dir()
-    cache_file = os.path.join(cache_dir, f"{material_id}.py")
-    try:
-        with open(cache_file, 'w', encoding='utf-8') as f:
-            f.write(script)
-    except Exception as exc:
-        logger.warning("Could not write script cache for %s: %s", material_id, exc)
-
-    material.script = script
-    return _registry._execute_material_script(material)
+    if not material.script and not bpy.data.node_groups.get(material.node_group_name):
+        material.script = script_reader(material)()
+        if not material.script:
+            return None
+    return _registry.get_node_group(material_id)
 
 
 def unload_all_materials():
+    stop_script_loads()
     _registry.clear()
     from .server_catalog import reset_server_catalog
     reset_server_catalog()

@@ -122,7 +122,11 @@ class Runtime:
             self._encoder = _EncoderWorker(self.server.send_stream_frame)
         if not self._timer_registered:
             self._last_tick = time.monotonic()
-            bpy.app.timers.register(self._tick, first_interval=APPLY_TIMER_INTERVAL)
+            # Persistent: a file load drops other timers without a last tick, which
+            # would leave _timer_registered set and no later start() pumping.
+            bpy.app.timers.register(
+                self._tick, first_interval=APPLY_TIMER_INTERVAL, persistent=True
+            )
             self._timer_registered = True
         return True
 

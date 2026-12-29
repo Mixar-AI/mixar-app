@@ -6,17 +6,22 @@
 
 from __future__ import annotations
 
+import ntpath
 import os
 import tempfile
+import uuid
 from datetime import datetime, timezone
+from pathlib import Path, PureWindowsPath
 
 import bpy
 
+from mixar.modules.asset_search.utils.preview_render import safe_temp_filename
 from mixar.modules.common.i18n import n_
 
 from .constants import UNREAL_FBX_AXIS_FORWARD, UNREAL_FBX_AXIS_UP
 
 _EXTENSIONS = {"usd": ".usd", "fbx": ".fbx", "glb": ".glb"}
+_MAX_NAME_CHARS = 50
 
 
 def _select_export_objects(object_names: list[str] | None) -> list:
@@ -95,6 +100,25 @@ def _run_operator(fmt: str, filepath: str) -> set:
     raise ValueError(f"Unsupported format: {fmt}")
 
 
+def _reserve_export_path(directory: str, name: str, extension: str) -> Path:
+    """Reserve the sanitized filename across windows exporting in the same second."""
+    stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+    stem = safe_temp_filename(name or "mixar_scene")[:_MAX_NAME_CHARS]
+    # CON.001 remains a device name even after appending a timestamp and suffix.
+    filename = f"{stem}_{stamp}{extension}"
+    reserved = (ntpath.isreserved(filename) if hasattr(ntpath, "isreserved")
+                else PureWindowsPath(filename).is_reserved())
+    if reserved:
+        stem = "_" + stem
+    path = Path(directory) / f"{stem}_{stamp}{extension}"
+    try:
+        path.touch(exist_ok=False)
+    except FileExistsError:
+        path = Path(directory) / f"{stem}_{stamp}_{uuid.uuid4().hex[:12]}{extension}"
+        path.touch(exist_ok=False)
+    return path
+
+
 def export_scene_for_unreal(fmt: str = "usd", object_names: list[str] | None = None, directory: str | None = None) -> dict:
     """Export the current Mixar scene with Unreal-friendly axes and materials."""
     fmt = fmt.lower()
@@ -102,11 +126,8 @@ def export_scene_for_unreal(fmt: str = "usd", object_names: list[str] | None = N
     if extension is None:
         raise ValueError(f"Unsupported format: {fmt}")
 
-    stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
-    scene_name = bpy.context.scene.name or "mixar_scene"
     directory = directory or os.path.join(tempfile.gettempdir(), "mixar-connector")
     os.makedirs(directory, exist_ok=True)
-    filepath = os.path.join(directory, f"{scene_name}_{stamp}{extension}")
 
     active = bpy.context.view_layer.objects.active
     selected = list(bpy.context.selected_objects)
@@ -115,16 +136,22 @@ def export_scene_for_unreal(fmt: str = "usd", object_names: list[str] | None = N
         if active and mode != "OBJECT":
             bpy.ops.object.mode_set(mode="OBJECT")
         meshes = _select_export_objects(object_names)
-        result = _run_operator(fmt, filepath)
-        if "FINISHED" not in result:
-            raise RuntimeError(f"Mixar exporter returned {sorted(result)}")
+        path = _reserve_export_path(directory, bpy.context.scene.name, extension)
+        try:
+            result = _run_operator(fmt, str(path))
+            size = path.stat().st_size
+            if "FINISHED" not in result or not size:
+                raise RuntimeError(f"Mixar exporter returned {sorted(result)}")
+        except Exception:
+            path.unlink(missing_ok=True)
+            raise
         return {
             "ok": True,
             "format": fmt,
-            "filepath": filepath,
-            "filename": os.path.basename(filepath),
+            "filepath": str(path),
+            "filename": path.name,
             "mesh_count": len(meshes),
-            "bytes": os.path.getsize(filepath) if os.path.isfile(filepath) else 0,
+            "bytes": size,
         }
     finally:
         try:
@@ -133,7 +160,9 @@ def export_scene_for_unreal(fmt: str = "usd", object_names: list[str] | None = N
             for obj in selected:
                 if obj.name in bpy.context.view_layer.objects:
                     obj.select_set(True)
-            if active and active.name in bpy.context.view_layer.objects:
+            if active is None:
+                bpy.context.view_layer.objects.active = None
+            elif active.name in bpy.context.view_layer.objects:
                 bpy.context.view_layer.objects.active = active
                 if mode != "OBJECT":
                     bpy.ops.object.mode_set(mode=mode)

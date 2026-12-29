@@ -230,6 +230,12 @@ class MIXIE_CHAT_OT_select_slot_action(Operator):
                     formats=getattr(bubble, "import_formats", ""),
                 )
 
+        # Play game, under a reply that made one: local, works while offline.
+        from ...core import game_notice
+        if game_notice.is_play_notice(self.bubble_id):
+            game_notice.pressed(context.scene)
+            return {'FINISHED'}
+
         # Key-missing card (a turn refused over the user's own key): opens AI
         # Provider Settings, switches to credits or resends — never a value
         # for the backend (core/byok_card.py).

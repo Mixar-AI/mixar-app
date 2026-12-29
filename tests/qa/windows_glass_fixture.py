@@ -6,7 +6,9 @@
 import ctypes
 from ctypes import wintypes
 import math
+import operator
 from pathlib import Path
+import statistics
 
 
 def install():
@@ -209,38 +211,66 @@ def capture(pid, out):
     return {'desktop': str(out / 'desktop.png'), 'bounds': bounds, 'windows': visible}
 
 
+def _amplitudes(signal, periods):
+    """Least-squares sine amplitudes at the given periods, over a constant and a slope."""
+    count = len(signal)
+    columns = [[1.0] * count, [x / max(count, 1) for x in range(count)]]
+    for period in periods:
+        angles = [2 * math.pi * x / period for x in range(count)]
+        columns += [list(map(math.sin, angles)), list(map(math.cos, angles))]
+    size = len(columns)
+    rows = [[math.fsum(map(operator.mul, a, b)) for b in (*columns, signal)] for a in columns]
+    for i in range(size):
+        pivot = max(range(i, size), key=lambda r: abs(rows[r][i]))
+        rows[i], rows[pivot] = rows[pivot], rows[i]
+        for r in range(size):
+            if r != i:
+                scale = rows[r][i] / rows[i][i]
+                rows[r] = [a - scale * b for a, b in zip(rows[r], rows[i])]
+    fit = [rows[i][size] / rows[i][i] for i in range(size)]
+    return [math.hypot(fit[i], fit[i + 1]) for i in range(2, size, 2)]
+
+
 def metrics(snapshot, role):
     """Tint preserves the high/low ratio; spatial frost suppresses the high band."""
-    import numpy as np
     from PIL import Image
 
     window = next(w for w in snapshot['windows'] if w.get('role') == role)
-    rgb = np.asarray(Image.open(window['path']).convert('RGB'), dtype=float)
-    height, width = rgb.shape[:2]
-    center = rgb[int(height * .42):int(height * .64), int(width * .15):int(width * .85)]
-    channel = int(np.argmax(np.mean(center, axis=(0, 1))))
-    signal = np.median(center[:, :, channel], axis=0)
-    x = np.arange(len(signal))
-    design = np.column_stack((np.ones_like(x), x / max(len(x), 1),
-                              np.sin(2 * np.pi * x / 64), np.cos(2 * np.pi * x / 64),
-                              np.sin(2 * np.pi * x / 8), np.cos(2 * np.pi * x / 8)))
-    fit = np.linalg.lstsq(design, signal, rcond=None)[0]
-    low, high = float(np.hypot(*fit[2:4])), float(np.hypot(*fit[4:6]))
-    header = rgb[4:max(5, int(height * .22)), 8:-8]
-    edges = np.max(np.abs(np.diff(header, axis=1)), axis=2)
-    return {'mean_rgb': np.mean(center, axis=(0, 1)).tolist(),
-            'low_frequency': low, 'high_frequency': high,
+    with Image.open(window['path']) as source:
+        image = source.convert('RGB')
+    width, height = image.size
+
+    def channels(left, top, right, bottom):
+        """Rows of samples for each color channel in the box."""
+        box = image.crop((left, top, right, bottom))
+        span = right - left
+        for band in box.split():
+            data = band.tobytes()
+            yield [data[at:at + span] for at in range(0, len(data), span)]
+
+    center = list(channels(int(width * .15), int(height * .42),
+                           int(width * .85), int(height * .64)))
+    means = [statistics.fmean(map(statistics.fmean, rows)) for rows in center]
+    signal = [statistics.median(column) for column in zip(*center[means.index(max(means))])]
+    low, high = _amplitudes(signal, (64, 8))
+    steps = [[abs(b - a) for row in rows for a, b in zip(row, row[1:])]
+             for rows in channels(8, 4, width - 8, max(5, int(height * .22)))]
+    edges = sorted(map(max, *steps))
+    at = .99 * (len(edges) - 1)
+    below = edges[int(at)]
+    above = edges[min(int(at) + 1, len(edges) - 1)]
+    return {'mean_rgb': means, 'low_frequency': low, 'high_frequency': high,
             'high_low_ratio': high / max(low, .001),
-            'foreground_edge_p99': float(np.percentile(edges, 99))}
+            'foreground_edge_p99': below + (above - below) * (at - int(at))}
 
 
 def corner_error(snapshot, role):
     """The fixture is constant vertically, including above/below rounded corners."""
-    import numpy as np
     from PIL import Image
 
     window = next(w for w in snapshot['windows'] if w.get('role') == role)
-    pixels = np.asarray(Image.open(snapshot['desktop']).convert('RGB'), dtype=int)
+    with Image.open(snapshot['desktop']) as source:
+        image = source.convert('RGB')
     left, top, right, bottom = window['rect']
     left -= snapshot['bounds'][0]
     right -= snapshot['bounds'][0]
@@ -248,5 +278,5 @@ def corner_error(snapshot, role):
     bottom -= snapshot['bounds'][1]
     pairs = ((left + 1, top + 1, top - 2), (right - 2, top + 1, top - 2),
              (left + 1, bottom - 2, bottom + 1), (right - 2, bottom - 2, bottom + 1))
-    return max(int(np.abs(pixels[y, x] - pixels[outside, x]).max())
-               for x, y, outside in pairs)
+    return max(abs(a - b) for x, y, outside in pairs
+               for a, b in zip(image.getpixel((x, y)), image.getpixel((x, outside))))

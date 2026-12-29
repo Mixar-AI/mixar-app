@@ -33,6 +33,8 @@ set(SRC
   bpy_app_usd.cc
   bpy_audaspace.cc
   bpy_mixar_capture.cc
+  bpy_mixar_snapshot.cc
+  bpy_mixar_inspection.cc
   bpy_mixar_stall_watchdog.cc
   bpy_rna_node_liveness.cc
   bpy_capi_utils.cc
@@ -69,6 +71,7 @@ set(SRC
   bpy_rna_ui.cc
   bpy_rna_wm.cc
   bpy_traceback.cc
+  bpy_undo.cc
   bpy_utils_previews.cc
   bpy_utils_units.cc
 
@@ -106,6 +109,7 @@ set(SRC
   bpy_rna.hh
   bpy_rna_anim.hh
   bpy_rna_callback.hh
+  bpy_mixar_recalc.hh
   bpy_mixar_stall.hh
   bpy_mixar_pycache.hh
   bpy_rna_node_liveness.hh
@@ -126,6 +130,7 @@ set(SRC
   ../BPY_extern_clog.hh
   ../BPY_extern_python.hh
   ../BPY_extern_run.hh
+  ../BPY_undo.hh
 )
 
 if(APPLE)

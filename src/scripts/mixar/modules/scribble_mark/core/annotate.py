@@ -57,13 +57,19 @@ def render_annotated(image, marks, name):
     Returns None on any failure — the marks' resolved data is the load-bearing
     part of the payload, and losing the illustration must never lose the turn.
     """
+    ink = tuple(round(c * 255) for c in sketch_ink_color()[:3])
+    from .feedback_theme import pin_colors
+    frame = paint(_source_bytes(image), marks, ink, pin_colors())
+    return _pack_result(frame, name) if frame else None
+
+
+def paint(source, marks, ink, pin_colors):
     try:
         from PIL import Image, ImageDraw
     except ImportError:
         logger.info("Scribble mark: PIL unavailable, sending the clean frame only")
         return None
 
-    source = _source_bytes(image)
     if not source:
         return None
 
@@ -82,7 +88,6 @@ def render_annotated(image, marks, name):
     core_width = max(2, int(round(BASE_WIDTH * scale)))
     casing_width = core_width + CASING_PAD * 2
 
-    ink = tuple(round(c * 255) for c in sketch_ink_color()[:3])
     draw = ImageDraw.Draw(frame)
     for mark in marks:
         for points in _mark_polylines(mark, width, height):
@@ -94,7 +99,16 @@ def render_annotated(image, marks, name):
             draw.line(points, fill=INK_CASING, width=casing_width, joint="curve")
             draw.line(points, fill=ink, width=core_width, joint="curve")
 
-    return _pack_result(frame, name)
+    numbered = [m for m in marks if m.get('pin')]
+    if numbered:
+        from .feedback_pins import pins
+        fill, text = pin_colors
+        for index, x, cy, r in pins(numbered, width, height, scale):
+            y = height - cy
+            draw.ellipse((x-r, y-r, x+r, y+r), fill=fill, outline=text, width=2)
+            draw.text((x, y), str(index), fill=text, anchor="mm", font_size=int(16*scale))
+
+    return frame
 
 
 def _mark_polylines(mark, width, height):
@@ -177,7 +191,7 @@ def _pack_result(frame, name):
         f"mixar_mark_annotated_{os.getpid()}_{int(time.time() * 1000)}.png",
     )
     try:
-        frame.save(path, format="PNG", optimize=True)
+        frame.save(path, format="PNG", compress_level=1)
     except Exception as exc:  # noqa: BLE001
         logger.warning("Scribble mark: could not write annotated frame: %s", exc)
         return None

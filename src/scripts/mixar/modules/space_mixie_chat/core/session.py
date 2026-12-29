@@ -107,8 +107,9 @@ class SessionManager:
         scene.mixie_chat_state = new_str
 
         # Sync derived is_busy flag for C++ rendering code
-        if hasattr(scene, 'mixie_chat_is_busy'):
-            scene.mixie_chat_is_busy = (state == SessionState.BUSY)
+        busy = state == SessionState.BUSY
+        if getattr(scene, 'mixie_chat_is_busy', busy) != busy:
+            scene.mixie_chat_is_busy = busy
 
         active_states = SessionManager._ACTIVE_TURN_STATES
         is_active = state in active_states
@@ -123,12 +124,9 @@ class SessionManager:
         # intra-turn transitions (BUSY ↔ AWAITING_INPUT ↔ MODIFYING),
         # cleared when the turn ends.
         if hasattr(scene, 'mixie_chat_active_turn_mode'):
-            if is_active and not was_active:
-                scene.mixie_chat_active_turn_mode = (
-                    getattr(scene, 'mixie_chat_mode', '') or ''
-                )
-            elif not is_active:
-                scene.mixie_chat_active_turn_mode = ''
+            mode = (getattr(scene, 'mixie_chat_mode', '') or '') if is_active else ''
+            if not (is_active and was_active) and scene.mixie_chat_active_turn_mode != mode:
+                scene.mixie_chat_active_turn_mode = mode
 
         # A new RUN starts with an empty Parallel Agents panel: the previous
         # run's cards stay up after it ends (so its outcome is readable) and
@@ -160,11 +158,9 @@ class SessionManager:
     def _sync_active_scene(scene, turn_active: bool) -> None:
         """Keep ``_active_scenes`` = scenes with an active turn OR an open run.
 
-        Background worker scripts of an open run arrive while the
-        orchestrator is idle; counting the run here is what lets
-        ``has_active_session`` accept them instead of refusing with
-        "Agent session not active".
-        """
+        Worker scripts of an open run arrive while the orchestrator is idle: counting the
+        run lets ``has_active_session`` accept them, not refuse "Agent session not active".
+        A scene with neither has settled: a game it made is offered to play."""
         active = turn_active or SessionManager.run_open(scene)
         session_id = getattr(scene, 'mixie_session_id', "") or ""
         key = session_id or scene.name
@@ -176,6 +172,9 @@ class SessionManager:
                     SessionManager._active_scenes.pop(name, None)
             if active:
                 SessionManager._active_scenes[scene.name] = key
+        if not active:
+            from .game_notice import turn_settled
+            turn_settled(scene)
 
     # ========================================================================
     # Run state (a backend run spans turns)
@@ -202,13 +201,12 @@ class SessionManager:
             return
         open = bool(open)
         run_id = (run_id or "") if open else ""
-        changed = (
-            bool(scene.mixie_run_open) != open
-            or (getattr(scene, 'mixie_run_id', "") or "") != run_id
-        )
         was_open = bool(scene.mixie_run_open)
-        scene.mixie_run_open = open
-        if hasattr(scene, 'mixie_run_id'):
+        id_changed = getattr(scene, 'mixie_run_id', run_id) != run_id
+        changed = was_open != open or id_changed
+        if was_open != open:
+            scene.mixie_run_open = open
+        if id_changed:
             scene.mixie_run_id = run_id
         turn_active = SessionManager.get_state(scene) in SessionManager._ACTIVE_TURN_STATES
         SessionManager._sync_active_scene(scene, turn_active)

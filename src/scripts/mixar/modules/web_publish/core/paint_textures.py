@@ -27,6 +27,13 @@ def _missing_images(node, channels):
                     and node.node_tree.nodes.get(ch.baked).image)]
 
 
+def _deselect_all(context):
+    # Not bpy.ops.object.select_all: it only polls in Object Mode, and a bake
+    # can leave the object in a paint mode.
+    for obj in list(context.selected_objects):
+        obj.select_set(False)
+
+
 @contextmanager
 def prepared_paint_textures(meshes):
     from .direct_paint_images import staged_direct_paint_images
@@ -78,10 +85,13 @@ def _prepared_paint_bakes(meshes):
     nodes = [(material, material.node_tree.nodes.active) for _, _, material, _, _ in jobs]
     displays = [(node.node_tree.mp, node.node_tree.mp.use_baked) for _, _, _, node, _ in jobs]
     target_names = json.dumps([obj.name for obj in meshes])
+    modes = [(obj, obj.mode) for obj in meshes]
+    if active and all(obj is not active for obj in meshes):
+        modes.append((active, mode))
     try:
         if active and mode != 'OBJECT':
             bpy.ops.object.mode_set(mode='OBJECT')
-        bpy.ops.object.select_all(action='DESELECT')
+        _deselect_all(context)
         for obj, index, material, node, channels in jobs:
             context.view_layer.objects.active = obj
             obj.active_material_index = index
@@ -107,9 +117,12 @@ def _prepared_paint_bakes(meshes):
             material.node_tree.nodes.active = node
         for obj, index in slots:
             obj.active_material_index = index
-        bpy.ops.object.select_all(action='DESELECT')
+        _deselect_all(context)
         for obj in selected:
             obj.select_set(True)
+        # A bake switches the object into Texture Paint; put every mode back.
+        for obj, previous in modes:
+            if obj.mode != previous:
+                context.view_layer.objects.active = obj
+                bpy.ops.object.mode_set(mode=previous)
         context.view_layer.objects.active = active
-        if active and mode != 'OBJECT':
-            bpy.ops.object.mode_set(mode=mode)

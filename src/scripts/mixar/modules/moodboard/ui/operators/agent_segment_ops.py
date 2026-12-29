@@ -43,6 +43,15 @@ def _fail(context, reason: str):
     return {'CANCELLED'}
 
 
+def _has_faces(obj) -> bool:
+    """Check the editable base mesh before building a paid segmentation or UV job."""
+    mesh = obj.data
+    if mesh.is_editmode:
+        import bmesh
+        return len(bmesh.from_edit_mesh(mesh).faces) > 0
+    return len(mesh.polygons) > 0
+
+
 def _resolve_model(service_key: str, fallback: str, requested: str = "") -> str:
     """Catalog model slug for the service, falling back to the constant."""
     if requested:
@@ -140,6 +149,9 @@ class MIXIE_OT_agent_segment_mesh(Operator):
                 f"'{name}' is a {obj.type} object, not a mesh — segmentation "
                 "needs a mesh.",
             )
+
+        if not _has_faces(obj):
+            return _fail(context, f"'{name}' has no faces to segment.")
 
         granularity = (self.segmentation_granularity or "balanced").strip().lower()
         if granularity not in _SEGMENT_GRANULARITIES:

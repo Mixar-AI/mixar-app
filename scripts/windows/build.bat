@@ -228,7 +228,7 @@ if "%CUDA_WANT%"=="OFF" set "CUBIN_WANT=OFF"
 set "CUDA_CMAKE_ARGS="
 if "%CUDA_WANT%"=="OFF" (
     echo CUDA/OptiX   : disabled by MIXAR_CUDA=%MIXAR_CUDA%
-    set "CUDA_CMAKE_ARGS=-DWITH_CYCLES_DEVICE_CUDA=OFF -DWITH_CYCLES_CUDA_BINARIES=OFF -DWITH_CYCLES_DEVICE_OPTIX=OFF"
+    set "CUDA_CMAKE_ARGS=-DWITH_CYCLES_DEVICE_CUDA=OFF -DWITH_CYCLES_CUDA_BINARIES=OFF -DWITH_CYCLES_DEVICE_OPTIX=OFF -DWITH_DLSS=OFF"
     goto :cuda_cache_check
 )
 
@@ -261,9 +261,10 @@ if defined CUDA_FOUND (
     echo Warning: CUDA toolkit not found. CUDA support will be disabled.
     echo   Install from: https://developer.nvidia.com/cuda-downloads
     REM No nvcc means no cubins either - the overrides force both ON.
+    REM DLSS runs on the CUDA device, so it goes too.
     set "CUDA_WANT=OFF"
     set "CUBIN_WANT=OFF"
-    set "CUDA_CMAKE_ARGS=-DWITH_CYCLES_DEVICE_CUDA=OFF -DWITH_CYCLES_CUDA_BINARIES=OFF"
+    set "CUDA_CMAKE_ARGS=-DWITH_CYCLES_DEVICE_CUDA=OFF -DWITH_CYCLES_CUDA_BINARIES=OFF -DWITH_DLSS=OFF"
 )
 
 REM --- OptiX SDK Detection ---
@@ -452,9 +453,16 @@ if !ERRORLEVEL! neq 0 (
 echo Site-packages: %SITE_PACKAGES%
 if not exist "%SITE_PACKAGES%" mkdir "%SITE_PACKAGES%"
 
-"!PYTHON_BIN!" -s -B -m pip install --upgrade --no-compile --target "%SITE_PACKAGES%" -r "%REQUIREMENTS_FILE%"
+"!PYTHON_BIN!" -s -B "%SCRIPT_DIR%install_python_requirements.py" "%REQUIREMENTS_FILE%" "%SITE_PACKAGES%"
 if !ERRORLEVEL! neq 0 (
     echo Error: Failed to install Python packages
+    exit /b 1
+)
+
+REM Keep Blender's NumPy. Check and repair h5py itself without resolving its dependencies.
+"!PYTHON_BIN!" -s -B "%SCRIPT_DIR%install_python_requirements.py" "%SCRIPT_DIR%..\python_requirements_no_deps.txt" "%SITE_PACKAGES%" --no-deps
+if !ERRORLEVEL! neq 0 (
+    echo Error: Failed to install bundled h5py
     exit /b 1
 )
 
@@ -471,7 +479,7 @@ if !ERRORLEVEL! neq 0 (
 )
 "!PYTHON_BIN!" -s -B "%ROOT_DIR%\scripts\check_python_runtime.py"
 if !ERRORLEVEL! neq 0 (
-    echo Error: Bundled MCP or PDF runtime dependencies failed to import
+    echo Error: Bundled Python runtime verification failed
     exit /b 1
 )
 REM The install ships no bytecode: a reused build tree keeps __pycache__ from

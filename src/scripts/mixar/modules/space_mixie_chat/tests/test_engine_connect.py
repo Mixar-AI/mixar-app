@@ -125,6 +125,8 @@ def test_godot_and_unreal_are_listed_uefn_is_hidden():
 def test_nothing_reads_or_connects_until_the_server_lists_the_engine_tools(monkeypatch):
     threads = []
     monkeypatch.setattr(ec.threading, "Thread", lambda *a, **kw: threads.append(kw) or MagicMock())
+    monkeypatch.setattr(ec, "_refresh_job", None)
+    monkeypatch.setattr(ec, "submit_refresh", lambda fn: threads.append(fn) or MagicMock())
     ec.set_server_capabilities(["agent_history_v1"])
     assert ec.server_supports() is False
     ec.refresh_async()
@@ -138,7 +140,7 @@ def test_nothing_reads_or_connects_until_the_server_lists_the_engine_tools(monke
     ec.set_server_capabilities(["agent_history_v1", "engine_link_v1"])
     assert ec.server_supports() is True and ec.engine_context()["project_name"] == "Ruins"
     ec.refresh_async()
-    assert [t["name"] for t in threads] == ["mixar-engine-refresh"]
+    assert threads == [ec.refresh]
     ec._set(connected=False, editors=[], selected="")
 
 

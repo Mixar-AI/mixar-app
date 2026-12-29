@@ -34,10 +34,7 @@ from mixar.config.logging_config import get_logger
 
 from . import freeze, overlay, view_bake, vertex_groups
 from . import payload as payload_mod
-from . import sketch as sketch_mod
 from ..constants import (
-    INTENT_POINT,
-    INTENT_SKETCH,
     MARK_PAYLOAD_VERSION,
     MAX_MARKS_PER_TURN,
     SURFACE_VIEW3D,
@@ -354,32 +351,6 @@ def build_context(scene, drafts_only=True, intent_override=None):
     return payload_mod.build_payload(
         marks, views, SURFACE_VIEW3D, intent_override=intent_override
     )
-
-
-# =============================================================================
-# Reading the ink: marks or a sketch
-# =============================================================================
-
-_INTENT_BY_SETTING = {"SKETCH": INTENT_SKETCH, "POINT": INTENT_POINT}
-
-
-def intent_override(wm):
-    """The user's explicit reading (``sketch``/``point``), or None for auto."""
-    return _INTENT_BY_SETTING.get(getattr(wm, "mixar_mark_intent", "AUTO"))
-
-
-def refresh_reading(scene, wm):
-    """Re-read the drafts and push the result to the hint pill.
-
-    Called wherever the drafts or the override change — a commit, an undo,
-    a clear, a Tab — never from a draw callback, which is what makes it
-    affordable to parse every draft here. Returns the effective intent.
-    """
-    marks = draft_marks(scene)
-    auto, stats = sketch_mod.read_intent(marks)
-    intent = intent_override(wm) or auto
-    overlay.set_reading(intent if marks else None, stats["strokes"])
-    return intent
 
 
 def get_marks(include_sent=True):

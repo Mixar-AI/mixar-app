@@ -10,11 +10,13 @@ The navigation rules live in a standard-library header that the harness
 compiles as shipped; the text-edit wiring is pinned at source level because
 it lives inside Blender's native text handler.
 """
+import atexit
 import functools
-import shutil
 import subprocess
 import tempfile
 from pathlib import Path
+
+from native_ui_probe import compile_ui_probe
 
 ROOT = Path(__file__).resolve().parents[1]
 EDITORS = ROOT / "src/source/blender/editors"
@@ -28,21 +30,15 @@ CMAKE = (CHAT / "CMakeLists.txt").read_text(encoding="utf-8")
 
 @functools.lru_cache(maxsize=1)
 def _harness() -> Path:
-    cxx = shutil.which("c++") or shutil.which("clang++")
-    assert cxx, "need c++ or clang++ to run the prompt history harness"
-    binary = Path(tempfile.mkdtemp(prefix="mixie-prompt-history-")) / "harness"
-    subprocess.check_call(
-        [cxx, "-std=c++17", "-O0", "-Wall", "-Werror", f"-I{CHAT}", str(HARNESS_SRC),
-         "-o", str(binary)],
-        cwd=str(ROOT),
-    )
-    return binary
+    folder = tempfile.TemporaryDirectory(prefix="mixie-prompt-history-")
+    atexit.register(folder.cleanup)
+    return compile_ui_probe(Path(folder.name) / "harness", [HARNESS_SRC], [CHAT], strict=True)
 
 
 def run(*script: str) -> list[tuple[bool, str]]:
     """Play key presses; one (changed, composer text) pair per up/down."""
     out = subprocess.run([str(_harness())], input="\n".join(script) + "\n",
-                         capture_output=True, text=True, check=True).stdout
+                         capture_output=True, encoding="utf-8", check=True).stdout
     rows = []
     for line in out.splitlines():
         state, _, text = line.partition("\t")

@@ -15,11 +15,10 @@ import bpy
 from bpy.props import EnumProperty, StringProperty
 from bpy_extras.io_utils import ExportHelper
 
-from mixar.config.logging_config import get_logger
 from mixar.modules.common.analytics.export_events import capture_export
 from mixar.modules.common.i18n import iface_, rpt_
 
-logger = get_logger(__name__)
+from ....core.bake.texture_export import save_baked_image, save_baked_set
 
 from ....core.node.node_utils import get_active_mpaint_node
 from ....utils.bake_constants import (
@@ -36,65 +35,11 @@ def _capture_export(context, export_format, success, **extra):
         pass
 
 
-def _save_image_to_file(image, filepath, file_format):
-    """Save an image to file using Blender's render settings.
-
-    Args:
-        image: Blender image to save
-        filepath: Destination file path
-        file_format: File format string (PNG, OPEN_EXR, TIFF, JPEG)
-
-    Returns:
-        bool: True if successful, False otherwise
-    """
-    scene = bpy.context.scene
-    settings = scene.render.image_settings
-
-    # Store original settings
-    ori_format = settings.file_format
-    ori_color_mode = settings.color_mode
-    ori_color_depth = settings.color_depth
-    ori_compression = settings.compression
-    ori_quality = settings.quality
-
-    try:
-        # Set format
-        settings.file_format = file_format
-
-        # Set color mode based on image and format
-        if file_format == 'JPEG':
-            settings.color_mode = 'RGB'
-            settings.quality = 90
-        else:
-            settings.color_mode = 'RGBA' if image.channels == 4 else 'RGB'
-
-        # Set color depth
-        if file_format == 'OPEN_EXR':
-            settings.color_depth = '32'
-        elif image.is_float:
-            settings.color_depth = '16'
-        else:
-            settings.color_depth = '8'
-
-        # Set compression for PNG
-        if file_format == 'PNG':
-            settings.compression = 15
-
-        # Save the image
-        image.save_render(filepath, scene=scene)
-        return True
-
-    except Exception as e:
-        logger.error("[BakeExport] Error saving image: %s", e)
-        return False
-
-    finally:
-        # Restore original settings
-        settings.file_format = ori_format
-        settings.color_mode = ori_color_mode
-        settings.color_depth = ori_color_depth
-        settings.compression = ori_compression
-        settings.quality = ori_quality
+def _initial_directory():
+    # The file selector splits filepath into directory and filename. Without
+    # the separator the name of the starting folder follows every navigation.
+    folder = os.path.dirname(bpy.data.filepath) if bpy.data.filepath else os.path.expanduser("~")
+    return os.path.join(folder, "")
 
 
 def _get_baked_channel_images(mp, tree):
@@ -217,7 +162,7 @@ class MExportBakedChannel(bpy.types.Operator, ExportHelper):
                 if baked_node and baked_node.image:
                     image = baked_node.image
 
-                    if _save_image_to_file(image, self.filepath, self.file_format):
+                    if save_baked_image(image, self.filepath, self.file_format):
                         self.report({'INFO'}, rpt_("Exported '{name}' to {path}").format(name=self.channel_name, path=self.filepath))
                         _capture_export(context, "BAKED_CHANNEL", True, file_format=self.file_format)
                         return {'FINISHED'}
@@ -246,8 +191,7 @@ class MExportAllBakedChannels(bpy.types.Operator, ExportHelper):
     filename_ext = ""
     use_filter_folder = True
 
-    # Directory path - ExportHelper uses filepath, we'll extract directory
-    filepath: StringProperty(subtype='DIR_PATH')
+    filepath: StringProperty(subtype='FILE_PATH', options={'HIDDEN', 'SKIP_SAVE'})
 
     file_format: EnumProperty(
         name="Format",
@@ -271,11 +215,7 @@ class MExportAllBakedChannels(bpy.types.Operator, ExportHelper):
         return False
 
     def invoke(self, context, event):
-        # Set to current blend file directory or home
-        if bpy.data.filepath:
-            self.filepath = os.path.dirname(bpy.data.filepath)
-        else:
-            self.filepath = os.path.expanduser("~")
+        self.filepath = _initial_directory()
 
         context.window_manager.fileselect_add(self)
         return {'RUNNING_MODAL'}
@@ -325,13 +265,8 @@ class MExportAllBakedChannels(bpy.types.Operator, ExportHelper):
         baked_channels = _get_baked_channel_images(mp, tree)
         ext = EXPORT_FORMAT_EXTENSIONS.get(self.file_format, '.png')
 
-        exported_count = 0
-        for ch, image in baked_channels:
-            # Sanitize channel name for safe filename
-            clean_name = sanitize_filename(ch.name)
-            filepath = os.path.join(directory, f"{clean_name}{ext}")
-            if _save_image_to_file(image, filepath, self.file_format):
-                exported_count += 1
+        exported_count = save_baked_set(
+            ((ch.name, image) for ch, image in baked_channels), directory, ext, self.file_format)
 
         if exported_count > 0:
             self.report({'INFO'}, rpt_("Exported {count} channel(s) to {path}").format(count=exported_count, path=directory))
@@ -423,7 +358,7 @@ class MExportBakedTexture(bpy.types.Operator, ExportHelper):
             self.report({'ERROR'}, rpt_("Image '{name}' not found").format(name=self.image_name))
             return {'CANCELLED'}
 
-        if _save_image_to_file(image, self.filepath, self.file_format):
+        if save_baked_image(image, self.filepath, self.file_format):
             self.report({'INFO'}, rpt_("Exported '{name}' to {path}").format(name=self.image_name, path=self.filepath))
             _capture_export(context, "BAKED_TEXTURE", True, file_format=self.file_format)
             return {'FINISHED'}
@@ -449,7 +384,7 @@ class MExportAllBakedTextures(bpy.types.Operator, ExportHelper):
     filename_ext = ""
     use_filter_folder = True
 
-    filepath: StringProperty(subtype='DIR_PATH')
+    filepath: StringProperty(subtype='FILE_PATH', options={'HIDDEN', 'SKIP_SAVE'})
 
     file_format: EnumProperty(
         name="Format",
@@ -465,11 +400,7 @@ class MExportAllBakedTextures(bpy.types.Operator, ExportHelper):
         return len(baked_images) > 0
 
     def invoke(self, context, event):
-        # Set to current blend file directory or home
-        if bpy.data.filepath:
-            self.filepath = os.path.dirname(bpy.data.filepath)
-        else:
-            self.filepath = os.path.expanduser("~")
+        self.filepath = _initial_directory()
 
         context.window_manager.fileselect_add(self)
         return {'RUNNING_MODAL'}
@@ -506,13 +437,8 @@ class MExportAllBakedTextures(bpy.types.Operator, ExportHelper):
         baked_images = _get_baked_mesh_map_images()
         ext = EXPORT_FORMAT_EXTENSIONS.get(self.file_format, '.png')
 
-        exported_count = 0
-        for image in baked_images:
-            # Sanitize image name for safe filename
-            clean_name = sanitize_filename(image.name)
-            filepath = os.path.join(directory, f"{clean_name}{ext}")
-            if _save_image_to_file(image, filepath, self.file_format):
-                exported_count += 1
+        exported_count = save_baked_set(
+            ((image.name, image) for image in baked_images), directory, ext, self.file_format)
 
         if exported_count > 0:
             self.report({'INFO'}, rpt_("Exported {count} texture(s) to {path}").format(count=exported_count, path=directory))

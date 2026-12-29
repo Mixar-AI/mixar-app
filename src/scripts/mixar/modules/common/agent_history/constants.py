@@ -15,6 +15,7 @@ SYNC_NOTICE_ID = 'mixar-agent-history-sync'
 POLL_SECONDS = 2.0
 # Live scene IDs are sent every poll; older on-disk sessions need slower discovery.
 DISCOVERY_SECONDS = 30.0
+MAX_SYNC_SESSIONS = 32
 IDLE_CACHE_SESSIONS = 128
 REQUEST_TIMEOUT = 20.0  # main-thread scene capture only
 # A sync reply is bound to its connection: wait for it (or the disconnect) instead

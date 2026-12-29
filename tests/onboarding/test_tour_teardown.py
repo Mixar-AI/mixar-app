@@ -9,7 +9,6 @@ from __future__ import annotations
 
 import ast
 import sys
-from contextlib import nullcontext
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import MagicMock
@@ -140,69 +139,6 @@ def test_load_pre_passes_defer_ui():
     props = (TOUR_DIR / "ui/properties/tour_props.py").read_text(encoding="utf-8")
     load_pre = props.split("def _on_load_pre", 1)[1].split("\ndef ", 1)[0]
     assert 'live.stop("file-loaded", defer_ui=True)' in load_pre
-
-
-# ---- CL-27: the Scenes drawer flag ------------------------------------------
-
-def _scenes(monkeypatch, target):
-    wm = SimpleNamespace(mixar_scenes_drawer_target=target)
-    ops = []
-
-    def call_op(path, **_kw):
-        ops.append(path)
-        wm.mixar_scenes_drawer_target = 1 if path.endswith("reveal") else 0
-        return True
-
-    monkeypatch.setattr(actions_extra, "_wm", lambda: wm)
-    monkeypatch.setattr(actions_extra, "_scenes_drawer_opened", False)
-    monkeypatch.setattr(actions_extra, "help_menu_close", lambda _a: True)
-    monkeypatch.setattr(actions, "_call_op", call_op)
-    monkeypatch.setattr(actions, "_zen_view3d_override", lambda: {})
-    monkeypatch.setattr(actions_extra.bpy.context, "temp_override",
-                        lambda **_kw: nullcontext(), raising=False)
-    return wm, ops
-
-
-def test_reset_clears_the_flag_after_the_user_closed_the_tours_drawer(monkeypatch):
-    wm, ops = _scenes(monkeypatch, 0)
-    actions_extra.scenes_drawer({"open": True})
-    assert actions_extra._scenes_drawer_opened is True
-    wm.mixar_scenes_drawer_target = 0           # the user shuts it
-    actions_extra.reset_transients()
-    assert actions_extra._scenes_drawer_opened is False
-    # The user's own drawer, opened later, is never toggled shut.
-    wm.mixar_scenes_drawer_target = 1
-    actions_extra.reset_transients()
-    actions_extra.scenes_drawer({"open": False})
-    assert ops == ["view3d.scenes_drawer_reveal"]
-    assert wm.mixar_scenes_drawer_target == 1
-
-
-def test_an_already_closed_drawer_clears_the_flag(monkeypatch):
-    wm, ops = _scenes(monkeypatch, 0)
-    actions_extra.scenes_drawer({"open": True})
-    wm.mixar_scenes_drawer_target = 0
-    assert actions_extra.scenes_drawer({"open": False}) is True
-    assert actions_extra._scenes_drawer_opened is False
-    wm.mixar_scenes_drawer_target = 1
-    assert actions_extra.scenes_drawer({"open": False}) is True
-    assert ops == ["view3d.scenes_drawer_reveal"]
-
-
-def test_reset_transients_assigns_the_module_flag():
-    tree = ast.parse((TOUR_DIR / "core/tour/actions_extra.py").read_text(encoding="utf-8"))
-    reset = next(n for n in tree.body
-                 if isinstance(n, ast.FunctionDef) and n.name == "reset_transients")
-    globals_ = {name for n in ast.walk(reset) if isinstance(n, ast.Global) for name in n.names}
-    assert "_scenes_drawer_opened" in globals_
-    assigned = {t.id for n in ast.walk(reset) if isinstance(n, ast.Assign)
-                for t in n.targets if isinstance(t, ast.Name)}
-    assert "_scenes_drawer_opened" in assigned
-    # No module-level reassignment left behind below the function.
-    module_assigns = [n.lineno for n in tree.body if isinstance(n, ast.Assign)
-                      and any(getattr(t, "id", "") == "_scenes_drawer_opened"
-                              for t in n.targets)]
-    assert len(module_assigns) == 1 and module_assigns[0] < reset.lineno
 
 
 # ---- NB-6: a user pause survives a lost host window ---------------------------

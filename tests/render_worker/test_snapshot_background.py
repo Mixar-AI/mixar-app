@@ -158,3 +158,88 @@ def test_staged_pixel_copies_never_exceed_the_budget(doc, monkeypatch):
     assert [m["name"] for m in manifest] == ["painted", "hdr"], "original order kept"
     assert [k[0] for k in record["image_keys"]] == ["painted", "hdr"]
     assert snapshot._images_match(snapshot.dirty_images(), record["image_keys"])
+
+
+@pytest.mark.parametrize("field", ["alpha_mode", "colorspace"])
+def test_settings_only_changes_rewrite_manifest_but_link_pixels(doc, monkeypatch, field):
+    first = snapshot.write_or_reuse("preview", lambda: 1)
+    inode = os.stat(first["image_files"]["hdr"][1]).st_ino
+    image = doc.images[1]
+    if field == "alpha_mode":
+        image.alpha_mode = value = "PREMUL"
+    else:
+        image.colorspace_settings.name = value = "Non-Color"
+    reads = []
+    pixels = snapshot._pixels
+
+    def count(img):
+        reads.append(img.name)
+        return pixels(img)
+
+    monkeypatch.setattr(snapshot, "_pixels", count)
+    second = snapshot.write_or_reuse("preview", lambda: 1, background=True)
+    _settle(second)
+    assert not second["reused"]
+    assert reads == ["painted", "hdr"], "a settings mismatch needs no comparison reads"
+    with open(second["images"], encoding="utf8") as handle:
+        assert json.load(handle)[1][field] == value
+    assert os.stat(second["image_files"]["hdr"][1]).st_ino == inode
+
+
+def _fail(*_args, **_kwargs):
+    raise RuntimeError("unavailable")
+
+
+@pytest.mark.parametrize("failure", ["read", "save", "thread"])
+def test_aborted_write_leaves_no_folder_or_pending_writer(doc, monkeypatch, tmp_path, failure):
+    if failure == "read":
+        monkeypatch.setattr(doc.images[1].pixels, "foreach_get", _fail)
+    elif failure == "save":
+        monkeypatch.setattr(snapshot.bpy.ops.wm, "save_as_mainfile", _fail)
+    else:
+        monkeypatch.setattr(threading.Thread, "start", _fail)
+    with pytest.raises(RuntimeError):
+        snapshot.write("preview", background=True)
+    assert not snapshot._writers
+    assert not list((tmp_path / "snapshots").iterdir())
+
+
+@pytest.mark.parametrize("failure", ["flush", "key"])
+def test_aborted_cache_publication_retains_previous_snapshot(doc, monkeypatch, tmp_path, failure):
+    original = snapshot.write_or_reuse("preview", lambda: 1)
+    gate = _gate(monkeypatch)
+    timers = snapshot.bpy.app.timers
+    timers.is_registered.return_value = False
+    values = iter([2])
+
+    def key():
+        return next(values, None) or _fail()
+
+    try:
+        with pytest.raises(RuntimeError, match="unavailable"):
+            snapshot.write_or_reuse("preview", key, _fail if failure == "flush" else None, background=True)
+        assert len(list((tmp_path / "snapshots").iterdir())) == 2
+        assert snapshot._cached["preview"][1] is original
+        assert snapshot._writers
+        timers.register.assert_called_once_with(snapshot._sweep_when_ready, first_interval=0.25, persistent=True)
+        assert snapshot._sweep_when_ready() > 0
+    finally:
+        gate.set()
+        for record in snapshot._writers:
+            assert record["pending"].wait(5)
+    assert snapshot._sweep_when_ready() is None
+    assert len(list((tmp_path / "snapshots").iterdir())) == 1
+    assert snapshot.write_or_reuse("preview", lambda: 1)["reused"]
+
+
+def test_failed_cached_writer_is_evicted_but_stays_alive_until_release(doc, monkeypatch):
+    monkeypatch.setattr(snapshot, "_store_one", _fail)
+    record = snapshot.write_or_reuse("preview", lambda: 1, background=True)
+    snapshot.acquire(record)
+    assert record["pending"].wait(5)
+    with pytest.raises(RuntimeError, match="snapshot_failed"):
+        snapshot.ready(record)
+    assert not snapshot._cached and not snapshot._writers
+    assert os.path.exists(record["path"])
+    snapshot.release(record)
+    assert not os.path.isdir(record["folder"])

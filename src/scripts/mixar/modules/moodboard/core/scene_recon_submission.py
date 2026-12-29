@@ -71,13 +71,6 @@ def submit_recon_job(scene, sidebar_tab, image_bytes,
             error=e))
         return False
 
-    job_suffix = datetime.datetime.now().strftime("%H%M%S")
-    scene_importer.init_scene(
-        clear_existing=False,
-        camera_direction="-y",
-        collection_name=f"SceneRecon_{job_suffix}",
-    )
-
     # Bbox placeholder tracking for generate_mesh=false flow
     placeholder_map = {}  # object_id -> (blender_obj, label)
 
@@ -164,4 +157,10 @@ def submit_recon_job(scene, sidebar_tab, image_bytes,
         on_prompt_error(scene, sidebar_tab, n_("Failed to submit reconstruction job"))
         return False
 
+    job_suffix = datetime.datetime.now().strftime("%H%M%S")
+    scene_importer.init_scene(
+        clear_existing=False,
+        camera_direction="-y",
+        collection_name=f"SceneRecon_{job_suffix}",
+    )
     return True

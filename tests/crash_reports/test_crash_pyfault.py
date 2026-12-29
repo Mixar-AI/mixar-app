@@ -268,7 +268,7 @@ class FakeServer:
 
 def _reporter(tmp_path, temp, server, own_pid=4242):
     reporter = Reporter(state_dir=str(tmp_path / "state"), temp_dirs=[str(temp)], static=STATIC, own_pid=own_pid,
-                        gate=lambda: True, send=server, device_id=lambda: DEVICE)
+                        gate=lambda: True, send=server, device_id=lambda: DEVICE, clock=lambda: float("inf"))
     reporter.heartbeat(CURRENT)
     return reporter
 

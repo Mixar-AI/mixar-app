@@ -127,6 +127,10 @@ class RecordingScenes:
         self.created.append((copy, inspection))
         return copy
 
+    def remove_inspection(self, scene, rig):
+        rig.cleanup()
+        self.remove(scene)
+
     def remove(self, scene):
         self.removed.append(scene)
 
@@ -219,8 +223,12 @@ def test_leftover_copies_are_swept_after_undo_and_load():
         assert f"(bpy.app.handlers.{handler}, _sweep_render_scenes)" in src
     assert "render_scene.remove(job.get('render_scene'))" in src[src.index("def _restore("):]
     rig = (CHAT / "core/inspection_preview.py").read_text()
-    assert "_instance_corners(context, source)" in rig and "for o in source.objects" in rig
-    assert "camera = source.camera" in rig
+    capture = (CHAT / "core/inspection_capture.py").read_text()
+    assert "inspection_capture.prepare(context, source, p)" in rig
+    assert "for obj in source.objects" in capture and "native('capture', source.session_uid)" in capture
+    assert "self.set(obj, 'hide_render'" not in rig
+    # The mask resolves the timeline cut on the copy at the captured frame.
+    assert rig.index("inspection_capture.restrict(") < rig.index("camera = scene.camera")
     # The rig camera lives only in the copy, which no viewport evaluates: its world
     # matrix is synced by hand before framing and after placement (labels read it).
     assert rig.count("camera.matrix_world = camera.matrix_basis.copy()") == 2
@@ -283,3 +291,13 @@ def test_undo_settles_the_job_before_data_is_freed(preview, isolated):
     src = (CHAT / "core/preview_render.py").read_text()
     for handler in ("undo_pre", "redo_pre"):
         assert f"(bpy.app.handlers.{handler}, _before_undo)" in src
+
+
+@pytest.mark.parametrize("lock", [True, False])
+def test_inspection_inherits_interface_lock(fake_bpy, lock):
+    source = FakeScene("Agent")
+    source.render.use_lock_interface = lock
+    copied = source.copy()
+    copied.render.use_lock_interface = lock
+    source.copy = lambda: copied
+    assert render_scene.create(source, inspection=True).render.use_lock_interface is lock

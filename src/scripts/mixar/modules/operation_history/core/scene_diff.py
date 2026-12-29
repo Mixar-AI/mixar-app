@@ -17,6 +17,8 @@ optionally .modifiers/.data.vertices/.data.edges/.data.polygons, and materials w
 edits are not missed.
 """
 
+from collections import deque
+
 
 def _safe_len(value):
     try:
@@ -65,19 +67,29 @@ def _stable_value(value):
     return None
 
 
-def _modifier_properties(mod):
-    props = {}
+def _modifier_fields(mod, schemas):
+    """Reuse only the type's writable names within this capture. Values vary by owner."""
     try:
-        rna_props = getattr(getattr(mod, "bl_rna", None), "properties", None)
+        rna = getattr(mod, "bl_rna", None)
+        kind = getattr(rna, "identifier", None)
+        if kind and kind in schemas:
+            return schemas[kind]
+        rna_props = getattr(rna, "properties", None)
         if rna_props:
             names = [p.identifier for p in rna_props if not getattr(p, "is_readonly", False)]
         else:
             names = [n for n in vars(mod) if not n.startswith("_")]
+        fields = sorted(set(names) - {"name", "type", "rna_type", "id_data"})
+        if kind and rna_props:
+            schemas[kind] = fields
+        return fields
     except Exception:
-        names = []
-    for name in sorted(set(names)):
-        if name in {"name", "type", "rna_type", "id_data"}:
-            continue
+        return ()
+
+
+def _modifier_properties(mod, schemas):
+    props = {}
+    for name in _modifier_fields(mod, schemas):
         try:
             stable = _stable_value(getattr(mod, name))
         except Exception:
@@ -89,22 +101,22 @@ def _modifier_properties(mod):
     return props
 
 
-def _modifier_sig(mod):
+def _modifier_sig(mod, schemas):
     try:
         return {
             "name": getattr(mod, "name", ""),
             "type": getattr(mod, "type", ""),
-            "properties": _modifier_properties(mod),
+            "properties": _modifier_properties(mod, schemas),
         }
     except Exception:
         return None
 
 
-def _modifier_sigs(o):
+def _modifier_sigs(o, schemas):
     out = []
     try:
         for mod in getattr(o, "modifiers", []) or []:
-            sig = _modifier_sig(mod)
+            sig = _modifier_sig(mod, schemas)
             if sig is not None:
                 out.append(sig)
     except Exception:
@@ -112,7 +124,7 @@ def _modifier_sigs(o):
     return out
 
 
-def _obj_sig(o):
+def _obj_sig(o, schemas=None):
     try:
         loc = tuple(round(float(v), 5) for v in o.location)
         rot = tuple(round(float(v), 5) for v in o.rotation_euler)
@@ -120,7 +132,7 @@ def _obj_sig(o):
         mats = len(getattr(o, "material_slots", []) or [])
         return {"type": o.type, "loc": loc, "rot": rot, "scale": scl,
                 "materials": mats, "mesh": _mesh_counts(o),
-                "modifiers": _modifier_sigs(o)}
+                "modifiers": _modifier_sigs(o, {} if schemas is None else schemas)}
     except Exception:
         return None
 
@@ -136,9 +148,10 @@ def _mat_node_count(m):
 def snapshot_scene(scene) -> dict:
     objs = {}
     mats = {}
+    schemas = {}
     try:
         for o in getattr(scene, "objects", []) or []:
-            objs[o.name] = _obj_sig(o)
+            objs[o.name] = _obj_sig(o, schemas)
             for slot in getattr(o, "material_slots", []) or []:
                 m = getattr(slot, "material", None)
                 if m is not None and getattr(m, "name", None):
@@ -156,18 +169,42 @@ def _diff_maps(before: dict, after: dict):
     return created, modified, deleted
 
 
+def _signature_key(value):
+    """Hash nested snapshot values without conflating lists and tuples."""
+    if isinstance(value, dict):
+        return (dict, tuple(sorted((key, _signature_key(item)) for key, item in value.items())))
+    if isinstance(value, (list, tuple)):
+        return (list if isinstance(value, list) else tuple,
+                tuple(_signature_key(item) for item in value))
+    return value
+
+
+def _signature_hash(value):
+    return hash(_signature_key(value))
+
+
 def _detect_renames(before: dict, after: dict, created: list, deleted: list):
-    renamed = []
-    remaining_created = list(created)
-    remaining_deleted = list(deleted)
-    for old_name in list(remaining_deleted):
+    # Preserve the previous first-match ordering for identical objects, while
+    # avoiding deleted x created full-signature comparisons on bulk edits.
+    if not created or not deleted:
+        return [], created, deleted
+    candidates = {}
+    for name in created:
+        candidates.setdefault(_signature_hash(after.get(name)), deque()).append(name)
+    renamed, remaining_deleted, matched = [], [], set()
+    for old_name in deleted:
         old_sig = before.get(old_name)
-        for new_name in list(remaining_created):
+        bucket = candidates.get(_signature_hash(old_sig), ())
+        for index, new_name in enumerate(bucket):
+            # Hash collisions must never turn a delete/create into a rename.
             if old_sig == after.get(new_name):
                 renamed.append({"from": old_name, "to": new_name})
-                remaining_deleted.remove(old_name)
-                remaining_created.remove(new_name)
+                matched.add(new_name)
+                del bucket[index]
                 break
+        else:
+            remaining_deleted.append(old_name)
+    remaining_created = [name for name in created if name not in matched]
     return renamed, remaining_created, remaining_deleted
 
 
@@ -250,10 +287,7 @@ def diff_snapshots(before: dict, after: dict) -> dict:
     after_materials = (after or {}).get("materials", {})
     created, modified, deleted = _diff_maps(before_objects, after_objects)
     renamed, created, deleted = _detect_renames(before_objects, after_objects, created, deleted)
-    for row in renamed:
-        if row["to"] not in modified:
-            modified.append(row["to"])
-    modified = sorted(modified)
+    modified = sorted(set(modified) | {row["to"] for row in renamed})
     mat_created, mat_modified, mat_deleted = _diff_maps(before_materials, after_materials)
     return {"created": created, "modified": modified, "deleted": deleted,
             "renamed": renamed,

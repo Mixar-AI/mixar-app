@@ -18,6 +18,7 @@ main thread; it is a one-off per old file.
 """
 
 import bpy
+from types import BuiltinFunctionType
 
 from mixar.config.logging_config import get_logger
 from mixar.modules.moodboard.core.splat_native import SPLAT_TYPE
@@ -73,7 +74,9 @@ def find_kiri_worlds() -> list:
     go with their collection's worlds.
     """
     by_home = {}
-    for obj in bpy.data.objects:
+    snapshot = getattr(getattr(getattr(bpy, "app", None), "timers", None), "_mixar_snapshot", None)
+    candidates = snapshot("legacy") if isinstance(snapshot, BuiltinFunctionType) else bpy.data.objects
+    for obj in candidates:
         if _is_kiri_proxy(obj):
             by_home.setdefault(_home(obj), {"meshes": [], "plain": [], "proxies": []})[
                 "proxies"].append(obj)

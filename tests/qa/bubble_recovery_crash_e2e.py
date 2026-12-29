@@ -50,18 +50,14 @@ def run(qa):
         type_draft(qa, ' Recovered safely')
         draft_is(qa, before + ' Recovered safely')
         capture(qa, out, 'legacy-recovery-editable')
-        # Bypass the Python purge only in this isolated fixture so the native
-        # writer must handle live motion state, as autosave/recovery can do.
+        # Exercise the normal save path with live motion and companion windows.
         fresh = str(out / 'runtime-regions-fixed.mixar')
         qa.eval(f'''
-handlers = bpy.app.handlers.save_pre
-removed = [h for h in handlers if h.__name__ == 'on_save_pre' and 'agent_bubble' in h.__module__]
-for h in removed:
-    handlers.remove(h)
-try:
-    result = str(bpy.ops.wm.save_as_mainfile(filepath={fresh!r}, copy=True, compress=True))
-finally:
-    handlers.extend(removed)
+wm = bpy.context.window_manager
+before = [w.as_pointer() for w in wm.windows]
+assert 'FINISHED' in bpy.ops.wm.save_as_mainfile(filepath={fresh!r}, copy=True, compress=True)
+assert before == [w.as_pointer() for w in wm.windows]
+result = True
 ''')
         for index in range(2):
             qa.step(f'new_runtime_file_read_{index}', qa.eval,

@@ -4,6 +4,7 @@
 
 """A scene copy never keeps the original's chat session."""
 
+import threading
 from types import SimpleNamespace
 
 import pytest
@@ -29,6 +30,11 @@ class _PropScene:
         return self._props.get(key, default)
 
 
+@pytest.fixture(autouse=True)
+def use_live_bpy(live_bpy, monkeypatch):
+    monkeypatch.setattr(scene_identity, "bpy", live_bpy)
+
+
 @pytest.fixture
 def scenes(live_bpy, monkeypatch):
     monkeypatch.setenv("MIXAR_SCENES_DOSSIER_DIR", "0")
@@ -47,8 +53,18 @@ def test_the_copy_is_detached_and_the_original_kept(scenes):
     assert original.mixie_session_id == "sess-k" and len(original.mixie_chat_messages) == 1
     assert copy.mixie_session_id == "" and len(copy.mixie_chat_messages) == 0
     assert copy.mixie_chat_state == "IDLE" and copy.mixie_run_open is False
-    assert "mixie_ws_resume" not in copy and "mixar_scene_id" not in copy
+    assert "mixie_ws_resume" not in copy
+    assert scene_identity.dedupe_scene_ids([original, copy]) == ["Kitchen.001"]
+    assert "mixar_scene_id" not in copy
     assert other.mixie_session_id == "sess-r"
+
+
+def test_shared_chat_keeps_distinct_scene_ids(scenes):
+    original, other, _ = scenes
+    other._props["mixar_scene_id"] = "id-2"
+    assert scene_identity.dedupe_session_ids() == [other.name]
+    assert scene_identity.dedupe_scene_ids([original, other]) == []
+    assert other.get("mixar_scene_id") == "id-2"
 
 
 def test_the_bound_scene_wins_over_the_shorter_name(scenes):
@@ -75,6 +91,31 @@ def test_depsgraph_hook_only_scans_when_the_scene_count_grows(scenes, monkeypatc
     assert calls == [] and len(timers) == 1
     assert timers[0]() is None                     # the timer scans once and stops
     assert calls == [1]
+
+
+def test_switching_to_a_copy_schedules_the_scan(scenes, monkeypatch):
+    """Scene > Copy shows the copy through a frame change and tags nothing, so
+    no depsgraph update follows until the next edit (mixar-backend#2463)."""
+    timers = []
+    monkeypatch.setattr(scene_identity.bpy.app.timers, "is_registered", lambda fn: False)
+    monkeypatch.setattr(scene_identity.bpy.app.timers, "register",
+                        lambda fn, first_interval=0.0: timers.append(fn))
+    handlers = SimpleNamespace(depsgraph_update_post=[], frame_change_post=[], load_post=[])
+    monkeypatch.setattr(scene_identity.bpy.app, "handlers", handlers)
+    scene_identity.register()
+    scene_identity.register()                      # a reload never doubles them
+    assert [len(h) for h in vars(handlers).values()] == [1, 1, 1]
+    on_frame = handlers.frame_change_post[0]
+
+    scene_identity._last_scene_count = 2
+    render = threading.Thread(target=on_frame)     # an animation render's thread
+    render.start()
+    render.join()
+    assert timers == [] and scene_identity._last_scene_count == 2
+    on_frame()
+    assert timers == [scene_identity._dedupe_later]
+    scene_identity.unregister()
+    assert not any(vars(handlers).values())
 
 
 @pytest.fixture

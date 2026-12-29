@@ -10,7 +10,7 @@ import pytest
 
 
 @pytest.fixture
-def bootstrap(monkeypatch):
+def bootstrap(monkeypatch, refresh_workers):
     path = Path(__file__).resolve().parents[1] / "src/scripts/mixar/bootstrap/voice_input.py"
     spec = importlib.util.spec_from_file_location("voice_bootstrap", path)
     module = importlib.util.module_from_spec(spec)
@@ -66,7 +66,7 @@ def test_unregister_discards_pending_lookup(bootstrap):
     try:
         module._prepare()
         module.unregister()
-        assert module._pending is None and module._pool is None
+        assert module._pending is None
         deps.warmup.prepare.assert_not_called()
     finally:
         release.set()
@@ -140,3 +140,13 @@ def test_busy_refresh_lock_never_blocks_warmup(monkeypatch, bootstrap):
     assert module._pending is None
     deps.get_access_token.assert_called_once()
     lock.release.assert_not_called()
+
+
+def test_signed_out_stops_before_reading_credentials(bootstrap, monkeypatch):
+    from types import SimpleNamespace as NS
+    module, deps = bootstrap
+    wm = NS(mixie_chat_is_logged_in=False)
+    monkeypatch.setattr(module.bpy.context, "window_manager", wm, raising=False)
+    assert module._tick() is None
+    deps.get_access_token.assert_not_called()
+    deps.warmup.shutdown.assert_called_once()

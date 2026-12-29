@@ -10,12 +10,14 @@ the agent. We therefore key all capture + reads by a stable id stored on the sce
 (``scene.mixar_op_history_id``, saved in the .blend), assigned lazily on first use.
 
 Undo restores the scene datablock, so an undo past the step that assigned the id blanks
-the property. Without a memory of the id the undo handler would mint a new one and every
-undo would open a new history folder (13,658 of them were found on one machine). The ids
-handed out in this process are therefore remembered by the scene's ``session_uid`` and
+the property. To preserve the same history folder across walks, ids handed out in
+this process are remembered by the scene's ``session_uid`` and
 written back when the property comes up empty. ``session_uid`` survives undo and rename
 and is never reused within a session, so a new scene that takes a deleted tab's name
 never inherits that tab's history. `forget_all` runs on file load.
+
+Scene > Copy duplicates the property too. The scene already known by an id keeps it;
+the copy gets its own, or both scenes would write to and read from one log.
 Pure except for the lazy attribute assignment; no bpy import needed.
 """
 
@@ -24,6 +26,15 @@ import uuid
 from ..constants import NO_SESSION, SCENE_HISTORY_ID_PROP
 
 _remembered: dict = {}   # scene session_uid -> id handed out or seen in this process
+_owners: dict = {}       # history id -> scene session_uid
+
+
+def own_history_id(scene) -> str:
+    """The id ``scene`` already has, or ``""``. Never one it was copied with."""
+    uid = getattr(scene, "session_uid", None)
+    current = getattr(scene, SCENE_HISTORY_ID_PROP, "") or ""
+    copied = uid is not None and _owners.get(current, uid) != uid
+    return current if current and not copied else _remembered.get(uid, "")
 
 
 def get_scene_history_id(scene) -> str:
@@ -35,19 +46,19 @@ def get_scene_history_id(scene) -> str:
     if scene is None:
         return NO_SESSION
     uid = getattr(scene, "session_uid", None)
-    current = getattr(scene, SCENE_HISTORY_ID_PROP, "") or ""
-    if current:
-        if uid is not None:
-            _remembered[uid] = current
-        return current
-    new_id = (_remembered.get(uid) if uid is not None else None) or uuid.uuid4().hex
-    try:
-        setattr(scene, SCENE_HISTORY_ID_PROP, new_id)
-    except Exception:
-        return NO_SESSION
+    history_id = own_history_id(scene) or uuid.uuid4().hex
+    if getattr(scene, SCENE_HISTORY_ID_PROP, "") != history_id:
+        try:
+            setattr(scene, SCENE_HISTORY_ID_PROP, history_id)
+        except Exception:
+            return NO_SESSION
     if uid is not None:
-        _remembered[uid] = new_id
-    return new_id
+        previous = _remembered.get(uid)
+        if previous and previous != history_id:
+            _owners.pop(previous, None)
+        _remembered[uid] = history_id
+        _owners[history_id] = uid
+    return history_id
 
 
 def remembered_id(scene) -> str:
@@ -58,3 +69,4 @@ def remembered_id(scene) -> str:
 def forget_all() -> None:
     """Drop the remembered ids (a loaded file's scenes are new datablocks)."""
     _remembered.clear()
+    _owners.clear()

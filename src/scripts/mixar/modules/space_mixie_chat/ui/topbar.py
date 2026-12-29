@@ -119,14 +119,14 @@ class MIXAR_PT_profile(Panel):
 
 
 
-def _draw_sound_toggle(layout, context):
+def _draw_sound_toggle(layout, context, *, expand=True):
     if not (hasattr(bpy.types, 'MIXIE_CHAT_OT_toggle_completion_sound') and
             hasattr(context.window_manager, 'mixar_notifications_muted')):
         return
     # The persisted config is the truth; the enum mirror's index lookup can
     # miss a catalog clip and read as Off while that clip plays.
     enabled = not get_notifications_muted() and get_completion_sound() != OFF
-    fraction = sound_feedback.expansion() if enabled else 0.0
+    fraction = sound_feedback.expansion() if enabled and expand else 0.0
     closed, opened = SOUND_FEEDBACK_WIDTHS
     row = layout.mixar_surface(theme='ZEN').row(align=True)
     row.alignment = 'EXPAND'
@@ -157,21 +157,6 @@ def _account_lane(context):
     return width, engine, selectors
 
 
-def _show_sound_toggle(context, logged_in):
-    lane = _account_lane(context)
-    return lane is None or topbar_layout.show_sound_toggle(
-        lane[0], engine=lane[1], logged_in=logged_in)
-
-
-def _profile_pill_size(context, email, sound):
-    """(ui_units_x, label) for the account pill at the window's width."""
-    lane = _account_lane(context)
-    if lane is None:
-        return len(email) * 0.35 + 3.8, email
-    return topbar_layout.profile_pill(
-        email, lane[0], engine=lane[1], sound=sound, selectors=lane[2])
-
-
 def _draw_topbar_profile_right(self, context):
     """Append the shared account / guest dropdown to the right of the top bar.
 
@@ -191,23 +176,26 @@ def _draw_topbar_profile_right(self, context):
     # profile pill so the two clusters don't read as one control.
     layout.separator()
 
-    logged_in = topbar_layout.account_signed_in(wm)
+    email = getattr(scene, 'mixie_chat_user_id', "") if scene is not None else ""
+    caption = topbar_layout.account_label(wm, email, iface_("Guest"))
+    width, engine, selectors = _account_lane(context) or (float("inf"), False, False)
     # On the narrowest windows the account button keeps the lane; sound
     # stays reachable from Preferences.
-    sound = _show_sound_toggle(context, logged_in)
+    sound = topbar_layout.show_sound_toggle(width, engine=engine)
+    units, label = topbar_layout.profile_pill(
+        caption, width, engine=engine, sound=sound, selectors=selectors)
     if sound:
-        _draw_sound_toggle(layout, context)
+        expand = topbar_layout.sound_feedback_fits(
+            width, units, SOUND_FEEDBACK_WIDTHS, engine=engine, selectors=selectors)
+        _draw_sound_toggle(layout, context, expand=expand)
         layout.separator(factor=0.4)
 
     # The native right-header layout fills the menu-bar height. Reserve room
     # for its taller account icon so the label remains fully visible.
     account = layout.row(align=True)
 
-    email = getattr(scene, 'mixie_chat_user_id', "") if scene is not None else ""
-    caption = topbar_layout.account_label(wm, email, iface_("Guest"))
     profile_sub = account.row(align=True)
-    # Guest uses the same lane budget and avatar-only narrow-window fallback.
-    profile_sub.ui_units_x, label = _profile_pill_size(context, caption, sound)
+    profile_sub.ui_units_x = units
     if hasattr(profile_sub, "mixar_topbar_element"):
         profile_sub.popover(panel="MIXAR_PT_profile", text=label, translate=False)
         profile_sub.mixar_topbar_element(kind='PROFILE_PILL', active=True)

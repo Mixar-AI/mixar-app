@@ -12,6 +12,8 @@ import pytest
 
 from test_voice_transport import transport_module, Socket, auth  # noqa: F401
 
+pytestmark = pytest.mark.usefixtures("refresh_workers")
+
 
 def token(expiry):
     payload = base64.urlsafe_b64encode(json.dumps({'exp': expiry}).encode()).decode().rstrip('=')
@@ -51,8 +53,8 @@ def test_prepared_socket_is_consumed_once_without_second_handshake(transport_mod
     worker.feed(b'\x01\x02')
     worker.stop()
     worker.run()
-    warm.thread.join(2)
-    assert not warm.thread.is_alive()
+    warm.future.result(timeout=2)
+    assert warm.future.done()
     assert connect.call_count == 1
     assert worker.timings['warm_connection'] is True
     assert b'\x01\x02' in sock.sent and sock.closed
@@ -75,7 +77,7 @@ def test_cancel_while_prepare_reply_pending_closes_socket(transport_module, monk
     assert entered.wait(2)
     warmup.shutdown()
     release.set()
-    warm.thread.join(2)
+    warm.future.result(timeout=2)
     assert sock.closed and warm.socket is None
 
 
@@ -93,7 +95,7 @@ def test_stale_prepared_socket_falls_back_before_start(transport_module, monkeyp
     worker.feed(b'\x01\x02')
     worker.stop()
     worker.run()
-    warm.thread.join(2)
+    warm.future.result(timeout=2)
     assert connect.call_count == 2 and old.closed
     assert not any(isinstance(x, bytes) for x in old.sent)
     assert [x for x in fresh.sent if isinstance(x, bytes)] == [b'\x01\x02']
@@ -121,7 +123,7 @@ def test_expiring_prepared_token_refreshes_before_start_without_losing_audio(tra
     worker.feed(bytes(32000))
     worker.stop()
     worker.run()
-    warm.thread.join(2)
+    warm.future.result(timeout=2)
     creds.refresh_access_token.assert_called_once()
     assert connect.call_args.kwargs['header']['Authorization'] == 'Bearer fresh'
     assert old.sent == ['{"type":"prepare","protocol_version":1}'] and old.closed
@@ -143,7 +145,7 @@ def test_prepared_identity_uses_token_rotated_during_handshake(transport_module,
     warm = warmup._candidate
     wait_prepared(warm)
     assert warmup.take('https://example.com', rotated) is sock
-    warm.thread.join(2)
+    warm.future.result(timeout=2)
     sock.close()
 
 
@@ -164,7 +166,7 @@ def test_expiry_during_takeover_ping_does_not_transfer_socket(transport_module, 
     wait_prepared(warm)
     monkeypatch.setattr(warmup, 'remaining', Mock(side_effect=[31, 29]))
     assert warmup.take('https://example.com', VALID) is None
-    warm.thread.join(2)
+    warm.future.result(timeout=2)
     assert sock.closed and not warm.transferred
 
 

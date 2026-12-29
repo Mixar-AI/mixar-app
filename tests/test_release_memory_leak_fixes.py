@@ -39,28 +39,39 @@ def test_scene_gen_clear_all_clears_all_job_state_maps():
         assert f"self.{attr}.clear()" in source
 
 
-def test_dither_early_returns_recover_composite_settings():
-    source = read_src("paint/ui/bake/utils/compositor_effects.py")
-    tree = ast.parse(source)
-    dither = next(
-        node for node in tree.body
-        if isinstance(node, ast.FunctionDef) and node.name == "dither_image"
-    )
-
-    prepare_line = next(
-        node.lineno for node in ast.walk(dither)
-        if isinstance(node, ast.Call)
-        and getattr(node.func, "id", "") == "prepare_composite_settings"
-    )
-    recover_lines = [
-        node.lineno for node in ast.walk(dither)
-        if isinstance(node, ast.Call)
-        and getattr(node.func, "id", "") == "recover_composite_settings"
+def _calls(node, name):
+    return [
+        child for child in ast.walk(node)
+        if isinstance(child, ast.Call) and getattr(child.func, "id", "") == name
     ]
 
-    for node in ast.walk(dither):
-        if isinstance(node, ast.Return) and node.lineno > prepare_line:
-            assert any(line < node.lineno for line in recover_lines)
+
+def test_dither_early_returns_recover_composite_settings():
+    source = read_src("paint/ui/bake/utils/compositor_effects.py")
+    functions = {
+        node.name: node for node in ast.parse(source).body
+        if isinstance(node, ast.FunctionDef)
+    }
+
+    # _composite_scene recovers in a "finally", so no return inside it can skip that.
+    guard = functions["_composite_scene"]
+    assert _calls(guard, "prepare_composite_settings")
+    assert any(
+        _calls(statement, "recover_composite_settings")
+        for node in ast.walk(guard) if isinstance(node, ast.Try)
+        for statement in node.finalbody
+    )
+
+    # The passes only get the temporary scene through it.
+    assert _calls(functions["dither_image"], "_dither_tiles")
+    assert not _calls(functions["dither_image"], "prepare_composite_settings")
+    for name in ("_dither_tiles", "blur_image", "denoise_image"):
+        assert not _calls(functions[name], "prepare_composite_settings")
+        assert any(
+            _calls(item.context_expr, "_composite_scene")
+            for node in functions[name].body if isinstance(node, ast.With)
+            for item in node.items
+        )
 
 
 def test_lookdev_failed_depth_render_cleans_temp_compositor():

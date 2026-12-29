@@ -65,7 +65,7 @@ def loader(tmp_path, monkeypatch, caplog):
     monkeypatch.delitem(sys.modules, MODULE_NAME, raising=False)
     monkeypatch.setitem(sys.modules, GATE, None)
     # Parent packages as the app makes them, so a plain import finds the file.
-    module._discover_and_register_subpackages(tmp_path / "qa_np2004", PACKAGE)
+    module.startup_discovery.discover(tmp_path / "qa_np2004", PACKAGE)
     # A plain stdlib logger: other tests can leave a stubbed get_logger in sys.modules.
     monkeypatch.setattr(module, "logger", logging.getLogger("qa_np2004.bootstrap"))
     caplog.set_level(logging.WARNING, logger="qa_np2004.bootstrap")

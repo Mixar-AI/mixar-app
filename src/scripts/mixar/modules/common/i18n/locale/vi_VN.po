@@ -25,6 +25,12 @@ msgstr "Chỉ Số Hoạt Động của Lịch Sử Bong Bóng Tác Nhân"
 msgid "Active row in the floating bubble's chat history list"
 msgstr "Hàng đang hoạt động trong danh sách lịch sử trò chuyện của bong bóng nổi"
 
+msgid "Lock Viewport While Agent Works"
+msgstr ""
+
+msgid "Show a glow and block viewport editing while the agent is working"
+msgstr ""
+
 msgid "Share Usage Data"
 msgstr "Chia Sẻ Dữ Liệu Sử Dụng"
 
@@ -173,6 +179,9 @@ msgstr "Hành Động của phím Dấu Cách"
 msgid "Save New Preferences"
 msgstr "Lưu Cài Đặt Sở Thích"
 
+msgid "Continue Without Importing"
+msgstr ""
+
 msgid "Continue"
 msgstr "Tiếp/Liên Tục"
 
@@ -316,6 +325,9 @@ msgstr "Đang Làm Việc"
 
 msgid "Idle"
 msgstr "Nhàn Rỗi"
+
+msgid "Feedback"
+msgstr ""
 
 msgid "Handwriting"
 msgstr "Chữ Viết Tay"
@@ -953,6 +965,15 @@ msgstr ""
 "Cho phép điều hướng và mọi đầu vào ngoài cổng nhìn; chặn các\n"
 "lần bấm và phím tắt chỉnh sửa trên khung vẽ cổng nhìn.\n"
 
+msgid "Toggle for the viewport halo and input block during agent runs."
+msgstr ""
+
+msgid "Shows a glow and blocks viewport editing while the agent works."
+msgstr ""
+
+msgid "When off, your edits can collide with the agent's."
+msgstr ""
+
 msgid "preview worker exited before rendering this asset"
 msgstr "tiến trình xem trước đã thoát trước khi kết xuất tài sản này"
 
@@ -1159,6 +1180,9 @@ msgstr "Tìm Kiếm Tài Sản"
 
 msgid "Search the trained asset index using text and/or an image"
 msgstr "Tìm kiếm trong chỉ mục tài sản đã huấn luyện bằng văn bản và/hoặc hình ảnh"
+
+msgid "'{name}' is an imported AxF scan, not a picture, and is never uploaded. Pick an image to search with."
+msgstr ""
 
 msgid "Could not read the reference image — it has no usable pixel data. Re-save the image or search with a text prompt."
 msgstr "Không thể đọc hình ảnh tham chiếu — nó không có dữ liệu điểm ảnh sử dụng được. Hãy lưu lại hình ảnh hoặc tìm kiếm bằng lời nhắc văn bản."
@@ -1455,6 +1479,480 @@ msgid "Mixar cannot use this computer's secure storage for your sign-in. Unlock 
 msgstr ""
 
 msgid "Mixar cannot save your sign-in securely. Enable and unlock a Secret Service keyring (such as GNOME Keyring or KWallet) in your desktop D-Bus session, check that its configuration is writable, then try Sign in again."
+msgstr ""
+
+msgid "the Surface output does not come straight from the AxF node"
+msgstr ""
+
+msgid "the Volume output"
+msgstr ""
+
+msgid "the Displacement output"
+msgstr ""
+
+msgid "another AxF node"
+msgstr ""
+
+msgid "linked {inputs} baked at default"
+msgstr ""
+
+msgid "Not carried: {items}"
+msgstr ""
+
+msgid "it predicts unseen angles better than the file's lobes"
+msgstr ""
+
+msgid "it does not lower the mean error at unseen angles"
+msgstr ""
+
+msgid "it does not lower the largest error at unseen angles"
+msgstr ""
+
+msgid "it predicts angles between the instrument's worse than the file's lobes"
+msgstr ""
+
+msgid "its lobes would reflect more light than they receive"
+msgstr ""
+
+msgid "WidthMM"
+msgstr ""
+
+msgid "HeightMM"
+msgstr ""
+
+msgid "Add EEVEE Fit"
+msgstr ""
+
+msgid "Car paints imported before the EEVEE fit show a rough preview in EEVEE. Fit the measured paint for EEVEE from the material's own data, in the background. Cycles is unchanged"
+msgstr ""
+
+msgid "All Materials"
+msgstr ""
+
+msgid "Every AxF car paint in the file instead of the active material"
+msgstr ""
+
+msgid "Every AxF car paint already has its EEVEE fit"
+msgstr ""
+
+msgid "Fitting {count} AxF car paint(s) for EEVEE in the background"
+msgstr ""
+
+msgid "AxF Map Placement"
+msgstr ""
+
+msgid "Place the AxF material's flakes, clear coat or texture along each object's UV map, rescaled per UV island to the scan's real size (follows curved parts, seams only where the UV map is cut), or back on the box projection used at import. Every mesh using the material gets its own real-size UV map"
+msgstr ""
+
+msgid "Mapping"
+msgstr "Ánh Xạ"
+
+msgid "UV Map"
+msgstr "Ánh Xạ UV"
+
+msgid "Along each object's UV map, rescaled per island to the scan's real size"
+msgstr ""
+
+msgid "Box Projection"
+msgstr ""
+
+msgid "Projected from the dominant axis of the object's surface"
+msgstr ""
+
+msgid "Source UV map (empty: each object's active render UV map)"
+msgstr ""
+
+msgid "AxF maps placed by box projection"
+msgstr ""
+
+msgid "No mesh in the scene uses this material"
+msgstr ""
+
+msgid "AxF maps at real size on {n} objects: {uv} along their UV maps, {box} by box projection (no UV map or a stretched one)"
+msgstr ""
+
+msgid "original .axf kept in the .blend"
+msgstr ""
+
+msgid "original .axf not kept"
+msgstr ""
+
+msgid "Imported {name} ({kept})"
+msgstr ""
+
+msgid "; file vs device {mean:.2f} / {max:.2f} dE00"
+msgstr ""
+
+msgid "; lobes fit to device (unseen angles {mean:.2f} / {max:.2f})"
+msgstr ""
+
+msgid "; file lobes kept: {reason}"
+msgstr ""
+
+msgid "; flop darkened {pct:.0f}% ({geo} {before:.2f} -> {after:.2f} of the device)"
+msgstr ""
+
+msgid "; flop already matches the device"
+msgstr ""
+
+msgid "; already tileable"
+msgstr ""
+
+msgid "; made tileable (worst line {before:.1f}x -> {after:.1f}x the texture's own)"
+msgstr ""
+
+msgid "; maps at real size along the UV maps of {n} objects"
+msgstr ""
+
+msgid "no UV map"
+msgstr ""
+
+msgid "stretched UV map"
+msgstr ""
+
+msgid "; box projection on {names}"
+msgstr ""
+
+msgid "Import AxF Material"
+msgstr ""
+
+msgid "Import an X-Rite AxF material (car paint or SVBRDF) that renders the measured data exactly in Cycles"
+msgstr ""
+
+msgid "Keep Original File"
+msgstr ""
+
+msgid "Pack the original .axf into the .blend so it can be exported unchanged. The scan then travels with every copy of the .blend. Off: renders the same, cannot be exported back to .axf"
+msgstr ""
+
+msgid "Fit Lobes to Device"
+msgstr ""
+
+msgid "Car paints with device readings in the file: refit the specular lobes to those readings and render the refit when it predicts unseen angles better than the file's own lobes. Off: render the file as stored. Export always writes the original file"
+msgstr ""
+
+msgid "Match Flop Reading"
+msgstr ""
+
+msgid "Car paints with device readings in the file: darken the paint toward the flop (more than 24 degrees from the highlight) so it matches the instrument's flop reading, which the file's model shows too bright on metallics. Readings closer to the highlight are unchanged. Fitted to one reading, so approximate between angles. Export always writes the original file"
+msgstr ""
+
+msgid "Make Tileable"
+msgstr ""
+
+msgid "SVBRDF scans (interior leather, plastics, fabrics) that are plain crops: even out their slow brightness and relief drift and cover the break between repeats with matching texture from the same scan, so no line shows every tile. The tile keeps its size; about a fifth of the texels move. Off: the scan exactly as measured. Export always writes the original file"
+msgstr ""
+
+msgid "Assign to Selected"
+msgstr ""
+
+msgid "Assign the material to the selected meshes (scripts only; the import dialog never assigns)"
+msgstr ""
+
+msgid "Real Size Along UV Maps"
+msgstr ""
+
+msgid "Place the flakes, clear coat or texture along each selected mesh's UV map, every UV island rescaled to the scan's real size (works with CAD models in mm or cm and with islands at different densities). Meshes without a usable UV map get the box projection at real size instead. Off: box projection on every mesh. Only with Assign to Selected"
+msgstr ""
+
+msgid "Importing {name}…"
+msgstr ""
+
+msgid "AxF import failed: {error}"
+msgstr ""
+
+msgid "; added to the material list, not assigned"
+msgstr ""
+
+msgid "Export AxF Material"
+msgstr ""
+
+msgid "Write the active material's AxF file: the original byte for byte, or with the changes made on its AxF Car Paint node written into it"
+msgstr ""
+
+msgid "Export"
+msgstr "Xuất Khẩu"
+
+msgid "Original (As Measured)"
+msgstr ""
+
+msgid "The imported file byte for byte; changes made on the node are not included"
+msgstr ""
+
+msgid "With My Edits"
+msgstr ""
+
+msgid "A new AxF with Tint, Flake Strength and Orange Peel written into its data; instrument readings and the vendor preview are removed"
+msgstr ""
+
+msgid "The node is as measured: the original file is exported"
+msgstr ""
+
+msgid "Changed on the node:"
+msgstr ""
+
+msgid "{name}: {value}"
+msgstr ""
+
+msgid "Cannot be written to AxF: {problem}"
+msgstr ""
+
+msgid "These changes will not be in the exported file"
+msgstr ""
+
+msgid "Cannot write these changes to AxF: {problems}"
+msgstr ""
+
+msgid "AxF export failed: {error}"
+msgstr ""
+
+msgid "Exported {name} with {edits}"
+msgstr ""
+
+msgid "; tint: {how}"
+msgstr ""
+
+msgid "Exported the original {name}; your changes on the node ({edits}) are not in it"
+msgstr ""
+
+msgid "Exported {name} (sha256 {digest})"
+msgstr ""
+
+msgid "Remove Embedded AxF Originals"
+msgstr ""
+
+msgid "Delete the original .axf scans packed into this .blend (for example before sharing it). AxF materials keep rendering exactly; they can no longer be exported to .axf"
+msgstr ""
+
+msgid "Remove embedded AxF originals?"
+msgstr ""
+
+msgid "AxF materials keep rendering; exporting them to .axf will need a re-import."
+msgstr ""
+
+msgid "Remove"
+msgstr "Xóa/Loại Bỏ"
+
+msgid "Removed {count} embedded .axf file(s); save to make it permanent"
+msgstr ""
+
+msgid "X-Rite AxF Material (.axf)"
+msgstr ""
+
+msgid "Reset to Scan Size"
+msgstr ""
+
+msgid "Set Map Scale back to 1.0: the flakes, clear coat and textures at the scan's measured size"
+msgstr ""
+
+msgid "AxF maps at the scan's size"
+msgstr ""
+
+msgid "Bake to Standard Material"
+msgstr ""
+
+msgid "Make a standard Principled material from this measured AxF material (a car paint with its clear coat, or a scanned texture as colour, specular, roughness and normal maps) and put it on the selected meshes, so glTF, FBX and USD export carry it. The AxF material is kept and can be switched back"
+msgstr ""
+
+msgid "Flake Maps"
+msgstr ""
+
+msgid "Car paints: add tiling flake maps (colour, metallic, roughness, normal) read through an \"AxF_Flakes\" UV map at the paint's real scale; off: a plain material"
+msgstr ""
+
+msgid "Selected Objects"
+msgstr "Đối Tượng được Chọn"
+
+msgid "Change the selected meshes that use this material; off: every mesh in the file"
+msgstr ""
+
+msgid "Cannot bake: {error}"
+msgstr ""
+
+msgid "Baking a standard material from the AxF material…"
+msgstr ""
+
+msgid "Bake to Standard Material stopped"
+msgstr ""
+
+msgid "The AxF material was removed while fitting"
+msgstr ""
+
+msgid "Bake to Standard Material failed: {error}"
+msgstr ""
+
+msgid "{name} with texture maps on {slots} slot(s)"
+msgstr ""
+
+msgid "; {spec:.1f}% of texels brighter than a standard specular, {base:.1f}% than a standard colour, clipped"
+msgstr ""
+
+msgid "; anisotropic highlights baked as isotropic"
+msgstr ""
+
+msgid "{name} with flake maps on {slots} slot(s): {median:.1f} dE00 typical under a sharp light"
+msgstr ""
+
+msgid "{name} on {slots} slot(s), without flakes: re-import the .axf to bake flake maps"
+msgstr ""
+
+msgid "{name} on {slots} slot(s): {median:.1f} dE00 typical under a sharp light"
+msgstr ""
+
+msgid "; orange peel as the coat normal map"
+msgstr ""
+
+msgid "; Coat Reflection {value:.2f} baked as 1.00, the standard coat's maximum"
+msgstr ""
+
+msgid "Switch AxF / Standard"
+msgstr ""
+
+msgid "Swap the measured AxF material and its baked standard material on the selected meshes"
+msgstr ""
+
+msgid "{name} on {slots} slot(s)"
+msgstr ""
+
+msgid "Export Texture Set for Unreal"
+msgstr ""
+
+msgid "Write this baked material's values as texture maps in Unreal's conventions (base colour, ORM, specular, DirectX normals, clear coat) with a guide saying which pin, UV channel and texture setting each map takes, so nothing depends on Unreal's importers"
+msgstr ""
+
+msgid "Choose a folder for the texture set"
+msgstr ""
+
+msgid "Cannot export the texture set: {error}"
+msgstr ""
+
+msgid "Export Texture Set for Unreal failed: {error}"
+msgstr ""
+
+msgid "{count} maps and README.txt written to {folder}"
+msgstr ""
+
+msgid "AxF"
+msgstr ""
+
+msgid "Source: {name}"
+msgstr ""
+
+msgid "Original file kept in the .blend"
+msgstr ""
+
+msgid "Original file not kept"
+msgstr ""
+
+msgid "Made tileable at import (drift evened, seams covered)"
+msgstr ""
+
+msgid "Model vs Device Readings"
+msgstr ""
+
+msgid "File lobes: {mean:.2f} mean, {max:.2f} max dE00 (worst {geo})"
+msgstr ""
+
+msgid "Rendering device-fit lobes: {mean:.2f} mean, {max:.2f} max at unseen angles"
+msgstr ""
+
+msgid "Trade-off: worse at {geos}"
+msgstr ""
+
+msgid "Rendering the file's lobes: the refit was not used because {reason}"
+msgstr ""
+
+msgid "Flop matched: {geo} darkened {pct:.0f}%"
+msgstr ""
+
+msgid "{before:.2f} -> {after:.2f} of the device; none below {deg:.0f} deg"
+msgstr ""
+
+msgid "Fitted to one reading: approximate between angles"
+msgstr ""
+
+msgid "Map Placement"
+msgstr ""
+
+msgid "UV map with one measured scale: update for real size"
+msgstr ""
+
+msgid "Real size along UV maps"
+msgstr ""
+
+msgid "Update from UV Maps"
+msgstr ""
+
+msgid "Use Box Projection"
+msgstr ""
+
+msgid "Box projection at real size"
+msgstr ""
+
+msgid "Use UV Maps"
+msgstr ""
+
+msgid "Fitting for EEVEE…"
+msgstr ""
+
+msgid "Standard Material (for Export)"
+msgstr ""
+
+msgid "Use Standard"
+msgstr ""
+
+msgid "Map Scale"
+msgstr ""
+
+msgid "Flakes"
+msgstr ""
+
+msgid "Coat"
+msgstr ""
+
+msgid "Texture"
+msgstr "Chất Liệu"
+
+msgid "{kind}: {size} (scan size)"
+msgstr ""
+
+msgid "{kind}: {size} (scan {scan:.1f} mm)"
+msgstr ""
+
+msgid "Baked from {name}"
+msgstr ""
+
+msgid "Texture maps: \"AxF_Maps\" UV map"
+msgstr ""
+
+msgid "Specular as IOR {ior:.2f} x Specular Tint"
+msgstr ""
+
+msgid "Differs by {median:.1f} dE00 typical"
+msgstr ""
+
+msgid "{p90:.1f} at the 90th percentile"
+msgstr ""
+
+msgid "(under one sharp light)"
+msgstr ""
+
+msgid "No colour shift with angle"
+msgstr ""
+
+msgid "Flake maps: \"AxF_Flakes\" UV map"
+msgstr ""
+
+msgid "No flake maps (re-import the .axf to add them)"
+msgstr ""
+
+msgid "Orange peel: \"AxF_Coat\" UV map"
+msgstr ""
+
+msgid "Use AxF Material"
+msgstr ""
+
+msgid "Size of the AxF material's flakes, clear coat and textures relative to the scan (1.0 = the measured real size; 2.0 = twice as large). Applies to every object using the material and to Bake to Standard Material"
 msgstr ""
 
 msgid "Ready for input"
@@ -1918,9 +2416,6 @@ msgstr ""
 
 msgid "Couldn't save your API key"
 msgstr ""
-
-msgid "Remove"
-msgstr "Xóa/Loại Bỏ"
 
 msgid "Start the remove-confirmation flow"
 msgstr "Bắt đầu quy trình xác nhận xóa"
@@ -5036,6 +5531,174 @@ msgstr "Đầu Ra Mixar"
 msgid "Output aspect ratio this camera frames for"
 msgstr "Tỷ lệ khung hình đầu ra mà máy quay phim này đóng khung"
 
+msgid "Your game was not saved as a zip"
+msgstr ""
+
+msgid "The file could not be written to your Downloads folder ({kind})."
+msgstr ""
+
+msgid "“{title}” is saved as a zip"
+msgstr ""
+
+msgid "It is in your Downloads folder."
+msgstr ""
+
+msgid "Blender is rendering or baking. Play the game when it has finished."
+msgstr ""
+
+msgid "Another app is controlling Mixar. Press Publish yourself once it has finished."
+msgstr ""
+
+msgid "Only you can approve a publish, not a script."
+msgstr ""
+
+msgid "A publish can only be approved in the Mixar window."
+msgstr ""
+
+msgid "This scene is not a game yet. Ask Mixie to make it playable, for example: “Make this a game where I shoot the ducks.”"
+msgstr ""
+
+msgid "The game is not ready: it has no player yet. Ask Mixie to finish it."
+msgstr ""
+
+msgid "The game is not ready: something in it still has to be fixed. Ask Mixie to finish it."
+msgstr ""
+
+msgid "The game engine's files are missing or damaged. Reinstall or update Mixar."
+msgstr ""
+
+msgid "Something went wrong while the game was being made. Ask Mixie to look into it."
+msgstr ""
+
+msgid "“{title}” is ready to play"
+msgstr ""
+
+msgid "It opens in your web browser."
+msgstr ""
+
+msgid "Play game"
+msgstr ""
+
+msgid "The game preview is not available in this version"
+msgstr ""
+
+msgid "The game is running at {url}"
+msgstr ""
+
+msgid "Your game could not be opened"
+msgstr ""
+
+msgid "The scene of this game is no longer open."
+msgstr ""
+
+msgid "Sign in to Mixar to publish a game."
+msgstr ""
+
+msgid "Publishing games is not available on this Mixar server yet."
+msgstr ""
+
+msgid "The game published from this scene is no longer there, or belongs to another account."
+msgstr ""
+
+msgid "Too many publishes in a short time. Try again later."
+msgstr ""
+
+msgid "The game host could not do that (HTTP {status})."
+msgstr ""
+
+msgid "The game host gave an answer Mixar does not understand."
+msgstr ""
+
+msgid "This scene has not been published yet."
+msgstr ""
+
+msgid "The built game is no longer on this computer. Build it again."
+msgstr ""
+
+msgid "A file could not be uploaded (HTTP {status})."
+msgstr ""
+
+msgid "Wait for the render to finish, then press Publish again."
+msgstr ""
+
+msgid "The publish stopped because of an internal error ({kind})."
+msgstr ""
+
+msgid "Mixar could not start the upload. Try again."
+msgstr ""
+
+msgid "It replaces the version that is online now. The link stays the same."
+msgstr ""
+
+msgid "It goes online. Anyone with the link can play it."
+msgstr ""
+
+msgid "The game changed since this was asked. The version you have now will be published."
+msgstr ""
+
+msgid "Publish “{title}” to the web?"
+msgstr ""
+
+msgid "Publish"
+msgstr ""
+
+msgid "Publishing “{title}”…"
+msgstr ""
+
+msgid "You can keep working."
+msgstr ""
+
+msgid "“{title}” is online"
+msgstr ""
+
+msgid "Anyone with the link can play it."
+msgstr ""
+
+msgid "Your game was not published"
+msgstr ""
+
+msgid "Your game is offline"
+msgstr ""
+
+msgid "Its link no longer works."
+msgstr ""
+
+msgid "Play Game in Browser"
+msgstr ""
+
+msgid "Build this scene's game if it changed and play it in the web browser"
+msgstr ""
+
+msgid "Play Game"
+msgstr ""
+
+msgid "Play the game that was just made in the web browser"
+msgstr ""
+
+msgid "There is no game waiting to be published"
+msgstr ""
+
+msgid "The game changed while you were being asked, so nothing was published. Press Publish again."
+msgstr ""
+
+msgid "Publish Game"
+msgstr ""
+
+msgid "Put your game online"
+msgstr ""
+
+msgid "Publish “{title}”?"
+msgstr ""
+
+msgid "Cancel Publishing"
+msgstr ""
+
+msgid "Do not publish, or stop the upload"
+msgstr ""
+
+msgid "Too late to cancel: the game is going online"
+msgstr ""
+
 msgid "Failed to export selected mesh(es): {error}"
 msgstr "Không thể xuất khẩu khung lưới đã chọn: {error}"
 
@@ -6518,9 +7181,6 @@ msgstr "Cần cả màn chắn lọc đã tinh chỉnh và màn chắn lọc hư
 msgid "SAM3 result does not overlap the original lasso"
 msgstr "Kết quả SAM3 không chồng lên vùng thòng lọng ban đầu"
 
-msgid "Mask Result"
-msgstr ""
-
 msgid "Cannot decode media preview"
 msgstr "Không thể giải mã bản xem trước phương tiện"
 
@@ -6851,6 +7511,12 @@ msgstr "Tinh chỉnh thất bại — không có tín dụng nào bị trừ, vu
 msgid "Prompt refinement failed"
 msgstr "Tinh chỉnh lời nhắc thất bại"
 
+msgid "OK"
+msgstr "Chấp Nhận"
+
+msgid "Failed after {attempts} attempts: {message}"
+msgstr "Thất bại sau {attempts} lần thử: {message}"
+
 msgid "Label extraction failed"
 msgstr "Trích xuất nhãn thất bại"
 
@@ -6904,12 +7570,6 @@ msgstr "Lỗi không xác định"
 
 msgid "Job failed: {error}"
 msgstr "Tác vụ thất bại: {error}"
-
-msgid "OK"
-msgstr "Chấp Nhận"
-
-msgid "Failed after {attempts} attempts: {message}"
-msgstr "Thất bại sau {attempts} lần thử: {message}"
 
 msgid "No completed SceneGen objects were returned"
 msgstr "Không có đối tượng SceneGen hoàn chỉnh nào được trả về"
@@ -8104,9 +8764,6 @@ msgstr "Hủy Chọn Toàn Bộ"
 
 msgid "Frame Selected (Numpad .)"
 msgstr "Căn Khung Mục Đã Chọn (Numpad .)"
-
-msgid "Export"
-msgstr "Xuất Khẩu"
 
 msgid "Delete"
 msgstr "Xóa"
@@ -11362,35 +12019,8 @@ msgstr ""
 msgid "Content of the text box"
 msgstr "Nội dung của hộp văn bản"
 
-msgid "Added text box (double-click to edit)"
-msgstr "Đã thêm hộp văn bản (bấm đúp để biên soạn)"
-
 msgid "Added text box to moodboard"
 msgstr "Đã thêm hộp văn bản vào bảng cảm hứng"
-
-msgid "Edit Text Box"
-msgstr "Biên Soạn Hộp Văn Bản"
-
-msgid "Edit the text directly — type to replace, Enter to confirm, Esc to cancel"
-msgstr "Biên soạn văn bản trực tiếp — gõ để thay thế, Enter để xác nhận, Esc để hủy"
-
-msgid "Index of the text box to edit"
-msgstr "Chỉ số của hộp văn bản cần biên soạn"
-
-msgid "New text content (set to edit non-interactively)"
-msgstr "Nội dung văn bản mới (đặt để biên soạn không tương tác)"
-
-msgid "No text box selected"
-msgstr "Chưa chọn hộp văn bản"
-
-msgid "Text updated"
-msgstr "Đã cập nhật văn bản"
-
-msgid "Invalid text box index"
-msgstr "Chỉ số hộp văn bản không hợp lệ"
-
-msgid "Text box updated"
-msgstr "Đã cập nhật hộp văn bản"
 
 msgid "Delete Selected"
 msgstr "Xóa Mục Đã Chọn"
@@ -11427,6 +12057,9 @@ msgstr "Cập nhật tính chất định dạng của hộp văn bản đã ch�
 
 msgid "Index of the text box to update"
 msgstr "Chỉ số của hộp văn bản cần cập nhật"
+
+msgid "No text box selected"
+msgstr "Chưa chọn hộp văn bản"
 
 msgid "Texture Edit"
 msgstr "Biên Soạn Chất Liệu"
@@ -11482,11 +12115,11 @@ msgstr "Xoay Chiều"
 msgid "Rotate selected images and text boxes interactively (R)"
 msgstr "Xoay chiều các hình ảnh và hộp văn bản đã chọn một cách tương tác (R)"
 
-msgid "Rotated {count} item(s)"
-msgstr "Đã xoay chiều {count} mục"
-
 msgid "Rotation cancelled"
 msgstr "Đã hủy xoay chiều"
+
+msgid "Rotated {count} item(s)"
+msgstr "Đã xoay chiều {count} mục"
 
 msgid "No items selected to rotate"
 msgstr "Chưa chọn mục nào để xoay chiều"
@@ -11494,11 +12127,11 @@ msgstr "Chưa chọn mục nào để xoay chiều"
 msgid "Scale selected images and text boxes interactively (S)"
 msgstr "Đổi tỷ lệ các hình ảnh và hộp văn bản đã chọn một cách tương tác (S)"
 
-msgid "Scaled {count} item(s)"
-msgstr "Đã đổi tỷ lệ {count} mục"
-
 msgid "Scale cancelled"
 msgstr "Đã hủy đổi tỷ lệ"
+
+msgid "Scaled {count} item(s)"
+msgstr "Đã đổi tỷ lệ {count} mục"
 
 msgid "No items selected to scale"
 msgstr "Chưa chọn mục nào để đổi tỷ lệ"
@@ -11797,6 +12430,12 @@ msgstr ""
 msgid "Mask generation failed"
 msgstr ""
 
+msgid "Layer '{name}' not found"
+msgstr "Không tìm thấy tầng lớp '{name}'"
+
+msgid "Channels"
+msgstr "Kênh"
+
 msgid "Blend"
 msgstr "Pha Trộn"
 
@@ -11955,9 +12594,6 @@ msgstr "Nguyên Vật Liệu"
 
 msgid "Show material lists"
 msgstr "Hiển thị danh sách nguyên vật liệu"
-
-msgid "Channels"
-msgstr "Kênh"
 
 msgid "Show channel lists"
 msgstr "Hiển thị danh sách kênh"
@@ -12496,9 +13132,6 @@ msgstr "Đồng Loạt Tạo Thư Mục Cá Nhân"
 msgid "Create a dir for each exported file"
 msgstr "Kiến Tạo một thư mục cho mỗi tập tin xuất khẩu"
 
-msgid "Selected Objects"
-msgstr "Đối Tượng được Chọn"
-
 msgid "Export selected and visible objects only"
 msgstr "Duy Xuất Khẩu những đối tượng đã chọn và nhìn thấy được mà thôi"
 
@@ -12820,11 +13453,23 @@ msgstr "Xuất màu điểm đỉnh với tên này"
 msgid "Do not export vertex color"
 msgstr "Không xuất khẩu màu điểm đỉnh"
 
+msgid "Vertex Color Name"
+msgstr "Tên Màu Điểm Đỉnh"
+
+msgid "Name of vertex color to export"
+msgstr ""
+
 msgid "Export All Vertex Colors"
 msgstr "Xuất Khẩu Toàn Bộ các Màu Điểm Đỉnh"
 
 msgid "Export Active Vertex Color When No Material"
 msgstr "Xuất Khẩu Màu Điểm Đỉnh Đang Hoạt Động Khi Không Có Nguyên Vật Liệu"
+
+msgid "Point Clouds"
+msgstr ""
+
+msgid "Export point clouds"
+msgstr ""
 
 msgid "Export all materials used by included objects"
 msgstr "Xuất Khẩu toàn bộ các nguyên vật liệu sử dụng bởi các đối tượng bao gồm"
@@ -12874,11 +13519,38 @@ msgstr "Không xuất khẩu hình ảnh"
 msgid "Image Quality"
 msgstr "Chất Lượng Hình Ảnh"
 
-msgid "Create WebP"
-msgstr "Tạo WebP"
+msgid "Create Compressed Images"
+msgstr ""
 
-msgid "WebP Fallback"
-msgstr "Định Dạng Dự Phòng Khi Dùng WebP"
+msgid "Creates compressed textures (WebP or KTX2)for every texture. For already compressed textures, nothing happens"
+msgstr ""
+
+msgid "Compressed Images Type"
+msgstr ""
+
+msgid "WebP"
+msgstr ""
+
+msgid "Use WebP format for compressed textures"
+msgstr ""
+
+msgid "KTX2"
+msgstr ""
+
+msgid "Use KTX2 format with BasisU supercompression for compressed textures"
+msgstr ""
+
+msgid "Zstandard Compression"
+msgstr ""
+
+msgid "Zstandard Compression Level"
+msgstr ""
+
+msgid "Compressed Images Fallback"
+msgstr ""
+
+msgid "For all compressed textures (WebP or KTX2), create a PNG fallback texture"
+msgstr ""
 
 msgid "Unused Images"
 msgstr "Hình Ảnh Chưa Sử Dụng"
@@ -12939,6 +13611,12 @@ msgstr "Ảnh Thô (Đã lỗi thời)"
 
 msgid "Blender lighting strengths with no conversion"
 msgstr "Cường độ chiếu sáng của Blender, không chuyển đổi"
+
+msgid "Meshopt Compression"
+msgstr ""
+
+msgid "Meshopt Extension"
+msgstr ""
 
 msgid "Draco Mesh Compression"
 msgstr "Nén Khung Lưới Dùng Draco"
@@ -13570,6 +14248,9 @@ msgstr "Tắt Tầng Lớp Hiện Tại"
 msgid "Image Atlas:"
 msgstr "Tập Bản Đồ Hình Ảnh:"
 
+msgid "Bake failed: {error}"
+msgstr "Nướng thất bại: {error}"
+
 msgid "Should be in edit mode!"
 msgstr "Phải ở chế độ biên soạn!"
 
@@ -13587,6 +14268,9 @@ msgstr "Bộ điều chỉnh khung lưới hiện chưa hoạt động với đ�
 
 msgid "Invalid cage object, the cage mesh must have the same number of faces as the active object!"
 msgstr "Đối tượng lồng không hợp lệ, khung lưới lồng phải có cùng số mặt với đối tượng đang hoạt động!"
+
+msgid "Connect a shader to the Surface input on the active Material Output node and try again."
+msgstr ""
 
 msgid "Failed to load CAVITY node library!"
 msgstr "Không thể nạp thư viện nút CAVITY!"
@@ -14083,9 +14767,6 @@ msgstr "Giới hạn mục tiêu nướng xuất khẩu không hợp lệ"
 msgid "No valid objects to bake!"
 msgstr "Không có đối tượng hợp lệ nào để nướng!"
 
-msgid "Bake failed: {error}"
-msgstr "Nướng thất bại: {error}"
-
 msgid "This node has no channel!"
 msgstr "Nút này không có kênh!"
 
@@ -14250,9 +14931,6 @@ msgstr "Bật/tắt xem trước trong cổng nhìn cho một tầng lớp chấ
 
 msgid "Name of the layer to preview (empty to disable preview)"
 msgstr "Tên của tầng lớp cần xem trước (để trống để tắt xem trước)"
-
-msgid "Layer '{name}' not found"
-msgstr "Không tìm thấy tầng lớp '{name}'"
 
 msgid "Preview All Baked Channels"
 msgstr "Xem Trước Toàn Bộ Kênh Đã Nướng"
@@ -14539,6 +15217,12 @@ msgstr "Không Làm Gì"
 msgid "Sort By Channel Order"
 msgstr "Sắp Xếp Theo Thứ Tự Kênh"
 
+msgid "Green"
+msgstr "Lục"
+
+msgid "Blue"
+msgstr "Lam"
+
 msgid "Convert Image to Image Atlas"
 msgstr "Chuyển Đổi Hình Ảnh Thành Tập Bản Đồ Hình Ảnh"
 
@@ -14662,9 +15346,6 @@ msgstr ""
 
 msgid "TIFF"
 msgstr "TIFF"
-
-msgid "WebP"
-msgstr ""
 
 msgid "Copy Image Path To Clipboard"
 msgstr "Sao Chép Đường Dẫn Hình Ảnh Vào Bảng Nhớ Tạm"
@@ -14863,6 +15544,12 @@ msgstr ""
 
 msgid "Relative Path:"
 msgstr "Đường Dẫn Tương Đối:"
+
+msgid "Use {name}"
+msgstr "Dùng {name}"
+
+msgid "No Images"
+msgstr "Không Có Hình Ảnh"
 
 msgid "Open Image to Override Channel"
 msgstr "Mở Hình Ảnh Để Thay Thế Kênh"
@@ -15379,9 +16066,6 @@ msgstr "Giá Trị Thay Thế"
 
 msgid "Override value for this channel"
 msgstr "Giá trị thay thế cho kênh này"
-
-msgid "Vertex Color Name"
-msgstr "Tên Màu Điểm Đỉnh"
 
 msgid "Channel override vertex color name"
 msgstr "Tên màu điểm đỉnh thay thế của kênh"
@@ -16959,9 +17643,6 @@ msgstr "Thể Loại Tọa Độ"
 msgid "Texture coordinate type"
 msgstr "Thể loại tọa độ chất liệu"
 
-msgid "UV Map"
-msgstr "Ánh Xạ UV"
-
 msgid "UV map to use for texture coordinates"
 msgstr "Ánh xạ UV dùng cho tọa độ chất liệu"
 
@@ -17370,17 +18051,17 @@ msgstr "Áp Dụng Vào Tầng Lớp Có Sẵn"
 msgid "Apply material to active Fill layer instead of creating new layer"
 msgstr "Áp dụng nguyên vật liệu vào tầng lớp Tô Phủ đang hoạt động thay vì tạo tầng lớp mới"
 
-msgid "Material '{name}' not found in registry"
-msgstr "Không tìm thấy nguyên vật liệu '{name}' trong sổ đăng ký"
-
 msgid "No active Mixar Paint node found"
 msgstr "Không tìm thấy nút Mixar Paint đang hoạt động"
 
-msgid "Applied material '{name}' to existing layer"
-msgstr "Đã áp dụng nguyên vật liệu '{name}' vào tầng lớp có sẵn"
-
 msgid "Could not load script for '{name}' — check your connection"
 msgstr "Không thể nạp tập lệnh cho '{name}' — hãy kiểm tra kết nối"
+
+msgid "Material '{name}' not found in registry"
+msgstr "Không tìm thấy nguyên vật liệu '{name}' trong sổ đăng ký"
+
+msgid "Applied material '{name}' to existing layer"
+msgstr "Đã áp dụng nguyên vật liệu '{name}' vào tầng lớp có sẵn"
 
 msgid "Added procedural material layer: {name}"
 msgstr "Đã thêm tầng lớp nguyên vật liệu thủ tục: {name}"
@@ -17490,11 +18171,11 @@ msgstr "• Loại bỏ mọi bộ điều chỉnh trên kênh này"
 msgid "Channel data cannot be recovered after removal."
 msgstr "Không thể khôi phục dữ liệu kênh sau khi loại bỏ."
 
-msgid "Removed channel '{name}'"
-msgstr "Đã loại bỏ kênh '{name}'"
-
 msgid "Failed to remove channel: {error}"
 msgstr "Không thể loại bỏ kênh: {error}"
+
+msgid "Removed channel '{name}'"
+msgstr "Đã loại bỏ kênh '{name}'"
 
 msgid "Short List"
 msgstr "Danh Sách Ngắn Gọn"
@@ -17950,14 +18631,8 @@ msgstr "Đỏ"
 msgid "Use red channel only"
 msgstr "Chỉ dùng kênh đỏ"
 
-msgid "Green"
-msgstr "Lục"
-
 msgid "Use green channel only"
 msgstr "Chỉ dùng kênh lục"
-
-msgid "Blue"
-msgstr "Lam"
 
 msgid "Use blue channel only"
 msgstr "Chỉ dùng kênh lam"
@@ -18984,12 +19659,6 @@ msgstr "Tên các phân đoạn atlas UDIM"
 msgid "Name of UDIM Atlas"
 msgstr "Tên atlas UDIM"
 
-msgid "No Images"
-msgstr "Không Có Hình Ảnh"
-
-msgid "Use {name}"
-msgstr "Dùng {name}"
-
 msgid "Brush Texture Generation"
 msgstr "Sinh Tạo Chất Liệu Đầu Bút"
 
@@ -19022,12 +19691,6 @@ msgstr "Không có đầu bút nào đã được chọn cả"
 
 msgid "Spacing"
 msgstr "Phân Khoảng"
-
-msgid "Texture"
-msgstr "Chất Liệu"
-
-msgid "Mapping"
-msgstr "Ánh Xạ"
 
 msgid "Offset"
 msgstr "Dịch Chuyển"
@@ -19785,14 +20448,80 @@ msgstr ""
 msgid "enable failed (may be incompatible with Blender 5.0)"
 msgstr "bật thất bại (có thể không tương thích với Blender 5.0)"
 
-msgid "Bring add-ons and extensions from your existing Blender install into Mixar."
-msgstr "Mang trình bổ sung và trình mở rộng từ bản cài đặt Blender hiện có vào Mixar."
+msgid "Blender settings import"
+msgstr ""
+
+msgid "Add-ons: {imported} imported, {already} already in Mixar, {enabled} enabled"
+msgstr ""
+
+msgid "Add-ons that did not work: {count}"
+msgstr ""
+
+msgid "Keymaps: nothing was customized in Blender {version}"
+msgstr ""
+
+msgid "Keymaps: {count} changes imported from Blender {version}"
+msgstr ""
+
+msgid "Shortcuts with no match in Mixar: {count}"
+msgstr ""
+
+msgid "Theme: colors that still exist imported from Blender {version}"
+msgstr ""
+
+msgid "Theme: imported from Blender {version}"
+msgstr ""
+
+msgid "Add-ons"
+msgstr ""
+
+msgid "Keymaps"
+msgstr ""
+
+msgid "Another import is still running"
+msgstr ""
+
+msgid "Choose what to import first"
+msgstr ""
+
+msgid "No Blender installation found to import from"
+msgstr ""
+
+msgid "No add-ons found in any Blender version"
+msgstr ""
+
+msgid "No saved Blender preferences found"
+msgstr ""
+
+msgid "The old preferences could not be read"
+msgstr ""
+
+msgid "No longer in the Blender folder"
+msgstr ""
+
+msgid "Bring your setup from Blender {versions}"
+msgstr ""
+
+msgid "Add-ons ({count})"
+msgstr ""
+
+msgid "Take keymaps and theme from:"
+msgstr ""
+
+msgid "Import and Continue"
+msgstr ""
+
+msgid "Bring your setup from the Blender versions on this computer into Mixar."
+msgstr ""
+
+msgid "Importing..."
+msgstr ""
+
+msgid "Import Previous Blender Settings"
+msgstr ""
 
 msgid "Scan for Blender Plugins"
 msgstr "Quét Tìm Plugin Blender"
-
-msgid "Scan to list your installed Blender plugins."
-msgstr "Quét để liệt kê các plugin Blender đã cài đặt."
 
 msgid "No user plugins found in Blender {version}."
 msgstr "Không tìm thấy plugin người dùng nào trong Blender {version}."
@@ -19809,9 +20538,6 @@ msgstr "Bật sau khi nhập khẩu:"
 msgid "All listed plugins are copied in; ticked ones are enabled."
 msgstr "Mọi plugin trong danh sách đều được sao chép vào; các plugin được đánh dấu sẽ được bật."
 
-msgid "Import into Mixar"
-msgstr "Nhập Khẩu vào Mixar"
-
 msgid "Imported"
 msgstr "Đã Nhập Khẩu"
 
@@ -19824,8 +20550,8 @@ msgstr "Sao chép thất bại"
 msgid "Enable failed"
 msgstr "Bật thất bại"
 
-msgid "Find your newest installed Blender version and list its user-installed add-ons and extensions"
-msgstr "Tìm phiên bản Blender mới nhất đã cài đặt và liệt kê các trình bổ sung và trình mở rộng do người dùng cài đặt"
+msgid "List the user-installed add-ons and extensions of every Blender version on this computer"
+msgstr ""
 
 msgid "Plugin import state unavailable"
 msgstr "Trạng thái nhập khẩu plugin không khả dụng"
@@ -19842,47 +20568,32 @@ msgstr "Chọn Plugin"
 msgid "Tick or untick every plugin in the list"
 msgstr "Đánh dấu hoặc bỏ đánh dấu mọi plugin trong danh sách"
 
-msgid "Import Plugins into Mixar"
-msgstr "Nhập Khẩu Plugin vào Mixar"
+msgid "Bring the ticked settings from the Blender versions on this computer into Mixar"
+msgstr ""
 
-msgid "Copy every listed plugin into Mixar and enable the ticked ones"
-msgstr "Sao chép mọi plugin trong danh sách vào Mixar và bật các plugin được đánh dấu"
+msgid "Bring the ticked settings from your earlier Blender versions into Mixar in the background, and continue"
+msgstr ""
 
-msgid "Nothing scanned — run Scan first"
-msgstr "Chưa quét gì — hãy chạy Quét trước"
-
-msgid "No plugins found at the scanned location"
-msgstr "Không tìm thấy plugin nào tại vị trí đã quét"
-
-msgid "Imported {imported}, already present {already_present}, failed {failed} · enabled {enabled}"
-msgstr "Đã nhập khẩu {imported}, đã có sẵn {already_present}, thất bại {failed} · đã bật {enabled}"
-
-msgid "Imported {imported}, already present {already_present}, failed {failed} · enabled {enabled}, {enable_failed} couldn't enable"
-msgstr "Đã nhập khẩu {imported}, đã có sẵn {already_present}, thất bại {failed} · đã bật {enabled}, {enable_failed} không bật được"
-
-msgid "Imported: {count}"
-msgstr "Đã nhập khẩu: {count}"
-
-msgid "Already in Mixar: {count}"
-msgstr "Đã có trong Mixar: {count}"
-
-msgid "Enabled: {count}"
-msgstr "Đã bật: {count}"
-
-msgid "Failed to copy: {count}"
-msgstr "Sao chép thất bại: {count}"
-
-msgid "Couldn't enable: {count}"
-msgstr "Không bật được: {count}"
-
-msgid "Import from Blender"
-msgstr "Nhập Khẩu từ Blender"
-
-msgid "{count} found"
-msgstr "Tìm thấy {count}"
+msgid "Previous Blender Settings"
+msgstr ""
 
 msgid "Enable this plugin in Mixar after importing it"
 msgstr "Bật plugin này trong Mixar sau khi nhập khẩu"
+
+msgid "Import add-ons and extensions from every Blender version"
+msgstr ""
+
+msgid "Import your base keymap, its options and every shortcut you changed"
+msgstr ""
+
+msgid "Replace the interface colors with those of your Blender theme. Apply Mixar Forest under Themes brings the Mixar colors back"
+msgstr ""
+
+msgid "From"
+msgstr ""
+
+msgid "The Blender version keymaps and theme are taken from"
+msgstr ""
 
 msgid "Blender Version"
 msgstr "Phiên Bản Blender"
@@ -19890,11 +20601,17 @@ msgstr "Phiên Bản Blender"
 msgid "Source Path"
 msgstr "Đường Dẫn Nguồn"
 
-msgid "Show Blender Plugin Import"
-msgstr "Hiển Thị Nhập Khẩu Plugin Blender"
+msgid "Show Previous Blender Settings"
+msgstr ""
 
-msgid "Expand the Blender plugin import section"
-msgstr "Mở rộng mục nhập khẩu plugin Blender"
+msgid "Expand the section that imports previous Blender settings"
+msgstr ""
+
+msgid "Choose Add-ons"
+msgstr ""
+
+msgid "Pick which add-ons are enabled instead of taking all of them"
+msgstr ""
 
 msgid "Refer a Friend"
 msgstr ""
@@ -19998,32 +20715,176 @@ msgstr "Kết xuất thất bại"
 msgid "Render Scene to Moodboard"
 msgstr "Kết Xuất Cảnh vào Bảng Cảm Hứng"
 
-msgid "Draw a shape or circle what to change"
-msgstr "Vẽ hình hoặc khoanh tròn chỗ cần thay đổi"
+msgid "Marked area"
+msgstr ""
 
-msgid "Type instructions"
-msgstr "Nhập hướng dẫn"
+msgid "Move here"
+msgstr ""
 
-msgid "Enter: send"
-msgstr "Enter: gửi"
+msgid "New outline"
+msgstr ""
 
-msgid "Done / Esc: preview"
-msgstr "Xong / Esc: xem trước"
+msgid "Keep unchanged"
+msgstr ""
 
-msgid "Point to edit"
-msgstr "Chỉ chỗ cần sửa"
+msgid "{number}. {comment}"
+msgstr ""
 
-msgid "Tab: Draw to build"
-msgstr "Tab: Vẽ để dựng"
+msgid "Finish or discard viewport feedback in the original chat first."
+msgstr ""
 
-msgid "Ctrl/Cmd+Z: undo"
-msgstr "Ctrl/Cmd+Z: hoàn tác"
+msgid "Finish writing the note first."
+msgstr ""
 
-msgid "Draw to build"
-msgstr "Vẽ để dựng"
+msgid "Feedback is waiting for the current task."
+msgstr ""
 
-msgid "Tab: Point to edit"
-msgstr "Tab: Chỉ chỗ cần sửa"
+msgid "Could not prepare feedback. Free an attachment slot or retry."
+msgstr ""
+
+msgid "Drag to move the toolbar"
+msgstr ""
+
+msgid "Discard feedback"
+msgstr ""
+
+msgid "Stop dictation"
+msgstr ""
+
+msgid "Dictate a comment"
+msgstr ""
+
+msgid "Undo the last stroke"
+msgstr ""
+
+msgid "Undo the last mark"
+msgstr ""
+
+msgid "Mark an area"
+msgstr ""
+
+msgid "Draw new outline"
+msgstr ""
+
+msgid "Convert writing"
+msgstr ""
+
+msgid "Handwrite"
+msgstr ""
+
+msgid "Change target"
+msgstr ""
+
+msgid "Show current"
+msgstr ""
+
+msgid "Before"
+msgstr ""
+
+msgid "Adjust again"
+msgstr ""
+
+msgid "Clear previous targets"
+msgstr ""
+
+msgid "Mark"
+msgstr "Đánh Dấu"
+
+msgid "Keep"
+msgstr ""
+
+msgid "Outline"
+msgstr ""
+
+msgid "Comments ({count})"
+msgstr ""
+
+msgid "Comments"
+msgstr ""
+
+msgid "Send all"
+msgstr ""
+
+msgid "Whole view"
+msgstr ""
+
+msgid "Add a comment"
+msgstr ""
+
+msgid "Type a comment…"
+msgstr ""
+
+msgid "Comment {number}"
+msgstr ""
+
+msgid "Esc to cancel"
+msgstr ""
+
+msgid "Enter to save · Esc to cancel"
+msgstr ""
+
+msgid "Press Esc again to discard all feedback"
+msgstr ""
+
+msgid "Before · Select Show current to continue"
+msgstr ""
+
+msgid "Write in the box · Enter to convert · Esc to cancel"
+msgstr ""
+
+msgid "Point to the new target · Esc to cancel"
+msgstr ""
+
+msgid "Scene changed · Sending the picture without live targets"
+msgstr ""
+
+msgid "Preparing feedback · Esc to cancel"
+msgstr ""
+
+msgid "Tap or circle to add a comment"
+msgstr ""
+
+msgid "Drag from the object to its destination"
+msgstr ""
+
+msgid "Draw the new silhouette"
+msgstr ""
+
+msgid "Mark what should stay unchanged"
+msgstr ""
+
+msgid "Type for the whole view · Click or circle to start a comment"
+msgstr ""
+
+msgid "Type a comment or click elsewhere to move the pin"
+msgstr ""
+
+msgid "Saved · Orbit or zoom to mark another angle"
+msgstr ""
+
+msgid "Saved · Mark an area or send the whole view"
+msgstr ""
+
+msgid "Using previous targets"
+msgstr ""
+
+msgid "⌘ Enter to send"
+msgstr ""
+
+msgid "Ctrl Enter to send"
+msgstr ""
+
+msgid "Could not capture this angle. Try again."
+msgstr ""
+
+msgid "Position in scene"
+msgstr ""
+
+msgid "Viewport feedback"
+msgstr ""
+
+msgid "View {number}"
+msgstr ""
 
 msgid "{status} · release {key}: finish · Esc: cancel"
 msgstr "{status} · nhả {key}: hoàn tất · Esc: hủy"
@@ -20055,6 +20916,9 @@ msgstr "đã bỏ các nét phác thảo ngắn nhất cho vừa ngân sách ng�
 msgid "sketch detail shed; still over budget"
 msgstr "đã cắt giảm chi tiết phác thảo; vẫn vượt ngân sách"
 
+msgid "Could not attach viewport feedback."
+msgstr ""
+
 msgid "Remove a reference to make room for the sketch preview."
 msgstr "Hãy xóa một tham chiếu để có chỗ cho bản xem trước phác thảo."
 
@@ -20085,83 +20949,56 @@ msgstr "không có cổng nhìn 3D nào đang mở"
 msgid "the viewport could not be frozen"
 msgstr "không thể đóng băng cổng nhìn"
 
-msgid "Cannot sketch: {reason}"
-msgstr "Không thể phác thảo: {reason}"
+msgid "Cannot open feedback: {reason}"
+msgstr ""
 
 msgid "Open a 3D viewport, then try again."
 msgstr ""
 
-msgid "Sketch Viewport"
-msgstr "Phác Thảo trên Cổng Nhìn"
-
-msgid "Draw what to build or circle what to change on the 3D view. The Agent minimizes and shows your typed instructions. Enter sends; Escape or Done opens the drawing preview"
-msgstr "Vẽ thứ cần dựng hoặc khoanh tròn chỗ cần thay đổi trên góc nhìn 3D. Tác Nhân thu nhỏ lại và hiển thị hướng dẫn đã nhập. Enter để gửi; Escape hoặc Xong để mở bản xem trước hình vẽ"
-
-msgid "Finish Sketch"
+msgid "Send this view to Mixie. Tap or circle a part to add a note"
 msgstr ""
 
-msgid "Finish sketching and show the drawing preview, keeping your instructions"
+msgid "Finish the current feedback or recording first"
 msgstr ""
 
-msgid "Undo Last Mark"
-msgstr "Hoàn Tác Dấu Cuối"
+msgid "Send or remove the current feedback preview first"
+msgstr ""
 
-msgid "Remove the most recent mark"
-msgstr "Xóa dấu gần đây nhất"
+msgid "Remove an attachment to make room for feedback"
+msgstr ""
 
-msgid "Discard Sketch"
-msgstr "Hủy Bỏ Phác Thảo"
+msgid "Choose a single 3D viewport in this scene"
+msgstr ""
 
-msgid "Remove the unsent drawing and its preview from this message"
-msgstr "Xóa hình vẽ chưa gửi và bản xem trước của nó khỏi tin nhắn này"
+msgid "Could not capture feedback: {error}"
+msgstr ""
 
-msgid "Cleared {count} mark(s)"
-msgstr "Đã xóa {count} dấu"
+msgid "Feedback stopped: {error}"
+msgstr ""
 
-msgid "Mark the Viewport"
-msgstr "Đánh Dấu Cổng Nhìn"
+msgid "Could not prepare feedback preview"
+msgstr ""
 
-msgid "Freeze the viewport and draw marks on it for the agent"
-msgstr "Đóng băng cổng nhìn và vẽ dấu lên đó cho tác nhân"
+msgid "Unlock the camera to navigate during feedback"
+msgstr ""
 
-msgid "No 3D viewport to mark"
-msgstr "Không có cổng nhìn 3D để đánh dấu"
+msgid "Finishing handwriting"
+msgstr ""
 
-msgid "Could not freeze the viewport"
-msgstr "Không thể đóng băng cổng nhìn"
+msgid "Send these notes before adding more"
+msgstr ""
 
-msgid "Could not start the mark overlay"
-msgstr "Không thể khởi động lớp vẽ lồng đánh dấu"
+msgid "Edit viewport feedback"
+msgstr ""
 
-msgid "Mark removed"
-msgstr "Đã xóa dấu"
+msgid "Finish speaking or writing first"
+msgstr ""
 
-msgid "Point to edit: your drawing shows where to make changes"
-msgstr "Chỉ chỗ cần sửa: hình vẽ cho biết nơi cần thay đổi"
+msgid "Point again to confirm the changed target"
+msgstr ""
 
-msgid "Draw to build: the agent will build what you drew"
-msgstr "Vẽ để dựng: tác nhân sẽ dựng những gì bạn đã vẽ"
-
-msgid "Only {count} marks per message"
-msgstr "Chỉ được {count} dấu mỗi tin nhắn"
-
-msgid "Viewport resized — could not re-freeze"
-msgstr "Cổng nhìn đã đổi kích thước — không thể đóng băng lại"
-
-msgid "Viewport resized — frame re-captured"
-msgstr "Cổng nhìn đã đổi kích thước — đã chụp lại khung hình"
-
-msgid "Auto detect"
-msgstr "Tự động phát hiện"
-
-msgid "Automatically detect from your drawing whether to build a shape or edit the places you marked"
-msgstr "Tự động xác định từ hình vẽ nên dựng một hình hay sửa những chỗ đã đánh dấu"
-
-msgid "Build the shape you draw — for example, sketch a chair to create a chair"
-msgstr "Dựng hình được vẽ — ví dụ, phác thảo một chiếc ghế để tạo chiếc ghế"
-
-msgid "Circle an object or draw an arrow to show where to make a change. Describe the change in chat"
-msgstr "Khoanh tròn một đối tượng hoặc vẽ mũi tên để chỉ nơi cần thay đổi. Mô tả thay đổi trong khung trò chuyện"
+msgid "Cancel feedback"
+msgstr ""
 
 msgid "Serial"
 msgstr "Số Thứ Tự"
@@ -20184,9 +21021,6 @@ msgstr "Nhìn qua Máy Quay Phim"
 msgid "Camera baked at the moment this mark's frame was frozen"
 msgstr "Máy quay phim được ghi lại tại thời điểm khung hình của dấu này bị đóng băng"
 
-msgid "Mark"
-msgstr "Đánh Dấu"
-
 msgid "The serialized mark — region, gesture and resolved objects"
 msgstr "Dấu đã tuần tự hóa — vùng, cử chỉ và các đối tượng đã xác định"
 
@@ -20204,24 +21038,6 @@ msgstr "Khung Hình Đóng Băng"
 
 msgid "bpy.data.images name of the still the marks were drawn on"
 msgstr "Tên trong bpy.data.images của ảnh tĩnh mà các dấu được vẽ lên"
-
-msgid "Stylus Marking"
-msgstr "Đánh Dấu bằng Bút Cảm Ứng"
-
-msgid "Freeze the viewport and draw marks on it. The frozen frame is sent with your message, and each mark is resolved against the scene so the agent knows exactly what you pointed at"
-msgstr "Đóng băng cổng nhìn và vẽ dấu lên đó. Khung hình đóng băng được gửi kèm tin nhắn, và mỗi dấu được đối chiếu với cảnh để tác nhân biết chính xác bạn đã chỉ vào đâu"
-
-msgid "Resolving Mark"
-msgstr "Đang Xác Định Dấu"
-
-msgid "True while a mark is being raycast against the scene"
-msgstr "Đúng trong lúc đang dò tia một dấu vào cảnh"
-
-msgid "Use Drawing To"
-msgstr "Dùng Hình Vẽ Để"
-
-msgid "Draw to build creates the shape you sketch. Point to edit uses circles and arrows to show where your instructions apply"
-msgstr "Vẽ để dựng sẽ tạo hình được phác thảo. Chỉ chỗ cần sửa dùng vòng tròn và mũi tên để cho biết hướng dẫn áp dụng ở đâu"
 
 msgid "SyncImageJob"
 msgstr ""
@@ -20832,6 +21648,18 @@ msgstr "{count} ngày trước"
 msgid "Untitled chat"
 msgstr "Cuộc trò chuyện chưa đặt tên"
 
+msgid "Checkpoints"
+msgstr "Điểm Khôi Phục"
+
+msgid "No checkpoint was saved for this turn. You won’t be able to revert it."
+msgstr ""
+
+msgid "Message not sent"
+msgstr "Chưa gửi tin nhắn"
+
+msgid "Failed to send message"
+msgstr "Gửi tin nhắn thất bại"
+
 msgid "Scene restored, but the conversation could not be rewound: {error}. The agent may still remember the undone turns."
 msgstr "Đã khôi phục cảnh, nhưng không thể tua lại cuộc trò chuyện: {error}. Tác nhân có thể vẫn nhớ các lượt đã hoàn tác."
 
@@ -20861,9 +21689,6 @@ msgstr "Tác nhân chưa được kết nối"
 
 msgid "Failed to send input"
 msgstr "Gửi dữ liệu nhập thất bại"
-
-msgid "Failed to send message"
-msgstr "Gửi tin nhắn thất bại"
 
 msgid "I created “{scene}”. You can open it from Scene tabs."
 msgstr ""
@@ -20942,6 +21767,9 @@ msgstr "Hãy chọn bình chọn trước khi gửi phản hồi"
 
 msgid "Feedback is already being submitted"
 msgstr "Phản hồi đang được gửi"
+
+msgid "“{title}” is ready to play."
+msgstr ""
 
 msgid "Generation may still be running — check the Queue panel for status."
 msgstr "Quá trình sinh tạo có thể vẫn đang chạy — hãy kiểm tra trạng thái trong bảng Hàng Đợi."
@@ -21122,6 +21950,9 @@ msgstr "Không thể kết nối tới máy chủ. Hãy kiểm tra kết nối v
 
 msgid "Connection to the server was lost. The agent may still be working — press Abort to cancel."
 msgstr "Mất kết nối tới máy chủ. Tác nhân có thể vẫn đang làm việc — hãy nhấn Hủy Bỏ để hủy."
+
+msgid "This chat could not be continued, so I started a new one. The old chat is in History."
+msgstr ""
 
 msgid "Couldn't send the retry. Check your connection and wait for any current turn to finish, then click Retry failed tasks again."
 msgstr "Không thể gửi yêu cầu thử lại. Hãy kiểm tra kết nối và chờ lượt hiện tại kết thúc, rồi bấm lại Thử lại các tác vụ thất bại."
@@ -21344,6 +22175,9 @@ msgstr "Tác vụ *vẫn đang chạy* — tiếp tục sẽ phát lại những
 
 msgid "Resume task"
 msgstr "Tiếp tục tác vụ"
+
+msgid "Could not save the chat to History"
+msgstr "Không thể lưu cuộc trò chuyện vào Lịch Sử"
 
 msgid "AllToolsets"
 msgstr ""
@@ -21679,11 +22513,17 @@ msgstr "Gửi văn bản lối tắt trong khi vẫn giữ bản nháp trong ô 
 msgid "Leave draft text, media, and viewport marks in the composer"
 msgstr ""
 
+msgid "Switch to Agent to send viewport feedback"
+msgstr ""
+
 msgid "Converting handwriting…"
 msgstr "Đang chuyển đổi chữ viết tay…"
 
 msgid "Cannot send empty message"
 msgstr "Không thể gửi tin nhắn trống"
+
+msgid "Could not prepare viewport feedback"
+msgstr ""
 
 msgid "Message too long: {count} chars (max {max})"
 msgstr "Tin nhắn quá dài: {count} ký tự (tối đa {max})"
@@ -21693,6 +22533,9 @@ msgstr "Chưa kết nối tới máy chủ"
 
 msgid "WebSocket not ready — no connection ID"
 msgstr "WebSocket chưa sẵn sàng — không có ID kết nối"
+
+msgid "Feedback queued with its screenshot"
+msgstr ""
 
 msgid "Add a message to send while Mixie works"
 msgstr ""
@@ -21908,9 +22751,6 @@ msgstr "Áp dụng lại lượt này?"
 
 msgid "Reapply turns {first}–{last}?"
 msgstr "Áp dụng lại các lượt {first}–{last}?"
-
-msgid "Checkpoints"
-msgstr "Điểm Khôi Phục"
 
 msgid "Revert or reapply turns of this chat"
 msgstr "Hoàn nguyên hoặc áp dụng lại các lượt của cuộc trò chuyện này"
@@ -22223,9 +23063,6 @@ msgstr "Cuộc trò chuyện này đang mở"
 
 msgid "Chat not found in history"
 msgstr "Không tìm thấy cuộc trò chuyện trong lịch sử"
-
-msgid "Could not save the current chat to History"
-msgstr "Không thể lưu cuộc trò chuyện hiện tại vào Lịch Sử"
 
 msgid "Reopened: {title}"
 msgstr "Đã mở lại: {title}"
@@ -22545,9 +23382,6 @@ msgstr ""
 msgid "Stop this scene's agent, save its chat to History and remove the scene"
 msgstr ""
 
-msgid "Track Scenes Drawer Open"
-msgstr ""
-
 msgid "Capture Screenshot"
 msgstr "Chụp Ảnh Màn Hình"
 
@@ -22629,17 +23463,14 @@ msgstr "Chế Độ Dev: Đã ngắt kết nối"
 msgid "Disconnected from server"
 msgstr "Đã ngắt kết nối khỏi máy chủ"
 
-msgid "Could not save the chat to History"
-msgstr "Không thể lưu cuộc trò chuyện vào Lịch Sử"
+msgid "Started new chat session"
+msgstr "Đã bắt đầu phiên trò chuyện mới"
 
 msgid "New Chat"
 msgstr "Trò Chuyện Mới"
 
 msgid "Start a new chat (the current chat is saved to History)"
 msgstr "Bắt đầu cuộc trò chuyện mới (cuộc trò chuyện hiện tại được lưu vào Lịch Sử)"
-
-msgid "Started new chat session"
-msgstr "Đã bắt đầu phiên trò chuyện mới"
 
 msgid "Cycle State"
 msgstr "Xoay Vòng Trạng Thái"
@@ -23024,9 +23855,6 @@ msgstr ""
 
 msgid "The message box is full ({kb} KB). Shorten the draft, or send it and continue in the next message."
 msgstr ""
-
-msgid "Message not sent"
-msgstr "Chưa gửi tin nhắn"
 
 msgid "Enter a render prompt. Mixie will use the current scene's depth as the guide."
 msgstr "Hãy nhập lời nhắc kết xuất. Mixie sẽ dùng chiều sâu của cảnh hiện tại làm hướng dẫn."
@@ -23658,27 +24486,6 @@ msgstr ""
 msgid "Needs attention"
 msgstr ""
 
-msgid "Scenes Drawer"
-msgstr ""
-
-msgid "0 shut .. 1 open"
-msgstr ""
-
-msgid "Scenes Drawer Target"
-msgstr ""
-
-msgid "0 shut, 1 open"
-msgstr ""
-
-msgid "Scenes Drawer Width"
-msgstr ""
-
-msgid "Width chosen by dragging the grip (UI units)"
-msgstr ""
-
-msgid "Scenes Drawer Width Ready"
-msgstr ""
-
 msgid "Scene tabs need attention"
 msgstr ""
 
@@ -23898,11 +24705,11 @@ msgstr "Đặt TD"
 msgid "Sets texel density for selected UV islands based on target value"
 msgstr "Đặt mật độ texel cho các hải đảo UV đã chọn dựa trên giá trị mục tiêu"
 
-msgid "Density value is wrong"
-msgstr "Giá trị mật độ không đúng"
-
 msgid "No IMAGE_EDITOR area found"
 msgstr "Không tìm thấy vùng IMAGE_EDITOR"
+
+msgid "Density value is wrong"
+msgstr "Giá trị mật độ không đúng"
 
 msgid "Material Index"
 msgstr "Chỉ Số Nguyên Vật Liệu"
@@ -25608,9 +26415,6 @@ msgstr ""
 msgid "Storage did not return an ETag"
 msgstr ""
 
-msgid "Shader texture preparation timed out"
-msgstr ""
-
 msgid "Preparing shader textures ({done}/{total})…"
 msgstr ""
 
@@ -25630,6 +26434,21 @@ msgid "{material}: publishing {channel} requires a single UV map"
 msgstr ""
 
 msgid "{material}: required UV map is missing on {object}"
+msgstr ""
+
+msgid "Uploading…"
+msgstr ""
+
+msgid "Finalizing…"
+msgstr ""
+
+msgid "Publish to Web"
+msgstr ""
+
+msgid "Publish failed"
+msgstr ""
+
+msgid "Open in Browser"
 msgstr ""
 
 msgid "Reserving your scene link…"
@@ -25668,9 +26487,6 @@ msgstr ""
 msgid "Upload failed after {attempts} attempts"
 msgstr ""
 
-msgid "Publish to Web"
-msgstr ""
-
 msgid "Publish this scene as an explorable 3D website with a shareable link"
 msgstr ""
 
@@ -25701,9 +26517,6 @@ msgstr ""
 msgid "Link copied to clipboard"
 msgstr ""
 
-msgid "Open in Browser"
-msgstr ""
-
 msgid "Open this scene's 3D website in your browser"
 msgstr ""
 
@@ -25717,12 +26530,6 @@ msgid "Scene unpublished"
 msgstr ""
 
 msgid "Dismiss the publish outcome"
-msgstr ""
-
-msgid "Uploading…"
-msgstr ""
-
-msgid "Finalizing…"
 msgstr ""
 
 msgid "Publish unavailable"
@@ -25747,9 +26554,6 @@ msgid "explorable 3D website of this scene."
 msgstr ""
 
 msgid "Publish cancelled"
-msgstr ""
-
-msgid "Publish failed"
 msgstr ""
 
 msgid "Live · v{revision}"
@@ -26040,6 +26844,12 @@ msgstr ""
 msgid "Hide or show the rig; the character keeps deforming"
 msgstr ""
 
+msgid "Import from Blender"
+msgstr ""
+
+msgid "Only local scenes are imported. Linked scenes are skipped"
+msgstr ""
+
 msgid "Switch Mixar into Zen Mode (minimal viewport + Agent Bubble + moodboard)"
 msgstr "Chuyển Mixar sang Chế Độ Zen (cổng nhìn tối giản + Bong Bóng Tác Nhân + bảng cảm hứng)"
 
@@ -26328,6 +27138,9 @@ msgstr ""
 msgid "File saved by newer Mixar version (%d.%d), some data may be lost"
 msgstr "Tập tin được lưu bởi phiên bản Mixar mới hơn (%d.%d), một số dữ liệu có thể bị mất"
 
+msgid "could not decode the undo step"
+msgstr ""
+
 msgid "nothing to undo in this tab"
 msgstr ""
 
@@ -26341,6 +27154,12 @@ msgid "this tab is already at that step"
 msgstr ""
 
 msgid "the walk did not reach that step"
+msgstr ""
+
+msgid "could not open the undo step"
+msgstr ""
+
+msgid "a datablock that step edited no longer exists"
 msgstr ""
 
 msgid "another tab changed it since that step"
@@ -26364,19 +27183,16 @@ msgstr ""
 msgid "shared with another tab since that step and deleted there: {names} (Edit > Undo Whole Document walks every tab)"
 msgstr ""
 
-msgid "shared with another tab at that step and gone since: {names} (Edit > Undo Whole Document walks every tab)"
-msgstr ""
-
 msgid "shared with another tab (Edit > Undo Whole Document walks every tab)"
 msgstr ""
 
 msgid "{name} ({why})"
 msgstr ""
 
-msgid "shared with another tab: {names} (Edit > Undo Whole Document walks every tab)"
+msgid "shared with another tab at that step and gone since: {names} (Edit > Undo Whole Document walks every tab)"
 msgstr ""
 
-msgid "a datablock that step edited no longer exists"
+msgid "shared with another tab: {names} (Edit > Undo Whole Document walks every tab)"
 msgstr ""
 
 msgid "'{name}' is shared between tabs"
@@ -26411,6 +27227,9 @@ msgstr "Thư viện '%s' được tạo bởi một phiên bản Mixar tương l
 
 msgid "LIB: Data refers to main .mixar file: '%s' from %s"
 msgstr "LIB: Dữ liệu tham chiếu đến tập tin .mixar chính: '%s' từ %s"
+
+msgid "Failed to compile EEVEE engine shaders"
+msgstr ""
 
 msgid "Welcome, %s !"
 msgstr "Chào mừng, %s!"
@@ -26486,9 +27305,6 @@ msgstr "Thêm một Tầng Lớp Sơn trong bảng Tầng Lớp để bắt đ�
 
 msgid "Missing%s%s%s detected!"
 msgstr "Phát hiện thiếu%s%s%s!"
-
-msgid "Start or stop dictating into the sketch draft"
-msgstr "Bắt đầu hoặc dừng đọc chính tả vào bản nháp phác thảo"
 
 msgid "Stop the running turn"
 msgstr "Dừng lượt đang chạy"
@@ -26652,8 +27468,8 @@ msgstr "Mở Hàng Đợi"
 msgid "Select an item"
 msgstr ""
 
-msgid "Finish sketching or dictating before switching tabs"
-msgstr "Hãy hoàn tất phác thảo hoặc đọc chính tả trước khi chuyển thẻ"
+msgid "Finish feedback or dictation before switching tabs"
+msgstr ""
 
 msgid "Show the generation queue"
 msgstr "Hiển thị hàng đợi sinh tạo"
@@ -26754,15 +27570,6 @@ msgstr "Đang Sinh Tạo (%d)"
 msgid "Queued (%d)"
 msgstr "Đang Chờ (%d)"
 
-msgid "Type instructions..."
-msgstr "Nhập hướng dẫn..."
-
-msgid "{} · Enter to send"
-msgstr "{} · Enter để gửi"
-
-msgid "Sketch · Enter to send"
-msgstr "Phác Thảo · Enter để gửi"
-
 msgid "Who answers the agent and which model. Click to change"
 msgstr ""
 
@@ -26835,12 +27642,6 @@ msgstr "Mô tả cảnh của bạn tại đây..."
 msgid "Mixie is working. Type here to steer it..."
 msgstr ""
 
-msgid "Draw or type instructions. Enter to send."
-msgstr "Vẽ hoặc nhập hướng dẫn. Enter để gửi."
-
-msgid "Sketch ready. Add instructions, then Send."
-msgstr "Phác thảo đã sẵn sàng. Thêm hướng dẫn, rồi Gửi."
-
 msgid "AI model"
 msgstr "Mô hình AI"
 
@@ -26910,8 +27711,8 @@ msgstr "Sinh tạo thế giới Splat Gauss"
 msgid "Generation queue"
 msgstr "Hàng đợi sinh tạo"
 
-msgid "Finish sketching before switching tabs"
-msgstr "Hãy hoàn tất phác thảo trước khi chuyển thẻ"
+msgid "Finish feedback before switching tabs"
+msgstr ""
 
 msgid "Finish dictating before switching tabs"
 msgstr "Hãy hoàn tất đọc chính tả trước khi chuyển thẻ"
@@ -26940,17 +27741,8 @@ msgstr ""
 msgid "Attach files or a folder the agent can use as context"
 msgstr ""
 
-msgid "Finish drawing and show the sketch preview in chat (Esc). Add instructions, then Send"
-msgstr "Hoàn tất vẽ và hiển thị bản xem trước phác thảo trong cuộc trò chuyện (Esc). Thêm hướng dẫn, rồi Gửi"
-
-msgid "Draw what to build or circle what to change. Click Done to preview, then Send"
-msgstr "Vẽ thứ cần dựng hoặc khoanh tròn thứ cần thay đổi. Bấm Xong để xem trước, rồi Gửi"
-
-msgid "Draw to build creates the shape you sketch. Point to edit shows where to apply your chat instructions. Tab switches while drawing"
-msgstr "Vẽ để dựng sẽ tạo ra hình dạng bạn phác thảo. Chỉ để sửa cho biết nơi áp dụng hướng dẫn trong cuộc trò chuyện. Tab để chuyển đổi khi đang vẽ"
-
-msgid "Discard the unsent drawing and its preview"
-msgstr "Hủy bỏ bản vẽ chưa gửi và bản xem trước của nó"
+msgid "Send the current view or mark areas and send comments together"
+msgstr ""
 
 msgid "Stop dictating and insert the words (or release Option/Alt). Shift-click cancels"
 msgstr "Dừng đọc chính tả và chèn các từ (hoặc thả Option/Alt). Shift-bấm để hủy"
@@ -27065,9 +27857,6 @@ msgstr "Mở Rộng"
 
 msgid "Tab Locked"
 msgstr "Thẻ Bị Khóa"
-
-msgid "Tabs stay on this one while sketching or dictating"
-msgstr "Thẻ được giữ nguyên tại đây khi đang phác thảo hoặc đọc chính tả"
 
 msgid "Set Agent Bubble Background Colour"
 msgstr "Đặt Màu Nền Bong Bóng Tác Nhân"
@@ -27854,6 +28643,21 @@ msgstr "Chọn và di chuyển một hình ảnh trên bảng cảm hứng"
 
 msgid "Extend selection instead of deselecting everything first"
 msgstr "Nới rộng vùng lựa chọn, thay vì trước nhất hủy các lựa chọn"
+
+msgid "Invalid text box index"
+msgstr "Chỉ số hộp văn bản không hợp lệ"
+
+msgid "Edit Text Box"
+msgstr "Biên Soạn Hộp Văn Bản"
+
+msgid "Edit the text directly — type to replace, Enter to confirm, Esc to cancel"
+msgstr "Biên soạn văn bản trực tiếp — gõ để thay thế, Enter để xác nhận, Esc để hủy"
+
+msgid "Index of the text box to edit"
+msgstr "Chỉ số của hộp văn bản cần biên soạn"
+
+msgid "New text content (set to edit non-interactively)"
+msgstr "Nội dung văn bản mới (đặt để biên soạn không tương tác)"
 
 msgid "Nothing selected to frame"
 msgstr "Không có gì được chọn để đóng khung"
@@ -28788,85 +29592,25 @@ msgstr "Đã Kéo"
 msgid "Edge Resize"
 msgstr "Đổi Kích Thước Cạnh"
 
-msgid "Update Scenes Drawer"
+msgid "Scene Tab Click"
 msgstr ""
 
-msgid "Advance the scenes drawer one step towards its target"
+msgid "Switch to, add, delete or rename a scene tab"
 msgstr ""
 
-msgid "Reveal Scenes Drawer"
+msgid "Scene Tab Hover"
 msgstr ""
 
-msgid "Slide out the scene tabs without toggling an open drawer"
+msgid "Track the pointer over the scene tabs"
 msgstr ""
 
-msgid "Optional ID session_uid of the scene card to bring into view"
+msgid "Scroll Scene Tabs"
 msgstr ""
 
-msgid "Toggle Scenes Drawer"
-msgstr ""
-
-msgid "Slide the scene tabs drawer in or out (Ctrl+`)"
-msgstr ""
-
-msgid "Set Scenes Drawer"
-msgstr ""
-
-msgid "Place the scenes drawer at an exact slide amount (scripting, QA)"
-msgstr ""
-
-msgid "Intent to settle on afterwards; negative leaves it alone"
-msgstr ""
-
-msgid "Refresh Scenes Drawer Thumbnails"
-msgstr ""
-
-msgid "Refresh the shown scene tab's card from the viewport (timer-driven)"
-msgstr ""
-
-msgid "Snapshot Scene Tab"
-msgstr ""
-
-msgid "Keep the viewport's last frame as the shown scene tab's card picture"
-msgstr ""
-
-msgid "Scenes Drawer Edge"
-msgstr ""
-
-msgid "Drag the panel's right edge to resize the scenes drawer"
-msgstr ""
-
-msgid "Scenes Drawer Click"
-msgstr ""
-
-msgid "Open, switch to, reorder or close a scene tab in the scenes drawer"
-msgstr ""
-
-msgid "Card"
-msgstr "Thẻ"
-
-msgid "ID session_uid of the tab the press landed on"
-msgstr ""
-
-msgid "Scroll Scenes Drawer"
-msgstr ""
-
-msgid "Scroll the scene tab cards"
+msgid "Scroll the scene tabs"
 msgstr ""
 
 msgid "Wheel notches, positive scrolls down"
-msgstr ""
-
-msgid "Scenes Drawer Hover"
-msgstr ""
-
-msgid "Track the pointer over the scene cards"
-msgstr ""
-
-msgid "Select Scenes"
-msgstr ""
-
-msgid "Select all scenes, clear the selection or delete selected scenes"
 msgstr ""
 
 msgid "This workspace is no longer available"
@@ -28893,6 +29637,9 @@ msgstr ""
 msgid "Undo waits for the render or bake running in '{tab}' (undoing now would cancel it)"
 msgstr ""
 
+msgid "Could not restore the undo step"
+msgstr ""
+
 msgid "Unavailable while this tab's agent works"
 msgstr ""
 
@@ -28908,10 +29655,148 @@ msgstr ""
 msgid "Step the whole document back one step, every tab at once, as the classic undo did (the Undo entry walks only this tab)"
 msgstr ""
 
+msgid "Could not save the undo step"
+msgstr ""
+
 msgid "Image '%s' is not a movie"
 msgstr ""
 
 msgid "Image '%s' failed to decode movie frame %d"
+msgstr ""
+
+msgid "Layer Collection"
+msgstr ""
+
+msgid "Layer collection"
+msgstr ""
+
+msgid "Collection this layer collection is wrapping"
+msgstr ""
+
+msgid "Name of this layer collection (same as its collection one)"
+msgstr ""
+
+msgid "Children"
+msgstr ""
+
+msgid "Layer collection children"
+msgstr ""
+
+msgid "rna_LayerCollection_children_lookupint"
+msgstr ""
+
+msgid "rna_LayerCollection_children_lookupstring"
+msgstr ""
+
+msgid "Exclude from View Layer"
+msgstr ""
+
+msgid "Exclude from view layer"
+msgstr ""
+
+msgid "Holdout"
+msgstr ""
+
+msgid "Mask out objects in collection from view layer"
+msgstr ""
+
+msgid "Indirect Only"
+msgstr ""
+
+msgid "Objects in collection only contribute indirectly (through shadows and reflections) in the view layer"
+msgstr ""
+
+msgid "Hide in Viewport"
+msgstr ""
+
+msgid "Temporarily hide in viewport"
+msgstr ""
+
+msgid "Whether this collection is visible for the view layer, take into account the collection parent"
+msgstr ""
+
+msgid "Layer Objects"
+msgstr ""
+
+msgid "Collections of objects"
+msgstr ""
+
+msgid "Active object for this layer"
+msgstr ""
+
+msgid "rna_iterator_listbase_end"
+msgstr ""
+
+msgid "rna_ViewLayer_objects_get"
+msgstr ""
+
+msgid "All the selected objects of this layer"
+msgstr ""
+
+msgid "Object Base"
+msgstr ""
+
+msgid "An object instance in a View Layer (currently never exposed in Python API)"
+msgstr ""
+
+msgid "Object this base links to"
+msgstr ""
+
+msgid "Object base selection state"
+msgstr ""
+
+msgid "View layer"
+msgstr ""
+
+msgid "Root of collections hierarchy of this view layer, its 'collection' pointer property is the same as the scene's master collection"
+msgstr ""
+
+msgid "Active Layer Collection"
+msgstr ""
+
+msgid "Active layer collection in this view layer's hierarchy"
+msgstr ""
+
+msgid "Objects"
+msgstr ""
+
+msgid "All the objects in this layer"
+msgstr ""
+
+msgid "Enable or disable rendering of this View Layer"
+msgstr ""
+
+msgid "Has export collections"
+msgstr ""
+
+msgid "At least one Collection in this View Layer has an exporter"
+msgstr ""
+
+msgid "Freestyle"
+msgstr ""
+
+msgid "Render stylized strokes in this Layer"
+msgstr ""
+
+msgid "Freestyle Settings"
+msgstr ""
+
+msgid "Grease Pencil"
+msgstr ""
+
+msgid "Deliver Grease Pencil render result in a separate pass"
+msgstr ""
+
+msgid "Dependency Graph"
+msgstr ""
+
+msgid "Dependencies in the scene data"
+msgstr ""
+
+msgid "Viewport does not belong to an active window"
+msgstr ""
+
+msgid "Viewport has no active scene or view layer"
 msgstr ""
 
 msgid "Card drawing requires the active region's draw callback"
@@ -29135,6 +30020,9 @@ msgstr "Điểm Nhấn"
 
 msgid "Filled accent button, the one primary action"
 msgstr "Nút điểm nhấn tô đặc, dành cho hành động chính duy nhất"
+
+msgid "Card"
+msgstr "Thẻ"
 
 msgid "Outlined neutral action button"
 msgstr "Nút hành động trung tính có viền"
@@ -30183,7 +31071,25 @@ msgstr "Bán kính góc bo cho các thành phần giao diện bo tròn"
 msgid "Mixie Chat"
 msgstr "Trò Chuyện Mixie"
 
+msgid "KeyMapItem not found in KeyMap '%s'"
+msgstr ""
+
+msgid "KeyMap not found in KeyConfig '%s'"
+msgstr ""
+
+msgid "KeyConfig not found, it cannot be removed"
+msgstr ""
+
 msgid "context \"window\" has no event state (popups need an interactive window)"
+msgstr ""
+
+msgid "KeyConfig has been removed, this reference is no longer valid"
+msgstr ""
+
+msgid "KeyMap has been removed, this reference is no longer valid"
+msgstr ""
+
+msgid "KeyMapItem has been removed, this reference is no longer valid"
 msgstr ""
 
 msgid "Double-click injection requires event simulation"
@@ -30197,6 +31103,12 @@ msgstr "Các đường dẫn thả phải là chuỗi không rỗng"
 
 msgid "Drop paths must be a nonempty JSON array"
 msgstr "Các đường dẫn thả phải là một mảng JSON không rỗng"
+
+msgid "Draw Retention Statistics"
+msgstr ""
+
+msgid "Viewport sync counters as JSON"
+msgstr ""
 
 msgid "QA UI Dump"
 msgstr "Kết Xuất Dữ Liệu Giao Diện QA"
@@ -30246,10 +31158,13 @@ msgstr ""
 msgid "UI text events require one UTF-8 character"
 msgstr ""
 
+msgid "Unable to read the frame"
+msgstr ""
+
 msgid "Wait for the window resize to finish"
 msgstr ""
 
-msgid "Unable to read window frame"
+msgid "The context's region is in another window"
 msgstr ""
 
 msgid "QA frame capture requires --enable-event-simulate"
@@ -30284,6 +31199,9 @@ msgstr "Không thể lưu tập tin mixar, đường dẫn \"%s\" không thể v
 
 msgid "Cannot save mixar file, path \"%s\" is a directory"
 msgstr "Không thể lưu tập tin mixar, đường dẫn \"%s\" là một thư mục"
+
+msgid "Failed to write blendfile"
+msgstr ""
 
 msgid "Mixar will start next time as it is now."
 msgstr "Lần sau Mixar sẽ khởi động với trạng thái như hiện tại."
@@ -30377,3 +31295,6 @@ msgstr "Nâng cấp lên phiên bản macOS mới nhất có thể cải thiện
 msgctxt "WindowManager"
 msgid "Mixar will now close."
 msgstr "Mixar sẽ đóng lại ngay bây giờ."
+
+msgid "Could not save new paint for image '%s'"
+msgstr ""

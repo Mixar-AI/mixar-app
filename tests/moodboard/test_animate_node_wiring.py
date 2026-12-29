@@ -455,15 +455,15 @@ def test_run_explains_a_skeleton_the_catalog_has_no_presets_for(run_seams):
 
 
 def test_the_merged_character_becomes_the_cards_result(monkeypatch):
+    from mixar.modules.common.job_queue.core import queue_download
+
     anim = _node('ANIMATE', "anim")
     scene = _scene(nodes=[anim])
-    monkeypatch.setattr(animate_node, "bpy", NS(data=NS(scenes={"Scene": scene})), raising=False)
-    monkeypatch.setitem(sys.modules, "bpy", NS(data=NS(scenes={"Scene": scene})))
-    results = []
-    monkeypatch.setattr(node_graph, "create_asset_result",
-                        lambda s, n, names: results.append((n.node_id, names)))
-    animate_node._node_result("Scene", "anim")(NS(), ["Rig", "Body"])
-    assert results == [("anim", "Rig, Body")]
+    scene.get = {"mixar_scene_id": "id"}.get
+    monkeypatch.setattr(queue_download.bpy.data, "scenes", [scene])
+    job = NS(scene_id="id", scene_name="Old", graph_node_id="anim")
+    animate_node._node_result(job, ["Rig", "Body"])
+    assert anim.result_names == "Rig, Body"
 
 
 # --------------------------------------------------------------------------- #

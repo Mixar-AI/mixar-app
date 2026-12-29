@@ -289,10 +289,11 @@ class MIXIE_PT_asset_library_search(Panel):
         if state is None:
             layout.label(text="Asset search unavailable", icon='ERROR')
             return
-        is_training = state.is_training
+        progress = context.window_manager.mixie_training_progress
+        is_training = progress.is_training
 
         if is_training:
-            _draw_training_progress(layout, state)
+            _draw_training_progress(layout, progress)
         else:
             _draw_status(layout, state)
             layout.separator(factor=_SEP_SECTION)

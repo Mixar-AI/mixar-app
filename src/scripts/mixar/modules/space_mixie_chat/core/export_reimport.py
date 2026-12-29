@@ -203,7 +203,14 @@ def _import(path: str, fmt: str, collection) -> set:
 def _remove_new(before: dict) -> None:
     for name in ("objects", "collections", "meshes", "armatures", "actions", "materials",
                  "images", "cameras", "lights", "node_groups", "textures"):
-        for block in _new_blocks(before, name):
+        blocks = _new_blocks(before, name)
+        probes = name == "objects" and any(getattr(o, "type", None) == "LIGHT_PROBE" for o in blocks)
+        if len(blocks) > 1 and not probes:
+            # Recompute each type after the previous type's cascading unlinks.
+            # These are exclusively temporary IDs from the verification import.
+            bpy.data.batch_remove(ids=blocks)
+            continue
+        for block in blocks:
             try:
                 getattr(bpy.data, name).remove(block, do_unlink=True)
             except Exception:
@@ -278,5 +285,10 @@ def verify_by_reimport(path: str, fmt: str, result: dict, stl_scale=None) -> Non
         result["checked"] = False
         result["issues"].append(f"Re-import failed ({exc.__class__.__name__}).")
     finally:
-        _remove_new(before)
-        state.restore()
+        try:
+            _remove_new(before)
+        except Exception as exc:
+            result["checked"] = False
+            result["issues"].append(f"Re-import cleanup failed ({exc.__class__.__name__}).")
+        finally:
+            state.restore()

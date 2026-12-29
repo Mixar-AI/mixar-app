@@ -2,21 +2,7 @@
 #
 # SPDX-License-Identifier: GPL-3.0-or-later
 
-"""Unit tests for operation_history.core.capture_service.
-
-Two paths are exercised: the pure decision helper ``should_capture`` and one
-integration of ``_capture_tick`` driven through a fake ``bpy`` context + a
-monkeypatched store (the real diff/attribution/record builders still run; only
-the disk I/O is faked). The depsgraph/timer wiring itself is exercised inside
-Blender.
-
-``capture_service`` does a module-top ``from bpy.app.handlers import
-persistent`` (and transitively pulls in the chat session manager → auth →
-keyring) which the bare root ``conftest.py`` bpy stub does not satisfy, so we
-install the test bpy mock (``mock_bpy.install_bpy_mock``), which registers
-``bpy.app.handlers`` with an identity ``persistent`` decorator and stubs the
-third-party modules, before importing the module under test.
-"""
+"""Capture decisions and scene changes with stubbed application state."""
 
 import os
 import sys
@@ -27,16 +13,17 @@ _scripts_dir = os.path.abspath(os.path.join(_test_dir, "..", "..", ".."))  # -> 
 if _scripts_dir not in sys.path:
     sys.path.insert(0, _scripts_dir)
 
-from mixar.modules.testing.mock_bpy import install_bpy_mock
+from mixar.modules.testing.mock_bpy import install_bpy_mock  # noqa: E402
 
 install_bpy_mock()
 
-from mixar.modules.operation_history.constants import (
+from tests.operation_history_fixtures import isolated_history  # noqa: E402,F401
+from mixar.modules.operation_history.constants import (  # noqa: E402
     CAT_MATERIAL, CAT_OBJECT, CAT_TRANSFORM, SOURCE_USER,
 )
-from mixar.modules.operation_history.core import capture_service as CS
-from mixar.modules.operation_history.core.scene_diff import snapshot_scene
-from mixar.modules.space_mixie_chat.constants import SessionState
+from mixar.modules.operation_history.core import capture_service as CS  # noqa: E402
+from mixar.modules.operation_history.core.scene_diff import snapshot_scene  # noqa: E402
+from mixar.modules.space_mixie_chat.constants import SessionState  # noqa: E402
 
 
 def test_should_capture_when_agent_not_busy():
@@ -379,15 +366,11 @@ def test_capture_tick_uses_depsgraph_scene_not_context(monkeypatch):
     assert "sess-context" not in CS._prev
 
 
-def test_offline_capture_then_read_roundtrip(monkeypatch, tmp_path):
+def test_offline_capture_then_read_roundtrip(monkeypatch, history_dir):
     """Reproduces the live bug end-to-end: a manual edit made with NO chat session
     (state OFFLINE, no session id yet) is captured to the REAL store AND read back via the
     agent tool — proving capture and the read tool agree on the per-scene key."""
-    from mixar.modules.operation_history.core import store, tools
-    from mixar.modules.operation_history import constants as C
-
-    monkeypatch.setenv(C.ENV_BASE_DIR, str(tmp_path))
-    store.reset_cache()
+    from mixar.modules.operation_history.core import tools
     CS._prev.clear()
 
     scene = _fake_scene("OfflineScene", "", [])   # no session id assigned yet
@@ -419,14 +402,10 @@ def test_offline_capture_then_read_roundtrip(monkeypatch, tmp_path):
     assert "Cube" in rec["scene_delta"]["created"]
 
 
-def test_awaiting_input_capture_then_read_roundtrip(monkeypatch, tmp_path):
+def test_awaiting_input_capture_then_read_roundtrip(monkeypatch, history_dir):
     """A user can edit the scene while the agent waits for confirmation; that edit is
     manual user work and must not be silently folded into the baseline."""
-    from mixar.modules.operation_history.core import store, tools
-    from mixar.modules.operation_history import constants as C
-
-    monkeypatch.setenv(C.ENV_BASE_DIR, str(tmp_path))
-    store.reset_cache()
+    from mixar.modules.operation_history.core import tools
     CS._prev.clear()
 
     scene = _fake_scene("AwaitingScene", "awaiting-scene", [])

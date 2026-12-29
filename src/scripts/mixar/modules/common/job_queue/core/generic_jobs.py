@@ -16,8 +16,9 @@ from typing import Callable, List, Optional
 
 from mixar.config.logging_config import get_logger
 from mixar.modules.common.i18n import n_
-from .job import FAILED_BACKEND_STATUSES, Job, JobState
+from .job import FAILED_BACKEND_STATUSES, TERMINAL_STATES, Job, JobState
 from .image_results import download_images_to_moodboard
+from .queue_download import _job_session_id
 from .helpers import extract_image_name, extract_image_urls, extract_svg_urls
 
 logger = get_logger(__name__)
@@ -250,7 +251,7 @@ class SyncImageJob(Job):
             base_name=self.base_name or self._server_image_name,
             scene_name=self.scene_name,
             should_apply=lambda: self.state == JobState.RUNNING_DOWNLOAD,
-            session_id=str((self.agent_ref or {}).get("session_id") or ""),
+            session_id=_job_session_id(self),
         )
         return True
 
@@ -343,6 +344,8 @@ class StreamingVideoJob(AsyncGLBJob):
         )
 
         def _staged(response):
+            if self.state in TERMINAL_STATES:
+                return
             data = self._response_data(response)
             key = str(data.get("s3_key") or "")
             if not key:
@@ -370,11 +373,7 @@ class StreamingVideoJob(AsyncGLBJob):
                     return
                 self._staged_video_keys.append(key)
             self._upload_index += 1
-            # A main-thread timer runs this after QueueManager's submitting_as
-            # block has ended: the deferred enqueue re-states the job's origin.
-            from mixar.modules.common.api.services.job_queue_service import submitting_as
-            with submitting_as(getattr(self, "origin", "")):
-                self.submit(on_success, on_error)
+            self.submit_with_context(on_success, on_error)
 
         get_job_queue_service().stage_media(
             media_kind=media_kind,

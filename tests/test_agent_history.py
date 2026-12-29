@@ -436,3 +436,62 @@ def test_a_filtered_read_lists_the_users_messages_oldest_first(client_store):
     assert client_store.read('owner', 'session', max_chars=10**9)['records']
     big = client_store.read('owner', 'session', roles=['human'], oldest_first=True, max_chars=10**9)
     assert len(big['records']) == 2
+
+
+def test_replay_reads_each_segment_at_most_once_and_checks_every_id(client_store, monkeypatch):
+    monkeypatch.setattr(client_store, 'SEGMENT_BYTES', 1000)
+    batch = packet()
+    batch['records'] = [packet(i, str(i))['records'][0] for i in range(1, 17)]
+    client_store.write_batch('owner', batch)
+    reads = []
+    original = Path.read_bytes
+
+    def track(path):
+        if path.suffix == '.jsonl':
+            reads.append(path)
+        return original(path)
+
+    monkeypatch.setattr(Path, 'read_bytes', track)
+    assert client_store.write_batch('owner', batch)['seq'] == 16
+    assert len(reads) == len(set(reads))
+    batch['records'][4] = packet(5, 'different')['records'][0]
+    with pytest.raises(ValueError, match='archive_replay_conflict'):
+        client_store.write_batch('owner', batch)
+
+
+def test_duplicate_in_a_mixed_replay_and_append_batch(client_store):
+    client_store.write_batch('owner', packet())
+    first, second = (packet(i)['records'][0] for i in (1, 2))
+    batch = dict(packet(), records=[first, second, second])
+    assert client_store.write_batch('owner', batch)['seq'] == 2
+    assert len(client_store.read('owner', 'session')['records']) == 2
+    batch['records'] += [packet(3)['records'][0], packet(3, 'different')['records'][0]]
+    with pytest.raises(ValueError, match='archive_replay_conflict'):
+        client_store.write_batch('owner', batch)
+
+
+def test_bad_manifest_does_not_hide_healthy_sessions_or_block_owner_transfer(client_store):
+    client_store.write_batch('guest', packet())
+    broken = client_store.root() / 'broken'
+    broken.mkdir()
+    (broken / 'manifest.json').write_bytes(b'[]')
+    assert client_store.known_sessions('guest') == ['session']
+    assert client_store.reassign_owner('guest', 'owner') == 1
+    assert client_store.known_sessions('owner') == ['session']
+    with pytest.raises(ValueError, match='archive_owner_or_version_mismatch'):
+        client_store.write_batch('owner', dict(packet(), session_id='broken'))
+
+
+def test_atomic_blob_temp_fits_in_the_destination_path_budget(client_store, monkeypatch):
+    replace = client_store.os.replace
+    lengths = []
+
+    def track(src, dst):
+        if dst.parent.name == 'blobs':
+            assert src.parent == dst.parent
+            lengths.append((len(src.name), len(dst.name)))
+        replace(src, dst)
+
+    monkeypatch.setattr(client_store.os, 'replace', track)
+    assert client_store.write_batch('owner', packet())['seq'] == 1
+    assert lengths and all(temp <= final for temp, final in lengths)

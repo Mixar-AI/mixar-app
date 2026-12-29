@@ -40,6 +40,7 @@
 #include "DNA_scene_types.h"
 #include "DNA_space_types.h"
 
+#include "ED_mixie_rna.hh"
 #include "RNA_access.hh"
 
 #include "ED_screen.hh"
@@ -325,13 +326,13 @@ const char *mixie_chat_message_segment_text(const bContext *C,
                                             bool code_only,
                                             bool display_text)
 {
-  Scene *scene = CTX_data_scene(C);
+  Scene *scene = mixie_rna::current(CTX_data_scene(C));
   if (!scene) {
     return nullptr;
   }
 
   PointerRNA scene_ptr = RNA_id_pointer_create(&scene->id);
-  PropertyRNA *prop = RNA_struct_find_property(&scene_ptr, "mixie_chat_messages");
+  PropertyRNA *prop = mixie_rna::property(&scene_ptr, "mixie_chat_messages", PROP_COLLECTION);
   if (!prop) {
     return nullptr;
   }
@@ -341,7 +342,7 @@ const char *mixie_chat_message_segment_text(const bContext *C,
     return nullptr;
   }
 
-  PropertyRNA *meta_prop = RNA_struct_find_property(&msg_ptr, "metadata");
+  PropertyRNA *meta_prop = mixie_rna::property(&msg_ptr, "metadata", PROP_STRING);
   if (!meta_prop) {
     return nullptr;
   }

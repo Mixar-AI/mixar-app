@@ -9,7 +9,6 @@ from mixar.config.logging_config import get_logger
 logger = get_logger(__name__)
 from ...core.element.frame_utils import rearrange_mp_frame_nodes
 from ...core.io.input_outputs.inputs import get_tree_input_by_index
-from ...core.io.utils.io_utils import get_tree_output_index
 from ...core.io.arrangements.layer_arrangements import (
     rearrange_layer_frame_nodes,
     rearrange_layer_nodes,
@@ -21,7 +20,7 @@ from ...core.io.connections.layer_connections import (
     reconnect_parallax_layer_nodes__,
     reconnect_mp_nodes,
 )
-from ...core.io.input_outputs.outputs import get_tree_output_by_index
+from ...core.io.input_outputs.outputs import get_output_index, get_tree_output_by_index
 from ...core.lib.lib_operations import clean_unused_libraries
 from ...core.node.check_nodes import check_all_layer_channel_io_and_nodes
 from ...core.node.update_nodes import create_delete_iterate_nodes__
@@ -62,7 +61,7 @@ def update_channel_name(self, context):
     self.original_name = self.name
 
     input_index = self.io_index
-    output_index = get_tree_output_index(self)
+    output_index = get_output_index(self)
 
     get_tree_input_by_index(group_tree, input_index).name = self.name
     get_tree_output_by_index(group_tree, output_index).name = self.name

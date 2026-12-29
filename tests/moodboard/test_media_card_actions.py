@@ -115,7 +115,8 @@ def test_the_row_is_only_for_selected_standalone_media():
     # Culled on the ROW's own footprint: it hangs above the tile, so a tile
     # just below the viewport still has its buttons on screen.
     assert "moodboard_media_action_row_rect(media_pixels, has_views, &row_rect)" in body
-    assert "moodboard_view_rect_to_region(v2d, region, *media_rect, &media_region)" in body
+    assert "moodboard_media_header_bounds(&media, *media_rect)" in body
+    assert "moodboard_view_rect_to_region(v2d, region, bounds, &media_region)" in body
     assert "row_rect.ymax > 0" in body
 
 
@@ -283,9 +284,11 @@ def test_f2_renames_the_selected_reference_when_no_node_is_active():
 
 def test_contextual_help_replaces_generic_operator_descriptions():
     source = _read(SPACE_MIXIE / "mixie_draw_moodboard_node_tooltips.cc")
-    callback = source.split("static std::string node_tooltip_func", 1)[1].split(
-        "void moodboard_set_node_tooltip", 1
+    assert "ui::mixar_button_tooltip_owned(but, text);" in source
+    shared = _read(SPACE_MIXIE.parent / "interface/mixar/text.cc")
+    callback = shared.split("static std::string tooltip_owned(", 1)[1].split(
+        "void mixar_button_tooltip_owned(", 1
     )[0]
-    assert "return static_cast<const char *>(argN);" in callback
+    assert "return static_cast<const char *>(arg);" in callback
     assert "text +=" not in callback
-    assert "MEM_delete_void" in source
+    assert "button_func_tooltip_set(button, tooltip_owned, owned, MEM_delete_void);" in shared

@@ -24,6 +24,8 @@ idnames are frozen agent contracts); only what the user reads changed.
 
 import bpy
 
+from mixar.modules.common.utils import topbar_layout
+
 _PILL_UNITS = 9.0
 """180 logical pixels, matching the Zen toolbar entry (1 unit = 20 px)."""
 
@@ -42,11 +44,17 @@ def draw_director_entry(self, context):
         return
 
     layout = self.layout
+    is_directing = bool(state.is_directing)
+    width = topbar_layout.logical_width(context.area.width, context.preferences.system.ui_scale)
+    if topbar_layout.engine_cinema_icon_only(width):
+        # The custom pill painter requires a label. Let Blender draw the compact icon.
+        layout.operator("mixar.director_finish" if is_directing else "mixar.director_enter",
+                        text="", icon="CINEMA_REEL", depress=is_directing)
+        return
     layout.separator()
 
     sub = layout.row(align=True)
     sub.ui_units_x = _PILL_UNITS
-    is_directing = bool(state.is_directing)
     if is_directing:
         # Clicking the active pill leaves Cinema Mode without losing the take.
         sub.operator("mixar.director_finish", text="Cinema Mode", icon="CINEMA_REEL")

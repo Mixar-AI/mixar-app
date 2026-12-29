@@ -49,9 +49,24 @@ FAILURE_CATEGORIES = frozenset({
     "jobs_not_reattached", "adoption_failed", "retitle_failed",  # a partial one
     "write_failed", "not_filed",                              # a save point
 })
+# Why a save point could not be written.
+WRITE_FAILURES = (
+    ("no_space", ("no space left", "not enough space", "disk full")),
+    ("missing_folder", ("no such file or directory",)),
+    ("no_permission", ("permission denied", "read-only file system", "operation not permitted")),
+    ("out_of_memory", ("cannot allocate memory", "memoryerror", "not enough memory")),
+    ("wrong_context", ("context is incorrect",)),
+)
+WRITE_CAUSES = frozenset({cause for cause, _ in WRITE_FAILURES} | {"no_file", "cancelled", "other"})
 SAVE_POINT_FAILED_INTERVAL_S = 600.0
 
 _last_save_point_failed = 0.0
+
+
+def write_failure_cause(error: str) -> str:
+    """The enum for Blender's save error; the text itself holds the path and stays here."""
+    text = str(error or "").lower()
+    return next((cause for cause, needles in WRITE_FAILURES if any(n in text for n in needles)), "other")
 
 
 def offer_properties(offer: dict | None) -> dict:
@@ -76,7 +91,8 @@ def offer_properties(offer: dict | None) -> dict:
 
 def track(stage: str, offer: dict | None = None, *, surface: str = "",
           failure_category: str = "", outcome: str = "", duration_s: float | None = None,
-          reshown: bool | None = None) -> None:
+          reshown: bool | None = None, cause: str = "", disk_free_mb: int | None = None,
+          file_size_mb: int | None = None) -> None:
     """Emit ``session_recovery.<stage>``. Never raises."""
     global _last_save_point_failed
     try:
@@ -93,6 +109,12 @@ def track(stage: str, offer: dict | None = None, *, surface: str = "",
         if failure_category:
             props["failure_category"] = (failure_category if failure_category in FAILURE_CATEGORIES
                                          else "other")
+        if cause:
+            props["cause"] = cause if cause in WRITE_CAUSES else "other"
+        if disk_free_mb is not None:
+            props["disk_free_mb"] = int(disk_free_mb)
+        if file_size_mb is not None:
+            props["file_size_mb"] = int(file_size_mb)
         if outcome:
             props["outcome"] = outcome if outcome in OUTCOMES else "other"
         if duration_s is not None:

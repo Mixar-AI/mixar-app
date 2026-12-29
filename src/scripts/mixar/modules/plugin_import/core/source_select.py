@@ -2,31 +2,28 @@
 #
 # SPDX-License-Identifier: GPL-3.0-or-later
 
-"""Pick which installed Blender version to import plugins from.
+"""Collect the plugins of every installed Blender version.
 
-Splits the two questions callers actually ask, which
-:func:`discovery.newest_source_version` conflates:
+People keep several Blender versions and rarely move every add-on along, so
+one version is never the whole answer: a single extension under 5.3 must not
+hide a full set of add-ons under 3.6. All versions are read and merged into
+one list.
 
-- "Is any Blender installed at all?"
-- "Is there anything worth importing?"
-
-Newest-by-version-number is the wrong answer to the second one. Blender
-creates a version's config dir on first launch, so immediately after an
-upgrade the newest dir exists and is empty while every plugin the user
-cares about is still under the previous version. Plugin import must not
-tell someone with a fully populated Blender 5.0 that no Blender was
-found because an empty 5.1 exists.
-
-So: prefer the newest version that actually *has* user plugins, and fall
-back to the newest that merely exists, letting the caller tell the two
-apart via :attr:`SourceChoice.has_plugins`.
+- One row per plugin name. Blender offers to copy the previous version's
+  add-ons on upgrade, so the same plugin often sits under several versions;
+  the copy from the newest one is kept. Names compare case-insensitively,
+  because that is how the destination folder behaves on Windows and macOS.
+- A plugin that is an extension in a newer version and a legacy add-on in an
+  older one is still one plugin: enabling both would register it twice.
+- "No Blender at all" (``None``) and "Blender installed, nothing to import"
+  (``has_plugins == False``) are different answers.
 
 No ``bpy`` import — unit-testable outside Blender.
 """
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 
 from . import discovery
@@ -34,48 +31,48 @@ from .enumerate import PluginInfo, list_user_plugins
 
 
 @dataclass(frozen=True)
-class SourceChoice:
-    """The Blender install chosen as the import source."""
+class SourceScan:
+    """What every installed Blender version has to offer."""
 
-    version: str
-    path: Path
+    versions: list[str]    # every version found, newest first
+    path: Path             # the folder holding the newest version's folder
     plugins: list[PluginInfo] = field(default_factory=list)
 
     @property
     def has_plugins(self) -> bool:
         return bool(self.plugins)
 
+    @property
+    def plugin_versions(self) -> list[str]:
+        """The versions ``plugins`` come from, newest first."""
+        return list(dict.fromkeys(info.source_version for info in self.plugins))
 
-def select_source(bases: list[Path] | None = None, **kwargs) -> SourceChoice | None:
-    """Choose the best Blender install to import from.
 
-    Returns ``None`` only when no Blender config dir exists at all — that
-    is the genuine "no Blender installed" case. A returned choice with
-    ``has_plugins == False`` means Blender is installed but has nothing
-    the user could import.
+def scan_sources(bases: list[Path] | None = None, **kwargs) -> SourceScan | None:
+    """Merge the user plugins of every installed Blender version.
 
+    Returns ``None`` only when no Blender config dir exists at all.
     ``bases`` / ``**kwargs`` are forwarded to
     :func:`discovery.find_source_versions` so tests can pin the
     platform/home/env.
     """
-    versions = discovery.find_source_versions(bases=bases, **kwargs)
-    if not versions:
+    found = discovery.find_source_versions(bases=bases, **kwargs)
+    if not found:
         return None
 
-    # find_source_versions() is already newest-first, so the first hit is
-    # the newest version that has anything to offer.
-    for version, path in versions:
-        plugins = list_user_plugins(path)
-        if plugins:
-            return SourceChoice(version, path, plugins)
+    merged: dict[str, PluginInfo] = {}
+    for version, version_dir in found:    # newest first, so the first copy wins
+        for info in list_user_plugins(version_dir):
+            merged.setdefault(info.name.casefold(), replace(info, source_version=version))
 
-    # Blender is installed, but no version has user plugins. Report the
-    # newest so the UI can name a concrete version.
-    version, path = versions[0]
-    return SourceChoice(version, path, [])
+    return SourceScan(
+        versions=[version for version, _path in found],
+        path=found[0][1].parent,
+        plugins=list(merged.values()),
+    )
 
 
 def has_importable_plugins(bases: list[Path] | None = None, **kwargs) -> bool:
     """True when at least one installed Blender has user plugins to import."""
-    choice = select_source(bases=bases, **kwargs)
-    return choice is not None and choice.has_plugins
+    scan = scan_sources(bases=bases, **kwargs)
+    return scan is not None and scan.has_plugins

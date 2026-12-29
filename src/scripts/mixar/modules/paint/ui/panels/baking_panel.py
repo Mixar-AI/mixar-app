@@ -329,19 +329,13 @@ def _draw_baked_channels_section(layout, mp, node):
 
 
 def _get_baked_mesh_map_images():
-    """Find all baked mesh map images from bpy.data.images.
+    from mixar.modules.common.utils.ui_lists import image_rows
 
-    Returns:
-        list: List of baked mesh map images (is_baked=True, is_baked_channel=False)
-    """
-    baked_images = []
-    for image in bpy.data.images:
-        bi = image.m_bake_info
-        # is_baked=True: was baked
-        # is_baked_channel=False: not a channel bake (those go to channels section)
-        if bi.is_baked and not bi.is_baked_channel:
-            baked_images.append(image)
-    return baked_images
+    def collect():
+        return [(image.name, info.bake_type) for image in bpy.data.images
+                if (info := image.m_bake_info).is_baked and not info.is_baked_channel]
+
+    return image_rows("baked_maps", collect)
 
 
 def _get_material_category_items():
@@ -613,12 +607,11 @@ def _draw_baked_textures_section(layout, mp):
             )
             col.separator(factor=0.5)
 
-        for image in baked_images:
+        for name, bake_type in baked_images:
             # Check if this image is currently being previewed
-            is_previewing = mp.image_preview_name == image.name
+            is_previewing = mp.image_preview_name == name
 
             # Get bake type info for display
-            bake_type = image.m_bake_info.bake_type
             bake_type_icon = type_icons.get(bake_type, 'TEXTURE')
 
             row = col.row(align=True)
@@ -628,11 +621,11 @@ def _draw_baked_textures_section(layout, mp):
             preview_icon = 'HIDE_OFF' if is_previewing else 'HIDE_ON'
             op = row.operator(
                 "wm.m_toggle_baked_image_preview",
-                text=image.name,
+                text=name,
                 icon=preview_icon,
                 depress=is_previewing
             )
-            op.image_name = image.name
+            op.image_name = name
 
             # Export button (smaller, on the right)
             export_sub = row.row(align=True)
@@ -642,7 +635,7 @@ def _draw_baked_textures_section(layout, mp):
                 text="",
                 icon='EXPORT'
             )
-            exp_op.image_name = image.name
+            exp_op.image_name = name
 
             col.separator(factor=0.3)
     else:

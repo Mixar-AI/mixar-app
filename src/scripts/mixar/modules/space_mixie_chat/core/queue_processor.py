@@ -32,7 +32,7 @@ from .session import get_session_manager
 from .slot_processor import SlotEventProcessor, get_slot_processor
 from .agent_events import AgentEvent
 from .message_helpers import add_agent_message
-from .ui_utils import redraw_chat_areas
+from .ui_utils import redraw_chat_areas, warn_archive_failed
 
 logger = get_logger(__name__)
 
@@ -423,7 +423,8 @@ class EventProcessor:
                 from .chat_history import archive_current
                 archive_current(scene)
             except Exception as e:  # noqa: BLE001
-                logger.debug(f"history upsert on complete skipped: {e}")
+                logger.error(f"Failed to archive chat on completion: {e}")
+                warn_archive_failed()
 
             # Session settled to IDLE — remove any agentlane:* workspace
             # scenes whose backend removal scripts never landed (dropped as

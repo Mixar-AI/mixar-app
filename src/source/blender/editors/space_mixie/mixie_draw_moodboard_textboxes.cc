@@ -9,12 +9,86 @@
  */
 
 #include "mixie_draw_moodboard_intern.hh"
+#include "mixie_moodboard_graph_geometry.hh"
+#include "mixie_moodboard_textbox.hh"
+
+#include "BLI_math_color_c.hh"
+#include "UI_mixar_tokens.hh"
 
 namespace blender::ed::mixie {
 
 /* -------------------------------------------------------------------- */
 /** \name Moodboard Text Boxes Drawing
  * \{ */
+
+static void draw_text(View2D *v2d,
+                      PointerRNA *item,
+                      const char *text,
+                      const float x,
+                      const float top,
+                      const float height,
+                      const float color[4],
+                      const TextboxEdit *edit)
+{
+  const TextboxLayout layout(item, text);
+  const float zoom = std::max(0.001f, ui::view2d_scale_get_x(v2d));
+  const float pixel = 1.0f / zoom;
+  /* A legacy or manually shortened box can predate auto-fit. Keep all its
+   * lines visible without changing any saved geometry in the draw pass. */
+  const float fit = std::min(1.0f, height / layout.height());
+  GPU_matrix_push();
+  GPU_matrix_translate_2f(x + layout.fit_offset(fit), top);
+  GPU_matrix_scale_2f(fit, fit);
+
+  if (edit) {
+    const int first = std::min(edit->anchor, edit->cursor);
+    const int last = std::max(edit->anchor, edit->cursor);
+    const auto &theme = ui::mixar_tokens::mixar_zen();
+    const uint pos = GPU_vertformat_attr_add(
+        immVertexFormat(), "pos", gpu::VertAttrType::SFLOAT_32_32);
+    GPU_blend(GPU_BLEND_ALPHA);
+    immBindBuiltinProgram(GPU_SHADER_3D_UNIFORM_COLOR);
+    if (first == last) {
+      const int row = layout.row_of(first);
+      const float left = layout.left(row) + layout.cursor_x(row, first);
+      const float y = -layout.top(row);
+      immUniformColor4fv(theme.strong);
+      immRectf(pos, left, y - layout.line_height, left + 1.5f * pixel / fit, y);
+    }
+    else {
+      immUniformColor4f(theme.focus[0], theme.focus[1], theme.focus[2], 0.65f);
+      for (const int row : layout.lines.index_range()) {
+        const StringRef line = layout.lines[row];
+        const int start = layout.starts[row];
+        const int a = std::max(first, start);
+        const int b = std::min(last, start + int(line.size()));
+        if (a >= b) {
+          continue;
+        }
+        const float left = layout.left(row);
+        const float y = -layout.top(row);
+        for (const Bounds<int> &span : BLF_str_selection_boxes(
+                 layout.font, line.data(), line.size(), a - start, b - a))
+        {
+          immRectf(pos, left + span.min, y - layout.line_height, left + span.max, y);
+        }
+      }
+    }
+    immUnbindProgram();
+    GPU_blend(GPU_BLEND_NONE);
+  }
+
+  BLF_color4fv(layout.font, color);
+  for (const int row : layout.lines.index_range()) {
+    const StringRef line = layout.lines[row];
+    if (line.is_empty()) {
+      continue;
+    }
+    BLF_position(layout.font, layout.left(row), -layout.top(row) - layout.ascent, 0.0f);
+    BLF_draw(layout.font, line.data(), line.size());
+  }
+  GPU_matrix_pop();
+}
 
 void mixie_draw_moodboard_textboxes(const bContext *C, View2D *v2d)
 {
@@ -29,6 +103,7 @@ void mixie_draw_moodboard_textboxes(const bContext *C, View2D *v2d)
   /* Pre-allocated buffer for text content to avoid malloc/free per textbox per frame.
    * 4KB should be sufficient for moodboard text. */
   char text_buffer[4096];
+  const TextboxEdit *edit = moodboard_textbox_edit(C);
 
   /* Draw each text box at its position */
   CollectionPropertyIterator iter{};
@@ -51,20 +126,18 @@ void mixie_draw_moodboard_textboxes(const bContext *C, View2D *v2d)
       float width = RNA_property_float_get(&itemptr, g_tb_props.width);
       float height = RNA_property_float_get(&itemptr, g_tb_props.height);
 
-      /* Early view frustum culling for textboxes */
-      if (!is_rect_in_view(v2d, pos_x, pos_y, width, height)) {
+      const float rotation = g_tb_props.rotation ?
+                                 RNA_property_float_get(&itemptr, g_tb_props.rotation) :
+                                 0.0f;
+      const rctf bounds = moodboard_rotated_bounds(
+          {pos_x, pos_x + width, pos_y, pos_y + height}, rotation);
+      if (!BLI_rctf_isect(&v2d->cur, &bounds, nullptr)) {
         RNA_property_collection_next(&iter);
         continue;
       }
 
-      /* Use stack buffer instead of allocating every frame */
-      RNA_property_string_get(&itemptr, g_tb_props.text, text_buffer);
-
-      int font_size = g_tb_props.font_size ? RNA_property_int_get(&itemptr, g_tb_props.font_size) :
-                                             48;
-      float rotation = g_tb_props.rotation ?
-                           RNA_property_float_get(&itemptr, g_tb_props.rotation) :
-                           0.0f;
+      mixie_rna_property_string_get_clamped(
+          &itemptr, g_tb_props.text, text_buffer, sizeof(text_buffer));
 
       /* Get colors */
       float text_color[4] = {1.0f, 1.0f, 1.0f, 1.0f};
@@ -77,11 +150,9 @@ void mixie_draw_moodboard_textboxes(const bContext *C, View2D *v2d)
         RNA_property_float_get_array(&itemptr, g_tb_props.background_color, bg_color);
       }
 
-      /* Get alignment */
-      int align = 0; /* LEFT */
-      if (g_tb_props.align) {
-        align = RNA_property_enum_get(&itemptr, g_tb_props.align);
-      }
+      /* The colour picker stores linear RGB. The 2D canvas takes display RGB. */
+      linearrgb_to_srgb_v3_v3(text_color, text_color);
+      linearrgb_to_srgb_v3_v3(bg_color, bg_color);
 
       GPU_matrix_push();
 
@@ -117,58 +188,11 @@ void mixie_draw_moodboard_textboxes(const bContext *C, View2D *v2d)
         GPU_blend(GPU_BLEND_NONE);
       }
 
-      /* Draw text */
-      size_t text_len = strlen(text_buffer);
-      if (text_len > 0) {
-        const int font_id = BLF_default();
-
-        /* Enable bold/italic styling */
-        bool is_bold = g_tb_props.bold ? RNA_property_boolean_get(&itemptr, g_tb_props.bold) :
-                                         false;
-        bool is_italic = g_tb_props.italic ?
-                             RNA_property_boolean_get(&itemptr, g_tb_props.italic) :
-                             false;
-
-        if (is_bold) {
-          BLF_enable(font_id, BLF_BOLD);
-        }
-        if (is_italic) {
-          BLF_enable(font_id, BLF_ITALIC);
-        }
-
-        BLF_enable(font_id, BLF_WORD_WRAP);
-        BLF_wordwrap(font_id, width - 20.0f); /* 10px padding on each side */
-        BLF_size(font_id, font_size);
-        BLF_color4fv(font_id, text_color);
-
-        /* Calculate text position based on alignment */
-        float text_x = pos_x + 10.0f; /* 10px left padding */
-        float text_y = pos_y + height - 10.0f - font_size; /* Top aligned with padding */
-
-        /* Get text dimensions for alignment */
-        if (align != 0) { /* Not LEFT */
-          rcti bbox;
-          BLF_boundbox(font_id, text_buffer, text_len, &bbox);
-          float text_width_calc = BLI_rcti_size_x(&bbox);
-
-          if (align == 1) { /* CENTER */
-            text_x = pos_x + (width - text_width_calc) / 2.0f;
-          }
-          else if (align == 2) { /* RIGHT */
-            text_x = pos_x + width - text_width_calc - 10.0f; /* 10px right padding */
-          }
-        }
-
-        BLF_position(font_id, text_x, text_y, 0.0f);
-        BLF_draw(font_id, text_buffer, text_len);
-
-        BLF_disable(font_id, BLF_WORD_WRAP);
-        if (is_bold) {
-          BLF_disable(font_id, BLF_BOLD);
-        }
-        if (is_italic) {
-          BLF_disable(font_id, BLF_ITALIC);
-        }
+      const bool editing = edit && edit->scene_uid == scene->id.session_uid &&
+                           edit->item == itemptr.data;
+      if (text_buffer[0] || editing) {
+        draw_text(v2d, &itemptr, text_buffer, pos_x, pos_y + height, height, text_color,
+                  editing ? edit : nullptr);
       }
 
       /* Draw selection overlay if selected */

@@ -3740,6 +3740,12 @@ void DepsgraphRelationBuilder::build_copy_on_write_relations(IDNode *id_node)
       Relation *rel = graph_->add_new_relation(op_cow, op_entry, "Copy-on-Eval Dependency");
       rel->flag |= rel_flag;
     }
+    /* No index means zero operations or just the entry connected above. */
+    if (!comp_node->operations_map) {
+      BLI_assert(comp_node->operations.is_empty() ||
+                 (comp_node->operations.size() == 1 && comp_node->operations.first() == op_entry));
+      continue;
+    }
     /* All dangling operations should also be executed after copy-on-evaluation. */
     for (OperationNode *op_node : comp_node->operations_map->values()) {
       if (op_node == op_entry) {

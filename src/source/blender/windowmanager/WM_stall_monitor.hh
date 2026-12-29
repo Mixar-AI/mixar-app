@@ -14,6 +14,11 @@
  * record names the operator or Python function that held the loop instead of
  * only the phase.
  *
+ * A record is written when the iteration ends. While one is still running, a
+ * watcher thread writes `freeze` lines to the same file at 2 s, 5 s and then
+ * growing marks, with the open breadcrumbs: they are what is left of a freeze
+ * that ended with a force-quit.
+ *
  * Environment:
  * - `MIXAR_STALL_THRESHOLD_MS` (default 100): iterations at or above are logged.
  * - `MIXAR_STALL_LOG`: log path override, `off` disables the file.

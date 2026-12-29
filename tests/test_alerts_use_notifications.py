@@ -104,28 +104,26 @@ def test_scene_recon_submit_error_is_a_toast(monkeypatch):
     assert item.body == "Failed to submit reconstruction job"
 
 
-def test_plugin_import_summary_is_a_toast():
-    from mixar.modules.plugin_import.ui.operators import plugin_import_ops as ops
+def test_settings_import_summary_is_a_toast(monkeypatch):
+    from mixar.modules.plugin_import.core import report
 
+    context = SimpleNamespace(window_manager=SimpleNamespace(windows=[]))
+    monkeypatch.setattr(report, "bpy", SimpleNamespace(context=context))
     store = get_notification_store()
     store.clear_all()
-    clean = SimpleNamespace(
-        imported=3, already_present=1, enabled=2, failed=0, enable_failed=0,
-    )
-    ops._notify_summary(clean, "")
-    [item] = _pushed("Blender Plugin Import")
+    addons = {"imported": 3, "already_present": 1, "enabled": 2, "problems": []}
+    report.publish(SimpleNamespace(result={"addons": addons}))
+    [item] = _pushed("Blender settings import")
     assert item.type.value == "success"
-    assert item.body == "Imported: 3\nAlready in Mixar: 1\nEnabled: 2"
+    assert item.body == "Add-ons: 3 imported, 1 already in Mixar, 2 enabled"
     assert not item.is_sticky
 
-    broken = SimpleNamespace(
-        imported=1, already_present=0, enabled=0, failed=0, enable_failed=1,
-    )
-    ops._notify_summary(broken, "node_wrangler: missing dependency")
-    [item] = _pushed("Blender Plugin Import")  # replaced, not stacked
+    addons["problems"] = [{"name": "node_wrangler", "reason": "missing dependency"}]
+    report.publish(SimpleNamespace(result={"addons": addons}))
+    [item] = _pushed("Blender settings import")  # replaced, not stacked
     assert item.type.value == "warning"
     assert item.is_sticky
-    assert item.body.endswith("Couldn't enable: 1\nnode_wrangler: missing dependency")
+    assert item.body.endswith("Add-ons that did not work: 1\nnode_wrangler: missing dependency")
 
 
 def test_refused_send_is_a_toast():

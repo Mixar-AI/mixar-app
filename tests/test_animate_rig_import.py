@@ -62,7 +62,7 @@ from mixar.modules.hunyuan.core.animate_enqueue import (
     find_rig_skeleton,
     stamp_rig_import,
 )
-from mixar.modules.moodboard.core import node_graph, node_mesh_execution
+from mixar.modules.moodboard.core import node_mesh_execution
 
 ANIMATE_ENQUEUE = (
     SCRIPTS / "mixar" / "modules" / "hunyuan" / "core" / "animate_enqueue.py"
@@ -232,24 +232,15 @@ def test_moodboard_auto_rig_result_hook_stamps_and_shows_the_armature_in_front(m
     armature = _FakeObject("Armature", type='ARMATURE')
     char_mesh = _FakeObject("char1", type='MESH')
     _patch_objects(monkeypatch, [armature, char_mesh])
-    node = SimpleNamespace(node_id="rig-node")
-    scene = SimpleNamespace(name="Scene")
-    monkeypatch.setattr(
-        node_mesh_execution.bpy.data, "scenes", {"Scene": scene}
-    )
-    monkeypatch.setattr(
-        node_mesh_execution, "action_node_by_id", lambda _s, _id: node
-    )
-    results = []
-    monkeypatch.setattr(
-        node_graph, "create_asset_result",
-        lambda s, n, names: results.append((s, n, names)),
-    )
-
-    hook = node_mesh_execution._mesh_result_hook(
-        "Scene", "rig-node", armature_in_front=True
-    )
-    assert hook(_job(), "Armature, char1") == "Armature, char1"
+    from mixar.modules.common.job_queue.core import queue_download
+    node = SimpleNamespace(node_id="rig-node", action_type="AUTO_RIG")
+    scene = SimpleNamespace(name="Renamed", session_uid=1, get={"mixar_scene_id": "id"}.get,
+                            mixie_moodboard_action_nodes=[node])
+    monkeypatch.setattr(queue_download.bpy.data, "scenes", [scene])
+    job = _job()
+    job.scene_name, job.scene_id, job.graph_node_id = "Scene", "id", node.node_id
+    hook = node_mesh_execution._mesh_result_hook(armature_in_front=True)
+    assert hook(job, "Armature, char1") == "Armature, char1"
 
     assert armature.show_in_front is True
     assert armature.data.display_type == 'OCTAHEDRAL'
@@ -259,7 +250,8 @@ def test_moodboard_auto_rig_result_hook_stamps_and_shows_the_armature_in_front(m
     for obj in (armature, char_mesh):
         assert obj[ANIMATE_RIG_JOB_PROP] == "job-123"
         assert obj[ANIMATE_RIG_SKELETON_PROP] == "biped"
-    assert results == [(scene, node, "Armature, char1")]
+    assert node.result_names == "Armature, char1"
+    assert node.preview_object is char_mesh
 
 
 def test_moodboard_run_passes_the_routing_in_front_flag_to_the_hook():

@@ -84,3 +84,17 @@ def test_ollama_latest_tag_matches_and_the_key_is_sent():
 def test_an_unreachable_server_is_unknown_not_an_error():
     assert context_probe.context_window("http://127.0.0.1:9/v1", "m") is None
     assert context_probe.context_window("", "m") is None
+
+
+def test_connection_failure_does_not_retry_the_same_host_for_each_api(monkeypatch):
+    import urllib.error
+
+    calls = []
+
+    def refused(request, timeout):
+        calls.append(request.selector)
+        raise urllib.error.URLError(ConnectionRefusedError())
+
+    monkeypatch.setattr(context_probe.urllib.request, "urlopen", refused)
+    assert context_probe.context_window("http://127.0.0.1:9876/v1", "demo") is None
+    assert calls == ["/props"]

@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2026 Adeveda Enterprises Private Limited
 # SPDX-License-Identifier: GPL-2.0-or-later
-"""Dispatch the Win32 tracking code with a reentrant child move on a Linux builder."""
+"""Exercise Win32 tracking with stubbed native windows on any builder."""
 
 from pathlib import Path
 import shutil
@@ -12,11 +12,23 @@ import pytest
 SOURCE = Path(__file__).resolve().parents[1] / "src/intern/ghost/intern/GHOST_SystemWin32.cc"
 
 
-def test_reentrant_move_and_tracking_lifetime(tmp_path):
-    compiler = shutil.which("g++")
+def _run_cpp(tmp_path, program):
+    compiler = shutil.which("cl") or shutil.which("g++") or shutil.which("clang++")
     if not compiler:
         pytest.skip("requires a C++ compiler")
-    source = SOURCE.read_text()
+    test = tmp_path / "tracking.cc"
+    test.write_text(program, encoding="utf-8")
+    binary = tmp_path / "tracking.exe"
+    if Path(compiler).stem.lower() == "cl":
+        args = ["/nologo", "/EHsc", "/utf-8", "/std:c++17", str(test), f"/Fe:{binary}"]
+    else:
+        args = ["-std=c++17", "-D_GLIBCXX_DEBUG", str(test), "-o", str(binary)]
+    subprocess.run([compiler, *args], cwd=tmp_path, check=True)
+    subprocess.run([str(binary)], cwd=tmp_path, check=True)
+
+
+def test_reentrant_move_and_tracking_lifetime(tmp_path):
+    source = SOURCE.read_text(encoding="utf-8")
     declarations = source[source.index("enum MixarTrackMode"):source.index("static void mixar_reposition_child(")]
     callbacks = source[source.index("static void mixar_reposition_children_for_parent("):
                        source.index("/* ---- chromeless window subclass")]
@@ -92,8 +104,124 @@ int main()
   assert(s_parent_tracks.empty() && s_parent_track_pending.empty() && hooked.empty());
 }
 """
-    test = tmp_path / "tracking.cc"
-    test.write_text(fixture + declarations + move + callbacks + lifecycle)
-    binary = tmp_path / "tracking"
-    subprocess.run([compiler, "-std=c++17", "-D_GLIBCXX_DEBUG", str(test), "-o", str(binary)], check=True)
-    subprocess.run([str(binary)], cwd=tmp_path, check=True)
+    _run_cpp(tmp_path, fixture + declarations + move + callbacks + lifecycle)
+
+
+def test_island_growth_and_status_pill_keep_their_offsets(tmp_path):
+    source = SOURCE.read_text(encoding="utf-8")
+
+    def function(signature):
+        start = source.index(signature)
+        return source[start:source.index("\n}", start) + 2]
+
+    subclass = function("static LRESULT CALLBACK mixar_min_size_subclass_proc(")
+    assert "mixar_track_child_move(hwnd," in subclass.split("uMsg == WM_WINDOWPOSCHANGED")[1]
+    tracking = source[source.index("enum MixarTrackMode"):source.index(
+        "static void mixar_reposition_children_for_parent(")]
+    fixture = r"""
+#include <cassert>
+#include <cstddef>
+#include <unordered_map>
+#include <unordered_set>
+struct RECT { int left, top, right, bottom; };
+using HWND = RECT *;
+using UINT = unsigned int;
+struct WINDOWPOS { int x, y; UINT flags; };
+enum { WM_APP=0x8000, SWP_NOSIZE=1, SWP_NOMOVE=2, SWP_NOZORDER=4,
+       SWP_NOACTIVATE=16, SWP_NOOWNERZORDER=512 };
+static std::unordered_set<HWND> s_drag_states;
+static HWND iconic = nullptr;
+static float scale;
+bool IsIconic(HWND hwnd) { return hwnd == iconic; }
+bool GetWindowRect(HWND hwnd, RECT *r) { *r = *hwnd; return true; }
+HWND mixar_get_hwnd(void *p) { return static_cast<HWND>(p); }
+float mixar_get_dpi_scale_from_ghost(void *) { return scale; }
+void SetWindowPos(HWND h, HWND, int x, int y, int, int, UINT flags)
+{
+  assert(flags & SWP_NOSIZE);
+  *h = {x, y, x + h->right - h->left, y + h->bottom - h->top};
+}
+"""
+    program = r"""
+int main()
+{
+  RECT host{100, 50, 1800, 1200}, island{300, 900, 978, 1130}, pill{0, 0, 100, 40};
+  auto &seat = s_parent_tracks[&island];
+  seat = {&island, &host, MIXAR_TRACK_RELATIVE_OFFSET, 200, 850, 0};
+  auto &status = s_parent_tracks[&pill];
+  status = {&pill, &island, MIXAR_TRACK_ABOVE_TOP_LEFT, 0, 6, 0};
+
+  // Grow upward for Rules, then drag the host. Keep the island bottom margin.
+  island.top -= 177;
+  WINDOWPOS pos{island.left, island.top, 0};
+  mixar_track_child_move(&island, &pos);
+  host = {110, 60, 1810, 1210};
+  mixar_reposition_child(seat);
+  assert(island.left == 310 && island.bottom == 1140);
+
+  // A resize without a move, a minimized host and an unfinished drag
+  // must not replace the last settled position with temporary coordinates.
+  pos = {0, 0, SWP_NOMOVE};
+  mixar_track_child_move(&island, &pos);
+  iconic = &host;
+  pos = {-32000, -32000, 0};
+  mixar_track_child_move(&island, &pos);
+  iconic = nullptr;
+  s_drag_states.insert(&island);
+  pos = {340, 520, SWP_NOSIZE};
+  mixar_track_child_move(&island, &pos);
+  assert(seat.offset_x == 200 && seat.offset_y == 673);
+  SetWindowPos(&island, nullptr, pos.x, pos.y, 0, 0, pos.flags);
+  Mixar_WindowEndDrag(&island);
+  assert(seat.offset_x == 230 && seat.offset_y == 460);
+
+  for (float dpi : {1.0f, 1.25f, 1.5f, 2.0f}) {
+    scale = dpi;
+    for (int margin : {-10, 0}) {
+      Mixar_WindowPositionAboveParent(&pill, &island, margin, 6);
+      island.left += 5;
+      island.top -= 10;
+      mixar_reposition_child(status);
+      assert(pill.left - island.left == int(margin * dpi));
+      assert(island.top - pill.bottom == int(6 * dpi));
+    }
+  }
+}
+"""
+    _run_cpp(tmp_path, fixture + tracking + function("static void mixar_track_child_move(")
+             + function('extern "C" void Mixar_WindowPositionAboveParent(')
+             + function('extern "C" void Mixar_WindowEndDrag(') + program)
+
+
+def test_rules_and_history_borrow_height_only_until_they_close(tmp_path):
+    include = SOURCE.parents[3] / "source/blender/editors/space_agent_bubble/agent_bubble_size.hh"
+    _run_cpp(tmp_path, f'#include "{include.as_posix()}"\n' + r"""
+#include <cassert>
+int main()
+{
+  blender::AgentBubbleOverlaySize size;
+  auto open = [&](int height) { return size.request(false, true, height, 407); };
+  auto close = [&](int height, int floor = 230) {
+    return size.request(false, false, height, floor);
+  };
+  assert(size.apply(open(230), 230) == 407);
+  assert(size.apply(close(407), 407) == 230);
+  assert(size.apply(open(271), 271) == 407);
+  assert(size.apply(close(407, 290), 407) == 290);
+  // A user resize between layout and delivery of the resize notifier wins.
+  assert(size.apply(open(254), 254) == 407);
+  assert(size.apply(close(407), 540) == 540);
+  assert(open(500) == 0 && close(500) == 0);
+  // A quick reopen cancels the queued shrink without losing the original size.
+  assert(size.apply(open(249), 249) == 407);
+  assert(close(407) == 249 && open(407) == 0);
+  assert(size.apply(close(407), 407) == 249);
+  // A conversation supersedes the temporary growth.
+  assert(size.apply(open(240), 240) == 407);
+  assert(size.request(true, true, 407, 407) == 0 && close(407) == 0);
+  assert(size.apply(size.request(true, false, 230, 407), 230) == 407);
+  // On a short host the fitted size can be less than the default.
+  assert(size.apply(size.request(false, true, 230, 358), 230) == 358);
+  assert(size.apply(close(358), 358) == 230);
+}
+""")

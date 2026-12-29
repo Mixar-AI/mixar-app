@@ -25,8 +25,9 @@ Three more holes are closed here:
   itself), whose ``execute`` is a plain function with the real builtins that
   a script can call with a ``type()``-made ``self`` carrying any
   ``data_path`` / ``value`` -- the ops denial never runs. The types proxy
-  refuses operator structs and every class not defined by Blender's own
-  ``bpy.types`` / ``bpy_types``; ``bpy.context.copy()`` drops the denied
+  refuses operator structs, every class not defined by Blender's own
+  ``bpy.types`` / ``_bpy_types``, and the few of those with the same fault
+  (``DENIED_NATIVE_TYPES``); ``bpy.context.copy()`` drops the denied
   ``active_operator`` member (an operator INSTANCE with writable properties).
 - ``bpy.app.driver_namespace`` holds the REAL ``__builtins__`` dict and the
   real, unwrapped ``bpy`` module (``bpy_driver.cc``), reachable with a plain
@@ -50,6 +51,18 @@ from .sandbox_denylist import (
 )
 
 
+def _forward(real, name):
+    """``getattr`` for the proxies below. Python's own AttributeError carries
+    the object it searched as ``.obj``, which here is the real one behind the
+    proxy. The new error is raised outside the handler, so it has no context,
+    and names its attribute, so the interpreter does not fill in ``.obj``."""
+    try:
+        return getattr(real, name)
+    except AttributeError as exc:
+        missing = str(exc)
+    raise AttributeError(missing, name=name)
+
+
 def _guard_op(op, namespace, name, denied_kwargs):
     """Wrap an operator callable so the denied keyword arguments are refused."""
 
@@ -68,7 +81,7 @@ def _guard_op(op, namespace, name, denied_kwargs):
         def __getattr__(self, attr):
             if attr.startswith("__"):
                 raise AttributeError(attr)
-            return getattr(op, attr)
+            return _forward(op, attr)
 
         def __repr__(self):
             return repr(op)
@@ -90,7 +103,7 @@ def _sandboxed_ops_namespace(real_ns, namespace):
             reason = op_denial_reason(namespace, name)
             if reason:
                 raise PermissionError(reason)
-            op = getattr(real_ns, name)
+            op = _forward(real_ns, name)
             if denied_kwargs:
                 return _guard_op(op, namespace, name, denied_kwargs)
             return op
@@ -215,7 +228,7 @@ def _sandboxed_types(real_types):
             reason = types_denial_reason(name)
             if reason:
                 raise PermissionError(reason)
-            value = getattr(real_types, name)
+            value = _forward(real_types, name)
             reason = types_denial_reason(name, value)
             if reason:
                 raise PermissionError(reason)
@@ -265,7 +278,7 @@ def _sandboxed_context(real_bpy):
         def __getattr__(self, name):
             if name == "copy":
                 return _copy
-            return getattr(real_bpy.context, name)
+            return _forward(real_bpy.context, name)
 
         def __dir__(self):
             return [n for n in dir(real_bpy.context) if n not in DENIED_ATTR_NAMES]
@@ -305,7 +318,7 @@ def make_sandboxed_bpy(real_bpy):
             proxy = namespaces.get(name)
             if proxy is None:
                 proxy = namespaces[name] = _sandboxed_ops_namespace(
-                    getattr(real_ops, name), name
+                    _forward(real_ops, name), name
                 )
             return proxy
 
@@ -317,15 +330,25 @@ def make_sandboxed_bpy(real_bpy):
 
     driver_namespace = _sandboxed_driver_namespace(real_bpy)
 
+    class _Timers:
+        __slots__ = ()
+
+        def __getattr__(self, name):
+            if name.startswith("_mixar_"):
+                raise AttributeError(name)
+            return getattr(real_bpy.app.timers, name)
+
     class _SandboxedApp:
         """Forwards bpy.app; swaps driver_namespace for the guarded view."""
 
         __slots__ = ()
 
         def __getattr__(self, name):
+            if name == "timers":
+                return _Timers()
             if name == "driver_namespace":
                 return driver_namespace
-            return getattr(real_bpy.app, name)
+            return _forward(real_bpy.app, name)
 
         def __dir__(self):
             return dir(real_bpy.app)
@@ -340,7 +363,7 @@ def make_sandboxed_bpy(real_bpy):
             swapped = guarded.get(name)
             if swapped is not None:
                 return swapped
-            return getattr(real_bpy, name)
+            return _forward(real_bpy, name)
 
         def __dir__(self):
             return dir(real_bpy)

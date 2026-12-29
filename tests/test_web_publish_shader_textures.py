@@ -100,3 +100,26 @@ def test_mixar_paint_remains_owned_by_existing_paint_preparation(graph, monkeypa
 def test_unconnected_image_vectors_use_the_render_uv(graph):
     graph.texture.inputs['Vector'] = socket()
     assert shader.material_plan(graph.material)['uvs'] == {'Base Color': ''}
+
+
+def coordinates(*linked):
+    return Node('TEX_COORD', outputs=[NS(name=name, is_linked=name in linked)
+                                      for name in ('Generated', 'UV', 'Object')])
+
+
+def test_texture_coordinate_uv_is_the_render_uv(graph):
+    graph.texture.inputs['Vector'] = socket(coordinates('UV'))
+    assert shader.material_plan(graph.material)['uvs'] == {'Base Color': ''}
+
+
+def test_image_fed_by_texture_coordinate_uv_needs_no_bake(graph):
+    graph.texture.inputs['Vector'] = socket(coordinates('UV'))
+    graph.shader.inputs['Base Color'] = socket(graph.texture)
+    assert shader.material_plan(graph.material) is None
+
+
+@pytest.mark.parametrize('linked', [('Object',), ('Generated',), ('UV', 'Object')])
+def test_other_texture_coordinates_still_stop_publication(graph, linked):
+    graph.texture.inputs['Vector'] = socket(coordinates(*linked))
+    with pytest.raises(RuntimeError, match='geometry-dependent'):
+        shader.material_plan(graph.material)

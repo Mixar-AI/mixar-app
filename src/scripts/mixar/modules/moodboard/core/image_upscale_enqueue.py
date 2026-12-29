@@ -220,6 +220,6 @@ def run_image_upscale_node(context, node):
         limits=limits,
         source_name=image.name,
         graph_node_id=node.node_id,
-        on_imported=_result_hook(context.scene.name, node.node_id, 'IMAGE'),
+        on_imported=_result_hook(node.node_id, 'IMAGE'),
     )
     return job, params

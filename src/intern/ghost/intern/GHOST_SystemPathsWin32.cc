@@ -101,17 +101,27 @@ std::optional<std::string> GHOST_SystemPathsWin32::getUserSpecialDir(
   static char knownpath[MAX_PATH * 3] = {0};
   PWSTR knownpath_16 = nullptr;
   HRESULT hResult = SHGetKnownFolderPath(folderid, KF_FLAG_DEFAULT, nullptr, &knownpath_16);
+  /* Mixar: LocalAppData can be absent on a fresh profile. A session-temp fallback
+   * discards the Vulkan pipeline cache at exit. Only create the cache root,
+   * leaving other known folders and genuine access failures alone. */
+  if (type == GHOST_kUserSpecialDirCaches &&
+      (hResult == HRESULT_FROM_WIN32(ERROR_PATH_NOT_FOUND) ||
+       hResult == HRESULT_FROM_WIN32(ERROR_FILE_NOT_FOUND)))
+  {
+    CoTaskMemFree(knownpath_16);
+    knownpath_16 = nullptr;
+    hResult = SHGetKnownFolderPath(folderid, KF_FLAG_CREATE, nullptr, &knownpath_16);
+  }
 
   if (hResult == S_OK) {
     conv_utf_16_to_8(knownpath_16, knownpath, MAX_PATH * 3);
     special_dir = knownpath;
   }
 
+  CoTaskMemFree(knownpath_16);
   if ((special_dir == nullptr) || (special_dir[0] == '\0')) {
     return std::nullopt;
   }
-
-  CoTaskMemFree(knownpath_16);
   return special_dir;
 }
 

@@ -283,13 +283,14 @@ def _draw_hunyuan_pro(layout, pro, context=None):
 
 def _mesh_can_generate(context, mode):
     """Check if a mesh-based Hunyuan mode can generate."""
-    selected_meshes = [o for o in context.selected_objects if o.type == 'MESH']
-    if not selected_meshes:
+    from mixar.modules.common.utils.ui_lists import mesh_selection
+    selection = mesh_selection(context)
+    if not selection.count:
         return False
     if mode in LIMITS:
         max_faces = LIMITS[mode].get('max_faces')
         if max_faces:
-            total_faces = sum(len(o.data.polygons) for o in selected_meshes)
+            total_faces = selection.faces
             if total_faces > max_faces:
                 return False
     return True

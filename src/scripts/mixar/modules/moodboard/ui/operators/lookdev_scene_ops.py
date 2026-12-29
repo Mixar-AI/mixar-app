@@ -39,7 +39,7 @@ def _get_lookdev_listener():
 
     def _on_start(scene):
         try:
-            if hasattr(scene, "mixie_lookdev_error"):
+            if getattr(scene, "mixie_lookdev_error", ""):
                 scene.mixie_lookdev_error = ""
         except (AttributeError, TypeError):
             pass

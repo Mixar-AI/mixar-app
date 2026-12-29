@@ -67,6 +67,22 @@ def test_an_effectful_script_still_takes_both_snapshots(executor_module, monkeyp
     bpy_mod = _mocked_bpy(monkeypatch, executor_module)
     executor = executor_module.ScriptExecutor()
     captures = _count_captures(executor, monkeypatch)
-    assert executor.execute("x = 1", session_id="s1", tool_name="execute_bpy_script").success
+    assert executor.execute("bpy.ops.mixar.probe()", session_id="s1", tool_name="execute_bpy_script").success
     assert len(captures) == 2
     assert _undo_pushes(bpy_mod) == 1
+
+
+def test_probes_and_rejected_scripts_do_not_consume_a_turn_checkpoint(executor_module, monkeypatch):
+    bpy_mod = _mocked_bpy(monkeypatch, executor_module)
+    executor = executor_module.ScriptExecutor()
+    captures = _count_captures(executor, monkeypatch)
+    meshes = []
+    monkeypatch.setattr(executor_module, "snapshot_mesh_sizes", lambda: meshes.append(1) or {})
+    executor.begin_agent_turn("s1")
+    for script in ("pass", "print(len(bpy.data.objects))", "__RESULT__ = 7"):
+        assert executor.execute(script, session_id="s1", tool_name="execute_bpy_script").success
+    assert not executor.execute("if :", session_id="s1", tool_name="execute_bpy_script").success
+    assert not captures and not meshes and not _undo_pushes(bpy_mod)
+    assert executor._turns["s1"][2] is False
+    executor.execute("bpy.context.scene.frame_start = 3", session_id="s1", tool_name="execute_bpy_script")
+    assert len(captures) == 2 and meshes == [1] and _undo_pushes(bpy_mod) == 1

@@ -7,6 +7,7 @@
  * \ingroup GHOST
  */
 
+#include <atomic>
 #include <limits>
 #include <map>
 
@@ -1658,6 +1659,16 @@ void GHOST_SystemWin32::processTrackpad()
 
 static void mixar_remove_parent_hook(HWND child);
 
+/* Owner visibility and native tracking can bypass GHOST move/size events.
+ * Coalesce changes without touching WM or GPU resources in a window proc. */
+static std::atomic<bool> mixar_placement_dirty{false};
+
+extern "C" bool Mixar_TakeWindowPlacementChange()
+{
+  return mixar_placement_dirty.load(std::memory_order_relaxed) &&
+         mixar_placement_dirty.exchange(false, std::memory_order_relaxed);
+}
+
 LRESULT WINAPI GHOST_SystemWin32::s_wndProc(HWND hwnd, uint msg, WPARAM wParam, LPARAM lParam)
 {
   std::unique_ptr<GHOST_Event> event = nullptr;
@@ -1671,6 +1682,18 @@ LRESULT WINAPI GHOST_SystemWin32::s_wndProc(HWND hwnd, uint msg, WPARAM wParam, 
   GHOST_ASSERT(system, "GHOST_SystemWin32::s_wndProc(): system not initialized");
 
   if (hwnd) {
+
+    if (msg == WM_SHOWWINDOW || msg == WM_SIZE || msg == WM_MOVE || msg == WM_NCDESTROY) {
+      mixar_placement_dirty.store(true, std::memory_order_relaxed);
+    }
+    if (msg == WM_WINDOWPOSCHANGED && lParam) {
+      const UINT flags = reinterpret_cast<const WINDOWPOS *>(lParam)->flags;
+      if ((flags & (SWP_SHOWWINDOW | SWP_HIDEWINDOW)) ||
+          (flags & (SWP_NOMOVE | SWP_NOSIZE)) != (SWP_NOMOVE | SWP_NOSIZE))
+      {
+        mixar_placement_dirty.store(true, std::memory_order_relaxed);
+      }
+    }
 
     /* GHOST clears GWLP_USERDATA before DestroyWindow. Retire a tracked child's
      * HWND even on close paths that never explicitly detach it. */
@@ -2207,7 +2230,10 @@ LRESULT WINAPI GHOST_SystemWin32::s_wndProc(HWND hwnd, uint msg, WPARAM wParam, 
         }
         case WM_EXITSIZEMOVE: {
           window->in_live_resize_ = 0;
-          if (mixar_update_hdr_info(window)) {
+          /* Always check the display, even when the last paint already requires a redraw. */
+          const bool needs_paint = window->paint_pending_after_resize_;
+          window->paint_pending_after_resize_ = false;
+          if (mixar_update_hdr_info(window) || needs_paint) {
             system->pushEvent(processWindowEvent(GHOST_kEventWindowUpdate, window));
           }
           break;
@@ -2221,11 +2247,14 @@ LRESULT WINAPI GHOST_SystemWin32::s_wndProc(HWND hwnd, uint msg, WPARAM wParam, 
            */
           if (!window->in_live_resize_) {
             event = processWindowEvent(GHOST_kEventWindowUpdate, window);
-            ::ValidateRect(hwnd, nullptr);
           }
           else {
+            /* Mixar: leaving the update region dirty makes Windows issue WM_PAINT
+             * continuously. WM_SIZE drives live drawing. Repaint once on release. */
+            window->paint_pending_after_resize_ = true;
             eventHandled = true;
           }
+          ::ValidateRect(hwnd, nullptr);
           break;
         }
         case WM_GETMINMAXINFO: {
@@ -3411,6 +3440,25 @@ static int mixar_resize_border_px(HWND hwnd)
   return (scaled_border > 8) ? scaled_border : 8;
 }
 
+/* The island can move itself, e.g. growing upwards to show Rules or resizing
+ * from its left edge. Keep the new origin for the next host move. The drag
+ * path records its final offset once in Mixar_WindowEndDrag. */
+static void mixar_track_child_move(HWND hwnd, const WINDOWPOS *pos)
+{
+  if (!pos || (pos->flags & SWP_NOMOVE) || s_drag_states.count(hwnd)) {
+    return;
+  }
+  auto it = s_parent_tracks.find(hwnd);
+  if (it == s_parent_tracks.end() || it->second.mode != MIXAR_TRACK_RELATIVE_OFFSET) {
+    return;
+  }
+  RECT pr;
+  if (!IsIconic(hwnd) && !IsIconic(it->second.parent) && GetWindowRect(it->second.parent, &pr)) {
+    it->second.offset_x = pos->x - pr.left;
+    it->second.offset_y = pos->y - pr.top;
+  }
+}
+
 static LRESULT CALLBACK mixar_min_size_subclass_proc(
     HWND hwnd, UINT uMsg, WPARAM wParam, LPARAM lParam,
     UINT_PTR /*uIdSubclass*/, DWORD_PTR /*dwRefData*/)
@@ -3478,6 +3526,7 @@ static LRESULT CALLBACK mixar_min_size_subclass_proc(
     return 0;
   }
   else if (uMsg == WM_WINDOWPOSCHANGED) {
+    mixar_track_child_move(hwnd, reinterpret_cast<const WINDOWPOS *>(lParam));
     /* Every resize path lands here — Mixar_WindowForceSize, a user drag on the
      * island's resize border, GHOST's own setState. Rebuilding is a no-op
      * unless the size actually changed, so this cannot loop on the redraw
@@ -4044,6 +4093,7 @@ extern "C" void Mixar_WindowSetParent(void *child_handle, void *parent_handle)
 
   /* Conceptual owner — keeps child above parent in Z-order. */
   SetWindowLongPtr(child, GWLP_HWNDPARENT, (LONG_PTR)parent);
+  mixar_placement_dirty.store(true, std::memory_order_relaxed);
   s_child_windows.insert(child);
 
   /* Install position-tracking hook (above top-left mode).
@@ -4066,6 +4116,7 @@ extern "C" void Mixar_WindowSetParentPlain(void *child_handle, void *parent_hand
   if (!child || !parent) return;
 
   SetWindowLongPtr(child, GWLP_HWNDPARENT, (LONG_PTR)parent);
+  mixar_placement_dirty.store(true, std::memory_order_relaxed);
   s_child_windows.insert(child);
 }
 
@@ -4080,6 +4131,7 @@ extern "C" void Mixar_WindowSetParentTracked(void *child_handle, void *parent_ha
   if (!child || !parent) return;
 
   SetWindowLongPtr(child, GWLP_HWNDPARENT, (LONG_PTR)parent);
+  mixar_placement_dirty.store(true, std::memory_order_relaxed);
   s_child_windows.insert(child);
 
   /* Compute current offset from parent's top-left. */
@@ -4096,6 +4148,7 @@ extern "C" void Mixar_WindowDetachFromParent(void *child_handle, void * /*parent
   if (!child) return;
 
   SetWindowLongPtr(child, GWLP_HWNDPARENT, (LONG_PTR)NULL);
+  mixar_placement_dirty.store(true, std::memory_order_relaxed);
   mixar_remove_parent_hook(child);
   s_child_windows.erase(child);
 }
@@ -4109,18 +4162,18 @@ extern "C" void Mixar_WindowPositionAboveParent(void *child_handle,
   HWND parent = mixar_get_hwnd(parent_handle);
   if (!child || !parent) return;
 
-  float scale = mixar_get_dpi_scale_from_ghost(child_handle);
-
-  RECT pr;
-  if (!GetWindowRect(parent, &pr)) return;
-  RECT cr;
-  if (!GetWindowRect(child, &cr)) return;
-
-  int ch = cr.bottom - cr.top;
-  int x = pr.left + (int)(offset_x * scale);
-  int y = pr.top - ch - (int)(offset_y * scale);  /* above parent */
-  SetWindowPos(child, NULL, x, y, 0, 0,
-               SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
+  /* Keep the compact pill's requested margins (including the hat's negative
+   * x offset) on subsequent moves and resizes of the island. */
+  const float scale = mixar_get_dpi_scale_from_ghost(child_handle);
+  MixarParentTrackInfo placement{
+      child, parent, MIXAR_TRACK_ABOVE_TOP_LEFT, int(offset_x * scale), int(offset_y * scale), 0};
+  auto it = s_parent_tracks.find(child);
+  if (it != s_parent_tracks.end() && it->second.parent == parent &&
+      it->second.mode == MIXAR_TRACK_ABOVE_TOP_LEFT)
+  {
+    it->second = placement;
+  }
+  mixar_reposition_child(placement);
 }
 
 extern "C" void Mixar_WindowSnapToCentreBottom(void *window_handle, int margin_bottom)
@@ -4185,6 +4238,7 @@ extern "C" void Mixar_WindowAnchorAtParentCentreBottom(void *child_handle,
   int phys_margin = (int)(margin_bottom * scale);
 
   SetWindowLongPtr(child, GWLP_HWNDPARENT, (LONG_PTR)parent);
+  mixar_placement_dirty.store(true, std::memory_order_relaxed);
   s_child_windows.insert(child);
   mixar_install_parent_hook(child, parent, MIXAR_TRACK_CENTRE_BOTTOM, phys_margin, 0, 0);
 
@@ -4220,6 +4274,7 @@ extern "C" void Mixar_WindowAnchorAtParentOffset(void *child_handle,
   int dy = (int)(offset_y * scale);
 
   SetWindowLongPtr(child, GWLP_HWNDPARENT, (LONG_PTR)parent);
+  mixar_placement_dirty.store(true, std::memory_order_relaxed);
   s_child_windows.insert(child);
   mixar_install_parent_hook(child, parent, MIXAR_TRACK_RELATIVE_OFFSET, 0, dx, dy);
 

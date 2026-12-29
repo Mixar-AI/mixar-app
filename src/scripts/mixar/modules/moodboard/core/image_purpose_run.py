@@ -117,7 +117,7 @@ def _run_purpose(context, node, purpose, service_key, model, model_spec):
         prompt_text=payload["prompt"],
         undo_message=f"Image Node: {purpose}",
         scene_flag="mixie_imagegen_is_generating",
-        on_imported=_result_hook(context.scene.name, node.node_id, 'IMAGE'),
+        on_imported=_result_hook(node.node_id, 'IMAGE'),
         on_images_added=on_images_added,
     )
     return job, payload["params"]

@@ -16,6 +16,9 @@ from mixar.modules.moodboard.core import splat_lifecycle as sl
 
 _HANDLERS = (
     ("depsgraph_update_post", sl.on_depsgraph_update),
+    # Undo can replace IDs without reporting a collection update.
+    ("undo_post", sl.on_depsgraph_update),
+    ("redo_post", sl.on_depsgraph_update),
     ("load_post", sl.on_load_post),
 )
 

@@ -7,6 +7,7 @@
 The real RNA / executor integration is exercised by mixar-qa-harness release
 case AP-2006 (`scenarios/ray_cast_no_mesh_e2e.py`).
 """
+import os
 from pathlib import Path
 import shutil
 import subprocess
@@ -18,7 +19,7 @@ SOURCE = ROOT / "src/source/blender/makesrna/intern/rna_object_api.cc"
 # A linked worktree (`<checkout>/.worktrees/<name>`) has no submodule checkout of
 # its own; read the main checkout's, as `settings.sh` does.
 UPSTREAM_CANDIDATES = (
-    ROOT / "upstream/source/blender/makesrna/intern/rna_object_api.cc",
+    Path(os.environ.get("MIXAR_UPSTREAM_DIR") or ROOT / "upstream") / "source/blender/makesrna/intern/rna_object_api.cc",
     ROOT.parents[1] / "upstream/source/blender/makesrna/intern/rna_object_api.cc",
 )
 MIXAR_SPDX = " * SPDX-FileCopyrightText: 2026 Adeveda Enterprises Private Limited\n"
@@ -64,7 +65,106 @@ OVERLAY_GUARD = """\
     return nullptr;
   }
 """
-HUNKS = ((UPSTREAM_GUARD, OVERLAY_GUARD),)
+HUNKS = (
+    (UPSTREAM_GUARD, OVERLAY_GUARD),
+    ("  ED_outliner_select_sync_from_object_tag(C);",
+     "  ED_outliner_select_sync_delta(C, &ob->id.session_uid, 1);"),
+    ('#  include "DEG_depsgraph_query.hh"', """\
+#  include "DEG_depsgraph_query.hh"
+/* MIXAR sparse evaluation begin */
+#  include "DEG_depsgraph_selection.hh"
+/* MIXAR sparse evaluation end */"""),
+    ("  DEG_id_tag_update(&scene->id, ID_RECALC_SELECT);", """\
+  /* MIXAR sparse evaluation begin */
+  {
+    DEGBaseChanges delta(&scene->id, view_layer, {&base, 1}, ID_RECALC_SELECT);
+    DEG_id_tag_update(&scene->id, ID_RECALC_SELECT);
+  }
+  /* MIXAR sparse evaluation end */"""),
+    ("\n    DEG_id_tag_update(&scene->id, ID_RECALC_BASE_FLAGS);", """
+    /* MIXAR sparse evaluation begin */
+    wmWindow *win = ED_screen_window_find(screen, G_MAIN->wm.first());
+    {
+      DEGBaseChanges delta(&scene->id, WM_window_get_active_view_layer(win), {&base, 1},
+                           ID_RECALC_BASE_FLAGS);
+      DEG_id_tag_update(&scene->id, ID_RECALC_BASE_FLAGS);
+    }
+    /* MIXAR sparse evaluation end */"""),
+    ("""\
+static Base *rna_Object_local_view_property_helper(bScreen *screen,
+                                                   View3D *v3d,
+                                                   ViewLayer *view_layer,
+                                                   Object *ob,
+                                                   ReportList *reports,
+                                                   Scene **r_scene)
+{
+  wmWindow *win = nullptr;
+  if (v3d->localvd == nullptr) {
+    BKE_report(reports, RPT_ERROR, "Viewport not in local view");
+    return nullptr;
+  }
+
+  if (view_layer == nullptr) {
+    win = ED_screen_window_find(screen, G_MAIN->wm.first());
+    view_layer = WM_window_get_active_view_layer(win);
+  }
+
+  /* FIXME Using G_MAIN is weak, but should work in practice given current context (code already
+   * relies on 'G_MAIN data'). */
+  BKE_view_layer_synced_ensure(
+      *G_MAIN, win ? WM_window_get_active_scene(win) : nullptr, view_layer);
+  Base *base = BKE_view_layer_base_find(view_layer, ob);
+  if (base == nullptr) {
+    BKE_reportf(
+        reports, RPT_WARNING, "Object %s not in view layer %s", ob->id.name + 2, view_layer->name);
+  }
+  if (r_scene != nullptr && win != nullptr) {
+    *r_scene = win->scene;
+  }
+  return base;
+}
+
+""", """\
+static Base *rna_Object_local_view_property_helper(bScreen *screen,
+                                                   View3D *v3d,
+                                                   Object *ob,
+                                                   ReportList *reports,
+                                                   Scene **r_scene)
+{
+  /* A saved workspace can retain local view after its screen leaves the window. */
+  wmWindowManager *wm = G_MAIN ? G_MAIN->wm.first() : nullptr;
+  wmWindow *win = screen && wm ? ED_screen_window_find(screen, wm) : nullptr;
+  if (!win || !v3d ||
+      !ED_screen_area_find_with_spacedata(screen, reinterpret_cast<SpaceLink *>(v3d), false))
+  {
+    BKE_report(reports, RPT_ERROR, "Viewport does not belong to an active window");
+    return nullptr;
+  }
+  if (v3d->localvd == nullptr) {
+    BKE_report(reports, RPT_ERROR, "Viewport not in local view");
+    return nullptr;
+  }
+
+  Scene *scene = WM_window_get_active_scene(win);
+  ViewLayer *view_layer = WM_window_get_active_view_layer(win);
+  if (!scene || !view_layer) {
+    BKE_report(reports, RPT_ERROR, "Viewport has no active scene or view layer");
+    return nullptr;
+  }
+  BKE_view_layer_synced_ensure(*G_MAIN, scene, view_layer);
+  Base *base = BKE_view_layer_base_find(view_layer, ob);
+  if (base == nullptr) {
+    BKE_reportf(
+        reports, RPT_WARNING, "Object %s not in view layer %s", ob->id.name + 2, view_layer->name);
+  }
+  *r_scene = scene;
+  return base;
+}
+
+"""),
+    ("property_helper(screen, v3d, nullptr, ob, reports, &scene)",
+     "property_helper(screen, v3d, ob, reports, &scene)"),
+)
 
 
 def test_evaluated_data_is_not_necessarily_a_mesh(tmp_path):
@@ -122,8 +222,14 @@ int main() {
 
 
 def test_the_overlay_only_differs_from_upstream_in_the_intended_hunks():
-    """Keep the overlay a one-hunk patch so an upstream bump is a re-copy."""
+    """Keep the overlay limited to reviewed changes so an upstream bump is a re-copy."""
     upstream = next((p for p in UPSTREAM_CANDIDATES if p.exists()), None)
+    if upstream is None and (ROOT / ".git").is_file() and shutil.which("git"):
+        common = subprocess.check_output(
+            ["git", "rev-parse", "--git-common-dir"], cwd=ROOT, text=True).strip()
+        candidate = (ROOT / common).resolve().parent / "upstream" / SOURCE.relative_to(ROOT / "src")
+        if candidate.is_file():
+            upstream = candidate
     if upstream is None:
         pytest.skip("pinned upstream checkout unavailable")
     up = upstream.read_text(encoding="utf-8")

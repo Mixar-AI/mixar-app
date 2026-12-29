@@ -11,6 +11,7 @@ import bpy
 from mixar.modules.common.i18n import data_, rpt_
 from ..constants import DIRECTOR_CAMERA_BASENAME
 from .frame_math import write_preview_range
+from .selection_state import restore_selection, selection_names
 
 
 _VIEW_STATES: dict[int, dict] = {}
@@ -106,6 +107,7 @@ def remember_view(context, scene) -> None:
             for name in ("show_gizmo", "show_gizmo_object_translate", "show_gizmo_object_rotate")
             if hasattr(space, name)
         },
+        "selection": selection_names(context),
         "lock_camera": space.lock_camera,
         "local_camera": local_camera,
         # Undo can free-and-recreate the object; the name recovers it then.
@@ -347,6 +349,7 @@ def restore_view(context, scene) -> None:
         setattr(region_3d, name, value)
     for name, value in state.get("gizmos", {}).items():
         setattr(space, name, value)
+    restore_selection(context, state.get("selection"))
     # Hand the scene's preview range back: directing scoped it to a shot's
     # beats, and leaving it that way confines the user's own playback to
     # whichever shot they happened to look at last.

@@ -152,7 +152,7 @@ class _MemoryStatusEx(ctypes.Structure):
                 ("ullAvailExtendedVirtual", ctypes.c_uint64)]
 
 
-def _windows_resident():
+def _windows_counters():
     kernel32 = ctypes.WinDLL("kernel32")
     counters = _ProcessMemoryCounters()
     counters.cb = ctypes.sizeof(counters)
@@ -161,7 +161,22 @@ def _windows_resident():
     if not kernel32.K32GetProcessMemoryInfo(kernel32.GetCurrentProcess(), ctypes.byref(counters),
                                             counters.cb):
         return None
-    return int(counters.WorkingSetSize)
+    return counters
+
+
+def _windows_resident():
+    counters = _windows_counters()
+    return None if counters is None else int(counters.WorkingSetSize)
+
+
+def windows_peak_resident():
+    """This process's peak working set in bytes (what ``ru_maxrss`` is on
+    POSIX, which Windows has no ``resource`` module for), or None."""
+    try:
+        counters = _windows_counters()
+    except Exception:
+        return None
+    return None if counters is None else int(counters.PeakWorkingSetSize)
 
 
 def _windows_available():

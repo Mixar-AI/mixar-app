@@ -21,7 +21,9 @@ def minimize():
 def reveal_draft(context):
     from . import marks
 
-    if not context.scene.mixie_chat_input and not marks.count(context.scene, drafts_only=True):
+    from . import feedback
+    if not (context.scene.mixie_chat_input or marks.count(context.scene, drafts_only=True)
+            or feedback.current(context.scene)):
         return
     try:
         bpy.ops.mixar.bubble_restore()

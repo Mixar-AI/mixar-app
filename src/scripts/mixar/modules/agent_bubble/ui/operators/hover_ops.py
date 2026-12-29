@@ -15,7 +15,7 @@ Two gates keep the heartbeat honest:
 
 * ``register()`` is a no-op outside ``BUBBLE_WINDOW_CONTROLS_SUPPORTED``. The
   native heartbeat is only available on supported desktop platforms.
-  Linux uses it only while a Wayland size transition is settling.
+  Linux handles pending Wayland resizes in the native event loop.
 * The tick itself is gated on the operator's native poll (false until a
   bubble or pill window exists), which the ``WindowManager`` RNA dispatch runs
   before exec. Before that poll existed this was an unconditional ``bpy.ops``
@@ -57,6 +57,8 @@ def _hover_tick():
 def register():
     if not BUBBLE_WINDOW_CONTROLS_SUPPORTED:
         _logger.debug("Agent bubble hover pump not started on %s", sys.platform)
+        return
+    if sys.platform == "linux":
         return
     if not bpy.app.timers.is_registered(_hover_tick):
         bpy.app.timers.register(_hover_tick, first_interval=2.0, persistent=True)

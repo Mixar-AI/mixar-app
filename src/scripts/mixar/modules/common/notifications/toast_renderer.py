@@ -292,7 +292,7 @@ def _draw_toast_callback():
 def install_draw_handler():
     if _draw_handle['handler'] is None:
         _draw_handle['handler'] = bpy.types.SpaceView3D.draw_handler_add(
-            _draw_toast_callback, (), 'WINDOW', 'POST_PIXEL')
+            _draw_toast_callback, (), 'WINDOW', 'BACKDROP')
 
 
 def remove_draw_handler():

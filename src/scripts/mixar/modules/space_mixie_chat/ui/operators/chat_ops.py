@@ -39,10 +39,9 @@ from ...core.composer_send import (
     is_interjection,
     send_user_message,
 )
-from ...core import held_sends
+from ...core import held_sends, checkpoint_admission
 from ...core.connection_manager import get_connection_manager
 from ...core.jsonrpc_client import get_jsonrpc_client
-from ...core.message_helpers import add_turn_placeholder
 from ...core.ui_utils import redraw_chat_areas
 from . import generate_ops
 
@@ -70,6 +69,7 @@ def get_image_encoder():
 def cleanup_image_encoder():
     """Cleanup executor on module unload."""
     global _image_encoder_executor
+    checkpoint_admission.cancel()
     if _image_encoder_executor is not None:
         _image_encoder_executor.shutdown(wait=True, cancel_futures=True)
         _image_encoder_executor = None
@@ -133,6 +133,10 @@ class MIXIE_CHAT_OT_send_message(Operator):
         metrics.start_timer('send_message_total')
 
         scene = context.scene
+        from mixar.modules.scribble_mark.core import feedback
+        if not self.preserve_composer and feedback.current(scene) and scene.mixie_chat_mode != 'AGENT':
+            self.report({'WARNING'}, "Switch to Agent to send viewport feedback")
+            return {'CANCELLED'}
 
         if not self.preserve_composer and scene.mixie_chat_mode == 'GENERATE':
             capture_generate_message(context)
@@ -152,6 +156,7 @@ class MIXIE_CHAT_OT_send_message(Operator):
                 metrics.stop_timer('send_message_total')
                 return {'CANCELLED'}
 
+        checkpoint_admission.flush()
         session = get_session_manager()
         is_modify = (session.get_state(scene) == SessionState.MODIFYING)
         is_awaiting_input = (session.get_state(scene) == SessionState.AWAITING_INPUT)
@@ -163,12 +168,7 @@ class MIXIE_CHAT_OT_send_message(Operator):
         keep_media = held or self.preserve_composer
         plain = is_modify or is_awaiting_input or keep_media
 
-        # Scribble: handwriting still on the chat canvas, or still being
-        # converted, belongs to THIS message. Flush the canvas and, if a
-        # recognition request is in flight, send again once it has landed.
-        # This sits ABOVE the empty-message check on purpose: a prompt
-        # written entirely by hand is empty until its last batch lands, and
-        # bouncing it as "empty" would throw away what the user just wrote.
+        # Wait for handwriting before checking for an empty message.
         if not (is_modify or is_awaiting_input or self.message_override):
             try:
                 from ...core import scribble
@@ -183,7 +183,18 @@ class MIXIE_CHAT_OT_send_message(Operator):
                 # Never lose a message over its optional handwriting.
                 logger.debug("scribble flush before send skipped: %s", e, exc_info=True)
 
+        draft = None if keep_media else feedback.current(scene)
         message_text = (self.message_override or scene.mixie_chat_input).strip()
+        if draft:
+            if draft.live:
+                draft.drop_empty_tap(scene)
+            if feedback.feedback_images.defer(scene, draft, "SEND"):
+                return {'FINISHED'}
+            reason = feedback.prepare(scene, context.window_manager, plain, self.message_override)
+            if reason:
+                self.report({'WARNING'}, reason)
+                return {'CANCELLED'}
+            message_text = draft.message(scene) or "Review this viewport. Ask before making changes."
         pending_attachments = scene.mixie_chat_pending_attachments
 
         if not plain:
@@ -214,6 +225,13 @@ class MIXIE_CHAT_OT_send_message(Operator):
             return {'CANCELLED'}
 
         mark_context = None
+        if draft:
+            try:
+                mark_context = feedback.facts.packet(scene, draft)
+            except Exception:
+                logger.exception("Could not prepare viewport feedback")
+                self.report({'WARNING'}, "Could not prepare viewport feedback")
+                return {'CANCELLED'}
 
         project_context = None
         if (scene.mixie_chat_mode == 'ADDON_PROJECT'
@@ -250,11 +268,12 @@ class MIXIE_CHAT_OT_send_message(Operator):
             )
             return {'CANCELLED'}
 
+        chat_text = (draft.chat_text(scene) or iface_("Viewport feedback")) if draft else message_text
         if DEV_MODE:
             capture_agent_message(context, [] if self.preserve_composer else pending_attachments,
                                   is_modify, is_awaiting_input,
                                   message_bytes=len(message_text.encode('utf-8')))
-            return self._execute_dev_mode(context, message_text)
+            return self._execute_dev_mode(context, chat_text)
 
         connection_manager = get_connection_manager()
         ws_client = get_jsonrpc_client()
@@ -271,11 +290,12 @@ class MIXIE_CHAT_OT_send_message(Operator):
             self.report({'ERROR'}, "WebSocket not ready — no connection ID")
             return {'CANCELLED'}
 
-        # The turn is streaming but its run is not open yet: nothing to join.
-        # Hold the words (a "Queued" bubble) and send them the moment the run
-        # opens or the turn ends. Attachments and marks stay in the composer
-        # and go with that send.
+        # Keep visual feedback intact while a run opens. Ordinary held sends are text-only.
         if not self.message_override and held_sends.should_hold(scene):
+            if draft:
+                feedback.wait_for_run(scene, draft)
+                self.report({'INFO'}, "Feedback queued with its screenshot")
+                return {'FINISHED'}
             if not message_text:
                 self.report({'WARNING'}, "Add a message to send while Mixie works")
                 return {'CANCELLED'}
@@ -285,10 +305,26 @@ class MIXIE_CHAT_OT_send_message(Operator):
             self.report({'INFO'}, "Message queued")
             return {'FINISHED'}
 
+        fresh_turn = not (is_modify or is_awaiting_input or interjecting)
+        if fresh_turn:
+            # Sweep abandoned thumbnails on a fresh turn.
+            try:
+                from ...core import asset_choice_previews
+                asset_choice_previews.cleanup_orphans(scene)
+            except Exception:
+                pass
+
+        checkpoint, deferred = None, False
+        if fresh_turn:
+            checkpoint, deferred = checkpoint_admission.admit(
+                scene, chat_text, self, keep_media=keep_media)
+
         # Finalize the annotated previews after preflight. Clean companions
         # belong only to the outgoing encoding list, never the composer/history.
         outgoing_attachments = [] if keep_media else list(pending_attachments)
-        if not plain:
+        if draft:
+            outgoing_attachments = feedback.outgoing(scene, draft)
+        elif not plain:
             try:
                 from mixar.modules.scribble_mark.core import chat_bridge
                 mark_context, mark_notes = chat_bridge.prepare_for_send(scene)
@@ -296,8 +332,6 @@ class MIXIE_CHAT_OT_send_message(Operator):
                 for note in mark_notes:
                     self.report({'INFO'}, rpt_("Marks: {note}").format(note=rpt_(note)))
             except Exception as e:  # noqa: BLE001
-                # The words are a complete request on their own; never lose a
-                # message because the marks could not be assembled.
                 logger.debug("scribble marks skipped on send: %s", e, exc_info=True)
 
         # The finalized outgoing payload determines usage, not merely opening
@@ -307,31 +341,10 @@ class MIXIE_CHAT_OT_send_message(Operator):
                               message_bytes=len(message_text.encode('utf-8')),
                               interjecting=steering, held=held)
 
-        fresh_turn = not (is_modify or is_awaiting_input or interjecting)
-        if fresh_turn:
-            # A fresh turn is the reliable point to sweep asset-picker
-            # preview thumbnails no bubble references anymore (an abandoned
-            # picker never gets the empty-actions replacement that normally
-            # cleans them).
-            try:
-                from ...core import asset_choice_previews
-                asset_choice_previews.cleanup_orphans(scene)
-            except Exception:
-                pass
-
-        # Turn checkpoint: the document exactly as it is before this fresh
-        # turn (core/turn_checkpoints.py). Taken before the user bubble is
-        # added so a restore shows the chat up to the previous reply. Never
-        # blocks the send.
-        checkpoint = None
-        if fresh_turn:
-            from ...core import turn_checkpoints
-            checkpoint = turn_checkpoints.capture(scene, message_text)
-
-        user_msg = scene.mixie_chat_messages.add()
-        user_index = len(scene.mixie_chat_messages) - 1
+        user_msg = (scene.mixie_chat_messages[-1] if deferred
+                    else scene.mixie_chat_messages.add())
         user_msg.sender = 'USER'
-        user_msg.text = message_text
+        user_msg.text = chat_text
 
         if not plain:
             # Copy attachments to message history (not for modify/input responses)
@@ -339,23 +352,14 @@ class MIXIE_CHAT_OT_send_message(Operator):
                 msg_att = user_msg.attachments.add()
                 msg_att.image_path = att.image_path
                 msg_att.image_source = att.image_source
-                msg_att.display_name = iface_("Sketch") if att.scribble_view else att.display_name
-
-        # Clear input field only for sends using the main draft.
-        if not self.message_override:
-            scene.mixie_chat_input = ""
+                msg_att.display_name = iface_("Sketch") if att.scribble_view and not draft else att.display_name
 
         # Temporary "Thinking..." placeholder (clears a stale loader first);
         # replaced when the first backend slot event creates the real bubble.
         # Modify / input-response turns continue an existing flow, and an
         # interjection answers inside the turn already streaming.
-        if fresh_turn:
-            add_turn_placeholder(scene)
-            # A collection add() reallocates the IDProperty array: every item
-            # reference taken before it points into freed memory (ASAN,
-            # 2026-09-30: heap-use-after-free writing request_id through the
-            # stale bubble). Resolve the user bubble again by index.
-            user_msg = scene.mixie_chat_messages[user_index]
+        if fresh_turn and not deferred:
+            user_msg = checkpoint_admission.placeholder(scene)
 
         metrics.start_timer('optimistic_ui_redraw')
         redraw_chat_areas()
@@ -371,9 +375,9 @@ class MIXIE_CHAT_OT_send_message(Operator):
         imported_object_names: list = []
         if not is_modify and not is_awaiting_input and len(outgoing_attachments) > 0:
             metrics.start_timer('image_encoding_total')
-            encoded = encode_outgoing_attachments(
-                outgoing_attachments, get_image_encoder(), self.report
-            )
+            args = (get_image_encoder(), self.report)
+            encoded = (draft.images.encoded(outgoing_attachments, encode_outgoing_attachments, *args)
+                       if draft else encode_outgoing_attachments(outgoing_attachments, *args))
             names, imported_object_names = resolve_attachment_names(
                 outgoing_attachments
             )
@@ -385,43 +389,41 @@ class MIXIE_CHAT_OT_send_message(Operator):
 
         metrics.start_timer('agent_send')
 
-        # ONE choice point (core/composer_send.py): input answer, interjection
-        # into the open run, or a fresh socket turn. The optimistic user bubble
-        # above keeps the raw message_text; the wire message is composed there.
-        success, error = send_user_message(scene, OutgoingMessage(
-            text=message_text,
+        # Only the agent needs the per-view targeting details.
+        payload = OutgoingMessage(
+            text=chat_text,
+            feedback_prompt=message_text if draft else None,
             image_attachments=encoded_attachments,
             attachment_names=attachment_names,
             imported_object_names=imported_object_names,
             project_context=project_context,
             mark_context=mark_context,
-            user_message=user_msg,
-        ))
-        if not success:
-            self.report({'ERROR'}, error)
-            metrics.stop_timer('send_message_total')
-            return {'CANCELLED'}
+            user_message=None if deferred else user_msg,
+        )
+        if deferred and not checkpoint_admission.freeze(payload, user_msg):
+            # Keep the live payload and bubble when detaching them failed.
+            deferred = False
+            user_msg.bubble_id = ""
+            user_msg = payload.user_message = checkpoint_admission.placeholder(scene)
+        if not deferred:
+            success, error = send_user_message(scene, payload)
+            if not success:
+                checkpoint_admission.refused(scene, checkpoint)
+                self.report({'ERROR'}, error)
+                metrics.stop_timer('send_message_total')
+                return {'CANCELLED'}
 
+        if not self.message_override:
+            scene.mixie_chat_input = ""
         metrics.stop_timer('agent_send')
 
         # The turn's command id is the backend's request id: bind the
         # checkpoint to it so a restore can rewind the conversation too.
-        if checkpoint is not None:
-            from ...core import turn_checkpoints
-            from ...core.turn_transport import get_turn_handler
-            handler = get_turn_handler(scene.name)
-            request_id = (getattr(handler, "last_command_id", "") if handler else "") \
-                or getattr(user_msg, "bubble_id", "")
-            turn_checkpoints.bind_request(checkpoint, request_id)
+        if fresh_turn and not deferred:
+            checkpoint_admission.bind(scene, checkpoint, user_msg)
 
-        # Drop the moodboard selection for any images we just sent.
-        # Without this the moodboard's polling sync would re-add them
-        # to pending_attachments on the next tick, making it look like
-        # the user is still queueing the same images for the next
-        # message. The moodboard is the source of truth — once a
-        # message goes out, those moodboard images have served their
-        # purpose for *this* turn. Must run BEFORE the clear() below
-        # so we can still see which attachments were moodboard-origin.
+        # Deselect before clear() so the moodboard poll cannot queue the
+        # same attachments again while a frozen send waits for capture.
         try:
             from mixar.modules.moodboard.core.chat_sync import (
                 deselect_all_moodboard_origin_attachments,
@@ -458,7 +460,7 @@ class MIXIE_CHAT_OT_send_message(Operator):
         if total_time:
             logger.info(f"Send message took {total_time*1000:.1f}ms total (with async encoding)")
 
-        self.report({'INFO'}, "Message sent")
+        self.report({'INFO'}, rpt_("Message queued") if deferred else rpt_("Message sent"))
         return {'FINISHED'}
 
     def _execute_dev_mode(self, context, message_text: str):

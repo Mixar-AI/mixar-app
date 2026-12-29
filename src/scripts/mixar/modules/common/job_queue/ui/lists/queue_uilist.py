@@ -279,10 +279,8 @@ def mark_enqueued(feature_key: str) -> None:
     _enqueue_timestamps[feature_key] = time.time()
 
     def _redraw_after_cooldown():
-        for window in bpy.context.window_manager.windows:
-            for area in window.screen.areas:
-                if area.type in ('VIEW_3D', 'MIXIE'):
-                    area.tag_redraw()
+        from ...core.model_io import tag_redraw_queue_surfaces
+        tag_redraw_queue_surfaces()
         return None
 
     bpy.app.timers.register(_redraw_after_cooldown, first_interval=_ENQUEUE_COOLDOWN_S + 0.1)

@@ -233,15 +233,16 @@ def draw_moodboard_image_toggle(col, prop_owner, context, *, multi=False):
 
 def draw_mesh_info(col, context, max_faces=None, max_mb=None):
     """Mesh name, face count, and limit warnings inside caller's column."""
-    selected_meshes = [o for o in context.selected_objects if o.type == 'MESH']
-    if selected_meshes:
-        total_faces = sum(len(o.data.polygons) for o in selected_meshes)
-        if len(selected_meshes) == 1:
+    from mixar.modules.common.utils.ui_lists import mesh_selection
+    selection = mesh_selection(context)
+    if selection.count:
+        total_faces = selection.faces
+        if selection.count == 1:
             col.label(text=iface_("Mesh: {name} ({faces:,} faces)").format(
-                name=selected_meshes[0].name, faces=total_faces), translate=False)
+                name=selection.first_name, faces=total_faces), translate=False)
         else:
             col.label(text=iface_("{count} meshes ({faces:,} faces)").format(
-                count=len(selected_meshes), faces=total_faces), translate=False)
+                count=selection.count, faces=total_faces), translate=False)
 
         limits_parts = []
         if max_faces:

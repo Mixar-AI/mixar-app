@@ -2,10 +2,11 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 """Execute the production rounded painter with and without the Windows guard."""
 from pathlib import Path
-import shutil
 import subprocess
 
 import pytest
+
+from native_ui_probe import compile_ui_probe
 
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE = ROOT / 'src/source/blender/editors/space_mixie_chat/mixie_chat_ui_rounded_rect.cc'
@@ -73,15 +74,13 @@ int main() {
 
 @pytest.mark.parametrize('windows', [False, True], ids=['macos-path', 'windows-path'])
 def test_platform_blending(tmp_path, windows):
-    compiler = shutil.which('clang++') or shutil.which('c++')
-    assert compiler, 'C++ compiler required for native painter regression'
     for name in ('BLI_rect.hh', 'GPU_immediate.hh', 'GPU_state.hh'):
         (tmp_path / name).write_text('#include "stub.hh"\n', encoding='utf-8')
     (tmp_path / 'stub.hh').write_text(STUB, encoding='utf-8')
     source = tmp_path / 'probe.cc'
     source.write_text(SOURCE.read_text(encoding='utf-8') + MAIN, encoding='utf-8')
-    binary = tmp_path / 'probe.exe'
-    subprocess.run([compiler, '-std=c++17', '-I', str(tmp_path),
-                    '-DWIN32' if windows else '-UWIN32', str(source),
-                    '-o', str(binary)], check=True, capture_output=True, text=True)
+    binary = compile_ui_probe(
+        tmp_path / "probe.exe", [source], [tmp_path],
+        flags=["-DWIN32" if windows else "-UWIN32"],
+    )
     subprocess.run([str(binary)], check=True)

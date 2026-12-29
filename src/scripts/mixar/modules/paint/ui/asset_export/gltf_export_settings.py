@@ -122,11 +122,21 @@ class MGltfExportSettings(PropertyGroup):
         ),
         default='MATERIAL',
     )
+    export_vertex_color_name: StringProperty(
+        name='Vertex Color Name',
+        description='Name of vertex color to export',
+        default='Color',
+    )
     export_all_vertex_colors: BoolProperty(
         name='Export All Vertex Colors', default=True,
     )
     export_active_vertex_color_when_no_material: BoolProperty(
         name='Export Active Vertex Color When No Material', default=True,
+    )
+
+    # ---- Data > Point Clouds ----
+    export_pointclouds: BoolProperty(
+        name='Point Clouds', description='Export point clouds', default=True,
     )
 
     # ---- Data > Material ----
@@ -155,11 +165,33 @@ class MGltfExportSettings(PropertyGroup):
     export_image_quality: IntProperty(
         name='Image Quality', default=75, min=0, max=100,
     )
-    export_image_add_webp: BoolProperty(
-        name='Create WebP', default=False,
+    export_image_add_compressed_images: BoolProperty(
+        name='Create Compressed Images',
+        description=(
+            "Creates compressed textures (WebP or KTX2)for every texture. "
+            "For already compressed textures, nothing happens"
+        ),
+        default=False,
     )
-    export_image_webp_fallback: BoolProperty(
-        name='WebP Fallback', default=False,
+    export_compressed_images_type: EnumProperty(
+        name='Compressed Images Type',
+        items=(
+            ('WEBP', 'WebP', 'Use WebP format for compressed textures'),
+            ('KTX2', 'KTX2',
+             'Use KTX2 format with BasisU supercompression for compressed textures'),
+        ),
+        default='WEBP',
+    )
+    export_use_ktx_compression: BoolProperty(
+        name='Zstandard Compression', default=False,
+    )
+    export_ktx_zstd_level: IntProperty(
+        name='Zstandard Compression Level', default=1, min=1, max=22,
+    )
+    export_compressed_images_fallback: BoolProperty(
+        name='Compressed Images Fallback',
+        description="For all compressed textures (WebP or KTX2), create a PNG fallback texture",
+        default=False,
     )
     export_unused_images: BoolProperty(
         name='Unused Images', default=False,
@@ -219,6 +251,21 @@ class MGltfExportSettings(PropertyGroup):
              "Blender lighting strengths with no conversion"),
         ),
         default='SPEC',
+    )
+
+    # ---- Data > Compression (Meshopt) ----
+    export_meshopt_compression_enable: BoolProperty(
+        name='Meshopt Compression', default=False,
+    )
+    export_meshopt_extension: EnumProperty(
+        name='Meshopt Extension',
+        items=(
+            ('EXT_meshopt_compression', 'EXT_meshopt_compression',
+             'Use EXT_meshopt_compression extension for mesh compression'),
+            ('KHR_meshopt_compression', 'KHR_meshopt_compression',
+             'Use KHR_meshopt_compression extension for mesh compression'),
+        ),
+        default='EXT_meshopt_compression',
     )
 
     # ---- Data > Compression (Draco) ----

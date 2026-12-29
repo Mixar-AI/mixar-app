@@ -7,6 +7,7 @@
 import bpy
 
 from mixar.config.logging_config import get_logger
+from mixar.modules.common.i18n import n_
 
 logger = get_logger(__name__)
 
@@ -18,6 +19,21 @@ _deferred_force_attachment = False
 # window every ~0.1 s during streaming. Skipping when the count is
 # unchanged keeps the refresh for real attachment changes only.
 _last_synced_attachment_count = -1
+
+
+def warn_archive_failed():
+    """The island has no status bar and only 3D views draw toasts."""
+    warning = n_("Could not save the chat to History")
+    try:
+        wm = bpy.context.window_manager
+        if not any(area.type == 'VIEW_3D' for win in wm.windows if win.screen
+                   for area in win.screen.areas):
+            wm.popup_menu(lambda menu, context: menu.layout.label(text=warning, icon='ERROR'))
+            return
+        from mixar.modules.common.notifications import get_notification_store
+        get_notification_store().push("warning", warning, id="chat_history_write_failed")
+    except Exception:
+        logger.exception("Could not display chat history warning")
 
 
 def _pending_attachment_count() -> int:
@@ -51,10 +67,8 @@ def _sync_bubble_attachment_size(force_attachment_height=False):
 def _tag_chat_and_bubble_areas():
     """Tag all MIXIE_CHAT and AGENT_BUBBLE areas for redraw."""
     try:
-        for window in bpy.context.window_manager.windows:
-            for area in window.screen.areas:
-                if area.type in {'AGENT_BUBBLE'}:
-                    area.tag_redraw()
+        from mixar.modules.common.utils.platform_utils import tag_islands
+        tag_islands(bpy.context.window_manager)
     except Exception:
         pass
 
@@ -128,13 +142,8 @@ def redraw_chat_areas():
     Safe to call from any context (timers, operators, callbacks).
     Uses window_manager.windows to handle multi-window setups.
     """
+    _tag_chat_and_bubble_areas()
     try:
-        for window in bpy.context.window_manager.windows:
-            for area in window.screen.areas:
-                if area.type in {'AGENT_BUBBLE'}:
-                    area.tag_redraw()
-                    for region in area.regions:
-                        region.tag_redraw()
         sync_bubble_attachment_size_deferred()
     except Exception:
         pass

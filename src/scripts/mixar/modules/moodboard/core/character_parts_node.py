@@ -44,23 +44,24 @@ def resolve_target(node):
     return key, model
 
 
-def _import_callbacks(scene_name, scene_uid, node_id, job_ref):
+def _import_callbacks(scene_uid, node_id, job_ref):
     """Keep import state per run without retaining RNA pointers across callbacks."""
     state = {'collection_name': '', 'z_offset': 0.0, 'z_offset_locked': False}
 
     def live_owner():
-        import bpy
+        from mixar.modules.common.job_queue.core.queue_download import job_scene
         from .node_graph import action_node_by_id
 
-        scene = bpy.data.scenes.get(scene_name)
+        job = job_ref.get('job')
+        if job is None or job.state != 'RUNNING_DOWNLOAD':
+            return None, None
+        scene = job_scene(job)
         # A new file can reuse both scene and node names. Session identity
         # fences late downloads from the Main that submitted this request.
         if scene is None or scene.session_uid != scene_uid:
             return None, None
         node = action_node_by_id(scene, node_id)
-        job = job_ref.get('job')
-        if (node is None or job is None or job.state != 'RUNNING_DOWNLOAD'
-                or node.state not in {'QUEUED', 'RUNNING'}
+        if (node is None or node.state not in {'QUEUED', 'RUNNING'}
                 or node.job_id not in {job.id, job.backend_job_id}):
             return None, None
         return scene, node
@@ -142,7 +143,7 @@ def run_character_parts_node(context, node):
     }, model)
     job_ref = {}
     object_ready, imported = _import_callbacks(
-        context.scene.name, context.scene.session_uid, node.node_id, job_ref,
+        context.scene.session_uid, node.node_id, job_ref,
     )
     ensure_graph_listener(FEATURE_SCENE_GEN)
     job = enqueue_scene_gen_job(

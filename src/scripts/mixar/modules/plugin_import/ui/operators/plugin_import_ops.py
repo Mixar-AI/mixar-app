@@ -2,32 +2,26 @@
 #
 # SPDX-License-Identifier: GPL-3.0-or-later
 
-"""Operators for one-click plugin import.
+"""Operators for importing the user's previous Blender settings.
 
-- ``mixie.scan_blender_plugins`` — find the newest vanilla Blender
-  install and populate the checklist with its user plugins.
+- ``mixie.scan_blender_plugins`` — populate the checklist with the user
+  plugins of every installed vanilla Blender version.
 - ``mixie.plugin_import_select`` — tick / untick every row.
-- ``mixie.import_blender_plugins`` — copy all listed plugins into Mixar
-  and enable the ticked ones, then report a summary.
+- ``mixie.import_blender_settings`` — import the ticked parts (add-ons,
+  keymaps, theme) in the background; a toast reports the outcome.
 """
 
 from __future__ import annotations
-
-from pathlib import Path
 
 import bpy
 from bpy.props import BoolProperty
 from bpy.types import Operator
 
-from mixar.config.logging_config import get_logger
-from mixar.modules.common.i18n import iface_, n_, rpt_
+from mixar.modules.common.i18n import rpt_
+from mixar.modules.common.utils.threads import submit_refresh
 
-from ...core.enumerate import list_user_plugins
-from ...core.importer import import_all
-from ...constants import PLUGIN_IMPORT_TOAST_ID, PLUGIN_IMPORT_TOAST_TTL_MS
-from ...core.source_select import select_source
-
-logger = get_logger(__name__)
+from ...core import report, settings_job, version_choice
+from ...core.source_select import scan_sources
 
 
 def _state(context):
@@ -38,54 +32,69 @@ class MIXIE_OT_scan_blender_plugins(Operator):
     bl_idname = "mixie.scan_blender_plugins"
     bl_label = "Scan for Blender Plugins"
     bl_description = (
-        "Find your newest installed Blender version and list its "
-        "user-installed add-ons and extensions"
+        "List the user-installed add-ons and extensions "
+        "of every Blender version on this computer"
     )
     bl_options = {"REGISTER", "INTERNAL"}
 
+    @classmethod
+    def poll(cls, context):
+        state = _state(context)
+        return bool(state and not (state.scanning or state.running))
+
     def execute(self, context):
         state = _state(context)
-        if state is None:
+        # Background callers have no event loop to deliver the checklist.
+        if bpy.app.background:
+            self._populate(state, scan_sources())
+            return {"FINISHED"} if state.scanned else {"CANCELLED"}
+
+        # Reading a manifest for every extension can involve a network home.
+        future = submit_refresh(scan_sources)
+        if future is None:
             self.report({"ERROR"}, "Plugin import state unavailable")
             return {"CANCELLED"}
+        state.scanning = True
 
-        # Newest-by-number is the wrong source: Blender creates a version's
-        # config dir on first launch, so an empty 5.1 next to a populated
-        # 5.0 would make Scan report nothing. select_source() prefers the
-        # newest version that actually has plugins.
-        choice = select_source()
-        if choice is None:
-            state.scanned = False
-            state.plugins.clear()
-            self.report(
-                {"WARNING"},
-                "No Blender installation found to import plugins from",
-            )
-            return {"CANCELLED"}
+        def finish():
+            if not future.done():
+                return 0.1
+            current = _state(bpy.context)
+            if current is not None and current.scanning:
+                current.scanning = False
+                if not current.running and not future.cancelled():
+                    MIXIE_OT_scan_blender_plugins._populate(current, future.result())
+                report.redraw_preferences()
+            return None
 
-        version, version_dir = choice.version, choice.path
-        plugins = choice.plugins
+        # A file load can keep the WindowManager (including scanning) but
+        # drop ordinary timers. Always clear the flag on the surviving state.
+        bpy.app.timers.register(finish, first_interval=0.05, persistent=True)
+        return {"FINISHED"}
 
+    @staticmethod
+    def _populate(state, scan):
         state.plugins.clear()
-        for info in plugins:
+        state.scanned = scan is not None
+        if scan is None:
+            state.last_summary = rpt_("No Blender installation found to import plugins from")
+            return
+
+        version = ", ".join(scan.plugin_versions or scan.versions)
+
+        for info in scan.plugins:
             item = state.plugins.add()
             item.name = info.name
             item.label = info.label
             item.kind = info.kind
+            item.source_version = info.source_version
             item.enable = True
             item.status = ""
         state.source_version = version
-        state.source_path = str(version_dir)
+        state.source_path = str(scan.path)
         state.active_index = 0
-        state.scanned = True
-        state.last_summary = ""
-
-        self.report(
-            {"INFO"},
-            rpt_("Found {count} plugin(s) in Blender {version}").format(
-                count=len(plugins), version=version),
-        )
-        return {"FINISHED"}
+        state.last_summary = rpt_("Found {count} plugin(s) in Blender {version}").format(
+            count=len(scan.plugins), version=version)
 
 
 class MIXIE_OT_plugin_import_select(Operator):
@@ -104,108 +113,40 @@ class MIXIE_OT_plugin_import_select(Operator):
         return {"FINISHED"}
 
 
-class MIXIE_OT_import_blender_plugins(Operator):
-    bl_idname = "mixie.import_blender_plugins"
-    bl_label = "Import Plugins into Mixar"
+class MIXIE_OT_import_blender_settings(Operator):
+    bl_idname = "mixie.import_blender_settings"
+    bl_label = "Import Previous Blender Settings"
     bl_description = (
-        "Copy every listed plugin into Mixar and enable the ticked ones"
+        "Bring the ticked settings from the Blender versions on this computer into Mixar"
     )
     bl_options = {"REGISTER", "INTERNAL"}
 
     @classmethod
     def poll(cls, context):
         state = _state(context)
-        return bool(state and state.scanned and len(state.plugins))
+        return bool(state and not state.running and not state.scanning
+                    and (state.import_addons or state.import_keymaps or state.import_theme))
 
     def execute(self, context):
         state = _state(context)
-        if state is None or not state.source_path:
-            self.report({"ERROR"}, "Nothing scanned — run Scan first")
+        version = state.settings_version
+        job = settings_job.SettingsImport(
+            addons=state.import_addons, keymaps=state.import_keymaps, theme=state.import_theme,
+            version="" if version == version_choice.NONE else version,
+            # Without a list to tick, everything that is found comes along.
+            selection=({item.name: item.enable for item in state.plugins}
+                       if state.scanned and len(state.plugins) else None),
+        )
+        error = settings_job.start(job, report.publish)
+        if error:
+            self.report({"WARNING"}, rpt_(error))
             return {"CANCELLED"}
-
-        version_dir = Path(state.source_path)
-        plugins = list_user_plugins(version_dir)
-        if not plugins:
-            self.report({"WARNING"}, "No plugins found at the scanned location")
-            return {"CANCELLED"}
-
-        selection = {item.name: item.enable for item in state.plugins}
-        summary = import_all(plugins, selection)
-
-        # Mirror per-plugin outcome back into the checklist rows.
-        status_by_name = {}
-        for outcome in summary.items:
-            status_by_name[outcome.name] = outcome.enable_status or outcome.import_status
-        for item in state.plugins:
-            item.status = status_by_name.get(item.name, "")
-
-        template = n_(
-            "Imported {imported}, already present {already_present}, "
-            "failed {failed} · enabled {enabled}"
-        )
-        if summary.enable_failed:
-            template = n_(
-                "Imported {imported}, already present {already_present}, "
-                "failed {failed} · enabled {enabled}, {enable_failed} couldn't enable"
-            )
-        msg = rpt_(template).format(
-            imported=summary.imported, already_present=summary.already_present,
-            failed=summary.failed, enabled=summary.enabled,
-            enable_failed=summary.enable_failed,
-        )
-        state.last_summary = msg
-
-        # Surface the first real failure reason (missing dep, bad module id,
-        # register() error) so the user doesn't have to read the console.
-        first_fail = next(
-            (o for o in summary.items if o.message), None
-        )
-        reason = ""
-        if first_fail is not None:
-            reason = f"{first_fail.name}: {first_fail.message}"
-            logger.warning("Plugin import first failure — %s", reason)
-            state.last_summary += f"\n{reason}"
-
-        _notify_summary(summary, reason)
-        report_level = "WARNING" if (summary.failed or summary.enable_failed) else "INFO"
-        self.report({report_level}, msg)
+        report.mark_running()
         return {"FINISHED"}
-
-
-def _notify_summary(summary, first_failure: str = "") -> None:
-    """Report the import outcome as a viewport notification.
-
-    Same bottom-left toast lane as every other alert. A clean import fades on
-    its own; any failure stays until dismissed and names the first reason.
-    """
-    lines = [iface_("Imported: {count}").format(count=summary.imported)]
-    if summary.already_present:
-        lines.append(iface_("Already in Mixar: {count}").format(count=summary.already_present))
-    lines.append(iface_("Enabled: {count}").format(count=summary.enabled))
-    if summary.failed:
-        lines.append(iface_("Failed to copy: {count}").format(count=summary.failed))
-    if summary.enable_failed:
-        lines.append(iface_("Couldn't enable: {count}").format(count=summary.enable_failed))
-
-    had_failure = bool(summary.failed or summary.enable_failed)
-    if had_failure and first_failure:
-        lines.append(first_failure)
-    try:
-        from mixar.modules.common.notifications import get_notification_store
-
-        get_notification_store().push(
-            "warning" if had_failure else "success",
-            "Blender Plugin Import",
-            body="\n".join(lines),
-            ttl_ms=0 if had_failure else PLUGIN_IMPORT_TOAST_TTL_MS,
-            id=PLUGIN_IMPORT_TOAST_ID,
-        )
-    except Exception as e:  # noqa: BLE001 — self.report still carries it
-        logger.debug("plugin import notification failed: %s", e)
 
 
 classes = (
     MIXIE_OT_scan_blender_plugins,
     MIXIE_OT_plugin_import_select,
-    MIXIE_OT_import_blender_plugins,
+    MIXIE_OT_import_blender_settings,
 )

@@ -66,6 +66,6 @@ def linked_scatter(source, placements, *, prefix, start_index=0, parent=None):
             scene.collection.objects.link(obj)
         return created
     except Exception:
-        for obj in created:
-            bpy.data.objects.remove(obj, do_unlink=True)
+        if created:
+            bpy.data.batch_remove(ids=created)
         raise
